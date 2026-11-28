@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { Climb } from '../src/climbs';
 import type { Coord } from '../src/core';
 import {
+  colorHalfWindow,
+  labelSpot,
+  linePoints,
+  distanceAverage,
+  MAP_MARK,
+  mapMarks,
   shareClimbs,
   stripIndices,
   trimEnds,
@@ -92,5 +98,173 @@ describe('share image data (#45)', () => {
     expect(view.lat).toBeGreaterThan(0);
     expect(view.zoom).toBeGreaterThan(4);
     expect(view.zoom).toBeLessThan(8);
+  });
+});
+
+describe('mapMarks', () => {
+  const apart = MAP_MARK.end * 2 + MAP_MARK.gap;
+  it('marks the start and the destination, with the stops between them', () => {
+    expect(
+      mapMarks([
+        [0, 0],
+        [100, 0],
+        [200, 0],
+        [300, 0],
+      ]),
+    ).toEqual({
+      start: [0, 0],
+      end: [300, 0],
+      stops: [
+        [100, 0],
+        [200, 0],
+      ],
+    });
+  });
+  it("gives a loop's ends one marker, the start's", () => {
+    expect(
+      mapMarks([
+        [0, 0],
+        [200, 0],
+        [apart - 1, 0],
+      ]),
+    ).toEqual({ start: [0, 0], end: null, stops: [[200, 0]] });
+    expect(mapMarks([[0, 0]])).toEqual({ start: [0, 0], end: null, stops: [] });
+    expect(
+      mapMarks([
+        [0, 0],
+        [apart, 0],
+      ])?.end,
+    ).toEqual([apart, 0]);
+  });
+  it('leaves out a stop that would cover a mark already placed', () => {
+    const near = MAP_MARK.stop * 2 + MAP_MARK.gap;
+    const marks = mapMarks([
+      [0, 0],
+      [MAP_MARK.end + MAP_MARK.stop, 0], // on the start
+      [200, 0],
+      [200 + near - 1, 0], // on the stop before it
+      [200 + near, 0], // just clear of it
+      [400 - MAP_MARK.end, 5], // on the destination
+      [400, 0],
+    ]);
+    expect(marks?.stops).toEqual([
+      [200, 0],
+      [200 + near, 0],
+    ]);
+    // No two marks overlap.
+    const all = [
+      { at: marks!.start, r: MAP_MARK.end },
+      { at: marks!.end!, r: MAP_MARK.end },
+      ...marks!.stops.map((at) => ({ at, r: MAP_MARK.stop })),
+    ];
+    for (const a of all)
+      for (const b of all)
+        if (a !== b)
+          expect(
+            Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]),
+          ).toBeGreaterThanOrEqual(a.r + b.r);
+  });
+  it('draws nothing without points', () => {
+    expect(mapMarks([])).toBeNull();
+  });
+});
+
+describe('distanceAverage', () => {
+  it('averages the readings within half the window before and after', () => {
+    expect(distanceAverage([0, 10, 20, 30, 40], [1, 3, 5, 7, 9], 10)).toEqual([
+      2, 3, 5, 7, 8,
+    ]);
+  });
+  it('skips points without a reading and leaves null where none is near', () => {
+    expect(
+      distanceAverage([0, 10, 100, 110], [4, null, null, null], 15),
+    ).toEqual([4, 4, null, null]);
+  });
+  it('turns a speed that crosses a zone limit back and forth into one stretch', () => {
+    const distances = Array.from({ length: 100 }, (_, i) => i * 10);
+    const noisy = distances.map((_, i) => (i % 2 ? 33 : 29));
+    const zone = (v: number | null) => (v !== null && v >= 30 ? 1 : 0);
+    const changes = (series: (number | null)[]) =>
+      series.filter((v, i) => i && zone(v) !== zone(series[i - 1])).length;
+    expect(changes(noisy)).toBe(99);
+    expect(changes(distanceAverage(distances, noisy, 50))).toBe(0);
+  });
+});
+
+describe('colorHalfWindow', () => {
+  it('grows with the track, a thirtieth of its larger side or so', () => {
+    // About 11.1 km north to south.
+    const half = colorHalfWindow([
+      [0, 0],
+      [0.1, 0.01],
+    ]);
+    expect(half).toBeGreaterThan(550);
+    expect(half).toBeLessThan(650);
+    expect(colorHalfWindow([[0, 0]])).toBe(0);
+  });
+});
+
+describe('labelSpot', () => {
+  const box = { x: 0, y: 0, w: 1000, h: 1000 };
+  const size = { w: 200, h: 40 };
+  const spot = (track: [number, number][][], taken = [] as (typeof box)[]) =>
+    labelSpot([500, 500], size, box, taken, linePoints(track, 6), 8, 20);
+  it('puts the label right above its point when nothing is there', () => {
+    expect(spot([])).toEqual({ x: 400, y: 440, side: [0, -1] });
+  });
+  it('takes the side clear of a road through the point', () => {
+    // A road going up and down through the point: the label goes right.
+    expect(
+      spot([
+        [
+          [500, 0],
+          [500, 1000],
+        ],
+      ]),
+    ).toEqual({ x: 520, y: 480, side: [1, 0] });
+  });
+  it('keeps the preferred side over a road that only grazes it', () => {
+    // A road crossing the label's corner, under 25 px of it.
+    expect(
+      spot([
+        [
+          [380, 470],
+          [400, 450],
+        ],
+      ]),
+    ).toEqual({ x: 400, y: 440, side: [0, -1] });
+  });
+  it('takes the side covering the least road when all cover some', () => {
+    const cross: [number, number][][] = [
+      [
+        [0, 500],
+        [1000, 500],
+      ],
+      [
+        [500, 0],
+        [500, 1000],
+      ],
+    ];
+    // Beside the point the label would lie along the horizontal road;
+    // above, it only crosses the vertical one.
+    expect(spot(cross)?.side).toEqual([0, -1]);
+  });
+  it('keeps clear of the areas taken and inside the box, else gives up', () => {
+    expect(spot([], [{ x: 0, y: 0, w: 1000, h: 490 }])).toEqual({
+      x: 400,
+      y: 520,
+      side: [0, 1],
+    });
+    expect(
+      labelSpot(
+        [500, 500],
+        size,
+        { x: 0, y: 0, w: 100, h: 100 },
+        [],
+        [],
+        8,
+        20,
+      ),
+    ).toBeNull();
   });
 });

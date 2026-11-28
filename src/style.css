@@ -4970,6 +4970,20 @@ body.activity-open #fit {
 .activity-peak-altitude {
   --extreme: #74420b;
 }
+/* A peak's point, a ring the label's pointer reaches (`PEAK_GAP`). */
+.activity-peak-dot::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--extreme);
+  border-radius: 50%;
+  background: #fff;
+  content: '';
+  transform: translate(-50%, -50%);
+}
 .map-extreme.above {
   transform: translate(-50%, calc(-100% - 12px));
 }

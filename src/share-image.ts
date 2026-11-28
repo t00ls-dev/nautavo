@@ -1,6 +1,7 @@
 import type { Coord } from './core';
 import { icon, type IconName } from './icons';
 import type { MapShot } from './share-map';
+import { labelSpot, linePoints, MAP_MARK, mapMarks } from './share-data';
 
 /**
  * Drawing of the share images (#45) on a canvas: the route as a boarding
@@ -93,7 +94,10 @@ export interface InviteImage {
   } | null;
   footer: string;
   track: Coord[][];
-  /** Route points shown on the map, numbered from 1, or none. */
+  /**
+   * Route points shown on the map, in order, or none: the first and last as
+   * the route's ends, the stops between them as small dots.
+   */
   points: Coord[];
   credit: string;
 }
@@ -332,7 +336,6 @@ function strokeTrack(
   });
   ctx.stroke();
 }
-
 function drawTrack(
   ctx: CanvasRenderingContext2D,
   pieces: { coords: Coord[]; color: string }[],
@@ -346,32 +349,70 @@ function drawTrack(
   ctx.strokeStyle = COLOR.white;
   ctx.lineWidth = width + 9;
   for (const piece of pieces) strokeTrack(ctx, piece.coords, project, x, y);
+  // Square ends where one color meets the next: a round cap there would
+  // draw a dot of it over its neighbor.
+  ctx.lineCap = pieces.length > 1 ? 'butt' : 'round';
   ctx.lineWidth = width;
   for (const piece of pieces) {
     ctx.strokeStyle = piece.color;
     strokeTrack(ctx, piece.coords, project, x, y);
   }
+  ctx.lineCap = 'round';
 }
 
-function pointMarker(
+/** A round mark with a white ring, as the route's ends and stops show. */
+function ringed(
   ctx: CanvasRenderingContext2D,
   px: number,
   py: number,
-  label: string,
+  radius: number,
+  fill: string,
+  ring: string,
 ) {
   ctx.beginPath();
-  ctx.arc(px, py, 26, 0, Math.PI * 2);
-  ctx.fillStyle = COLOR.primary;
+  ctx.arc(px, py, radius, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
   ctx.fill();
   ctx.lineWidth = 5;
-  ctx.strokeStyle = COLOR.white;
+  ctx.strokeStyle = ring;
   ctx.stroke();
+}
+
+/**
+ * The route's points on the map, placed by `mapMarks`: the start with a play
+ * sign, the destination with a stop sign and the stops as small dots.
+ */
+function drawPoints(
+  ctx: CanvasRenderingContext2D,
+  points: Coord[],
+  project: (c: Coord) => [number, number],
+  x: number,
+  y: number,
+) {
+  const marks = mapMarks(
+    points.map((c) => {
+      const [px, py] = project(c);
+      return [x + px, y + py] as const;
+    }),
+  );
+  if (!marks) return;
+  for (const [px, py] of marks.stops)
+    ringed(ctx, px, py, MAP_MARK.stop, COLOR.white, COLOR.primary);
+  if (marks.end) {
+    const [ex, ey] = marks.end;
+    ringed(ctx, ex, ey, MAP_MARK.end, COLOR.primary, COLOR.white);
+    ctx.fillStyle = COLOR.white;
+    ctx.fillRect(ex - 9, ey - 9, 18, 18);
+  }
+  const [sx, sy] = marks.start;
+  ringed(ctx, sx, sy, MAP_MARK.end, COLOR.primary, COLOR.white);
   ctx.fillStyle = COLOR.white;
-  ctx.font = font(label.length > 1 ? 24 : 30, 700);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(label, px, py + 1);
-  ctx.textBaseline = 'alphabetic';
+  ctx.beginPath();
+  ctx.moveTo(sx - 7, sy - 11);
+  ctx.lineTo(sx + 11, sy);
+  ctx.lineTo(sx - 7, sy + 11);
+  ctx.closePath();
+  ctx.fill();
 }
 
 /** The elevation profile with its labeled climbs in the signal color. */
@@ -556,10 +597,7 @@ export async function drawInvite(
     ty,
     11,
   );
-  data.points.forEach((point, i) => {
-    const [px, py] = shot.project(point);
-    pointMarker(ctx, tx + px, ty + py, String(i + 1));
-  });
+  drawPoints(ctx, data.points, shot.project, tx, ty);
   ctx.restore();
 
   const x = tx + pad;
@@ -685,6 +723,16 @@ export async function drawInvite(
 }
 
 /** A label on the map for a peak, beside its point and inside `box`. */
+/** The soft shadow of the cards drawn over the map. */
+function mapCardShadow(ctx: CanvasRenderingContext2D) {
+  ctx.shadowColor = 'rgba(27,41,52,0.2)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 2;
+}
+
+/** Peak label: a pill beside its point with a small tail toward it. */
+const PILL = { h: 44, font: 24, icon: 26, pad: 14, tail: 9, dot: 8, frame: 3 };
+
 function placePill(
   ctx: CanvasRenderingContext2D,
   peak: ActivityImage['peaks'][number],
@@ -692,49 +740,87 @@ function placePill(
   images: Map<string, HTMLImageElement>,
   box: { x: number; y: number; w: number; h: number },
   taken: { x: number; y: number; w: number; h: number }[],
+  track: (readonly [number, number])[],
 ) {
-  ctx.font = font(28, 700);
-  const w = ctx.measureText(peak.text).width + 84,
-    h = 54;
+  ctx.font = font(PILL.font, 700);
+  const { h, pad, tail } = PILL;
+  const w = pad + PILL.icon + 8 + ctx.measureText(peak.text).width + pad + 4;
   const [px, py] = at;
-  const options = [
-    { x: px - w / 2, y: py - h - 22 },
-    { x: px - w / 2, y: py + 22 },
-    { x: px + 24, y: py - h / 2 },
-    { x: px - w - 24, y: py - h / 2 },
-  ];
-  const overlaps = (r: { x: number; y: number }) =>
-    taken.some(
-      (t) =>
-        r.x < t.x + t.w && r.x + w > t.x && r.y < t.y + t.h && r.y + h > t.y,
-    );
-  const inside = (r: { x: number; y: number }) =>
-    r.x >= box.x &&
-    r.y >= box.y &&
-    r.x + w <= box.x + box.w &&
-    r.y + h <= box.y + box.h;
-  const spot = options.find((r) => inside(r) && !overlaps(r));
-  // The point itself, a ring in the peak's color.
+  // The point itself, a small ring in the peak's color.
   ctx.beginPath();
-  ctx.arc(px, py, 13, 0, Math.PI * 2);
-  ctx.fillStyle = COLOR.white;
-  ctx.fill();
-  ctx.lineWidth = 7;
-  ctx.strokeStyle = peak.color;
-  ctx.stroke();
-  if (!spot) return;
-  taken.push({ ...spot, w, h });
-  roundRect(ctx, spot.x, spot.y, w, h, 14);
+  ctx.arc(px, py, PILL.dot, 0, Math.PI * 2);
   ctx.fillStyle = COLOR.white;
   ctx.fill();
   ctx.lineWidth = 4;
   ctx.strokeStyle = peak.color;
   ctx.stroke();
+  // Beside the point, on the side that covers the least track.
+  const spot = labelSpot(
+    at,
+    { w, h },
+    box,
+    taken,
+    track,
+    8,
+    PILL.dot + tail + 2,
+  );
+  if (!spot) return;
+  taken.push({ x: spot.x, y: spot.y, w, h });
+  const { x, y } = spot;
+  const [dx, dy] = spot.side;
+  // The tail's base on the pill's edge facing the point, its tip toward it.
+  const bx = dx ? (dx > 0 ? x : x + w) : px,
+    by = dy ? (dy > 0 ? y : y + h) : py;
+  const across = (k: number): [number, number] =>
+    dx ? [bx, by + k] : [bx + k, by];
+  const tip: [number, number] = [bx - dx * tail, by - dy * tail];
+  ctx.save();
+  mapCardShadow(ctx);
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, h / 2);
+  ctx.moveTo(...across(-tail));
+  ctx.lineTo(...tip);
+  ctx.lineTo(...across(tail));
+  ctx.closePath();
+  ctx.fillStyle = COLOR.white;
+  ctx.fill();
+  ctx.restore();
+  // The frame in the peak's color, open where the tail leaves the pill.
+  ctx.lineWidth = PILL.frame;
+  ctx.strokeStyle = peak.color;
+  ctx.lineJoin = 'round';
+  roundRect(ctx, x, y, w, h, h / 2);
+  ctx.stroke();
+  const inside = (k: number): [number, number] => {
+    const [ex, ey] = across(k);
+    return [ex + dx * PILL.frame, ey + dy * PILL.frame];
+  };
+  ctx.beginPath();
+  ctx.moveTo(...inside(-tail + PILL.frame));
+  ctx.lineTo(...tip);
+  ctx.lineTo(...inside(tail - PILL.frame));
+  ctx.closePath();
+  ctx.fillStyle = COLOR.white;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(...across(-tail));
+  ctx.lineTo(...tip);
+  ctx.lineTo(...across(tail));
+  ctx.stroke();
   const image = images.get(`${peak.icon}${peak.color}`);
-  if (image) ctx.drawImage(image, spot.x + 16, spot.y + 11, 32, 32);
+  if (image)
+    ctx.drawImage(
+      image,
+      x + pad,
+      y + (h - PILL.icon) / 2,
+      PILL.icon,
+      PILL.icon,
+    );
   ctx.fillStyle = COLOR.text;
   ctx.textAlign = 'left';
-  ctx.fillText(peak.text, spot.x + 60, spot.y + 37);
+  ctx.textBaseline = 'middle';
+  ctx.fillText(peak.text, x + pad + PILL.icon + 8, y + h / 2 + 1);
+  ctx.textBaseline = 'alphabetic';
 }
 
 /**
@@ -900,12 +986,18 @@ export async function drawActivity(
   ctx.clip();
   drawMap(ctx, shot, 0, 0, W, mapH, data.credit);
   drawTrack(ctx, data.pieces, shot.project, 0, 0, 14);
-  // Labels keep clear of the title card and of every peak's point.
+  // Labels keep clear of the title card, of every peak's point and, where
+  // they can, of the track.
+  const track = linePoints(
+    data.pieces.map((piece) => piece.coords.map((c) => shot.project(c))),
+    6,
+  );
   const taken = [
     { x: 0, y: 0, w: W, h: headerY + headerH + 8 },
     ...data.peaks.map((peak) => {
       const [x, y] = shot.project(peak.coord);
-      return { x: x - 22, y: y - 22, w: 44, h: 44 };
+      const r = PILL.dot + 4;
+      return { x: x - r, y: y - r, w: 2 * r, h: 2 * r };
     }),
   ];
   for (const peak of data.peaks)
@@ -921,6 +1013,7 @@ export async function drawActivity(
         h: mapH - 60,
       },
       taken,
+      track,
     );
   ctx.restore();
 
@@ -928,9 +1021,7 @@ export async function drawActivity(
   const hx = story ? 48 : 32,
     hw = W - 2 * hx;
   ctx.save();
-  ctx.shadowColor = 'rgba(27,41,52,0.2)';
-  ctx.shadowBlur = 10;
-  ctx.shadowOffsetY = 2;
+  mapCardShadow(ctx);
   roundRect(ctx, hx, headerY, hw, headerH, 24);
   ctx.fillStyle = 'rgba(255,255,255,0.94)';
   ctx.fill();
