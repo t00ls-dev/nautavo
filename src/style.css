@@ -1035,11 +1035,17 @@ header button.icon-control {
   letter-spacing: -0.3px;
   white-space: nowrap;
 }
-.stats dd span {
+.stats dd > span {
   display: block;
+  /* The note never widens its card (only the value does, #206): at 320 px
+     the arrival's time and date wrap below each other instead. */
+  contain: inline-size;
   font-size: 13px;
   line-height: 18px;
   color: var(--color-text-muted);
+}
+.stat-note-part {
+  white-space: nowrap;
 }
 #summary-notes {
   display: flex;

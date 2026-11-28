@@ -428,7 +428,7 @@ test.describe('phone summary', () => {
     const arrival = page.locator('#summary .stats > div').nth(2);
     await expect(arrival.locator('strong')).toHaveText('00:44');
     // The time of the trip, then the date (#302).
-    await expect(arrival.locator('dd span')).toHaveText(
+    await expect(arrival.locator('dd > span')).toHaveText(
       '1h 14 min · 11 de nov.',
     );
     // Each value stays on one line, and the three point actions share a row.
@@ -799,6 +799,9 @@ for (const width of [320, 390])
     test(`on the sheet the route's numbers come first, on one row, at ${width}px in ${language}`, async ({
       page,
     }) => {
+      // 23:20 in the page's time zone: the arrival is after midnight, its
+      // longest form ("2h 12 min · 29 de nov.").
+      await page.clock.setFixedTime(new Date('2026-11-28T23:20:00'));
       await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
       await mockRouting(page, { distance: 44000, duration: 9000 });
       if (language === 'en')
