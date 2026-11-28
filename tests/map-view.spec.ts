@@ -576,11 +576,21 @@ test('a moved map is not fitted again when the sheet changes', async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await fittedRoute(page);
   const box = (await page.locator('#map').boundingBox())!;
-  await page.mouse.move(box.x + 120, box.y + 200);
-  await page.mouse.down();
-  await page.mouse.move(box.x + 60, box.y + 150, { steps: 5 });
-  await page.mouse.up();
-  await mapIdle(page);
+  const fitted = (await page.locator('.route-marker').first().boundingBox())!;
+  // The drag is checked, and made again if the map did not move: on a busy
+  // machine MapLibre sometimes ignores this quick drag on its canvas (about
+  // one in three under six workers on two cores), and the map then still
+  // shows the fit, which the sheet rightly moves.
+  await expect(async () => {
+    await page.mouse.move(box.x + 120, box.y + 200);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 60, box.y + 150, { steps: 5 });
+    await page.mouse.up();
+    await mapIdle(page);
+    expect(
+      (await page.locator('.route-marker').first().boundingBox())!.y,
+    ).not.toBe(fitted.y);
+  }).toPass();
   const moved = (await page.locator('.route-marker').first().boundingBox())!;
   await page.locator('#panel-toggle').click();
   // Longer than the refit's settling delay.
