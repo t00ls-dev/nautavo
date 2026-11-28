@@ -120,7 +120,7 @@ export function setupActivityView(deps: {
 
   /**
    * The fastest point, the highest heart rate and the highest point on the
-   * map, labeled with their value. The summary has them as text, so the
+   * map, each a ring labeled with its value. The summary has them as text, so the
    * labels are hidden from assistive technology. Labels that would cover
    * each other point from different sides of the track (`placePeaks`).
    */
@@ -143,7 +143,9 @@ export function setupActivityView(deps: {
       chip.setAttribute('aria-hidden', 'true');
       peakLabels.push({ coord, chip });
       return map.marker(coord, {
-        className: 'map-extreme-marker',
+        // The point itself, a small ring in the peak's color (as in the
+        // share image), under its label.
+        className: `map-extreme-marker activity-peak-dot activity-peak-${peak.kind}`,
         html: chip,
         size: [0, 0],
         anchor: [0, 0],

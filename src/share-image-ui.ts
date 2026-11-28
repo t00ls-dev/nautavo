@@ -15,6 +15,8 @@ import { t } from './i18n';
 import { iconControl } from './icons';
 import { coloringColor } from './route-overlays';
 import {
+  colorHalfWindow,
+  distanceAverage,
   shareClimbs,
   stripIndices,
   trimEnds,
@@ -356,6 +358,10 @@ export function setupShareImage(deps: {
         activity.distances[i] <= total - HIDDEN_ENDS);
     // The track in its speed zones while Speed is shown, else in one color.
     const zones = o.speed ? activityZones(activity, 'activity-speed') : null;
+    // Colored by the speed of stretches the image is large enough to show.
+    const speeds = zones
+      ? distanceAverage(activity.distances, zones.series, colorHalfWindow(flat))
+      : null;
     const colors = ZONES.map((kind) => coloringColor(kind));
     const plain = token('--color-primary');
     const pieces: ActivityImage['pieces'] = [];
@@ -367,7 +373,7 @@ export function setupShareImage(deps: {
           piece = null;
           continue;
         }
-        const v = zones?.series[index] ?? null;
+        const v = speeds?.[index] ?? null;
         const color =
           zones?.limits && v !== null
             ? colors[zones.limits.filter((limit) => v >= limit).length]

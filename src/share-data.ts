@@ -131,3 +131,176 @@ export function trimEnds(
   }
   return out.length ? out : null;
 }
+
+/** Radius of an end marker and of a stop's dot on the image, and the gap kept between marks, px. */
+export const MAP_MARK = { end: 26, stop: 10, gap: 6 };
+
+type Pixel = readonly [number, number];
+
+/**
+ * Where the image draws the route's points (projected to pixels, in order):
+ * the start and the destination as markers, one for both when they meet (a
+ * loop), and the stops between them as small dots, each left out where it
+ * would come closer than `MAP_MARK.gap` to a mark already placed, so no two
+ * marks overlap.
+ */
+export function mapMarks(points: Pixel[]): {
+  start: Pixel;
+  end: Pixel | null;
+  stops: Pixel[];
+} | null {
+  if (!points.length) return null;
+  const start = points[0];
+  const last = points[points.length - 1];
+  const placed: { at: Pixel; r: number }[] = [{ at: start, r: MAP_MARK.end }];
+  const free = (at: Pixel, r: number) =>
+    placed.every(
+      (m) =>
+        Math.hypot(m.at[0] - at[0], m.at[1] - at[1]) >= m.r + r + MAP_MARK.gap,
+    );
+  const end = points.length > 1 && free(last, MAP_MARK.end) ? last : null;
+  if (end) placed.push({ at: end, r: MAP_MARK.end });
+  const stops: Pixel[] = [];
+  for (const at of points.slice(1, -1)) {
+    if (!free(at, MAP_MARK.stop)) continue;
+    placed.push({ at, r: MAP_MARK.stop });
+    stops.push(at);
+  }
+  return { start, end, stops };
+}
+
+/**
+ * A series averaged at each point over the points within `half` meters
+ * before and after it along the track (`distances`), readings only; null
+ * where none is near. The share image colors its track by this average, so
+ * each colored stretch is long enough to see at the image's scale.
+ */
+export function distanceAverage(
+  distances: number[],
+  series: (number | null)[],
+  half: number,
+): (number | null)[] {
+  let from = 0,
+    to = 0,
+    sum = 0,
+    count = 0;
+  return distances.map((d) => {
+    while (to < distances.length && distances[to] <= d + half) {
+      if (series[to] !== null) {
+        sum += series[to]!;
+        count++;
+      }
+      to++;
+    }
+    while (distances[from] < d - half) {
+      if (series[from] !== null) {
+        sum -= series[from]!;
+        count--;
+      }
+      from++;
+    }
+    return count ? sum / count : null;
+  });
+}
+
+/**
+ * Half the stretch the share image averages its track colors over, meters:
+ * about 50 pixels of a map some 900 pixels across the track's larger side,
+ * several times the line's width, so no zone shows as a mere dot of color.
+ */
+export function colorHalfWindow(coords: Coord[]): number {
+  if (coords.length < 2) return 0;
+  const lats = coords.map((c) => c[0]),
+    lons = coords.map((c) => c[1]);
+  const south = Math.min(...lats),
+    north = Math.max(...lats);
+  const mid = (south + north) / 2;
+  const tall = meters([south, lons[0]], [north, lons[0]]);
+  const wide = meters([mid, Math.min(...lons)], [mid, Math.max(...lons)]);
+  return (Math.max(tall, wide) * 50) / 900;
+}
+
+interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Points every `step` pixels along the lines, to test what a label covers. */
+export function linePoints(lines: Pixel[][], step: number): Pixel[] {
+  const out: Pixel[] = [];
+  for (const line of lines)
+    line.forEach((p, i) => {
+      if (!i) return void out.push(p);
+      const [ax, ay] = line[i - 1];
+      const n = Math.max(1, Math.ceil(Math.hypot(p[0] - ax, p[1] - ay) / step));
+      for (let k = 1; k <= n; k++)
+        out.push([ax + ((p[0] - ax) * k) / n, ay + ((p[1] - ay) * k) / n]);
+    });
+  return out;
+}
+
+/**
+ * Track a label may cover and still count as clear, in points of
+ * `linePoints` (6 px apart: about 25 px of line), so it keeps its preferred
+ * side over a road that only grazes it.
+ */
+const LABEL_OVERLAP = 4;
+/** Sides of its point a label is tried on, preferred first: above, below, right, left. */
+const LABEL_SIDES: [number, number][] = [
+  [0, -1],
+  [0, 1],
+  [1, 0],
+  [-1, 0],
+];
+
+/**
+ * Where the share image puts a label of `size` beside the point `at`,
+ * `offset` pixels away: inside `box`, clear of the `taken` areas, on the
+ * side that covers the least track (`track`, points along it, kept `clear`
+ * pixels away; a little, `LABEL_OVERLAP`, counts as none); `side` points
+ * from the point to the label. Null when no side fits.
+ */
+export function labelSpot(
+  at: Pixel,
+  size: { w: number; h: number },
+  box: Rect,
+  taken: Rect[],
+  track: Pixel[],
+  clear: number,
+  offset: number,
+): { x: number; y: number; side: [number, number] } | null {
+  const { w, h } = size;
+  const [px, py] = at;
+  let best: { x: number; y: number; side: [number, number] } | null = null,
+    cost = Infinity;
+  LABEL_SIDES.forEach(([dx, dy], order) => {
+    const x = dx < 0 ? px - w - offset : dx > 0 ? px + offset : px - w / 2;
+    const y = dy < 0 ? py - h - offset : dy > 0 ? py + offset : py - h / 2;
+    if (
+      x < box.x ||
+      y < box.y ||
+      x + w > box.x + box.w ||
+      y + h > box.y + box.h ||
+      taken.some(
+        (t) => x < t.x + t.w && x + w > t.x && y < t.y + t.h && y + h > t.y,
+      )
+    )
+      return;
+    const covered = track.filter(
+      ([tx, ty]) =>
+        tx > x - clear &&
+        tx < x + w + clear &&
+        ty > y - clear &&
+        ty < y + h + clear,
+    ).length;
+    const score =
+      Math.max(0, covered - LABEL_OVERLAP) * LABEL_SIDES.length + order;
+    if (score < cost) {
+      cost = score;
+      best = { x, y, side: [dx, dy] };
+    }
+  });
+  return best;
+}

@@ -1035,11 +1035,17 @@ header button.icon-control {
   letter-spacing: -0.3px;
   white-space: nowrap;
 }
-.stats dd span {
+.stats dd > span {
   display: block;
+  /* The note never widens its card (only the value does, #206): at 320 px
+     the arrival's time and date wrap below each other instead. */
+  contain: inline-size;
   font-size: 13px;
   line-height: 18px;
   color: var(--color-text-muted);
+}
+.stat-note-part {
+  white-space: nowrap;
 }
 #summary-notes {
   display: flex;
@@ -4969,6 +4975,20 @@ body.activity-open #fit {
 }
 .activity-peak-altitude {
   --extreme: #74420b;
+}
+/* A peak's point, a ring the label's pointer reaches (`PEAK_GAP`). */
+.activity-peak-dot::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--extreme);
+  border-radius: 50%;
+  background: #fff;
+  content: '';
+  transform: translate(-50%, -50%);
 }
 .map-extreme.above {
   transform: translate(-50%, calc(-100% - 12px));

@@ -404,8 +404,12 @@ test('the fastest point, highest heart rate and highest point are marked (#156)'
   await importActivity(page, extremeRide());
   const peaks = page.locator('.activity-peak');
   await expect(peaks).toHaveCount(3);
-  await expect(page.locator('.activity-peak-hr')).toHaveText('190 bpm');
-  await expect(page.locator('.activity-peak-altitude')).toHaveText('2,400 m');
+  await expect(page.locator('.map-extreme.activity-peak-hr')).toHaveText(
+    '190 bpm',
+  );
+  await expect(page.locator('.map-extreme.activity-peak-altitude')).toHaveText(
+    '2,400 m',
+  );
   expect(await peakProblems(page)).toEqual([]);
   await page.locator('#activity-close').click();
   await expect(peaks).toHaveCount(0);

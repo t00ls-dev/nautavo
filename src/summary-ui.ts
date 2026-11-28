@@ -43,13 +43,21 @@ export function summaryStats(
   const duration = travelTimeSeconds(route.distance, speedKmh);
   const stats = document.createElement('dl');
   stats.className = 'stats';
-  const stat = (label: string, value: string, note?: string) => {
+  const stat = (label: string, value: string, note: string[] = []) => {
     const item = document.createElement('div');
     const term = text('dt', label);
     const data = document.createElement('dd');
     data.append(text('strong', value));
-    // A smaller second line, so the value stays on one line on phones.
-    if (note) data.append(text('span', note));
+    // A smaller second line, so the value stays on one line on phones; on a
+    // narrow card its parts wrap between them, never inside one.
+    if (note.length) {
+      const line = document.createElement('span');
+      note.forEach((part, i) => {
+        if (i) line.append(' · ');
+        line.append(text('span', part, 'stat-note-part'));
+      });
+      data.append(line);
+    }
     item.append(term, data);
     stats.append(item);
   };
@@ -64,18 +72,20 @@ export function summaryStats(
     // The date is added only when the arrival is on another day.
     const day =
       arrival.toDateString() === new Date(departure).toDateString()
-        ? ''
-        : ` · ${arrival.toLocaleDateString(locale, {
-            month: 'short',
-            day: 'numeric',
-          })}`;
+        ? []
+        : [
+            arrival.toLocaleDateString(locale, {
+              month: 'short',
+              day: 'numeric',
+            }),
+          ];
     stat(
       'Arrival',
       arrival.toLocaleTimeString(locale, {
         hour: '2-digit',
         minute: '2-digit',
       }),
-      `${time}${day}`,
+      [time, ...day],
     );
   } else stat('Time', time);
   return {
