@@ -110,10 +110,12 @@ export function setupPointOrder(
       d.scroller === document.scrollingElement
         ? { top: 0, bottom: innerHeight }
         : d.scroller.getBoundingClientRect();
+    // Only toward where the finger went: a drag that starts near an edge and
+    // moves away from it must not scroll the list back under the finger.
     const step =
-      d.lastY < box.top + EDGE
+      d.lastY < box.top + EDGE && d.lastY < d.startY
         ? -SPEED
-        : d.lastY > box.bottom - EDGE
+        : d.lastY > box.bottom - EDGE && d.lastY > d.startY
           ? SPEED
           : 0;
     if (step) {

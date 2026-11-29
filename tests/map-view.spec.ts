@@ -1,5 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
-import { closePanel, mapIdle, mapReady, mockBasemap } from './map-helpers';
+import {
+  closePanel,
+  mapIdle,
+  mapReady,
+  mockBasemap,
+  panMap,
+} from './map-helpers';
 import { defaults, encodeState, decodeState } from '../src/core';
 import {
   base,
@@ -575,13 +581,11 @@ test('a moved map is not fitted again when the sheet changes', async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await fittedRoute(page);
-  const box = (await page.locator('#map').boundingBox())!;
-  await page.mouse.move(box.x + 120, box.y + 200);
-  await page.mouse.down();
-  await page.mouse.move(box.x + 60, box.y + 150, { steps: 5 });
-  await page.mouse.up();
+  const fitted = (await page.locator('.route-marker').first().boundingBox())!;
+  await panMap(page, { x: 120, y: 200 });
   await mapIdle(page);
   const moved = (await page.locator('.route-marker').first().boundingBox())!;
+  expect(moved.y).not.toBe(fitted.y);
   await page.locator('#panel-toggle').click();
   // Longer than the refit's settling delay.
   await page.waitForTimeout(500);

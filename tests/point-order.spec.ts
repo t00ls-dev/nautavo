@@ -147,23 +147,30 @@ test.describe('phone', () => {
     isMobile: true,
     hasTouch: true,
   });
-  test('a touch drag reorders without scrolling the panel, in Portuguese', async ({
-    page,
-  }) => {
-    await setup(page, 'pt');
-    await expect(page.locator('.point-grip').first()).toHaveAccessibleName(
-      'Mover ponto 1',
-    );
+  /**
+   * The full sheet scrolled so the center of row `n`'s grip is `below` px
+   * under the panel's top, and touches on it at that height and later ones.
+   */
+  async function gripAt(page: Page, n: number, below: number) {
     // The route's numbers come first on the sheet (#206), so at half height
     // the rows sit at its bottom: open it fully, as a traveler would.
     await page.locator('#panel-toggle').focus();
     await page.keyboard.press('ArrowUp');
     await expect(page.locator('body')).toHaveClass(/sheet-full/);
-    await page
-      .locator('#points')
-      .evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    await page.evaluate(
+      ([n, below]) => {
+        const panel = document.getElementById('route-panel')!;
+        const grips = document.querySelectorAll('.point-grip');
+        const grip = grips[n].getBoundingClientRect();
+        panel.scrollTop +=
+          grip.top +
+          grip.height / 2 -
+          (panel.getBoundingClientRect().top + below);
+      },
+      [n, below],
+    );
     await boxSettled(page, '#points');
-    const grip = (await page.locator('.point-grip').first().boundingBox())!;
+    const grip = (await page.locator('.point-grip').nth(n).boundingBox())!;
     const x = grip.x + grip.width / 2,
       y = grip.y + grip.height / 2;
     const cdp = await page.context().newCDPSession(page);
@@ -172,9 +179,30 @@ test.describe('phone', () => {
         type,
         touchPoints: type === 'touchEnd' ? [] : [{ x, y: py }],
       });
+    const panelTop = () =>
+      page.locator('#route-panel').evaluate((e) => e.scrollTop);
+    const top = (await page.locator('#route-panel').boundingBox())!.y;
+    return { y, top, touch, panelTop };
+  }
+  test('a touch drag reorders without scrolling the panel, in Portuguese', async ({
+    page,
+  }) => {
+    await setup(page, 'pt');
+    await expect(page.locator('.point-grip').first()).toHaveAccessibleName(
+      'Mover ponto 1',
+    );
+    // Taken 30 px under the panel's top, where a drag toward the top scrolls
+    // the list: a drag down from there must not, even while the first move
+    // waits several frames for the next (it did on a busy CI runner at night,
+    // when the daylight notice put the rows that high).
+    const { y, touch, panelTop } = await gripAt(page, 0, 30);
+    const before = await panelTop();
     await touch('touchStart');
-    for (let k = 1; k <= 8; k++) await touch('touchMove', y + 9 * k);
+    await touch('touchMove', y + 9);
+    await page.waitForTimeout(300);
+    for (let k = 2; k <= 8; k++) await touch('touchMove', y + 9 * k);
     await expect(page.locator('#points li.dragging')).toHaveCount(1);
+    expect(await panelTop()).toBe(before);
     await touch('touchEnd');
     // The touch is acknowledged before the page handles it (its listeners do
     // not block it), so the drop is waited for, not read at once.
@@ -188,6 +216,20 @@ test.describe('phone', () => {
         items.map((li) => Math.round(li.getBoundingClientRect().height)),
       );
     expect(rows).toEqual([48, 48, 48, 48]);
+  });
+  test('a touch drag up to the top of the panel scrolls the list', async ({
+    page,
+  }) => {
+    await setup(page);
+    const { y, top, touch, panelTop } = await gripAt(page, 2, 130);
+    const before = await panelTop();
+    expect(before).toBeGreaterThan(0);
+    await touch('touchStart');
+    // Up into the 48 px under the panel's top.
+    for (let at = y - 10; at > top + 20; at -= 10) await touch('touchMove', at);
+    await touch('touchMove', top + 20);
+    await expect.poll(panelTop).toBeLessThan(before);
+    await touch('touchEnd');
   });
 });
 
