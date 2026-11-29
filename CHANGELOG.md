@@ -64,6 +64,7 @@ The site is deployed from `main` after every merge, so entries under Unreleased 
 - On a phone, tapping the bottom sheet's handle only opens or closes it; before, the same tap could also open or close a section of the route panel, or tap the map, that ended up under the finger.
 - In the list of turns ahead while navigating, right turns show a right arrow; they showed a left one.
 - Map areas that failed to load while the connection was down, such as after moving the map offline, load when it returns, on the route planner and while navigating, instead of staying blank; a navigation started offline also gets its map when the connection returns.
+- On a phone, dragging a point down from near the top of the route panel moves it where you drop it; before, the list could scroll up under your finger and the point fell back in place.
 - In Settings, a server address over plain HTTP is refused when you apply it on nautavo.com, which connects only to HTTPS servers, instead of being accepted and then failing on every request; Nautavo run on your own computer still accepts a server there.
 - For part of November 18, Cloudflare, which hosts the site, added its visitor analytics script to nautavo.com's pages through a hosting setting, against the site's no-analytics promise; the setting was turned off the same day, and the site's security policy now blocks such scripts.
 
