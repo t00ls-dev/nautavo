@@ -107,6 +107,98 @@ export async function mapIdle(page: Page) {
   });
 }
 /**
+ * A mouse drag on the planner map that pans it, `by` page pixels from a start
+ * near `near` (map pixels). The canvas itself is under both ends (no marker,
+ * sheet or control: MapLibre ends a drag released over a control only at the
+ * next move), and the start is at least `margin` px from the route line, so
+ * the line's handle (#285), shown within a few pixels of the line under the
+ * mouse, cannot take the press.
+ */
+export async function panMap(
+  page: Page,
+  near: { x: number; y: number },
+  by = { x: -60, y: -50 },
+  margin = 40,
+) {
+  const from = await page.evaluate(
+    ([near, by, margin]) => {
+      const gl = (
+        window as unknown as {
+          plannerMap: {
+            gl(): {
+              getCanvas(): HTMLCanvasElement;
+              getSource(id: string):
+                | {
+                    serialize(): {
+                      data: {
+                        features: {
+                          geometry: {
+                            type: string;
+                            coordinates: number[][] | number[][][];
+                          };
+                        }[];
+                      };
+                    };
+                  }
+                | undefined;
+              project(c: [number, number]): { x: number; y: number };
+            } | null;
+          };
+        }
+      ).plannerMap.gl()!;
+      const canvas = gl.getCanvas();
+      const rect = canvas.getBoundingClientRect();
+      const lines = (gl.getSource('rg-route')?.serialize().data.features ?? [])
+        .flatMap((f) =>
+          f.geometry.type === 'MultiLineString'
+            ? (f.geometry.coordinates as number[][][])
+            : [f.geometry.coordinates as number[][]],
+        )
+        .map((line) => line.map(([lon, lat]) => gl.project([lon, lat])));
+      const toLine = (x: number, y: number) => {
+        let best = Infinity;
+        for (const line of lines)
+          for (let i = 1; i < line.length; i++) {
+            const a = line[i - 1],
+              b = line[i];
+            const dx = b.x - a.x,
+              dy = b.y - a.y;
+            const t = Math.max(
+              0,
+              Math.min(
+                1,
+                ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1),
+              ),
+            );
+            best = Math.min(
+              best,
+              Math.hypot(x - a.x - t * dx, y - a.y - t * dy),
+            );
+          }
+        return best;
+      };
+      const onCanvas = (x: number, y: number) =>
+        document.elementFromPoint(rect.left + x, rect.top + y) === canvas;
+      let found: { x: number; y: number; d: number } | null = null;
+      for (let y = 0; y < rect.height; y += 10)
+        for (let x = 0; x < rect.width; x += 10) {
+          if (!onCanvas(x, y) || !onCanvas(x + by.x, y + by.y)) continue;
+          if (toLine(x, y) < margin) continue;
+          const d = Math.hypot(x - near.x, y - near.y);
+          if (!found || d < found.d) found = { x, y, d };
+        }
+      return found && { x: rect.left + found.x, y: rect.top + found.y };
+    },
+    [near, by, margin] as const,
+  );
+  if (!from) throw new Error('No place on the map to pan from');
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + by.x, from.y + by.y, { steps: 5 });
+  await page.mouse.up();
+}
+
+/**
  * Properties of the features an overlay of the planner map draws (its
  * GeoJSON source): `rg-route`, `rg-coloring`, `rg-marks`, `rg-surface` or
  * `rg-climb`. Empty before the map exists.
