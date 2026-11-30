@@ -1,5 +1,5 @@
 import { expect, type BrowserContext, type Page } from '@playwright/test';
-import { defaults, encodeState } from '../src/core';
+import { defaults, encodeState, type State } from '../src/core';
 import { encodePolyline } from '../src/road-attributes';
 import { REGION_PATH } from '../src/region';
 import { LIBRARY_DATABASE } from '../src/saved-routes';
@@ -93,14 +93,17 @@ export function valhallaAnswer(
   };
 }
 /**
- * The app with no points and Prefer main roads off, so OSRM routes first:
+ * A route with both road options off, the only case where OSRM routes first:
  * for specs whose OSRM mock carries the maneuvers they test.
  */
-export const osrmFirst = () => {
+export function osrmFirstState(): State {
   const state = defaults();
   state.prefer = false;
-  return base + encodeState(state);
-};
+  state.avoidUnpaved = false;
+  return state;
+}
+/** The app with no points and OSRM routing first (`osrmFirstState`). */
+export const osrmFirst = () => base + encodeState(osrmFirstState());
 /** The number of points of an OSRM or Valhalla route request, else null. */
 export function routedPoints(url: string): number | null {
   if (url.includes('/route/v1/driving/')) return osrmPoints(url).length;

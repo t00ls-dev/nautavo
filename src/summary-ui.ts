@@ -1,4 +1,10 @@
-import type { Coord, Route, Step } from './core';
+import {
+  avoidsUnpaved,
+  type Coord,
+  type Route,
+  type State,
+  type Step,
+} from './core';
 import {
   distanceLabel,
   durationLabel,
@@ -18,7 +24,7 @@ import {
   stepToward,
   towardText,
 } from './maneuvers';
-import { speedFromKmh, travelTimeSeconds } from './travel-time';
+import { calendarDays, speedFromKmh, travelTimeSeconds } from './travel-time';
 import { t } from './i18n';
 import { byId as $, text } from './dom';
 
@@ -132,32 +138,39 @@ export function showAscent(
 export function tripLine(
   departure: number,
   speedKmh: number,
-  roads: { prefer: boolean; avoidUnpaved?: boolean },
+  roads: Pick<State, 'prefer' | 'avoidUnpaved'>,
   locale: string,
 ): string[][] {
   const speed = speedFromKmh(speedKmh, distanceUnits()).toLocaleString(locale, {
     maximumFractionDigits: 1,
   });
-  // The weekday only when it is not today, so the line stays short.
-  const today =
-    Number.isFinite(departure) &&
-    new Date(departure).toDateString() === new Date().toDateString();
+  // Short and never ambiguous: the time alone today, with the weekday in
+  // the next six days, else after the day and month in numbers (16/12 15:30).
+  const days = Number.isFinite(departure)
+    ? calendarDays(Date.now(), departure)
+    : 0;
+  const time = (options: Intl.DateTimeFormatOptions) =>
+    new Date(departure).toLocaleString(locale, {
+      ...options,
+      hour: '2-digit',
+      minute: '2-digit',
+    });
   return [
     [
-      Number.isFinite(departure)
-        ? new Date(departure).toLocaleString(locale, {
-            ...(today ? {} : { weekday: 'short' as const }),
-            hour: '2-digit',
-            minute: '2-digit',
-          })
-        : 'No departure',
+      !Number.isFinite(departure)
+        ? 'No departure'
+        : days === 0
+          ? time({})
+          : days > 0 && days < 7
+            ? time({ weekday: 'short' })
+            : `${new Date(departure).toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })} ${time({})}`,
       // The basis of the time estimate (#305): the speed, without stops.
       `${withUnit(speed, distanceUnits() === 'imperial' ? 'mph' : 'km/h')}, no stops`,
     ],
     // The road options on a line of their own (#38), when any is on.
     [
       ...(roads.prefer ? ['Main roads'] : []),
-      ...(roads.avoidUnpaved ? ['Avoid unpaved'] : []),
+      ...(avoidsUnpaved(roads) ? ['Avoid unpaved'] : []),
     ],
   ].filter((line) => line.length);
 }
@@ -171,17 +184,17 @@ export function setupUnpavedAlert(show: () => void): void {
   const alert = $<HTMLButtonElement>('unpaved-alert');
   alert.replaceChildren(
     icon('surface'),
-    text('span', 'This route may use unpaved roads.', 'route-alert-text'),
+    text('span', 'This route may use unpaved roads.', 'route-alert-title'),
     icon('chevron'),
   );
   alert.onclick = show;
 }
 export function renderUnpavedAlert(
-  roads: { avoidUnpaved?: boolean },
+  roads: Pick<State, 'avoidUnpaved'>,
   route: Route | null,
 ): void {
   $('unpaved-alert').hidden = !(
-    roads.avoidUnpaved && route?.provider.startsWith('OSRM')
+    avoidsUnpaved(roads) && route?.provider.startsWith('OSRM')
   );
 }
 

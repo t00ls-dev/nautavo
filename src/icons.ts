@@ -8,6 +8,9 @@ const paths = {
   // road, the Shoulder road with its edge lines and the Crossings road over
   // water.
   surface: '<path d="M4 21 9 3M20 21 15 3M12 4v2M12 10v3M12 17v3"/>',
+  // Avoid unpaved roads (#38): a winding dirt road with loose stones.
+  unpaved:
+    '<path d="M5 21c1-4 3-6 2-10s1-6 2-8M19 21c-1-4-3-6-2-10s-1-6-2-8M11.5 16v.1M13 10v.1M12 20v.1"/>',
   shoulder: '<path d="M3 21 8 3M21 21 16 3M7.5 21l3-18M16.5 21l-3-18"/>',
   crossings:
     '<path d="M2 8h20M2 12h20M7 12v4M17 12v4M2 20c1.7 0 2.3-1.2 4-1.2s2.3 1.2 4 1.2 2.3-1.2 4-1.2 2.3 1.2 4 1.2 2.3-1.2 4-1.2"/>',

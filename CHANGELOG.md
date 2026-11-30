@@ -9,7 +9,7 @@ The site is deployed from `main` after every merge, so entries under Unreleased 
 ### Added
 
 - Shoulder, in Route coloring: the stretches of the route where a road shoulder is mapped in OpenStreetMap, in green, with their share of the route. The rest shows as not mapped, never as without a shoulder, since the map rarely says a road has none. It uses the same request as Surface and Crossings, and the printed booklet gives the share too.
-- Avoid unpaved roads, in Trip options: the route avoids the unpaved roads mapped in OpenStreetMap where it can, and the option is kept in the route's link and saved routes. Roads with no surface mapped count as paved, and the start and end may still be on one. When the route had to be calculated without the option, a notice below the trip line says so and shows the Surface coloring.
+- Avoid unpaved roads, in Trip options and on by default, like Prefer main roads: the route avoids the unpaved roads mapped in OpenStreetMap where it can, and turning it off is kept in the route's link and saved routes. Roads with no surface mapped count as paved, and the start and end may still be on one. When the route had to be calculated without the option, a notice below the trip line says so and shows the Surface coloring.
 - Crossings, in Route coloring: the route's bridges, tunnels and ferries drawn on the map, with an icon on the line for each tunnel, ferry, toll, gate and border crossing. The legend counts each kind with the length of the bridges, tunnels and ferries, and a tap on one shows them on the map. It uses the same request as Surface, made once for both, and the printed booklet lists them too.
 - The elevation profile runs straight through tunnels and over bridges, from the entrance to the exit, instead of over the hill above a tunnel or down the valley under a bridge, so the highest point, the ascent, the climbs and the Grade coloring are those of the road. Opening Elevation looks them up with the same request as Surface and Crossings.
 - Print route, in the Export menu: a PDF of the route for A4 paper, made on the device and shared or downloaded. Booklet prints on both sides and folds in half into an A5 booklet; Pocket puts 8 small pages on one sheet that you fold, cut once and fold into a book. It has the map, distance, time, arrival and ascent, the elevation profile with its climbs, the route points with their passage times, sunrise and sunset, turn by turn, the weather on the way with the wind's direction, lines for notes and a QR code of the route's link. The map can be gray, the route alone or in color.
@@ -24,7 +24,7 @@ The site is deployed from `main` after every merge, so entries under Unreleased 
 
 ### Changed
 
-- Changing Prefer main roads or Avoid unpaved roads calculates the route again at once; before, Prefer main roads only applied at the next change of the route. The closed Trip options shows the road options on a line of their own, below the departure and speed, and Route coloring lists its six choices in two columns.
+- Changing Prefer main roads or Avoid unpaved roads calculates the route again at once; before, Prefer main roads only applied at the next change of the route. The closed Trip options shows the road options on a line of their own, below the departure and speed, and Route coloring lists its six choices in two columns. In Trip options, Automatic departure and the road options, under Roads with an icon each, are switches. The closed Trip options and its notices share one card: the departure and speed, the road options below them, and each notice, such as the distance in the dark, on a row of its own with its advice below.
 - The Export menu is shorter: GPX, TCX and FIT are one route file, chosen with a switch that remembers your last choice, followed by Copy link, Route image and Print route, each on one line. On a phone held upright it opens from the bottom of the screen, as Map layers does.
 - A route coloring's legend always stays on one line over the map: when its kinds do not fit, it shows the coloring's icon and name, and a tap opens the list.
 - The message after deleting a saved route or a favorite place goes away together with its Undo button, after 8 seconds.
@@ -61,6 +61,8 @@ The site is deployed from `main` after every merge, so entries under Unreleased 
 
 ### Fixed
 
+- The closed Trip options shows the date of a departure a week or more away, or in the past, such as 12/16 3:30 PM, instead of only its weekday, which could be any week.
+- The dark notice no longer suggests a departure in the dark, or the day before, for a trip longer than the daylight at your speed: it says that no departure avoids the dark.
 - A route coloring's message, such as Surface or Crossings being unavailable for a very long route, wraps inside the map on a phone instead of running past the edge of the screen, and says simply that the route is too long.
 - Update saved route always updates the saved route on screen, even when its name changed, instead of saving a second route and keeping the first.
 - The highest and lowest point labels of the elevation profile stay inside the map near its edges instead of being cut.

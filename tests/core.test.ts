@@ -5,6 +5,7 @@ import {
   parseCoordinates,
   encodeState,
   encodeStateV1,
+  avoidsUnpaved,
   decodeState,
   validateState,
   settingsServerUrl,
@@ -187,9 +188,11 @@ describe('short v2 links', () => {
       expect(validateState(legacy)).toEqual(s);
     }
   });
-  it('keeps Avoid unpaved roads in slot 8, absent when off (#38)', () => {
+  it('keeps Avoid unpaved roads in slot 8, on by default and 2 when off (#38)', () => {
     const s = defaults();
-    s.avoidUnpaved = true;
+    expect(avoidsUnpaved(s)).toBe(true);
+    s.avoidUnpaved = false;
+    expect(avoidsUnpaved(s)).toBe(false);
     expect(payloadOf(encodeState(s))).toEqual([
       [['Start'], ['Destination']],
       1,
@@ -199,17 +202,23 @@ describe('short v2 links', () => {
       0,
       0,
       0,
-      1,
+      2,
     ]);
     expect(decodeState(encodeState(s))).toEqual(s);
     expect(decodeState(encodeStateV1(s))).toEqual(s);
-    // Links, saved routes and backups from before the option open with it off.
-    const before = decodeState(toLink([[['Start'], ['Destination']], 1, '']));
-    expect(before).not.toHaveProperty('avoidUnpaved');
-    expect(validateState({ ...defaults(), avoidUnpaved: false })).toEqual(
+    // On, the slot is left out.
+    expect(payloadOf(encodeState(defaults()))).toHaveLength(3);
+    // Links, saved routes and backups from before the option, or from while
+    // it was off by default (1 when on), open with it on.
+    for (const link of [
+      toLink([[['Start'], ['Destination']], 1, '']),
+      toLink([[['Start'], ['Destination']], 1, '', 0, 0, 0, 0, 0, 1]),
+    ])
+      expect(decodeState(link)).not.toHaveProperty('avoidUnpaved');
+    expect(validateState({ ...defaults(), avoidUnpaved: true })).toEqual(
       defaults(),
     );
-    for (const value of [2, 'yes'])
+    for (const value of [3, 'yes'])
       expect(() =>
         decodeState(toLink([[['A'], ['B']], 1, '', 0, 0, 0, 0, 0, value])),
       ).toThrow();

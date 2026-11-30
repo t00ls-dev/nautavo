@@ -7,13 +7,14 @@ import {
   boxSettled,
   coveredControls,
   osrmFirst,
+  osrmFirstState,
   overlapping,
   setLanguage,
   openTab,
   travelRoute,
 } from './app-helpers';
 import { BASEMAP_STYLE, scriptedTouches } from './map-helpers';
-import { defaults, encodeState } from '../src/core';
+import { encodeState } from '../src/core';
 // A route about 2.2 km east along a parallel, with a right turn at 1 km.
 const lat = -22.93;
 const lon = (i: number) => -43.24 + i * 0.001;
@@ -1565,8 +1566,7 @@ test.describe('phone navigation', () => {
         },
       }),
     );
-    const state = defaults();
-    state.prefer = false;
+    const state = osrmFirstState();
     state.points = names.map((name, i) => ({
       name,
       coord: [lat, lon(i === 1 ? 20 : 0)],

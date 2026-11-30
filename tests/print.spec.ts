@@ -1,12 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { defaults, encodeState } from '../src/core';
+import { encodeState } from '../src/core';
 import {
   base,
   exportAs,
   mockRouting,
   openTab,
   openTripOptions,
+  osrmFirstState,
   setLanguage,
 } from './app-helpers';
 import { mapReady, mockBasemap } from './map-helpers';
@@ -93,8 +94,7 @@ async function setup(page: Page) {
 }
 
 async function openRoute(page: Page, lang: 'en' | 'pt', long = false) {
-  const state = defaults();
-  state.prefer = false;
+  const state = osrmFirstState();
   state.name = long ? 'A very long route name '.repeat(6).trim() : 'Lake loop';
   state.points = [
     {
@@ -125,10 +125,16 @@ async function loadAnalyses(page: Page) {
   });
 }
 
-const choose = (page: Page, name: string, value: string) =>
-  page
-    .locator(`input[name="print-${name}"][value="${value}"]`)
-    .check({ force: true });
+/**
+ * Chooses a segmented option by its visible label, as a traveler taps it,
+ * rather than forcing a click on the hidden radio, which a layout change
+ * while the sheet renders could send elsewhere.
+ */
+async function choose(page: Page, name: string, value: string) {
+  const radio = page.locator(`input[name="print-${name}"][value="${value}"]`);
+  await page.locator('label').filter({ has: radio }).click();
+  await expect(radio).toBeChecked();
+}
 const ready = (page: Page) =>
   expect(page.locator('#print-download')).toBeEnabled({ timeout: 30000 });
 
@@ -302,8 +308,7 @@ test('marks on an out-and-back do not overlap on the printed maps (#25)', async 
   page,
 }) => {
   await setup(page);
-  const state = defaults();
-  state.prefer = false;
+  const state = osrmFirstState();
   state.name = 'There and back';
   state.points = [
     { name: 'Town square', coord: [48.85, 2.35] },

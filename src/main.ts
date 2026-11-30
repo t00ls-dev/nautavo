@@ -52,6 +52,7 @@ import {
 import './style.css';
 import {
   defaults,
+  avoidsUnpaved,
   decodeState,
   encodeState,
   filename,
@@ -861,7 +862,7 @@ function settings() {
     $<HTMLInputElement>(key).value = state[key];
   $<HTMLInputElement>('route-name').value = state.name;
   $<HTMLInputElement>('prefer').checked = state.prefer;
-  $<HTMLInputElement>('avoid-unpaved').checked = !!state.avoidUnpaved;
+  $<HTMLInputElement>('avoid-unpaved').checked = avoidsUnpaved(state);
 }
 function pointLabel(i: number): string {
   return i === 0
@@ -2207,8 +2208,8 @@ $<HTMLInputElement>('prefer').onchange = () => {
 };
 $<HTMLInputElement>('avoid-unpaved').onchange = () => {
   if (editBlocked()) return settings();
-  if ($<HTMLInputElement>('avoid-unpaved').checked) state.avoidUnpaved = true;
-  else delete state.avoidUnpaved;
+  if ($<HTMLInputElement>('avoid-unpaved').checked) delete state.avoidUnpaved;
+  else state.avoidUnpaved = false;
   changed(true);
 };
 $('save-settings').onclick = () => {

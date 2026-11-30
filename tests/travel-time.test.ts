@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import {
+  calendarDays,
   travelTimeSeconds,
   speedInputBounds,
   speedNotches,
@@ -92,4 +93,12 @@ it('ignores any speed in older links without discarding their points', () => {
     expect(restored.points).toEqual(s.points);
     expect(restored).not.toHaveProperty('averageSpeedKmh');
   }
+});
+
+it('counts local calendar days between midnights', () => {
+  const at = (text: string) => new Date(text).getTime();
+  expect(calendarDays(at('2026-12-02T23:50'), at('2026-12-02T00:10'))).toBe(0);
+  expect(calendarDays(at('2026-12-02T23:50'), at('2026-12-03T00:10'))).toBe(1);
+  expect(calendarDays(at('2026-12-02T08:00'), at('2026-12-16T08:00'))).toBe(14);
+  expect(calendarDays(at('2026-12-02T08:00'), at('2026-11-30T23:00'))).toBe(-2);
 });

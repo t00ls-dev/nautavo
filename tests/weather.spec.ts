@@ -184,13 +184,17 @@ test('the dark notice shows only when part of the trip is in the dark, says when
     if (r.url().includes('/route/v1/driving/')) routes++;
   });
   const notice = page.locator('#daylight-alert');
+  const title = notice.locator('.route-alert-title'),
+    detail = notice.locator('.route-alert-detail');
   // No departure, no notice.
   await expect(notice).toBeHidden();
   // About 1 h 51 min at 60 km/h from 16:30 UTC; the equator gets dark near 18:06.
   await date(page, '2026-11-08T16:30');
   await expect(notice).toBeVisible();
-  await expect(notice).toHaveText(
-    /^[\d.]+\skm in the dark · Leave by \d\d:\d\d [AP]M to arrive before sunset\.$/,
+  // The distance in the dark as its title, the advice below it.
+  await expect(title).toHaveText(/^[\d.]+\skm in the dark$/);
+  await expect(detail).toHaveText(
+    /^Leave by \d\d:\d\d [AP]M to arrive before sunset\.$/,
   );
   await expect(page.locator('#summary dd').nth(2).locator('strong')).toHaveText(
     '06:21 PM',
@@ -200,14 +204,26 @@ test('the dark notice shows only when part of the trip is in the dark, says when
   await expect(notice).toBeHidden();
   // Leaving before sunrise waits for it.
   await date(page, '2026-11-08T03:00');
-  await expect(notice).toHaveText(
-    /in the dark · Daylight at the start from \d\d:\d\d [AP]M\.$/,
+  await expect(detail).toHaveText(
+    /^Daylight at the start from \d\d:\d\d [AP]M\.$/,
   );
   await setLanguage(page, 'pt');
-  await expect(notice).toHaveText(
-    /no escuro · Luz do dia no início a partir de \d\d:\d\d\.$/,
+  await expect(title).toHaveText(/no escuro$/);
+  await expect(detail).toHaveText(
+    /^Luz do dia no início a partir de \d\d:\d\d\.$/,
   );
   await setLanguage(page, 'en');
+  // About 22 h at 5 km/h: no departure arrives before sunset without leaving
+  // in the dark, so the notice says so instead of a time.
+  await date(page, '2026-11-08T16:30');
+  await setSpeed(page, 5);
+  await expect(detail).toHaveText('Longer than the daylight at this speed.');
+  await setLanguage(page, 'pt');
+  await expect(detail).toHaveText(
+    'Mais longa que a luz do dia nessa velocidade.',
+  );
+  await setLanguage(page, 'en');
+  await page.locator('#trip-options > summary').click();
   // A tap shows the dark stretches with the Daylight coloring.
   await notice.click();
   await expect(page.locator('.route-legend')).toHaveAttribute(
@@ -1230,12 +1246,12 @@ test('Trip options folds into its values once the route shows (#303, #38)', asyn
   const lines = page.locator('#trip-line > span');
   await expect(lines).toHaveText([
     'No departure · 60 km/h, no stops',
-    'Main roads',
+    'Main roads · Avoid unpaved',
   ]);
   await setLanguage(page, 'pt');
   await expect(lines).toHaveText([
     'Sem partida · 60 km/h, sem paradas',
-    'Vias principais',
+    'Vias principais · Evitar sem asfalto',
   ]);
   // Opened by the user, it stays open.
   await options.locator('summary').click();
