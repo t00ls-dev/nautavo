@@ -3625,7 +3625,9 @@ dialog.nav-notice::backdrop {
 #nav-resume-continue,
 #nav-resume-dismiss,
 #favorite-save,
-#favorite-cancel {
+#favorite-cancel,
+#save-confirm,
+#save-cancel {
   width: 100%;
   min-height: 52px;
   border-radius: var(--radius-large);

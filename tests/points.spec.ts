@@ -1309,6 +1309,110 @@ test('only explicitly saved named routes persist, and reopening does not reroute
   expect((xml.match(/<trkpt /g) || []).length).toBe(2);
   expect(download.suggestedFilename()).toBe('weekend-route.gpx');
 });
+test('Update saved route writes over the route on screen, renamed or not', async ({
+  page,
+}) => {
+  await setup(page);
+  await fillPair(page);
+  const confirm = page.locator('#save-confirm'),
+    name = page.locator('#save-name');
+  const saved = async () =>
+    ((await libraryEntry(page, 'routes')) as { name: string }[])
+      .map((r) => r.name)
+      .sort();
+  const savedOk = () =>
+    expect(page.locator('#status')).toHaveText('Route saved on this device.');
+  // A route that is not saved has nothing to update; no field takes the
+  // focus, so a phone's keyboard stays down.
+  await page.locator('#save-route').click();
+  await expect(page.locator('#save-dialog')).toBeFocused();
+  await expect(confirm).toHaveText('Save');
+  await name.fill('Weekend route');
+  await confirm.click();
+  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  const { createdAt } = (await libraryEntry(
+    page,
+    'routes',
+    'weekend route',
+  )) as { createdAt: string };
+  // A new name renames it: one entry, its creation date kept.
+  await page.locator('#save-route').click();
+  await name.fill('Sunday ride');
+  await expect(confirm).toHaveText('Update saved route');
+  await confirm.click();
+  await savedOk();
+  expect(await saved()).toEqual(['Sunday ride']);
+  expect(await libraryEntry(page, 'routes', 'sunday ride')).toMatchObject({
+    name: 'Sunday ride',
+    state: { name: 'Sunday ride' },
+    createdAt,
+  });
+  await expect(page.locator('#route-name')).toHaveValue('Sunday ride');
+  // A route from a link is not the saved one that was open.
+  const state = defaults();
+  state.points = [
+    { name: 'Start', coord: [-22.930929, -43.238286] },
+    { name: 'Destination', coord: [-23.05016, -43.53524] },
+  ];
+  state.name = 'Shared route';
+  await page.evaluate((hash) => (location.hash = hash), encodeState(state));
+  await expect(page.locator('#route-name')).toHaveValue('Shared route');
+  await expect(page.locator('#download')).toBeEnabled();
+  await page.locator('#save-route').click();
+  await expect(confirm).toHaveText('Save');
+  await confirm.click();
+  await expect(page.locator('#saved-count')).toHaveText('(2)');
+  // It never takes another saved route's name.
+  await page.locator('#save-route').click();
+  await name.fill('sunday ride');
+  await confirm.click();
+  await expect(page.locator('#save-error')).toHaveText(
+    'A saved route with this name already exists.',
+  );
+  await page.locator('#save-cancel').click();
+  expect(await saved()).toEqual(['Shared route', 'Sunday ride']);
+  // After a reload, the route with the link's name is the one updated.
+  await page.reload();
+  await expect(page.locator('#download')).toBeEnabled();
+  await page.locator('#save-route').click();
+  await expect(confirm).toHaveText('Update saved route');
+  await name.fill('Evening');
+  await confirm.click();
+  await savedOk();
+  expect(await saved()).toEqual(['Evening', 'Sunday ride']);
+  // Undo back past opening a saved route leaves that route alone.
+  await openSavedRoutes(page);
+  await page
+    .getByRole('button', { name: 'Open saved route: Sunday ride', exact: true })
+    .click();
+  await expect(page.locator('#route-name')).toHaveValue('Sunday ride');
+  await page.locator('#undo').click();
+  await expect(page.locator('#route-name')).toHaveValue('Evening');
+  await saveRoute(page, 'Night');
+  await savedOk();
+  expect(await saved()).toEqual(['Night', 'Sunday ride']);
+});
+test('the save sheet keeps each button on one line at 320 px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await setup(page);
+  await setLanguage(page, 'pt');
+  await fillPair(page);
+  await saveRoute(page, 'Volta longa pela orla e pelas montanhas da cidade');
+  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  await page.locator('#save-route').click();
+  const { width } = (await page.locator('#save-name').boundingBox())!;
+  let above = 0;
+  for (const id of ['#save-confirm', '#save-cancel']) {
+    const box = (await page.locator(id).boundingBox())!;
+    // One full-width button per row, its text on one line (52 px tall).
+    expect(box.width).toBeCloseTo(width, 0);
+    expect(box.height).toBe(52);
+    expect(box.y).toBeGreaterThan(above);
+    above = box.y + box.height;
+  }
+});
 test('route backups restore deleted routes and skip existing names', async ({
   page,
 }) => {

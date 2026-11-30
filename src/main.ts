@@ -308,6 +308,7 @@ const library = setupLibrary({
     $<HTMLInputElement>('route-name').value = name;
     renameRoute();
   },
+  undoMark: () => undoHistory.mark,
   map,
   photonUrl: () => photonUrl,
   shareExports,
@@ -1222,8 +1223,11 @@ const directionsStatus = new WeakMap<Route, string>();
 const directionsOnline = onlineAttempt();
 /** Itinerary open across re-renders (language, units, new directions). */
 let itineraryOpen = false;
-/** The saved entry the shown route came from, to store added directions. */
-let savedOrigin: { id: string; route: Route } | null = null;
+/**
+ * The geometry of the saved route opened, to store directions added to it in
+ * that entry (`library.savedOnScreen`, which follows a rename).
+ */
+let savedOrigin: Route | null = null;
 
 /**
  * Adds missing turn directions without changing the geometry: map matching
@@ -1275,8 +1279,9 @@ async function addDirections(route: Route) {
     if (steps) {
       route.steps = steps;
       directionsStatus.delete(route);
-      if (savedOrigin?.route === route)
-        void updateSavedSteps(savedOrigin.id, route)
+      const savedId = savedOrigin === route && library.savedOnScreen();
+      if (savedId)
+        void updateSavedSteps(savedId, route)
           .then(() => library.refreshSavedRoutes())
           .catch(() => {
             /* Directions still show; the saved entry keeps its old steps. */
@@ -1284,8 +1289,9 @@ async function addDirections(route: Route) {
     } else {
       directionsStatus.set(route, ROAD_CHANGED);
       // Remembered in the saved entry: reopening does not ask again.
-      if (savedOrigin?.route === route)
-        void markDirectionsChecked(savedOrigin.id)
+      const savedId = savedOrigin === route && library.savedOnScreen();
+      if (savedId)
+        void markDirectionsChecked(savedId)
           .then(() => library.refreshSavedRoutes())
           .catch(() => {
             /* Only means it may be asked again next time. */
@@ -1885,8 +1891,9 @@ $('undo').onclick = () => {
     status('Change undone.');
     return;
   }
-  const previous = undoHistory.undo();
-  if (!previous) return;
+  if (!undoHistory.canUndo) return;
+  library.undoing(undoHistory.mark);
+  const previous = undoHistory.undo()!;
   state = previous;
   const restoredLanguage = state.language ?? getLanguage();
   state.language = restoredLanguage;
@@ -2172,6 +2179,7 @@ function adoptImport(parsed: ParsedTrack) {
   dirty.clear();
   drafts = new WeakMap();
   state.points = imported.points;
+  library.forgetSaved();
   // A file without a name gets one in the current interface language.
   state.name = imported.name || t('Imported route');
   selected = 0;
@@ -2226,6 +2234,7 @@ $<HTMLInputElement>('import').onchange = () => {
 window.addEventListener('hashchange', () => {
   try {
     state = fromLink(decodeState(location.hash));
+    library.forgetSaved();
     // A link stores points, not imported geometry: route it from scratch.
     trackBase = null;
     const lang = state.language ?? getLanguage();
@@ -2263,6 +2272,7 @@ $('apply-json').onclick = () => {
       $<HTMLTextAreaElement>('state-json').value,
     );
     state = validateState(parsed);
+    library.forgetSaved();
     selected = 0;
     changed();
     fitRevision = revision;
@@ -2351,13 +2361,14 @@ function openSavedRoute(record: SavedRoute) {
   selected = 0;
   weather.invalidate();
   current = structuredClone(record.route);
-  savedOrigin = { id: record.id, route: current };
+  savedOrigin = current;
   // Tried before and the road had changed: show that, ask nothing.
   if (record.directionsChecked) {
     directionsTried.add(current);
     directionsStatus.set(current, ROAD_CHANGED);
   }
   syncUrl();
+  library.showSaved(record.id, undoHistory.mark);
   settings();
   renderPoints();
   renderRoute(current);

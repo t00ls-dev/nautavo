@@ -51,6 +51,7 @@ The site is deployed from `main` after every merge, so entries under Unreleased 
 
 ### Fixed
 
+- Update saved route always updates the saved route on screen, even when its name changed, instead of saving a second route and keeping the first.
 - The highest and lowest point labels of the elevation profile stay inside the map near its edges instead of being cut.
 - On a computer, a click on the map no longer moves the start of a route whose points are all set: it sets the next empty point, or the point whose number you chose in the list, and the hint on the map shows only while a click would set one.
 - In Chrome and Brave on iPhone and iPad, Nautavo's pages no longer say the connection is not secure. The connection always was secure; two things confused those browsers: a security header that isolates the page from other windows, now removed, and pages answered by the copy kept for offline use, which is no longer kept.
