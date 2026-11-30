@@ -533,9 +533,8 @@ for (const [width, language] of [
     }
     const before = links[0][0] - box.x,
       after = box.x + box.width - links.at(-1)![1];
-    // Phones center the links; the desktop panel keeps them to the right.
-    if (width < 760) expect(Math.abs(before - after)).toBeLessThan(2);
-    else expect(after).toBeLessThan(2);
+    // Centered under the panel's sections, on phones and computers.
+    expect(Math.abs(before - after)).toBeLessThan(2);
   });
 
 for (const width of [320, 390, 1280])

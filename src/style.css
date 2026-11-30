@@ -1355,10 +1355,11 @@ div.step-item {
 #backup-status {
   margin: 8px 0 0;
 }
+/* Help, What's new and GitHub, centered under the panel's sections. */
 .planner footer {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 16px;
   margin-top: auto;
   padding-top: 4px;
@@ -1375,12 +1376,6 @@ div.step-item {
   width: 16px;
   height: 16px;
   flex: 0 0 16px;
-}
-/* Phones center the links under the sheet's sections. */
-@media (max-width: 759px), (max-height: 500px) {
-  .planner footer {
-    justify-content: center;
-  }
 }
 
 /* Route actions, always in view below the scrolling panel (#301): the route
