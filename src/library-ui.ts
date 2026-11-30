@@ -363,8 +363,8 @@ export function setupLibrary(deps: {
   /** How long Undo stays after a deletion (ms). */
   const UNDO_TIME = 8000;
   /**
-   * A deletion's message with Undo beside it for `UNDO_TIME` (#205); the
-   * message stays after the button goes.
+   * A deletion's message with Undo beside it for `UNDO_TIME` (#205); both
+   * go together.
    */
   function offerUndo(
     element: HTMLElement,
@@ -382,7 +382,7 @@ export function setupLibrary(deps: {
     element.append(button);
     undoTimers.set(
       element,
-      window.setTimeout(() => button.remove(), UNDO_TIME),
+      window.setTimeout(() => sectionMessage(element, ''), UNDO_TIME),
     );
   }
   /**
