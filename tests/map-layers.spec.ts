@@ -355,6 +355,37 @@ test('mobile layers stay accessible without overlapping other map controls or th
   await expect(page.locator('#map-labels')).toHaveCount(0);
   await expect(page.locator('#layers-menu')).not.toContainText('2025 imagery');
 });
+for (const width of [320, 430])
+  for (const language of ['en', 'pt'] as const)
+    test(`the route colorings fill two columns with no empty slot, names whole, at ${width}px in ${language} (#50)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(language === 'pt' ? `${base}?lang=pt` : base);
+      await page.locator('#layers-toggle').click();
+      const boxes = await page
+        .locator('.coloring-group [data-coloring]:visible')
+        .evaluateAll((buttons) =>
+          buttons.map((b) => {
+            const r = b.getBoundingClientRect(),
+              name = b.querySelector('span')!;
+            return {
+              left: Math.round(r.left),
+              top: Math.round(r.top),
+              width: Math.round(r.width),
+              oneLine:
+                name.getBoundingClientRect().height <
+                parseFloat(getComputedStyle(name).lineHeight) * 1.5,
+            };
+          }),
+        );
+      // None, Grade, Surface, Daylight, Crossings and Shoulder: 2 × 3.
+      expect(boxes).toHaveLength(6);
+      expect(new Set(boxes.map((b) => b.width)).size).toBe(1);
+      expect(new Set(boxes.map((b) => b.left)).size).toBe(2);
+      expect(new Set(boxes.map((b) => b.top)).size).toBe(3);
+      expect(boxes.every((b) => b.oneLine)).toBe(true);
+    });
 test('GPX bytes remain identical across map layers and saved state contains no layer choice', async ({
   page,
 }) => {

@@ -13,7 +13,7 @@ A static web tool that turns addresses, coordinates and map points into a GPX 1.
 - **Import** GPX, FIT and TCX tracks, aligned to the roads actually taken, and **export** GPX 1.1 with the complete track and named waypoints, or a TCX or FIT course with the turns for GPS devices and watches, all with the elevation already loaded.
 - **Navigate** on a phone (experimental) with turn directions, a heading-up map, a way back to the route and optional spoken directions.
 - **Replay** recorded activities at their own pace, with moving time, speeds, heart rate, cadence, power and temperature, charts with a shared cursor and the track colored by speed, heart rate, power or grade, apart from the route you are planning.
-- **Map layers:** standard, topographic and satellite, with route coloring by daylight, grade, surface or crossings (bridges, tunnels, ferries, tolls, gates and borders).
+- **Map layers:** standard, topographic and satellite, with route coloring by daylight, grade, surface, crossings (bridges, tunnels, ferries, tolls, gates and borders) or mapped shoulders.
 - **Share an image** of a route as a boarding pass (departure, arrival, weather on the way and climbs) or of a recorded activity with its zones, for messages and social media.
 - **Print a route** as a PDF made on the device: an A5 booklet from A4 sheets folded in half, or an 8-page pocket book from one sheet, with the map, numbers, profile, turn by turn, weather on the way and a QR code of the route's link.
 - **Save and share:** route links, saved routes and favorite places in this browser, and backups.
@@ -23,7 +23,7 @@ A static web tool that turns addresses, coordinates and map points into a GPX 1.
 
 1. Open [nautavo.com](https://nautavo.com/).
 2. Enter addresses or `latitude, longitude` in **Start** and **Destination**, or pick points on the map; an empty planner also starts from a file, a saved route or a favorite place.
-3. Add stops, adjust the points and review the calculated route in its tabs: **Itinerary**, **Weather** and **Elevation** (under the map on a computer); Map layers colors it by surface, crossings, grade or daylight.
+3. Add stops, adjust the points and review the calculated route in its tabs: **Itinerary**, **Weather** and **Elevation** (under the map on a computer); Map layers colors it by surface, crossings, shoulder, grade or daylight.
 4. Press **Export**, then **Download GPX** (**Share GPX** on a phone or tablet that can share files, which keeps the file name in browsers such as Firefox on iPhone); TCX and FIT courses with the turns, the route link, **Route image** and **Print route** are in the same menu. **Save route** asks for the route's name and keeps it in this browser.
 
 Gestures, shortcuts and every control are explained on the [Help page](https://nautavo.com/help). Recent changes are listed on [What's new](https://nautavo.com/changelog) and in the [changelog](CHANGELOG.md).
@@ -31,7 +31,7 @@ Gestures, shortcuts and every control are explained on the [Help page](https://n
 ## Good to know
 
 - Nothing is saved automatically: **Save route** keeps the route in this browser; export backups, since clearing browser data removes saved routes and favorite places.
-- Routing uses a car profile; **Prefer main roads** favors highways but does not guarantee it, and estimates exclude stops and traffic.
+- Routing uses a car profile; **Prefer main roads** favors highways and **Avoid unpaved roads** avoids the unpaved roads OpenStreetMap maps, neither guaranteed, and estimates exclude stops and traffic.
 - Share links store points and options, not an imported track's geometry: share the GPX for the exact track.
 - Nautavo needs a connection to open. A page already open keeps working without one: saved routes open and download, but map tiles, routing, search, weather, elevation and surface need a connection; what could not load is fetched once when it returns.
 - Navigation is experimental: it needs the tab open and the screen on (iOS Safari is the strictest) and can lose the route without signal; for long trips, export the route to a navigation app. Weather risks are a review aid, not an official warning.
@@ -41,7 +41,7 @@ Every control, gesture and limit is explained on the [Help page](https://nautavo
 ## Privacy
 
 - No cookies, analytics or account. The site's own server stores nothing; besides the files, it only answers the approximate region by IP, which can be turned off.
-- Routing, search, map, weather, elevation and surface providers receive the locations each request needs and your IP address. Weather is asked for the route's departure (by default the next half hour, which can be turned off); elevation only when you open it or choose its route coloring, and surface and crossings only when you choose their route colorings or open Elevation (to level its profile through tunnels and over bridges). A track imported as a route goes to the Valhalla server once, to align it to the roads; a recorded activity is opened on the device only.
+- Routing, search, map, weather, elevation and surface providers receive the locations each request needs and your IP address. Weather is asked for the route's departure (by default the next half hour, which can be turned off); elevation only when you open it or choose its route coloring, and surface, crossings and shoulders only when you choose their route colorings or open Elevation (to level its profile through tunnels and over bridges). A track imported as a route goes to the Valhalla server once, to align it to the roads; a recorded activity is opened on the device only.
 - Your location is used only after the browser allows it and stays on the device, except when you add it as a route point or a navigation recalculation sends the current position.
 - Saved routes, favorite places and preferences stay in this browser; every service URL is configurable in **Settings**.
 - A recorded activity's times, heart rate and other sensor values are read on the device, kept only while the page is open and never saved or sent.

@@ -26,7 +26,7 @@ export function renderDaylight(
   speedKmh: number,
 ): void {
   const alert = $<HTMLButtonElement>('daylight-alert');
-  const text = alert.querySelector('.daylight-alert-text')!;
+  const text = alert.querySelector('.route-alert-text')!;
   alert.hidden = true;
   text.replaceChildren();
   const start = route?.segments.find((segment) => segment.length)?.[0];
@@ -73,7 +73,7 @@ export function renderDaylight(
 export function setupDaylightAlert(show: () => void): void {
   const alert = $<HTMLButtonElement>('daylight-alert');
   const text = document.createElement('span');
-  text.className = 'daylight-alert-text';
+  text.className = 'route-alert-text';
   alert.replaceChildren(icon('sunset'), text, icon('chevron'));
   alert.onclick = show;
 }

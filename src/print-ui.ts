@@ -49,6 +49,8 @@ import { mapShot, trackProjection, type MapShot } from './share-map';
 import { qrCode } from './qr';
 import { routeDaylight, sunTimes } from './daylight';
 import { surfaceTotals, type SurfaceRange } from './surface';
+import { shoulderLength, type ShoulderKind } from './shoulders';
+import { kindShare, type KindRange } from './road-attributes';
 import {
   crossingTotals,
   isStretch,
@@ -159,6 +161,8 @@ export function setupPrint(deps: {
   surface: () => SurfaceRange[] | null;
   /** The crossings along the route, when the Crossings coloring loaded them. */
   crossings: () => Crossing[] | null;
+  /** The shoulders along the route (#50), when the road attributes are loaded. */
+  shoulders: () => KindRange<ShoulderKind>[] | null;
   /** The route's link, brought up to date. */
   link: () => string;
   /** Gets an imported track's turn directions, as the Itinerary does. */
@@ -780,6 +784,15 @@ export function setupPrint(deps: {
       });
       lines.push(`${t('Crossings')}: ${parts.join(', ')}.`);
     }
+    // The mapped shoulders, when the road attributes are loaded and some are.
+    const shoulders = deps.shoulders();
+    const shoulder = shoulders ? shoulderLength(shoulders) : 0;
+    if (shoulders && shoulder > 0)
+      lines.push(
+        t(
+          `Shoulder: ${kindShare(shoulders, 'shoulder')} of the route (${distanceLabel(shoulder, units(), locale())}); the rest not mapped.`,
+        ),
+      );
     const roads = highways(route.steps);
     if (roads.length) lines.push(`${t('Roads')}: ${roads.join(', ')}.`);
     if (!lines.length) return null;

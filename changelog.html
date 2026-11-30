@@ -116,6 +116,22 @@
           <h3 data-kind="Added">Added</h3>
           <ul>
             <li>
+              Shoulder, in Route coloring: the stretches of the route where a
+              road shoulder is mapped in OpenStreetMap, in green, with their
+              share of the route. The rest shows as not mapped, never as without
+              a shoulder, since the map rarely says a road has none. It uses the
+              same request as Surface and Crossings, and the printed booklet
+              gives the share too.
+            </li>
+            <li>
+              Avoid unpaved roads, in Trip options: the route avoids the unpaved
+              roads mapped in OpenStreetMap where it can, and the option is kept
+              in the route's link and saved routes. Roads with no surface mapped
+              count as paved, and the start and end may still be on one. When
+              the route had to be calculated without the option, a notice below
+              the trip line says so and shows the Surface coloring.
+            </li>
+            <li>
               Crossings, in Route coloring: the route's bridges, tunnels and
               ferries drawn on the map, with an icon on the line for each
               tunnel, ferry, toll, gate and border crossing. The legend counts
@@ -222,6 +238,13 @@
           </ul>
           <h3 data-kind="Changed">Changed</h3>
           <ul>
+            <li>
+              Changing Prefer main roads or Avoid unpaved roads calculates the
+              route again at once; before, Prefer main roads only applied at the
+              next change of the route. The closed Trip options shows the road
+              options on a line of their own, below the departure and speed, and
+              Route coloring lists its six choices in two columns.
+            </li>
             <li>
               The Export menu is shorter: GPX, TCX and FIT are one route file,
               chosen with a switch that remembers your last choice, followed by
@@ -397,6 +420,12 @@
           </ul>
           <h3 data-kind="Fixed">Fixed</h3>
           <ul>
+            <li>
+              A route coloring's message, such as Surface or Crossings being
+              unavailable for a very long route, wraps inside the map on a phone
+              instead of running past the edge of the screen, and says simply
+              that the route is too long.
+            </li>
             <li>
               Update saved route always updates the saved route on screen, even
               when its name changed, instead of saving a second route and
@@ -1154,6 +1183,23 @@
           <h3 data-kind="Added">Novo</h3>
           <ul>
             <li>
+              Acostamento, em Colorir a rota: os trechos da rota com acostamento
+              mapeado no OpenStreetMap, em verde, com a parte da rota que
+              ocupam. O resto aparece como não informado, nunca como sem
+              acostamento, porque o mapa raramente diz que uma via não tem um.
+              Usa o mesmo pedido do Pavimento e das Passagens, e o livreto
+              impresso também mostra essa parte.
+            </li>
+            <li>
+              Evitar vias sem asfalto, nas Opções da viagem: a rota evita as
+              vias sem asfalto mapeadas no OpenStreetMap quando consegue, e a
+              opção fica no link da rota e nas rotas salvas. Vias sem pavimento
+              mapeado contam como asfaltadas, e o início e o fim ainda podem
+              ficar numa delas. Quando a rota teve de ser calculada sem a opção,
+              um aviso abaixo da linha da viagem diz isso e mostra a coloração
+              Pavimento.
+            </li>
+            <li>
               Passagens, em Colorir a rota: as pontes, os túneis e as balsas da
               rota desenhados no mapa, com um ícone sobre a linha em cada túnel,
               balsa, pedágio, portão e fronteira. A legenda conta cada tipo com
@@ -1262,6 +1308,14 @@
           </ul>
           <h3 data-kind="Changed">Alterado</h3>
           <ul>
+            <li>
+              Mudar Preferir vias principais ou Evitar vias sem asfalto calcula
+              a rota de novo na hora; antes, Preferir vias principais só valia
+              na próxima mudança da rota. As Opções da viagem fechadas mostram
+              as opções de vias numa linha própria, abaixo da partida e da
+              velocidade, e Colorir a rota lista suas seis escolhas em duas
+              colunas.
+            </li>
             <li>
               O menu Exportar ficou mais curto: GPX, TCX e FIT são um só arquivo
               da rota, escolhido num seletor que lembra a última escolha,
@@ -1441,6 +1495,12 @@
           </ul>
           <h3 data-kind="Fixed">Corrigido</h3>
           <ul>
+            <li>
+              A mensagem de uma coloração da rota, como Pavimento ou Passagens
+              indisponíveis para uma rota muito longa, quebra dentro do mapa no
+              celular em vez de passar da borda da tela, e diz apenas que a rota
+              é longa demais.
+            </li>
             <li>
               Atualizar rota sempre atualiza a rota salva que está na tela,
               mesmo com o nome mudado, em vez de salvar uma segunda rota e

@@ -101,13 +101,14 @@ import { setupNavigation } from './navigation-ui';
 import { resumableNavigation } from './navigation-resume';
 import { setupElevation } from './elevation-ui';
 import { setupRoadAttributes } from './road-attributes-ui';
+import { SURFACE_KINDS, surfaceRanges, type SurfaceRange } from './surface';
 import {
-  SURFACE_KINDS,
-  surfaceRanges,
-  surfaceShare,
-  type SurfaceKind,
-  type SurfaceRange,
-} from './surface';
+  SHOULDER_KINDS,
+  shoulderLength,
+  shoulderRanges,
+  type ShoulderKind,
+} from './shoulders';
+import { kindShare, type KindRange } from './road-attributes';
 import {
   crossingRanges,
   crossings as findCrossings,
@@ -138,6 +139,8 @@ import {
   showAscent,
   summaryStats,
   tripLine,
+  renderUnpavedAlert,
+  setupUnpavedAlert,
 } from './summary-ui';
 import { checkTrack, type TrackCheck } from './track-check';
 import { PASS_OFFSET } from './route-overlays';
@@ -558,12 +561,12 @@ function refreshAscent() {
 }
 const attributes = setupRoadAttributes({
   state: () => state,
-  // The Surface and Crossings colorings, and a terrain profile (levelled
-  // across tunnels and bridges), are the explicit choices that need the
-  // road attributes, asked once for all.
+  // The Surface, Crossings and Shoulder colorings, and a terrain profile
+  // (levelled across tunnels and bridges), are the explicit choices that
+  // need the road attributes, asked once for all.
   wanted: () => {
     const id = overlays.active();
-    if (id === 'surface' || id === 'crossings') return id;
+    if (id === 'surface' || id === 'crossings' || id === 'shoulder') return id;
     return elevation.profile()?.source === 'terrain' ? 'elevation' : null;
   },
   onChange: () => {
@@ -574,11 +577,12 @@ const attributes = setupRoadAttributes({
     refreshPrint();
   },
 });
-/** The surface and crossings of the loaded attributes, made once each. */
+/** The surface, crossings and shoulders of the loaded attributes, made once each. */
 const attributeViews = new WeakMap<
   object,
   {
     surface: SurfaceRange[];
+    shoulders: KindRange<ShoulderKind>[];
     crossings: Crossing[];
     structures: { from: number; to: number }[];
   }
@@ -591,6 +595,7 @@ function roadViews() {
     const crossings = findCrossings(loaded.edges);
     views = {
       surface: surfaceRanges(loaded.edges, loaded.total),
+      shoulders: shoulderRanges(loaded.edges, loaded.total),
       crossings,
       structures: crossings.filter(
         (c) => c.kind === 'tunnel' || c.kind === 'bridge',
@@ -602,6 +607,7 @@ function roadViews() {
 }
 const surfaceOf = () => roadViews()?.surface ?? null;
 const crossingsOf = () => roadViews()?.crossings ?? null;
+const shouldersOf = () => roadViews()?.shoulders ?? null;
 const overlays = setupRouteOverlays(map, {
   route: () => current,
   repeats: {
@@ -666,7 +672,7 @@ overlays.register({
   activate: () => attributes.want(),
   legendValue: (kind) => {
     const ranges = surfaceOf();
-    return ranges ? surfaceShare(ranges, kind as SurfaceKind) : null;
+    return ranges ? kindShare(ranges, kind) : null;
   },
   legendStatus: () => attributes.status(),
 });
@@ -761,12 +767,37 @@ overlays.register({
       }))
       .filter((m) => !!m.coord),
 });
-// The dark notice shows where: the Daylight coloring, with the map in view.
-setupDaylightAlert(() => {
-  overlays.choose('daylight');
+overlays.register({
+  id: 'shoulder',
+  label: 'Shoulder',
+  icon: 'shoulder',
+  legend: SHOULDER_KINDS,
+  unavailable: () => null,
+  // Drawn once the road attributes arrive (requested on this choice).
+  ranges: () => shouldersOf() ?? [],
+  activate: () => attributes.want(),
+  legendValue: (kind) => {
+    const ranges = shouldersOf();
+    return ranges ? kindShare(ranges, kind) : null;
+  },
+  // Valhalla cannot tell a road without a shoulder from an unmapped one:
+  // a route with none mapped says so rather than showing "not mapped" alone.
+  legendStatus: () =>
+    attributes.status() ??
+    (shouldersOf() && !shoulderLength(shouldersOf()!)
+      ? { text: 'No shoulder mapped on this route.' }
+      : null),
+});
+/** Shows a coloring with the route in view, clear of the sheet. */
+function showColoring(id: string) {
+  overlays.choose(id);
   if (!$('route-panel').hidden && sheetCoversMap()) $('panel-toggle').click();
   if (current) routeFit.fit();
-});
+}
+// Each notice under the trip line shows where: the dark on the Daylight
+// coloring, unpaved roads the route could not avoid on the Surface one.
+setupDaylightAlert(() => showColoring('daylight'));
+setupUnpavedAlert(() => showColoring('surface'));
 for (const coloring of activityColorings({
   activity: () => openActivity(),
   locale: () => (state.language === 'pt' ? 'pt-BR' : 'en'),
@@ -830,6 +861,7 @@ function settings() {
     $<HTMLInputElement>(key).value = state[key];
   $<HTMLInputElement>('route-name').value = state.name;
   $<HTMLInputElement>('prefer').checked = state.prefer;
+  $<HTMLInputElement>('avoid-unpaved').checked = !!state.avoidUnpaved;
 }
 function pointLabel(i: number): string {
   return i === 0
@@ -1365,6 +1397,7 @@ function clearSummary() {
   for (const id of ['summary-content', 'summary-notes', 'itinerary'])
     $(id).replaceChildren();
   renderDaylight(state, null, speedKmh);
+  renderUnpavedAlert(state, null);
   maneuverLayer.clearLayers();
   elevation.setRoute(null);
   attributes.setRoute(null);
@@ -1507,12 +1540,18 @@ $('trip-options')
     tripOptionsTouched = true;
   });
 function showTripLine(departure: number, locale: string) {
-  const parts = tripLine(departure, speedKmh, state.prefer, locale);
+  const lines = tripLine(departure, speedKmh, state, locale);
   $('trip-line').replaceChildren(
-    ...parts.flatMap((part, i) => [
-      ...(i ? [document.createTextNode(' · ')] : []),
-      text('span', part),
-    ]),
+    ...lines.map((parts) => {
+      const line = document.createElement('span');
+      line.append(
+        ...parts.flatMap((part, i) => [
+          ...(i ? [document.createTextNode(' · ')] : []),
+          text('span', part),
+        ]),
+      );
+      return line;
+    }),
   );
   if (!tripOptionsTouched) $<HTMLDetailsElement>('trip-options').open = false;
 }
@@ -1539,6 +1578,7 @@ function renderSummary(route: Route) {
   // The local roads to review are in the Itinerary (#305).
   summary.append(stats);
   renderDaylight(state, route, speedKmh);
+  renderUnpavedAlert(state, route);
   elevation.setRoute(route);
   refreshAscent();
   attributes.setRoute(route);
@@ -2158,10 +2198,18 @@ $<HTMLSelectElement>('temperature-units').onchange = () => {
   activityView.refresh();
 };
 
+// The road options change the route: it is calculated again (an imported
+// track keeps its legs), and undo restores the previous one.
 $<HTMLInputElement>('prefer').onchange = () => {
+  if (editBlocked()) return settings();
   state.prefer = $<HTMLInputElement>('prefer').checked;
-  syncUrl();
-  if (current) renderRoute(current);
+  changed(true);
+};
+$<HTMLInputElement>('avoid-unpaved').onchange = () => {
+  if (editBlocked()) return settings();
+  if ($<HTMLInputElement>('avoid-unpaved').checked) state.avoidUnpaved = true;
+  else delete state.avoidUnpaved;
+  changed(true);
 };
 $('save-settings').onclick = () => {
   try {
@@ -2622,6 +2670,7 @@ const printRoute = setupPrint({
       ? (stopLabel(state.points[i]) ?? t(pointLabel(i)))
       : state.points[i].name,
   surface: surfaceOf,
+  shoulders: shouldersOf,
   crossings: crossingsOf,
   link: routeLink,
   addDirections,

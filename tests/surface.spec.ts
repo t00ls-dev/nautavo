@@ -9,7 +9,7 @@ import { base, openTab, setLanguage } from './app-helpers';
  * A mocked Valhalla `/trace_attributes`: one edge between each pair of sent
  * points, gravel between longitude 0.3 and 0.5 and paved elsewhere; a toll
  * booth near 0.2, a bridge from 0.6 to 0.62, a tunnel from 0.7 to 0.72 and a
- * ferry from 0.8 to 0.85 (#39).
+ * ferry from 0.8 to 0.85 (#39); a shoulder mapped from 0.1 to 0.25 (#50).
  */
 function traceAnswer(body: string) {
   const coords = decodePolyline(
@@ -27,6 +27,7 @@ function traceAnswer(body: string) {
       bridge: at(0.6, 0.62),
       tunnel: at(0.7, 0.72),
       use: at(0.8, 0.85) ? 'ferry' : 'road',
+      shoulder: at(0.1, 0.25),
       end_node: { type: booth ? 'toll_booth' : 'street_intersection' },
     };
   });
@@ -95,16 +96,10 @@ async function mockTrace(
   return requests;
 }
 
-/** Chooses the Surface coloring in Map layers: the request's explicit choice. */
-async function chooseSurface(page: Page) {
+/** Chooses a route coloring in Map layers: the request's explicit choice. */
+async function chooseColoring(page: Page, id: string) {
   await page.locator('#layers-toggle').click();
-  await page.locator('[data-coloring="surface"]').click();
-  await page.keyboard.press('Escape');
-}
-/** Chooses the Crossings coloring in Map layers (#39). */
-async function chooseCrossings(page: Page) {
-  await page.locator('#layers-toggle').click();
-  await page.locator('[data-coloring="crossings"]').click();
+  await page.locator(`[data-coloring="${id}"]`).click();
   await page.keyboard.press('Escape');
 }
 const legend = (page: Page) => page.locator('.route-legend');
@@ -117,7 +112,7 @@ test('surface is asked only when its coloring is chosen, and the legend gives ea
   const requests = await mockTrace(page);
   await page.waitForTimeout(300);
   expect(requests).toHaveLength(0);
-  await chooseSurface(page);
+  await chooseColoring(page, 'surface');
   await expect.poll(() => coloringKinds(page)).toContain('unpaved');
   await expect.poll(() => coloringKinds(page)).toContain('paved');
   // About 89 km paved and 22 km gravel on a 111 km route.
@@ -136,7 +131,7 @@ test('surface is asked only when its coloring is chosen, and the legend gives ea
   await page.locator('#layers-toggle').click();
   await page.locator('[data-coloring="none"]').click();
   await page.keyboard.press('Escape');
-  await chooseSurface(page);
+  await chooseColoring(page, 'surface');
   await expect(items(page)).toHaveCount(2);
   expect(requests).toHaveLength(1);
 });
@@ -153,7 +148,7 @@ test('surface that fails without a connection loads once it returns', async ({
       : r.fulfill({ json: traceAnswer(r.request().postData()!) }),
   );
   await context.setOffline(true);
-  await chooseSurface(page);
+  await chooseColoring(page, 'surface');
   await expect(legend(page)).toHaveText(
     'No connection. The surface will load when the connection returns.',
   );
@@ -177,7 +172,7 @@ test('a failed surface says so in the legend, and Try again asks once more', asy
       ? r.fulfill({ status: 503 })
       : r.fulfill({ json: traceAnswer(r.request().postData()!) }),
   );
-  await chooseSurface(page);
+  await chooseColoring(page, 'surface');
   await expect(legend(page).locator('.route-legend-status')).toHaveText(
     'Surface unavailable.',
   );
@@ -197,7 +192,7 @@ test('a long route is asked in spaced pieces and a failed piece shows as unknown
       ? r.fulfill({ status: 503 })
       : r.fulfill({ json: traceAnswer(r.request().postData()!) }),
   );
-  await chooseSurface(page);
+  await chooseColoring(page, 'surface');
   await expect(items(page)).toHaveCount(3, { timeout: 15000 });
   expect(requests).toHaveLength(3);
   // Serialized on the routing queue, at least 1.5 s apart.
@@ -211,7 +206,7 @@ test('editing a point asks again only for the pieces that changed', async ({
 }) => {
   await setup(page, 4);
   const requests = await mockTrace(page);
-  await chooseSurface(page);
+  await chooseColoring(page, 'surface');
   await expect(items(page)).toHaveCount(2, { timeout: 15000 });
   expect(requests).toHaveLength(3);
   // The same road comes back: every piece is in the page-memory cache.
@@ -230,7 +225,7 @@ test('an answer for an older route is discarded', async ({ page }) => {
     if (i === 0) await held;
     return r.fulfill({ json: traceAnswer(r.request().postData()!) });
   });
-  await chooseSurface(page);
+  await chooseColoring(page, 'surface');
   await expect.poll(() => requests.length).toBe(1);
   // A new route while the first answer is pending.
   await page.locator('#location-1').fill('0, 0.5');
@@ -251,9 +246,9 @@ test('crossings share the surface request, show each kind with its count and fra
 }) => {
   await setup(page);
   const requests = await mockTrace(page);
-  await chooseSurface(page);
+  await chooseColoring(page, 'surface');
   await expect(items(page)).toHaveCount(2);
-  await chooseCrossings(page);
+  await chooseColoring(page, 'crossings');
   // The same answer: no second request.
   const kinds = legend(page).locator('.route-legend-focus');
   await expect(kinds).toHaveCount(4);
@@ -299,10 +294,76 @@ test('crossings share the surface request, show each kind with its count and fra
   await expect.poll(center).toBeGreaterThan(0.6);
 });
 
+test('shoulders share the request and show only what is mapped (#50)', async ({
+  page,
+}) => {
+  await setup(page);
+  const requests = await mockTrace(page);
+  await chooseColoring(page, 'shoulder');
+  // About 17 km with a shoulder on a 111 km route.
+  await expect(items(page)).toHaveText(['With shoulder15%', 'Not mapped85%']);
+  await expect
+    .poll(() => coloringKinds(page))
+    .toEqual(expect.arrayContaining(['shoulder', 'road']));
+  const sent = JSON.parse(requests[0].body) as {
+    filters: { attributes: string[] };
+  };
+  expect(sent.filters.attributes).toContain('edge.shoulder');
+  await setLanguage(page, 'pt');
+  await expect(items(page)).toHaveText([
+    'Com acostamento15%',
+    'Não informado85%',
+  ]);
+  // Surface and Crossings reuse the same answer.
+  await chooseColoring(page, 'surface');
+  await expect(items(page)).toHaveCount(2);
+  expect(requests).toHaveLength(1);
+});
+
+test('a route without a mapped shoulder says so, never "no shoulder" (#50)', async ({
+  page,
+}) => {
+  await setup(page, 0.05);
+  await mockTrace(page);
+  await chooseColoring(page, 'shoulder');
+  await expect(legend(page)).toHaveText('No shoulder mapped on this route.');
+});
+
+for (const width of [320, 430])
+  for (const language of ['en', 'pt'] as const)
+    test(`a route too long for the attributes says so inside the map at ${width}px in ${language} (#50)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      // About 2,200 km: more than ten pieces of 190 km.
+      await setup(page, 20);
+      const requests = await mockTrace(page);
+      if (language === 'pt') await setLanguage(page, 'pt');
+      await chooseColoring(page, 'shoulder');
+      await expect(legend(page)).toHaveText(
+        language === 'pt'
+          ? 'Acostamentos indisponíveis para uma rota tão longa.'
+          : 'Shoulders are not available for a route this long.',
+      );
+      expect(requests).toHaveLength(0);
+      // It wraps inside the legend, left of the credits button, never past it.
+      const { box, text, limit } = await legend(page).evaluate((element) => {
+        const map = document.querySelector('#map')!.getBoundingClientRect();
+        const status = element.querySelector('.route-legend-status')!;
+        return {
+          box: element.getBoundingClientRect().right,
+          text: status.getBoundingClientRect().right,
+          limit: map.right - 54,
+        };
+      });
+      expect(box).toBeLessThanOrEqual(limit);
+      expect(text).toBeLessThanOrEqual(box);
+    });
+
 test('a route without mapped crossings says so (#39)', async ({ page }) => {
   await setup(page, 0.15);
   await mockTrace(page);
-  await chooseCrossings(page);
+  await chooseColoring(page, 'crossings');
   await expect(legend(page)).toHaveText('No crossing mapped on this route.');
 });
 

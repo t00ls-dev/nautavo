@@ -336,6 +336,7 @@ export function setupPanel(map: PlannerMap): void {
     $('summary'),
     $('trip-options'),
     $('daylight-alert'),
+    $('unpaved-alert'),
     $('route-tabs'),
   );
   // On wide screens Elevation opens in a strip under the map (#305), where

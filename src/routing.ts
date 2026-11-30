@@ -255,7 +255,14 @@ export async function valhallaRoute(
         : {}),
     })),
     costing: 'auto',
-    costing_options: { auto: { use_highways: state.prefer ? 1 : 0.5 } },
+    costing_options: {
+      auto: {
+        use_highways: state.prefer ? 1 : 0.5,
+        // Avoid unpaved roads (#38): Valhalla still allows them at the start
+        // and end of the route, and only where OpenStreetMap maps them.
+        ...(state.avoidUnpaved ? { exclude_unpaved: true } : {}),
+      },
+    },
     units: 'kilometers',
     language: 'en-US',
   };
@@ -322,15 +329,16 @@ const ROUTERS = {
 } as const;
 /**
  * One route on the routing queue: the primary router, then the other one
- * once after a pause, with no retries. Prefer main roads asks Valhalla first,
- * since only its costing can favor highways (`use_highways`); otherwise OSRM
- * is the primary.
+ * once after a pause, with no retries. Prefer main roads and Avoid unpaved
+ * roads ask Valhalla first, since only its costing can favor highways
+ * (`use_highways`) or exclude unpaved roads (`exclude_unpaved`); otherwise
+ * OSRM is the primary.
  */
 export async function calculate(
   state: State,
   isCurrent: () => boolean = () => true,
   startHeading?: number | null,
-  primary: Router = state.prefer ? 'valhalla' : 'osrm',
+  primary: Router = state.prefer || state.avoidUnpaved ? 'valhalla' : 'osrm',
 ): Promise<Route> {
   const [first, firstName] = ROUTERS[primary],
     [second, secondName] = ROUTERS[primary === 'osrm' ? 'valhalla' : 'osrm'];

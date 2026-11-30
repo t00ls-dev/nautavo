@@ -4,11 +4,13 @@ import {
   attributePlan,
   edgeRanges,
   encodePolyline,
+  kindShare,
   MAX_PIECE,
   parseTraceAttributes,
 } from '../src/road-attributes';
 import { decodePolyline } from '../src/routing';
 import { surfaceRanges, surfaceTotals } from '../src/surface';
+import { shoulderLength, shoulderRanges } from '../src/shoulders';
 
 /** Points every 0.01° of longitude on the equator (about 1.1 km apart). */
 const east = (n: number, offset = 0): Coord[] =>
@@ -148,6 +150,24 @@ describe('trace attributes response', () => {
       { length: 1000 },
     ]);
   });
+  it('keeps only mapped shoulders: false is not mapped, never no shoulder (#50)', () => {
+    const parsed = parseTraceAttributes(
+      {
+        edges: [
+          { length: 1, shoulder: true },
+          { length: 1, shoulder: false },
+          { length: 1, shoulder: 'yes' },
+        ],
+        matched_points: [{ type: 'unmatched' }],
+      },
+      1,
+    );
+    expect(parsed.edges).toEqual([
+      { length: 1000, shoulder: true },
+      { length: 1000 },
+      { length: 1000 },
+    ]);
+  });
   it.each([
     ['no edges', { matched_points: [] }],
     [
@@ -256,5 +276,39 @@ describe('surface along the route', () => {
     );
     expect(ranges.map((r) => r.kind)).toEqual(['paved', 'unpaved', 'paved']);
     expect(ranges[1]).toEqual({ from: 1000, to: 1100, kind: 'unpaved' });
+  });
+});
+describe('shoulders along the route (#50)', () => {
+  const edge = (from: number, to: number, shoulder = false) => ({
+    from,
+    to,
+    edge: {
+      length: to - from,
+      ...(shoulder ? { shoulder: true as const } : {}),
+    },
+  });
+  it('marks mapped shoulders and leaves the rest, gaps included, not mapped', () => {
+    const ranges = shoulderRanges(
+      [edge(0, 400), edge(400, 900, true), edge(900, 1000, true)],
+      2000,
+    );
+    expect(ranges).toEqual([
+      { from: 0, to: 400, kind: 'road' },
+      { from: 400, to: 1000, kind: 'shoulder' },
+      { from: 1000, to: 2000, kind: 'road' },
+    ]);
+    expect(shoulderLength(ranges)).toBe(600);
+    expect(kindShare(ranges, 'shoulder')).toBe('30%');
+    expect(kindShare(ranges, 'road')).toBe('70%');
+    expect(
+      kindShare(
+        [
+          { from: 0, to: 1, kind: 'shoulder' },
+          { from: 1, to: 1000, kind: 'road' },
+        ],
+        'shoulder',
+      ),
+    ).toBe('<1%');
+    expect(kindShare([], 'shoulder')).toBeNull();
   });
 });

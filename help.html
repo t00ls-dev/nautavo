@@ -336,6 +336,16 @@
           Access roads can be necessary.
         </p>
         <p>
+          Avoid unpaved roads, below it, asks Valhalla for a route without the
+          unpaved roads mapped in OpenStreetMap, whatever Prefer main roads
+          says. Roads with no surface mapped count as paved, and the start and
+          end may still be on an unpaved road. If Valhalla fails and OSRM, which
+          cannot avoid them, calculates the route, a notice below the trip line
+          says the route may use unpaved roads; tap it to see the Surface
+          coloring. Both options are kept in the route's link and saved routes,
+          and changing either calculates the route again.
+        </p>
+        <p>
           Recent router results stay in page memory for 15 minutes, up to 20
           routes. Returning to the same points and routing settings reuses them;
           Try again, after a failed calculation, requests a fresh result.
@@ -476,21 +486,21 @@
           cover has the map, distance, time, arrival and ascent; then come the
           elevation profile with its climbs and the route points with their
           passage times and, in the booklet, the weather in a line, sunrise and
-          sunset, the distance in the dark, the surface and the main roads. Turn
-          by turn lists the instructions with their distance and time, and
-          Weather on the way repeats the Weather cards with where the wind comes
-          from and a map whose arrows show where it blows. Space left on a page
-          becomes lines for notes, and the back cover has a QR code of the
-          route's link. The map can be Gray (streets in light gray and the route
-          in black, for any printer), Line (the route alone with a scale and
-          north, which needs no connection) or Color. The profile, the weather
-          and the surface show once Elevation, Weather and the Surface coloring
-          have them, and an imported track gets its turns as the Itinerary does;
-          nothing else is requested for the PDF but the map of its own area. The
-          pocket book holds three weather cards and about twenty instructions:
-          print a booklet for longer routes. Share sends the PDF through the
-          system share sheet, from where it can be printed or saved; Download
-          saves it.
+          sunset, the distance in the dark, the surface, the crossings, the
+          shoulders and the main roads. Turn by turn lists the instructions with
+          their distance and time, and Weather on the way repeats the Weather
+          cards with where the wind comes from and a map whose arrows show where
+          it blows. Space left on a page becomes lines for notes, and the back
+          cover has a QR code of the route's link. The map can be Gray (streets
+          in light gray and the route in black, for any printer), Line (the
+          route alone with a scale and north, which needs no connection) or
+          Color. The profile, the weather and the surface show once Elevation,
+          Weather and the Surface coloring have them, and an imported track gets
+          its turns as the Itinerary does; nothing else is requested for the PDF
+          but the map of its own area. The pocket book holds three weather cards
+          and about twenty instructions: print a booklet for longer routes.
+          Share sends the PDF through the system share sheet, from where it can
+          be printed or saved; Download saves it.
         </p>
         <h2>Departure and weather</h2>
         <p>
@@ -664,11 +674,11 @@
           the chart; select one to see it on the map with its start and summit.
           The terrain model reads the hill above a tunnel and the valley under a
           bridge, so the route's tunnels and bridges are looked up with the same
-          request as Surface and Crossings, and the profile runs straight
-          through them, from the entrance to the exit; the highest point, the
-          ascent, the climbs and the Grade coloring follow. Where a tunnel or
-          bridge is not mapped, a climb steeper than 15% over 500 m is still
-          marked Check: tunnel or bridge? and is never the hardest.
+          request as Surface, Crossings and Shoulder, and the profile runs
+          straight through them, from the entrance to the exit; the highest
+          point, the ascent, the climbs and the Grade coloring follow. Where a
+          tunnel or bridge is not mapped, a climb steeper than 15% over 500 m is
+          still marked Check: tunnel or bridge? and is never the hardest.
         </p>
         <p>
           While Elevation is open, the map marks the highest and lowest points
@@ -713,6 +723,16 @@
           crossing not mapped there does not show, and a parallel road can be
           matched by mistake, so check before you leave. The booklet you print
           lists them too once the coloring has loaded them.
+        </p>
+        <h2 id="shoulder-en">Shoulder</h2>
+        <p>
+          Choose Shoulder in Route coloring to see, in green, the stretches
+          where a road shoulder is mapped in OpenStreetMap, with their share of
+          the route. The rest shows as Not mapped, never as without a shoulder:
+          the router cannot tell a road without one from a road whose shoulder
+          was never mapped, and most roads have none mapped. Shoulders come from
+          the same request as Surface and Crossings, and the booklet you print
+          gives their share when some are mapped.
         </p>
         <h2 id="navigate-en">Navigate</h2>
         <p>
@@ -913,13 +933,14 @@
           until you tap it: the tap loads the elevation, as opening Elevation
           does (on a computer it also opens the Elevation strip), and later
           routes show it too; a file with recorded elevation shows it at once.
-          Trip options, right below, holds the departure date, the average speed
-          and Prefer main roads; it shows from the first point on and, once the
-          route shows, folds into one line with those values (tap it to change
-          them). Itinerary, the tab after Points, shows the highway references,
-          each road with its distance. When the router provides it, each step
-          shows its maneuver and an arrow, with the road and its distance on the
-          line below: turn left or right (slightly, sharp), U-turn, keep left or
+          Trip options, right below, holds the departure date, the average
+          speed, Prefer main roads and Avoid unpaved roads; it shows from the
+          first point on and, once the route shows, folds into those values, the
+          road options on a line of their own (tap it to change them).
+          Itinerary, the tab after Points, shows the highway references, each
+          road with its distance. When the router provides it, each step shows
+          its maneuver and an arrow, with the road and its distance on the line
+          below: turn left or right (slightly, sharp), U-turn, keep left or
           right, ramps and exits, and the roundabout exit to take. Where the
           road's sign is mapped, a step also shows the route number on the sign
           and its first destination (toward Ilha do Governador), in place of a
@@ -1000,8 +1021,8 @@
           Nominatim requests are spaced at least 1.1 seconds apart; its
           one-request-per-second limit applies across all users. Use your own
           service before scaling. Routing changes are debounced and serialized;
-          with Prefer main roads (the default) Valhalla routes and OSRM is the
-          fallback, and without it the other way round.
+          with Prefer main roads (the default) or Avoid unpaved roads Valhalla
+          routes and OSRM is the fallback, and without them the other way round.
         </p>
         <p>
           No cookies, accounts or analytics. Coordinates, searches and visible
@@ -1025,9 +1046,9 @@
         </p>
         <p>
           Routing sends control coordinates and options to
-          https://valhalla1.openstreetmap.de (with Prefer main roads) or
-          https://router.project-osrm.org, and to the other one if the first
-          fails. The route data uses OpenStreetMap/ODbL. The
+          https://valhalla1.openstreetmap.de (with Prefer main roads or Avoid
+          unpaved roads) or https://router.project-osrm.org, and to the other
+          one if the first fails. The route data uses OpenStreetMap/ODbL. The
           <a href="https://routing.openstreetmap.de/about.html"
             >OSRM operator</a
           >
@@ -1318,6 +1339,17 @@
           necessárias.
         </p>
         <p>
+          Evitar vias sem asfalto, logo abaixo, pede ao Valhalla uma rota sem as
+          vias sem asfalto mapeadas no OpenStreetMap, com ou sem Preferir vias
+          principais. Vias sem pavimento mapeado contam como asfaltadas, e o
+          início e o fim ainda podem ficar numa via sem asfalto. Se o Valhalla
+          falhar e o OSRM, que não consegue evitá-las, calcular a rota, um aviso
+          abaixo da linha da viagem diz que a rota pode passar por vias sem
+          asfalto; toque nele para ver a coloração Pavimento. As duas opções
+          ficam no link da rota e nas rotas salvas, e mudar qualquer uma delas
+          calcula a rota de novo.
+        </p>
+        <p>
           Resultados recentes do roteador ficam na memória da página por 15
           minutos, até 20 rotas. Voltar aos mesmos pontos e configurações
           reaproveita o resultado; Tentar novamente, após um cálculo que falhou,
@@ -1463,21 +1495,21 @@
           distância, o tempo, a chegada e a subida; depois vêm o perfil de
           elevação com as subidas e os pontos da rota com os horários de
           passagem e, no livreto, o clima numa linha, o nascer e o pôr do sol, a
-          distância no escuro, o pavimento e as estradas principais. O passo a
-          passo lista as instruções com distância e horário, e Clima no caminho
-          repete os cartões do Clima com a direção de onde vem o vento e um mapa
-          com setas para onde ele sopra. O espaço que sobra numa página vira
-          pauta para anotações, e a contracapa tem um QR code com o link da
-          rota. O mapa pode ser Cinza (ruas em cinza claro e a rota em preto,
-          para qualquer impressora), Traçado (só a rota, com escala e norte, que
-          não precisa de conexão) ou Cor. O perfil, o clima e o pavimento
-          aparecem quando a Elevação, o Clima e a coloração de Pavimento já os
-          têm, e uma trilha importada ganha as instruções como no Itinerário;
-          nada mais é pedido para o PDF além do mapa da área dele. O livrinho de
-          bolso tem espaço para três cartões de clima e cerca de vinte
-          instruções: imprima um livreto para rotas mais longas. Compartilhar
-          envia o PDF pela folha de compartilhamento do sistema, de onde dá para
-          imprimir ou salvar; Baixar salva o arquivo.
+          distância no escuro, o pavimento, as passagens, os acostamentos e as
+          estradas principais. O passo a passo lista as instruções com distância
+          e horário, e Clima no caminho repete os cartões do Clima com a direção
+          de onde vem o vento e um mapa com setas para onde ele sopra. O espaço
+          que sobra numa página vira pauta para anotações, e a contracapa tem um
+          QR code com o link da rota. O mapa pode ser Cinza (ruas em cinza claro
+          e a rota em preto, para qualquer impressora), Traçado (só a rota, com
+          escala e norte, que não precisa de conexão) ou Cor. O perfil, o clima
+          e o pavimento aparecem quando a Elevação, o Clima e a coloração de
+          Pavimento já os têm, e uma trilha importada ganha as instruções como
+          no Itinerário; nada mais é pedido para o PDF além do mapa da área
+          dele. O livrinho de bolso tem espaço para três cartões de clima e
+          cerca de vinte instruções: imprima um livreto para rotas mais longas.
+          Compartilhar envia o PDF pela folha de compartilhamento do sistema, de
+          onde dá para imprimir ou salvar; Baixar salva o arquivo.
         </p>
         <h2>Partida e clima</h2>
         <p>
@@ -1660,11 +1692,11 @@
           sombreados no gráfico; selecione um para vê-lo no mapa com o início e
           o topo. O modelo do relevo lê o morro acima de um túnel e o vale sob
           uma ponte, então os túneis e as pontes da rota são buscados com o
-          mesmo pedido do Pavimento e das Passagens, e o perfil passa reto por
-          eles, da entrada à saída; o ponto mais alto, a subida, as subidas e a
-          coloração de Inclinação acompanham. Onde um túnel ou uma ponte não
-          está mapeado, uma subida mais íngreme que 15% em 500 m continua
-          marcada Confira: túnel ou ponte? e nunca é a mais difícil.
+          mesmo pedido do Pavimento, das Passagens e do Acostamento, e o perfil
+          passa reto por eles, da entrada à saída; o ponto mais alto, a subida,
+          as subidas e a coloração de Inclinação acompanham. Onde um túnel ou
+          uma ponte não está mapeado, uma subida mais íngreme que 15% em 500 m
+          continua marcada Confira: túnel ou ponte? e nunca é a mais difícil.
         </p>
         <p>
           Com Elevação aberta, o mapa marca os pontos mais alto e mais baixo da
@@ -1710,6 +1742,17 @@
           mapeada lá não aparece, e uma via paralela pode ser escolhida por
           engano, então confira antes de sair. O livreto impresso também as
           lista quando a coloração já as carregou.
+        </p>
+        <h2 id="shoulder-pt">Acostamento</h2>
+        <p>
+          Escolha Acostamento em Colorir a rota para ver, em verde, os trechos
+          com acostamento mapeado no OpenStreetMap, com a parte da rota que
+          ocupam. O resto aparece como Não informado, nunca como sem
+          acostamento: o roteador não distingue uma via sem acostamento de uma
+          cujo acostamento nunca foi mapeado, e a maioria das vias não tem
+          nenhum mapeado. O acostamento vem do mesmo pedido do Pavimento e das
+          Passagens, e o livreto impresso mostra essa parte quando há algum
+          mapeado.
         </p>
         <h2 id="navigate-pt">Navegar</h2>
         <p>
@@ -1920,30 +1963,30 @@
           abrir a Elevação (no computador, abre também a faixa de Elevação), e
           as rotas seguintes também a mostram; um arquivo com elevação gravada a
           mostra na hora. Opções da viagem, logo abaixo, traz a data de partida,
-          a velocidade média e Preferir vias principais; aparece a partir do
-          primeiro ponto e, quando a rota aparece, se fecha numa linha com esses
-          valores (toque nela para mudá-los). Itinerário, a aba depois de
-          Pontos, mostra as rodovias, cada via com sua distância. Quando o
-          roteador informa, cada passo mostra a manobra e uma seta, com a via e
-          sua distância na linha de baixo: virar à esquerda ou à direita
-          (levemente, acentuadamente), retorno, manter-se à esquerda ou à
-          direita, acessos e saídas e a saída a pegar na rotatória. Onde a placa
-          da via está mapeada, o passo também mostra a rodovia indicada na placa
-          e o primeiro destino (em direção a Ilha do Governador), no lugar de
-          uma via sem nome ou numa linha própria abaixo de uma via com nome; a
-          navegação mostra do mesmo jeito. Cada instrução também mostra sua
-          posição na rota (por exemplo km 12,3, ou mi em milhas); selecione-a
-          para centralizar o mapa no local, que fica marcado até você clicar no
-          mapa. Com Preferir vias principais, vias locais longas ficam
-          destacadas; o resumo as conta com o comprimento (15 trechos em vias
-          locais · 6,2 km), e selecionar essa linha abre o itinerário no
-          primeiro deles. Um ponto da rota colocado longe de uma via, como
-          dentro de um parque, é roteado a partir da via mais próxima, e o
-          resumo diz a que distância ele está. Para cada via caber em uma linha
-          ao lado da distância, palavras comuns dos nomes das vias são
-          abreviadas (R., Av., Estr., Prof., St, Ave) e um nome ainda longo
-          demais termina em reticências; o nome completo aparece ao passar o
-          mouse e é lido por leitores de tela. Ao abrir o Itinerário de uma
+          a velocidade média, Preferir vias principais e Evitar vias sem
+          asfalto; aparece a partir do primeiro ponto e, quando a rota aparece,
+          se fecha nesses valores, com as opções de vias numa linha própria
+          (toque para mudá-los). Itinerário, a aba depois de Pontos, mostra as
+          rodovias, cada via com sua distância. Quando o roteador informa, cada
+          passo mostra a manobra e uma seta, com a via e sua distância na linha
+          de baixo: virar à esquerda ou à direita (levemente, acentuadamente),
+          retorno, manter-se à esquerda ou à direita, acessos e saídas e a saída
+          a pegar na rotatória. Onde a placa da via está mapeada, o passo também
+          mostra a rodovia indicada na placa e o primeiro destino (em direção a
+          Ilha do Governador), no lugar de uma via sem nome ou numa linha
+          própria abaixo de uma via com nome; a navegação mostra do mesmo jeito.
+          Cada instrução também mostra sua posição na rota (por exemplo km 12,3,
+          ou mi em milhas); selecione-a para centralizar o mapa no local, que
+          fica marcado até você clicar no mapa. Com Preferir vias principais,
+          vias locais longas ficam destacadas; o resumo as conta com o
+          comprimento (15 trechos em vias locais · 6,2 km), e selecionar essa
+          linha abre o itinerário no primeiro deles. Um ponto da rota colocado
+          longe de uma via, como dentro de um parque, é roteado a partir da via
+          mais próxima, e o resumo diz a que distância ele está. Para cada via
+          caber em uma linha ao lado da distância, palavras comuns dos nomes das
+          vias são abreviadas (R., Av., Estr., Prof., St, Ave) e um nome ainda
+          longo demais termina em reticências; o nome completo aparece ao passar
+          o mouse e é lido por leitores de tela. Ao abrir o Itinerário de uma
           trilha importada, o app pede ao servidor OSRM para ajustar a trilha às
           vias (pontos a cada cerca de 300 a 400 m, 10 por pedido, então trilhas
           longas levam até um minuto; depois de uma edição, só os trechos
@@ -2012,8 +2055,9 @@
           consultas Nominatim têm ao menos 1,1 s entre requisições; o limite de
           uma requisição por segundo vale para todos os usuários. Use uma
           instância própria antes de ampliar o uso. O roteamento tem debounce e
-          fila; com Preferir vias principais (o padrão) o Valhalla calcula e o
-          OSRM é a alternativa, e sem ela o contrário.
+          fila; com Preferir vias principais (o padrão) ou Evitar vias sem
+          asfalto o Valhalla calcula e o OSRM é a alternativa, e sem elas o
+          contrário.
         </p>
         <p>
           Sem cookies, cadastro ou analytics. Coordenadas, buscas e área visível
@@ -2037,9 +2081,9 @@
         </p>
         <p>
           O roteamento envia coordenadas de controle e opções a
-          https://valhalla1.openstreetmap.de (com Preferir vias principais) ou
-          https://router.project-osrm.org, e ao outro se o primeiro falhar. Os
-          dados usam OpenStreetMap/ODbL. O
+          https://valhalla1.openstreetmap.de (com Preferir vias principais ou
+          Evitar vias sem asfalto) ou https://router.project-osrm.org, e ao
+          outro se o primeiro falhar. Os dados usam OpenStreetMap/ODbL. O
           <a href="https://routing.openstreetmap.de/about.html"
             >operador OSRM</a
           >
