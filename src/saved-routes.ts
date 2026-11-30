@@ -184,22 +184,48 @@ export async function listSavedRoutes(): Promise<SavedRoute[]> {
   );
   return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
+/** Refused save: the name belongs to another saved route. */
+export const ROUTE_NAME_TAKEN = 'A saved route with this name already exists.';
+/**
+ * Saves the route under `state.name`, in one transaction: over the entry
+ * `replaces`, renamed when the name changed and keeping its creation date,
+ * or without it over the entry with that name (or as a new one). A rename
+ * to the name of another entry writes nothing and throws `ROUTE_NAME_TAKEN`.
+ */
 export async function saveNamedRoute(
   state: State,
   route: Route,
+  replaces?: string,
 ): Promise<SavedRoute> {
   const name = state.name.trim();
   if (!validName(name)) throw new Error('Name your route before saving.');
   const id = libraryKey(name);
   const now = new Date().toISOString();
-  return (await update<SavedRoute>('routes', id, (old) => ({
-    id,
-    name,
-    state: structuredClone({ ...state, name }),
-    route: structuredClone(route),
-    createdAt: old?.createdAt ?? now,
-    updatedAt: now,
-  })))!;
+  return readWrite('routes', (tx, fail) => {
+    const store = tx.objectStore('routes');
+    let written: SavedRoute | undefined;
+    const write = (old: SavedRoute | undefined) => {
+      if (replaces && replaces !== id) store.delete(replaces);
+      written = {
+        id,
+        name,
+        state: structuredClone({ ...state, name }),
+        route: structuredClone(route),
+        createdAt: old?.createdAt ?? now,
+        updatedAt: now,
+      };
+      store.put(written);
+    };
+    const named = store.get(id);
+    named.onsuccess = () => {
+      const existing = named.result as SavedRoute | undefined;
+      if (!replaces || replaces === id) return write(existing);
+      if (existing) return fail(new Error(ROUTE_NAME_TAKEN));
+      const old = store.get(replaces);
+      old.onsuccess = () => write(old.result as SavedRoute | undefined);
+    };
+    return () => written!;
+  });
 }
 /**
  * The saved record with `route`'s steps, or null when the stored geometry is

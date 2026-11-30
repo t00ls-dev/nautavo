@@ -15,6 +15,10 @@ export class UndoHistory<T, A = unknown> {
   get attachment(): A | undefined {
     return this.present.attachment;
   }
+  /** The current snapshot, to tell when undo goes back past it. */
+  get mark(): object {
+    return this.present;
+  }
   record(next: T): void {
     if (JSON.stringify(next) === JSON.stringify(this.present.value)) return;
     this.past.push(this.present);

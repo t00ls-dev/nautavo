@@ -24,6 +24,7 @@ import {
   parseLibraryBackup,
   restoreFavorite,
   restoreSavedRoute,
+  ROUTE_NAME_TAKEN,
   saveFavorite,
   saveNamedRoute,
 } from './saved-routes';
@@ -67,6 +68,8 @@ export function setupLibrary(deps: {
   pointNamed: () => void;
   /** The route takes this name, as the Route name field gives it. */
   rename: (name: string) => void;
+  /** The undo history's current step (`UndoHistory.mark`). */
+  undoMark: () => object;
   map: PlannerMap;
   photonUrl: () => string;
   /** Exports share first on this device (`sharesFirst`). */
@@ -86,6 +89,23 @@ export function setupLibrary(deps: {
   /** A saved route already has this name: saving replaces it. */
   const savedAs = (name: string) =>
     savedEntries.some((r) => r.id === libraryKey(name));
+  /**
+   * The saved route last opened or saved, with the undo step it was on:
+   * page memory only, forgotten for a route from elsewhere (import, link,
+   * JSON) and when undo goes back past that step.
+   */
+  let opened: { id: string; mark: object } | null = null;
+  /**
+   * The saved route that the route on screen is: the one opened or saved
+   * last while it exists, else the one with its name. Update saved route
+   * writes over it, even under a new name.
+   */
+  function savedOnScreen(): string | undefined {
+    if (opened && savedEntries.some((r) => r.id === opened!.id))
+      return opened.id;
+    const name = deps.state().name;
+    return name.trim() && savedAs(name) ? libraryKey(name) : undefined;
+  }
   /** Favorite places (#52), kept on this device next to the saved routes. */
   let favoriteEntries: Favorite[] = [];
   const editFavoriteSheet = favoriteDialog({
@@ -259,7 +279,7 @@ export function setupLibrary(deps: {
           void deleteSavedRoute(record.id)
             .then((deleted) => {
               // The route on screen is no longer saved.
-              const onScreen = record.id === libraryKey(deps.state().name);
+              const onScreen = record.id === savedOnScreen();
               // The status shows in the interface language.
               const shown = $('status').textContent ?? '';
               if (
@@ -275,9 +295,7 @@ export function setupLibrary(deps: {
                   () =>
                     restoreSavedRoute(deleted).then((restored) => {
                       libraryMessage(
-                        restored
-                          ? 'Saved route restored.'
-                          : 'A saved route with this name already exists.',
+                        restored ? 'Saved route restored.' : ROUTE_NAME_TAKEN,
                         !restored,
                       );
                       return refreshSavedRoutes();
@@ -406,15 +424,26 @@ export function setupLibrary(deps: {
     $('backup-status').classList.toggle('error', error);
   }
   // Save route asks for the name in its own sheet (#301), filled with the
-  // route's name; one already saved is replaced, and the sheet says so.
+  // route's name. A route that is a saved one is updated, renamed when the
+  // name changes; another route with the same name as a saved one replaces
+  // it, and the sheet says so.
   const saveSheet = $<HTMLDialogElement>('save-dialog'),
     saveName = $<HTMLInputElement>('save-name'),
     saveError = $('save-error'),
     saveConfirm = $('save-confirm');
+  /** The saved route the sheet updates, chosen when it opens. */
+  let replaces: string | undefined;
   const describeSave = () => {
-    saveConfirm.textContent = savedAs(saveName.value.trim())
-      ? 'Update saved route'
-      : 'Save';
+    saveConfirm.textContent =
+      replaces || savedAs(saveName.value.trim())
+        ? 'Update saved route'
+        : 'Save';
+  };
+  const saveRefused = (message: string) => {
+    saveError.textContent = message;
+    saveError.hidden = false;
+    saveName.setAttribute('aria-invalid', 'true');
+    saveName.focus();
   };
   saveName.oninput = () => {
     saveError.hidden = true;
@@ -423,43 +452,50 @@ export function setupLibrary(deps: {
   };
   $('save-route').onclick = () => {
     if (!deps.route() || deps.pending()) return;
+    replaces = savedOnScreen();
     saveName.value = deps.state().name;
     saveError.hidden = true;
     saveName.removeAttribute('aria-invalid');
     describeSave();
     saveSheet.showModal();
+    // No field takes the focus on opening, so the phone's keyboard stays
+    // down until the name is tapped; Tab goes on from the sheet itself.
+    saveSheet.focus();
   };
   $('save-cancel').onclick = () => saveSheet.close();
+  // Saves under the sheet's name, over the saved route it updates (see
+  // `saveNamedRoute`); a name another saved route has is refused.
   $('save-form').addEventListener('submit', (event) => {
     event.preventDefault();
     const name = saveName.value.trim();
-    if (!name) {
-      saveError.textContent = 'Name the route to save it.';
-      saveError.hidden = false;
-      saveName.setAttribute('aria-invalid', 'true');
-      saveName.focus();
-      return;
-    }
+    if (!name) return saveRefused('Name the route to save it.');
+    if (replaces && libraryKey(name) !== replaces && savedAs(name))
+      return saveRefused(ROUTE_NAME_TAKEN);
     saveSheet.close();
     deps.rename(name);
-    saveRoute();
+    saveRoute(replaces);
   });
-  function saveRoute() {
+  function saveRoute(target: string | undefined) {
     if (!deps.route() || !deps.state().name.trim() || deps.pending()) return;
     const snapshot = structuredClone(deps.state());
     const route = structuredClone(deps.route()!);
+    const mark = deps.undoMark();
     savingRoute = true;
     updateSaveButton();
-    void saveNamedRoute(snapshot, route)
-      .then(() => {
+    void saveNamedRoute(snapshot, route, target)
+      .then((record) => {
+        opened = { id: record.id, mark };
         deps.status('Route saved on this device.');
         return refreshSavedRoutes();
       })
-      .catch(() => {
-        deps.status(
-          'Could not save locally. Download the GPX to keep it.',
-          true,
-        );
+      .catch((error: unknown) => {
+        if ((error as Error).message === ROUTE_NAME_TAKEN)
+          deps.status(ROUTE_NAME_TAKEN, true);
+        else
+          deps.status(
+            'Could not save locally. Download the GPX to keep it.',
+            true,
+          );
       })
       .finally(() => {
         savingRoute = false;
@@ -510,6 +546,20 @@ export function setupLibrary(deps: {
     favoriteAt,
     saveAsFavorite,
     updateSaveButton,
+    /** A saved route was opened on screen, on the undo step `mark`. */
+    showSaved(id: string, mark: object) {
+      opened = { id, mark };
+    },
+    /** The route on screen came from elsewhere: no saved route is open. */
+    forgetSaved() {
+      opened = null;
+    },
+    /** Undo is about to leave the step `mark`. */
+    undoing(mark: object) {
+      if (opened?.mark === mark) opened = null;
+    },
+    /** The saved route the route on screen is, if any. */
+    savedOnScreen,
     /** The open buttons follow the edit lock. */
     syncLock() {
       document
