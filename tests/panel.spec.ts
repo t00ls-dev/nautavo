@@ -173,18 +173,23 @@ test.describe('bottom sheet', () => {
     await expect(page.locator('#save-route')).toBeVisible();
     await expect(page.locator('#export')).toBeVisible();
     await expect(page.locator('#route-name')).toBeHidden();
-    await page.locator('#export').click();
-    await expect(page.locator('#share')).toBeVisible();
     const more = page.locator('#more-actions');
     await expect(more).toHaveAccessibleName('More actions');
     await more.click();
     await expect(more).toHaveAttribute('aria-expanded', 'true');
-    // One menu at a time.
-    await expect(page.locator('#export-menu')).toBeHidden();
     await expect(page.locator('.secondary-actions .file-button')).toBeVisible();
     await expect(page.locator('#travel-route')).toBeVisible();
-    await more.click();
+    // One menu at a time: Export, a sheet over the page, folds More actions.
+    await page.locator('#export').click();
+    await expect(page.locator('#share')).toBeVisible();
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('#travel-route')).toBeHidden();
+    // A tap on the dimmed page above the sheet closes it, and reaches
+    // nothing under it.
+    const before = await page.evaluate(() => location.hash);
+    await page.mouse.click(200, 100);
+    await expect(page.locator('#export-menu')).toBeHidden();
+    expect(await page.evaluate(() => location.hash)).toBe(before);
   });
 
   test('the open sheet shows the status once, at the top, and Calculate route spans its row', async ({

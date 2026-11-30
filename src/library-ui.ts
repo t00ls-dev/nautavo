@@ -79,8 +79,8 @@ export function setupLibrary(deps: {
   let libraryRevision = 0;
   let savingRoute = false;
   function updateSaveButton() {
-    $('share-gpx').hidden = deps.shareExports || !canShareFiles();
-    $<HTMLButtonElement>('share-gpx').disabled =
+    $('share-file').hidden = deps.shareExports || !canShareFiles();
+    $<HTMLButtonElement>('share-file').disabled =
       !deps.route() || deps.pending();
     // The name is asked in the save sheet (#301).
     $<HTMLButtonElement>('save-route').disabled =

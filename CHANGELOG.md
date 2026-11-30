@@ -22,6 +22,7 @@ The site is deployed from `main` after every merge, so entries under Unreleased 
 
 ### Changed
 
+- The Export menu is shorter: GPX, TCX and FIT are one route file, chosen with a switch that remembers your last choice, followed by Copy link, Route image and Print route, each on one line. On a phone held upright it opens from the bottom of the screen, as Map layers does.
 - A route coloring's legend always stays on one line over the map: when its kinds do not fit, it shows the coloring's icon and name, and a tap opens the list.
 - The message after deleting a saved route or a favorite place goes away together with its Undo button, after 8 seconds.
 - Help, What's new and GitHub are centered below the panel on computers too, as on phones.

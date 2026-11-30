@@ -1925,34 +1925,67 @@ test('downloads carry the elevation the page already has, never asking for it (#
   // The downloads asked nothing more.
   expect(asked).toHaveLength(requests);
 });
-test('the Export choices fit a 320 px phone (pt)', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
-  await setup(page);
-  await page.goto(`${base}?lang=pt`);
-  await importRide(page);
-  await page.locator('#export').click();
-  for (const [id, label] of [
-    ['#download', 'Baixar GPX'],
-    ['#download-tcx', 'Baixar TCX com curvas'],
-    ['#download-fit', 'Baixar FIT com curvas'],
-    ['#share', 'Copiar link'],
-  ]) {
-    const action = page.locator(id);
-    await expect(action).toBeVisible();
-    await expect(action).toContainText(label);
-    // The name on one line, the choice inside the screen (#301).
-    const name = await action.evaluate((e) => {
-      const range = document.createRange();
-      range.selectNode(e.querySelector('.button-label')!.firstChild!);
-      return new Set([...range.getClientRects()].map((r) => Math.round(r.top)))
-        .size;
-    });
-    expect(name).toBe(1);
-    const box = (await action.boundingBox())!;
-    expect(box.y).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(320);
-  }
-});
+for (const lang of ['en', 'pt'] as const)
+  test(`the Export menu fits a 320 px phone and keeps the chosen format (${lang})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await setup(page);
+    await page.goto(`${base}?lang=${lang}`);
+    await importRide(page);
+    await page.locator('#export').click();
+    // A sheet from the bottom of the screen on a phone held upright.
+    const menu = page.locator('#export-menu');
+    await expect(menu.locator('.export-title')).toBeVisible();
+    const sheet = (await menu.boundingBox())!;
+    expect(Math.round(sheet.y + sheet.height)).toBe(640);
+    /** Lines of text an element takes. */
+    const lines = (selector: string) =>
+      page.locator(selector).evaluate((e) => {
+        const range = document.createRange();
+        range.selectNodeContents(e);
+        return new Set(
+          [...range.getClientRects()].map((r) => Math.round(r.top)),
+        ).size;
+      });
+    const fits = async (selector: string) => {
+      const box = (await page.locator(selector).boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(320);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+    };
+    for (const [format, action] of [
+      ['gpx', '#download'],
+      ['tcx', '#download-tcx'],
+      ['fit', '#download-fit'],
+    ]) {
+      await page
+        .locator(`input[name="export-format"][value="${format}"]`)
+        .check();
+      // One action and one note, those of the chosen format, each on one line.
+      await expect(menu.locator('button[data-format]:visible')).toHaveCount(1);
+      await expect(page.locator(action)).toBeVisible();
+      expect(await lines(`${action} .button-label`)).toBe(1);
+      expect(await lines(`p.export-note[data-format="${format}"]`)).toBe(1);
+      await fits(action);
+    }
+    for (const id of ['#share', '#share-image', '#print-route']) {
+      expect(await lines(`${id} .button-label > :first-child`)).toBe(1);
+      expect(await lines(`${id} .export-note`)).toBe(1);
+      await fits(id);
+    }
+    // Close leaves the sheet; the format chosen last is chosen again.
+    await page.locator('#close-export').click();
+    await expect(menu).toBeHidden();
+    await page.reload();
+    await importRide(page);
+    await page.locator('#export').click();
+    await expect(
+      page.locator('input[name="export-format"][value="fit"]'),
+    ).toBeChecked();
+    await expect(page.locator('#download-fit')).toBeVisible();
+    await expect(page.locator('#download')).toBeHidden();
+  });
 test('directions that fail without a connection are added once it returns', async ({
   page,
   context,

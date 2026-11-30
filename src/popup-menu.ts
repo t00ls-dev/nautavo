@@ -1,6 +1,7 @@
 /**
- * A button that opens a small menu of buttons beside it (the Export menu):
- * a choice, a click elsewhere or Escape closes it, and
+ * A button that opens a small menu of buttons beside it (the Export menu),
+ * focusing its chosen option or first button: a button pressed in it, a
+ * click elsewhere or Escape closes it, and
  * Escape returns focus to the button. Returns the function that shows or
  * hides the menu, for callers that close it from elsewhere.
  */
@@ -18,7 +19,11 @@ export function popupMenu(
     show(open);
     if (!open) return;
     onOpen?.();
-    menu.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+    menu
+      .querySelector<HTMLElement>(
+        'input:checked:not(:disabled), button:not(:disabled)',
+      )
+      ?.focus();
   });
   menu.addEventListener('click', (event) => {
     if ((event.target as Element).closest('button')) show(false);

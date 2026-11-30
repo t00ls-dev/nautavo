@@ -260,11 +260,11 @@
           routes share their GPX the same way, and Export backup becomes Share
           backup. This keeps the file name in browsers that would save a
           download under a random name, such as Firefox on iPhone. On a computer
-          that can share files, Share GPX is beside Download GPX. Sharing uses
-          the same full track and filename as the download; cancelling is
-          silent, and if sharing fails the file is downloaded instead. Only the
-          map drawing is simplified at each zoom; exports and saved geometry
-          retain every point.
+          that can share files, Share is beside the download. Sharing uses the
+          same full track and filename as the download; cancelling is silent,
+          and if sharing fails the file is downloaded instead. Only the map
+          drawing is simplified at each zoom; exports and saved geometry retain
+          every point.
         </p>
         <h2>Map and location</h2>
         <p>
@@ -384,48 +384,50 @@
         <p>
           The route's name (Route name on a computer, or the name you saved it
           under) names the file and track; without one, the start and
-          destination do. Export opens a menu: Download GPX exports the complete
-          road geometry and your stops. Download TCX with turns and Download FIT
-          with turns export a course for GPS devices and watches that announce
-          turns: the same track with a point at each turn and at each route
-          point. Choose FIT for a device that opens only FIT courses; a FIT
-          course point carries a short name, while TCX also keeps the whole
-          instruction. An imported track first gets its turns as the Itinerary
-          does. These files include the elevation the page already has: recorded
-          in an imported file, or the profile loaded when you open Elevation, so
-          open it before downloading to include it. Import GPX, FIT or TCX reads
-          GPX files, FIT courses and activities (Garmin, Wahoo and similar
-          devices) and TCX files, detected by content, up to 10 MB, also
-          compressed as .gz (such as Strava original files) or in a .zip (such
-          as Garmin Connect exports). A file whose points carry recorded times
-          (an activity from a bike computer, watch or app) opens as a recorded
-          activity: see Recorded activities. Imported as a route, only the
-          track, its name, waypoints or course points and recorded elevation are
-          kept, in your browser; heart rate, power, times and other sensor data
-          are left out. In FIT files, a stretch without positions longer than 1
-          km starts a new track segment; in TCX files each track (for example
-          each lap) is a segment. Export writes a new GPX, TCX or FIT file.
-          Import preserves the original geometry. A track without waypoints gets
-          stops where its shape needs them (loops, out-and-back sections and
-          large bends), each named by its place on the route, for example Stop ·
-          km 12.3. After the import, the track is checked once against the roads
-          (Valhalla map matching, by car and, where a road is closed to cars, by
-          bicycle): wherever the road matches the recording closely, the track
-          is aligned to the road actually taken, without GPS noise, glitches or
-          the straight line to where the recording started indoors, and the
-          summary says Track aligned to the roads, with Keep the recorded track
-          to undo it (Undo does the same). Elsewhere the recording stays, with
-          only its GPS glitches corrected. Stretches no road follows, such as an
-          unmapped path or off-road, stay as recorded and are listed as places
-          where the route cannot be followed exactly, highlighted on the map;
-          choose one to see it. Stretches the matching cannot check stay as
-          recorded with no warning, and a result that would leave out any part
-          of the track is never used. Without a connection the check runs when
-          it returns. Editing a point recalculates only about 1 km of track on
-          each side of it; the rest of the imported track stays exact. Removing
-          a stop, Reverse and Round trip reuse the imported track without a new
-          request; a recalculated section joins any gap between track segments.
-          On an imported track, Calculate route keeps that same track and adds
+          destination do. Export opens a menu: choose GPX, TCX or FIT under
+          Route file (the menu remembers your last choice), then download it;
+          below are Copy link, Route image and Print route. GPX exports the
+          complete road geometry and your stops. TCX and FIT export a course for
+          GPS devices and watches that announce turns: the same track with a
+          point at each turn and at each route point. Choose FIT for a device
+          that opens only FIT courses; a FIT course point carries a short name,
+          while TCX also keeps the whole instruction. An imported track first
+          gets its turns as the Itinerary does. These files include the
+          elevation the page already has: recorded in an imported file, or the
+          profile loaded when you open Elevation, so open it before downloading
+          to include it. Import GPX, FIT or TCX reads GPX files, FIT courses and
+          activities (Garmin, Wahoo and similar devices) and TCX files, detected
+          by content, up to 10 MB, also compressed as .gz (such as Strava
+          original files) or in a .zip (such as Garmin Connect exports). A file
+          whose points carry recorded times (an activity from a bike computer,
+          watch or app) opens as a recorded activity: see Recorded activities.
+          Imported as a route, only the track, its name, waypoints or course
+          points and recorded elevation are kept, in your browser; heart rate,
+          power, times and other sensor data are left out. In FIT files, a
+          stretch without positions longer than 1 km starts a new track segment;
+          in TCX files each track (for example each lap) is a segment. Export
+          writes a new GPX, TCX or FIT file. Import preserves the original
+          geometry. A track without waypoints gets stops where its shape needs
+          them (loops, out-and-back sections and large bends), each named by its
+          place on the route, for example Stop · km 12.3. After the import, the
+          track is checked once against the roads (Valhalla map matching, by car
+          and, where a road is closed to cars, by bicycle): wherever the road
+          matches the recording closely, the track is aligned to the road
+          actually taken, without GPS noise, glitches or the straight line to
+          where the recording started indoors, and the summary says Track
+          aligned to the roads, with Keep the recorded track to undo it (Undo
+          does the same). Elsewhere the recording stays, with only its GPS
+          glitches corrected. Stretches no road follows, such as an unmapped
+          path or off-road, stay as recorded and are listed as places where the
+          route cannot be followed exactly, highlighted on the map; choose one
+          to see it. Stretches the matching cannot check stay as recorded with
+          no warning, and a result that would leave out any part of the track is
+          never used. Without a connection the check runs when it returns.
+          Editing a point recalculates only about 1 km of track on each side of
+          it; the rest of the imported track stays exact. Removing a stop,
+          Reverse and Round trip reuse the imported track without a new request;
+          a recalculated section joins any gap between track segments. On an
+          imported track, Calculate route keeps that same track and adds
           directions from the roads it follows; it never takes another road in
           its place or adds distance you did not cover. Shared links store
           points and settings, then recalculate against current road data; they
@@ -721,7 +723,7 @@
           and the route can be lost; the page does not open without a
           connection. For long trips or places with little signal, you can plan
           here and follow the route with a navigation app or device: tap Export,
-          choose Download GPX, or the TCX or FIT course with turns for bike
+          download the GPX, or the TCX or FIT course with turns for bike
           computers and watches, and open the file in that app. Open source apps
           such as OsmAnd and Organic Maps import GPX and work offline with maps
           you download. The start notice says this too and its export the route
@@ -1236,7 +1238,7 @@
           jeito, e Exportar backup vira Compartilhar backup. Assim o nome do
           arquivo se mantém em navegadores que salvariam o download com um nome
           aleatório, como o Firefox no iPhone. Num computador que permite
-          compartilhar arquivos, Compartilhar GPX fica ao lado de Baixar GPX. O
+          compartilhar arquivos, Compartilhar fica ao lado do download. O
           compartilhamento usa o mesmo traçado completo e nome do download;
           cancelar não mostra erro, e, se o compartilhamento falhar, o arquivo é
           baixado. Apenas o desenho no mapa é simplificado a cada zoom;
@@ -1366,55 +1368,57 @@
         <p>
           O nome da rota (Nome da rota no computador, ou o nome com que você a
           salvou) dá nome ao arquivo e ao trajeto; sem ele, valem o início e o
-          destino. Exportar abre um menu: Baixar GPX exporta o trajeto completo
-          e suas paradas. Baixar TCX com curvas e Baixar FIT com curvas exportam
-          um curso para aparelhos GPS e relógios que avisam as curvas: o mesmo
-          trajeto com um ponto em cada curva e em cada ponto da rota. Escolha
-          FIT para um aparelho que só abre cursos FIT; um ponto de curso FIT
-          leva um nome curto, enquanto o TCX guarda também a instrução inteira.
-          Uma trilha importada antes busca as curvas, como o Itinerário faz.
-          Esses arquivos incluem a elevação que a página já tem: a gravada no
-          arquivo importado, ou o perfil carregado ao abrir a Elevação; abra-a
-          antes de baixar para incluí-la. Importar GPX, FIT ou TCX lê arquivos
-          GPX, cursos e atividades FIT (aparelhos Garmin, Wahoo e similares) e
-          arquivos TCX, reconhecidos pelo conteúdo, até 10 MB, também
-          compactados em .gz (como os arquivos originais do Strava) ou em .zip
-          (como as exportações do Garmin Connect). Um arquivo cujos pontos têm
-          horários gravados (uma atividade de ciclocomputador, relógio ou app)
-          abre como atividade gravada: veja Atividades gravadas. Importado como
-          rota, só ficam o trajeto, o nome, as paradas ou pontos do curso e a
-          elevação gravada, no seu navegador; frequência cardíaca, potência,
-          horários e outros dados de sensores ficam de fora. Em arquivos FIT, um
-          trecho sem posições maior que 1 km inicia um novo segmento; em
-          arquivos TCX, cada trajeto (por exemplo, cada volta) é um segmento.
-          Exportar gera um novo arquivo GPX, TCX ou FIT. Importar preserva a
-          geometria original. Uma trilha sem paradas ganha paradas onde o
-          formato precisa delas (laços, idas e voltas e curvas grandes), cada
-          uma com o nome do seu lugar na rota, por exemplo Parada · km 12,3.
-          Depois da importação, a trilha é conferida uma vez com as ruas (map
-          matching do Valhalla, por carro e, onde uma via é fechada a carros,
-          por bicicleta): onde a rua acompanha a gravação de perto, a trilha é
-          alinhada à rua realmente percorrida, sem o ruído e as falhas do GPS
-          nem a linha reta até onde a gravação começou dentro de casa, e o
-          resumo diz Trilha alinhada às ruas, com Manter a trilha gravada para
-          desfazer (Desfazer faz o mesmo). No resto fica a gravação, só com as
-          falhas de GPS corrigidas. Trechos que nenhuma rua acompanha, como um
-          caminho não mapeado ou fora de estrada, ficam como gravados e aparecem
-          como lugares onde a rota não pode ser seguida exatamente, destacados
-          no mapa; escolha um para vê-lo. Trechos que a conferência não consegue
-          verificar ficam como gravados, sem aviso, e um resultado que deixaria
-          de fora qualquer parte da trilha nunca é usado. Sem conexão, a
-          conferência roda quando ela voltar. Editar um ponto recalcula só cerca
-          de 1 km da trilha de cada lado dele; o resto da trilha importada
-          continua exata. Remover uma parada, Inverter e Ida e volta
-          reaproveitam a trilha importada sem nova solicitação; um trecho
-          recalculado une eventuais intervalos entre segmentos da trilha. Numa
-          trilha importada, Calcular rota mantém essa mesma trilha e acrescenta
-          instruções das ruas que ela percorre; nunca põe outra rua no lugar nem
-          acrescenta distância que você não percorreu. Links compartilhados
-          guardam pontos e opções e recalculam com os dados atuais; não incluem
-          a geometria original de um arquivo importado, e Copiar link avisa
-          isso: compartilhe o GPX para a trilha exata.
+          destino. Exportar abre um menu: escolha GPX, TCX ou FIT em Arquivo da
+          rota (o menu lembra a última escolha) e baixe; abaixo ficam Copiar
+          link, Imagem da rota e Imprimir rota. O GPX exporta o trajeto completo
+          e suas paradas. O TCX e o FIT exportam um curso para aparelhos GPS e
+          relógios que avisam as curvas: o mesmo trajeto com um ponto em cada
+          curva e em cada ponto da rota. Escolha FIT para um aparelho que só
+          abre cursos FIT; um ponto de curso FIT leva um nome curto, enquanto o
+          TCX guarda também a instrução inteira. Uma trilha importada antes
+          busca as curvas, como o Itinerário faz. Esses arquivos incluem a
+          elevação que a página já tem: a gravada no arquivo importado, ou o
+          perfil carregado ao abrir a Elevação; abra-a antes de baixar para
+          incluí-la. Importar GPX, FIT ou TCX lê arquivos GPX, cursos e
+          atividades FIT (aparelhos Garmin, Wahoo e similares) e arquivos TCX,
+          reconhecidos pelo conteúdo, até 10 MB, também compactados em .gz (como
+          os arquivos originais do Strava) ou em .zip (como as exportações do
+          Garmin Connect). Um arquivo cujos pontos têm horários gravados (uma
+          atividade de ciclocomputador, relógio ou app) abre como atividade
+          gravada: veja Atividades gravadas. Importado como rota, só ficam o
+          trajeto, o nome, as paradas ou pontos do curso e a elevação gravada,
+          no seu navegador; frequência cardíaca, potência, horários e outros
+          dados de sensores ficam de fora. Em arquivos FIT, um trecho sem
+          posições maior que 1 km inicia um novo segmento; em arquivos TCX, cada
+          trajeto (por exemplo, cada volta) é um segmento. Exportar gera um novo
+          arquivo GPX, TCX ou FIT. Importar preserva a geometria original. Uma
+          trilha sem paradas ganha paradas onde o formato precisa delas (laços,
+          idas e voltas e curvas grandes), cada uma com o nome do seu lugar na
+          rota, por exemplo Parada · km 12,3. Depois da importação, a trilha é
+          conferida uma vez com as ruas (map matching do Valhalla, por carro e,
+          onde uma via é fechada a carros, por bicicleta): onde a rua acompanha
+          a gravação de perto, a trilha é alinhada à rua realmente percorrida,
+          sem o ruído e as falhas do GPS nem a linha reta até onde a gravação
+          começou dentro de casa, e o resumo diz Trilha alinhada às ruas, com
+          Manter a trilha gravada para desfazer (Desfazer faz o mesmo). No resto
+          fica a gravação, só com as falhas de GPS corrigidas. Trechos que
+          nenhuma rua acompanha, como um caminho não mapeado ou fora de estrada,
+          ficam como gravados e aparecem como lugares onde a rota não pode ser
+          seguida exatamente, destacados no mapa; escolha um para vê-lo. Trechos
+          que a conferência não consegue verificar ficam como gravados, sem
+          aviso, e um resultado que deixaria de fora qualquer parte da trilha
+          nunca é usado. Sem conexão, a conferência roda quando ela voltar.
+          Editar um ponto recalcula só cerca de 1 km da trilha de cada lado
+          dele; o resto da trilha importada continua exata. Remover uma parada,
+          Inverter e Ida e volta reaproveitam a trilha importada sem nova
+          solicitação; um trecho recalculado une eventuais intervalos entre
+          segmentos da trilha. Numa trilha importada, Calcular rota mantém essa
+          mesma trilha e acrescenta instruções das ruas que ela percorre; nunca
+          põe outra rua no lugar nem acrescenta distância que você não
+          percorreu. Links compartilhados guardam pontos e opções e recalculam
+          com os dados atuais; não incluem a geometria original de um arquivo
+          importado, e Copiar link avisa isso: compartilhe o GPX para a trilha
+          exata.
         </p>
         <p>
           Ida e volta adiciona o retorno ao itinerário. Em vias de pistas
@@ -1716,7 +1720,7 @@
           sua posição e a rota podem se perder; a página não abre sem conexão.
           Para trajetos longos ou lugares com pouco sinal, você pode planejar
           aqui e seguir a rota num app ou aparelho de navegação: toque em
-          Exportar, escolha Baixar GPX, ou o curso TCX ou FIT com as curvas para
+          Exportar, baixe o GPX, ou o curso TCX ou FIT com as curvas para
           ciclocomputadores e relógios, e abra o arquivo nesse app. Apps de
           código aberto como OsmAnd e Organic Maps importam GPX e funcionam sem
           conexão com mapas baixados. O aviso inicial diz isso também, e o link
