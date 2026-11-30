@@ -304,6 +304,30 @@ const pt: Record<string, string> = {
     'Esta rota pode passar por vias sem asfalto.',
   'Longer than the daylight at this speed.':
     'Mais longa que a luz do dia nessa velocidade.',
+  // Services in Settings (#51).
+  Services: 'Serviços',
+  'The last result and the requests of each service on this page. Nothing is stored or sent.':
+    'O último resultado e os pedidos de cada serviço nesta página. Nada é salvo nem enviado.',
+  Routes: 'Rotas',
+  Search: 'Busca',
+  Failed: 'Falhou',
+  Limit: 'Limite',
+  Offline: 'Sem conexão',
+  'Not used': 'Não usado',
+  Fallback: 'Reserva',
+  custom: 'personalizado',
+  map: 'mapa',
+  relief: 'relevo',
+  satellite: 'satélite',
+  'up to 1 per second': 'até 1 por segundo',
+  'moderate use': 'uso moderado',
+  'no limit': 'sem limite',
+  'no published limit': 'sem limite publicado',
+  '1 request': '1 pedido',
+  Minute: 'Minuto',
+  Hour: 'Hora',
+  'Coordinates for weather and elevation on this page, as Open-Meteo counts them; the app stops just below its free limits.':
+    'Coordenadas de clima e elevação nesta página, como o Open-Meteo conta; o app para logo abaixo dos limites gratuitos.',
   to: 'até',
   'Name the route to save it.': 'Dê um nome à rota para salvá-la.',
   'Route file': 'Arquivo da rota',
@@ -875,6 +899,15 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
   ],
 
   [/^(.+) in the dark$/, (distance) => `${distance} no escuro`],
+  [/^([\d.,]+) requests$/, (n) => `${n} pedidos`],
+  [
+    /^The last route came from (.+), the fallback\.$/,
+    (router) => `A última rota veio do ${router}, a reserva.`,
+  ],
+  [
+    /^The last route came from (.+)\.$/,
+    (router) => `A última rota veio do ${router}.`,
+  ],
   [
     /^Shoulder: (.+) of the route \((.+)\); the rest not mapped\.$/,
     (share, length) =>

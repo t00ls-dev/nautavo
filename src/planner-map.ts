@@ -8,7 +8,11 @@ import type {
 } from 'maplibre-gl';
 import type { Feature, FeatureCollection, LineString } from 'geojson';
 import type { Coord } from './core';
-import { refetchTilesOnline } from './basemap';
+import {
+  countMapRequest,
+  refetchTilesOnline,
+  reportMapResults,
+} from './basemap';
 import { optionalById } from './dom';
 
 /**
@@ -356,12 +360,14 @@ export class PlannerMap {
       boxZoom: false,
       fadeDuration: 0,
       // MapLibre's default 'same-origin' credentials send nothing cross-origin.
+      transformRequest: countMapRequest,
       ...options,
     });
     this.map = map;
     map.on('style.load', () => this.restore());
     // Tiles that failed offline are asked again when the connection returns.
     refetchTilesOnline(map);
+    reportMapResults(map);
     for (const marker of this.markers) marker.attach(ml, map);
     if (this.view.below)
       map.panBy([0, this.view.below / 2], { animate: false });

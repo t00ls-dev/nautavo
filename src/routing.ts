@@ -13,6 +13,7 @@ import {
   validRoute,
 } from './core';
 import { pause, RequestQueue, json } from './http';
+import { reportRoute } from './service-status';
 /** Routing servers allow about one request a second: starts at least 1.5 s apart. */
 export const routingQueue = new RequestQueue(1500);
 export interface OsrmResponse {
@@ -64,7 +65,7 @@ export async function osrmRoute(
   startHeading?: number | null,
   provider = 'OSRM',
 ): Promise<Route> {
-  const d = (await json(osrmUrl(state, startHeading))) as OsrmResponse;
+  const d = (await json(osrmUrl(state, startHeading), 'osrm')) as OsrmResponse;
   if (d.code !== 'Ok' || !d.routes?.length)
     throw new Error(
       d.code === 'NoRoute'
@@ -269,6 +270,7 @@ export async function valhallaRoute(
   };
   const d = (await json(
     `${serverUrl(state.valhalla)}/route?json=${encodeURIComponent(JSON.stringify(body))}`,
+    'valhalla',
   )) as ValhallaResponse;
   if (!d.trip || d.trip.status !== 0)
     throw new Error(d.error || 'Valhalla could not find a route.');
@@ -346,13 +348,24 @@ export async function calculate(
   return routingQueue.run(async () => {
     if (!isCurrent()) throw new Error('Superseded route');
     try {
-      return await first(state, startHeading, firstName);
+      const route = await first(state, startHeading, firstName);
+      reportRoute({ router: primary, fallback: false });
+      return route;
     } catch (e) {
       if (!isCurrent()) throw e;
       await pause(1500);
       if (!isCurrent()) throw e;
       try {
-        return await second(state, startHeading, `${secondName} (fallback)`);
+        const route = await second(
+          state,
+          startHeading,
+          `${secondName} (fallback)`,
+        );
+        reportRoute({
+          router: primary === 'osrm' ? 'valhalla' : 'osrm',
+          fallback: true,
+        });
+        return route;
       } catch {
         // Plain words for the traveler (#210), with no router name or HTTP
         // code; why the primary router failed stays on the error's cause.

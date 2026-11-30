@@ -179,6 +179,9 @@ import { activityColorings } from './activity-colorings';
 import { icon, iconControl, type IconName } from './icons';
 import { coordText, FAVORITE_ICONS } from './favorite-dialog';
 import { byId as $, optionalById, text } from './dom';
+import { setupServices } from './services-ui';
+import { mapServiceUrl } from './basemap';
+import { DEFAULT_WEATHER_URL } from './weather';
 import {
   chosenDistanceUnits,
   chosenTemperatureUnits,
@@ -2687,6 +2690,29 @@ $('open-settings').addEventListener('click', () => {
   settings();
   navigation.syncSetting();
   $<HTMLInputElement>('photon').value = photonUrl;
+});
+// Services in Settings (#51): each address, default or custom.
+setupServices({
+  address: (id) => {
+    const initial = defaults();
+    switch (id) {
+      case 'valhalla':
+      case 'osrm':
+      case 'nominatim':
+        return { url: state[id], custom: state[id] !== initial[id] };
+      case 'photon':
+        return { url: photonUrl, custom: photonUrl !== defaultPhotonUrl };
+      case 'open-meteo':
+        return {
+          url: weather.endpoint(),
+          custom: weather.endpoint() !== DEFAULT_WEATHER_URL,
+        };
+      default: {
+        const url = mapServiceUrl(id);
+        return url ? { url, custom: false } : null;
+      }
+    }
+  },
 });
 setupMapView(map, {
   hasRoute: () => state.points.some((p) => p.coord !== null),

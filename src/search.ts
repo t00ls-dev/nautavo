@@ -37,7 +37,7 @@ export async function searchAddress(
         limit: '5',
         'accept-language': 'en',
       }).toString();
-      const d = (await json(u.href)) as SearchResult[];
+      const d = (await json(u.href, 'nominatim')) as SearchResult[];
       if (!Array.isArray(d))
         throw new Error('The search server returned an invalid response.');
       cache.set(key, d);
@@ -102,7 +102,7 @@ export async function photonSearch(
       lat: String(bias[0]),
       lon: String(bias[1]),
     }).toString();
-    const response = await request(url, 8000, { signal });
+    const response = await request(url, 8000, { signal, service: 'photon' });
     if (!response.ok) throw new Error('Photon unavailable');
     const data = (await response.json()) as PhotonResponse | null;
     if (!Array.isArray(data?.features))

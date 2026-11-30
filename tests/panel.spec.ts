@@ -206,6 +206,71 @@ for (const width of [320, 390, 430])
       await expect(page.locator('#prefer')).not.toBeChecked();
     });
 
+for (const width of [320, 390])
+  for (const language of ['en', 'pt'] as const)
+    test(`Services in Settings show each result and keep every row on one line at ${width}px in ${language} (#51)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await mockRouting(page);
+      // Valhalla fails: OSRM, the fallback, answers.
+      await page.route(/\/route\?json=/, (r) => r.fulfill({ status: 503 }));
+      const state = decodeState(
+        new URL(roadOptionsLink({ prefer: true })).hash,
+      );
+      state.language = language;
+      await page.goto(base + encodeState(state));
+      await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+      await page.locator('#open-settings').click();
+      const groups = page.locator('.service-group');
+      await expect(groups).toHaveCount(4);
+      for (const summary of await groups.locator('summary').all())
+        await summary.click();
+      const routes = groups.first();
+      await expect(routes.locator('.service-mark')).toHaveAttribute(
+        'data-state',
+        'error',
+      );
+      await expect(routes.locator('.service-problem').first()).toHaveText(
+        'HTTP 503',
+      );
+      await expect(routes.locator('.service-note')).toHaveText(
+        language === 'pt'
+          ? 'A última rota veio do OSRM, a reserva.'
+          : 'The last route came from OSRM, the fallback.',
+      );
+      // Nothing is asked for it: search was never used.
+      await expect(groups.nth(1).locator('.service-mark')).toHaveAttribute(
+        'data-state',
+        'idle',
+      );
+      // Every group name and status, service name and status, request count
+      // and limit stays on one line, and nothing runs past the dialog.
+      const oneLine = await page
+        .locator(
+          '.service-group > summary > span:not(.service-mark), .service-head > span, .service-usage > span, .service-bar > span',
+        )
+        .evaluateAll((elements) =>
+          elements
+            .filter((e) => {
+              const style = getComputedStyle(e);
+              const line = Math.max(
+                parseFloat(style.lineHeight) || 0,
+                1.3 * parseFloat(style.fontSize),
+              );
+              return e.getBoundingClientRect().height > line * 1.5;
+            })
+            .map((e) => e.textContent),
+        );
+      expect(oneLine).toEqual([]);
+      expect(
+        await page.locator('#settings-dialog').evaluate((d) => {
+          const body = d.querySelector('.services-section')!;
+          return body.scrollWidth <= body.clientWidth;
+        }),
+      ).toBe(true);
+    });
+
 test('settings open in a dialog, report errors inside it and close when applied', async ({
   page,
 }) => {
@@ -259,8 +324,16 @@ for (const [width, language] of [
             'Mapa e pontos',
             'Cópia de segurança',
             'Navegação',
+            'Serviços',
           ]
-        : ['Language', 'Units', 'Map and points', 'Backup', 'Navigation'],
+        : [
+            'Language',
+            'Units',
+            'Map and points',
+            'Backup',
+            'Navigation',
+            'Services',
+          ],
     );
     // The language lives here, not in the header (#304), and the
     // Navigation switches keep to one line each.

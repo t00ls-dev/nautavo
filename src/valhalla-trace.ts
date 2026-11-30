@@ -62,6 +62,8 @@ async function valhallaPieces<T>(
         r = await request(`${serverUrl(base)}/${endpoint}`, 30000, {
           sendOrigin: true,
           body,
+          service: 'valhalla',
+          answers: [400],
         });
       } catch {
         return undefined;

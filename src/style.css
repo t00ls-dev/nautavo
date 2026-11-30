@@ -1787,6 +1787,149 @@ dialog.settings::backdrop {
 .settings-advanced {
   padding: 2px 0 8px;
 }
+/* Services in Settings (#51): each group a row like Advanced, with a mark
+   whose shape and color both say its worst status (a circle answered, a
+   triangle limited or offline, a square failed, a ring not used yet); opened,
+   each service with its address, last result, requests and limit. */
+/* The last group's rule is the section's own. */
+.services-section {
+  padding-bottom: 0;
+}
+.service-group {
+  border-top: 1px solid var(--color-border);
+}
+.service-group > summary {
+  gap: 10px;
+}
+.service-group > summary > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.service-status {
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.service-status[data-state='warn'] {
+  color: var(--color-warning);
+}
+.service-status[data-state='error'] {
+  color: var(--color-danger);
+}
+.service-mark {
+  flex: none;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+.service-mark[data-state='warn'] {
+  border-radius: 0;
+  background: var(--color-warning);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.service-mark[data-state='error'] {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--color-danger);
+}
+.service-mark[data-state='idle'] {
+  border: 2px solid var(--color-border-strong);
+  background: none;
+}
+.service-group-body {
+  margin: 0 0 8px 5px;
+  padding-left: 16px;
+  border-left: 2px solid var(--color-border);
+}
+.service {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0;
+}
+.service-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 8px;
+}
+.service-head {
+  font-size: 15px;
+}
+.service-name {
+  font-weight: 550;
+}
+.service-detail,
+.service-usage,
+.service-note {
+  font-size: 13px;
+  line-height: 18px;
+}
+.service-detail,
+.service-limit,
+.service-note {
+  color: var(--color-text-muted);
+}
+.service-detail {
+  overflow-wrap: anywhere;
+}
+/* The requests and the limit break between them, never inside one. */
+.service-usage > span {
+  white-space: nowrap;
+}
+.service-problem {
+  color: var(--color-danger);
+}
+.service-problem[data-state='warn'] {
+  color: var(--color-warning);
+}
+.service-note {
+  margin: 2px 0 6px;
+}
+.service-note:empty {
+  display: none;
+}
+/* Open-Meteo's budget: one bar per window in one grid, so every bar has
+   the same length; the full one in amber. */
+.service-budget {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 2px 0 4px;
+  font-size: 13px;
+}
+.service-bar {
+  display: contents;
+}
+.service-bar > span:last-child {
+  text-align: right;
+}
+.service-bar > span:first-child {
+  color: var(--color-text-muted);
+}
+.service-bar-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--color-border);
+}
+.service-bar-track > span {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+}
+.service-bar[data-full='true'] > span:last-child {
+  color: var(--color-warning);
+}
+.service-bar[data-full='true'] .service-bar-track > span {
+  background: var(--color-warning);
+}
 #settings-status {
   margin: 12px 0 0;
 }

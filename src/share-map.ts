@@ -1,4 +1,10 @@
-import { basemapStyle, fetchStyle, STYLE_URL } from './basemap';
+import {
+  basemapStyle,
+  countMapRequest,
+  fetchStyle,
+  reportMapResults,
+  STYLE_URL,
+} from './basemap';
 import type { Coord } from './core';
 import { loadMapLibre } from './maplibre-loader';
 
@@ -130,8 +136,10 @@ export async function mapShot(
       pixelRatio: scale,
       canvasContextAttributes: { preserveDrawingBuffer: true },
       // MapLibre's default 'same-origin' credentials send nothing cross-origin.
+      transformRequest: countMapRequest,
     });
     const drawn = map;
+    reportMapResults(drawn);
     const loaded = await new Promise<boolean>((resolve) => {
       const timer = setTimeout(() => resolve(false), LOAD_TIMEOUT);
       drawn.once('idle', () => {
