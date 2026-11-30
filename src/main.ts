@@ -158,6 +158,7 @@ import {
 import { setupMapControls } from './map-controls';
 import {
   compactLayout,
+  exportFormat,
   placeLibrary,
   setupPanel,
   sheetCoversMap,
@@ -306,9 +307,9 @@ const map = new PlannerMap($('map'), localView.center, localView.zoom);
 if (import.meta.env.DEV)
   (window as unknown as { plannerMap: PlannerMap }).plannerMap = map;
 // Touch devices that can share files export through the share sheet, with a
-// named file (see src/share-file.ts): the main export action and the saved
-// routes share, and Share GPX in More actions merges into it. Elsewhere they
-// download, and Share GPX stays in More actions where files can be shared.
+// named file (see src/share-file.ts): the route file's action and the saved
+// routes share. Elsewhere they download, with Share beside the route file's
+// download where files can be shared.
 const shareExports = sharesFirst();
 const library = setupLibrary({
   state: () => state,
@@ -2314,7 +2315,12 @@ function exportGpx(share: boolean) {
     else if (result === 'downloaded') status('GPX downloaded.');
   });
 }
-$('share-gpx').onclick = () => exportGpx(true);
+// Desktop browsers that can share files offer Share beside the download.
+$('share-file').onclick = () => {
+  const format = exportFormat();
+  if (format === 'gpx') exportGpx(true);
+  else void exportCourse(format, true);
+};
 $('download-tcx').onclick = () => void exportCourse('tcx', shareExports);
 $('download-fit').onclick = () => void exportCourse('fit', shareExports);
 $('download').onclick = () => exportGpx(shareExports);

@@ -181,7 +181,7 @@ test('full geometry survives drawing and share uses the same GPX and custom file
   });
   await expect(page.locator('#download')).toBeEnabled();
   await page.locator('#route-name').fill('Custom file');
-  await exportAs(page, 'share-gpx');
+  await exportAs(page, 'share-file');
   await expect
     .poll(() =>
       page.evaluate(
@@ -217,7 +217,7 @@ test('full geometry survives drawing and share uses the same GPX and custom file
     }),
   );
   const status = await page.locator('#status').textContent();
-  await exportAs(page, 'share-gpx');
+  await exportAs(page, 'share-file');
   await expect(page.locator('#status')).toHaveText(status!);
   await page.evaluate(() =>
     Object.defineProperty(navigator, 'share', {
@@ -228,7 +228,7 @@ test('full geometry survives drawing and share uses the same GPX and custom file
   // Any other failure downloads the same file instead.
   const [fallback] = await Promise.all([
     page.waitForEvent('download'),
-    exportAs(page, 'share-gpx'),
+    exportAs(page, 'share-file'),
   ]);
   expect(fallback.suggestedFilename()).toBe('custom-file.gpx');
   // No elevation loaded: the status says how to include it (#290).
@@ -241,7 +241,7 @@ test('sharing is hidden without file support', async ({ page }) => {
     Object.defineProperty(navigator, 'canShare', { value: undefined }),
   );
   await page.goto(base);
-  await expect(page.locator('#share-gpx')).toBeHidden();
+  await expect(page.locator('#share-file')).toBeHidden();
 });
 
 for (const width of [320, 390]) {
@@ -569,13 +569,13 @@ for (const language of ['en', 'pt'] as const)
     // The Export menu's first choice (#301), once there is a route (#306).
     await page.locator('#export').click();
     await expect(page.locator('#download')).toHaveAccessibleName(label);
-    await page.locator('#export').click();
+    await page.keyboard.press('Escape');
     // Saving names the route (#301); the shared file takes that name, and
     // Share GPX merged into the menu's first choice.
     await saveRoute(page, 'Shared ride');
     await expect(page.locator('#saved-count')).toHaveText('(1)');
     await exportAs(page, 'download');
-    await expect(page.locator('#share-gpx')).toBeHidden();
+    await expect(page.locator('#share-file')).toBeHidden();
     await expect
       .poll(() => sharedFiles(page))
       .toEqual(['shared-ride.gpx application/gpx+xml']);
@@ -627,7 +627,7 @@ test('a touch device without file sharing keeps Download GPX', async ({
   });
   await page.locator('#export').click();
   await expect(page.locator('#download')).toHaveAccessibleName('Download GPX');
-  await page.locator('#export').click();
+  await page.keyboard.press('Escape');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     exportAs(page, 'download'),
@@ -679,8 +679,84 @@ for (const width of [320, 360, 390, 430, 760])
       expect(await fits(button)).toBe(true);
       for (const id of ['#save-route', '#export'])
         expect(await fits(page.locator(id)), id).toBe(true);
+      await page.keyboard.press('Escape');
       await page.locator('#open-settings').click();
       await expect(page.locator('#backup-routes')).toBeVisible();
       expect(await fits(page.locator('#backup-routes'))).toBe(true);
       await context.close();
     });
+test('the Share actions of the route file fit a 320 px phone (pt)', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 320, height: 640 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
+  await mockBasemap(page);
+  await page.addInitScript(shareMock);
+  await page.goto(base);
+  await setLanguage(page, 'pt');
+  await page.locator('#import').setInputFiles({
+    name: 'dense.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(gpx),
+  });
+  await expect(page.locator('#download')).toBeEnabled();
+  await page.locator('#export').click();
+  for (const [format, action, label] of [
+    ['gpx', '#download', 'Compartilhar GPX'],
+    ['tcx', '#download-tcx', 'Compartilhar TCX com curvas'],
+    ['fit', '#download-fit', 'Compartilhar FIT com curvas'],
+  ]) {
+    await page
+      .locator(`input[name="export-format"][value="${format}"]`)
+      .check();
+    await expect(page.locator(action)).toHaveText(label);
+    // The whole name inside the button, on one line.
+    expect(
+      await page
+        .locator(action)
+        .evaluate((e) => e.scrollWidth <= e.clientWidth && e.clientHeight < 60),
+    ).toBe(true);
+  }
+  await context.close();
+});
+test('on a computer that can share files, Share leaves the route file names whole', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'canShare', { value: () => true });
+    Object.defineProperty(navigator, 'share', { value: async () => {} });
+  });
+  await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
+  await mockBasemap(page);
+  await page.goto(base);
+  await setLanguage(page, 'pt');
+  await page.locator('#import').setInputFiles({
+    name: 'dense.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(gpx),
+  });
+  await expect(page.locator('#download')).toBeEnabled();
+  await page.locator('#export').click();
+  await expect(page.locator('#share-file')).toHaveAccessibleName(
+    'Compartilhar',
+  );
+  for (const [format, action] of [
+    ['gpx', '#download'],
+    ['tcx', '#download-tcx'],
+    ['fit', '#download-fit'],
+  ]) {
+    await page
+      .locator(`input[name="export-format"][value="${format}"]`)
+      .check();
+    expect(
+      await page
+        .locator(action)
+        .evaluate((e) => e.scrollWidth <= e.clientWidth && e.clientHeight < 60),
+    ).toBe(true);
+  }
+});

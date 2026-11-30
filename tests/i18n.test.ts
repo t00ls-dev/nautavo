@@ -118,6 +118,10 @@ describe('translation coverage', () => {
     'Nautavo',
     // The format's name, the Settings › Advanced row of the JSON editor.
     'JSON',
+    // The route file formats of the Export menu.
+    'GPX',
+    'TCX',
+    'FIT',
     // Required map attribution, kept as written.
     '© OpenStreetMap',
     'Language / Idioma',

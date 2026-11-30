@@ -435,20 +435,81 @@
             <label for="route-name">Route name</label>
             <input id="route-name" maxlength="160" placeholder="My road trip" />
           </div>
-          <div id="export-menu" class="export-menu" hidden>
-            <button id="download" type="button" disabled>Download GPX</button>
-            <button id="download-tcx" type="button" disabled>
-              Download TCX with turns
-            </button>
-            <button id="download-fit" type="button" disabled>
-              Download FIT with turns
-            </button>
-            <button id="share-gpx" type="button" hidden disabled>
-              Share GPX
-            </button>
-            <button id="share" type="button">Copy link</button>
-            <button id="share-image" type="button" disabled>Route image</button>
-            <button id="print-route" type="button" disabled>Print route</button>
+          <div
+            id="export-menu"
+            class="export-menu"
+            role="group"
+            aria-labelledby="export-title"
+            hidden
+          >
+            <h2 id="export-title" class="export-title">Export</h2>
+            <fieldset class="export-file">
+              <legend class="export-label">Route file</legend>
+              <div class="segmented" role="radiogroup" aria-label="File format">
+                <label
+                  ><input
+                    type="radio"
+                    name="export-format"
+                    value="gpx"
+                    checked
+                  /><span>GPX</span></label
+                ><label
+                  ><input type="radio" name="export-format" value="tcx" /><span
+                    >TCX</span
+                  ></label
+                ><label
+                  ><input type="radio" name="export-format" value="fit" /><span
+                    >FIT</span
+                  ></label
+                >
+              </div>
+              <p class="export-note" data-format="gpx">For any app or device</p>
+              <p class="export-note" data-format="tcx" hidden>
+                Announces the turns on GPS devices
+              </p>
+              <p class="export-note" data-format="fit" hidden>
+                For Garmin, Wahoo and similar devices
+              </p>
+              <div class="export-file-actions">
+                <button
+                  id="download"
+                  data-format="gpx"
+                  type="button"
+                  disabled
+                ></button>
+                <button
+                  id="download-tcx"
+                  data-format="tcx"
+                  type="button"
+                  hidden
+                  disabled
+                ></button>
+                <button
+                  id="download-fit"
+                  data-format="fit"
+                  type="button"
+                  hidden
+                  disabled
+                ></button>
+                <button id="share-file" type="button" hidden disabled></button>
+              </div>
+            </fieldset>
+            <p class="export-label">Send</p>
+            <button id="share" class="export-row" type="button"></button>
+            <button
+              id="share-image"
+              class="export-row"
+              type="button"
+              disabled
+            ></button>
+            <hr />
+            <button
+              id="print-route"
+              class="export-row"
+              type="button"
+              disabled
+            ></button>
+            <button id="close-export" type="button"></button>
           </div>
           <div class="export-actions">
             <button id="activity-replay" class="primary" type="button" hidden>

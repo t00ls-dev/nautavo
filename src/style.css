@@ -1421,8 +1421,8 @@ div.step-item {
   left: 16px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
+  gap: 4px;
+  padding: 12px 14px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-large);
   background: var(--color-surface);
@@ -1432,23 +1432,152 @@ div.step-item {
   max-height: calc(100dvh - 180px - var(--safe-top, 0px));
   overflow-y: auto;
 }
-.export-menu > button {
-  flex: none;
-  justify-content: flex-start;
-  text-align: left;
+/* The title and Close head the sheet on a phone held upright only. */
+.export-title,
+#close-export {
+  display: none;
 }
-.export-menu .button-label {
-  display: flex;
-  flex-direction: column;
+.export-label {
+  margin: 0 0 4px;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 650;
 }
-/* Each export says what it is for, below its name. */
+.export-menu > .export-label {
+  margin-top: 4px;
+}
+/* The route file: its format, what it is for and one action (#301). */
+.export-file {
+  min-width: 0;
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+}
+.export-file .segmented {
+  border-color: var(--color-border);
+}
+.export-file .segmented label + label {
+  border-color: var(--color-border);
+}
 .export-note {
   color: var(--color-text-muted);
   font-size: 13px;
   font-weight: 400;
 }
+p.export-note {
+  margin: 0 2px 8px;
+  font-size: 14px;
+}
+.export-file-actions {
+  display: flex;
+  gap: 8px;
+}
+.export-file-actions > button {
+  flex: 1 1 auto;
+  min-height: 48px;
+  padding-inline: 8px;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.export-file-actions > [data-format]:not(:disabled) {
+  border: 2px solid var(--color-primary);
+  background: var(--color-soft);
+  color: var(--color-primary-strong);
+  font-weight: 650;
+}
+.export-file-actions > #share-file {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+/* Share TCX with turns stays on one line on the narrowest phones, in wider
+   fonts too: the name alone, a little smaller. */
+@media (max-width: 339px) {
+  .export-file-actions > [data-format] {
+    font-size: 15px;
+  }
+  .export-file-actions > [data-format] .button-icon {
+    display: none;
+  }
+}
+.export-menu hr {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+/* The other exports are rows: an icon, the name and what it is for. */
+.export-row {
+  flex: none;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 4px;
+  border-color: transparent;
+  background: none;
+  text-align: left;
+}
+.export-row:disabled,
+.export-row:hover {
+  border-color: transparent;
+  background: none;
+}
+/* Shaded under a mouse only: a tap leaves :hover behind on touch screens. */
+@media (hover: hover) {
+  .export-row:hover:not(:disabled) {
+    background: var(--color-subtle);
+  }
+}
+.export-row .button-label {
+  display: flex;
+  flex-direction: column;
+  font-size: 16px;
+}
+.export-row .export-note {
+  font-size: 14px;
+}
 button:disabled .export-note {
   color: inherit;
+}
+/* On a phone held upright Export is a sheet from the bottom of the screen,
+   as Map layers (#308), over a dimmed page. */
+@media (max-width: 759px) and (min-height: 501px) {
+  .export-menu {
+    position: fixed;
+    z-index: 1200;
+    inset: auto 0 0;
+    max-width: 480px;
+    max-height: calc(100dvh - 76px);
+    margin-inline: auto;
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-radius: 20px 20px 0 0;
+    box-shadow:
+      0 0 0 100vmax rgb(27 41 52 / 40%),
+      var(--shadow-raised);
+  }
+  /* The dimmed page above the sheet takes the tap that closes it, so
+     nothing under it is pressed (panel.ts). */
+  .export-menu::before {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+  }
+  .export-title {
+    display: block;
+    margin: 4px 48px 8px 0;
+    font-size: 20px;
+  }
+  #close-export {
+    display: inline-flex;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    border-color: transparent;
+    background: none;
+  }
 }
 /* More actions holds Import and Travel the route on phones only; wide
    screens import beside Saved routes. */

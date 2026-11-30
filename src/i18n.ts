@@ -300,13 +300,13 @@ const pt: Record<string, string> = {
   'Main roads': 'Vias principais',
   to: 'até',
   'Name the route to save it.': 'Dê um nome à rota para salvá-la.',
-  'The complete track, for any app or device':
-    'A trilha completa, para qualquer app ou aparelho',
-  'A course that announces the turns on GPS devices':
-    'Um curso que avisa as curvas em aparelhos GPS',
-  'A course for Garmin, Wahoo and similar devices':
-    'Um curso para Garmin, Wahoo e aparelhos parecidos',
-  'Opening it calculates the route again': 'Quem abrir calcula a rota de novo',
+  'Route file': 'Arquivo da rota',
+  'File format': 'Formato do arquivo',
+  'For any app or device': 'Para qualquer app ou aparelho',
+  'Announces the turns on GPS devices': 'Avisa as curvas em aparelhos GPS',
+  'For Garmin, Wahoo and similar devices': 'Para Garmin, Wahoo e parecidos',
+  Send: 'Enviar',
+  'Recalculated when opened': 'Quem abrir calcula a rota de novo',
   'Update saved route': 'Atualizar rota',
   'Saved routes': 'Rotas salvas',
   'No saved routes.': 'Nenhuma rota salva.',
@@ -624,8 +624,7 @@ const pt: Record<string, string> = {
   'Recorded activity': 'Atividade gravada',
   // Share image (#45).
   'Route image': 'Imagem da rota',
-  'The plan as a picture for messages and social media':
-    'O plano em imagem para mensagens e redes sociais',
+  'For messages and social media': 'Para mensagens e redes sociais',
   'Share image': 'Compartilhar imagem',
   'Preview of the image': 'Prévia da imagem',
   Format: 'Formato',
@@ -762,7 +761,7 @@ const pt: Record<string, string> = {
   'No connection. The crossings will load when the connection returns.':
     'Sem conexão. As passagens serão carregadas quando a conexão voltar.',
   'No crossing mapped on this route.': 'Nenhuma passagem mapeada nesta rota.',
-  'A booklet or pocket book, as a PDF': 'Livreto ou livrinho de bolso, em PDF',
+  'A booklet or pocket book, as a PDF': 'Livreto ou de bolso, em PDF',
   'Open Elevation to include it': 'Abra a Elevação para incluir',
   'Scan to open the route': 'Escaneie para abrir a rota',
   sunset: 'pôr do sol',

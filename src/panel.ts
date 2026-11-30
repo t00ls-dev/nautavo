@@ -3,7 +3,14 @@ import type { PlannerMap } from './planner-map';
 import { type IconName, icon, iconControl } from './icons';
 import { byId as $, text } from './dom';
 import { sharesFirst } from './share-file';
-import { readSession, SESSION, writeSession } from './preferences';
+import {
+  PREFERENCE,
+  readPreference,
+  readSession,
+  SESSION,
+  writePreference,
+  writeSession,
+} from './preferences';
 import { swallowNextClick } from './touch-click';
 
 /**
@@ -18,6 +25,12 @@ const SIDE_SHEET = '(orientation: landscape) and (max-height: 500px)';
 /** The open sheet covers the map: showing a place there closes it first. */
 export const sheetCoversMap = (): boolean =>
   compactLayout() && !matchMedia(SIDE_SHEET).matches;
+/**
+ * A phone held upright, where menus over the route panel (Map layers, #308,
+ * and Export) open as sheets from the bottom of the screen.
+ */
+export const uprightPhone = (): boolean =>
+  matchMedia('(max-width: 759px) and (min-height: 501px)').matches;
 /** Height of the map left in view above the bottom sheet, in pixels. */
 export function visibleMapHeight(container: HTMLElement): number {
   const box = container.getBoundingClientRect();
@@ -65,62 +78,53 @@ export function setupPanel(map: PlannerMap): void {
   iconControl($('reverse'), 'swap', 'Reverse');
   iconControl($('roundtrip'), 'roundtrip', 'Round trip');
   iconControl($('calculate'), 'refresh', 'Calculate route');
-  // The Export menu (#301): touch devices that can share files share them
-  // instead (main.ts); each choice says what it is for.
+  // The Export menu (#301): one route file in the chosen format, the link,
+  // the image and the printed route. Touch devices that can share files
+  // share them instead (main.ts).
   const shares = sharesFirst();
   const exportIcon = shares ? 'share' : 'download';
-  const exportChoice = (
+  iconControl($('download'), exportIcon, shares ? 'Share GPX' : 'Download GPX');
+  // Courses with their turns, for GPS devices and watches (#288).
+  iconControl(
+    $('download-tcx'),
+    exportIcon,
+    shares ? 'Share TCX with turns' : 'Download TCX with turns',
+  );
+  iconControl(
+    $('download-fit'),
+    exportIcon,
+    shares ? 'Share FIT with turns' : 'Download FIT with turns',
+  );
+  // Beside the route file's download, its icon only: the name stays whole.
+  iconControl($('share-file'), 'share', 'Share', true);
+  const exportRow = (
     id: string,
     name: IconName,
     label: string,
-    note?: string,
+    note: string,
   ) => {
     const control = $(id);
     iconControl(control, name, label);
-    if (note)
-      control
-        .querySelector('.button-label')!
-        .append(text('span', note, 'export-note'));
+    control
+      .querySelector('.button-label')!
+      .replaceChildren(text('span', label), text('span', note, 'export-note'));
   };
-  exportChoice(
-    'download',
-    exportIcon,
-    shares ? 'Share GPX' : 'Download GPX',
-    'The complete track, for any app or device',
-  );
-  // Courses with their turns, for GPS devices and watches (#288).
-  exportChoice(
-    'download-tcx',
-    exportIcon,
-    shares ? 'Share TCX with turns' : 'Download TCX with turns',
-    'A course that announces the turns on GPS devices',
-  );
-  exportChoice(
-    'download-fit',
-    exportIcon,
-    shares ? 'Share FIT with turns' : 'Download FIT with turns',
-    'A course for Garmin, Wahoo and similar devices',
-  );
-  exportChoice('share-gpx', 'share', 'Share GPX');
-  exportChoice(
-    'share',
-    'link',
-    'Copy link',
-    'Opening it calculates the route again',
-  );
+  exportRow('share', 'link', 'Copy link', 'Recalculated when opened');
   $('share').title = 'Copy route link';
-  exportChoice(
+  exportRow(
     'share-image',
     'image',
     'Route image',
-    'The plan as a picture for messages and social media',
+    'For messages and social media',
   );
-  exportChoice(
+  exportRow(
     'print-route',
     'printer',
     'Print route',
     'A booklet or pocket book, as a PDF',
   );
+  iconControl($('close-export'), 'close', 'Close', true);
+  setupExportFormat();
   iconControl($('save-route'), 'bookmark', 'Save route');
   iconControl($('export'), exportIcon, 'Export');
   iconControl($('more-actions'), 'more', 'More actions', true);
@@ -391,10 +395,23 @@ export function setupPanel(map: PlannerMap): void {
     document.body.classList.toggle('more-open', expanded);
     if (expanded) showExports(false);
   };
-  // Export opens its menu above the action bar (#301).
-  const showExports = popupMenu($('export'), $('export-menu'), () => {
+  // Export opens its menu above the action bar (#301); on a phone held
+  // upright it is a sheet from the bottom of the screen, as Map layers
+  // (#308), so it leaves the panel's stacking context while it shows.
+  const exportMenu = $('export-menu');
+  const exportHome = exportMenu.parentElement!;
+  const showExports = popupMenu($('export'), exportMenu, () => {
     more.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('more-open');
+    (uprightPhone() ? document.body : exportHome).append(exportMenu);
+  });
+  // A tap on the dimmed page above the sheet lands on the menu's backdrop.
+  exportMenu.addEventListener('click', (event) => {
+    if (
+      event.target === exportMenu &&
+      event.clientY < exportMenu.getBoundingClientRect().top
+    )
+      showExports(false);
   });
 
   // The closed sheet still shows the latest status message.
@@ -428,4 +445,36 @@ export function setupPanel(map: PlannerMap): void {
     if (event.target === dialog) dialog.close();
   });
   dialog.addEventListener('close', () => $('open-settings').focus());
+}
+
+export type ExportFormat = 'gpx' | 'tcx' | 'fit';
+const formatInputs = () =>
+  document.querySelectorAll<HTMLInputElement>('input[name="export-format"]');
+
+/** The route file format chosen in the Export menu. */
+export function exportFormat(): ExportFormat {
+  return ([...formatInputs()].find((input) => input.checked)?.value ??
+    'gpx') as ExportFormat;
+}
+
+/**
+ * The Export menu's format choice: the last one used on this device
+ * (`export-format`), with the note and the action of the chosen format.
+ */
+function setupExportFormat() {
+  const stored = readPreference(PREFERENCE.exportFormat);
+  for (const input of formatInputs()) {
+    if (input.value === stored) input.checked = true;
+    input.onchange = () => {
+      writePreference(PREFERENCE.exportFormat, input.value);
+      showFormat();
+    };
+  }
+  const showFormat = () => {
+    const format = exportFormat();
+    $('export-menu')
+      .querySelectorAll<HTMLElement>('[data-format]')
+      .forEach((e) => (e.hidden = e.dataset.format !== format));
+  };
+  showFormat();
 }

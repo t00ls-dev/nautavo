@@ -16,6 +16,7 @@ import {
 } from './basemap';
 import { loadMapLibre } from './maplibre-loader';
 import { byId as $ } from './dom';
+import { uprightPhone } from './panel';
 import { PREFERENCE, readPreference, writePreference } from './preferences';
 
 /**
@@ -179,11 +180,10 @@ export function setupMapLayers(map: PlannerMap) {
   };
   // On a phone held upright Map layers is a sheet over the route panel
   // (#308), so it leaves the map's stacking context while it shows.
-  const asSheet = matchMedia('(max-width: 759px) and (min-height: 501px)');
   const home = menu.parentElement!;
   button.onclick = () => {
     const opening = menu.hidden;
-    if (opening) (asSheet.matches ? document.body : home).append(menu);
+    if (opening) (uprightPhone() ? document.body : home).append(menu);
     menu.hidden = !opening;
     button.setAttribute('aria-expanded', String(opening));
     if (opening) {

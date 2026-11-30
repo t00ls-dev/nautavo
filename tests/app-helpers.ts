@@ -262,20 +262,32 @@ export function coveredControls(page: Page, scope: string) {
   }, scope);
 }
 
-/** An action of the Export menu (#301): opens the menu, then chooses it. */
+/**
+ * An action of the Export menu (#301): opens the menu, chooses the route
+ * file's format for a download, then the action.
+ */
 export async function exportAs(
   page: Page,
   id:
     | 'download'
     | 'download-tcx'
     | 'download-fit'
-    | 'share-gpx'
+    | 'share-file'
     | 'share'
     | 'share-image'
     | 'print-route',
 ) {
   if (await page.locator('#export-menu').isHidden())
     await page.locator('#export').click();
+  const format = {
+    download: 'gpx',
+    'download-tcx': 'tcx',
+    'download-fit': 'fit',
+  }[id as string];
+  if (format)
+    await page
+      .locator(`input[name="export-format"][value="${format}"]`)
+      .check();
   await page.locator(`#${id}`).click();
 }
 
