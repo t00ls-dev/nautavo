@@ -177,8 +177,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ----------------------------------------------------------------------
 
-maplibre-contour 0.1.1
-Source: https://www.npmjs.com/package/maplibre-contour/v/0.1.1
+maplibre-contour 0.2.0
+Source: https://www.npmjs.com/package/maplibre-contour/v/0.2.0
 License reproduced from the installed maplibre-contour/LICENSE.
 
 BSD 3-Clause License
