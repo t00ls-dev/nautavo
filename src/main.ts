@@ -8,7 +8,12 @@ import {
   type SavedRoute,
 } from './saved-routes';
 import { missingDirections, sameRoad } from './directions';
-import { legDistances, legPositions } from './track-position';
+import {
+  indexTrack,
+  legDistances,
+  legPositions,
+  pointAtDistance,
+} from './track-position';
 import {
   speedToKmh,
   speedFromKmh,
@@ -95,8 +100,22 @@ import { setupPointMenu } from './point-menu';
 import { setupNavigation } from './navigation-ui';
 import { resumableNavigation } from './navigation-resume';
 import { setupElevation } from './elevation-ui';
-import { setupSurface } from './surface-ui';
-import { SURFACE_KINDS } from './surface';
+import { setupRoadAttributes } from './road-attributes-ui';
+import {
+  SURFACE_KINDS,
+  surfaceRanges,
+  surfaceShare,
+  type SurfaceKind,
+  type SurfaceRange,
+} from './surface';
+import {
+  crossingRanges,
+  crossings as findCrossings,
+  crossingTotals,
+  isStretch,
+  type Crossing,
+  type CrossingKind,
+} from './crossings';
 import { elevationStats, gradeRanges, trackElevations } from './elevation';
 import { setupRouteOverlays } from './route-overlays';
 import {
@@ -152,7 +171,7 @@ import { setupActivityView } from './activity-ui';
 import { setupPrint } from './print-ui';
 import { setupShareImage } from './share-image-ui';
 import { activityColorings } from './activity-colorings';
-import { icon, iconControl } from './icons';
+import { icon, iconControl, type IconName } from './icons';
 import { coordText, FAVORITE_ICONS } from './favorite-dialog';
 import { byId as $, optionalById, text } from './dom';
 import {
@@ -506,7 +525,10 @@ const elevation = setupElevation(map, {
     overlays.refresh();
     refreshAscent();
     refreshPrint();
+    // A terrain profile is levelled across tunnels and bridges.
+    attributes.want();
   },
+  structures: () => roadViews()?.structures ?? null,
   onStatus: () => refreshAscent(),
 });
 /** Show ascent was chosen in the summary: later routes show it too (#302). */
@@ -533,15 +555,52 @@ function refreshAscent() {
     },
   );
 }
-const surface = setupSurface({
+const attributes = setupRoadAttributes({
   state: () => state,
-  // The Surface coloring is the explicit choice that needs it.
-  wanted: () => overlays.active() === 'surface',
-  onSurface: () => {
+  // The Surface and Crossings colorings, and a terrain profile (levelled
+  // across tunnels and bridges), are the explicit choices that need the
+  // road attributes, asked once for all.
+  wanted: () => {
+    const id = overlays.active();
+    if (id === 'surface' || id === 'crossings') return id;
+    return elevation.profile()?.source === 'terrain' ? 'elevation' : null;
+  },
+  onChange: () => {
+    // A levelled profile changes the chart, the ascent and the Grade coloring.
+    elevation.refresh();
+    refreshAscent();
     overlays.refresh();
     refreshPrint();
   },
 });
+/** The surface and crossings of the loaded attributes, made once each. */
+const attributeViews = new WeakMap<
+  object,
+  {
+    surface: SurfaceRange[];
+    crossings: Crossing[];
+    structures: { from: number; to: number }[];
+  }
+>();
+function roadViews() {
+  const loaded = attributes.loaded();
+  if (!loaded) return null;
+  let views = attributeViews.get(loaded);
+  if (!views) {
+    const crossings = findCrossings(loaded.edges);
+    views = {
+      surface: surfaceRanges(loaded.edges, loaded.total),
+      crossings,
+      structures: crossings.filter(
+        (c) => c.kind === 'tunnel' || c.kind === 'bridge',
+      ),
+    };
+    attributeViews.set(loaded, views);
+  }
+  return views;
+}
+const surfaceOf = () => roadViews()?.surface ?? null;
+const crossingsOf = () => roadViews()?.crossings ?? null;
 const overlays = setupRouteOverlays(map, {
   route: () => current,
   repeats: {
@@ -549,6 +608,12 @@ const overlays = setupRouteOverlays(map, {
     split: splitByRepeat,
   },
   activity: () => openActivity(),
+  // A legend item frames its places clear of the interface over the map.
+  focus: (coords) => {
+    if (!coords.length) return;
+    if (!$('route-panel').hidden && sheetCoversMap()) $('panel-toggle').click();
+    map.fit(coords, { padding: routeFit.padding(), maxZoom: 16 });
+  },
 });
 const marks = setupRouteMarks(map, {
   route: () => current,
@@ -558,6 +623,7 @@ const departureTime = () =>
 overlays.register({
   id: 'grade',
   label: 'Grade',
+  icon: 'slope-up',
   legend: [
     { kind: 'steep-down', label: 'Steep descent (8%+)' },
     { kind: 'down', label: 'Descent (3–8%)' },
@@ -585,23 +651,28 @@ overlays.register({
 overlays.register({
   id: 'surface',
   label: 'Surface',
+  icon: 'surface',
   // Paved and unpaved; Unknown only when the route has unmatched stretches.
   get legend() {
-    const present = new Set(surface.ranges()?.map((r) => r.kind));
+    const present = new Set(surfaceOf()?.map((r) => r.kind));
     return SURFACE_KINDS.filter(
       ({ kind }) => kind !== 'unknown' || present.has(kind),
     );
   },
   unavailable: () => null,
   // Drawn once the road attributes arrive (requested on this choice).
-  ranges: () => surface.ranges() ?? [],
-  activate: () => surface.want(),
-  legendValue: (kind) => surface.share(kind),
-  legendStatus: () => surface.status(),
+  ranges: () => surfaceOf() ?? [],
+  activate: () => attributes.want(),
+  legendValue: (kind) => {
+    const ranges = surfaceOf();
+    return ranges ? surfaceShare(ranges, kind as SurfaceKind) : null;
+  },
+  legendStatus: () => attributes.status(),
 });
 overlays.register({
   id: 'daylight',
   label: 'Daylight',
+  icon: 'sunset',
   legend: [
     { kind: 'day', label: 'Day' },
     { kind: 'twilight', label: 'Twilight' },
@@ -610,6 +681,84 @@ overlays.register({
   unavailable: () =>
     Number.isFinite(departureTime()) ? null : 'Choose a departure date',
   ranges: (route) => routeDaylight(route, departureTime(), speedKmh).ranges,
+});
+/** Icons of the crossings drawn on the route (#39). */
+const CROSSING_ICONS: Record<CrossingKind, IconName> = {
+  bridge: 'bridge',
+  tunnel: 'tunnel',
+  ferry: 'ferry',
+  toll: 'toll',
+  gate: 'gate',
+  border: 'border',
+};
+/** Where each crossing is: its middle for a stretch, else its place. */
+function crossingCoords(route: Route, list: Crossing[]): Coord[] {
+  const index = indexTrack(route.segments);
+  return list.flatMap((c) => {
+    const point = pointAtDistance(index, (c.from + c.to) / 2);
+    return point ? [point.coord] : [];
+  });
+}
+overlays.register({
+  id: 'crossings',
+  label: 'Crossings',
+  icon: 'crossings',
+  // Only the kinds the route has, with their count, length and icon.
+  get legend() {
+    return crossingTotals(crossingsOf() ?? []).map(({ kind, label }) => ({
+      kind,
+      label,
+      icon: CROSSING_ICONS[kind],
+    }));
+  },
+  unavailable: () => null,
+  ranges: () => {
+    const loaded = attributes.loaded();
+    return loaded ? crossingRanges(crossingsOf() ?? [], loaded.total) : [];
+  },
+  activate: () => attributes.want(),
+  legendValue: (kind) => {
+    const total = crossingTotals(crossingsOf() ?? []).find(
+      (t) => t.kind === kind,
+    );
+    if (!total) return null;
+    const locale = state.language === 'pt' ? 'pt-BR' : 'en';
+    return isStretch(total.kind)
+      ? `${total.count} · ${distanceLabel(total.length, distanceUnits(), locale)}`
+      : String(total.count);
+  },
+  // The folded legend's total: how many crossings the route has.
+  legendTotal: () => {
+    const count = crossingsOf()?.length ?? 0;
+    return count ? String(count) : null;
+  },
+  legendStatus: () =>
+    attributes.status() ??
+    (crossingsOf()?.length === 0
+      ? { text: 'No crossing mapped on this route.' }
+      : null),
+  // Both ends of each stretch, so the whole bridge or tunnel is in view.
+  legendFocus: (kind) =>
+    current
+      ? crossingCoords(
+          current,
+          (crossingsOf() ?? [])
+            .filter((c) => c.kind === kind)
+            .flatMap((c) => [
+              { ...c, to: c.from },
+              { ...c, from: c.to },
+            ]),
+        )
+      : [],
+  marks: (route) =>
+    (crossingsOf() ?? [])
+      .filter((c) => c.kind !== 'bridge')
+      .map((c) => ({
+        kind: c.kind,
+        icon: CROSSING_ICONS[c.kind],
+        coord: crossingCoords(route, [c])[0],
+      }))
+      .filter((m) => !!m.coord),
 });
 // The dark notice shows where: the Daylight coloring, with the map in view.
 setupDaylightAlert(() => {
@@ -1217,7 +1366,7 @@ function clearSummary() {
   renderDaylight(state, null, speedKmh);
   maneuverLayer.clearLayers();
   elevation.setRoute(null);
-  surface.setRoute(null);
+  attributes.setRoute(null);
   overlays.refresh();
   marks.refresh();
 }
@@ -1391,7 +1540,7 @@ function renderSummary(route: Route) {
   renderDaylight(state, route, speedKmh);
   elevation.setRoute(route);
   refreshAscent();
-  surface.setRoute(route);
+  attributes.setRoute(route);
   overlays.refresh();
   marks.refresh();
   const chips = document.createElement('div');
@@ -2326,6 +2475,8 @@ $<HTMLSelectElement>('language').onchange = () => {
   pageLinks(lang, encodeState(state));
   renderPoints();
   if (current) renderRoute(current);
+  // The legend fits its line again in the new language's words.
+  overlays.refresh();
   activityView.refresh();
   syncUrl();
   void library.refreshSavedRoutes();
@@ -2464,7 +2615,8 @@ const printRoute = setupPrint({
     generatedName(state.points[i])
       ? (stopLabel(state.points[i]) ?? t(pointLabel(i)))
       : state.points[i].name,
-  surface: () => surface.ranges(),
+  surface: surfaceOf,
+  crossings: crossingsOf,
   link: routeLink,
   addDirections,
   fileName: (extension) => filename(state.points, state.name, extension),

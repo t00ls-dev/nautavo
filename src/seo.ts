@@ -2,21 +2,21 @@ const texts = {
   app: {
     en: [
       'Nautavo: Route Planner & GPX Export',
-      'Plan routes on real roads, import GPX, FIT or TCX, replay activities, check weather, elevation and surface, navigate on your phone and download GPX. No account.',
+      'Plan routes on real roads, import GPX, FIT or TCX, replay activities, check weather, elevation, surface and crossings, print and download GPX. No account.',
     ],
     pt: [
       'Nautavo: Planejador de rotas e exportação GPX',
-      'Crie rotas pelas ruas, importe GPX, FIT ou TCX, reveja atividades, veja clima, elevação e pavimento, navegue pelo celular e baixe em GPX. Sem cadastro.',
+      'Crie rotas pelas ruas, importe GPX, FIT ou TCX, reveja atividades, veja clima, elevação, pavimento e passagens, imprima e baixe em GPX. Sem cadastro.',
     ],
   },
   help: {
     en: [
       'Nautavo: Route Planning & GPX Help',
-      'Learn to plan and edit routes, import GPX, FIT and TCX, replay activities, read the itinerary, weather, elevation and surface, navigate and share routes.',
+      'Learn to plan and edit routes, import GPX, FIT and TCX, replay activities, read weather, elevation, surface and crossings, print, navigate and share routes.',
     ],
     pt: [
       'Nautavo: Ajuda para criar e exportar rotas',
-      'Aprenda a criar e editar rotas, importar GPX, FIT e TCX, rever atividades, ver itinerário, clima, elevação e pavimento, navegar, salvar e compartilhar.',
+      'Aprenda a criar e editar rotas, importar GPX, FIT e TCX, rever atividades, ver clima, elevação, pavimento e passagens, imprimir, navegar e compartilhar.',
     ],
   },
   changelog: {

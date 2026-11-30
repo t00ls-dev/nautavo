@@ -8,6 +8,8 @@ The site is deployed from `main` after every merge, so entries under Unreleased 
 
 ### Added
 
+- Crossings, in Route coloring: the route's bridges, tunnels and ferries drawn on the map, with an icon on the line for each tunnel, ferry, toll, gate and border crossing. The legend counts each kind with the length of the bridges, tunnels and ferries, and a tap on one shows them on the map. It uses the same request as Surface, made once for both, and the printed booklet lists them too. Route coloring now shows None on its own row above the four colorings.
+- The elevation profile runs straight through tunnels and over bridges, from the entrance to the exit, instead of over the hill above a tunnel or down the valley under a bridge, so the highest point, the ascent, the climbs and the Grade coloring are those of the road. Opening Elevation looks them up with the same request as Surface and Crossings.
 - Print route, in the Export menu: a PDF of the route for A4 paper, made on the device and shared or downloaded. Booklet prints on both sides and folds in half into an A5 booklet; Pocket puts 8 small pages on one sheet that you fold, cut once and fold into a book. It has the map, distance, time, arrival and ascent, the elevation profile with its climbs, the route points with their passage times, sunrise and sunset, turn by turn, the weather on the way with the wind's direction, lines for notes and a QR code of the route's link. The map can be gray, the route alone or in color.
 - Route image, in the Export menu, and Share image, in a recorded activity: a picture for messages and social media, in feed (4:5) or stories (9:16) size, made on the device and shared through the system share sheet or downloaded. A route becomes a boarding pass with the map, its start and destination marked and its stops as small dots, the day, the departure and expected arrival, the distance, ascent and travel time, the weather on the way and the climbs, with its link in the message; an activity shows its map colored by speed, its values and the time in each zone of speed, heart rate, cadence and power. You choose what to show, and hiding the start and end leaves out their first and last 500 m.
 - Downloaded GPX, TCX and FIT files include the elevation of every point when the page already has it: recorded in an imported file, or the profile loaded by opening Elevation. Nothing more is requested for it; a file saved without it says so, and how to include it.
@@ -20,6 +22,7 @@ The site is deployed from `main` after every merge, so entries under Unreleased 
 
 ### Changed
 
+- A route coloring's legend always stays on one line over the map: when its kinds do not fit, it shows the coloring's icon and name, and a tap opens the list.
 - The message after deleting a saved route or a favorite place goes away together with its Undo button, after 8 seconds.
 - Help, What's new and GitHub are centered below the panel on computers too, as on phones.
 - Navigation is marked experimental: the start notice says it is still being tested and can go wrong, especially without signal, and for long trips offers to export the route to a navigation app.

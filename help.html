@@ -14,7 +14,7 @@
     <title>Nautavo: Route Planning &amp; GPX Help</title>
     <meta
       name="description"
-      content="Learn to plan and edit routes, import GPX, FIT and TCX, replay activities, read the itinerary, weather, elevation and surface, navigate and share routes."
+      content="Learn to plan and edit routes, import GPX, FIT and TCX, replay activities, read weather, elevation, surface and crossings, print, navigate and share routes."
     />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="application-name" content="Nautavo" />
@@ -51,7 +51,7 @@
     />
     <meta
       property="og:description"
-      content="Learn to plan and edit routes, import GPX, FIT and TCX, replay activities, read the itinerary, weather, elevation and surface, navigate and share routes."
+      content="Learn to plan and edit routes, import GPX, FIT and TCX, replay activities, read weather, elevation, surface and crossings, print, navigate and share routes."
     />
     <meta property="og:url" content="https://nautavo.com/help" />
     <meta property="og:locale" content="en_US" />
@@ -72,7 +72,7 @@
     />
     <meta
       name="twitter:description"
-      content="Learn to plan and edit routes, import GPX, FIT and TCX, replay activities, read the itinerary, weather, elevation and surface, navigate and share routes."
+      content="Learn to plan and edit routes, import GPX, FIT and TCX, replay activities, read weather, elevation, surface and crossings, print, navigate and share routes."
     />
     <meta
       name="twitter:image"
@@ -660,9 +660,13 @@
           climb, the one with the highest gain × average grade, a planning aid
           that does not depend on how you travel. Climb stretches are shaded in
           the chart; select one to see it on the map with its start and summit.
-          Bridges and tunnels can create false climbs with terrain elevation: a
-          climb steeper than 15% over 500 m is marked Check: tunnel or bridge?
-          and is never the hardest.
+          The terrain model reads the hill above a tunnel and the valley under a
+          bridge, so the route's tunnels and bridges are looked up with the same
+          request as Surface and Crossings, and the profile runs straight
+          through them, from the entrance to the exit; the highest point, the
+          ascent, the climbs and the Grade coloring follow. Where a tunnel or
+          bridge is not mapped, a climb steeper than 15% over 500 m is still
+          marked Check: tunnel or bridge? and is never the hardest.
         </p>
         <p>
           While Elevation is open, the map marks the highest and lowest points
@@ -693,6 +697,20 @@
           assumed. Stretches it cannot match to a road, or a piece that fails,
           show as Unknown. On noisy tracks, a parallel road can be matched
           instead. Check before you leave.
+        </p>
+        <h2 id="crossings-en">Crossings</h2>
+        <p>
+          Choose Crossings in Route coloring to see the bridges (blue), tunnels
+          (dark, dotted) and ferries (purple, dashed) on the route, with an icon
+          on the line for each tunnel, ferry, toll, gate and border crossing.
+          The legend gives how many of each there are and the length of the
+          bridges, tunnels and ferries; tap one to see them on the map. A legend
+          too long for one line shows a summary instead; tap it to open the
+          list. Crossings come from the same request as Surface, made once for
+          both when you choose either coloring. They come from OpenStreetMap: a
+          crossing not mapped there does not show, and a parallel road can be
+          matched by mistake, so check before you leave. The booklet you print
+          lists them too once the coloring has loaded them.
         </p>
         <h2 id="navigate-en">Navigate</h2>
         <p>
@@ -1636,9 +1654,13 @@
           difícil, a de maior ganho × inclinação média, uma ajuda para planejar
           que não depende de como você se desloca. Os trechos de subida ficam
           sombreados no gráfico; selecione um para vê-lo no mapa com o início e
-          o topo. Pontes e túneis podem criar subidas falsas com a elevação do
-          relevo: uma subida mais íngreme que 15% em 500 m é marcada Confira:
-          túnel ou ponte? e nunca é a mais difícil.
+          o topo. O modelo do relevo lê o morro acima de um túnel e o vale sob
+          uma ponte, então os túneis e as pontes da rota são buscados com o
+          mesmo pedido do Pavimento e das Passagens, e o perfil passa reto por
+          eles, da entrada à saída; o ponto mais alto, a subida, as subidas e a
+          coloração de Inclinação acompanham. Onde um túnel ou uma ponte não
+          está mapeado, uma subida mais íngreme que 15% em 500 m continua
+          marcada Confira: túnel ou ponte? e nunca é a mais difícil.
         </p>
         <p>
           Com Elevação aberta, o mapa marca os pontos mais alto e mais baixo da
@@ -1669,6 +1691,21 @@
           saber quais trechos foram supostos. Trechos que não casam com uma via,
           ou uma parte que falha, aparecem como Sem dados. Em trilhas com ruído,
           uma via paralela pode ser escolhida. Confira antes de sair.
+        </p>
+        <h2 id="crossings-pt">Passagens</h2>
+        <p>
+          Escolha Passagens em Colorir a rota para ver as pontes (em azul), os
+          túneis (escuros, pontilhados) e as balsas (roxas, tracejadas) da rota,
+          com um ícone sobre a linha em cada túnel, balsa, pedágio, portão e
+          fronteira. A legenda mostra quantos há de cada tipo e a extensão das
+          pontes, túneis e balsas; toque num deles para vê-los no mapa. Uma
+          legenda que não cabe numa linha mostra um resumo; toque nele para
+          abrir a lista. As passagens vêm do mesmo pedido do Pavimento, feito
+          uma vez só para os dois quando você escolhe qualquer uma das
+          colorações. Elas vêm do OpenStreetMap: uma passagem que não está
+          mapeada lá não aparece, e uma via paralela pode ser escolhida por
+          engano, então confira antes de sair. O livreto impresso também as
+          lista quando a coloração já as carregou.
         </p>
         <h2 id="navigate-pt">Navegar</h2>
         <p>

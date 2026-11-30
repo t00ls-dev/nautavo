@@ -23,6 +23,10 @@ export const EDGE_ATTRIBUTES = [
   'edge.length',
   'edge.surface',
   'edge.unpaved',
+  'edge.bridge',
+  'edge.tunnel',
+  'edge.use',
+  'node.type',
   'matched.edge_index',
   'matched.distance_along_edge',
   'matched.type',
@@ -46,10 +50,29 @@ export interface AttributePiece {
   coords: Coord[];
   at: number[];
 }
+/**
+ * What a crossing of the route is, from the edge (bridge, tunnel, ferry)
+ * or the node it ends at (toll booth or gantry, gate, border control).
+ */
+export type EdgeCrossing = 'bridge' | 'tunnel' | 'ferry';
+export type NodeCrossing = 'toll' | 'gate' | 'border';
+/** Valhalla node types that are crossings, and Nautavo's name for them. */
+const NODE_CROSSINGS: Record<string, NodeCrossing> = {
+  toll_booth: 'toll',
+  toll_gantry: 'toll',
+  gate: 'gate',
+  border_control: 'border',
+};
+/** Valhalla edge uses that are ferries. */
+const FERRY_USES = new Set(['ferry', 'rail_ferry']);
 interface EdgeAttributes {
   /** Meters. */
   length: number;
   surface?: Surface;
+  /** A bridge, tunnel or ferry, when the edge is one. */
+  crossing?: EdgeCrossing;
+  /** A crossing at the node the edge ends at. */
+  node?: NodeCrossing;
 }
 export interface TraceAttributes {
   edges: EdgeAttributes[];
@@ -191,13 +214,36 @@ export function parseTraceAttributes(
   )
     fail();
   const edges = (d!.edges as unknown[]).map((raw) => {
-    const e = raw as { length?: unknown; surface?: unknown } | null;
+    const e = raw as {
+      length?: unknown;
+      surface?: unknown;
+      bridge?: unknown;
+      tunnel?: unknown;
+      use?: unknown;
+      end_node?: { type?: unknown } | null;
+    } | null;
     const km = e?.length;
     if (typeof km !== 'number' || !Number.isFinite(km) || km < 0 || km > 1000)
       fail();
+    // Values outside the vocabulary are left out, never guessed.
+    const crossing: EdgeCrossing | null =
+      typeof e!.use === 'string' && FERRY_USES.has(e!.use)
+        ? 'ferry'
+        : e!.tunnel === true
+          ? 'tunnel'
+          : e!.bridge === true
+            ? 'bridge'
+            : null;
+    const type = e!.end_node?.type;
+    const node =
+      typeof type === 'string' && Object.hasOwn(NODE_CROSSINGS, type)
+        ? NODE_CROSSINGS[type]
+        : null;
     return {
       length: (km as number) * 1000,
       ...(isSurface(e!.surface) ? { surface: e!.surface } : {}),
+      ...(crossing ? { crossing } : {}),
+      ...(node ? { node } : {}),
     };
   });
   const matched = (d!.matched_points as unknown[]).map((raw) => {

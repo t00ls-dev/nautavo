@@ -6,6 +6,7 @@ import {
   elevationExtremes,
   elevationStats,
   gradeRanges,
+  levelStructures,
   profileFromTrack,
   samplePlan,
   smoothProfile,
@@ -454,5 +455,33 @@ describe('track elevations from a profile (#290)', () => {
       [null, null, null],
       [null, null, null],
     ]);
+  });
+});
+
+describe('tunnels and bridges in a terrain profile (#39)', () => {
+  // Every 100 m: 100 m of road, then the hill above a tunnel from 300 to
+  // 600 m, then a valley under a bridge from 800 to 1000 m.
+  const terrain = [100, 100, 100, 300, 350, 300, 100, 120, 20, 20, 140, 140];
+  const profile = terrain.map((ele, i) => ({ at: i * 100, ele }));
+
+  it('runs straight from the entrance to the exit', () => {
+    const level = levelStructures(profile, [
+      { from: 300, to: 600 },
+      { from: 800, to: 1000 },
+    ]);
+    // Anchored at 200 m (100) and 700 m (120) for the tunnel, 700 m and
+    // 1100 m (140) for the bridge: the points at the portals are levelled too.
+    expect(level.map((p) => Math.round(p.ele))).toEqual([
+      100, 100, 100, 104, 108, 112, 116, 120, 125, 130, 135, 140,
+    ]);
+    // Distances are kept and the input is untouched.
+    expect(level.map((p) => p.at)).toEqual(profile.map((p) => p.at));
+    expect(profile[4].ele).toBe(350);
+  });
+
+  it('leaves a stretch over a GPX segment gap or at the ends alone', () => {
+    const gap = profile.map((p, i) => (i === 4 ? { ...p, gap: true } : p));
+    expect(levelStructures(gap, [{ from: 300, to: 600 }])).toEqual(gap);
+    expect(levelStructures(profile, [{ from: -50, to: 250 }])).toEqual(profile);
   });
 });

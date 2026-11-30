@@ -2955,7 +2955,7 @@ input[type='range'].range-input:disabled {
 .route-coloring-night {
   --route-coloring: #1d2a4d;
 }
-/* Surface: gray paved, brown unpaved, pale gray unknown (surface-ui.ts). */
+/* Surface: gray paved, brown unpaved, pale gray unknown (surface.ts). */
 .route-coloring-paved {
   --route-coloring: #5b6670;
 }
@@ -2964,6 +2964,44 @@ input[type='range'].range-input:disabled {
 }
 .route-coloring-unknown {
   --route-coloring: #b9c0c7;
+}
+/* Crossings (#39): blue bridges, dark dashed tunnels, purple dashed ferries
+   over a pale route; toll booths, gates and borders are icons on the line.
+   The dashes count in line widths. */
+.route-coloring-road {
+  --route-coloring: #9aa5ae;
+}
+.route-coloring-bridge {
+  --route-coloring: #1d6fb8;
+}
+.route-coloring-tunnel {
+  --route-coloring: #1b2934;
+  --route-coloring-dash: 0.6 1.4;
+}
+.route-coloring-ferry {
+  --route-coloring: #6b4bb8;
+  --route-coloring-dash: 2 1.2;
+}
+.route-coloring-toll {
+  --route-coloring: #9a5000;
+}
+.route-coloring-gate,
+.route-coloring-border {
+  --route-coloring: #1b2934;
+}
+.route-mark {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--route-coloring);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--route-coloring);
+  box-shadow: 0 1px 3px #0004;
+  pointer-events: none;
+}
+.route-mark-icon {
+  width: 18px;
+  height: 18px;
 }
 /* Grade: blue descents, gray flat, orange and red climbs (route-overlays). */
 .route-coloring-zone-1 {
@@ -3015,6 +3053,7 @@ input[type='range'].range-input:disabled {
 }
 .coloring-group > .coloring-heading,
 .coloring-group > .coloring-notes,
+.coloring-group > [data-coloring='none'],
 .marks-group > .coloring-heading {
   grid-column: 1 / -1;
 }
@@ -3065,7 +3104,8 @@ input[type='range'].range-input:disabled {
 }
 .route-legend {
   display: flex;
-  flex-wrap: wrap;
+  /* One line, always: kinds that do not fit fold into a summary. */
+  flex-wrap: nowrap;
   gap: 4px 10px;
   padding: 6px 8px;
   border: 1px solid var(--color-border);
@@ -3082,8 +3122,12 @@ input[type='range'].range-input:disabled {
   }
 }
 /* Item lists only: the compact scale lays out its own children. */
-.route-legend:not(.route-legend-scale) > span {
+.route-legend:not(.route-legend-scale) > span,
+.route-legend > .route-legend-item,
+.route-legend > .route-legend-toggle {
   display: inline-flex;
+  /* Never squeezed: a line too long folds instead (route-overlays.ts). */
+  flex: none;
   align-items: center;
   gap: 5px;
   /* An item (swatch, name and share) never splits across lines. */
@@ -3095,6 +3139,58 @@ input[type='range'].range-input:disabled {
   height: 5px;
   border-radius: 3px;
   background: var(--route-coloring);
+}
+/* A kind that frames its places on the map when tapped (crossings). */
+.route-legend > .route-legend-focus {
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.route-legend > .route-legend-focus:hover {
+  background: var(--color-subtle);
+}
+/* A legend too wide for one line folds into a summary: the coloring's
+   icon, name and total, with an arrow; open, its kinds stand in a
+   list above the summary, one per line. */
+.route-legend > .route-legend-toggle {
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+/* The coloring's icon in a folded legend, and a crossing's in its color. */
+.route-legend-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.route-legend-icon[class*='route-coloring-'] {
+  color: var(--route-coloring);
+}
+.route-legend-arrow {
+  width: 16px;
+  height: 16px;
+}
+.route-legend-open {
+  flex-direction: column;
+  align-items: stretch;
+}
+.route-legend-open > .route-legend-item,
+.route-legend-open > .route-legend-toggle {
+  justify-content: flex-start;
+  text-align: left;
+}
+.route-legend-open .route-legend-arrow {
+  transform: rotate(180deg);
 }
 /* A kind's share of the route, after its label (surface). */
 .route-legend-value {

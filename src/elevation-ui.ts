@@ -16,6 +16,7 @@ import { icon, iconControl } from './icons';
 import { t } from './i18n';
 import {
   cumulativeClimb,
+  levelStructures,
   elevationExtremes,
   elevationStats,
   profileFromTrack,
@@ -80,6 +81,11 @@ export function setupElevation(
     onProfile?: () => void;
     /** Called when the loading message changes (loading, failed, done). */
     onStatus?: () => void;
+    /**
+     * Tunnels and bridges along the route (along-track meters), when the road
+     * attributes are loaded: a terrain profile is levelled across them.
+     */
+    structures?: () => { from: number; to: number }[] | null;
   },
 ) {
   const details = $<HTMLDetailsElement>('elevation'),
@@ -137,6 +143,7 @@ export function setupElevation(
     /** The single automatic retry after a usage limit was already used. */
     retried = false;
   let route: Route | null = null,
+    /** The profile as loaded; `shown` levels tunnels and bridges. */
     profile: ProfilePoint[] | null = null,
     fromService = false,
     controller: AbortController | undefined;
@@ -256,11 +263,30 @@ export function setupElevation(
     );
   }
 
+  /** The terrain profile levelled across tunnels and bridges, made once. */
+  let levelled: {
+    from: ProfilePoint[];
+    with: unknown;
+    profile: ProfilePoint[];
+  } | null = null;
+  function shown(): ProfilePoint[] | null {
+    if (!profile || !fromService) return profile;
+    const structures = deps.structures?.() ?? null;
+    if (!structures) return profile;
+    if (levelled?.from !== profile || levelled.with !== structures)
+      levelled = {
+        from: profile,
+        with: structures,
+        profile: levelStructures(profile, structures),
+      };
+    return levelled.profile;
+  }
   function render() {
     // The point popup shows units and number formats too.
     renderPoint();
     chart.replaceChildren();
     stats.replaceChildren();
+    const profile = shown();
     if (!route || !profile) return;
     const source = fromService ? 'terrain' : 'recorded';
     const summary = elevationStats(profile, source);
@@ -324,10 +350,10 @@ export function setupElevation(
     frame.onpointermove = (event) => {
       const at = atPointer(event);
       let n = 0;
-      profile!.forEach((p, i) => {
-        if (Math.abs(p.at - at) < Math.abs(profile![n].at - at)) n = i;
+      profile.forEach((p, i) => {
+        if (Math.abs(p.at - at) < Math.abs(profile[n].at - at)) n = i;
       });
-      const nearest = profile![n];
+      const nearest = profile[n];
       guide(nearest.at);
       // Gain so far along the route, with the same noise threshold as the totals.
       readout.textContent = `${distanceLabel(nearest.at, units(), locale())} · ${elevationLabel(nearest.ele, units(), locale())} · Gain so far ${elevationLabel(climbed[n].ascent, units(), locale())} · Loss so far ${elevationLabel(climbed[n].descent, units(), locale())}`;
@@ -388,7 +414,9 @@ export function setupElevation(
   function showExtremes(index: ReturnType<typeof indexTrack>) {
     extremesLayer.clearLayers();
     extremeChips = [];
-    const extremes = profile && details.open && elevationExtremes(profile);
+    const levelledProfile = shown();
+    const extremes =
+      levelledProfile && details.open && elevationExtremes(levelledProfile);
     if (!extremes) return;
     for (const [kind, point] of [
       ['highest', extremes.highest],
@@ -645,7 +673,9 @@ export function setupElevation(
         }),
       );
     // The highest point's label already marks a summit there: one mark only.
-    const highest = profile && elevationExtremes(profile)?.highest;
+    const levelledProfile = shown();
+    const highest =
+      levelledProfile && elevationExtremes(levelledProfile)?.highest;
     const labeled =
       !!highest && Math.abs(highest.at - climb.end) <= SAME_SUMMIT;
     if (summit && !labeled) {
@@ -736,9 +766,10 @@ export function setupElevation(
     },
     /** The smoothed profile of the current route and its source, when loaded. */
     profile() {
-      if (!profile) return null;
+      const levelled = shown();
+      if (!levelled) return null;
       const source: ElevationSource = fromService ? 'terrain' : 'recorded';
-      return { profile, source };
+      return { profile: levelled, source };
     },
     /** The profile of the current route is being asked for. */
     loading: () =>

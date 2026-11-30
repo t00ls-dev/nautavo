@@ -49,6 +49,12 @@ import { mapShot, trackProjection, type MapShot } from './share-map';
 import { qrCode } from './qr';
 import { routeDaylight, sunTimes } from './daylight';
 import { surfaceTotals, type SurfaceRange } from './surface';
+import {
+  crossingTotals,
+  isStretch,
+  type Crossing,
+  type CrossingKind,
+} from './crossings';
 import { isImportedRoute } from './track-legs';
 import { legPositions } from './track-position';
 import { speedFromKmh, travelTimeSeconds } from './travel-time';
@@ -151,6 +157,8 @@ export function setupPrint(deps: {
   pointName: (index: number) => string;
   /** The surface along the route, when the Surface coloring loaded it. */
   surface: () => SurfaceRange[] | null;
+  /** The crossings along the route, when the Crossings coloring loaded them. */
+  crossings: () => Crossing[] | null;
   /** The route's link, brought up to date. */
   link: () => string;
   /** Gets an imported track's turn directions, as the Itinerary does. */
@@ -760,6 +768,18 @@ export function setupPrint(deps: {
       );
       lines.push(`${t('Surface')}: ${parts.join(', ')}.`);
     }
+    // The crossings, when the Crossings coloring has loaded them.
+    const found = deps.crossings();
+    if (found?.length) {
+      const parts = crossingTotals(found).map(({ kind, count, length }) => {
+        const [one, many] = CROSSING_WORDS[kind];
+        const words = `${count} ${t(count === 1 ? one : many)}`;
+        return isStretch(kind)
+          ? `${words} (${distanceLabel(length, units(), locale())})`
+          : words;
+      });
+      lines.push(`${t('Crossings')}: ${parts.join(', ')}.`);
+    }
     const roads = highways(route.steps);
     if (roads.length) lines.push(`${t('Roads')}: ${roads.join(', ')}.`);
     if (!lines.length) return null;
@@ -1357,6 +1377,16 @@ export function setupPrint(deps: {
     },
   };
 }
+
+/** Each crossing kind in a count, one and many (English source text). */
+const CROSSING_WORDS: Record<CrossingKind, [string, string]> = {
+  bridge: ['bridge', 'bridges'],
+  tunnel: ['tunnel', 'tunnels'],
+  ferry: ['ferry', 'ferries'],
+  toll: ['toll', 'tolls'],
+  gate: ['gate', 'gates'],
+  border: ['border', 'borders'],
+};
 
 /** A, B, C... for the weather cards and their marks. */
 const letter = (i: number) =>

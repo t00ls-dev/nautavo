@@ -3,21 +3,31 @@ import { defaults, encodeState, meters } from '../src/core';
 import { decodePolyline } from '../src/routing';
 import { chooseUnits } from './unit-settings';
 import { coloringKinds } from './map-helpers';
-import { base, setLanguage } from './app-helpers';
+import { base, openTab, setLanguage } from './app-helpers';
 
 /**
  * A mocked Valhalla `/trace_attributes`: one edge between each pair of sent
- * points, gravel between longitude 0.3 and 0.5 and paved elsewhere.
+ * points, gravel between longitude 0.3 and 0.5 and paved elsewhere; a toll
+ * booth near 0.2, a bridge from 0.6 to 0.62, a tunnel from 0.7 to 0.72 and a
+ * ferry from 0.8 to 0.85 (#39).
  */
 function traceAnswer(body: string) {
   const coords = decodePolyline(
     (JSON.parse(body) as { encoded_polyline: string }).encoded_polyline,
   );
+  let toll = false;
   const edges = coords.slice(1).map((c, i) => {
     const middle = (c[1] + coords[i][1]) / 2;
+    const at = (low: number, high: number) => middle > low && middle < high;
+    const booth = !toll && c[1] >= 0.2;
+    if (booth) toll = true;
     return {
       length: meters(coords[i], c) / 1000,
-      surface: middle > 0.3 && middle < 0.5 ? 'gravel' : 'paved_smooth',
+      surface: at(0.3, 0.5) ? 'gravel' : 'paved_smooth',
+      bridge: at(0.6, 0.62),
+      tunnel: at(0.7, 0.72),
+      use: at(0.8, 0.85) ? 'ferry' : 'road',
+      end_node: { type: booth ? 'toll_booth' : 'street_intersection' },
     };
   });
   return {
@@ -91,8 +101,14 @@ async function chooseSurface(page: Page) {
   await page.locator('[data-coloring="surface"]').click();
   await page.keyboard.press('Escape');
 }
+/** Chooses the Crossings coloring in Map layers (#39). */
+async function chooseCrossings(page: Page) {
+  await page.locator('#layers-toggle').click();
+  await page.locator('[data-coloring="crossings"]').click();
+  await page.keyboard.press('Escape');
+}
 const legend = (page: Page) => page.locator('.route-legend');
-const items = (page: Page) => legend(page).locator(':scope > span');
+const items = (page: Page) => legend(page).locator('.route-legend-item');
 
 test('surface is asked only when its coloring is chosen, and the legend gives each share and translates', async ({
   page,
@@ -230,6 +246,66 @@ test('an answer for an older route is discarded', async ({ page }) => {
 
 // Each kind keeps its swatch, name and share together; the two usual kinds
 // share one line from 320 px, and a third (Unknown) wraps whole.
+test('crossings share the surface request, show each kind with its count and frame them (#39)', async ({
+  page,
+}) => {
+  await setup(page);
+  const requests = await mockTrace(page);
+  await chooseSurface(page);
+  await expect(items(page)).toHaveCount(2);
+  await chooseCrossings(page);
+  // The same answer: no second request.
+  const kinds = legend(page).locator('.route-legend-focus');
+  await expect(kinds).toHaveCount(4);
+  expect(requests).toHaveLength(1);
+  const sent = JSON.parse(requests[0].body) as {
+    filters: { attributes: string[] };
+  };
+  expect(sent.filters.attributes).toEqual(
+    expect.arrayContaining([
+      'edge.bridge',
+      'edge.tunnel',
+      'edge.use',
+      'node.type',
+    ]),
+  );
+  await expect(kinds).toHaveText([
+    /^Bridge1 · 2\.\d\s?km$/,
+    /^Tunnel1 · 2\.\d\s?km$/,
+    /^Ferry1 · 5\.\d\s?km$/,
+    'Toll1',
+  ]);
+  await expect
+    .poll(() => coloringKinds(page))
+    .toEqual(expect.arrayContaining(['road', 'bridge', 'tunnel', 'ferry']));
+  // Tunnel, ferry and toll booth are icons on the route; a bridge is not.
+  await expect(page.locator('.route-mark')).toHaveCount(3);
+  await setLanguage(page, 'pt');
+  await expect(kinds).toHaveText([
+    /^Ponte1 · 2,\d\s?km$/,
+    /^Túnel1 · 2,\d\s?km$/,
+    /^Balsa1 · 5,\d\s?km$/,
+    'Pedágio1',
+  ]);
+  // A legend item frames its places on the map: the tunnel, near 0.71.
+  const center = () =>
+    page.evaluate(
+      () =>
+        (
+          window as unknown as { plannerMap: { getCenter(): [number, number] } }
+        ).plannerMap.getCenter()[1],
+    );
+  await kinds.nth(1).click();
+  await expect.poll(center).toBeGreaterThan(0.6);
+});
+
+test('a route without mapped crossings says so (#39)', async ({ page }) => {
+  await setup(page, 0.15);
+  await mockTrace(page);
+  await chooseCrossings(page);
+  await expect(legend(page)).toHaveText('No crossing mapped on this route.');
+});
+
 for (const width of [320, 360, 390, 430])
   test(`the surface legend keeps its items whole and beside the credits at ${width}px`, async ({
     page,
@@ -247,33 +323,167 @@ for (const width of [320, 360, 390, 430])
     );
     // The legend shows on the map once the sheet is lowered.
     await page.locator('#panel-toggle').click();
-    await expect(items(page)).toHaveCount(3, { timeout: 15000 });
-    const layout = () =>
-      legend(page).evaluate((box) => {
-        const credits = document
-          .querySelector('.map-credits')!
-          .getBoundingClientRect();
-        const tops = [...box.children].map((c) =>
-          Math.round(c.getBoundingClientRect().top),
-        );
-        return {
-          right: box.getBoundingClientRect().right,
-          credits: credits.left,
-          // An item on two lines is taller than one line of the legend.
-          tallest: Math.max(
-            ...[...box.children].map((c) => c.getBoundingClientRect().height),
-          ),
-          firstTwo: tops[0] === tops[1],
-        };
-      });
+    await expect(legend(page)).not.toContainText(/Loading|Buscando/, {
+      timeout: 15000,
+    });
     for (const language of ['pt', 'en']) {
       await setLanguage(page, language);
+      if (await page.locator('#route-panel').isVisible())
+        await page.locator('#panel-toggle').click();
+      // One line: the three kinds, or the summary that opens them.
+      const closed = await legendLayout(page);
+      expect(closed.lines).toBe(1);
+      expect(closed.tallest).toBeLessThan(36);
+      expect(closed.overflow).toBe(false);
+      expect(closed.right).toBeLessThanOrEqual(closed.credits);
+      const toggle = legend(page).locator('.route-legend-toggle');
+      if (await toggle.count()) await toggle.click();
+      await expect(items(page)).toHaveCount(3);
       await expect(items(page).last()).toContainText(
         language === 'pt' ? 'Sem dados' : 'Unknown',
       );
-      const { right, credits, tallest, firstTwo } = await layout();
-      expect(right).toBeLessThanOrEqual(credits);
-      expect(tallest).toBeLessThan(26);
-      expect(firstTwo).toBe(true);
+      const open = await legendLayout(page);
+      expect(open.tallest).toBeLessThan(36);
+      expect(open.right).toBeLessThanOrEqual(open.credits);
+      if (await toggle.count()) await toggle.click();
     }
   });
+
+/** Each line of the legend and its items: one line each, inside the map. */
+function legendLayout(page: Page) {
+  return legend(page).evaluate((box) => {
+    const outer = box.getBoundingClientRect();
+    const children = [...box.children].filter(
+      (c) => !c.classList.contains('sr-only'),
+    );
+    const lines = new Set(
+      children.map((c) => Math.round(c.getBoundingClientRect().top)),
+    );
+    return {
+      height: outer.height,
+      lines: lines.size,
+      count: children.length,
+      // An item taller than one line of text has wrapped.
+      tallest: Math.max(
+        ...children.map((c) => c.getBoundingClientRect().height),
+      ),
+      inside: children.every((c) => {
+        const r = c.getBoundingClientRect();
+        return r.left >= outer.left - 0.5 && r.right <= outer.right + 0.5;
+      }),
+      // Content wider than the legend, or than its own item (squeezed).
+      overflow:
+        box.scrollWidth > box.clientWidth + 1 ||
+        children.some((c) => c.scrollWidth > c.clientWidth + 1),
+      right: outer.right,
+      credits: document.querySelector('.map-credits')!.getBoundingClientRect()
+        .left,
+    };
+  });
+}
+
+for (const width of [320, 360, 390, 430])
+  test(`a legend never wraps: one line, or a summary that opens a list, at ${width}px (#39)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.addInitScript(() =>
+      localStorage.setItem('route-coloring', 'crossings'),
+    );
+    // Toll, bridge and tunnel (0.75), then the ferry too (1).
+    for (const [lon, count] of [
+      [0.75, 3],
+      [1, 4],
+    ] as const) {
+      await setup(page, lon);
+      await mockTrace(page);
+      if (await page.locator('#route-panel').isVisible())
+        await page.locator('#panel-toggle').click();
+      await expect(legend(page)).toBeVisible({ timeout: 15000 });
+      for (const language of ['pt', 'en']) {
+        await setLanguage(page, language);
+        if (await page.locator('#route-panel').isVisible())
+          await page.locator('#panel-toggle').click();
+        await expect(legend(page)).not.toContainText(/Loading|Buscando/);
+        // Closed: one line, whatever it shows.
+        const closed = await legendLayout(page);
+        expect(closed.lines, `${lon} ${language}`).toBe(1);
+        expect(closed.tallest).toBeLessThan(36);
+        expect(closed.overflow).toBe(false);
+        expect(closed.inside).toBe(true);
+        expect(closed.right).toBeLessThanOrEqual(closed.credits);
+        const toggle = legend(page).locator('.route-legend-toggle');
+        if (!(await toggle.count())) {
+          // Every kind fits on the line.
+          await expect(legend(page).locator('.route-legend-item')).toHaveCount(
+            count,
+          );
+          continue;
+        }
+        // Folded: one icon stands for Crossings.
+        const own = toggle.locator('.route-legend-icon');
+        await expect(own).toHaveCount(1);
+        await expect(own).toHaveClass(/icon-crossings/);
+        // It opens a list, one kind per line, then folds.
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        const open = await legendLayout(page);
+        expect(open.lines).toBe(count + 1);
+        expect(open.tallest).toBeLessThan(36);
+        expect(open.overflow).toBe(false);
+        expect(open.inside).toBe(true);
+        expect(open.right).toBeLessThanOrEqual(open.credits);
+        // Each kind with its own icon, the names in one column.
+        const kinds = await legend(page)
+          .locator('.route-legend-item > .route-legend-icon')
+          .evaluateAll((marks) =>
+            marks.map(
+              (m) => m.getAttribute('class')!.match(/icon-([a-z]+)/)![1],
+            ),
+          );
+        expect(kinds).toEqual(
+          count === 4
+            ? ['bridge', 'tunnel', 'ferry', 'toll']
+            : ['bridge', 'tunnel', 'toll'],
+        );
+        const starts = await legend(page)
+          .locator('.route-legend-item > .route-legend-icon + span')
+          .evaluateAll((names) =>
+            names.map((n) => n.getBoundingClientRect().left),
+          );
+        expect(starts).toHaveLength(count);
+        expect(Math.max(...starts) - Math.min(...starts)).toBeLessThan(0.5);
+        await page.mouse.click(width / 2, 200);
+        await expect(
+          legend(page).locator('.route-legend-toggle'),
+        ).toHaveAttribute('aria-expanded', 'false');
+      }
+    }
+  });
+
+test('a terrain profile is levelled across tunnels and bridges (#39)', async ({
+  page,
+}) => {
+  await setup(page);
+  const requests = await mockTrace(page);
+  // The terrain model reads a 900 m hill above the tunnel (0.7 to 0.72).
+  let hill = 0;
+  await page.route('**/v1/elevation?**', (r) => {
+    const lons = new URL(r.request().url()).searchParams
+      .get('longitude')!
+      .split(',')
+      .map(Number);
+    const elevation = lons.map((lon) => (lon > 0.7 && lon < 0.72 ? 900 : 100));
+    hill += elevation.filter((e) => e === 900).length;
+    return r.fulfill({ json: { elevation } });
+  });
+  await openTab(page, 'elevation');
+  // Opening Elevation asks for the road attributes too, once.
+  await expect.poll(() => requests.length).toBe(1);
+  await expect.poll(() => hill).toBeGreaterThan(0);
+  await expect(page.locator('#elevation-stats')).toBeVisible();
+  // The highest point is the road, not the hill above the tunnel: once
+  // the attributes arrive the profile is flat, with no climb.
+  await expect(page.locator('#elevation-stats')).toContainText('100 m');
+  await expect(page.locator('#elevation-stats')).not.toContainText('900');
+});

@@ -88,3 +88,16 @@ export function surfaceTotals(
     length: sums.get(k.kind)!,
   }));
 }
+
+/** A kind's share of the route, as the legend shows it ("<1%", "92%"). */
+export function surfaceShare(
+  ranges: SurfaceRange[],
+  kind: SurfaceKind,
+): string | null {
+  const total = ranges.reduce((sum, r) => sum + r.to - r.from, 0);
+  if (!total) return null;
+  const length =
+    surfaceTotals(ranges).find((t) => t.kind === kind)?.length ?? 0;
+  const percent = Math.round((length / total) * 100);
+  return `${percent < 1 ? '<1' : percent}%`;
+}
