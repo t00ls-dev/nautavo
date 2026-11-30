@@ -1,17 +1,12 @@
 import type { Coord, Route, State } from './core';
-import {
-  attributePlan,
-  edgeRanges,
-  MAX_PIECES,
-  type EdgeRange,
-} from './road-attributes';
+import { attributePlan, edgeRanges, type EdgeRange } from './road-attributes';
 import { ValhallaLimitError, valhallaAttributes } from './valhalla-trace';
 import { onlineAttempt } from './offline';
 import { indexTrack, legDistances } from './track-position';
 
 /**
  * Road attributes along the route, for the colorings that need them
- * (Surface, #305, and Crossings, #39; no tab) and for a terrain elevation
+ * (Surface, #305, Crossings, #39, and Shoulder, #50; no tab) and for a terrain elevation
  * profile, levelled across tunnels and bridges: the matched edges as
  * along-track ranges. They are asked from Valhalla only on those explicit
  * choices (a coloring, or the profile loaded by opening Elevation), once for
@@ -22,7 +17,7 @@ import { indexTrack, legDistances } from './track-position';
 const SETTLE_MS = 2000;
 
 /** Who needs the attributes: a coloring, or the elevation profile. */
-export type AttributeUser = 'surface' | 'crossings' | 'elevation';
+export type AttributeUser = 'surface' | 'crossings' | 'shoulder' | 'elevation';
 /** What a coloring's legend says; the profile shows nothing of it. */
 const MESSAGES: Record<
   Exclude<AttributeUser, 'elevation'>,
@@ -30,7 +25,7 @@ const MESSAGES: Record<
     loading: string;
     unavailable: string;
     offline: string;
-    tooLong: (pieces: number) => string;
+    tooLong: string;
   }
 > = {
   surface: {
@@ -38,16 +33,21 @@ const MESSAGES: Record<
     unavailable: 'Surface unavailable.',
     offline:
       'No connection. The surface will load when the connection returns.',
-    tooLong: (n) =>
-      `Surface is not available for this route: it would need more than ${n} requests.`,
+    tooLong: 'Surface is not available for a route this long.',
   },
   crossings: {
     loading: 'Loading crossings…',
     unavailable: 'Crossings unavailable.',
     offline:
       'No connection. The crossings will load when the connection returns.',
-    tooLong: (n) =>
-      `Crossings are not available for this route: they would need more than ${n} requests.`,
+    tooLong: 'Crossings are not available for a route this long.',
+  },
+  shoulder: {
+    loading: 'Loading shoulders…',
+    unavailable: 'Shoulders unavailable.',
+    offline:
+      'No connection. The shoulders will load when the connection returns.',
+    tooLong: 'Shoulders are not available for a route this long.',
   },
 };
 
@@ -151,12 +151,7 @@ export function setupRoadAttributes(deps: {
       const user = deps.wanted();
       if (!status || !user || user === 'elevation') return null;
       const words = MESSAGES[user];
-      const text =
-        status.key === 'tooLong'
-          ? words.tooLong(MAX_PIECES)
-          : status.key
-            ? words[status.key]
-            : (status.text ?? '');
+      const text = status.key ? words[status.key] : (status.text ?? '');
       return status.error ? { text, retry: () => void load() } : { text };
     },
     /** A coloring that needs them was chosen: load them now if missing. */

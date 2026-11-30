@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { chooseUnits } from './unit-settings';
+import { decodeState, defaults, encodeState } from '../src/core';
 import {
   base,
   coveredControls,
@@ -36,6 +37,132 @@ test('trip options are available before a route exists', async ({ page }) => {
   await chooseUnits(page, { distance: 'imperial' });
   await expect(page.locator('#speed-unit')).toHaveText('mph');
 });
+
+/** A route of two points with the given road options, as a link. */
+function roadOptionsLink(options: { prefer: boolean; avoidUnpaved?: true }) {
+  const state = { ...defaults(), ...options };
+  state.points = [
+    { name: 'Start', coord: [-22.93, -43.24] },
+    { name: 'Destination', coord: [-22.93, -43.22] },
+  ];
+  return base + encodeState(state);
+}
+/** The Valhalla `/route` costing of each request, in order. */
+function valhallaCostings(page: Page) {
+  const costings: Record<string, unknown>[] = [];
+  page.on('request', (request) => {
+    const json = /\/route\?json=/.test(request.url())
+      ? new URL(request.url()).searchParams.get('json')
+      : null;
+    if (json)
+      costings.push(
+        (JSON.parse(json) as { costing_options: { auto: object } })
+          .costing_options.auto as Record<string, unknown>,
+      );
+  });
+  return costings;
+}
+
+test('Avoid unpaved roads asks Valhalla to exclude them and stays in the link (#38)', async ({
+  page,
+}) => {
+  await mockRouting(page);
+  const costings = valhallaCostings(page);
+  // Without Prefer main roads, OSRM routes first.
+  await page.goto(roadOptionsLink({ prefer: false }));
+  await expect(page.locator('#download')).toBeEnabled();
+  expect(costings).toHaveLength(0);
+  await expect(page.locator('#trip-line > span')).toHaveCount(1);
+  await openTripOptions(page);
+  await page.locator('#avoid-unpaved').check();
+  // The route is calculated again, by Valhalla, which can exclude them.
+  await expect.poll(() => costings.length).toBe(1);
+  expect(costings[0]).toEqual({ use_highways: 0.5, exclude_unpaved: true });
+  await expect(page.locator('#download')).toBeEnabled();
+  expect(decodeState(new URL(page.url()).hash).avoidUnpaved).toBe(true);
+  await expect(page.locator('#unpaved-alert')).toBeHidden();
+  // The road options on a line of their own.
+  await page.locator('#trip-options > summary').click();
+  await expect(page.locator('#trip-line > span').nth(1)).toHaveText(
+    'Avoid unpaved',
+  );
+  await setLanguage(page, 'pt');
+  await expect(page.locator('#trip-line > span').nth(1)).toHaveText(
+    'Evitar sem asfalto',
+  );
+  // Undo restores the route without the option.
+  await page.locator('#undo').click();
+  await expect(page.locator('#trip-line > span')).toHaveCount(1);
+  expect(decodeState(new URL(page.url()).hash)).not.toHaveProperty(
+    'avoidUnpaved',
+  );
+});
+
+test('a route that could not avoid unpaved roads says so and shows the surface (#38)', async ({
+  page,
+}) => {
+  await mockRouting(page);
+  // Valhalla fails: OSRM, which cannot exclude them, answers.
+  await page.route(/\/route\?json=/, (r) => r.fulfill({ status: 503 }));
+  await page.goto(roadOptionsLink({ prefer: true, avoidUnpaved: true }));
+  const alert = page.locator('#unpaved-alert');
+  await expect(alert).toHaveText('This route may use unpaved roads.', {
+    timeout: 15000,
+  });
+  await alert.click();
+  await page.locator('#layers-toggle').click();
+  await expect(page.locator('[data-coloring="surface"]')).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+});
+
+for (const width of [320, 360, 390, 430])
+  for (const language of ['en', 'pt'] as const)
+    test(`the trip line keeps its lines whole, and its parts at any speed, at ${width}px in ${language} (#38)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.clock.setFixedTime(new Date('2026-11-07T10:00:00Z'));
+      await mockRouting(page);
+      const state = decodeState(
+        new URL(roadOptionsLink({ prefer: true, avoidUnpaved: true })).hash,
+      );
+      // A departure on another day, so the weekday shows too.
+      state.departure = '2026-11-09T23:30:00.000Z';
+      state.language = language;
+      const oneLine = (selector: string) =>
+        page
+          .locator(selector)
+          .evaluateAll((elements) =>
+            elements.every(
+              (e) =>
+                e.getBoundingClientRect().height <
+                parseFloat(getComputedStyle(e).lineHeight) * 1.5,
+            ),
+          );
+      // In miles at the default speed, each line is whole.
+      await page.addInitScript(() => {
+        if (!localStorage.getItem('distance-units'))
+          localStorage.setItem('distance-units', 'imperial');
+      });
+      await page.goto(base + encodeState(state));
+      await expect(page.locator('#download')).toBeEnabled();
+      await expect(page.locator('#trip-line > span')).toHaveCount(2);
+      expect(await oneLine('#trip-line > span')).toBe(true);
+      // At the top speed, a line may break between its parts, never inside.
+      await page.evaluate(() => {
+        localStorage.setItem('distance-units', 'metric');
+        localStorage.setItem('average-speed', '120');
+      });
+      await page.reload();
+      await expect(page.locator('#download')).toBeEnabled();
+      await expect(page.locator('#trip-line')).toContainText('120');
+      expect(await oneLine('#trip-line > span > span')).toBe(true);
+      const box = (await page.locator('#trip-options').boundingBox())!;
+      const line = (await page.locator('#trip-line').boundingBox())!;
+      expect(line.x + line.width).toBeLessThanOrEqual(box.x + box.width);
+    });
 
 test('settings open in a dialog, report errors inside it and close when applied', async ({
   page,

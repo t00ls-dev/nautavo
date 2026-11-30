@@ -12,6 +12,7 @@ export class RoutingCache {
       state.osrm,
       state.valhalla,
       state.prefer,
+      !!state.avoidUnpaved,
       state.points.map((point) => point.coord),
     ]);
   }

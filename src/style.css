@@ -847,6 +847,15 @@ header button.icon-control {
   font-size: 14px;
   font-weight: 400;
 }
+/* Departure and speed, then the road options on a line of their own (#38);
+   a line too long for the narrowest phones breaks between its parts, never
+   inside one. */
+.trip-line > span {
+  display: block;
+}
+.trip-line > span > span {
+  white-space: nowrap;
+}
 .trip-options[open] .trip-line,
 .trip-line:empty {
   display: none;
@@ -867,9 +876,19 @@ header button.icon-control {
   color: var(--color-text);
   font-size: 15px;
 }
-/* Part of the trip in the dark (#305): a notice under the trip line, shown
-   only then; a tap shows the Daylight coloring. */
-.daylight-alert {
+/* Each line stays whole on the narrowest phones, in wider fonts too. */
+@media (max-width: 339px) {
+  .trip-options {
+    padding-inline: 8px;
+  }
+  .trip-options:not([open]) .trip-line {
+    font-size: 14px;
+  }
+}
+/* Notices under the trip line, each shown only when it applies; a tap shows
+   the coloring that explains it: part of the trip in the dark (#305,
+   Daylight) or unpaved roads the route could not avoid (#38, Surface). */
+.route-alert {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -887,12 +906,19 @@ header button.icon-control {
   text-align: left;
   white-space: normal;
 }
-.daylight-alert[hidden] {
+.route-alert[hidden] {
   display: none;
 }
-.daylight-alert > .button-icon:last-child {
+.route-alert > .button-icon:last-child {
   transform: rotate(90deg);
   color: var(--color-text-muted);
+}
+.route-alert-warning {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-bg);
+}
+.route-alert-warning > .button-icon:first-child {
+  color: var(--color-warning);
 }
 /* The label sits above the field, which takes the full width. */
 .departure-field {
@@ -930,6 +956,9 @@ header button.icon-control {
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
 }
 
 /* Status line with the recalculation action. */
@@ -3094,6 +3123,11 @@ input[type='range'].range-input:disabled {
 .route-coloring-unknown {
   --route-coloring: #b9c0c7;
 }
+/* Shoulder (#50): green where a shoulder is mapped, over the pale road of
+   Crossings. */
+.route-coloring-shoulder {
+  --route-coloring: #24723a;
+}
 /* Crossings (#39): blue bridges, dark dashed tunnels, purple dashed ferries
    over a pale route; toll booths, gates and borders are icons on the line.
    The dashes count in line widths. */
@@ -3171,7 +3205,8 @@ input[type='range'].range-input:disabled {
   margin-top: 6px;
   padding-top: 6px;
 }
-/* Route coloring in two columns, cards wide enough that no name wraps (#308). */
+/* Route coloring in two columns, cards wide enough that no name wraps (#308);
+   None takes a whole row only when that leaves no empty slot. */
 .coloring-group {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3182,7 +3217,7 @@ input[type='range'].range-input:disabled {
 }
 .coloring-group > .coloring-heading,
 .coloring-group > .coloring-notes,
-.coloring-group > [data-coloring='none'],
+.coloring-none-wide > [data-coloring='none'],
 .marks-group > .coloring-heading {
   grid-column: 1 / -1;
 }
@@ -3326,8 +3361,13 @@ input[type='range'].range-input:disabled {
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
-.route-legend-status {
+/* A status (loading, failed, too long) wraps inside the legend's width
+   instead of running off the map; its Try again stays whole beside it. */
+.route-legend:not(.route-legend-scale) > .route-legend-status {
+  flex: 0 1 auto;
+  min-width: 0;
   align-self: center;
+  white-space: normal;
 }
 .route-legend .route-legend-retry {
   min-height: 32px;

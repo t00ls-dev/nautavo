@@ -1220,19 +1220,23 @@ test('the summary asks for the ascent only on a tap, then keeps showing it (#302
     page.locator('#summary dt').filter({ hasText: 'Subida' }),
   ).toBeVisible();
 });
-test('Trip options folds into one line once the route shows (#303)', async ({
+test('Trip options folds into its values once the route shows (#303, #38)', async ({
   page,
 }) => {
   await setup(page, true);
   const options = page.locator('#trip-options');
   await expect(options).not.toHaveAttribute('open', '');
-  await expect(page.locator('#trip-line')).toContainText(
-    'No departure · 60 km/h, no stops · Main roads',
-  );
+  // The road options on a line of their own.
+  const lines = page.locator('#trip-line > span');
+  await expect(lines).toHaveText([
+    'No departure · 60 km/h, no stops',
+    'Main roads',
+  ]);
   await setLanguage(page, 'pt');
-  await expect(page.locator('#trip-line')).toContainText(
-    'Sem partida · 60 km/h, sem paradas · Vias principais',
-  );
+  await expect(lines).toHaveText([
+    'Sem partida · 60 km/h, sem paradas',
+    'Vias principais',
+  ]);
   // Opened by the user, it stays open.
   await options.locator('summary').click();
   await expect(page.locator('#departure')).toBeVisible();

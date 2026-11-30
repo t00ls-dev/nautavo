@@ -261,7 +261,13 @@
           </section>
           <button
             id="daylight-alert"
-            class="daylight-alert"
+            class="route-alert"
+            type="button"
+            hidden
+          ></button>
+          <button
+            id="unpaved-alert"
+            class="route-alert route-alert-warning"
             type="button"
             hidden
           ></button>
@@ -307,6 +313,11 @@
               <label class="check"
                 ><input id="prefer" type="checkbox" checked /><span
                   >Prefer main roads</span
+                ></label
+              >
+              <label class="check"
+                ><input id="avoid-unpaved" type="checkbox" /><span
+                  >Avoid unpaved roads</span
                 ></label
               >
             </div>

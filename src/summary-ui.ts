@@ -20,7 +20,7 @@ import {
 } from './maneuvers';
 import { speedFromKmh, travelTimeSeconds } from './travel-time';
 import { t } from './i18n';
-import { text } from './dom';
+import { byId as $, text } from './dom';
 
 /**
  * DOM of the route summary card, built from the route and the values passed
@@ -125,15 +125,16 @@ export function showAscent(
 }
 
 /**
- * The closed Trip options' line (#303): departure, speed and, when on,
- * Prefer main roads, each part its own text so the interface translates it.
+ * The closed Trip options' lines (#303): departure and speed, then the road
+ * options that are on (#38), each part its own text so the interface
+ * translates it.
  */
 export function tripLine(
   departure: number,
   speedKmh: number,
-  prefer: boolean,
+  roads: { prefer: boolean; avoidUnpaved?: boolean },
   locale: string,
-): string[] {
+): string[][] {
   const speed = speedFromKmh(speedKmh, distanceUnits()).toLocaleString(locale, {
     maximumFractionDigits: 1,
   });
@@ -142,17 +143,46 @@ export function tripLine(
     Number.isFinite(departure) &&
     new Date(departure).toDateString() === new Date().toDateString();
   return [
-    Number.isFinite(departure)
-      ? new Date(departure).toLocaleString(locale, {
-          ...(today ? {} : { weekday: 'short' as const }),
-          hour: '2-digit',
-          minute: '2-digit',
-        })
-      : 'No departure',
-    // The basis of the time estimate (#305): the speed, without stops.
-    `${withUnit(speed, distanceUnits() === 'imperial' ? 'mph' : 'km/h')}, no stops`,
-    ...(prefer ? ['Main roads'] : []),
-  ];
+    [
+      Number.isFinite(departure)
+        ? new Date(departure).toLocaleString(locale, {
+            ...(today ? {} : { weekday: 'short' as const }),
+            hour: '2-digit',
+            minute: '2-digit',
+          })
+        : 'No departure',
+      // The basis of the time estimate (#305): the speed, without stops.
+      `${withUnit(speed, distanceUnits() === 'imperial' ? 'mph' : 'km/h')}, no stops`,
+    ],
+    // The road options on a line of their own (#38), when any is on.
+    [
+      ...(roads.prefer ? ['Main roads'] : []),
+      ...(roads.avoidUnpaved ? ['Avoid unpaved'] : []),
+    ],
+  ].filter((line) => line.length);
+}
+
+/**
+ * The notice that a route may use unpaved roads although Avoid unpaved roads
+ * is on (#38): shown when OSRM, which cannot exclude them, answered after
+ * Valhalla failed; a tap shows the Surface coloring (`show`).
+ */
+export function setupUnpavedAlert(show: () => void): void {
+  const alert = $<HTMLButtonElement>('unpaved-alert');
+  alert.replaceChildren(
+    icon('surface'),
+    text('span', 'This route may use unpaved roads.', 'route-alert-text'),
+    icon('chevron'),
+  );
+  alert.onclick = show;
+}
+export function renderUnpavedAlert(
+  roads: { avoidUnpaved?: boolean },
+  route: Route | null,
+): void {
+  $('unpaved-alert').hidden = !(
+    roads.avoidUnpaved && route?.provider.startsWith('OSRM')
+  );
 }
 
 /**

@@ -512,6 +512,12 @@ export function setupRouteOverlays(
         button.setAttribute('aria-disabled', String(!!why));
         button.querySelector('.coloring-reason')!.textContent = why ?? '';
       });
+    // Two columns with no empty slot: None spans the row only when the
+    // other choices shown are an even number.
+    const shown = group.querySelectorAll(
+      '[data-coloring]:not([hidden]):not([data-coloring="none"])',
+    ).length;
+    group.classList.toggle('coloring-none-wide', shown % 2 === 0);
     // One row of choices (#308): why one is unavailable shows below them,
     // named, in English source text for the DOM translator.
     notes.replaceChildren(

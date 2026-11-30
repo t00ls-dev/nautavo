@@ -298,6 +298,10 @@ const pt: Record<string, string> = {
   'Show ascent': 'Mostrar a subida',
   'No departure': 'Sem partida',
   'Main roads': 'Vias principais',
+  'Avoid unpaved': 'Evitar sem asfalto',
+  'Avoid unpaved roads': 'Evitar vias sem asfalto',
+  'This route may use unpaved roads.':
+    'Esta rota pode passar por vias sem asfalto.',
   to: 'até',
   'Name the route to save it.': 'Dê um nome à rota para salvá-la.',
   'Route file': 'Arquivo da rota',
@@ -761,6 +765,20 @@ const pt: Record<string, string> = {
   'No connection. The crossings will load when the connection returns.':
     'Sem conexão. As passagens serão carregadas quando a conexão voltar.',
   'No crossing mapped on this route.': 'Nenhuma passagem mapeada nesta rota.',
+  Shoulder: 'Acostamento',
+  'With shoulder': 'Com acostamento',
+  'Not mapped': 'Não informado',
+  'No shoulder mapped on this route.': 'Nenhum acostamento mapeado nesta rota.',
+  'Loading shoulders…': 'Buscando acostamentos…',
+  'Shoulders unavailable.': 'Acostamentos indisponíveis.',
+  'Shoulders are not available for a route this long.':
+    'Acostamentos indisponíveis para uma rota tão longa.',
+  'Surface is not available for a route this long.':
+    'Pavimento indisponível para uma rota tão longa.',
+  'Crossings are not available for a route this long.':
+    'Passagens indisponíveis para uma rota tão longa.',
+  'No connection. The shoulders will load when the connection returns.':
+    'Sem conexão. Os acostamentos serão carregados quando a conexão voltar.',
   'A booklet or pocket book, as a PDF': 'Livreto ou de bolso, em PDF',
   'Open Elevation to include it': 'Abra a Elevação para incluir',
   'Scan to open the route': 'Escaneie para abrir a rota',
@@ -856,6 +874,11 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
 
   [/^(.+) in the dark$/, (distance) => `${distance} no escuro`],
   [
+    /^Shoulder: (.+) of the route \((.+)\); the rest not mapped\.$/,
+    (share, length) =>
+      `Acostamento: ${share} da rota (${length}); no resto, não informado.`,
+  ],
+  [
     /^Leave by (.+) to arrive before sunset\.$/,
     (time) => `Saia até ${time} para chegar antes do pôr do sol.`,
   ],
@@ -919,16 +942,6 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
   [/^Recalculate in (\d+) s$/, (n) => `Recalcular em ${n} s`],
   [/^Step (\d+) of (\d+)$/, (a, b) => `Etapa ${a} de ${b}`],
   [/^Climbs \((\d+)\)$/, (n) => `Subidas (${n})`],
-  [
-    /^Surface is not available for this route: it would need more than (\d+) requests\.$/,
-    (n) =>
-      `Pavimento indisponível para esta rota: seriam necessários mais de ${n} pedidos.`,
-  ],
-  [
-    /^Crossings are not available for this route: they would need more than (\d+) requests\.$/,
-    (n) =>
-      `Passagens indisponíveis para esta rota: seriam necessários mais de ${n} pedidos.`,
-  ],
   [/^Roundabout, exit (\d+)$/, (n) => `Rotatória, ${n}ª saída`],
   [
     /^Weather sampled at (\d+) of (\d+) stops\.$/,

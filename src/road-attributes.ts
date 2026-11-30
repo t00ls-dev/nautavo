@@ -10,7 +10,7 @@ import { meters, validCoord, type Coord } from './core';
 /** The public Valhalla server refuses traces longer than 200 km. */
 export const MAX_PIECE = 190_000;
 /** Requests for one route; a longer route gets no attributes. */
-export const MAX_PIECES = 10;
+const MAX_PIECES = 10;
 /** Points sent per piece at most; denser tracks are thinned evenly. */
 const MAX_POINTS = 4000;
 /** Smallest spacing between sent points, meters. */
@@ -26,6 +26,7 @@ export const EDGE_ATTRIBUTES = [
   'edge.bridge',
   'edge.tunnel',
   'edge.use',
+  'edge.shoulder',
   'node.type',
   'matched.edge_index',
   'matched.distance_along_edge',
@@ -73,6 +74,12 @@ interface EdgeAttributes {
   crossing?: EdgeCrossing;
   /** A crossing at the node the edge ends at. */
   node?: NodeCrossing;
+  /**
+   * A shoulder mapped in OpenStreetMap (#50). Valhalla answers false both
+   * for a road tagged without one and for an untagged road, so only true is
+   * kept: its absence means "not mapped", never "no shoulder".
+   */
+  shoulder?: true;
 }
 export interface TraceAttributes {
   edges: EdgeAttributes[];
@@ -220,6 +227,7 @@ export function parseTraceAttributes(
       bridge?: unknown;
       tunnel?: unknown;
       use?: unknown;
+      shoulder?: unknown;
       end_node?: { type?: unknown } | null;
     } | null;
     const km = e?.length;
@@ -244,6 +252,7 @@ export function parseTraceAttributes(
       ...(isSurface(e!.surface) ? { surface: e!.surface } : {}),
       ...(crossing ? { crossing } : {}),
       ...(node ? { node } : {}),
+      ...(e!.shoulder === true ? { shoulder: true as const } : {}),
     };
   });
   const matched = (d!.matched_points as unknown[]).map((raw) => {
@@ -321,6 +330,58 @@ export function edgeRanges(
     });
   }
   return out;
+}
+
+/** An along-track range of one kind, as the route colorings draw them. */
+export interface KindRange<K extends string = string> {
+  from: number;
+  to: number;
+  kind: K;
+}
+
+/**
+ * Ranges covering the whole route (`total` meters): matched edges by the
+ * kind `kindOf` gives them, gaps no edge was matched to as `gap`, neighbors
+ * of one kind merged. Overlaps where pieces meet keep the first edge.
+ */
+export function edgeKindRanges<K extends string>(
+  edges: EdgeRange[],
+  total: number,
+  kindOf: (edge: EdgeAttributes) => K,
+  gap: K,
+): KindRange<K>[] {
+  const out: KindRange<K>[] = [];
+  const add = (from: number, to: number, kind: K) => {
+    if (to - from <= 0) return;
+    const last = out.at(-1);
+    if (last && last.kind === kind && from - last.to < 1) last.to = to;
+    else out.push({ from, to, kind });
+  };
+  let cursor = 0;
+  for (const e of [...edges].sort((a, b) => a.from - b.from)) {
+    const from = Math.max(cursor, e.from),
+      to = Math.min(total, e.to);
+    if (to <= from) continue;
+    // Gaps under a meter are rounding between edges, not missing data.
+    if (from - cursor >= 1) add(cursor, from, gap);
+    add(from - cursor < 1 ? cursor : from, to, kindOf(e.edge));
+    cursor = to;
+  }
+  if (total - cursor >= 1) add(cursor, total, gap);
+  else if (out.length) out.at(-1)!.to = total;
+  return out;
+}
+
+/** Length of one kind in the ranges, meters. */
+export const kindLength = (ranges: KindRange[], kind: string): number =>
+  ranges.reduce((sum, r) => sum + (r.kind === kind ? r.to - r.from : 0), 0);
+
+/** A kind's share of the route, as a legend shows it ("<1%", "92%"). */
+export function kindShare(ranges: KindRange[], kind: string): string | null {
+  const total = ranges.reduce((sum, r) => sum + r.to - r.from, 0);
+  if (!total) return null;
+  const percent = Math.round((kindLength(ranges, kind) / total) * 100);
+  return `${percent < 1 ? '<1' : percent}%`;
 }
 
 /** True when every sent coordinate is valid (guards the request). */

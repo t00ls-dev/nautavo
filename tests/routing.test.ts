@@ -396,6 +396,27 @@ describe('routing adapters', () => {
     for (const [url] of fetch.mock.calls)
       expect(String(url)).toContain('/route/v1/driving/');
   });
+  it('asks Valhalla first to avoid unpaved roads, even without Prefer main roads (#38)', async () => {
+    vi.useFakeTimers();
+    const fetch = vi.fn().mockResolvedValue(response(valhalla()));
+    vi.stubGlobal('fetch', fetch);
+    const sent = () =>
+      JSON.parse(
+        decodeURIComponent(
+          String(fetch.mock.calls.at(-1)![0]).split('json=')[1],
+        ),
+      ) as { costing_options: { auto: Record<string, unknown> } };
+    const avoiding = calculate({ ...osrmFirst(), avoidUnpaved: true });
+    await vi.runAllTimersAsync();
+    expect((await avoiding).provider).toBe('Valhalla');
+    expect(sent().costing_options.auto).toEqual({
+      use_highways: 0.5,
+      exclude_unpaved: true,
+    });
+    // Off, nothing is excluded.
+    await valhallaRoute(state());
+    expect(sent().costing_options.auto).toEqual({ use_highways: 1 });
+  });
   it('rejects Valhalla responses with invalid values', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(valhalla('x'))));
     await expect(valhallaRoute(state())).rejects.toThrow(
