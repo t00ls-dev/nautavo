@@ -324,8 +324,16 @@ for (const [width, language] of [
             'Mapa e pontos',
             'Cópia de segurança',
             'Navegação',
+            'Serviços',
           ]
-        : ['Language', 'Units', 'Map and points', 'Backup', 'Navigation'],
+        : [
+            'Language',
+            'Units',
+            'Map and points',
+            'Backup',
+            'Navigation',
+            'Services',
+          ],
     );
     // The language lives here, not in the header (#304), and the
     // Navigation switches keep to one line each.
