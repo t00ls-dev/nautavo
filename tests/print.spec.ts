@@ -125,10 +125,16 @@ async function loadAnalyses(page: Page) {
   });
 }
 
-const choose = (page: Page, name: string, value: string) =>
-  page
-    .locator(`input[name="print-${name}"][value="${value}"]`)
-    .check({ force: true });
+/**
+ * Chooses a segmented option by its visible label, as a traveler taps it,
+ * rather than forcing a click on the hidden radio, which a layout change
+ * while the sheet renders could send elsewhere.
+ */
+async function choose(page: Page, name: string, value: string) {
+  const radio = page.locator(`input[name="print-${name}"][value="${value}"]`);
+  await page.locator('label').filter({ has: radio }).click();
+  await expect(radio).toBeChecked();
+}
 const ready = (page: Page) =>
   expect(page.locator('#print-download')).toBeEnabled({ timeout: 30000 });
 
