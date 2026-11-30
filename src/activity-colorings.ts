@@ -153,6 +153,7 @@ export function activityColorings(deps: {
   return SOURCES.map((source) => ({
     id: source.id,
     label: source.label,
+    icon: source.icon,
     get legend() {
       const limits = drawn(source)?.limits ?? [];
       const unit = source.unit();

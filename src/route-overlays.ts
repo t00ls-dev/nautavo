@@ -2,7 +2,13 @@ import type { Activity } from './activity';
 import { meters, type Coord, type Route } from './core';
 import { byId as $, classVariable, text } from './dom';
 import { mapCorner } from './map-controls';
-import { lineFeature, RANK, type PlannerMap } from './planner-map';
+import {
+  lineFeature,
+  RANK,
+  type MapMarker,
+  type PlannerMap,
+} from './planner-map';
+import { translateDocument } from './i18n';
 import { icon, type IconName } from './icons';
 import { PREFERENCE, readPreference, writePreference } from './preferences';
 
@@ -24,7 +30,13 @@ export interface Coloring {
   id: string;
   /** English source text; the DOM translator localizes it. */
   label: string;
-  legend: { kind: string; label: string }[];
+  /** The coloring's own icon: a folded legend shows it before the name. */
+  icon: IconName;
+  /**
+   * The kinds in the legend; a kind with an icon (a crossing) shows it in
+   * its color instead of a swatch of the line.
+   */
+  legend: { kind: string; label: string; icon?: IconName }[];
   /** Why the coloring cannot be drawn now, or null when it can. */
   unavailable(): string | null;
   /** The ranges on the planned route; without it, activities only. */
@@ -38,6 +50,15 @@ export interface Coloring {
   activate?(): void;
   /** A value after a kind's label in the legend (its share of the route). */
   legendValue?(kind: string): string | null;
+  /** A total after the coloring's name in a folded legend (44 crossings). */
+  legendTotal?(): string | null;
+  /**
+   * Where a kind is on the route: its legend item becomes a button that
+   * frames them on the map.
+   */
+  legendFocus?(kind: string): Coord[];
+  /** Places drawn on the route with an icon while the coloring is shown. */
+  marks?(route: Route): { kind: string; coord: Coord; icon: IconName }[];
   /**
    * What the legend says while its data is not drawn yet (loading, or a
    * failure with Try again); null once it is.
@@ -129,6 +150,20 @@ export function coloringColor(kind: string): string {
     classVariable(`route-coloring-${kind}`, '--route-coloring') || '#7d8890'
   );
 }
+/**
+ * A kind's dash pattern (in line widths), from `--route-coloring-dash` in
+ * the stylesheet, or a solid line.
+ */
+function coloringDash(kind: string): number[] {
+  const value = classVariable(
+    `route-coloring-${kind}`,
+    '--route-coloring-dash',
+  );
+  const dash = value.split(/\s+/).map(Number);
+  return value && dash.every((n) => Number.isFinite(n) && n >= 0)
+    ? dash
+    : [1, 0];
+}
 /** The overlay that draws the active coloring. */
 export const COLORING_OVERLAY = 'rg-coloring';
 /** Right of the travel direction on stretches used both ways (as route-marks). */
@@ -145,8 +180,30 @@ export function setupRouteOverlays(
     };
     /** The recorded activity open in the activity view, if any. */
     activity?: () => Activity | null;
+    /** Frames coordinates on the map, clear of the interface over it. */
+    focus?: (coords: Coord[]) => void;
   },
 ) {
+  /** The active coloring's marks on the map. */
+  let marks: MapMarker[] = [];
+  function drawMarks(coloring: Coloring | undefined, route: Route | null) {
+    for (const mark of marks) mark.remove();
+    marks = [];
+    if (!coloring?.marks || !route || activity()) return;
+    for (const { kind, coord, icon: name } of coloring.marks(route)) {
+      const body = icon(name);
+      body.classList.add('route-mark-icon');
+      marks.push(
+        map.marker(coord, {
+          className: `route-mark route-coloring-${kind}`,
+          html: body,
+          size: [30, 30],
+          anchor: [15, 15],
+          z: 4,
+        }),
+      );
+    }
+  }
   // Above the route line, below marks and highlighted stretches.
   const setLines = map.overlay(COLORING_OVERLAY, RANK.coloring, () => [
     {
@@ -158,6 +215,8 @@ export function setupRouteOverlays(
         // Out-and-back stretches follow the thinner parallel pass lines.
         'line-width': ['case', ['get', 'repeated'], 3, 4],
         'line-offset': ['case', ['get', 'repeated'], PASS_OFFSET, 0],
+        // Tunnels and ferries read without color too (#39).
+        'line-dasharray': ['get', 'dash'],
       },
     },
   ]);
@@ -206,7 +265,29 @@ export function setupRouteOverlays(
     legendBox.style.maxWidth = `${Math.max(120, map.size().x - 74)}px`;
   };
   fitLegend();
-  new ResizeObserver(fitLegend).observe(map.container);
+  new ResizeObserver(() => {
+    fitLegend();
+    drawLegend();
+  }).observe(map.container);
+  /** The coloring whose legend shows, and whether its folded list is open. */
+  let legendOf: Coloring | null = null,
+    legendOpen = false;
+  // A tap elsewhere or Escape folds an open list again.
+  document.addEventListener('pointerdown', (event) => {
+    if (legendOpen && !legendBox.contains(event.target as Node)) {
+      legendOpen = false;
+      drawLegend();
+    }
+  });
+  legendBox.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && legendOpen) {
+      legendOpen = false;
+      drawLegend();
+      legendBox
+        .querySelector<HTMLButtonElement>('.route-legend-toggle')
+        ?.focus();
+    }
+  });
 
   function option(id: string, label: string) {
     const button = document.createElement('button');
@@ -254,19 +335,43 @@ export function setupRouteOverlays(
             : null;
     if (!coloring || !slices) {
       setLines([]);
+      drawMarks(undefined, null);
+      legendOf = null;
+      legendOpen = false;
       return;
     }
-    const colors = new Map<string, string>();
+    const colors = new Map<string, string>(),
+      dashes = new Map<string, number[]>();
     setLines(
       slices.map(({ kind, repeated, coords }) => {
-        if (!colors.has(kind)) colors.set(kind, coloringColor(kind));
+        if (!colors.has(kind)) {
+          colors.set(kind, coloringColor(kind));
+          dashes.set(kind, coloringDash(kind));
+        }
         return lineFeature(coords, {
           kind,
           repeated,
           color: colors.get(kind),
+          dash: dashes.get(kind),
         });
       }),
     );
+    drawMarks(coloring, route);
+    if (legendOf?.id !== coloring.id) legendOpen = false;
+    legendOf = coloring;
+    drawLegend();
+  }
+
+  /**
+   * The legend of the coloring shown: its status while loading or failed,
+   * a scale (grade), or its kinds on one line. Kinds that do not fit on one
+   * line fold into a one-line summary (the coloring's icon, name and
+   * total) that opens them as a list over the map: a legend never wraps.
+   */
+  function drawLegend() {
+    const coloring = legendOf;
+    if (!coloring) return;
+    legendBox.classList.remove('route-legend-folded', 'route-legend-open');
     const status = coloring.legendStatus?.() ?? null;
     if (status) {
       const line = text('span', status.text, 'route-legend-status');
@@ -287,6 +392,11 @@ export function setupRouteOverlays(
       const mark = document.createElement('i');
       mark.className = `route-legend-swatch route-coloring-${kind}`;
       mark.setAttribute('aria-hidden', 'true');
+      return mark;
+    };
+    const kindIcon = (kind: string, name: IconName) => {
+      const mark = icon(name);
+      mark.classList.add('route-legend-icon', `route-coloring-${kind}`);
       return mark;
     };
     legendBox.classList.toggle('route-legend-scale', !!coloring.scale);
@@ -319,18 +429,61 @@ export function setupRouteOverlays(
         scale,
         ...coloring.legend.map(({ label }) => text('span', label, 'sr-only')),
       );
-    } else
-      legendBox.replaceChildren(
-        ...coloring.legend.map(({ kind, label }) => {
-          const item = document.createElement('span');
-          item.append(swatch(kind), text('span', label));
-          const value = coloring.legendValue?.(kind);
-          if (value) item.append(text('span', value, 'route-legend-value'));
-          return item;
-        }),
-      );
+      legendBox.setAttribute('aria-label', coloring.label);
+      legendBox.hidden = false;
+      return;
+    }
+    // A kind with places to show is a button that frames them.
+    const focus = !!coloring.legendFocus && !!deps.focus;
+    const items = () =>
+      coloring.legend.map(({ kind, label, icon: name }) => {
+        const item = document.createElement(focus ? 'button' : 'span');
+        item.className = 'route-legend-item';
+        item.append(
+          name ? kindIcon(kind, name) : swatch(kind),
+          text('span', label),
+        );
+        const value = coloring.legendValue?.(kind);
+        if (value) item.append(text('span', value, 'route-legend-value'));
+        if (focus) {
+          (item as HTMLButtonElement).type = 'button';
+          item.classList.add('route-legend-focus');
+          item.onclick = () => deps.focus!(coloring.legendFocus!(kind));
+        }
+        return item;
+      });
     legendBox.setAttribute('aria-label', coloring.label);
+    legendBox.replaceChildren(...items());
     legendBox.hidden = false;
+    // Measured in the interface language: translation would widen it later.
+    translateDocument(legendBox);
+    if (legendBox.scrollWidth <= legendBox.clientWidth + 1) return;
+    // Too wide for one line: the summary, and the list when open.
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'route-legend-toggle';
+    toggle.setAttribute('aria-expanded', String(legendOpen));
+    const own = icon(coloring.icon);
+    own.classList.add('route-legend-icon');
+    const total = coloring.legendTotal?.();
+    const arrow = icon('chevron');
+    arrow.classList.add('route-legend-arrow');
+    toggle.append(
+      own,
+      text('span', coloring.label),
+      ...(total ? [text('span', total, 'route-legend-value')] : []),
+      arrow,
+    );
+    toggle.onclick = () => {
+      legendOpen = !legendOpen;
+      drawLegend();
+      legendBox
+        .querySelector<HTMLButtonElement>('.route-legend-toggle')
+        ?.focus();
+    };
+    legendBox.classList.add('route-legend-folded');
+    legendBox.classList.toggle('route-legend-open', legendOpen);
+    legendBox.replaceChildren(...(legendOpen ? items() : []), toggle);
   }
 
   /** Chooses a planner coloring, as its Map layers option does. */

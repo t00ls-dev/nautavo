@@ -945,8 +945,12 @@ test('the highest and lowest points are marked on the map while Elevation is ope
   await page.mouse.down();
   await page.mouse.move(mapBox.x + 4, lowBox.y + 60, { steps: 8 });
   await page.mouse.up();
+  // The new route waits its turn behind the road attributes the profile
+  // asked for (routing queue), then its own profile.
   await expect
-    .poll(async () => (await lowest.boundingBox())!.x)
+    .poll(async () => (await lowest.boundingBox())?.x ?? -Infinity, {
+      timeout: 15000,
+    })
     .toBeGreaterThanOrEqual(mapBox.x);
   await chooseUnits(page, { distance: 'imperial' });
   await expect(highest).toHaveText(/\sft$/);

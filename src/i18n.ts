@@ -737,6 +737,31 @@ const pt: Record<string, string> = {
   Notes: 'Anotações',
   Printed: 'Impresso em',
   'Making the PDF…': 'Gerando o PDF…',
+  // Crossings (#39).
+  Crossings: 'Passagens',
+  Bridge: 'Ponte',
+  Tunnel: 'Túnel',
+  Ferry: 'Balsa',
+  Toll: 'Pedágio',
+  Gate: 'Portão',
+  Border: 'Fronteira',
+  bridge: 'ponte',
+  bridges: 'pontes',
+  tunnel: 'túnel',
+  tunnels: 'túneis',
+  ferry: 'balsa',
+  ferries: 'balsas',
+  toll: 'pedágio',
+  tolls: 'pedágios',
+  gate: 'portão',
+  gates: 'portões',
+  border: 'fronteira',
+  borders: 'fronteiras',
+  'Loading crossings…': 'Buscando passagens…',
+  'Crossings unavailable.': 'Passagens indisponíveis.',
+  'No connection. The crossings will load when the connection returns.':
+    'Sem conexão. As passagens serão carregadas quando a conexão voltar.',
+  'No crossing mapped on this route.': 'Nenhuma passagem mapeada nesta rota.',
   'A booklet or pocket book, as a PDF': 'Livreto ou livrinho de bolso, em PDF',
   'Open Elevation to include it': 'Abra a Elevação para incluir',
   'Scan to open the route': 'Escaneie para abrir a rota',
@@ -899,6 +924,11 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
     /^Surface is not available for this route: it would need more than (\d+) requests\.$/,
     (n) =>
       `Pavimento indisponível para esta rota: seriam necessários mais de ${n} pedidos.`,
+  ],
+  [
+    /^Crossings are not available for this route: they would need more than (\d+) requests\.$/,
+    (n) =>
+      `Passagens indisponíveis para esta rota: seriam necessários mais de ${n} pedidos.`,
   ],
   [/^Roundabout, exit (\d+)$/, (n) => `Rotatória, ${n}ª saída`],
   [

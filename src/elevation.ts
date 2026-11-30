@@ -340,3 +340,40 @@ export function elevationExtremes(
   }
   return highest.ele > lowest.ele ? { highest, lowest } : null;
 }
+
+/**
+ * A terrain profile with tunnels and bridges levelled (#39): the terrain
+ * model reads the hill above a tunnel and the valley under a bridge, so
+ * inside each stretch (along-track meters, its ends included) the elevation
+ * runs straight from the last point before it to the first point after it,
+ * as the road does.
+ * Points and distances are kept; a stretch across a GPX segment gap, or
+ * without a point on both sides, is left as it is.
+ */
+export function levelStructures(
+  profile: ProfilePoint[],
+  stretches: { from: number; to: number }[],
+): ProfilePoint[] {
+  if (!stretches.length) return profile;
+  const out = profile.map((p) => ({ ...p }));
+  for (const { from, to } of stretches) {
+    let before = -1,
+      after = -1;
+    // Anchored outside the stretch: a point at a portal reads the hill.
+    for (let i = 0; i < out.length; i++) {
+      if (out[i].at < from) before = i;
+      if (out[i].at > to) {
+        after = i;
+        break;
+      }
+    }
+    if (before < 0 || after < 0 || after - before < 2) continue;
+    if (out.slice(before + 1, after + 1).some((p) => p.gap)) continue;
+    const a = out[before],
+      b = out[after];
+    for (let i = before + 1; i < after; i++)
+      out[i].ele =
+        a.ele + ((b.ele - a.ele) * (out[i].at - a.at)) / (b.at - a.at);
+  }
+  return out;
+}

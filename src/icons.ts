@@ -4,6 +4,22 @@ const cloud =
 const lightning =
   '<path class="weather-lightning" d="m13 14-4 5h4l-1 4 6-7h-4l1-2"/>';
 const paths = {
+  // Route colorings without an icon of their own elsewhere: the Surface
+  // road and the Crossings road over water.
+  surface: '<path d="M4 21 9 3M20 21 15 3M12 4v2M12 10v3M12 17v3"/>',
+  crossings:
+    '<path d="M2 8h20M2 12h20M7 12v4M17 12v4M2 20c1.7 0 2.3-1.2 4-1.2s2.3 1.2 4 1.2 2.3-1.2 4-1.2 2.3 1.2 4 1.2 2.3-1.2 4-1.2"/>',
+  // Crossings along the route (#39).
+  bridge:
+    '<path d="M2 15h20M4 15c0-5 3.6-8.5 8-8.5s8 3.5 8 8.5M8 15V9.6M12 15V6.5M16 15V9.6M4 15v4M20 15v4"/>',
+  tunnel:
+    '<path d="M2 20h20M3 20c0-9 4-15 9-15s9 6 9 15M8 20v-5a4 4 0 0 1 8 0v5"/>',
+  ferry:
+    '<path d="M4 13h16l-2.5 4h-11ZM7 13V9h10v4M10 9V6h4v3M2 21c1.5 0 2.5-1 4-1s2.5 1 4 1 2.5-1 4-1 2.5 1 4 1 2.5-1 4-1"/>',
+  toll: '<rect x="3" y="7" width="7" height="14" rx="1"/><path d="M5.5 11h2M10 13h11M14 12v2M18 12v2M2 21h20"/>',
+  gate: '<path d="M4 21V4M20 21V4M4 8h16M4 16h16M4 16 20 8"/>',
+  border:
+    '<path d="M7 20V4M7 4h10l-2.5 4L17 12H7M2 21h2M8 21h2M14 21h2M20 21h2"/>',
   printer:
     '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7Z"/>',
   scissors:

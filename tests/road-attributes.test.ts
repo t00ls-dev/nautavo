@@ -123,6 +123,31 @@ describe('trace attributes response', () => {
       { edge: 1, along: 1 },
     ]);
   });
+  it('reads crossings and leaves out values it does not know (#39)', () => {
+    const parsed = parseTraceAttributes(
+      {
+        edges: [
+          { length: 1, bridge: true, end_node: { type: 'toll_booth' } },
+          { length: 1, tunnel: true, bridge: true },
+          { length: 1, use: 'ferry' },
+          { length: 1, use: 'road', end_node: { type: 'border_control' } },
+          { length: 1, bridge: 'yes', end_node: { type: 'gate' } },
+          { length: 1, end_node: { type: 'something_new' } },
+        ],
+        matched_points: [{ type: 'unmatched' }],
+      },
+      1,
+    );
+    expect(parsed.edges).toEqual([
+      { length: 1000, crossing: 'bridge', node: 'toll' },
+      // A tunnel under a bridge tag is a tunnel.
+      { length: 1000, crossing: 'tunnel' },
+      { length: 1000, crossing: 'ferry' },
+      { length: 1000, node: 'border' },
+      { length: 1000, node: 'gate' },
+      { length: 1000 },
+    ]);
+  });
   it.each([
     ['no edges', { matched_points: [] }],
     [
