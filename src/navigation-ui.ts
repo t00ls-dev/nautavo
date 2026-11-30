@@ -16,7 +16,9 @@ import {
   STYLE_URL,
   fetchStyle,
   mapPixelRatio,
+  countMapRequest,
   refetchTilesOnline,
+  reportMapResults,
   vectorCredits,
 } from './basemap';
 import { loadMapLibre } from './maplibre-loader';
@@ -484,10 +486,12 @@ export function setupNavigation(deps: {
       // The screen's resolution, or one pixel per CSS pixel without a GPU.
       ...(pixelRatio ? { pixelRatio } : {}),
       // MapLibre's default 'same-origin' credentials send nothing cross-origin.
+      transformRequest: countMapRequest,
     });
     const m = map;
     // Tiles that failed offline are asked again when the connection returns.
     refetchTilesOnline(m);
+    reportMapResults(m);
     // Gestures carry the event that caused them; the code's moves do not.
     // One finger pans; two fingers pinch, and their drift is not a pan.
     m.on('dragstart', (e) => {

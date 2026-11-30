@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaults } from '../src/core';
 import { ServerError, RequestQueue } from '../src/http';
+import { lastRouteSource } from '../src/service-status';
 import {
   calculate,
   decodePolyline,
@@ -54,7 +55,6 @@ const state = () => {
   ];
   return s;
 };
-/** The same route without Prefer main roads, which keeps OSRM primary. */
 /** Both road options off: the only case where OSRM routes first. */
 const osrmFirst = () => ({
   ...state(),
@@ -284,6 +284,8 @@ describe('routing adapters', () => {
     expect(r.distance).toBe(1000);
     expect(r.steps[0].ref).toBe('BR-101');
     expect(fetch).toHaveBeenCalledTimes(2);
+    // Services in Settings (#51) say the route came from the fallback.
+    expect(lastRouteSource()).toEqual({ router: 'valhalla', fallback: true });
   });
   const valhalla = (length: unknown = 1) => ({
     trip: {

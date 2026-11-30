@@ -108,7 +108,12 @@ export async function osrmMatch(
       // depart/arrive pairs.
       const url = `${serverUrl(base)}/match/v1/driving/${pts}?steps=true&overview=false&waypoints=0;${chunk.length - 1}`;
       const data = await routingQueue.run(async () => {
-        const r = await request(url, 30000, { sendOrigin: true });
+        // A track the matcher cannot place answers 400 (NoMatch, NoSegment).
+        const r = await request(url, 30000, {
+          sendOrigin: true,
+          service: 'osrm',
+          answers: [400],
+        });
         const body = (await r
           .json()
           .catch(() => null)) as OsrmMatchResponse | null;

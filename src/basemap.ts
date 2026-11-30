@@ -4,6 +4,13 @@ import type {
   SourceSpecification,
   StyleSpecification,
 } from 'maplibre-gl';
+import {
+  countRequest,
+  reportFailure,
+  reportResponse,
+  reportResult,
+  type ServiceId,
+} from './service-status';
 
 /**
  * One vector base map for the planner and the navigation map: OpenFreeMap's
@@ -239,11 +246,19 @@ export function fetchStyle(
 ): Promise<StyleSpecification | null> {
   let style = styles.get(url);
   if (!style) {
+    const service = mapService(url);
+    if (service) countRequest(service);
     style = fetch(url, { credentials: 'omit' })
-      .then((response) =>
-        response.ok ? (response.json() as Promise<StyleSpecification>) : null,
-      )
-      .catch(() => null);
+      .then((response) => {
+        if (service) reportResponse(service, response);
+        return response.ok
+          ? (response.json() as Promise<StyleSpecification>)
+          : null;
+      })
+      .catch(() => {
+        if (service) reportFailure(service);
+        return null;
+      });
     // A failed load is asked again next time, not remembered.
     void style.then((value) => {
       if (!value) styles.delete(url);
@@ -295,6 +310,72 @@ export function refetchTilesOnline(map: GLMap): () => void {
   return () => {
     map.off('error', onError);
     window.removeEventListener('online', onOnline);
+  };
+}
+
+/** The map services and their addresses, for the service diagnostics (#51). */
+const MAP_SERVICES: readonly [ServiceId, string][] = [
+  ['openfreemap', STYLE_URL],
+  ['terrain', TERRAIN_URL],
+  ['eox', eox],
+];
+/** The address of a map service, or undefined for another service. */
+export function mapServiceUrl(id: ServiceId): string | undefined {
+  return MAP_SERVICES.find(([service]) => service === id)?.[1];
+}
+function mapService(url: string | undefined): ServiceId | undefined {
+  try {
+    const host = url && new URL(url).hostname;
+    return MAP_SERVICES.find(
+      ([, address]) => new URL(address).hostname === host,
+    )?.[0];
+  } catch {
+    return undefined;
+  }
+}
+/**
+ * MapLibre's `transformRequest` for every map: counts each request to a map
+ * service (#51) and changes nothing.
+ */
+export function countMapRequest(url: string): { url: string } {
+  const service = mapService(url);
+  if (service) countRequest(service);
+  return { url };
+}
+/**
+ * Reports the results of a map's tiles to the service diagnostics (#51): a
+ * loaded tile is an answer, a failed one an error with its HTTP status (or
+ * offline). Returns the cleanup for a map that is removed.
+ */
+export function reportMapResults(map: GLMap): () => void {
+  // A tile's error carries its request (not in MapLibre's types).
+  const onError = (event: object) => {
+    const { error } = event as { error?: { status?: number; url?: string } };
+    const service = mapService(error?.url);
+    if (!service) return;
+    if (!navigator.onLine || !error?.status) reportFailure(service);
+    else
+      reportResult(service, error.status === 429 ? 'limit' : 'error', {
+        status: error.status,
+      });
+  };
+  const onData = (event: object) => {
+    const { dataType, sourceId, tile } = event as {
+      dataType?: string;
+      sourceId?: string;
+      tile?: unknown;
+    };
+    if (dataType !== 'source' || !tile || !sourceId) return;
+    const source = map.getSource(sourceId) as
+      { tiles?: string[]; url?: string } | undefined;
+    const service = mapService(source?.tiles?.[0] ?? source?.url);
+    if (service) reportResult(service, 'ok');
+  };
+  map.on('error', onError);
+  map.on('data', onData);
+  return () => {
+    map.off('error', onError);
+    map.off('data', onData);
   };
 }
 

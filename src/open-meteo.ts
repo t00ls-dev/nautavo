@@ -8,11 +8,41 @@ import {
 } from './weather';
 import { type Coord, serverUrl, validCoord } from './core';
 import { RequestQueue, request } from './http';
+import { reportResult } from './service-status';
 // Weather stays in page memory. Never use HTTP/storage caches for route samples.
 // Serialized starts plus rolling per-location budgets bound both short and long intervals.
 const weatherQueue = new RequestQueue(6000);
 const weatherCache = new WeatherCache();
 const weatherUsage: { time: number; cost: number }[] = [];
+/**
+ * The page budget of Open-Meteo coordinates, one below each published limit
+ * of the free API (600 a minute, 5,000 an hour, 10,000 a day, 300,000 a
+ * month), with the window each counts over.
+ */
+const OPEN_METEO_BUDGET = [
+  { window: 60000, limit: 599, label: 'Minute' },
+  { window: HOUR, limit: 4999, label: 'Hour' },
+  { window: 24 * HOUR, limit: 9999, label: 'Day' },
+  { window: 31 * 24 * HOUR, limit: 299999, label: '31 days' },
+] as const;
+/**
+ * The coordinates this page used in the budget windows it can reach (#51):
+ * the minute and the hour. The budget lives in page memory and starts again
+ * on a reload, so the day and month windows only guard a tab left open.
+ */
+export function openMeteoUsage(
+  now = Date.now(),
+): { label: string; used: number; limit: number }[] {
+  return OPEN_METEO_BUDGET.filter(({ window }) => window <= HOUR).map(
+    ({ window, limit, label }) => ({
+      label,
+      limit,
+      used: weatherUsage
+        .filter((u) => now - u.time < window)
+        .reduce((n, u) => n + u.cost, 0),
+    }),
+  );
+}
 /**
  * Open-Meteo counts each location as one call (600 per minute and larger
  * hourly, daily and monthly budgets), and weather and elevation share this
@@ -23,12 +53,7 @@ const weatherUsage: { time: number; cost: number }[] = [];
 function reserveOpenMeteo(cost: number): number {
   const now = Date.now();
   let wait = 0;
-  for (const [window, limit] of [
-    [60000, 599],
-    [HOUR, 4999],
-    [24 * HOUR, 9999],
-    [31 * 24 * HOUR, 299999],
-  ]) {
+  for (const { window, limit } of OPEN_METEO_BUDGET) {
     const recent = weatherUsage.filter((u) => now - u.time < window);
     let used = recent.reduce((n, u) => n + u.cost, cost);
     if (used <= limit) continue;
@@ -42,7 +67,10 @@ function reserveOpenMeteo(cost: number): number {
     }
     if (used > limit) wait = Math.max(wait, window);
   }
-  if (wait) return wait;
+  if (wait) {
+    reportResult('open-meteo', 'limit', { until: now + wait });
+    return wait;
+  }
   weatherUsage.push({ time: now, cost });
   while (weatherUsage.length && now - weatherUsage[0].time >= 31 * 24 * HOUR)
     weatherUsage.shift();
@@ -55,6 +83,18 @@ function retryAfterMs(response: Response): number | null {
 }
 /** Wait after HTTP 429 when the server does not expose Retry-After. */
 const DEFAULT_LIMIT_WAIT = 60_000;
+/** HTTP 429 from Open-Meteo, with when it frees up for the diagnostics. */
+function serverLimit(
+  service: 'Weather' | 'Elevation',
+  response: Response,
+): UsageLimitError {
+  const wait = retryAfterMs(response) ?? DEFAULT_LIMIT_WAIT;
+  reportResult('open-meteo', 'limit', {
+    status: 429,
+    until: Date.now() + wait,
+  });
+  return new UsageLimitError(service, wait);
+}
 /**
  * The Open-Meteo usage limit (the shared budget or HTTP 429), with the
  * milliseconds until it frees up. The interface counts down and retries once.
@@ -248,12 +288,12 @@ export async function weatherForecast(
       const wait = reserveOpenMeteo(cost);
       if (wait) throw new UsageLimitError('Weather', wait);
       try {
-        const response = await request(url, 20000, { signal, noStore: true });
-        if (response.status === 429)
-          throw new UsageLimitError(
-            'Weather',
-            retryAfterMs(response) ?? DEFAULT_LIMIT_WAIT,
-          );
+        const response = await request(url, 20000, {
+          signal,
+          noStore: true,
+          service: 'open-meteo',
+        });
+        if (response.status === 429) throw serverLimit('Weather', response);
         if (!response.ok) throw new Error('Weather unavailable. Try again.');
         let data: unknown;
         try {
@@ -373,7 +413,11 @@ export async function fetchElevations(
         if (wait) throw new UsageLimitError('Elevation', wait);
         let response: Response;
         try {
-          response = await request(url, 20000, { signal, noStore: true });
+          response = await request(url, 20000, {
+            signal,
+            noStore: true,
+            service: 'open-meteo',
+          });
         } catch (error) {
           if ((error as Error).name === 'AbortError' && signal.aborted)
             throw error;
@@ -381,11 +425,7 @@ export async function fetchElevations(
             cause: error,
           });
         }
-        if (response.status === 429)
-          throw new UsageLimitError(
-            'Elevation',
-            retryAfterMs(response) ?? DEFAULT_LIMIT_WAIT,
-          );
+        if (response.status === 429) throw serverLimit('Elevation', response);
         if (!response.ok) throw new Error('Elevation unavailable. Try again.');
         let data: unknown;
         try {
