@@ -4,6 +4,10 @@ const cloud =
 const lightning =
   '<path class="weather-lightning" d="m13 14-4 5h4l-1 4 6-7h-4l1-2"/>';
 const paths = {
+  printer:
+    '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7Z"/>',
+  scissors:
+    '<circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.5 8.5 20 18M8.5 15.5 20 6"/>',
   'weather-sun':
     '<circle class="weather-sun-shape" cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
   'weather-partly-cloudy':

@@ -1,0 +1,372 @@
+import { test, expect, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { defaults, encodeState } from '../src/core';
+import {
+  base,
+  exportAs,
+  mockRouting,
+  openTab,
+  openTripOptions,
+  setLanguage,
+} from './app-helpers';
+import { mapReady, mockBasemap } from './map-helpers';
+import { weatherResponse } from './weather-fixture';
+
+/**
+ * Print route (#25): the sheet builds the pages from what the page has
+ * (steps, the profile Elevation loaded, the cards Weather shows) as whole
+ * sheets, a folded booklet or the 8-page pocket book, and hands them to the
+ * browser's print. Routing, weather, elevation and the base map are mocked.
+ */
+const step = (
+  name: string,
+  distance: number,
+  type: string,
+  modifier: string | undefined,
+  location: number[],
+) => ({
+  name,
+  distance,
+  duration: distance / 10,
+  mode: 'driving',
+  maneuver: { type, ...(modifier ? { modifier } : {}), location },
+  geometry: { coordinates: [location] },
+});
+const LEGS = [
+  {
+    steps: [
+      step('Rue de Rivoli', 400, 'depart', undefined, [2.35, 48.85]),
+      step('Avenue de la Grande Armée', 1200, 'turn', 'right', [2.34, 48.84]),
+      step(
+        'Boulevard Périphérique',
+        2800,
+        'roundabout',
+        'straight',
+        [2.3, 48.82],
+      ),
+      step('A6', 9600, 'fork', 'slight right', [2.28, 48.8]),
+      step('Route de Chartres', 6400, 'turn', 'left', [2.12, 48.71]),
+      step('', 0, 'arrive', undefined, [2.1, 48.7]),
+    ],
+  },
+  {
+    steps: [
+      step('Route de Chartres', 200, 'depart', undefined, [2.1, 48.7]),
+      step('D 988', 8900, 'turn', 'right', [2.09, 48.69]),
+      step('Rue du Lac', 7700, 'turn', 'slight left', [2.02, 48.56]),
+      step('', 0, 'arrive', undefined, [2.0, 48.5]),
+    ],
+  },
+];
+
+async function setup(page: Page) {
+  await page.clock.setFixedTime(new Date('2026-11-07T10:00:00Z'));
+  await page.addInitScript(() => {
+    localStorage.setItem('detect-region', 'off');
+    localStorage.setItem('auto-departure', 'off');
+    localStorage.setItem('distance-units', 'metric');
+    // The browser's print dialog is replaced by a counter.
+    window.print = () => {
+      const w = window as unknown as { printed?: number };
+      w.printed = (w.printed ?? 0) + 1;
+    };
+  });
+  const requests: string[] = [];
+  await page.route('https://**/*', (r) => {
+    requests.push(r.request().url());
+    return r.fulfill({ status: 204 });
+  });
+  await mockBasemap(page);
+  await page.route('**/v1/forecast?**', (r) =>
+    r.fulfill({ json: weatherResponse(new URL(r.request().url())) }),
+  );
+  await page.route('**/v1/elevation?**', (r) => {
+    const lats = new URL(r.request().url()).searchParams
+      .get('latitude')!
+      .split(',');
+    return r.fulfill({
+      json: { elevation: lats.map((_, i) => 600 + 300 * Math.sin(i / 9)) },
+    });
+  });
+  await mockRouting(page, { distance: 48200, duration: 6000, legs: LEGS });
+  return requests;
+}
+
+async function openRoute(page: Page, lang: 'en' | 'pt', long = false) {
+  const state = defaults();
+  state.prefer = false;
+  state.name = long ? 'A very long route name '.repeat(6).trim() : 'Lake loop';
+  state.points = [
+    {
+      name: long ? 'Town square '.repeat(12).trim() : 'Town square',
+      coord: [48.85, 2.35],
+    },
+    { name: 'Gas station on the hill', coord: [48.7, 2.1] },
+    { name: 'Lookout over the lake', coord: [48.5, 2.0] },
+  ];
+  await page.goto(
+    `${base}${lang === 'pt' ? '?lang=pt' : ''}${encodeState(state)}`,
+  );
+  if (lang === 'en') await setLanguage(page, 'en');
+  await expect(page.locator('#print-route')).toBeEnabled({ timeout: 15000 });
+  await mapReady(page);
+}
+
+/** Weather and the elevation profile, loaded as the traveler would. */
+async function loadAnalyses(page: Page) {
+  await openTripOptions(page);
+  await page.locator('#departure').fill('2026-11-08T07:00');
+  await page.locator('#departure').press('Tab');
+  await openTab(page, 'weather-section');
+  await expect(page.locator('#weather-result')).toBeVisible({ timeout: 15000 });
+  await openTab(page, 'elevation');
+  await expect(page.locator('#elevation-chart svg').first()).toBeVisible({
+    timeout: 15000,
+  });
+}
+
+const choose = (page: Page, name: string, value: string) =>
+  page
+    .locator(`input[name="print-${name}"][value="${value}"]`)
+    .check({ force: true });
+const ready = (page: Page) =>
+  expect(page.locator('#print-download')).toBeEnabled({ timeout: 30000 });
+
+/** Downloads the PDF and reads its pages' sizes and image sizes. */
+async function downloadPdf(page: Page) {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('#print-download').click(),
+  ]);
+  const bytes = await readFile(await download.path());
+  const text = bytes.toString('latin1');
+  return {
+    name: download.suggestedFilename(),
+    bytes,
+    header: text.slice(0, 8),
+    boxes: [...text.matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)].map(
+      (m) => [Number(m[1]), Number(m[2])],
+    ),
+    images: [...text.matchAll(/\/Width (\d+) \/Height (\d+)/g)].map((m) => [
+      Number(m[1]),
+      Number(m[2]),
+    ]),
+  };
+}
+
+/** Pages whose content runs past their own box, by page number. */
+function overflowing(page: Page) {
+  return page.locator('#print-document .print-page').evaluateAll((pages) =>
+    pages.flatMap((p, i) => {
+      // Offsets, not screen boxes: the spreads and the pocket's top row are
+      // turned.
+      const body = p.querySelector<HTMLElement>('.print-body')!;
+      const below = [...body.children].some(
+        (e) =>
+          (e as HTMLElement).offsetTop + (e as HTMLElement).offsetHeight >
+          body.clientHeight + 1,
+      );
+      // A number wider than its card or line is cut.
+      const cut = [
+        ...p.querySelectorAll<HTMLElement>(
+          '.print-stat strong, .print-stat-list dd',
+        ),
+      ].some((e) => e.scrollWidth > e.clientWidth + 1);
+      return below || cut || body.scrollHeight > body.clientHeight + 1
+        ? [i + 1]
+        : [];
+    }),
+  );
+}
+
+test('Print route makes a PDF of a booklet or a pocket book (#25)', async ({
+  page,
+}) => {
+  const requests = await setup(page);
+  await openRoute(page, 'en');
+  await loadAnalyses(page);
+  await exportAs(page, 'print-route');
+  await ready(page);
+  // A booklet: pages in fours, two to a side of an A4 sheet.
+  const pages = await page.locator('#print-document .print-page').count();
+  expect(pages % 4).toBe(0);
+  await expect(page.locator('#print-preview .print-thumb')).toHaveCount(pages);
+  await expect(page.locator('#print-pages')).toHaveText(
+    `${pages / 4} sheets, ${pages} pages`,
+  );
+  const cover = page.locator('#print-document .print-page').first();
+  await expect(cover).toContainText('Lake loop');
+  await expect(cover).toContainText('© OpenStreetMap © OpenMapTiles');
+  const document = page.locator('#print-document');
+  await expect(document).toContainText('Elevation profile');
+  await expect(document).toContainText('Turn right');
+  await expect(document).toContainText('The directions follow traffic rules.');
+  await expect(document).toContainText('Weather data by Open-Meteo');
+  // The sun, the wind's direction and the route's link as a QR code.
+  await expect(document).toContainText('Sunrise');
+  await expect(document).toContainText('from East');
+  await expect(
+    page
+      .locator('#print-document .print-page')
+      .last()
+      .locator('.print-qr-code'),
+  ).toHaveCount(1);
+  // The PDF: one A4 portrait page per side of a sheet, each one image of
+  // the sheet at print resolution.
+  let pdf = await downloadPdf(page);
+  expect(pdf.name).toBe('lake-loop.pdf');
+  expect(pdf.header).toBe('%PDF-1.4');
+  expect(pdf.boxes).toEqual(
+    Array.from({ length: pages / 2 }, () => [595.28, 841.89]),
+  );
+  for (const [w, h] of pdf.images) {
+    expect(w).toBe(1654);
+    expect(h).toBe(2339);
+  }
+  await expect(page.locator('#print-dialog')).toBeHidden();
+  // The pocket book: 8 pages on one sheet.
+  await exportAs(page, 'print-route');
+  await choose(page, 'format', 'pocket');
+  await ready(page);
+  await expect(page.locator('#print-document .print-page')).toHaveCount(8);
+  await expect(page.locator('#print-pages')).toHaveText('1 sheet, 8 pages');
+  pdf = await downloadPdf(page);
+  expect(pdf.boxes).toEqual([[595.28, 841.89]]);
+  // Line draws the track alone: no map is asked for.
+  await exportAs(page, 'print-route');
+  await choose(page, 'map', 'line');
+  await ready(page);
+  await expect(page.locator('#print-document .print-map-base')).toHaveCount(0);
+  await expect(page.locator('#print-document .print-scale')).toHaveCount(1);
+  // Nothing was asked for printing but the map style and tiles.
+  expect(requests.filter((url) => /open-meteo/.test(url))).toEqual([]);
+});
+
+test('Print route without weather or a profile leaves them out (#25)', async ({
+  page,
+}) => {
+  await setup(page);
+  await openRoute(page, 'en');
+  await exportAs(page, 'print-route');
+  await ready(page);
+  await expect(page.locator('#print-weather')).toBeDisabled();
+  await expect(page.locator('#print-weather-hint')).toHaveText(
+    'Open Weather with a departure to include it',
+  );
+  await expect(page.locator('#print-document')).not.toContainText(
+    'Elevation profile',
+  );
+  await expect(page.locator('#print-profile')).toBeDisabled();
+  await expect(page.locator('#print-profile-hint')).toHaveText(
+    'Open Elevation to include it',
+  );
+  // What the points leave on their page becomes notes lines.
+  await expect(
+    page.locator('#print-document .print-page').nth(2).locator('.print-fill'),
+  ).toHaveCount(1);
+  await page.locator('#print-steps').uncheck({ force: true });
+  await ready(page);
+  await expect(page.locator('#print-document')).not.toContainText(
+    'Turn by turn',
+  );
+});
+
+test('a forecast that arrives while the sheet is open is offered (#25)', async ({
+  page,
+}) => {
+  await setup(page);
+  // The forecast is held until the sheet is open.
+  let release = () => undefined as void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/v1/forecast?**', async (r) => {
+    await held;
+    return r.fulfill({ json: weatherResponse(new URL(r.request().url())) });
+  });
+  await openRoute(page, 'en');
+  await openTripOptions(page);
+  await page.locator('#departure').fill('2026-11-08T07:00');
+  await page.locator('#departure').press('Tab');
+  await exportAs(page, 'print-route');
+  await ready(page);
+  await expect(page.locator('#print-weather')).toBeDisabled();
+  release();
+  await expect(page.locator('#print-weather')).toBeEnabled({ timeout: 15000 });
+  await expect(page.locator('#print-weather')).toBeChecked();
+  await ready(page);
+  await expect(page.locator('#print-document')).toContainText(
+    'Weather on the way',
+  );
+});
+
+test('marks on an out-and-back do not overlap on the printed maps (#25)', async ({
+  page,
+}) => {
+  await setup(page);
+  const state = defaults();
+  state.prefer = false;
+  state.name = 'There and back';
+  state.points = [
+    { name: 'Town square', coord: [48.85, 2.35] },
+    { name: 'Lookout', coord: [48.5, 2.0] },
+    { name: 'Town square', coord: [48.85, 2.35] },
+  ];
+  await page.goto(base + encodeState(state));
+  await setLanguage(page, 'en');
+  await expect(page.locator('#print-route')).toBeEnabled({ timeout: 15000 });
+  await mapReady(page);
+  await loadAnalyses(page);
+  await exportAs(page, 'print-route');
+  await ready(page);
+  const gaps = await page
+    .locator('#print-document .print-map-marks')
+    .evaluateAll((maps: Element[]) =>
+      maps.map((svg) => {
+        const centers = [...svg.querySelectorAll('g[transform]')].map((g) =>
+          (g.getAttribute('transform') ?? '')
+            .match(/[-\d.]+/g)!
+            .slice(0, 2)
+            .map(Number),
+        );
+        let least = Infinity;
+        centers.forEach(([x, y], i) =>
+          centers.slice(0, i).forEach(([ox, oy]) => {
+            least = Math.min(least, Math.hypot(x - ox, y - oy));
+          }),
+        );
+        return {
+          weather: svg.querySelector('.print-weather-mark') !== null,
+          least,
+        };
+      }),
+    );
+  expect(gaps.some((m) => m.weather)).toBe(true);
+  for (const map of gaps)
+    expect(map.least).toBeGreaterThanOrEqual(map.weather ? 103.9 : 53.9);
+});
+
+for (const lang of ['en', 'pt'] as const)
+  test(`printed pages keep their content inside the page: ${lang} (#25)`, async ({
+    page,
+  }) => {
+    test.setTimeout(90000);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await setup(page);
+    await page.addInitScript(() =>
+      localStorage.setItem('distance-units', 'imperial'),
+    );
+    await openRoute(page, lang, true);
+    await loadAnalyses(page);
+    await exportAs(page, 'print-route');
+    await ready(page);
+    // The sheet fits a 320 px phone.
+    expect(
+      await page
+        .locator('#print-dialog')
+        .evaluate((d) => d.scrollWidth <= d.clientWidth),
+    ).toBe(true);
+    for (const format of ['booklet', 'pocket']) {
+      await choose(page, 'format', format);
+      await ready(page);
+      expect(await overflowing(page), format).toEqual([]);
+    }
+  });

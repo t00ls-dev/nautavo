@@ -49,7 +49,7 @@ async function previewSize(page: Page) {
     .evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]);
 }
 const format = (page: Page, value: 'feed' | 'story') =>
-  page.locator(`.share-image-format input[value="${value}"]`).check({
+  page.locator(`.segmented input[value="${value}"]`).check({
     force: true,
   });
 
@@ -149,10 +149,10 @@ for (const lang of ['en', 'pt'] as const)
       return {
         overflow: sheet.scrollWidth - sheet.clientWidth,
         title: oneLine(sheet.querySelector('h2')!),
-        buttons: [...sheet.querySelectorAll('.share-image-actions button')].map(
+        buttons: [...sheet.querySelectorAll('.sheet-actions button')].map(
           (b) => b.getBoundingClientRect().height,
         ),
-        formats: [...sheet.querySelectorAll('.share-image-format span')].map(
+        formats: [...sheet.querySelectorAll('.segmented span')].map(
           (s) => s.getBoundingClientRect().height,
         ),
       };

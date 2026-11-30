@@ -13,7 +13,12 @@ import {
   withUnit,
 } from './units';
 import { classifyWeather, groupWeather, uvCategory } from './weather-risk';
-import { windRelation, windStrength, windFlowDirection } from './weather-wind';
+import {
+  compassPoint,
+  windRelation,
+  windStrength,
+  windFlowDirection,
+} from './weather-wind';
 import { icon, centerIcon } from './icons';
 import {
   declineAutomaticDeparture,
@@ -53,7 +58,7 @@ import {
   markerBox,
 } from './weather-clusters';
 import { PREFERENCE, readPreference, writePreference } from './preferences';
-import type { ShareWeather } from './share-data';
+import type { PrintedWeather, ShareWeather } from './share-data';
 const AUTOMATIC = 'automatic-departure';
 /**
  * Runs a change that resizes content above `element` (weather cards, arrival)
@@ -108,6 +113,8 @@ export function setupWeather(
   syncState: () => void,
   /** The device's average speed in km/h (see `storedSpeedKmh`). */
   getSpeed: () => number,
+  /** Called after the cards are shown again, for their other users. */
+  onShown: () => void = () => undefined,
 ) {
   const departure = $<HTMLInputElement>('departure'),
     retry = $<HTMLButtonElement>('weather-retry');
@@ -311,11 +318,15 @@ export function setupWeather(
         : 'smooth',
     });
   }
-  /** The samples Weather shows, for the share image (#45). */
+  /**
+   * The samples Weather shows, for the share image (#45), and its cards as
+   * text, for the printed route (#25).
+   */
   let shown: {
     route: Route;
     departure: string;
     samples: ShareWeather[];
+    cards: PrintedWeather[];
   } | null = null;
   function render() {
     markers.clearLayers();
@@ -425,7 +436,9 @@ export function setupWeather(
         wind: f.hour.wind,
         rain: f.risks.some((risk) => RAIN_RISKS.has(risk.text)),
       })),
+      cards: [],
     };
+    const cards = shown.cards;
     const groups = groupWeather(
       facts.map((f) => ({
         stop: !!f.point.stop,
@@ -641,6 +654,32 @@ export function setupWeather(
       }
       item.append(detail);
       details.append(item);
+      const markerFlow =
+        m.hour.wind !== null && m.hour.wind >= 1
+          ? windFlowDirection(m.hour.windDirection)
+          : null;
+      cards.push({
+        when: heading.textContent ?? '',
+        place: place.textContent ?? '',
+        sky: t(weather.text),
+        icon: weather.icon,
+        temperature: temperature.textContent ?? '',
+        rain: rain.textContent ?? '',
+        wind: wind.textContent ?? '',
+        from:
+          f.hour.wind !== null &&
+          f.hour.wind >= 1 &&
+          f.hour.windDirection !== null
+            ? `from ${compassPoint(f.hour.windDirection)}`
+            : '',
+        relation,
+        uv: uvText,
+        alerts: [main, ...extraRisks.map((risk) => risk.text)]
+          .filter((text): text is string => !!text)
+          .map(t),
+        coord: m.point.coord,
+        flow: markerFlow?.degrees ?? null,
+      });
       const markerBody = document.createElement('span');
       markerBody.className = 'weather-marker-content';
       const markerIcon = document.createElement('span');
@@ -771,6 +810,7 @@ export function setupWeather(
     message(
       sampled < stops ? `Weather sampled at ${sampled} of ${stops} stops.` : '',
     );
+    onShown();
   }
   // Date errors show next to the field, which lives in the route summary.
   const dateError = (value: string) => {
@@ -1021,18 +1061,21 @@ export function setupWeather(
       });
   }
   retry.onclick = requestForecast;
+  /** What Weather shows, while it is for the route and departure in use. */
+  const current = () =>
+    shown &&
+    shown.route === getRoute() &&
+    shown.departure === departureOf(getState())
+      ? shown
+      : null;
   return {
     invalidate,
     render,
     syncInputs: showDeparture,
     /** The samples shown for the current route and departure, else null. */
-    shared(): ShareWeather[] | null {
-      return shown &&
-        shown.route === getRoute() &&
-        shown.departure === departureOf(getState())
-        ? shown.samples
-        : null;
-    },
+    shared: () => current()?.samples ?? null,
+    /** The cards shown for the current route and departure, else null. */
+    printed: () => current()?.cards ?? null,
     /** The Open-Meteo base URL (device preference), also used for elevation. */
     endpoint: () => endpoint,
     applyServer() {

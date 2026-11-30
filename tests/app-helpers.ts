@@ -271,7 +271,8 @@ export async function exportAs(
     | 'download-fit'
     | 'share-gpx'
     | 'share'
-    | 'share-image',
+    | 'share-image'
+    | 'print-route',
 ) {
   if (await page.locator('#export-menu').isHidden())
     await page.locator('#export').click();

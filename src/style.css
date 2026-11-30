@@ -34,6 +34,10 @@
   --color-hr: #b71c1c;
   --color-cadence: #9a5000;
   --color-power: #6b4bb8;
+  /* The wind's relation to the route, on weather marks (map and print). */
+  --color-tailwind: #206f55;
+  --color-crosswind: #856013;
+  --color-headwind: #9a2227;
   --radius: 8px;
   --radius-large: 12px;
   --shadow-control: 0 1px 4px #1b29344d;
@@ -2669,17 +2673,17 @@ input[type='range'].range-input:disabled {
 /* Color describes wind relative to this route, not whether its speed is safe. */
 .weather-marker-wind[data-relation='Tailwind'] {
   background: #eaf6f1;
-  color: #206f55;
+  color: var(--color-tailwind);
   border-color: #8bb6a5;
 }
 .weather-marker-wind[data-relation='Crosswind'] {
   background: #fff5d9;
-  color: #856013;
+  color: var(--color-crosswind);
   border-color: #d0b46b;
 }
 .weather-marker-wind[data-relation='Headwind'] {
   background: #fff0f0;
-  color: #9a2227;
+  color: var(--color-headwind);
   border-color: #d49a9d;
 }
 /* Clustered: another marker stands for this stretch at the current zoom (#119). */
@@ -3664,19 +3668,20 @@ dialog.nav-notice::backdrop {
   margin: 0 0 12px;
   font-size: 16px;
 }
-/* Share image sheet (#45): preview, format, what to show and the message. */
-.share-image-head {
+/* The share image (#45) and print (#25) sheets: their heading, the
+   segmented choices and the options, each with its hint. */
+.sheet-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
-.share-image-head h2 {
+.sheet-head h2 {
   margin: 0;
   /* One line from 320 px, in both languages. */
   font-size: clamp(18px, 5.6vw, 22px);
 }
-.share-image-head button {
+.sheet-head button {
   flex: none;
   min-width: var(--control);
   min-height: var(--control);
@@ -3708,51 +3713,53 @@ dialog.nav-notice::backdrop {
 .share-image-preview p:empty {
   display: none;
 }
-.share-image-format {
+.segmented {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Two or three equal choices. */
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   margin: 0 0 8px;
   padding: 0;
   border: 1px solid var(--color-border-strong);
   border-radius: 12px;
   overflow: hidden;
 }
-.share-image-format label {
+.segmented label {
   position: relative;
   display: grid;
   place-items: center;
   min-height: var(--control);
   cursor: pointer;
 }
-.share-image-format label + label {
+.segmented label + label {
   border-left: 1px solid var(--color-border-strong);
 }
-.share-image-format input {
+.segmented input {
   position: absolute;
   opacity: 0;
 }
-.share-image-format input:checked + span {
+.segmented input:checked + span {
   font-weight: 700;
 }
-.share-image-format label:has(input:checked) {
+.segmented label:has(input:checked) {
   background: var(--color-primary);
   color: var(--color-surface);
 }
-.share-image-format label:has(input:focus-visible) {
+.segmented label:has(input:focus-visible) {
   outline: 3px solid var(--color-focus);
   outline-offset: -3px;
 }
-.share-image-option > span {
+.sheet-option > span {
   display: flex;
   flex-direction: column;
 }
-.share-image-option .hint {
+.sheet-option .hint {
   margin: 0;
 }
-.share-image-option:has(input:disabled) {
+.sheet-option:has(input:disabled) {
   cursor: default;
 }
-.share-image-option:has(input:disabled) > span > span:first-child {
+.sheet-option:has(input:disabled) > span > span:first-child {
   color: var(--color-text-disabled);
 }
 .share-image-message {
@@ -3768,7 +3775,7 @@ dialog.nav-notice::backdrop {
   font-weight: 400;
   resize: vertical;
 }
-.share-image-actions {
+.sheet-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
@@ -5538,4 +5545,521 @@ body.route-shown #itinerary ul {
     margin-left: 12px;
     background: var(--color-border);
   }
+}
+
+/* Print route sheet (#25): page thumbnails, the format, paper and map
+   choices, and the parts to print. */
+.print-preview {
+  display: flex;
+  gap: 8px;
+  min-height: 120px;
+  margin: 4px 0 8px;
+  padding: 4px 2px 8px;
+  overflow-x: auto;
+}
+.print-thumb {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 1px 6px rgb(27 41 52 / 25%);
+}
+.print-thumb > .print-page {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.print-status:empty,
+.print-hint:empty,
+.print-pages:empty {
+  display: none;
+}
+.print-hint {
+  margin: 0 0 8px;
+}
+.print-label {
+  margin: 4px 0 4px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+.print-pages {
+  margin: 8px 0;
+  text-align: center;
+}
+
+/* The printed pages: millimeter sizes set in src/print-ui.ts, the same on
+   screen (thumbnails) and on paper. A booklet page (half an A4 sheet) is the
+   default; a pocket page (an eighth) is smaller in every way. */
+.print-page {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2.5mm;
+  overflow: hidden;
+  padding: 9mm 10mm 7mm;
+  background: #fff;
+  color: #111;
+  font-size: 9.5pt;
+  line-height: 1.35;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.print-page-eighth {
+  gap: 1.5mm;
+  padding: 4mm 5mm 3mm;
+  font-size: 7pt;
+  line-height: 1.3;
+}
+.print-head,
+.print-foot,
+.print-row-split {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3mm;
+}
+.print-head {
+  padding-bottom: 1.5mm;
+  border-bottom: 0.3mm solid #8795a1;
+}
+.print-foot {
+  align-items: flex-end;
+  padding-top: 1.5mm;
+  border-top: 0.3mm solid #8795a1;
+  color: #333;
+  font-size: 0.78em;
+}
+.print-page-number {
+  flex: none;
+  font-weight: 600;
+}
+.print-logo {
+  display: flex;
+  align-items: center;
+  gap: 1.5mm;
+}
+.print-mark {
+  width: 1.8em;
+  height: 1.8em;
+}
+.print-wordmark {
+  height: 1.05em;
+}
+.print-head > span {
+  flex: none;
+  white-space: nowrap;
+}
+.print-head-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.print-muted {
+  color: #4a5662;
+}
+.print-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: inherit;
+  min-height: 0;
+}
+.print-intro p,
+.print-block p,
+.print-legend {
+  margin: 0;
+}
+.print-title {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 2.1em;
+  line-height: 1.1;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.print-part-title {
+  margin: 0;
+  font-size: 1.5em;
+}
+.print-block h2,
+.print-profile-figure strong {
+  margin: 0 0 1mm;
+  font-size: 1.05em;
+}
+.print-stats {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 2.5mm;
+}
+/* Four values: two rows of two. */
+.print-stats-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row;
+}
+.print-stat {
+  display: flex;
+  flex-direction: column;
+  padding: 1.8mm 2.5mm;
+  border: 0.3mm solid #1b2934;
+  border-radius: 1.5mm;
+}
+.print-stat strong {
+  font-size: 1.45em;
+  white-space: nowrap;
+}
+.print-stat span {
+  font-size: 0.85em;
+}
+.print-map {
+  position: relative;
+  flex: none;
+  margin: 0;
+  overflow: hidden;
+  border: 0.3mm solid #1b2934;
+  background: #fff;
+}
+.print-map-base,
+.print-map-marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.print-map-base {
+  object-fit: cover;
+}
+.print-track,
+.print-track-casing,
+.print-wind {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.print-track {
+  stroke: #111;
+  stroke-width: 7;
+}
+.print-track-casing {
+  stroke: #fff;
+  stroke-width: 15;
+}
+.print-point circle {
+  fill: #111;
+  stroke: #fff;
+  stroke-width: 5;
+}
+.print-point text,
+.print-weather-mark text {
+  fill: #fff;
+  font:
+    700 25px system-ui,
+    sans-serif;
+  text-anchor: middle;
+}
+.print-weather-mark circle {
+  fill: #fff;
+  stroke: #111;
+  stroke-width: 4;
+}
+.print-weather-mark text {
+  fill: #111;
+}
+/* Without color, the arrow's line tells the wind apart: solid with the
+   wind, dashed across it, thick against it. */
+.print-wind {
+  stroke: #111;
+  stroke-width: 6;
+}
+.print-wind-cross {
+  stroke-dasharray: 9 7;
+}
+.print-wind-head {
+  stroke-width: 11;
+}
+.print-color .print-track,
+.print-color .print-point circle {
+  stroke: var(--color-primary);
+}
+.print-color .print-point circle {
+  fill: var(--color-primary);
+  stroke: #fff;
+}
+.print-color .print-wind-tail {
+  stroke: var(--color-tailwind);
+}
+.print-color .print-wind-cross {
+  stroke: var(--color-crosswind);
+}
+.print-color .print-wind-head {
+  stroke: var(--color-headwind);
+}
+.print-credit {
+  position: absolute;
+  right: 1.2mm;
+  bottom: 1mm;
+  padding: 0 1.2mm;
+  background: rgb(255 255 255 / 90%);
+  font-size: 0.7em;
+}
+.print-north-scale {
+  position: absolute;
+  right: 3mm;
+  bottom: 2.5mm;
+  left: 3mm;
+  display: flex;
+  align-items: flex-end;
+  gap: 2mm;
+  font-size: 0.8em;
+}
+.print-north {
+  width: 1.6em;
+  height: 1.6em;
+}
+.print-north-letter {
+  margin-right: auto;
+  font-weight: 700;
+}
+.print-scale {
+  height: 1.4mm;
+  border: 0.4mm solid #111;
+  border-top: 0;
+}
+.print-profile-figure {
+  flex: none;
+  margin: 0;
+}
+.print-profile {
+  display: block;
+  width: 100%;
+  height: 22mm;
+}
+.print-page-eighth .print-profile {
+  height: 20mm;
+}
+.print-profile-area {
+  fill: #e4e4e4;
+}
+.print-profile-line,
+.print-profile-climb {
+  fill: none;
+  stroke: #111;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.print-profile-climb {
+  stroke-width: 4.5;
+  stroke-linecap: round;
+}
+.print-color .print-profile-climb {
+  stroke: var(--color-primary);
+}
+.print-color .print-profile-area {
+  fill: var(--color-soft);
+}
+.print-climbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1mm 4mm;
+  font-weight: 600;
+}
+.print-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5mm;
+}
+.print-columns-1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+.print-block {
+  display: flex;
+  flex-direction: column;
+  gap: 1mm;
+}
+.print-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.print-table th {
+  padding: 0 1.5mm 1mm 0;
+  border-bottom: 0.4mm solid #111;
+  font-weight: 600;
+  text-align: left;
+}
+.print-table td {
+  padding: 0.8mm 1.5mm 0.8mm 0;
+  overflow: hidden;
+  border-bottom: 0.2mm solid #b8c2cb;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.print-table th:nth-child(n + 2):last-child,
+.print-table .print-number {
+  text-align: right;
+}
+.print-number {
+  font-variant-numeric: tabular-nums;
+}
+.print-steps th:nth-child(1) {
+  width: 12mm;
+}
+.print-steps th:nth-child(2) {
+  width: 7mm;
+}
+.print-steps th:nth-child(4),
+.print-steps th:nth-child(5) {
+  width: 18mm;
+  padding-right: 0;
+  text-align: right;
+}
+.print-points th:nth-child(n + 2) {
+  width: 23mm;
+  text-align: right;
+}
+.print-points th:last-child,
+.print-points td:last-child,
+.print-steps th:last-child,
+.print-steps td:last-child {
+  padding-right: 0;
+}
+.print-page-eighth .print-steps th:nth-child(1) {
+  width: 8mm;
+}
+.print-page-eighth .print-steps th:nth-child(2) {
+  width: 5mm;
+}
+.print-steps .print-row {
+  height: 9.5mm;
+}
+.print-page-eighth .print-steps .print-row {
+  height: 8mm;
+}
+.print-step-icon .maneuver-icon {
+  display: block;
+  width: 1.5em;
+  height: 1.5em;
+}
+.print-step-text span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.print-step-road {
+  color: #4a5662;
+}
+.print-row-point td {
+  background: #eef1f3;
+  font-weight: 700;
+}
+.print-weather-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.print-weather-row {
+  display: flex;
+  gap: 2mm;
+  padding: 1mm 0;
+  border-bottom: 0.2mm solid #b8c2cb;
+}
+.print-weather-letter {
+  flex: none;
+  width: 4mm;
+}
+.print-weather-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.print-weather-line {
+  display: block;
+}
+.print-lines {
+  flex: 1;
+  background-image: linear-gradient(
+    to bottom,
+    transparent calc(100% - 0.25mm),
+    #b8c2cb calc(100% - 0.25mm)
+  );
+  background-size: 100% 7.5mm;
+}
+.print-site {
+  margin: 0;
+  font-weight: 600;
+  text-align: center;
+}
+/* Laid out off screen while the sheet is open, to be painted into the PDF
+   (src/print-paint.ts). */
+.print-document {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  pointer-events: none;
+}
+/* A pocket page lists its numbers one per line. */
+.print-stat-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.print-stat-list > div {
+  padding: 0.8mm 0;
+  border-bottom: 0.2mm solid #b8c2cb;
+}
+.print-stat-list dd {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.2em;
+}
+/* Notes lines filling what a page leaves under its content. */
+.print-fill {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.print-fill h2 {
+  margin: 0;
+  font-size: 1.05em;
+}
+.print-more {
+  margin: 0;
+}
+/* The back cover's QR code of the route's link, beside the site. */
+.print-qr {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 3mm;
+}
+.print-qr-code {
+  flex: none;
+  width: 24mm;
+  height: 24mm;
+  fill: #111;
+}
+.print-page-eighth .print-qr-code {
+  width: 20mm;
+  height: 20mm;
+}
+.print-qr .print-site {
+  margin-left: auto;
+}
+/* A number moved off its point keeps a thin line to it. */
+.print-leader-dot {
+  fill: #111;
+}
+.print-leader {
+  fill: none;
+  stroke: #111;
+  stroke-width: 3;
 }
