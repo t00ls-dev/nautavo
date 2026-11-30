@@ -20,6 +20,7 @@ The site is deployed from `main` after every merge, so entries under Unreleased 
 
 ### Changed
 
+- The message after deleting a saved route or a favorite place goes away together with its Undo button, after 8 seconds.
 - Help, What's new and GitHub are centered below the panel on computers too, as on phones.
 - Navigation is marked experimental: the start notice says it is still being tested and can go wrong, especially without signal, and for long trips offers to export the route to a navigation app.
 - The empty planner shows the ways to start a plan: choose the start on the map with the crosshair, import a GPX, FIT or TCX file, open a saved route or use or add a favorite place. Save route, Export and the other route actions appear once there is a route.
