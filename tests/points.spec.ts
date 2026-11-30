@@ -1218,13 +1218,13 @@ for (const language of ['en', 'pt'] as const)
     await expect(message).toHaveText(say.restored);
     await expect(page.locator('#saved-count')).toHaveText('(1)');
     expect(await libraryEntry(page, 'routes', 'weekend route')).toEqual(saved);
-    // Undo goes after 8 s; the message stays.
+    // Undo and the message go together after 8 s.
     await page.getByRole('button', { name: say.delete, exact: true }).click();
     const undo = message.getByRole('button', { name: say.undo });
     await expect(undo).toBeVisible();
     await page.clock.runFor(8100);
     await expect(undo).toBeHidden();
-    await expect(message).toHaveText(say.deleted);
+    await expect(message).toBeEmpty();
   });
 
 test('Undo never overwrites a route saved again under the same name', async ({
