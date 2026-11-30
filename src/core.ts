@@ -19,15 +19,18 @@ export interface State {
   points: Point[];
   prefer: boolean;
   /**
-   * Avoid unpaved roads (#38): asked of Valhalla, absent when off, so states
-   * from before the option open unchanged.
+   * Avoid unpaved roads (#38): asked of Valhalla, on by default, so the field
+   * is absent when on and `false` only when turned off (`avoidsUnpaved`).
    */
-  avoidUnpaved?: true;
+  avoidUnpaved?: false;
   name: string;
   osrm: string;
   valhalla: string;
   nominatim: string;
 }
+/** Whether a route avoids unpaved roads (#38): on unless turned off. */
+export const avoidsUnpaved = (state: Pick<State, 'avoidUnpaved'>): boolean =>
+  state.avoidUnpaved !== false;
 /** Normalized turn directions shared by the routing adapters (OSRM's set). */
 const MODIFIERS = [
   'uturn',
@@ -224,7 +227,8 @@ export function encodeStateV1(state: State): string {
  * `#v2=` link: base64url raw DEFLATE of a positional JSON array
  * `[points, prefer, name, units, language, speed, departure, servers,
  * avoidUnpaved]`; the units and speed slots are kept as 0 (both are now
- * device preferences), and avoidUnpaved (#38) is 1 when on.
+ * device preferences), and avoidUnpaved (#38) is 2 when off (absent, or 1
+ * in links written while the option was off by default, means on).
  * Points are `[name, lat, lon]` (6 decimals) or `[name]`; absent options are 0
  * and trailing ones are dropped; servers are omitted when all are defaults and
  * otherwise use "" for each default. Decoding reuses `validateState`.
@@ -247,7 +251,7 @@ export function encodeState(state: State): string {
     0, // Former average speed slot, kept so positions stay compatible.
     state.departure ?? 0,
     servers.some(Boolean) ? servers : 0,
-    state.avoidUnpaved ? 1 : 0,
+    avoidsUnpaved(state) ? 0 : 2,
   ];
   while (payload.at(-1) === 0) payload.pop();
   return (
@@ -286,9 +290,11 @@ function decodeV2(text: string): unknown {
       };
     }),
     prefer: prefer === 1 ? true : prefer === 0 ? false : prefer,
-    // Absent in links from before the option; anything but 0 or 1 is left
-    // for `validateState` to reject.
-    avoidUnpaved: avoid === 1 ? true : avoid === 0 ? undefined : avoid,
+    // On when absent (links from before the option) or 1 (links from while
+    // it was off by default); anything but 0, 1 or 2 is left for
+    // `validateState` to reject.
+    avoidUnpaved:
+      avoid === 2 ? false : avoid === 1 || avoid === 0 ? undefined : avoid,
     name,
     language: optional(language),
     departure: optional(departure),
@@ -351,7 +357,7 @@ export function validateState(raw: unknown): State {
     version: 1,
     points: x.points.map((p) => ({ name: p.name, coord: p.coord })),
     prefer: x.prefer,
-    ...(x.avoidUnpaved === true ? { avoidUnpaved: true as const } : {}),
+    ...(x.avoidUnpaved === false ? { avoidUnpaved: false as const } : {}),
     name: x.name,
     ...(x.language !== undefined ? { language: x.language } : {}),
     ...(x.departure !== undefined ? { departure: x.departure } : {}),

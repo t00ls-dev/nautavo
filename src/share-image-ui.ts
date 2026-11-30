@@ -38,7 +38,7 @@ import {
   type ShareFormat,
 } from './share-image';
 import { mapShot, type MapShot } from './share-map';
-import { travelTimeSeconds } from './travel-time';
+import { calendarDays, travelTimeSeconds } from './travel-time';
 import { distanceUnits, temperatureUnits } from './unit-preferences';
 import {
   distanceLabel,
@@ -213,11 +213,7 @@ export function setupShareImage(deps: {
     if (o.day && Number.isFinite(start)) {
       const end =
         start + travelTimeSeconds(route.distance, deps.speedKmh()) * 1000;
-      const days = Math.round(
-        (new Date(end).setHours(0, 0, 0, 0) -
-          new Date(start).setHours(0, 0, 0, 0)) /
-          86_400_000,
-      );
+      const days = calendarDays(start, end);
       const day = new Date(start).toLocaleDateString(locale, {
         weekday: 'long',
         day: 'numeric',

@@ -39,7 +39,7 @@ test('trip options are available before a route exists', async ({ page }) => {
 });
 
 /** A route of two points with the given road options, as a link. */
-function roadOptionsLink(options: { prefer: boolean; avoidUnpaved?: true }) {
+function roadOptionsLink(options: { prefer: boolean; avoidUnpaved?: false }) {
   const state = { ...defaults(), ...options };
   state.points = [
     { name: 'Start', coord: [-22.93, -43.24] },
@@ -63,26 +63,15 @@ function valhallaCostings(page: Page) {
   return costings;
 }
 
-test('Avoid unpaved roads asks Valhalla to exclude them and stays in the link (#38)', async ({
+test('Avoid unpaved roads is on by default, asks Valhalla to exclude them, and off stays in the link (#38)', async ({
   page,
 }) => {
   await mockRouting(page);
   const costings = valhallaCostings(page);
-  // Without Prefer main roads, OSRM routes first.
+  // On by default, even without Prefer main roads: Valhalla routes first.
   await page.goto(roadOptionsLink({ prefer: false }));
   await expect(page.locator('#download')).toBeEnabled();
-  expect(costings).toHaveLength(0);
-  await expect(page.locator('#trip-line > span')).toHaveCount(1);
-  await openTripOptions(page);
-  await page.locator('#avoid-unpaved').check();
-  // The route is calculated again, by Valhalla, which can exclude them.
-  await expect.poll(() => costings.length).toBe(1);
-  expect(costings[0]).toEqual({ use_highways: 0.5, exclude_unpaved: true });
-  await expect(page.locator('#download')).toBeEnabled();
-  expect(decodeState(new URL(page.url()).hash).avoidUnpaved).toBe(true);
-  await expect(page.locator('#unpaved-alert')).toBeHidden();
-  // The road options on a line of their own.
-  await page.locator('#trip-options > summary').click();
+  expect(costings).toEqual([{ use_highways: 0.5, exclude_unpaved: true }]);
   await expect(page.locator('#trip-line > span').nth(1)).toHaveText(
     'Avoid unpaved',
   );
@@ -90,9 +79,23 @@ test('Avoid unpaved roads asks Valhalla to exclude them and stays in the link (#
   await expect(page.locator('#trip-line > span').nth(1)).toHaveText(
     'Evitar sem asfalto',
   );
-  // Undo restores the route without the option.
-  await page.locator('#undo').click();
+  await setLanguage(page, 'en');
+  await expect(page.locator('#unpaved-alert')).toBeHidden();
+  // Off, with Prefer main roads off too, OSRM routes again and the link
+  // keeps the choice.
+  await openTripOptions(page);
+  await expect(page.locator('#avoid-unpaved')).toBeChecked();
+  await page.getByRole('switch', { name: 'Avoid unpaved roads' }).click();
+  await expect
+    .poll(() => decodeState(new URL(page.url()).hash).avoidUnpaved)
+    .toBe(false);
+  await expect(page.locator('#download')).toBeEnabled();
+  expect(costings).toHaveLength(1);
+  await page.locator('#trip-options > summary').click();
   await expect(page.locator('#trip-line > span')).toHaveCount(1);
+  // Undo restores the route with the option.
+  await page.locator('#undo').click();
+  await expect(page.locator('#trip-line > span')).toHaveCount(2);
   expect(decodeState(new URL(page.url()).hash)).not.toHaveProperty(
     'avoidUnpaved',
   );
@@ -104,7 +107,7 @@ test('a route that could not avoid unpaved roads says so and shows the surface (
   await mockRouting(page);
   // Valhalla fails: OSRM, which cannot exclude them, answers.
   await page.route(/\/route\?json=/, (r) => r.fulfill({ status: 503 }));
-  await page.goto(roadOptionsLink({ prefer: true, avoidUnpaved: true }));
+  await page.goto(roadOptionsLink({ prefer: true }));
   const alert = page.locator('#unpaved-alert');
   await expect(alert).toHaveText('This route may use unpaved roads.', {
     timeout: 15000,
@@ -126,10 +129,10 @@ for (const width of [320, 360, 390, 430])
       await page.clock.setFixedTime(new Date('2026-11-07T10:00:00Z'));
       await mockRouting(page);
       const state = decodeState(
-        new URL(roadOptionsLink({ prefer: true, avoidUnpaved: true })).hash,
+        new URL(roadOptionsLink({ prefer: true })).hash,
       );
-      // A departure on another day, so the weekday shows too.
-      state.departure = '2026-11-09T23:30:00.000Z';
+      // A departure weeks ahead, the longest form: with the day and month.
+      state.departure = '2026-11-25T23:30:00.000Z';
       state.language = language;
       const oneLine = (selector: string) =>
         page
@@ -150,6 +153,10 @@ for (const width of [320, 360, 390, 430])
       await expect(page.locator('#download')).toBeEnabled();
       await expect(page.locator('#trip-line > span')).toHaveCount(2);
       expect(await oneLine('#trip-line > span')).toBe(true);
+      // The clock shows beside them from 360 px; at 320 px it steps aside.
+      const clock = page.locator('#trip-options > summary > .button-icon');
+      if (width < 340) await expect(clock).toBeHidden();
+      else await expect(clock).toBeVisible();
       // At the top speed, a line may break between its parts, never inside.
       await page.evaluate(() => {
         localStorage.setItem('distance-units', 'metric');
@@ -162,6 +169,41 @@ for (const width of [320, 360, 390, 430])
       const box = (await page.locator('#trip-options').boundingBox())!;
       const line = (await page.locator('#trip-line').boundingBox())!;
       expect(line.x + line.width).toBeLessThanOrEqual(box.x + box.width);
+    });
+
+for (const width of [320, 390, 430])
+  for (const language of ['en', 'pt'] as const)
+    test(`the trip options' switches keep their names whole beside the switch at ${width}px in ${language}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await mockRouting(page);
+      const state = decodeState(
+        new URL(roadOptionsLink({ prefer: true })).hash,
+      );
+      state.language = language;
+      await page.goto(base + encodeState(state));
+      await expect(page.locator('#download')).toBeEnabled();
+      await openTripOptions(page);
+      const rows = page.locator('#trip-options .switch-row');
+      await expect(rows).toHaveCount(3);
+      await expect(page.locator('#route-options-heading')).toHaveText(
+        language === 'pt' ? 'Vias' : 'Roads',
+      );
+      const card = (await page.locator('#trip-options').boundingBox())!;
+      for (const row of await rows.all()) {
+        const name = (await row.locator('span:not(.switch)').boundingBox())!;
+        const knob = (await row.locator('.switch').boundingBox())!;
+        const box = (await row.boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        // One line, left of the switch, which stays inside the card.
+        expect(name.height).toBeLessThan(30);
+        expect(name.x + name.width).toBeLessThanOrEqual(knob.x);
+        expect(knob.x + knob.width).toBeLessThanOrEqual(card.x + card.width);
+      }
+      // A tap anywhere on the row switches it.
+      await rows.nth(1).click({ position: { x: 60, y: 20 } });
+      await expect(page.locator('#prefer')).not.toBeChecked();
     });
 
 test('settings open in a dialog, report errors inside it and close when applied', async ({
@@ -986,15 +1028,12 @@ for (const width of [390, 1280])
         [...document.querySelectorAll('#route-panel > *')]
           .map((e) => e.id)
           .filter((id) =>
-            [
-              'summary',
-              'trip-options',
-              'route-tabs',
-              'points-section',
-            ].includes(id),
+            ['summary', 'trip-card', 'route-tabs', 'points-section'].includes(
+              id,
+            ),
           ),
       ),
-    ).toEqual(['summary', 'trip-options', 'route-tabs', 'points-section']);
+    ).toEqual(['summary', 'trip-card', 'route-tabs', 'points-section']);
   });
 
 test.describe('point fields on the sheet', () => {
@@ -1152,13 +1191,13 @@ for (const language of ['en', 'pt'] as const)
       page.evaluate(() =>
         [
           ...document.querySelectorAll(
-            '#route-panel > :is(.points-section, .saved-routes, .favorites, #trip-options, #route-details)',
+            '#route-panel > :is(.points-section, .saved-routes, .favorites, #trip-card, #route-details)',
           ),
         ].map((e) => e.id || e.className.split(' ')[0]),
       );
     // Trip options and the tabs come before the points (#305).
     expect(await order()).toEqual([
-      'trip-options',
+      'trip-card',
       'points-section',
       'saved-routes',
       'favorites',
@@ -1170,7 +1209,7 @@ for (const language of ['en', 'pt'] as const)
     await expect
       .poll(order)
       .toEqual([
-        'trip-options',
+        'trip-card',
         'points-section',
         'route-details',
         'saved-routes',

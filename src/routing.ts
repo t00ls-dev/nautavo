@@ -1,4 +1,5 @@
 import {
+  avoidsUnpaved,
   type Coord,
   type Modifier,
   type Route,
@@ -260,7 +261,7 @@ export async function valhallaRoute(
         use_highways: state.prefer ? 1 : 0.5,
         // Avoid unpaved roads (#38): Valhalla still allows them at the start
         // and end of the route, and only where OpenStreetMap maps them.
-        ...(state.avoidUnpaved ? { exclude_unpaved: true } : {}),
+        ...(avoidsUnpaved(state) ? { exclude_unpaved: true } : {}),
       },
     },
     units: 'kilometers',
@@ -338,7 +339,7 @@ export async function calculate(
   state: State,
   isCurrent: () => boolean = () => true,
   startHeading?: number | null,
-  primary: Router = state.prefer || state.avoidUnpaved ? 'valhalla' : 'osrm',
+  primary: Router = state.prefer || avoidsUnpaved(state) ? 'valhalla' : 'osrm',
 ): Promise<Route> {
   const [first, firstName] = ROUTERS[primary],
     [second, secondName] = ROUTERS[primary === 'osrm' ? 'valhalla' : 'osrm'];

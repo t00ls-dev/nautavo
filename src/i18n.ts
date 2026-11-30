@@ -302,6 +302,8 @@ const pt: Record<string, string> = {
   'Avoid unpaved roads': 'Evitar vias sem asfalto',
   'This route may use unpaved roads.':
     'Esta rota pode passar por vias sem asfalto.',
+  'Longer than the daylight at this speed.':
+    'Mais longa que a luz do dia nessa velocidade.',
   to: 'até',
   'Name the route to save it.': 'Dê um nome à rota para salvá-la.',
   'Route file': 'Arquivo da rota',
@@ -729,7 +731,7 @@ const pt: Record<string, string> = {
   'Elevation profile': 'Perfil de elevação',
   Point: 'Ponto',
   Passage: 'Passagem',
-  Roads: 'Estradas',
+  Roads: 'Vias',
   'Times at the average speed of': 'Horários pela velocidade média de',
   'no stops': 'sem paradas',
   Instruction: 'Instrução',

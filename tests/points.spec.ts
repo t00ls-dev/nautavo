@@ -31,6 +31,7 @@ import {
   setLanguage,
   openTab,
   openSavedRoutes,
+  osrmFirstState,
 } from './app-helpers';
 const start = '-22.930929, -43.238286',
   end = '-23.050160, -43.535240';
@@ -1054,14 +1055,13 @@ test('a v1 route link still opens and is rewritten as a short v2 link', async ({
 
 test.describe('servers suggested by a link', () => {
   const linkWith = (osrm?: string) => {
-    const state = defaults();
+    // OSRM first, so the link's OSRM server is the one asked.
+    const state = osrmFirstState();
     state.points = [
       { name: 'Start', coord: [-22.930929, -43.238286] },
       { name: 'Destination', coord: [-23.05016, -43.53524] },
     ];
     if (osrm) state.osrm = osrm;
-    // OSRM first, so the link's OSRM server is the one asked.
-    state.prefer = false;
     return base + encodeState(state);
   };
   const track = (page: Page) => {

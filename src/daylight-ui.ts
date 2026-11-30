@@ -3,18 +3,20 @@ import type { Route, State } from './core';
 import { byId as $ } from './dom';
 import { icon } from './icons';
 import { distanceLabel } from './units';
-import { nextSunrise, routeDaylight } from './daylight';
+import { nextSunrise, routeDaylight, sunTimes } from './daylight';
 import { distanceUnits } from './unit-preferences';
 
 /**
- * The daylight notice below the route summary (`#daylight-alert`, #305):
- * shown only when part of the trip is in the dark, with the distance in the
- * dark and the departure that avoids it; a tap shows the Daylight coloring
- * (main.ts). Text stays in English source form, one text node per phrase,
- * for the DOM translator.
+ * The daylight notice below the trip line (`#daylight-alert`, #305): shown
+ * only when part of the trip is in the dark, with the distance in the dark
+ * as its title and, below it, the departure that avoids it, or that no
+ * departure does at this speed; a tap shows the Daylight coloring (main.ts).
+ * Text stays in English source form, one text node per phrase, for the DOM
+ * translator.
  */
-const phrase = (value: string) => {
+const phrase = (value: string, className: string) => {
   const span = document.createElement('span');
+  span.className = className;
   span.textContent = value;
   return span;
 };
@@ -46,30 +48,35 @@ export function renderDaylight(
       minute: '2-digit',
     });
   const sunrise = nextSunrise(departure, start);
+  const latest = result.latestDeparture;
   // Leaving in the dark waits for the sunrise (when the night is not over
-  // before the route is), leaving too late in the day runs into the night.
+  // before the route is), leaving too late in the day runs into the night,
+  // unless the latest departure that arrives before that sunset comes before
+  // the dawn of the same day: then no departure avoids the dark, the route
+  // being longer than the daylight at this speed.
+  const dawn =
+    latest === null
+      ? null
+      : sunTimes(latest + result.arrival - departure, start).dawn;
   const advice =
     sunrise !== null && result.sections[0]?.from === 0
       ? `Daylight at the start from ${when(sunrise)}.`
-      : result.latestDeparture !== null && departure > result.latestDeparture
-        ? `Leave by ${when(result.latestDeparture)} to arrive before sunset.`
+      : latest !== null && departure > latest
+        ? dawn !== null && latest < dawn
+          ? 'Longer than the daylight at this speed.'
+          : `Leave by ${when(latest)} to arrive before sunset.`
         : null;
   text.append(
     phrase(
       `${distanceLabel(result.nightDistance, distanceUnits(), locale)} in the dark`,
+      'route-alert-title',
     ),
   );
-  if (advice)
-    text.append(
-      document.createTextNode(' '),
-      phrase('·'),
-      document.createTextNode(' '),
-      phrase(advice),
-    );
+  if (advice) text.append(phrase(advice, 'route-alert-detail'));
   alert.hidden = false;
 }
 
-/** The notice's fixed parts: its icon and the arrow to the map. */
+/** The notice's fixed parts: its icon, its text and the arrow to the map. */
 export function setupDaylightAlert(show: () => void): void {
   const alert = $<HTMLButtonElement>('daylight-alert');
   const text = document.createElement('span');

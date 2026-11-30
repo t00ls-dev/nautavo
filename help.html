@@ -342,8 +342,9 @@
           end may still be on an unpaved road. If Valhalla fails and OSRM, which
           cannot avoid them, calculates the route, a notice below the trip line
           says the route may use unpaved roads; tap it to see the Surface
-          coloring. Both options are kept in the route's link and saved routes,
-          and changing either calculates the route again.
+          coloring. Both options are on by default; turning one off is kept in
+          the route's link and saved routes, and changing either calculates the
+          route again.
         </p>
         <p>
           Recent router results stay in page memory for 15 minutes, up to 20
@@ -510,13 +511,13 @@
           field, leaves at the next half hour (10:07 becomes 10:30) and moves
           forward every 30 minutes while you plan, so weather, arrival and
           daylight are ready without a click. Editing or clearing the field
-          fixes your choice and unchecks it; check it again to return to the
-          next half hour. Unchecking it yourself turns it off on this device,
-          and then there is no weather request until you choose a date; Weather
-          says so. Links and saved routes keep only a departure you chose.
-          Choosing a date sends sampled points and expected dates/times to
-          Open-Meteo. Weather passage times use your Average speed. Adjust it to
-          how you travel. Stops and traffic are excluded. All displayed times
+          fixes your choice and switches it off; switch it on again to return to
+          the next half hour. Switching it off yourself keeps it off on this
+          device, and then there is no weather request until you choose a date;
+          Weather says so. Links and saved routes keep only a departure you
+          chose. Choosing a date sends sampled points and expected dates/times
+          to Open-Meteo. Weather passage times use your Average speed. Adjust it
+          to how you travel. Stops and traffic are excluded. All displayed times
           use the device timezone. Departures in the last 90 UTC calendar days
           are accepted. Older departures and arrival windows beyond 16 UTC
           calendar days including today are rejected. For past dates, values are
@@ -904,8 +905,10 @@
           When part of the trip falls in the dark, a notice below the trip line
           says how far, with the departure that avoids it: when daylight starts
           at the start, for a start in the dark, or the latest departure that
-          arrives before sunset. Tap it to see the dark stretches on the map,
-          with the Daylight coloring. A trip in daylight shows no notice.
+          arrives before sunset. When the trip takes longer than the daylight at
+          your speed, no departure avoids it, and the notice says so. Tap it to
+          see the dark stretches on the map, with the Daylight coloring. A trip
+          in daylight shows no notice.
         </p>
         <p>
           Everything is calculated on your device, with no request. Sunrise and
@@ -1345,9 +1348,9 @@
           início e o fim ainda podem ficar numa via sem asfalto. Se o Valhalla
           falhar e o OSRM, que não consegue evitá-las, calcular a rota, um aviso
           abaixo da linha da viagem diz que a rota pode passar por vias sem
-          asfalto; toque nele para ver a coloração Pavimento. As duas opções
-          ficam no link da rota e nas rotas salvas, e mudar qualquer uma delas
-          calcula a rota de novo.
+          asfalto; toque nele para ver a coloração Pavimento. As duas opções vêm
+          ligadas; desligar uma fica no link da rota e nas rotas salvas, e mudar
+          qualquer uma delas calcula a rota de novo.
         </p>
         <p>
           Resultados recentes do roteador ficam na memória da página por 15
@@ -1519,31 +1522,32 @@
           abaixo do campo, parte na próxima meia hora (10:07 vira 10:30) e
           avança a cada 30 minutos enquanto você planeja, então clima, chegada e
           luz do dia ficam prontos sem clique. Editar ou apagar o campo fixa a
-          sua escolha e a desmarca; marque de novo para voltar à próxima meia
-          hora. Desmarcá-la você mesmo a desliga neste aparelho, e aí não há
-          consulta de clima até você escolher uma data; o Clima avisa. Links e
-          rotas salvas guardam só a partida que você escolheu. Escolher uma data
-          envia pontos de amostragem e datas/horários previstos ao Open-Meteo.
-          Os horários de passagem do clima usam a sua Velocidade média. Ajuste
-          ao seu deslocamento. Paradas e trânsito não são incluídos. Todos os
-          horários usam o fuso do aparelho. São aceitas partidas nos últimos 90
-          dias de calendário UTC. Partidas anteriores e janelas de chegada além
-          de 16 dias de calendário UTC incluindo hoje são rejeitadas. Para datas
-          passadas, os valores são estimativas arquivadas dos modelos, não
-          observações exatas em cada ponto da rota. Também funciona com trajetos
-          GPX, FIT e TCX importados. As amostras incluem início, destino e
-          passagens, aproximadamente a cada 20 km, distribuídas por igual entre
-          os pontos da rota para nenhuma cair colada a um deles. Abaixo de 20
-          km/h, o espaçamento é reduzido para cerca de uma hora de deslocamento
-          (5 km a 5 km/h, por exemplo). Os pontos que sobram abaixo do máximo
-          vão para as curvas fechadas (mudança de direção de 60° ou mais), logo
-          depois de cada curva e a pelo menos 2 km das outras amostras, para a
-          relação com o vento acompanhar a nova direção. O máximo de 20 pontos
-          tem prioridade e pode exigir intervalos maiores. Uma rota com mais de
-          20 pontos mantém início e destino e amostra as paradas mais próximas
-          de uma distribuição uniforme ao longo da rota, preferindo as paradas
-          com nome; o painel informa quantas paradas foram amostradas. Selecione
-          um ícone de tempo no mapa para abrir seu card de clima no painel.
+          sua escolha e a desliga; ligue de novo para voltar à próxima meia
+          hora. Desligá-la você mesmo a mantém desligada neste aparelho, e aí
+          não há consulta de clima até você escolher uma data; o Clima avisa.
+          Links e rotas salvas guardam só a partida que você escolheu. Escolher
+          uma data envia pontos de amostragem e datas/horários previstos ao
+          Open-Meteo. Os horários de passagem do clima usam a sua Velocidade
+          média. Ajuste ao seu deslocamento. Paradas e trânsito não são
+          incluídos. Todos os horários usam o fuso do aparelho. São aceitas
+          partidas nos últimos 90 dias de calendário UTC. Partidas anteriores e
+          janelas de chegada além de 16 dias de calendário UTC incluindo hoje
+          são rejeitadas. Para datas passadas, os valores são estimativas
+          arquivadas dos modelos, não observações exatas em cada ponto da rota.
+          Também funciona com trajetos GPX, FIT e TCX importados. As amostras
+          incluem início, destino e passagens, aproximadamente a cada 20 km,
+          distribuídas por igual entre os pontos da rota para nenhuma cair
+          colada a um deles. Abaixo de 20 km/h, o espaçamento é reduzido para
+          cerca de uma hora de deslocamento (5 km a 5 km/h, por exemplo). Os
+          pontos que sobram abaixo do máximo vão para as curvas fechadas
+          (mudança de direção de 60° ou mais), logo depois de cada curva e a
+          pelo menos 2 km das outras amostras, para a relação com o vento
+          acompanhar a nova direção. O máximo de 20 pontos tem prioridade e pode
+          exigir intervalos maiores. Uma rota com mais de 20 pontos mantém
+          início e destino e amostra as paradas mais próximas de uma
+          distribuição uniforme ao longo da rota, preferindo as paradas com
+          nome; o painel informa quantas paradas foram amostradas. Selecione um
+          ícone de tempo no mapa para abrir seu card de clima no painel.
           Selecionar um card centraliza o mapa no ponto e recolhe o painel no
           celular; Enter e Espaço também funcionam. Numa via que a rota usa nos
           dois sentidos, como uma ida e volta, cada card diz Ida ou Volta, e os
@@ -1931,9 +1935,10 @@
           Quando parte da viagem cai no escuro, um aviso abaixo da linha da
           viagem diz quanto, com a partida que evita isso: quando a luz do dia
           começa no início, para quem sai no escuro, ou a partida mais tarde que
-          chega antes do pôr do sol. Toque nele para ver os trechos no escuro no
-          mapa, com a coloração Luz do dia. Uma viagem toda de dia não mostra
-          aviso.
+          chega antes do pôr do sol. Quando a viagem leva mais que a luz do dia
+          na sua velocidade, nenhuma partida evita o escuro, e o aviso diz isso.
+          Toque nele para ver os trechos no escuro no mapa, com a coloração Luz
+          do dia. Uma viagem toda de dia não mostra aviso.
         </p>
         <p>
           Tudo é calculado no seu aparelho, sem nenhuma requisição. O nascer e o

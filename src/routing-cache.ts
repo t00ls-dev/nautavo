@@ -1,4 +1,4 @@
-import type { Route, State } from './core';
+import { avoidsUnpaved, type Route, type State } from './core';
 
 /** Only router responses enter this page-memory cache, never imported/saved geometry. */
 export class RoutingCache {
@@ -12,7 +12,7 @@ export class RoutingCache {
       state.osrm,
       state.valhalla,
       state.prefer,
-      !!state.avoidUnpaved,
+      avoidsUnpaved(state),
       state.points.map((point) => point.coord),
     ]);
   }

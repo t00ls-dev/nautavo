@@ -100,3 +100,14 @@ export function storedSpeedKmh(units: DistanceUnits = 'metric'): number {
 export function rememberSpeedKmh(speedKmh: number): void {
   writePreference(PREFERENCE.averageSpeed, String(speedKmh));
 }
+/**
+ * Local calendar days from one moment to another (0 on the same day,
+ * negative before it), counted between midnights, so a daylight saving
+ * change does not move the count.
+ */
+export function calendarDays(from: number, to: number): number {
+  return Math.round(
+    (new Date(to).setHours(0, 0, 0, 0) - new Date(from).setHours(0, 0, 0, 0)) /
+      86_400_000,
+  );
+}

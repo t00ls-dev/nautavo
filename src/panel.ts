@@ -133,6 +133,11 @@ export function setupPanel(map: PlannerMap): void {
   document
     .querySelector('.secondary-actions .file-button')!
     .prepend(icon('upload'));
+  // The road options' switches (#38), each with the road it keeps to.
+  $('prefer').after(icon('surface'));
+  $('avoid-unpaved').after(icon('unpaved'));
+  // The closed trip line starts with a clock (#303).
+  $('trip-line').before(icon('clock'));
   // Travel the route replays it, as the replay's own play button shows.
   $('travel-route').prepend(icon('play'));
   iconControl($('library-import'), 'upload', 'Import GPX, FIT or TCX');
@@ -332,13 +337,7 @@ export function setupPanel(map: PlannerMap): void {
   // points, which are the first tab (#206, #305). The elements move rather
   // than being reordered by CSS, so the focus order follows what is seen.
   const points = panel.querySelector('.points-section')!;
-  points.before(
-    $('summary'),
-    $('trip-options'),
-    $('daylight-alert'),
-    $('unpaved-alert'),
-    $('route-tabs'),
-  );
+  points.before($('summary'), $('trip-card'), $('route-tabs'));
   // On wide screens Elevation opens in a strip under the map (#305), where
   // its profile has the map's width; on the sheet it is one of the tabs.
   const placeElevation = () => {

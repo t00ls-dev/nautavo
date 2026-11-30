@@ -291,7 +291,7 @@ export function setupRouteMarks(
     ['weather', PREFERENCE.weatherMarkers, 'Weather on the map'],
   ] as const) {
     const wrapper = document.createElement('label');
-    wrapper.className = 'check';
+    wrapper.className = 'check switch-row';
     const input = document.createElement('input');
     input.type = 'checkbox';
     input.id = `marks-${id}`;

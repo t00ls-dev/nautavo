@@ -124,12 +124,13 @@
               gives the share too.
             </li>
             <li>
-              Avoid unpaved roads, in Trip options: the route avoids the unpaved
-              roads mapped in OpenStreetMap where it can, and the option is kept
-              in the route's link and saved routes. Roads with no surface mapped
-              count as paved, and the start and end may still be on one. When
-              the route had to be calculated without the option, a notice below
-              the trip line says so and shows the Surface coloring.
+              Avoid unpaved roads, in Trip options and on by default, like
+              Prefer main roads: the route avoids the unpaved roads mapped in
+              OpenStreetMap where it can, and turning it off is kept in the
+              route's link and saved routes. Roads with no surface mapped count
+              as paved, and the start and end may still be on one. When the
+              route had to be calculated without the option, a notice below the
+              trip line says so and shows the Surface coloring.
             </li>
             <li>
               Crossings, in Route coloring: the route's bridges, tunnels and
@@ -243,7 +244,12 @@
               route again at once; before, Prefer main roads only applied at the
               next change of the route. The closed Trip options shows the road
               options on a line of their own, below the departure and speed, and
-              Route coloring lists its six choices in two columns.
+              Route coloring lists its six choices in two columns. In Trip
+              options, Automatic departure and the road options, under Roads
+              with an icon each, are switches. The closed Trip options and its
+              notices share one card: the departure and speed, the road options
+              below them, and each notice, such as the distance in the dark, on
+              a row of its own with its advice below.
             </li>
             <li>
               The Export menu is shorter: GPX, TCX and FIT are one route file,
@@ -420,6 +426,16 @@
           </ul>
           <h3 data-kind="Fixed">Fixed</h3>
           <ul>
+            <li>
+              The closed Trip options shows the date of a departure a week or
+              more away, or in the past, such as 12/16 3:30 PM, instead of only
+              its weekday, which could be any week.
+            </li>
+            <li>
+              The dark notice no longer suggests a departure in the dark, or the
+              day before, for a trip longer than the daylight at your speed: it
+              says that no departure avoids the dark.
+            </li>
             <li>
               A route coloring's message, such as Surface or Crossings being
               unavailable for a very long route, wraps inside the map on a phone
@@ -1191,13 +1207,13 @@
               impresso também mostra essa parte.
             </li>
             <li>
-              Evitar vias sem asfalto, nas Opções da viagem: a rota evita as
-              vias sem asfalto mapeadas no OpenStreetMap quando consegue, e a
-              opção fica no link da rota e nas rotas salvas. Vias sem pavimento
-              mapeado contam como asfaltadas, e o início e o fim ainda podem
-              ficar numa delas. Quando a rota teve de ser calculada sem a opção,
-              um aviso abaixo da linha da viagem diz isso e mostra a coloração
-              Pavimento.
+              Evitar vias sem asfalto, nas Opções da viagem e ligada por padrão,
+              como Preferir vias principais: a rota evita as vias sem asfalto
+              mapeadas no OpenStreetMap quando consegue, e desligá-la fica no
+              link da rota e nas rotas salvas. Vias sem pavimento mapeado contam
+              como asfaltadas, e o início e o fim ainda podem ficar numa delas.
+              Quando a rota teve de ser calculada sem a opção, um aviso abaixo
+              da linha da viagem diz isso e mostra a coloração Pavimento.
             </li>
             <li>
               Passagens, em Colorir a rota: as pontes, os túneis e as balsas da
@@ -1314,7 +1330,12 @@
               na próxima mudança da rota. As Opções da viagem fechadas mostram
               as opções de vias numa linha própria, abaixo da partida e da
               velocidade, e Colorir a rota lista suas seis escolhas em duas
-              colunas.
+              colunas. Nas Opções da viagem, Partida automática e as opções de
+              vias, em Vias e cada uma com seu ícone, são interruptores. As
+              Opções da viagem fechadas e seus avisos dividem um só cartão: a
+              partida e a velocidade, as opções de vias abaixo delas, e cada
+              aviso, como a distância no escuro, numa linha própria com o
+              conselho embaixo.
             </li>
             <li>
               O menu Exportar ficou mais curto: GPX, TCX e FIT são um só arquivo
@@ -1495,6 +1516,16 @@
           </ul>
           <h3 data-kind="Fixed">Corrigido</h3>
           <ul>
+            <li>
+              As Opções da viagem fechadas mostram a data de uma partida daqui a
+              uma semana ou mais, ou no passado, como 16/12 15:30, em vez de só
+              o dia da semana, que podia ser de qualquer semana.
+            </li>
+            <li>
+              O aviso de escuro não sugere mais uma partida no escuro, ou no dia
+              anterior, para uma viagem mais longa que a luz do dia na sua
+              velocidade: diz que nenhuma partida evita o escuro.
+            </li>
             <li>
               A mensagem de uma coloração da rota, como Pavimento ou Passagens
               indisponíveis para uma rota muito longa, quebra dentro do mapa no

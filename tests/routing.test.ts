@@ -55,7 +55,12 @@ const state = () => {
   return s;
 };
 /** The same route without Prefer main roads, which keeps OSRM primary. */
-const osrmFirst = () => ({ ...state(), prefer: false });
+/** Both road options off: the only case where OSRM routes first. */
+const osrmFirst = () => ({
+  ...state(),
+  prefer: false,
+  avoidUnpaved: false as const,
+});
 describe('routing adapters', () => {
   it('requests full geometry with lon,lat and returns lat,lon', async () => {
     const fetch = vi.fn().mockResolvedValue(response(osrm));
@@ -406,7 +411,7 @@ describe('routing adapters', () => {
           String(fetch.mock.calls.at(-1)![0]).split('json=')[1],
         ),
       ) as { costing_options: { auto: Record<string, unknown> } };
-    const avoiding = calculate({ ...osrmFirst(), avoidUnpaved: true });
+    const avoiding = calculate({ ...state(), prefer: false });
     await vi.runAllTimersAsync();
     expect((await avoiding).provider).toBe('Valhalla');
     expect(sent().costing_options.auto).toEqual({
@@ -414,7 +419,7 @@ describe('routing adapters', () => {
       exclude_unpaved: true,
     });
     // Off, nothing is excluded.
-    await valhallaRoute(state());
+    await valhallaRoute({ ...state(), avoidUnpaved: false });
     expect(sent().costing_options.auto).toEqual({ use_highways: 1 });
   });
   it('rejects Valhalla responses with invalid values', async () => {

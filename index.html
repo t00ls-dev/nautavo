@@ -259,69 +259,88 @@
             <div id="summary-content"></div>
             <div id="summary-notes"></div>
           </section>
-          <button
-            id="daylight-alert"
-            class="route-alert"
-            type="button"
-            hidden
-          ></button>
-          <button
-            id="unpaved-alert"
-            class="route-alert route-alert-warning"
-            type="button"
-            hidden
-          ></button>
-          <details id="trip-options" class="trip-options">
-            <summary>
-              <span>Trip options</span>
-              <span id="trip-line" class="trip-line"></span>
-            </summary>
-            <div class="departure-field">
-              <label for="departure">Departure</label>
-              <input
-                id="departure"
-                type="datetime-local"
-                aria-describedby="departure-error"
-              />
-            </div>
-            <p id="departure-error" class="hint error" role="status"></p>
-            <label class="check departure-automatic"
-              ><input id="auto-departure" type="checkbox" checked /><span
-                >Automatic departure</span
-              ></label
-            >
-            <div class="speed-options">
-              <label for="average-speed">Average speed</label>
-              <div class="speed-field">
+          <!-- Trip options and the notices it explains, in one card (#303). -->
+          <div id="trip-card" class="trip-card">
+            <details id="trip-options" class="trip-options">
+              <summary>
+                <span>Trip options</span>
+                <span id="trip-line" class="trip-line"></span>
+              </summary>
+              <div class="departure-field">
+                <label for="departure">Departure</label>
                 <input
-                  id="average-speed"
-                  class="range-input"
-                  type="range"
-                  min="0"
-                  max="51"
-                  step="1"
-                  value="19"
-                  aria-label="Average speed"
-                  aria-describedby="speed-range"
-                /><output id="average-speed-value" for="average-speed"
-                  >20</output
-                ><span id="speed-unit">km/h</span>
+                  id="departure"
+                  type="datetime-local"
+                  aria-describedby="departure-error"
+                />
               </div>
-              <p id="speed-range" class="hint">1–120 km/h</p>
-            </div>
-            <div class="route-options">
-              <label class="check"
-                ><input id="prefer" type="checkbox" checked /><span
-                  >Prefer main roads</span
-                ></label
+              <p id="departure-error" class="hint error" role="status"></p>
+              <label class="check switch-row departure-automatic"
+                ><input
+                  id="auto-departure"
+                  type="checkbox"
+                  role="switch"
+                  checked /><span>Automatic departure</span
+                ><span class="switch" aria-hidden="true"></span
+              ></label>
+              <div class="speed-options">
+                <label for="average-speed">Average speed</label>
+                <div class="speed-field">
+                  <input
+                    id="average-speed"
+                    class="range-input"
+                    type="range"
+                    min="0"
+                    max="51"
+                    step="1"
+                    value="19"
+                    aria-label="Average speed"
+                    aria-describedby="speed-range"
+                  /><output id="average-speed-value" for="average-speed"
+                    >20</output
+                  ><span id="speed-unit">km/h</span>
+                </div>
+                <p id="speed-range" class="hint">1–120 km/h</p>
+              </div>
+              <div
+                class="route-options"
+                role="group"
+                aria-labelledby="route-options-heading"
               >
-              <label class="check"
-                ><input id="avoid-unpaved" type="checkbox" /><span
-                  >Avoid unpaved roads</span
-                ></label
-              >
-            </div>
-          </details>
+                <p id="route-options-heading" class="route-options-heading">
+                  Roads
+                </p>
+                <label class="check switch-row"
+                  ><input
+                    id="prefer"
+                    type="checkbox"
+                    role="switch"
+                    checked /><span>Prefer main roads</span
+                  ><span class="switch" aria-hidden="true"></span
+                ></label>
+                <label class="check switch-row"
+                  ><input
+                    id="avoid-unpaved"
+                    type="checkbox"
+                    role="switch"
+                    checked /><span>Avoid unpaved roads</span
+                  ><span class="switch" aria-hidden="true"></span
+                ></label>
+              </div>
+            </details>
+            <button
+              id="daylight-alert"
+              class="route-alert"
+              type="button"
+              hidden
+            ></button>
+            <button
+              id="unpaved-alert"
+              class="route-alert"
+              type="button"
+              hidden
+            ></button>
+          </div>
           <div
             id="route-tabs"
             class="route-tabs"
