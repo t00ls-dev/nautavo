@@ -68,6 +68,19 @@ export function windStrength(speedKmh: number | null): {
     return { level: 'strong', text: 'Strong wind' };
   return { level: 'very-strong', text: 'Very strong wind' };
 }
+/** The nearest of eight compass points to a bearing, in English. */
+export function compassPoint(degrees: number): string {
+  return [
+    'North',
+    'North-east',
+    'East',
+    'South-east',
+    'South',
+    'South-west',
+    'West',
+    'North-west',
+  ][Math.round((((degrees % 360) + 360) % 360) / 45) % 8];
+}
 export function windFlowDirection(
   windFrom: number | null,
 ): { degrees: number; compass: string } | null {
@@ -79,15 +92,5 @@ export function windFlowDirection(
   )
     return null;
   const degrees = (windFrom + 180) % 360;
-  const compass = [
-    'North',
-    'North-east',
-    'East',
-    'South-east',
-    'South',
-    'South-west',
-    'West',
-    'North-west',
-  ][Math.round(degrees / 45) % 8];
-  return { degrees, compass };
+  return { degrees, compass: compassPoint(degrees) };
 }

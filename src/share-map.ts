@@ -3,12 +3,13 @@ import type { Coord } from './core';
 import { loadMapLibre } from './maplibre-loader';
 
 /**
- * The map of a share image (#45): the Standard base map framed on a track,
- * drawn once by a hidden MapLibre map of the image's size and copied to a
- * canvas, and the projection that places the track on it. Only the tiles of
- * that view are asked for, on the explicit choice to make the image; nothing
- * is kept. Without the style (offline) there is no picture and the image draws
- * the track over a plain background with the same projection.
+ * The map of a share image (#45) and of the printed route (#25): the
+ * Standard base map framed on a track, drawn once by a hidden MapLibre map
+ * of the image's size and copied to a canvas, and the projection that places
+ * the track on it. Only the tiles of that view are asked for, on the
+ * explicit choice to make the image or print; nothing is kept. Without the
+ * style (offline) there is no picture and the caller draws the track over a
+ * plain background with the same projection.
  */
 
 export interface MapShot {
@@ -72,6 +73,27 @@ export function frameView(
 }
 
 /**
+ * The view framing `coords` in a `width` × `height` pixel image drawn at
+ * `scale` (see `mapShot`), and the image pixel of a coordinate in it. Also
+ * used alone where the track is drawn without a base map.
+ */
+export function trackProjection(
+  coords: Coord[],
+  width: number,
+  height: number,
+  scale: number,
+  pad: { top: number; side: number; bottom: number },
+) {
+  const view = frameView(coords, width / scale, height / scale, pad);
+  const worldPx = TILE * 2 ** view.zoom * scale;
+  const project = (c: Coord): [number, number] => [
+    (mercatorX(c[1]) - view.x) * worldPx + width / 2,
+    (mercatorY(c[0]) - view.y) * worldPx + height / 2,
+  ];
+  return { view, project };
+}
+
+/**
  * Draws the base map for `coords` into a `width` × `height` pixel image whose
  * map text reads at `scale` times the screen's size (the image is seen
  * smaller than it is drawn), framed with `pad` CSS pixels.
@@ -85,12 +107,7 @@ export async function mapShot(
 ): Promise<MapShot> {
   const cssW = width / scale,
     cssH = height / scale;
-  const view = frameView(coords, cssW, cssH, pad);
-  const worldPx = TILE * 2 ** view.zoom * scale;
-  const project = (c: Coord): [number, number] => [
-    (mercatorX(c[1]) - view.x) * worldPx + width / 2,
-    (mercatorY(c[0]) - view.y) * worldPx + height / 2,
-  ];
+  const { view, project } = trackProjection(coords, width, height, scale, pad);
   const [ml, base] = await Promise.all([
     loadMapLibre().catch(() => null),
     fetchStyle(STYLE_URL),

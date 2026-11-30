@@ -24,6 +24,33 @@ export interface ShareWeather {
   rain: boolean;
 }
 
+/**
+ * A weather card as Weather shows it, in text, for the printed route (#25):
+ * the same grouped cards, never a request of its own.
+ */
+export interface PrintedWeather {
+  /** Passage time or range, with the date when the day changes. */
+  when: string;
+  /** Distance or range along the route, with its pass. */
+  place: string;
+  sky: string;
+  icon: IconName;
+  temperature: string;
+  rain: string;
+  /** The wind's relation to the route and its speed. */
+  wind: string;
+  /** Where the wind comes from, "from North-east", untranslated, or ''. */
+  from: string;
+  /** `windRelation`'s text, untranslated. */
+  relation: string;
+  uv: string;
+  alerts: string[];
+  /** Where the card's marker sits. */
+  coord: Coord;
+  /** The direction the wind blows toward, degrees, or null when calm. */
+  flow: number | null;
+}
+
 /** A headwind weaker than this is not worth a word on the image, km/h. */
 const SHARE_HEADWIND_KMH = 15;
 /** Samples the image's weather strip shows at most. */

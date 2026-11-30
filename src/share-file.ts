@@ -36,6 +36,9 @@ export const FIT_DOWNLOAD = 'application/vnd.ant.fit';
 /** The share image (#45). */
 export const PNG_TYPES = ['image/png'];
 export const PNG_DOWNLOAD = 'image/png';
+/** The printed route (#25). */
+export const PDF_TYPES = ['application/pdf'];
+export const PDF_DOWNLOAD = 'application/pdf';
 /** A text file, or the bytes of a binary one (FIT, an image). */
 type Content = string | Uint8Array<ArrayBuffer> | Blob;
 /** MIME types to offer for a JSON backup, most specific first. */

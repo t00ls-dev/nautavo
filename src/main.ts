@@ -149,6 +149,7 @@ import { setupRouteDrag } from './route-drag';
 import { createPointPopup, createTrash, pointRole } from './point-removal';
 import { activityOf, activityProfile, type Activity } from './activity';
 import { setupActivityView } from './activity-ui';
+import { setupPrint } from './print-ui';
 import { setupShareImage } from './share-image-ui';
 import { activityColorings } from './activity-colorings';
 import { icon, iconControl } from './icons';
@@ -478,12 +479,15 @@ function showManeuver(coord: Coord) {
 let speedKmh = storedSpeedKmh(distanceUnits());
 /** Distance units the speed was last shown in, for converting it on a change. */
 let previousUnits = distanceUnits();
+/** What the print sheet can include changed: it builds again (#25). */
+let refreshPrint = () => undefined as void;
 const weather = setupWeather(
   map,
   () => state,
   () => current,
   syncUrl,
   () => speedKmh,
+  () => refreshPrint(),
 );
 /** Recorded `<ele>` of imported GPX routes, in page memory only. */
 const recordedElevation = new WeakMap<Route, (number | null)[][]>();
@@ -501,6 +505,7 @@ const elevation = setupElevation(map, {
   onProfile: () => {
     overlays.refresh();
     refreshAscent();
+    refreshPrint();
   },
   onStatus: () => refreshAscent(),
 });
@@ -532,7 +537,10 @@ const surface = setupSurface({
   state: () => state,
   // The Surface coloring is the explicit choice that needs it.
   wanted: () => overlays.active() === 'surface',
-  onSurface: () => overlays.refresh(),
+  onSurface: () => {
+    overlays.refresh();
+    refreshPrint();
+  },
 });
 const overlays = setupRouteOverlays(map, {
   route: () => current,
@@ -2058,7 +2066,13 @@ function renameRoute() {
 $<HTMLInputElement>('route-name').onchange = renameRoute;
 /** The route's exports (GPX and the courses) follow the route shown. */
 function exportable(ready: boolean) {
-  for (const id of ['download', 'download-tcx', 'download-fit', 'share-image'])
+  for (const id of [
+    'download',
+    'download-tcx',
+    'download-fit',
+    'share-image',
+    'print-route',
+  ])
     $<HTMLButtonElement>(id).disabled = !ready;
 }
 const exportName = () =>
@@ -2409,6 +2423,17 @@ const activityView = setupActivityView({
 });
 activityCoords = activityView.coords;
 openActivity = activityView.current;
+/** The route's link, brought up to date. */
+const routeLink = () => {
+  syncUrl();
+  return location.href;
+};
+/** The route's title as text: its name, else its ends' names, else Route. */
+const titleText = () =>
+  state.name ||
+  (state.points.some(generatedName)
+    ? t('Route')
+    : `${state.points[0].name} ${t('to')} ${state.points.at(-1)!.name}`);
 /** Route image and Share image (#45): the route as a boarding pass, or the activity. */
 const shareImage = setupShareImage({
   state: () => state,
@@ -2417,22 +2442,37 @@ const shareImage = setupShareImage({
   weather: () => weather.shared(),
   profile: () => elevation.profile(),
   activity: activityView.current,
-  title: () =>
-    state.name ||
-    (state.points.some(generatedName)
-      ? t('Route')
-      : `${state.points[0].name} ${t('to')} ${state.points.at(-1)!.name}`),
+  title: titleText,
   placeName: (i) =>
     generatedName(state.points[i]) ? null : state.points[i].name,
-  link: () => {
-    syncUrl();
-    return location.href;
-  },
+  link: routeLink,
   fileName: (extension) => filename(state.points, state.name, extension),
   locale: () => (state.language === 'pt' ? 'pt-BR' : 'en'),
   status,
 });
 $('share-image').onclick = () => shareImage.open('route');
+/** Print route (#25): the summary, turn by turn and the weather on paper. */
+const printRoute = setupPrint({
+  state: () => state,
+  route: () => current,
+  speedKmh: () => speedKmh,
+  weather: () => weather.printed(),
+  samples: () => weather.shared(),
+  profile: () => elevation.profile(),
+  title: titleText,
+  pointName: (i) =>
+    generatedName(state.points[i])
+      ? (stopLabel(state.points[i]) ?? t(pointLabel(i)))
+      : state.points[i].name,
+  surface: () => surface.ranges(),
+  link: routeLink,
+  addDirections,
+  fileName: (extension) => filename(state.points, state.name, extension),
+  locale: () => (state.language === 'pt' ? 'pt-BR' : 'en'),
+  status,
+});
+$('print-route').onclick = () => printRoute.open();
+refreshPrint = () => printRoute.refresh();
 $('activity-share').onclick = () => shareImage.open('activity');
 // Settings always open with the values in use; unapplied edits are dropped.
 $('open-settings').addEventListener('click', () => {

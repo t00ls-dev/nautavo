@@ -115,6 +115,12 @@ export function setupPanel(map: PlannerMap): void {
     'Route image',
     'The plan as a picture for messages and social media',
   );
+  exportChoice(
+    'print-route',
+    'printer',
+    'Print route',
+    'A booklet or pocket book, as a PDF',
+  );
   iconControl($('save-route'), 'bookmark', 'Save route');
   iconControl($('export'), exportIcon, 'Export');
   iconControl($('more-actions'), 'more', 'More actions', true);

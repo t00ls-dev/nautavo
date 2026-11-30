@@ -704,6 +704,59 @@ const pt: Record<string, string> = {
     'Atividade aberta. Horários e valores ficam neste aparelho.',
   'Activity closed. The planned route is as you left it.':
     'Atividade fechada. A rota planejada está como você deixou.',
+  // Print route (#25).
+  'Print route': 'Imprimir rota',
+  Booklet: 'Livreto',
+  Pocket: 'Bolso',
+  Map: 'Mapa',
+  Gray: 'Cinza',
+  Line: 'Traçado',
+  Color: 'Cor',
+  'Turn by turn': 'Passo a passo',
+  'Directions are not available for this route':
+    'Não há instruções para esta rota',
+  'Loads the directions, as the Itinerary does':
+    'Carrega as instruções, como o Itinerário',
+  'Drawing the maps…': 'Desenhando os mapas…',
+  'Loading directions…': 'Carregando as instruções…',
+  'Printed without turns: directions are not available now.':
+    'Impresso sem o passo a passo: as instruções não estão disponíveis agora.',
+  '1 sheet, 8 pages': '1 folha, 8 páginas',
+  descent: 'descida',
+  'Elevation profile': 'Perfil de elevação',
+  Point: 'Ponto',
+  Passage: 'Passagem',
+  Roads: 'Estradas',
+  'Times at the average speed of': 'Horários pela velocidade média de',
+  'no stops': 'sem paradas',
+  Instruction: 'Instrução',
+  'The directions follow traffic rules.':
+    'As instruções seguem as regras de trânsito.',
+  'The forecast changes: check it again before leaving.':
+    'A previsão muda: confira de novo antes de sair.',
+  Notes: 'Anotações',
+  Printed: 'Impresso em',
+  'Making the PDF…': 'Gerando o PDF…',
+  'A booklet or pocket book, as a PDF': 'Livreto ou livrinho de bolso, em PDF',
+  'Open Elevation to include it': 'Abra a Elevação para incluir',
+  'Scan to open the route': 'Escaneie para abrir a rota',
+  sunset: 'pôr do sol',
+  'from North': 'do norte',
+  'from North-east': 'do nordeste',
+  'from East': 'do leste',
+  'from South-east': 'do sudeste',
+  'from South': 'do sul',
+  'from South-west': 'do sudoeste',
+  'from West': 'do oeste',
+  'from North-west': 'do noroeste',
+  'Both sides, folded in half.': 'Frente e verso, dobrado ao meio.',
+  'Front only: fold, cut the middle, fold into a book.':
+    'Só a frente: dobre, corte o meio e monte o livrinho.',
+  'Arrows: where the wind blows.': 'Setas: para onde o vento sopra.',
+  'The PDF could not be made.': 'Não foi possível gerar o PDF.',
+  'PDF downloaded.': 'PDF baixado.',
+  'more cards: print as Booklet': 'cartões a mais: imprima em Livreto',
+  'more steps: print as Booklet': 'instruções a mais: imprima em Livreto',
 };
 const patterns: [RegExp, (...args: string[]) => string][] = [
   [/^Edit favorite: (.+)$/, (name) => `Editar favorito: ${name}`],
@@ -881,6 +934,13 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
   [/^Itinerary \((\d+)\)$/, (n) => `Itinerário (${n})`],
 
   [/^(\d+) points$/, (n) => `${n} pontos`],
+  [/^(\d+) instructions$/, (n) => `${n} instruções`],
+  [
+    /^(\d+) (sheet|sheets), (\d+) pages$/,
+    (n, sheets, pages) =>
+      `${n} ${sheets === 'sheet' ? 'folha' : 'folhas'}, ${pages} páginas`,
+  ],
+  [/^at ([\d.,]+\s(?:km\/h|mph))$/, (speed) => `a ${speed}`],
   [/^Set point (\d+)\.$/, (n) => `Defina o ponto ${n}.`],
   [/^Stop · (.+)$/, (at) => `Parada · ${at}`],
   [/^Select point (\d+)$/, (n) => `Selecionar ponto ${n}`],
