@@ -63,7 +63,7 @@ const COORDINATES = /^(-?\d+\.\d{6}, -?\d+\.\d{6}|Stop · km\s[\d.]+)$/;
 const linkPoint = (page: Page) =>
   decodeState(new URL(page.url()).hash).points[1];
 
-test('a moved point loses its old name at once and gets the new place’s', async ({
+test("a moved point loses its old name at once and gets the new place's", async ({
   page,
 }) => {
   await setup(page);
