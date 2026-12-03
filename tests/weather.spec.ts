@@ -1755,7 +1755,7 @@ test('consecutive samples with equivalent weather share one card and one marker'
   );
   await expect(merged).toHaveAttribute(
     'aria-label',
-    /Nov 8, \d{2}:\d{2} [AP]M–\d{2}:\d{2} [AP]M \(\+1\)/,
+    /^\d{2}:\d{2} [AP]M–\d{2}:\d{2} [AP]M \(\+1\) .*Nov 8/,
   );
   await expect(merged.locator('.weather-card-temperature')).toHaveText(
     '22–23 °C',
@@ -2205,7 +2205,7 @@ for (const mobile of [false, true])
     page.on('request', (request) => {
       if (request.url().includes('/v1/forecast?')) calls++;
     });
-    await expect(card).toHaveAttribute('aria-label', /Show on map.*55\.6\skm/);
+    await expect(card).toHaveAttribute('aria-label', /55\.6\skm.*Show on map/);
     await card.click();
     await expect(marker).toBeFocused();
     await expect(page.locator('#panel-toggle')).toHaveAttribute(

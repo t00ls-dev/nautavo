@@ -72,7 +72,13 @@ import {
   type Route,
   type State,
 } from './core';
-import { calculate } from './routing';
+import {
+  allowingUnpaved,
+  calculate,
+  isDetour,
+  mayDetour,
+  unpavedRoute,
+} from './routing';
 import { osrmMatch } from './route-match';
 import {
   defaultPhotonUrl,
@@ -141,7 +147,9 @@ import {
   showAscent,
   summaryStats,
   tripLine,
+  renderDetourAlert,
   renderUnpavedAlert,
+  setupDetourAlert,
   setupUnpavedAlert,
 } from './summary-ui';
 import { checkTrack, type TrackCheck } from './track-check';
@@ -775,6 +783,9 @@ function showColoring(id: string) {
 // coloring, unpaved roads the route could not avoid on the Surface one.
 setupDaylightAlert(() => showColoring('daylight'));
 setupUnpavedAlert(() => showColoring('surface'));
+setupDetourAlert(() => {
+  if (!editBlocked()) setAvoidUnpaved(false);
+});
 for (const coloring of activityColorings({
   activity: () => openActivity(),
   locale: () => (state.language === 'pt' ? 'pt-BR' : 'en'),
@@ -1365,7 +1376,8 @@ function renderMarkers() {
       framed: true,
     });
     m.element.append(tip);
-    m.element.setAttribute('aria-label', t(p.name));
+    // The number drawn on it first, so voice control finds it.
+    m.element.setAttribute('aria-label', `${i + 1}, ${t(p.name)}`);
     markers.push(m);
     // A drag ends with a click on the marker; that click is not a selection.
     let dragged = false;
@@ -1439,6 +1451,7 @@ function clearSummary() {
     $(id).replaceChildren();
   renderDaylight(state, null, speedKmh);
   renderUnpavedAlert(state, null);
+  renderDetourAlert(null, undefined, '');
   maneuverLayer.clearLayers();
   elevation.setRoute(null);
   attributes.setRoute(null);
@@ -1620,6 +1633,11 @@ function renderSummary(route: Route) {
   summary.append(stats);
   renderDaylight(state, route, speedKmh);
   renderUnpavedAlert(state, route);
+  renderDetourAlert(
+    route,
+    avoidsUnpaved(state) ? detours.get(route) : undefined,
+    locale,
+  );
   elevation.setRoute(route);
   refreshAscent();
   attributes.setRoute(route);
@@ -1984,6 +2002,35 @@ function showCalculate(route: Route | null) {
     (route !== null && isImportedRoute(route))
   );
 }
+/** The much shorter route without Avoid unpaved roads, per route with it. */
+const detours = new WeakMap<Route, Route>();
+/** Routes already compared, so undo and cache hits never ask again. */
+const detourTried = new WeakSet<Route>();
+/**
+ * Compares a calculated route with the one without Avoid unpaved roads, once
+ * it has settled; the notice then offers that route, already in the cache. A
+ * failure only leaves the notice out.
+ */
+function checkDetour(snapshot: State, route: Route, version: number) {
+  if (detourTried.has(route) || !mayDetour(snapshot, route)) return;
+  const isCurrent = () => version === revision && current === route;
+  setTimeout(() => {
+    if (!isCurrent()) return;
+    detourTried.add(route);
+    const plain = allowingUnpaved(snapshot),
+      cached = routingCache.get(plain);
+    (cached ? Promise.resolve(cached) : unpavedRoute(snapshot, isCurrent))
+      .then((shorter) => {
+        if (!isDetour(route.distance, shorter.distance)) return;
+        if (!cached) routingCache.set(plain, shorter);
+        detours.set(route, shorter);
+        if (current === route) renderSummary(route);
+      })
+      .catch(() => undefined);
+  }, DETOUR_DELAY);
+}
+/** Milliseconds a route settles before it is compared. */
+const DETOUR_DELAY = 2000;
 /** A route that failed offline is calculated when the connection returns, once. */
 const routeOnline = onlineAttempt();
 function changed(preserveEditor = false, forceRouting = false) {
@@ -2043,6 +2090,7 @@ function changed(preserveEditor = false, forceRouting = false) {
         renderRoute(route);
         routingFailed(false);
         status('Route ready.');
+        checkDetour(snapshot, route, version);
         updateSelection();
         // Points placed on the map are already in view at the chosen zoom:
         // their first route moves the map only when part of it is hidden.
@@ -2275,10 +2323,14 @@ $<HTMLInputElement>('prefer').onchange = () => {
 };
 $<HTMLInputElement>('avoid-unpaved').onchange = () => {
   if (editBlocked()) return settings();
-  if ($<HTMLInputElement>('avoid-unpaved').checked) delete state.avoidUnpaved;
+  setAvoidUnpaved($<HTMLInputElement>('avoid-unpaved').checked);
+};
+/** Avoid unpaved roads changes the route, from Trip options or its notice. */
+function setAvoidUnpaved(avoid: boolean) {
+  if (avoid) delete state.avoidUnpaved;
   else state.avoidUnpaved = false;
   changed(true);
-};
+}
 $<HTMLInputElement>('route-name').oninput = () => {
   state.name = $<HTMLInputElement>('route-name').value.trim();
   library.updateSaveButton();

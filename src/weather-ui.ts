@@ -735,7 +735,8 @@ export function setupWeather(
       });
       centerIcon(mapSymbol);
       const markerSpeed = speedLabel(hour.wind);
-      const markerLabel = `${t('View weather')}: ${when} · ${km}${passText} · ${t(weather.text)} · ${t(strength.text)}${relation === strength.text ? '' : ` · ${t(relation)}`}${markerSpeed === null ? '' : ` · ${markerSpeed}`}${flow ? ` · ${t('Wind toward')} ${t(flow.compass)}` : ''}`;
+      // The speed drawn on it first, so voice control finds it.
+      const markerLabel = `${markerSpeed === null ? '' : `${markerSpeed} · `}${t('View weather')}: ${when} · ${km}${passText} · ${t(weather.text)} · ${t(strength.text)}${relation === strength.text ? '' : ` · ${t(relation)}`}${flow ? ` · ${t('Wind toward')} ${t(flow.compass)}` : ''}`;
       marker.element.setAttribute('aria-label', markerLabel);
       marker.element.setAttribute('aria-describedby', note.id);
       const members = group.map((i) => facts[i].point);
@@ -771,7 +772,15 @@ export function setupWeather(
       });
       detail.setAttribute(
         'aria-label',
-        `${t('Show on map')}: ${when} · ${km}${passText} · ${conditions.textContent} · ${temperature.textContent} · ${t('Rain')} ${rain.textContent} · ${wind.textContent}${uvText ? ` · ${uvText}` : ''} · ${risks.length ? risks.map((risk) => t(risk.text)).join(' · ') : t('No alert')}`,
+        // What the card shows first comes first, so voice control finds it.
+        `${main ? `${t(main)} ` : ''}${heading.textContent} ${place.textContent} · ${t('Show on map')}${date ? '' : `, ${new Date(passage[first]).toLocaleDateString(locale, { month: 'short', day: 'numeric' })}`} · ${conditions.textContent} · ${temperature.textContent} · ${t('Rain')} ${rain.textContent} · ${wind.textContent}${uvText ? ` · ${uvText}` : ''}${
+          main
+            ? risks
+                .slice(1)
+                .map((risk) => ` · ${t(risk.text)}`)
+                .join('')
+            : ` · ${t('No alert')}`
+        }`,
       );
       detail.setAttribute('aria-controls', 'map');
       detail.onclick = () => {

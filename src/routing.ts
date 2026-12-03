@@ -1,5 +1,6 @@
 import {
   avoidsUnpaved,
+  meters,
   type Coord,
   type Modifier,
   type Route,
@@ -375,6 +376,45 @@ export async function calculate(
         );
       }
     }
+  });
+}
+
+/** How much longer a route is, in ratio and meters, to count as a detour. */
+const DETOUR_THRESHOLDS = { ratio: 1.5, meters: 5000 } as const;
+/** Whether `distance` (meters) is a long way around compared with `other`. */
+export const isDetour = (distance: number, other: number): boolean =>
+  distance >= other * DETOUR_THRESHOLDS.ratio &&
+  distance - other >= DETOUR_THRESHOLDS.meters;
+/**
+ * Whether avoiding unpaved roads may have made this route a detour: only a
+ * Valhalla route with the option on, and long compared with the straight
+ * line through its points, since no road is shorter than that line.
+ */
+export function mayDetour(state: State, route: Route): boolean {
+  const on = route.snapped;
+  if (!avoidsUnpaved(state) || route.provider !== 'Valhalla' || !on)
+    return false;
+  const straight = on
+    .slice(1)
+    .reduce((sum, coord, i) => sum + meters(on[i], coord), 0);
+  return isDetour(route.distance, straight);
+}
+/** The same request with Avoid unpaved roads off. */
+export const allowingUnpaved = (state: State): State => ({
+  ...state,
+  avoidUnpaved: false,
+});
+/**
+ * The route without avoiding unpaved roads, to compare with: one Valhalla
+ * request on the routing queue, with no fallback and no retries.
+ */
+export function unpavedRoute(
+  state: State,
+  isCurrent: () => boolean,
+): Promise<Route> {
+  return routingQueue.run(async () => {
+    if (!isCurrent()) throw new Error('Superseded route');
+    return valhallaRoute(allowingUnpaved(state));
   });
 }
 

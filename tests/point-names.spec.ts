@@ -86,7 +86,7 @@ test("a moved point loses its old name at once and gets the new place's", async 
   expect(asked[0]).toBe(moved.coord!.map((n) => n.toFixed(6)).join(','));
   await expect(
     page.locator('.maplibregl-marker.route-marker').nth(1),
-  ).toHaveAttribute('aria-label', 'Rua Nova, Centro');
+  ).toHaveAttribute('aria-label', '2, Rua Nova, Centro');
   // The same place in the file and after a reload, asking nothing more.
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
   await page.reload();

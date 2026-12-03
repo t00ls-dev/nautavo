@@ -944,7 +944,8 @@ header button.icon-control {
 /* Notices below the trip line, each shown only when it applies: its title,
    its advice below in muted text, and an arrow, since a tap shows the
    coloring that explains it: part of the trip in the dark (#305, Daylight)
-   or unpaved roads the route could not avoid (#38, Surface). */
+   or unpaved roads the route could not avoid (#38, Surface). The detour one
+   instead allows unpaved roads when avoiding them adds a long way. */
 .route-alert {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
