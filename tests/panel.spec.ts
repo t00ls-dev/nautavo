@@ -1584,6 +1584,9 @@ for (const [width, height] of [
         new URL(roadOptionsLink({ prefer: true })).hash,
       );
       state.language = language;
+      // A tall route, so the smaller map needs another zoom.
+      state.points[0].coord = [-22.9, -43.2];
+      state.points[1].coord = [-23.1, -43.2];
       await page.goto(base + encodeState(state));
       await expect(page.locator('.route-marker')).toHaveCount(2);
       const strip = page.locator('#elevation');
@@ -1617,10 +1620,20 @@ for (const [width, height] of [
           }),
         )
         .toBe(true);
-      if (width > 1200)
+      // With the width, the profile fills the strip: nothing cut, none blank.
+      if (width >= 1040)
         expect(
-          await strip.evaluate((e) => e.scrollHeight <= e.clientHeight),
-        ).toBe(true);
+          await strip.evaluate((e) => {
+            const axis = e.querySelector('.chart-axis')!;
+            return {
+              cut: e.scrollHeight > e.clientHeight,
+              blank:
+                e.getBoundingClientRect().bottom -
+                  axis.getBoundingClientRect().bottom >
+                20,
+            };
+          }),
+        ).toEqual({ cut: false, blank: false });
       // Reading the profile moves nothing.
       const chart = (await page
         .locator('#elevation .chart-frame')
@@ -1637,4 +1650,32 @@ for (const [width, height] of [
       expect(await mapHeight()).toBe(open);
       await strip.locator('> summary').click();
       await expect.poll(mapHeight).toBe(height);
+    });
+
+for (const width of [320, 359, 360, 390])
+  for (const language of ['en', 'pt'] as const)
+    test(`Save route and Export keep their words whole at ${width}px in ${language}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 640 });
+      await mockRouting(page, { distance: 2100 });
+      const state = decodeState(
+        new URL(roadOptionsLink({ prefer: true })).hash,
+      );
+      state.language = language;
+      await page.goto(base + encodeState(state));
+      for (const id of ['save-route', 'export']) {
+        const button = page.locator(`#${id}`);
+        await expect(button).toBeEnabled();
+        // The words clear of the button's edges, not only inside its box.
+        expect(
+          await button.evaluate((e) => {
+            const range = document.createRange();
+            range.selectNodeContents(e);
+            const words = range.getBoundingClientRect(),
+              box = e.getBoundingClientRect();
+            return words.left - box.left >= 6 && box.right - words.right >= 6;
+          }),
+        ).toBe(true);
+      }
     });

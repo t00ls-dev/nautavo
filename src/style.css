@@ -5772,6 +5772,11 @@ body.activity-open #fit {
   #navigate .button-label {
     display: none;
   }
+  /* Save route and Export keep their words whole, without their icons. */
+  #save-route > .button-icon,
+  #export > .button-icon {
+    display: none;
+  }
 }
 
 /* The empty planner (#306): with no point set, the ways to start a plan show
@@ -5941,7 +5946,9 @@ body.route-shown #itinerary:not(:has(details[open])) {
   .elevation-strip #elevation[open] {
     flex: 1;
     min-width: 0;
-    height: min(240px, 40dvh);
+    --strip-height: min(240px, 40dvh);
+    position: relative;
+    height: var(--strip-height);
     padding: 4px 16px 10px;
     overflow-y: auto;
     border-top: 1px solid var(--color-border);
@@ -5953,15 +5960,52 @@ body.route-shown #itinerary:not(:has(details[open])) {
     display: block;
     min-height: 42px;
   }
-  /* The numbers beside the profile, where the strip has the width. */
+  /* Where the strip has the width, the numbers are beside the profile, which
+     fills the strip; the pointer's are in the title's line. Only a long list
+     of climbs scrolls. */
   @container (min-width: 640px) {
-    .elevation-strip .elevation-readout {
-      min-height: 21px;
-    }
     .elevation-strip .elevation-body {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 280px;
       gap: 24px;
+      height: calc(var(--strip-height) - 64px);
+    }
+    .elevation-strip .elevation-body:not(:has(svg)) {
+      display: none;
+    }
+    .elevation-strip #elevation-chart {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .elevation-strip .chart-frame {
+      flex: 1;
+      min-height: 0;
+    }
+    .elevation-strip .elevation-svg {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+    }
+    .elevation-strip .elevation-stats {
+      display: grid;
+      align-content: safe center;
+      min-height: 0;
+      overflow-y: auto;
+    }
+    .elevation-strip .elevation-readout {
+      position: absolute;
+      top: 4px;
+      right: 56px;
+      left: 120px;
+      min-height: 0;
+      margin: 0;
+      overflow: hidden;
+      line-height: 48px;
+      text-align: right;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      pointer-events: none;
     }
   }
 }

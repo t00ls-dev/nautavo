@@ -32,6 +32,8 @@ export function createRouteFit(map: PlannerMap, coords: () => Coord[]) {
       $('sheet'),
       $('sheet').querySelector('header'),
       $('map-note'),
+      // The closed Elevation button over the map on wide screens.
+      document.querySelector('.elevation-strip #elevation:not([open])'),
 
       ...element.querySelectorAll(
         ':scope > .map-corner, :scope > .map-credits',
@@ -63,13 +65,22 @@ export function createRouteFit(map: PlannerMap, coords: () => Coord[]) {
       : 'pending';
   }
   /**
-   * The last route fit: its coordinates, padding and the camera it left, until
+   * The last route fit: its coordinates, padding, map size and the camera it left, until
    * something else moves the map.
    */
-  let fitted: { pts: Coord[]; padding: Insets; view: string } | null = null;
+  let fitted: {
+    pts: Coord[];
+    padding: Insets;
+    view: string;
+    size: string;
+  } | null = null;
+  const sizeKey = () => {
+    const { width, height } = $('map').getBoundingClientRect();
+    return `${width} ${height}`;
+  };
   function fitTo(pts: Coord[], padding: Insets) {
     map.fit(pts, { padding, maxZoom: 14 });
-    const done = { pts, padding, view: viewKey() };
+    const done = { pts, padding, view: viewKey(), size: sizeKey() };
     fitted = done;
     // Before the map exists, the fit is done when it does: remember that view.
     if (done.view === 'pending')
@@ -98,7 +109,8 @@ export function createRouteFit(map: PlannerMap, coords: () => Coord[]) {
     const last = fitted.padding,
       next = fitPadding();
     const padding = widenOnly ? widestInsets(last, next) : next;
-    if (sameInsets(padding, last)) return;
+    // A map of another size needs another fit, with the same padding too.
+    if (sameInsets(padding, last) && fitted.size === sizeKey()) return;
     fitTo(fitted.pts, padding);
   }
   let refitTimer = 0;
