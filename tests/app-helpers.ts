@@ -335,7 +335,7 @@ export async function openTab(page: Page, id: RouteTab) {
   await page.locator(`#tab-${id}`).click();
 }
 
-/** Travel the route: in More actions on phones, below the actions on wide screens (#305). */
+/** Travel the route: in More actions on phones, beside the route's ends on wide screens. */
 export async function travelRoute(page: Page) {
   if (await page.locator('#travel-route').isHidden())
     await page.locator('#more-actions').click();

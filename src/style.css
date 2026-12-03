@@ -1207,8 +1207,11 @@ header button.icon-control {
 .favorites {
   border-top: 1px solid var(--color-border);
 }
-#travel-route {
+.secondary-actions #travel-route {
   width: 100%;
+}
+.summary-head #travel-route {
+  flex: none;
 }
 #route-details > details[open],
 #itinerary > details[open],
@@ -5396,6 +5399,7 @@ body.activity-open .more-panel,
 body.activity-open .gpx-name,
 body.activity-open .export-menu,
 body.activity-open #navigate,
+body.activity-open #travel-route,
 body.activity-open #save-route,
 body.activity-open #export,
 body.activity-open #more-actions,
@@ -5891,22 +5895,7 @@ body.route-shown #route-details > details:not([open]),
 body.route-shown #itinerary:not(:has(details[open])) {
   display: none;
 }
-/* Travel the route (#154) waits in More actions on phones and below the
-   route's actions on wide screens (#305). */
 @media (min-width: 760px) and (min-height: 501px) {
-  .more-panel {
-    display: block;
-  }
-  .more-panel .file-button {
-    display: none;
-  }
-  .more-panel #travel-route {
-    min-height: 36px;
-    margin-bottom: 4px;
-    border-color: transparent;
-    background: none;
-    color: var(--color-primary);
-  }
   #tab-elevation {
     display: none;
   }
@@ -5934,17 +5923,46 @@ body.route-shown #itinerary:not(:has(details[open])) {
     background: var(--color-surface);
     box-shadow: var(--shadow-control);
   }
+  /* Open, the strip takes its room from the map instead of covering it, at
+     one height whatever it shows, so the map never moves with it. */
+  .map-container:has(.elevation-strip #elevation[open]) {
+    display: flex;
+    flex-direction: column;
+  }
+  .map-container:has(.elevation-strip #elevation[open]) > #map {
+    flex: 1;
+    min-height: 0;
+  }
+  body.route-shown .elevation-strip:has(#elevation[open]) {
+    position: static;
+    flex: none;
+    order: 1;
+  }
   .elevation-strip #elevation[open] {
     flex: 1;
-    max-height: 240px;
+    min-width: 0;
+    height: min(240px, 40dvh);
     padding: 4px 16px 10px;
     overflow-y: auto;
     border-top: 1px solid var(--color-border);
     background: var(--color-surface);
+    container-type: inline-size;
   }
-  .planner:has(.elevation-strip #elevation[open]) .map-credits,
-  .planner:has(.elevation-strip #elevation[open]) .map-bottom-left {
-    bottom: 250px;
+  /* The pointer's numbers keep their line, so nothing moves under it. */
+  .elevation-strip .elevation-readout {
+    display: block;
+    min-height: 42px;
+  }
+  /* The numbers beside the profile, where the strip has the width. */
+  @container (min-width: 640px) {
+    .elevation-strip .elevation-readout {
+      min-height: 21px;
+    }
+    .elevation-strip .elevation-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 280px;
+      gap: 24px;
+    }
   }
 }
 .elevation-strip {

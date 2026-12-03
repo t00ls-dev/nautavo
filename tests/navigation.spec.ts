@@ -2202,8 +2202,8 @@ test.describe('replay on the navigation screen', () => {
     page.on('request', (r) => {
       if (/\/route\/v1\/|valhalla/.test(r.url())) routing++;
     });
-    // Travel the route: in More actions on phones, below the route's actions
-    // on wide screens (#305).
+    // Travel the route: in More actions on phones, beside the route's ends
+    // on wide screens.
     const travel = page.locator('#travel-route');
     await expect(travel).toHaveText('Travel the route');
     await travelRoute(page);

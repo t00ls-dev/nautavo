@@ -340,12 +340,17 @@ export function setupPanel(map: PlannerMap): void {
   points.before($('summary'), $('trip-card'), $('route-tabs'));
   // On wide screens Elevation opens in a strip under the map (#305), where
   // its profile has the map's width; on the sheet it is one of the tabs.
-  const placeElevation = () => {
-    if (compactLayout()) $('route-details').append($('elevation'));
-    else $('elevation-strip').append($('elevation'));
+  // Travel the route is beside the route's ends there, where phones have
+  // Navigate, and in More actions on the sheet.
+  const secondary = document.querySelector('.secondary-actions')!,
+    head = document.querySelector('.summary-head')!;
+  const placeForLayout = () => {
+    const compact = compactLayout();
+    $(compact ? 'route-details' : 'elevation-strip').append($('elevation'));
+    (compact ? secondary : head).append($('travel-route'));
   };
-  placeElevation();
-  matchMedia(COMPACT).addEventListener('change', placeElevation);
+  placeForLayout();
+  matchMedia(COMPACT).addEventListener('change', placeForLayout);
 
   // A point field brings its menu into view (#204): on the sheet, focusing
   // it raises the sheet to full height and scrolls the field to the top of
