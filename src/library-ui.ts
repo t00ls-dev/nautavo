@@ -503,6 +503,8 @@ export function setupLibrary(deps: {
       });
   }
   if (deps.shareExports) $('backup-routes').textContent = 'Share backup';
+  $('backup-routes').prepend(icon('download'));
+  $('restore-label').before(icon('upload'));
   $('backup-routes').onclick = () => {
     if (!savedEntries.length && !favoriteEntries.length) return;
     void exportFile(

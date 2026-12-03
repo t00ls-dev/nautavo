@@ -126,28 +126,29 @@
           route. On desktop, a click on the map also sets the next empty point,
           or the point whose number you chose in the list; once every point is
           set, a click elsewhere on the map changes nothing. Drag markers to
-          adjust; on a touch screen, a magnifier above your finger shows the
-          exact spot under the marker while you drag. In Settings, Moving points
-          on the map can instead be Tap, then move the map: tap a marker, move
-          the map under the fixed marker in the center and choose Confirm, or
-          Cancel to keep the point where it was. To make the route take another
-          road, drag its line: on a computer, a handle appears where the pointer
-          nears the line; on a touch screen, tap the line to show the handle,
-          then drag it, or tap it to add a stop right there (with Tap, then move
-          the map, tapping it places the stop that way). The new stop goes
-          between the two points of that part of the route. With three points or
-          more, you can also remove one on the map: drag it onto the trash that
-          appears at the bottom of the map, or tap it (right click on a
-          computer) and choose Remove stop; with Tap, then move the map, the
-          same tap offers Move point. A focused point also leaves with the
-          Delete key. The route is calculated on its own after every change;
-          when a calculation fails, Try again repeats it. Each point shows its
-          number: 1 is the start, the last one the destination and the ones
-          between are stops; an empty field names its role (Starting point, Add
-          a stop, Destination); tap a number to select the point and show it on
-          the map. To reorder, hold the ≡ grip at the end of a field and drag it
-          up or down, or focus it and use the arrow keys. Use Undo, in the map
-          tools, to restore a change, or × to remove a point.
+          adjust: a point that had a place's name takes the name of its new
+          place, or shows its coordinates when there is none; on a touch screen,
+          a magnifier above your finger shows the exact spot under the marker
+          while you drag. In Settings, Move points can instead be Crosshair: tap
+          a marker, move the map under the fixed marker in the center and choose
+          Confirm, or Cancel to keep the point where it was. To make the route
+          take another road, drag its line: on a computer, a handle appears
+          where the pointer nears the line; on a touch screen, tap the line to
+          show the handle, then drag it, or tap it to add a stop right there
+          (with Crosshair, tapping it places the stop that way). The new stop
+          goes between the two points of that part of the route. With three
+          points or more, you can also remove one on the map: drag it onto the
+          trash that appears at the bottom of the map, or tap it (right click on
+          a computer) and choose Remove stop; with Crosshair, the same tap
+          offers Move point. A focused point also leaves with the Delete key.
+          The route is calculated on its own after every change; when a
+          calculation fails, Try again repeats it. Each point shows its number:
+          1 is the start, the last one the destination and the ones between are
+          stops; an empty field names its role (Starting point, Add a stop,
+          Destination); tap a number to select the point and show it on the map.
+          To reorder, hold the ≡ grip at the end of a field and drag it up or
+          down, or focus it and use the arrow keys. Use Undo, in the map tools,
+          to restore a change, or × to remove a point.
         </p>
         <p>
           On small screens, the right column contains location, layers, full
@@ -209,13 +210,12 @@
           layers to choose Standard, Topographic (the same map with relief
           shading and contour lines from Terrain Tiles on AWS Open Data) or
           Satellite (EOX Sentinel-2 cloudless 2025, CC BY-NC-SA 4.0,
-          non-commercial only), with the map's labels on top. For commercial
-          use, choose the EOX 2016 edition (CC BY 4.0) in Settings › Advanced.
-          Satellite imagery is a regional mosaic, not live or street-level
-          imagery; zooming beyond its native level enlarges pixels. Without
-          access to the map, the route still shows on a plain background. A
-          browser without WebGL cannot draw the map; the panel still plans,
-          calculates and exports the route, and the map tools are hidden.
+          non-commercial only), with the map's labels on top. Satellite imagery
+          is a regional mosaic, not live or street-level imagery; zooming beyond
+          its native level enlarges pixels. Without access to the map, the route
+          still shows on a plain background. A browser without WebGL cannot draw
+          the map; the panel still plans, calculates and exports the route, and
+          the map tools are hidden.
         </p>
         <p>
           Only the active layer requests tiles. Their providers receive your IP
@@ -248,10 +248,9 @@
           After 3 address characters, Photon offers up to five suggestions.
           Numeric coordinates, including incomplete input, stay local. Use
           arrows and Enter or touch a suggestion; Escape closes the list. Typed
-          text and an approximate map-center bias go to the configured Photon
-          service. If it fails, press Enter for an explicit Nominatim search.
-          Public services have limited capacity; configure another instance
-          before scaling.
+          text and an approximate map-center bias go to the Photon service. If
+          it fails, press Enter for an explicit Nominatim search. Public
+          services have limited capacity.
         </p>
         <p>
           On a phone or tablet whose browser can share files, Download GPX
@@ -319,7 +318,7 @@
           never sent); when location is denied, or there is no last view, it
           uses the approximate IP region, then the browser timezone/language.
           The app never asks for location on its own. To stop IP requests, open
-          Settings › Advanced and disable Detect region by IP. The site's own
+          Settings › Map and points and disable Open near me. The site's own
           server estimates the region from your IP address and keeps nothing.
           The location dot is never stored or sent; GPS only leaves the device
           as a route point you chose or as the current position of a navigation
@@ -548,13 +547,13 @@
           Speed changes recalculate locally if coverage permits; use Try again
           if the interval is exceeded. Slower travel automatically requests
           additional points if needed for the shorter spacing; faster travel
-          reuses the existing points without another request. Track, date or
-          server changes automatically update the weather. Errors allow a manual
-          retry, never automatic retry loops. Weather data and sample
-          coordinates stay only in page memory, never in storage, application
-          logs or links. Only departure is new persisted trip data, in normal
-          links and explicitly saved routes. Reopening requests weather again.
-          GPX point timestamps are not added.
+          reuses the existing points without another request. Track or date
+          changes automatically update the weather. Errors allow a manual retry,
+          never automatic retry loops. Weather data and sample coordinates stay
+          only in page memory, never in storage, application logs or links. Only
+          departure is new persisted trip data, in normal links and explicitly
+          saved routes. Reopening requests weather again. GPX point timestamps
+          are not added.
         </p>
         <p>
           Hourly temperature, precipitation probability/volume, weather code,
@@ -973,49 +972,38 @@
         </p>
         <h2>Units and undo</h2>
         <p>
-          In Settings, choose Distance units (kilometers or miles: distances,
-          speeds, wind and altitude) and Temperature units (Celsius or
-          Fahrenheit: weather temperature, with rain in millimeters or inches).
-          Each starts as Automatic, which follows your device's time zone or,
-          when the time zone names no place (such as UTC), your browser's
-          language region, and shows what it chose, for example Automatic (km).
-          Units are remembered on this device and apply at once, independently
-          of language; route links and saved routes do not carry them, so a
-          shared route opens in the units of whoever opens it. GPX coordinates
-          are unchanged. Undo restores up to 50 changes in this tab, including
-          moved, removed or reordered points. Ctrl+Z or ⌘Z works outside text
-          fields, which keep the normal text undo.
+          In Settings, choose Distance (kilometers or miles: distances, speeds,
+          wind and altitude) and Temperature (Celsius or Fahrenheit: weather
+          temperature, with rain in millimeters or inches). Each starts as Auto,
+          which follows your device's time zone or, when the time zone names no
+          place (such as UTC), your browser's language region, and shows what it
+          chose, for example Auto (km). Units are remembered on this device and
+          apply at once, independently of language; route links and saved routes
+          do not carry them, so a shared route opens in the units of whoever
+          opens it. GPX coordinates are unchanged. Undo restores up to 50
+          changes in this tab, including moved, removed or reordered points.
+          Ctrl+Z or ⌘Z works outside text fields, which keep the normal text
+          undo.
         </p>
         <h2>Lock editing</h2>
         <p>
           The padlock in the map tools locks the route against accidental
           changes. While it is locked, points cannot be added, moved, edited,
-          reordered or removed, and undo, Calculate route, GPX import, opening a
-          saved route, Apply JSON and routing server changes are paused. Zoom,
-          map layers, weather, the route summary, download, sharing and saving
-          still work. The lock lasts until you unlock it or reload the page.
+          reordered or removed, and undo, Calculate route, GPX import and
+          opening a saved route are paused. Zoom, map layers, weather, the route
+          summary, download, sharing and saving still work. The lock lasts until
+          you unlock it or reload the page.
         </p>
-        <h2>Settings and JSON</h2>
+        <h2>Settings</h2>
         <p>
           Open Settings with the gear icon in the header. Language, Units, Map
-          and points, Backup and Navigation apply at once. Services shows, for
+          and points, Navigation and Backup apply at once. Services shows, for
           each group of services (routes, search, weather and map), the last
           result this page got, the requests it sent and the limit each service
           publishes, with Open-Meteo's budget of coordinates; nothing there is
           stored or sent, and the counts are this page's only, while the limits
-          apply to your whole connection. Advanced, folded at the bottom, holds
-          the server base URLs, satellite imagery, the IP region and the JSON
-          editor; Apply servers saves the servers and closes the dialog. A route
-          link that suggests other routing or search servers opens with the
-          default servers; a notice names them, and Use link servers applies
-          them only if you choose. Use HTTPS and servers that allow browser
-          requests (CORS); nautavo.com refuses plain HTTP servers, even on your
-          own computer, which work when you run Nautavo there yourself. The
-          advanced JSON editor gives you the same points and options used by
-          route links. Routing and address-search servers belong to the route
-          and travel with links, saved routes and backups; the suggestion and
-          weather servers stay on this device only. Provider behavior and usage
-          limits are described in the
+          apply to your whole connection. The app chooses the servers; provider
+          behavior and usage limits are described in the
           <a
             href="https://github.com/t00ls-dev/nautavo/blob/main/docs/SERVICES.md"
             >services and privacy details</a
@@ -1025,12 +1013,13 @@
         <p>
           The default servers are public and shared, with limited capacity.
           Photon suggests addresses while typing; Nominatim is only used by
-          Enter without a selected suggestion, including if suggestions fail.
-          Nominatim requests are spaced at least 1.1 seconds apart; its
-          one-request-per-second limit applies across all users. Use your own
-          service before scaling. Routing changes are debounced and serialized;
-          with Prefer main roads (the default) or Avoid unpaved roads Valhalla
-          routes and OSRM is the fallback, and without them the other way round.
+          Enter without a selected suggestion, including if suggestions fail,
+          and to name the new place of a point you moved. Nominatim requests are
+          spaced at least 1.1 seconds apart; its one-request-per-second limit
+          applies across all users. Use your own service before scaling. Routing
+          changes are debounced and serialized; with Prefer main roads (the
+          default) or Avoid unpaved roads Valhalla routes and OSRM is the
+          fallback, and without them the other way round.
         </p>
         <p>
           No cookies, accounts or analytics. Coordinates, searches and visible
@@ -1065,8 +1054,9 @@
           Valhalla numeric quota was not verified; when the Surface coloring is
           chosen, the route's geometry goes to the Valhalla server in pieces of
           up to 190 km. Address text goes to https://photon.komoot.io while
-          typing or https://nominatim.openstreetmap.org on Enter; both use
-          OSM/ODbL data.
+          typing or https://nominatim.openstreetmap.org on Enter, and a moved
+          point's coordinates go to Nominatim for the name of its new place;
+          both use OSM/ODbL data.
         </p>
         <p>
           The approximate region comes from the site's own server (Cloudflare),
@@ -1127,29 +1117,30 @@
           seguinte, da rota. No desktop, um clique no mapa também define o
           próximo ponto vazio, ou o ponto cujo número você escolheu na lista;
           com todos os pontos definidos, um clique em outro lugar do mapa não
-          muda nada. Arraste marcadores para ajustar; em telas de toque, uma
-          lupa acima do dedo mostra o ponto exato sob o marcador enquanto você
-          arrasta. Em Configurações, Mover pontos no mapa pode ser Tocar e mover
-          o mapa: toque num marcador, mova o mapa sob o marcador fixo no centro
-          e escolha Confirmar, ou Cancelar para deixar o ponto onde estava. Para
-          a rota passar por outra via, arraste a linha dela: no computador, uma
-          alça aparece onde o ponteiro chega perto da linha; em telas de toque,
-          toque na linha para mostrar a alça e arraste-a, ou toque nela para
-          adicionar uma parada ali mesmo (com Tocar e mover o mapa, o toque
+          muda nada. Arraste marcadores para ajustar: um ponto com nome de lugar
+          passa a ter o nome do novo lugar, ou mostra as coordenadas se não
+          houver um; em telas de toque, uma lupa acima do dedo mostra o ponto
+          exato sob o marcador enquanto você arrasta. Em Configurações, Mover
+          pontos pode ser Mira: toque num marcador, mova o mapa sob o marcador
+          fixo no centro e escolha Confirmar, ou Cancelar para deixar o ponto
+          onde estava. Para a rota passar por outra via, arraste a linha dela:
+          no computador, uma alça aparece onde o ponteiro chega perto da linha;
+          em telas de toque, toque na linha para mostrar a alça e arraste-a, ou
+          toque nela para adicionar uma parada ali mesmo (com Mira, o toque
           posiciona a parada desse jeito). A nova parada entra entre os dois
           pontos daquele trecho da rota. Com três pontos ou mais, também dá para
           remover um pelo mapa: arraste-o até a lixeira que aparece embaixo do
           mapa, ou toque nele (clique direito no computador) e escolha Remover
-          parada; com Tocar e mover o mapa, o mesmo toque oferece Mover ponto.
-          Um ponto em foco também sai com a tecla Delete. A rota é calculada
-          sozinha após cada mudança; quando um cálculo falha, Tentar novamente o
-          repete. Cada ponto mostra seu número: o 1 é o início, o último é o
-          destino e os do meio são paradas; um campo vazio mostra o seu papel
-          (Início, Adicionar parada, Destino); toque num número para selecionar
-          o ponto e vê-lo no mapa. Para reordenar, segure a alça ≡ no fim de um
-          campo e arraste para cima ou para baixo, ou dê foco a ela e use as
-          setas do teclado. Use Desfazer, nas ferramentas do mapa, para
-          recuperar uma alteração ou × para remover um ponto.
+          parada; com Mira, o mesmo toque oferece Mover ponto. Um ponto em foco
+          também sai com a tecla Delete. A rota é calculada sozinha após cada
+          mudança; quando um cálculo falha, Tentar novamente o repete. Cada
+          ponto mostra seu número: o 1 é o início, o último é o destino e os do
+          meio são paradas; um campo vazio mostra o seu papel (Início, Adicionar
+          parada, Destino); toque num número para selecionar o ponto e vê-lo no
+          mapa. Para reordenar, segure a alça ≡ no fim de um campo e arraste
+          para cima ou para baixo, ou dê foco a ela e use as setas do teclado.
+          Use Desfazer, nas ferramentas do mapa, para recuperar uma alteração ou
+          × para remover um ponto.
         </p>
         <p>
           Em telas pequenas, a coluna à direita contém ícones de localização,
@@ -1212,14 +1203,12 @@
           ruas. Abra Camadas do mapa e escolha Padrão, Topográfico (o mesmo mapa
           com sombreamento do relevo e curvas de nível do Terrain Tiles no AWS
           Open Data) ou Satélite (EOX Sentinel-2 cloudless 2025, CC BY-NC-SA
-          4.0, apenas uso não comercial), com os rótulos do mapa por cima. Para
-          uso comercial, escolha a edição EOX 2016 (CC BY 4.0) em Configurações
-          › Avançado. O satélite é um mosaico regional, não uma imagem ao vivo
-          nem em nível de rua; o zoom acima do nível nativo amplia os pixels.
-          Sem acesso ao mapa, a rota ainda aparece sobre um fundo neutro. Um
-          navegador sem WebGL não consegue desenhar o mapa; o painel continua
-          planejando, calculando e exportando a rota, e as ferramentas do mapa
-          somem.
+          4.0, apenas uso não comercial), com os rótulos do mapa por cima. O
+          satélite é um mosaico regional, não uma imagem ao vivo nem em nível de
+          rua; o zoom acima do nível nativo amplia os pixels. Sem acesso ao
+          mapa, a rota ainda aparece sobre um fundo neutro. Um navegador sem
+          WebGL não consegue desenhar o mapa; o painel continua planejando,
+          calculando e exportando a rota, e as ferramentas do mapa somem.
         </p>
         <p>
           Só a camada ativa requisita tiles. Seus provedores recebem seu IP e a
@@ -1256,8 +1245,7 @@
           setas e Enter ou toque em uma sugestão; Escape fecha a lista. O texto
           digitado e um viés aproximado do centro do mapa vão ao serviço Photon
           configurado. Se falhar, pressione Enter para uma busca explícita no
-          Nominatim. Os serviços públicos têm capacidade limitada; configure
-          outra instância antes de ampliar o uso.
+          Nominatim. Os serviços públicos têm capacidade limitada.
         </p>
         <p>
           Num celular ou tablet cujo navegador permite compartilhar arquivos,
@@ -1328,12 +1316,12 @@
           só no aparelho e nunca são enviados); com a localização negada, ou sem
           essa última vista, usa a região aproximada por IP e depois o
           fuso/idioma do navegador. O app nunca pede a localização sozinho. Para
-          impedir consultas por IP, abra Configurações › Avançado e desative
-          Detectar região pelo IP. O próprio servidor do site estima a região
-          pelo seu endereço IP e não guarda nada. O ponto de localização nunca é
-          guardado nem enviado; o GPS só sai do aparelho como um ponto da rota
-          que você escolheu ou como a posição atual num recálculo da navegação;
-          as requisições de tiles revelam a área visível.
+          impedir consultas por IP, abra Configurações › Mapa e pontos e
+          desative Abrir perto de mim. O próprio servidor do site estima a
+          região pelo seu endereço IP e não guarda nada. O ponto de localização
+          nunca é guardado nem enviado; o GPS só sai do aparelho como um ponto
+          da rota que você escolheu ou como a posição atual num recálculo da
+          navegação; as requisições de tiles revelam a área visível.
         </p>
         <h2>Escolher vias principais</h2>
         <p>
@@ -1569,13 +1557,13 @@
           Tentar novamente se ultrapassar o intervalo. Deslocamentos mais lentos
           consultam automaticamente pontos adicionais se o espaçamento menor
           exigir; deslocamentos mais rápidos reaproveitam os pontos existentes
-          sem nova consulta. Alterar traçado, data ou servidor atualiza
-          automaticamente o clima. Erros permitem tentar manualmente, sem ciclos
-          automáticos de repetição. Dados do clima e coordenadas de amostragem
-          ficam só na memória da página, nunca em armazenamento, logs ou links.
-          Apenas a partida é um novo dado da viagem persistido, nos links
-          normais e rotas salvas explicitamente. Ao reabrir, o clima é
-          consultado novamente. Não são adicionados horários aos pontos do GPX.
+          sem nova consulta. Alterar traçado ou data atualiza automaticamente o
+          clima. Erros permitem tentar manualmente, sem ciclos automáticos de
+          repetição. Dados do clima e coordenadas de amostragem ficam só na
+          memória da página, nunca em armazenamento, logs ou links. Apenas a
+          partida é um novo dado da viagem persistido, nos links normais e rotas
+          salvas explicitamente. Ao reabrir, o clima é consultado novamente. Não
+          são adicionados horários aos pontos do GPX.
         </p>
         <p>
           Temperatura horária, probabilidade/volume de precipitação, código do
@@ -2010,52 +1998,40 @@
         </p>
         <h2>Unidades e desfazer</h2>
         <p>
-          Em Configurações, escolha Unidades de distância (quilômetros ou
-          milhas: distâncias, velocidades, vento e altitude) e Unidades de
-          temperatura (Celsius ou Fahrenheit: temperatura do clima, com a chuva
-          em milímetros ou polegadas). Cada uma começa em Automático, que segue
-          o fuso horário do aparelho ou, quando o fuso não indica um lugar (como
-          UTC), a região do idioma do navegador, e mostra o que escolheu, por
-          exemplo Automático (km). As unidades ficam guardadas neste aparelho e
-          valem na hora, independente do idioma; links e rotas salvas não as
-          levam, então uma rota compartilhada abre nas unidades de quem a abre.
-          As coordenadas do GPX permanecem iguais. Desfazer recupera até 50
-          alterações nesta aba, incluindo pontos movidos, removidos ou
-          reordenados. Ctrl+Z ou ⌘Z funciona fora dos campos de texto, que
-          mantêm a função de desfazer a digitação.
+          Em Configurações, escolha Distância (quilômetros ou milhas:
+          distâncias, velocidades, vento e altitude) e Temperatura (Celsius ou
+          Fahrenheit: temperatura do clima, com a chuva em milímetros ou
+          polegadas). Cada uma começa em Auto, que segue o fuso horário do
+          aparelho ou, quando o fuso não indica um lugar (como UTC), a região do
+          idioma do navegador, e mostra o que escolheu, por exemplo Auto (km).
+          As unidades ficam guardadas neste aparelho e valem na hora,
+          independente do idioma; links e rotas salvas não as levam, então uma
+          rota compartilhada abre nas unidades de quem a abre. As coordenadas do
+          GPX permanecem iguais. Desfazer recupera até 50 alterações nesta aba,
+          incluindo pontos movidos, removidos ou reordenados. Ctrl+Z ou ⌘Z
+          funciona fora dos campos de texto, que mantêm a função de desfazer a
+          digitação.
         </p>
         <h2>Bloquear edição</h2>
         <p>
           O cadeado nas ferramentas do mapa protege a rota contra alterações
           acidentais. Enquanto estiver bloqueada, não é possível adicionar,
           mover, editar, reordenar ou remover pontos, e ficam pausados desfazer,
-          Calcular rota, importar GPX, abrir rota salva, Aplicar JSON e mudanças
-          de servidor de rotas. Zoom, camadas do mapa, clima, resumo da rota,
-          download, compartilhamento e salvar continuam funcionando. O bloqueio
-          dura até você desbloquear ou recarregar a página.
+          Calcular rota, importar GPX, abrir rota salva. Zoom, camadas do mapa,
+          clima, resumo da rota, download, compartilhamento e salvar continuam
+          funcionando. O bloqueio dura até você desbloquear ou recarregar a
+          página.
         </p>
-        <h2>Configurações e JSON</h2>
+        <h2>Configurações</h2>
         <p>
           Abra as Configurações pelo ícone de engrenagem no cabeçalho. Idioma,
-          Unidades, Mapa e pontos, Cópia de segurança e Navegação valem na hora.
+          Unidades, Mapa e pontos, Navegação e Cópia de segurança valem na hora.
           Serviços mostra, para cada grupo de serviços (rotas, busca, clima e
           mapa), o último resultado que esta página recebeu, os pedidos que ela
           fez e o limite que cada serviço publica, com o orçamento de
           coordenadas do Open-Meteo; nada ali é salvo nem enviado, e as
           contagens são só desta página, enquanto os limites valem para toda a
-          sua conexão. Avançado, recolhido no fim, traz as URLs base dos
-          servidores, as imagens de satélite, a região por IP e o editor JSON;
-          Aplicar servidores salva os servidores e fecha a janela. Um link de
-          rota que sugere outros servidores de rota ou busca abre com os
-          servidores padrão; um aviso mostra quais são, e Usar servidores do
-          link só os aplica se você escolher. Use HTTPS e servidores que
-          permitam requisições do navegador (CORS); nautavo.com recusa
-          servidores HTTP simples, mesmo no seu computador, que funcionam quando
-          você roda o Nautavo nele. O editor JSON avançado usa os mesmos pontos
-          e opções dos links de rota. Os servidores de rota e de busca de
-          endereço fazem parte da rota e acompanham links, rotas salvas e
-          backups; os servidores de sugestões e clima ficam só neste aparelho.
-          Os
+          sua conexão. O app escolhe os servidores; os
           <a
             href="https://github.com/t00ls-dev/nautavo/blob/main/docs/SERVICES.md"
             >detalhes de serviços e privacidade</a
@@ -2067,13 +2043,13 @@
         <p>
           Os servidores padrão são públicos, compartilhados e têm capacidade
           limitada. Photon sugere endereços ao digitar; Nominatim só é usado por
-          Enter sem sugestão selecionada, inclusive se as sugestões falharem. As
-          consultas Nominatim têm ao menos 1,1 s entre requisições; o limite de
-          uma requisição por segundo vale para todos os usuários. Use uma
-          instância própria antes de ampliar o uso. O roteamento tem debounce e
-          fila; com Preferir vias principais (o padrão) ou Evitar vias sem
-          asfalto o Valhalla calcula e o OSRM é a alternativa, e sem elas o
-          contrário.
+          Enter sem sugestão selecionada, inclusive se as sugestões falharem, e
+          para dar nome ao novo lugar de um ponto que você moveu. As consultas
+          Nominatim têm ao menos 1,1 s entre requisições; o limite de uma
+          requisição por segundo vale para todos os usuários. Use uma instância
+          própria antes de ampliar o uso. O roteamento tem debounce e fila; com
+          Preferir vias principais (o padrão) ou Evitar vias sem asfalto o
+          Valhalla calcula e o OSRM é a alternativa, e sem elas o contrário.
         </p>
         <p>
           Sem cookies, cadastro ou analytics. Coordenadas, buscas e área visível
@@ -2109,8 +2085,9 @@
           Valhalla; quando a coloração Pavimento é escolhida, a geometria da
           rota vai ao servidor Valhalla em partes de até 190 km. O texto de
           endereço vai a https://photon.komoot.io ao digitar ou a
-          https://nominatim.openstreetmap.org por Enter; ambos usam dados
-          OSM/ODbL.
+          https://nominatim.openstreetmap.org por Enter, e as coordenadas de um
+          ponto movido vão ao Nominatim para saber o nome do novo lugar; ambos
+          usam dados OSM/ODbL.
         </p>
         <p>
           A região aproximada vem do próprio servidor do site (Cloudflare), que

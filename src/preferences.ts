@@ -1,8 +1,8 @@
 /**
  * Everything the app keeps in this browser's Web Storage, in one place.
  * Device preferences live in localStorage, page-session layout in
- * sessionStorage; none of it enters links, saved routes, backups, the JSON
- * editor or requests. Storage may be disabled or full: reads then return
+ * sessionStorage; none of it enters links, saved routes, backups or
+ * requests. Storage may be disabled or full: reads then return
  * null and writes are dropped, and every caller works with its default.
  *
  * Key names are stored data: never rename one without migrating it.
@@ -13,11 +13,8 @@ export const PREFERENCE = {
   distanceUnits: 'distance-units',
   temperatureUnits: 'temperature-units',
   autoDeparture: 'auto-departure',
-  photonUrl: 'photon-url',
-  weatherServer: 'weather-server',
   detectRegion: 'detect-region',
   mapLayer: 'map-layer',
-  satelliteVintage: 'satellite-vintage',
   routeColoring: 'route-coloring',
   routeArrows: 'route-arrows',
   weatherMarkers: 'weather-markers',

@@ -1,6 +1,6 @@
 import type { View } from './default-view';
 import { REGION_PATH, regionView } from './region';
-import { type Coord, serverUrl, validCoord } from './core';
+import { type Coord, meters, serverUrl, validCoord } from './core';
 import {
   PREFERENCE,
   readPreference,
@@ -17,37 +17,94 @@ export interface SearchResult {
   lon: string;
 }
 const cache = new Map<string, SearchResult[]>();
+const placeNames = new Map<string, string | null>();
+/** Keeps an answer in page memory, dropping the oldest of 100. */
+function keep<T>(answers: Map<string, T>, key: string, answer: T) {
+  answers.set(key, answer);
+  if (answers.size > 100) answers.delete(answers.keys().next().value!);
+}
+/** Runs a Nominatim request in its queue, spaced across this browser's tabs. */
+function nominatim<T>(
+  run: () => Promise<T>,
+  isCurrent?: () => boolean,
+): Promise<T> {
+  return searching.run(async () => {
+    const spaced = async () => {
+      // Coordinate tabs where Web Locks is available. No location data stored.
+      const last = Number(readPreference(PREFERENCE.lastSearch) || 0);
+      await pause(Math.max(0, 1100 - (Date.now() - last)));
+      if (isCurrent && !isCurrent())
+        throw new DOMException('Cancelled', 'AbortError');
+      writePreference(PREFERENCE.lastSearch, String(Date.now()));
+      return run();
+    };
+    return navigator.locks
+      ? navigator.locks.request('nautavo-nominatim', spaced)
+      : spaced();
+  }, isCurrent);
+}
 export async function searchAddress(
   query: string,
   base: string,
 ): Promise<SearchResult[]> {
   const key = `${base}:${query.toLowerCase().trim()}`;
   if (cache.has(key)) return cache.get(key)!;
-  return searching.run(async () => {
-    const request = async () => {
-      // Coordinate tabs where Web Locks is available. No location data stored.
-      const last = Number(readPreference(PREFERENCE.lastSearch) || 0);
-      await pause(Math.max(0, 1100 - (Date.now() - last)));
-      writePreference(PREFERENCE.lastSearch, String(Date.now()));
-      if (cache.has(key)) return cache.get(key)!;
-      const u = new URL(`${serverUrl(base)}/search`);
-      u.search = new URLSearchParams({
-        q: query,
-        format: 'jsonv2',
-        limit: '5',
-        'accept-language': 'en',
-      }).toString();
-      const d = (await json(u.href, 'nominatim')) as SearchResult[];
-      if (!Array.isArray(d))
-        throw new Error('The search server returned an invalid response.');
-      cache.set(key, d);
-      if (cache.size > 100) cache.delete(cache.keys().next().value!);
-      return d;
-    };
-    return navigator.locks
-      ? navigator.locks.request('nautavo-nominatim', request)
-      : request();
+  return nominatim(async () => {
+    if (cache.has(key)) return cache.get(key)!;
+    const u = new URL(`${serverUrl(base)}/search`);
+    u.search = new URLSearchParams({
+      q: query,
+      format: 'jsonv2',
+      limit: '5',
+      'accept-language': 'en',
+    }).toString();
+    const d = (await json(u.href, 'nominatim')) as SearchResult[];
+    if (!Array.isArray(d))
+      throw new Error('The search server returned an invalid response.');
+    keep(cache, key, d);
+    return d;
   });
+}
+/** A search result's name for a route point: its first two parts. */
+export const shortName = (displayName: string): string =>
+  displayName.split(',').slice(0, 2).join(',').slice(0, 240);
+/** A place found farther than this does not name the point (meters). */
+const PLACE_HERE = 300;
+/**
+ * The name of the street or place at `coord`, or null when there is none
+ * near it. Asked once, only for a named point the user moved; a request
+ * still waiting is dropped when `isCurrent` says the point moved again.
+ */
+export async function placeName(
+  coord: Coord,
+  base: string,
+  isCurrent: () => boolean,
+): Promise<string | null> {
+  const [lat, lon] = coord.map((n) => n.toFixed(6));
+  const key = `${base}:${lat},${lon}`;
+  const known = placeNames.get(key);
+  if (known !== undefined) return known;
+  return nominatim(async () => {
+    const u = new URL(`${serverUrl(base)}/reverse`);
+    u.search = new URLSearchParams({
+      lat,
+      lon,
+      format: 'jsonv2',
+      // Streets, without house numbers or the shop that happens to be there.
+      zoom: '17',
+      'accept-language': 'en',
+    }).toString();
+    const d = (await json(u.href, 'nominatim')) as Partial<SearchResult> | null;
+    const at: unknown = [Number(d?.lat), Number(d?.lon)];
+    const name =
+      typeof d?.display_name === 'string' &&
+      validCoord(at) &&
+      meters(at, coord) <= PLACE_HERE
+        ? shortName(d.display_name).trim() || null
+        : null;
+    keep(placeNames, key, name);
+    return name;
+  }, isCurrent);
 }
 
 // One attempt per tab session, including failures. Only the coarse result lives in memory.
@@ -134,9 +191,7 @@ export async function photonSearch(
       });
     }
     signal.throwIfAborted();
-    photonCache.set(key, results);
-    if (photonCache.size > 100)
-      photonCache.delete(photonCache.keys().next().value!);
+    keep(photonCache, key, results);
     return results;
   });
 }

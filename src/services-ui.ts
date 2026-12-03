@@ -17,8 +17,8 @@ import { withUnit } from './units';
  * page already observed: no request of its own, nothing stored.
  */
 export interface ServicesDeps {
-  /** The address a service is asked at, and whether it is the default. */
-  address(id: ServiceId): { url: string; custom: boolean } | null;
+  /** The address a service is asked at. */
+  address(id: ServiceId): string | null;
 }
 
 interface ServiceInfo {
@@ -82,6 +82,7 @@ function stateOf(record: ServiceRecord): State {
 }
 const LABELS: Record<NonNullable<ServiceRecord['outcome']>, string> = {
   ok: 'OK',
+  refused: 'Refused',
   error: 'Failed',
   limit: 'Limit',
   offline: 'Offline',
@@ -217,12 +218,11 @@ export function setupServices(deps: ServicesDeps): void {
           worstStatus = parts;
         }
         const where = deps.address(service.id);
-        // A role for the map services; for the others, "custom" only when the
-        // address is not the default.
-        const note = service.role ?? (where?.custom ? 'custom' : '');
         address.replaceChildren(
-          text('span', where ? new URL(where.url).host : ''),
-          ...(note ? [text('span', ' · '), text('span', note)] : []),
+          text('span', where ? new URL(where).host : ''),
+          ...(service.role
+            ? [text('span', ' · '), text('span', service.role)]
+            : []),
         );
         count.textContent =
           record.requests === 1
@@ -230,7 +230,7 @@ export function setupServices(deps: ServicesDeps): void {
             : `${record.requests.toLocaleString(locale())} requests`;
         detail.textContent =
           record.status !== undefined && record.outcome !== 'ok'
-            ? `HTTP ${record.status}`
+            ? (record.reason ?? `HTTP ${record.status}`)
             : '';
         detail.hidden = !detail.textContent;
         detail.dataset.state = state;

@@ -3,7 +3,6 @@ import type { StyleSpecification } from 'maplibre-gl';
 import {
   basemapStyle,
   mapCredits,
-  satelliteUrl,
   terrainIndex,
   vectorCredits,
 } from '../src/basemap';
@@ -56,7 +55,7 @@ it('draws the standard map with local names and never changes the fetched style'
 });
 
 it('puts terrain shading and contours under roads and labels on the topographic map', () => {
-  const style = basemapStyle(base(), 'topographic', { terrain });
+  const style = basemapStyle(base(), 'topographic', terrain);
   expect(ids(style)).toEqual([
     'background',
     'natural_earth',
@@ -78,28 +77,21 @@ it('puts terrain shading and contours under roads and labels on the topographic 
 });
 
 it('draws the chosen imagery with only the labels on top', () => {
-  const labelled = basemapStyle(base(), 'satellite', { vintage: '2016' });
+  const labelled = basemapStyle(base(), 'satellite');
   expect(ids(labelled)).toEqual(['background', 'satellite', 'label_city']);
   expect(Object.keys(labelled.sources).sort()).toEqual([
     'openmaptiles',
     'satellite',
   ]);
   expect(labelled.sources.satellite).toMatchObject({
-    tiles: [satelliteUrl('2016')],
+    tiles: [expect.stringContaining('s2cloudless-2025_3857')],
     maxzoom: 14,
   });
-  expect(satelliteUrl('2016')).toContain('s2cloudless_3857');
-  expect(satelliteUrl('2025')).toContain('s2cloudless-2025_3857');
 });
 
 it('credits each layer once, keeps OpenStreetMap and names the imagery license', () => {
-  for (const [layer, vintage] of [
-    ['standard', '2016'],
-    ['topographic', '2016'],
-    ['satellite', '2016'],
-    ['satellite', '2025'],
-  ] as const) {
-    const credits = mapCredits(layer, vintage);
+  for (const layer of ['standard', 'topographic', 'satellite'] as const) {
+    const credits = mapCredits(layer);
     expect(new Set(credits.map((c) => c.text)).size).toBe(credits.length);
     expect(
       credits.filter((c) => c.url.includes('openstreetmap.org')),
@@ -110,13 +102,10 @@ it('credits each layer once, keeps OpenStreetMap and names the imagery license',
   expect(
     mapCredits('topographic').some((c) => c.url.includes('terrain-tiles')),
   ).toBe(true);
-  const older = mapCredits('satellite', '2016');
-  expect(older.some((c) => c.url.endsWith('/by/4.0/'))).toBe(true);
-  expect(older.some((c) => c.text.endsWith('2016 & 2017'))).toBe(true);
-  const newer = mapCredits('satellite', '2025');
-  expect(newer.some((c) => c.url.endsWith('/by-nc-sa/4.0/'))).toBe(true);
+  const imagery = mapCredits('satellite');
+  expect(imagery.some((c) => c.url.endsWith('/by-nc-sa/4.0/'))).toBe(true);
   // The labels drawn over the imagery are OpenFreeMap's.
-  expect(newer.some((c) => c.text === 'OpenFreeMap')).toBe(true);
+  expect(imagery.some((c) => c.text === 'OpenFreeMap')).toBe(true);
 });
 
 afterEach(() => {

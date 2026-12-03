@@ -2,7 +2,7 @@
 
 All notable user-visible changes to [Nautavo](https://nautavo.com/) are documented in this file, following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/). Internal changes (CI, dependencies, tests and repository documentation) are not listed.
 
-The site is deployed from `main` after every merge, so entries under Unreleased are already live; a release gives them a version. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese and must stay in sync with this file.
+The site is deployed from `main` after every merge, so entries under Unreleased are already live. Sections with a version number are from the time of releases, which ended in 2026-12. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese, by date instead of version and without issue or pull request references, and must stay in sync with this file.
 
 ## [Unreleased]
 
@@ -25,6 +25,7 @@ The site is deployed from `main` after every merge, so entries under Unreleased 
 
 ### Changed
 
+- Settings has a new look: each group is a card, with every name on the left and its choice or switch on the right. Navigation comes right above Backup, the region option is in Map and points as Open near me, and the explanations are gone.
 - Changing Prefer main roads or Avoid unpaved roads calculates the route again at once; before, Prefer main roads only applied at the next change of the route. The closed Trip options shows the road options on a line of their own, below the departure and speed, and Route coloring lists its six choices in two columns. In Trip options, Automatic departure and the road options, under Roads with an icon each, are switches. The closed Trip options and its notices share one card: the departure and speed, the road options below them, and each notice, such as the distance in the dark, on a row of its own with its advice below.
 - The Export menu is shorter: GPX, TCX and FIT are one route file, chosen with a switch that remembers your last choice, followed by Copy link, Route image and Print route, each on one line. On a phone held upright it opens from the bottom of the screen, as Map layers does.
 - A route coloring's legend always stays on one line over the map: when its kinds do not fit, it shows the coloring's icon and name, and a tap opens the list.
@@ -57,11 +58,16 @@ The site is deployed from `main` after every merge, so entries under Unreleased 
 
 ### Removed
 
+- Settings no longer has Advanced: the app chooses its servers and satellite imagery, always EOX 2025, the most recent, and the JSON editor is gone. A link or a saved route that names other servers opens with the app's own.
 - Settings no longer has Add to home screen; the browser's own menu can still add Nautavo to the home screen.
 - Nautavo no longer opens without a connection: it keeps no copy of itself for offline use, and a browser that kept one deletes it on the next visit. A page already open keeps working without a connection as before, and a reload during navigation continues it once the connection is back.
 
 ### Fixed
 
+- Services, in Settings, says Refused, and why, when a service works but could not answer what it was asked, such as a route with a point away from any road. It said Failed, as if the service were down.
+- An imported GPX is named after its file or track, never after its first waypoint, and a point with empty coordinates is refused instead of landing at 0, 0.
+- Moving a point with a place's name, by its marker or on the map, no longer keeps the old name: the point shows its new coordinates at once, then the name of the street or place it is now on, when there is one. The list, the link, the saved route and the exported files agree.
+- Files of a route that was reversed, reordered or made a round trip call its ends Start and Destination by their place now, instead of by where they began.
 - The closed Trip options shows the date of a departure a week or more away, or in the past, such as 12/16 3:30 PM, instead of only its weekday, which could be any week.
 - The dark notice no longer suggests a departure in the dark, or the day before, for a trip longer than the daylight at your speed: it says that no departure avoids the dark.
 - A route coloring's message, such as Surface or Crossings being unavailable for a very long route, wraps inside the map on a phone instead of running past the edge of the screen, and says simply that the route is too long.
@@ -214,6 +220,6 @@ The site is deployed from `main` after every merge, so entries under Unreleased 
 - English and Portuguese interface, a help page and a What's new page. ([#83](https://github.com/t00ls-dev/nautavo/issues/83))
 
 [Unreleased]: https://github.com/t00ls-dev/nautavo/compare/v2.0.1...HEAD
-[2.0.1]: https://github.com/t00ls-dev/nautavo/releases/tag/v2.0.1
-[2.0.0]: https://github.com/t00ls-dev/nautavo/releases/tag/v2.0.0
-[1.0.0]: https://github.com/t00ls-dev/nautavo/releases/tag/v1.0.0
+[2.0.1]: https://github.com/t00ls-dev/nautavo/tree/v2.0.1
+[2.0.0]: https://github.com/t00ls-dev/nautavo/tree/v2.0.0
+[1.0.0]: https://github.com/t00ls-dev/nautavo/tree/v1.0.0

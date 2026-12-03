@@ -3,7 +3,6 @@ import { BASEMAP_STYLE, mockBasemap, mapCanvas } from './map-helpers';
 import { readFile } from 'node:fs/promises';
 import {
   base,
-  openAdvancedSettings,
   mockRegion,
   exportAs,
   saveRoute,
@@ -82,18 +81,16 @@ test('draws one vector map, loads only the selected layer, updates credits and k
   await expect(page.locator('.map-credits-dialog')).toContainText(
     'OpenStreetMap',
   );
-  watch.requests.length = 0;
-  await openAdvancedSettings(page);
-  await page.locator('#satellite-vintage').selectOption('2016');
   await expect(page.locator('.map-credits-dialog')).toContainText(
-    '2016 & 2017',
+    'Copernicus Sentinel data 2025',
   );
-  await expect.poll(() => watch.has('s2cloudless_3857')).toBe(true);
+  // The edition is the app's choice: one kept from Settings is not read.
+  await page.evaluate(() => localStorage.setItem('satellite-vintage', '2016'));
   await page.reload();
   await expect(page.locator('.map-credits-dialog')).toContainText(
-    '2016 & 2017',
+    'Copernicus Sentinel data 2025',
   );
-  await expect(page.locator('#satellite-vintage')).toHaveValue('2016');
+  expect(watch.has('s2cloudless_3857')).toBe(false);
 });
 
 for (const [layer, attribute] of [

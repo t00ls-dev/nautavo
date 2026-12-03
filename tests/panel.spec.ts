@@ -5,7 +5,6 @@ import {
   base,
   coveredControls,
   mockRouting,
-  openAdvancedSettings,
   mockRegion,
   overlapping,
   setLanguage,
@@ -271,31 +270,15 @@ for (const width of [320, 390])
       ).toBe(true);
     });
 
-test('settings open in a dialog, report errors inside it and close when applied', async ({
-  page,
-}) => {
+test('settings open in a dialog and close with Escape', async ({ page }) => {
   await page.goto(base);
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await expect(dialog).toBeHidden();
-  await openAdvancedSettings(page);
+  await page.locator('#open-settings').click();
   await expect(dialog).toBeVisible();
-  await page.locator('#osrm').fill('https://user:secret@router.example');
-  await page.locator('#save-settings').click();
-  await expect(dialog).toBeVisible();
-  await expect(page.locator('#settings-status')).not.toBeEmpty();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(page.locator('#open-settings')).toBeFocused();
-  await page.locator('#open-settings').click();
-  await expect(page.locator('#settings-status')).toBeEmpty();
-  // Closing without applying discards the edit.
-  await expect(page.locator('#osrm')).toHaveValue(
-    'https://router.project-osrm.org',
-  );
-  await page.locator('#photon').fill('https://photon.example');
-  await page.locator('#save-settings').click();
-  await expect(dialog).toBeHidden();
-  await expect(page.locator('#status')).toHaveText('Settings applied.');
   await setLanguage(page, 'pt');
   await expect(page.locator('#open-settings')).toHaveAccessibleName(
     'Configurações',
@@ -307,7 +290,7 @@ for (const [width, language] of [
   [320, 'en'],
   [1280, 'en'],
 ] as const)
-  test(`settings come in sections with Advanced folded at ${width}px in ${language}`, async ({
+  test(`settings come in sections, without servers or JSON, at ${width}px in ${language}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 700 });
@@ -319,28 +302,20 @@ for (const [width, language] of [
     await expect(dialog.locator('.settings-section h3')).toHaveText(
       language === 'pt'
         ? [
-            'Idioma',
-            'Unidades',
+            'Geral',
             'Mapa e pontos',
-            'Cópia de segurança',
             'Navegação',
+            'Cópia de segurança',
             'Serviços',
           ]
-        : [
-            'Language',
-            'Units',
-            'Map and points',
-            'Backup',
-            'Navigation',
-            'Services',
-          ],
+        : ['General', 'Map and points', 'Navigation', 'Backup', 'Services'],
     );
-    // The language lives here, not in the header (#304), and the
-    // Navigation switches keep to one line each.
+    // The language lives here, not in the header (#304), and every
+    // row's name keeps to one line.
     await expect(page.locator('header #language')).toHaveCount(0);
     await expect(page.locator('#language')).toBeVisible();
     const lines = await dialog
-      .locator('[aria-labelledby="settings-navigation"] .check span')
+      .locator('.settings-row > label, .settings-row > span > span')
       .evaluateAll((spans) =>
         spans.map((e) =>
           Math.round(
@@ -349,19 +324,18 @@ for (const [width, language] of [
           ),
         ),
       );
-    expect(lines).toEqual([1, 1, 1]);
-    // Servers and their Apply button wait folded in Advanced.
-    await expect(page.locator('.settings-advanced')).not.toHaveAttribute(
-      'open',
-      '',
-    );
-    await expect(page.locator('#osrm')).toBeHidden();
-    await expect(page.locator('#save-settings')).toBeHidden();
+    expect(lines).toEqual(Array(lines.length).fill(1));
+    expect(lines.length).toBeGreaterThan(7);
+    // The app chooses its servers and imagery: only the backup is a file.
+    await expect(
+      dialog.locator('input[type=url], textarea, .settings-advanced'),
+    ).toHaveCount(0);
+    await expect(
+      dialog.locator('[aria-labelledby="settings-map"] #detect-region'),
+    ).toBeVisible();
     // A unit change applies without Apply.
     await page.locator('#distance-units').selectOption('imperial');
     await expect(page.locator('#settings-dialog')).toBeVisible();
-    await page.locator('.settings-advanced > summary').click();
-    await expect(page.locator('#save-settings')).toBeVisible();
     const escaped = await dialog.evaluate((d) => {
       const box = d.getBoundingClientRect();
       return [...d.querySelectorAll('h3,summary,label,button,select,input')]

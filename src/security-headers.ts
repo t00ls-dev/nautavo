@@ -6,9 +6,7 @@
 import { DEFAULT_SITE_URL } from './site.ts';
 
 /** What the app loads, by kind. Services must be https on the published
- * site, even on the user's own machine (an http source costs the policy its
- * grade); Settings accepts a local http address only while the app itself
- * runs locally over http (`settingsServerUrl` in src/core.ts). */
+ * site (an http source costs the policy its grade). */
 const CSP: Record<string, string[]> = {
   'default-src': ["'none'"],
   'script-src': ["'self'"],
@@ -19,7 +17,7 @@ const CSP: Record<string, string[]> = {
   'manifest-src': ["'self'"],
   // MapLibre's worker is a same-origin file; maplibre-contour's is a blob:.
   'worker-src': ["'self'", 'blob:'],
-  // Any https service: every service URL is configurable.
+  // Any https service: self-hosted copies may build with their own.
   'connect-src': ["'self'", 'https:'],
   'frame-ancestors': ["'none'"],
   'base-uri': ["'none'"],

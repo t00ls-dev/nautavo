@@ -1,11 +1,6 @@
 import { isolate, type PlannerMap } from './planner-map';
 import { icon } from './icons';
-import {
-  mapCredits,
-  type BaseLayer,
-  type MapCredit,
-  type SatelliteVintage,
-} from './basemap';
+import { mapCredits, type BaseLayer, type MapCredit } from './basemap';
 import { optionalById } from './dom';
 
 /**
@@ -109,10 +104,10 @@ export function setupMapCredits(map: PlannerMap) {
     isolate(element);
     map.container.append(element);
   }
-  return (layer: BaseLayer, vintage: SatelliteVintage) =>
+  return (layer: BaseLayer) =>
     setCredits(
       [
-        ...mapCredits(layer, vintage),
+        ...mapCredits(layer),
         { text: 'Weather data by Open-Meteo', url: 'https://open-meteo.com/' },
         {
           text: 'Elevation data: Copernicus DEM GLO-90 via Open-Meteo',

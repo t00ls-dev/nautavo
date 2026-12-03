@@ -179,31 +179,6 @@ export function serverUrl(text: string): string {
     throw new Error('Use HTTPS for a server accessed from this site.');
   return u.href.replace(/\/$/, '');
 }
-/** Hosts the development server's policy lets the app reach over http. */
-const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
-/**
- * A server URL typed in Settings, which this page can actually reach: the
- * published security policy (src/security-headers.ts) allows only https, and
- * the development one also http on this machine, so plain http is accepted
- * only for a local server while the app itself runs locally over http.
- * Links, saved routes and backups keep `serverUrl`, so stored data with an
- * http server still opens.
- */
-export function settingsServerUrl(text: string): string {
-  const url = serverUrl(text);
-  const { protocol, hostname } = new URL(url);
-  if (
-    protocol === 'http:' &&
-    typeof location !== 'undefined' &&
-    !(
-      location.protocol === 'http:' &&
-      LOCAL_HOSTS.includes(location.hostname) &&
-      LOCAL_HOSTS.includes(hostname)
-    )
-  )
-    throw new Error('Use HTTPS for a server accessed from this site.');
-  return url;
-}
 const toBase64Url = (bytes: Uint8Array) =>
   btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''))
     .replaceAll('+', '-')
@@ -303,14 +278,6 @@ function decodeV2(text: string): unknown {
     nominatim: server(2),
   };
 }
-export type ServerUrls = Pick<State, (typeof SERVER_KEYS)[number]>;
-/** All three servers when any differs from the defaults, or null when a state uses only defaults. */
-export function linkServerOverrides(state: State): ServerUrls | null {
-  const initial = defaults();
-  return SERVER_KEYS.some((key) => state[key] !== initial[key])
-    ? { osrm: state.osrm, valhalla: state.valhalla, nominatim: state.nominatim }
-    : null;
-}
 export function decodeState(hash: string): State {
   if (!hash || hash === '#') return defaults();
   if (hash.startsWith('#v2=') && hash.length <= MAX_V2_LINK)
@@ -322,7 +289,7 @@ export function decodeState(hash: string): State {
   );
 }
 /**
- * Validates untrusted state from links, the JSON editor or backups. Legacy
+ * Validates untrusted state from links or backups. Legacy
  * `averageSpeedKmh` and `units` (any value) are ignored: the speed and the
  * units are device preferences.
  */
@@ -413,6 +380,21 @@ const trackPoint = (lat: number, lon: number, ele?: number | null) => {
     ? `<trkpt lat="${lat}" lon="${lon}"/>`
     : `<trkpt lat="${lat}" lon="${lon}"><ele>${known}</ele></trkpt>`;
 };
+/**
+ * The points as files name them: Start, Destination and Return to start
+ * belong to the ends of the route, so a point that kept one of those names
+ * when the route was reversed or reordered goes by its place in it now.
+ */
+export const namedEnds = (points: Point[]): Point[] =>
+  points.map((point, i) => {
+    const last = i === points.length - 1;
+    if (!/^(Start|Destination|Return to start)$/.test(point.name)) return point;
+    if (last && point.name === 'Return to start') return point;
+    return {
+      ...point,
+      name: i === 0 ? 'Start' : last ? 'Destination' : `Stop ${i}`,
+    };
+  });
 export function generateGpx(
   route: Route,
   points: Point[],
@@ -427,7 +409,9 @@ export function generateGpx(
   )
     throw new Error('No valid route geometry to export.');
   const tag = (s: string) => escapeXml(s);
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="Nautavo"><metadata><name>${tag(name)}</name><link href="${tag(import.meta.env.SITE_URL)}"><text>Nautavo</text></link><time>${date.toISOString()}</time><keywords>Nautavo</keywords></metadata>${points
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="Nautavo"><metadata><name>${tag(name)}</name><link href="${tag(import.meta.env.SITE_URL)}"><text>Nautavo</text></link><time>${date.toISOString()}</time><keywords>Nautavo</keywords></metadata>${namedEnds(
+    points,
+  )
     .filter((p) => p.coord)
     .map(
       (p) =>
@@ -452,7 +436,8 @@ export function filename(
       .slice(0, limit) || 'point';
   if (customName.trim())
     return `${clean(customName.trim().replace(/\.(gpx|tcx|fit)$/i, ''), 160)}.${extension}`;
-  return `${clean(points[0].name)}-to-${clean(points.at(-1)!.name)}.${extension}`;
+  const named = namedEnds(points);
+  return `${clean(named[0].name)}-to-${clean(named.at(-1)!.name)}.${extension}`;
 }
 export function meters(a: Coord, b: Coord): number {
   const rad = Math.PI / 180,
@@ -650,10 +635,28 @@ function parseXml(xml: string): Document | null {
   return doc.querySelector('parsererror') ? null : doc;
 }
 
+/**
+ * What a GPX calls itself: its metadata's name (the root's in GPX 1.0), else
+ * its track's or route's; never the name of one of its points.
+ */
+function gpxName(doc: Document): string {
+  const nameOf = (e: Element | undefined) =>
+    Array.from(e?.children ?? [])
+      .find((c) => c.localName === 'name')
+      ?.textContent?.trim();
+  return (
+    nameOf(xmlAll(doc, 'metadata')[0]) ||
+    nameOf(doc.documentElement) ||
+    nameOf(xmlAll(doc, 'trk')[0]) ||
+    nameOf(xmlAll(doc, 'rte')[0]) ||
+    ''
+  );
+}
+
 function parseGpx(doc: Document): ParsedTrack {
   const all = xmlAll;
   const coord = (e: Element): Coord => {
-    if (!e.hasAttribute('lat') || !e.hasAttribute('lon'))
+    if (!e.getAttribute('lat')?.trim() || !e.getAttribute('lon')?.trim())
       throw new Error('GPX point without coordinates.');
     const c: Coord = [
       Number(e.getAttribute('lat')),
@@ -694,7 +697,7 @@ function parseGpx(doc: Document): ParsedTrack {
   });
   return {
     format: 'GPX',
-    name: all(doc, 'name')[0]?.textContent || '',
+    name: gpxName(doc),
     segments: elements.map((s) => s.map(coord)),
     elevations: elements.map((s) => s.map(ele)),
     recorded: elements.map((s) => s.map(recorded)),

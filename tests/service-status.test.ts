@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { request } from '../src/http';
+import { json, request } from '../src/http';
 import { openMeteoUsage } from '../src/open-meteo';
 import { serviceRecord, type ServiceId } from '../src/service-status';
 
@@ -51,6 +51,31 @@ it('counts each request of a service and keeps its last result (#51)', async () 
   ));
   expect(record).toMatchObject({ outcome: 'ok' });
   expect(record.status).toBeUndefined();
+});
+
+it('tells a refused request from a failing service, with the reason it gave', async () => {
+  const ask = async (status: number, body: string) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(body, { status })),
+    );
+    await expect(json('https://example.org/', 'valhalla')).rejects.toThrow();
+    return serviceRecord('valhalla');
+  };
+  expect(await ask(400, '{"error_code":171}')).toMatchObject({
+    outcome: 'refused',
+    reason: 'No road near a point',
+  });
+  expect((await ask(400, '{"code":"NoRoute"}')).reason).toBe(
+    'No route between the points',
+  );
+  // A reason not known, or a body that is not JSON, shows the status.
+  for (const body of ['{"error_code":1}', 'null', '<html>']) {
+    const record = await ask(400, body);
+    expect(record).toMatchObject({ outcome: 'refused', status: 400 });
+    expect(record.reason).toBeUndefined();
+  }
+  expect((await ask(503, '{"error_code":171}')).outcome).toBe('error');
 });
 
 it('tells offline from a failure and leaves a request the page cancelled out', async () => {

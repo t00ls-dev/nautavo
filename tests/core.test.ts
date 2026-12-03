@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 import {
   defaults,
@@ -8,8 +8,6 @@ import {
   avoidsUnpaved,
   decodeState,
   validateState,
-  settingsServerUrl,
-  linkServerOverrides,
   validRoute,
   highways,
   generateGpx,
@@ -384,56 +382,56 @@ describe('route validation', () => {
     expect(validRoute('route')).toBe(false);
   });
 });
-describe('servers typed in Settings', () => {
-  afterEach(() => vi.unstubAllGlobals());
-  const page = (href: string) => vi.stubGlobal('location', new URL(href));
-  const refused = 'Use HTTPS for a server accessed from this site.';
-
-  it('refuses plain http on the published site, local servers included', () => {
-    page('https://nautavo.com/');
-    expect(settingsServerUrl('https://osrm.example.org/')).toBe(
-      'https://osrm.example.org',
-    );
-    for (const url of [
-      'http://localhost:5000',
-      'http://127.0.0.1:5000',
-      'http://[::1]:5000',
-      'http://osrm.example.org',
-    ])
-      expect(() => settingsServerUrl(url)).toThrow(refused);
-  });
-
-  it('accepts a local http server only while the app runs locally over http', () => {
-    page('http://127.0.0.1:5173/');
-    expect(settingsServerUrl('http://localhost:5000/')).toBe(
-      'http://localhost:5000',
-    );
-    expect(settingsServerUrl('http://127.0.0.1:5000')).toBe(
-      'http://127.0.0.1:5000',
-    );
-    // The development policy cannot name IPv6 or LAN hosts.
-    expect(() => settingsServerUrl('http://[::1]:5000')).toThrow(refused);
-    expect(() => settingsServerUrl('http://192.168.1.5:5000')).toThrow(refused);
-  });
-
-  it('leaves stored data valid: links and backups keep an http local server', () => {
-    page('https://nautavo.com/');
+describe('what a GPX calls itself', () => {
+  const track = (name = '') =>
+    `<trk>${name}<trkseg><trkpt lat="1" lon="1"/><trkpt lat="1.1" lon="1"/></trkseg></trk>`;
+  it('is never the name of one of its points', () => {
+    const cafe = '<wpt lat="1" lon="1"><name>Cafe</name></wpt>';
+    expect(importGpx(`<gpx>${cafe}${track()}</gpx>`).name).toBe('');
     expect(
-      validateState({ ...defaults(), osrm: 'http://localhost:5000' }).osrm,
-    ).toBe('http://localhost:5000');
+      importGpx(`<gpx>${cafe}${track('<name>Loop</name>')}</gpx>`).name,
+    ).toBe('Loop');
   });
+  it('is its metadata or GPX 1.0 name before the track', () => {
+    const named = track('<name>Track</name>');
+    expect(
+      importGpx(`<gpx><metadata><name>File</name></metadata>${named}</gpx>`)
+        .name,
+    ).toBe('File');
+    expect(importGpx(`<gpx><name>Old</name>${named}</gpx>`).name).toBe('Old');
+  });
+  it('refuses empty coordinates instead of reading them as 0, 0', () =>
+    expect(() =>
+      importGpx(`<gpx><wpt lat="" lon=""/>${track()}</gpx>`),
+    ).toThrow('GPX point without coordinates.'));
 });
-
-describe('link server overrides', () => {
-  it('is null for default servers and returns all servers otherwise', () => {
-    const s = defaults();
-    expect(linkServerOverrides(s)).toBeNull();
-    s.nominatim = 'https://example.org/search';
-    expect(linkServerOverrides(s)).toEqual({
-      osrm: s.osrm,
-      valhalla: s.valhalla,
-      nominatim: 'https://example.org/search',
-    });
+describe('names of the points in files', () => {
+  const at = (name: string, lat: number) => ({
+    name,
+    coord: [lat, -43] as [number, number],
+  });
+  it('calls the ends of a reversed route by their place now', () => {
+    const points = [at('Destination', 2), at('Market', 1), at('Start', 0)];
+    expect(filename(points)).toBe('start-to-destination.gpx');
+    const names = [
+      ...generateGpx(route, points, 'x').matchAll(/<wpt [^>]*><name>([^<]*)/g),
+    ];
+    expect(names.map((m) => m[1])).toEqual(['Start', 'Market', 'Destination']);
+  });
+  it('names the turning point of a round trip as a stop', () => {
+    const points = [
+      at('Start', 0),
+      at('Destination', 1),
+      at('Return to start', 0),
+    ];
+    const names = [
+      ...generateGpx(route, points, 'x').matchAll(/<wpt [^>]*><name>([^<]*)/g),
+    ];
+    expect(names.map((m) => m[1])).toEqual([
+      'Start',
+      'Stop 1',
+      'Return to start',
+    ]);
   });
 });
 describe('road references', () => {

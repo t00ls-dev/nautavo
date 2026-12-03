@@ -35,21 +35,20 @@ const fixturePoints = await page.evaluate((xml) => {
     ],
   }));
 }, fixtureXml);
-await page.locator('.settings').evaluate((el) => {
-  el.open = true;
-});
-await page.locator('.json-settings').evaluate((el) => {
-  el.open = true;
-});
-await page.locator('#export-json').click();
-const fixtureState = JSON.parse(await page.locator('#state-json').inputValue());
-fixtureState.points = fixturePoints;
-fixtureState.name = 'Uruguai → Alto da Boa Vista → Grumari';
-await page.locator('#state-json').fill(JSON.stringify(fixtureState));
-await page.locator('#apply-json').click();
-await page.locator('.settings').evaluate((el) => {
-  el.open = false;
-});
+// The fixture's points open as a route link (the legacy format is plain JSON).
+const link = {
+  version: 1,
+  points: fixturePoints,
+  prefer: true,
+  name: 'Uruguai → Alto da Boa Vista → Grumari',
+  osrm: 'https://router.project-osrm.org',
+  valhalla: 'https://valhalla1.openstreetmap.de',
+  nominatim: 'https://nominatim.openstreetmap.org',
+};
+await page.goto(
+  `${base}#v1=${Buffer.from(JSON.stringify(link)).toString('base64url')}`,
+);
+await page.reload();
 await page.locator('#download').waitFor({ state: 'visible' });
 await page.waitForFunction(
   () => !document.querySelector('#download').disabled,
@@ -114,16 +113,6 @@ const [again] = await Promise.all([
 ]);
 const rexml = await fs.readFile(await again.path(), 'utf8');
 assert.equal((rexml.match(/<trkpt /g) || []).length, trackPoints);
-// Advanced JSON editor remains available alongside the point editor.
-await page.locator('.settings').evaluate((el) => {
-  el.open = true;
-});
-await page.locator('.json-settings').evaluate((el) => {
-  el.open = true;
-});
-await page.locator('#export-json').click();
-const state = JSON.parse(await page.locator('#state-json').inputValue());
-assert.equal(state.points.length, 7);
 const mobile = await browser.newPage({
   viewport: { width: 390, height: 844 },
   isMobile: true,

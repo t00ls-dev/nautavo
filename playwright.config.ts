@@ -30,9 +30,11 @@ export default defineConfig({
     {
       // A production build for the offline tests (offline.spec.ts), with the
       // retired service worker the development server lacks. Built fresh every
-      // run into an ignored folder, so it always matches the checkout.
+      // run into an ignored folder, so it always matches the checkout. Its own
+      // port and folder, so it may run beside the maintainer's preview, which
+      // Vite's lock would refuse.
       command:
-        'npx vite build --outDir .preview-test.local --emptyOutDir && npx vite preview --outDir .preview-test.local --host 127.0.0.1 --port 4175 --strictPort',
+        'npx vite build --outDir .preview-test.local --emptyOutDir && npx vite preview --outDir .preview-test.local --host 127.0.0.1 --port 4175 --strictPort --bypass-lock',
       url: 'http://127.0.0.1:4175/',
       reuseExistingServer: false,
       timeout: 120000,

@@ -296,9 +296,7 @@ test.describe('phone', () => {
   }) => {
     await setup(page, { stop: true });
     await page.locator('#open-settings').click();
-    await page
-      .locator('#point-placement')
-      .selectOption({ label: 'Tap, then move the map' });
+    await page.locator('#point-placement').selectOption({ label: 'Crosshair' });
     await page.locator('#close-settings').click();
     await closePanel(page);
     await markers(page).nth(1).tap();

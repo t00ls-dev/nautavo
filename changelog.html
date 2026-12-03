@@ -106,9 +106,8 @@
       <article lang="en" id="changelog-en">
         <h1>What's new</h1>
         <p>
-          Visible changes in each version of Nautavo. The site is updated
-          continuously; changes not yet in a version appear under Recent
-          changes. For instructions, see the
+          Visible changes to Nautavo, newest first. The site is updated
+          continuously. For instructions, see the
           <a href="./help" data-page-link>help</a>.
         </p>
         <section data-release="Unreleased">
@@ -248,6 +247,12 @@
           </ul>
           <h3 data-kind="Changed">Changed</h3>
           <ul>
+            <li>
+              Settings has a new look: each group is a card, with every name on
+              the left and its choice or switch on the right. Navigation comes
+              right above Backup, the region option is in Map and points as Open
+              near me, and the explanations are gone.
+            </li>
             <li>
               Changing Prefer main roads or Avoid unpaved roads calculates the
               route again at once; before, Prefer main roads only applied at the
@@ -422,6 +427,12 @@
           <h3 data-kind="Removed">Removed</h3>
           <ul>
             <li>
+              Settings no longer has Advanced: the app chooses its servers and
+              satellite imagery, always EOX 2025, the most recent, and the JSON
+              editor is gone. A link or a saved route that names other servers
+              opens with the app's own.
+            </li>
+            <li>
               Settings no longer has Add to home screen; the browser's own menu
               can still add Nautavo to the home screen.
             </li>
@@ -435,6 +446,29 @@
           </ul>
           <h3 data-kind="Fixed">Fixed</h3>
           <ul>
+            <li>
+              Services, in Settings, says Refused, and why, when a service works
+              but could not answer what it was asked, such as a route with a
+              point away from any road. It said Failed, as if the service were
+              down.
+            </li>
+            <li>
+              An imported GPX is named after its file or track, never after its
+              first waypoint, and a point with empty coordinates is refused
+              instead of landing at 0, 0.
+            </li>
+            <li>
+              Moving a point with a place's name, by its marker or on the map,
+              no longer keeps the old name: the point shows its new coordinates
+              at once, then the name of the street or place it is now on, when
+              there is one. The list, the link, the saved route and the exported
+              files agree.
+            </li>
+            <li>
+              Files of a route that was reversed, reordered or made a round trip
+              call its ends Start and Destination by their place now, instead of
+              by where they began.
+            </li>
             <li>
               The closed Trip options shows the date of a departure a week or
               more away, or in the past, such as 12/16 3:30 PM, instead of only
@@ -547,28 +581,8 @@
             </li>
           </ul>
         </section>
-        <section data-release="2.0.1">
-          <h2>2.0.1 · <time datetime="2026-11-18">Nov 18, 2026</time></h2>
-          <h3 data-kind="Changed">Changed</h3>
-          <ul>
-            <li>
-              nautavo.com sends security headers that let it connect only to
-              HTTPS servers: a routing, search or weather server on your own
-              computer over plain HTTP now works only when you run Nautavo there
-              yourself.
-            </li>
-          </ul>
-          <h3 data-kind="Fixed">Fixed</h3>
-          <ul>
-            <li>
-              Locking the route disables opening saved routes at once, and
-              unlocking enables it again; before, Saved routes could keep the
-              state it was last drawn with.
-            </li>
-          </ul>
-        </section>
-        <section data-release="2.0.0">
-          <h2>2.0.0 · <time datetime="2026-11-18">Nov 18, 2026</time></h2>
+        <section data-release="2026-11-18">
+          <h2><time datetime="2026-11-18">November 18, 2026</time></h2>
           <h3 data-kind="Added">Added</h3>
           <ul>
             <li>
@@ -700,6 +714,12 @@
           </ul>
           <h3 data-kind="Changed">Changed</h3>
           <ul>
+            <li>
+              nautavo.com sends security headers that let it connect only to
+              HTTPS servers: a routing, search or weather server on your own
+              computer over plain HTTP now works only when you run Nautavo there
+              yourself.
+            </li>
             <li>
               route-gpx is now Nautavo, at nautavo.com, with a new compass logo
               and a sea-green interface; Help and What's new are at
@@ -951,6 +971,11 @@
           <h3 data-kind="Fixed">Fixed</h3>
           <ul>
             <li>
+              Locking the route disables opening saved routes at once, and
+              unlocking enables it again; before, Saved routes could keep the
+              state it was last drawn with.
+            </li>
+            <li>
               The status names the point still to set (Set your destination.,
               Set point 2.) instead of always asking for the start and
               destination.
@@ -1098,8 +1123,8 @@
             </li>
           </ul>
         </section>
-        <section data-release="1.0.0">
-          <h2>1.0.0 · <time datetime="2026-11-11">Nov 11, 2026</time></h2>
+        <section data-release="2026-11-11">
+          <h2><time datetime="2026-11-11">November 11, 2026</time></h2>
           <h3 data-kind="Added">Added</h3>
           <ul>
             <li>
@@ -1111,7 +1136,6 @@
               Route editing: move and reorder points, reverse the route, add a
               return trip, undo changes and lock the route against accidental
               edits.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/57">#57</a>
             </li>
             <li>
               Routing along real roads with OSRM and a Valhalla fallback, with a
@@ -1120,63 +1144,46 @@
             <li>
               A route summary with distance, time and arrival from your own
               average speed, kept on this device, in kilometers or miles.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/60">#60</a>
-              <a href="https://github.com/t00ls-dev/nautavo/pull/67">#67</a>
             </li>
             <li>
               An automatic departure at the next half hour, or a departure you
               choose.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/78">#78</a>
             </li>
             <li>
               An itinerary with turn directions, also for imported tracks and
               earlier saved routes, requested only when it is opened.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/77">#77</a>
-              <a href="https://github.com/t00ls-dev/nautavo/pull/81">#81</a>
             </li>
             <li>
               Weather along the route for the departure: conditions, wind
               relative to the route, UV index and risk alerts, on routes with
               any number of points.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/68">#68</a>
-              <a href="https://github.com/t00ls-dev/nautavo/pull/76">#76</a>
             </li>
             <li>
               An elevation profile with gain, loss and the climbs along the
               route.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/72">#72</a>
-              <a href="https://github.com/t00ls-dev/nautavo/pull/79">#79</a>
             </li>
             <li>
               Daylight along the route: sunrise, sunset and the distance
               travelled in the dark, also shown as a route coloring.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/59">#59</a>
-              <a href="https://github.com/t00ls-dev/nautavo/pull/70">#70</a>
             </li>
             <li>
               Travel the route: a cursor that plays along the track with
               distance and passage time.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/69">#69</a>
             </li>
             <li>
               Map layers: standard, topographic and satellite maps, with
               direction arrows, out-and-back lines and the halfway point on the
               route.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/71">#71</a>
             </li>
             <li>
               GPX, FIT and TCX import; editing a point of an imported track
               recalculates only the changed legs.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/17">#17</a>
-              <a href="https://github.com/t00ls-dev/nautavo/pull/75">#75</a>
             </li>
             <li>GPX 1.1 export with the complete track and named waypoints.</li>
             <li>
               Short share links; a link that suggests other routing or search
               servers opens with the default servers until you choose to use
               them.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/10">#10</a>
-              <a href="https://github.com/t00ls-dev/nautavo/pull/13">#13</a>
             </li>
             <li>
               Named routes saved in this browser, with backup export and import.
@@ -1184,13 +1191,10 @@
             <li>
               A side panel on wide screens and a bottom sheet on phones, with
               one-finger zoom on touch screens.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/82">#82</a>
-              <a href="https://github.com/t00ls-dev/nautavo/pull/63">#63</a>
             </li>
             <li>
               English and Portuguese interface, a help page and a What's new
               page.
-              <a href="https://github.com/t00ls-dev/nautavo/issues/83">#83</a>
             </li>
           </ul>
         </section>
@@ -1198,9 +1202,8 @@
       <article lang="pt-BR" id="changelog-pt" hidden>
         <h1>Novidades</h1>
         <p>
-          Mudanças visíveis em cada versão do Nautavo. O site é atualizado
-          continuamente; mudanças que ainda não estão em uma versão aparecem em
-          Mudanças recentes. Para instruções de uso, veja a
+          Mudanças visíveis no Nautavo, das mais novas às mais antigas. O site é
+          atualizado continuamente. Para instruções de uso, veja a
           <a href="./help" data-page-link>ajuda</a>.
         </p>
         <section data-release="Unreleased">
@@ -1342,6 +1345,12 @@
           </ul>
           <h3 data-kind="Changed">Alterado</h3>
           <ul>
+            <li>
+              As Configurações têm novo visual: cada grupo é um cartão, com o
+              nome à esquerda e a escolha ou a chave à direita. Navegação fica
+              logo acima de Cópia de segurança, a opção de região está em Mapa e
+              pontos como Abrir perto de mim, e as explicações saíram.
+            </li>
             <li>
               Mudar Preferir vias principais ou Evitar vias sem asfalto calcula
               a rota de novo na hora; antes, Preferir vias principais só valia
@@ -1521,6 +1530,12 @@
           <h3 data-kind="Removed">Removido</h3>
           <ul>
             <li>
+              As Configurações não têm mais Avançado: o app escolhe os
+              servidores e as imagens de satélite, sempre as EOX 2025, as mais
+              recentes, e o editor JSON saiu. Um link ou uma rota salva que
+              indica outros servidores abre com os do app.
+            </li>
+            <li>
               As Configurações não têm mais Adicionar à tela inicial; o menu do
               próprio navegador ainda pode colocar o Nautavo na tela inicial.
             </li>
@@ -1534,6 +1549,29 @@
           </ul>
           <h3 data-kind="Fixed">Corrigido</h3>
           <ul>
+            <li>
+              Serviços, nas Configurações, mostra Recusada, e o motivo, quando o
+              serviço funciona mas não pôde atender ao pedido, como uma rota com
+              um ponto longe de qualquer via. Antes mostrava Falhou, como se o
+              serviço estivesse fora do ar.
+            </li>
+            <li>
+              Um GPX importado recebe o nome do arquivo ou da trilha, nunca o do
+              primeiro ponto de interesse, e um ponto com coordenadas vazias é
+              recusado em vez de cair em 0, 0.
+            </li>
+            <li>
+              Mover um ponto com nome de lugar, pelo marcador ou no mapa, não
+              mantém mais o nome antigo: o ponto mostra as novas coordenadas na
+              hora e, depois, o nome da rua ou do lugar em que está agora,
+              quando houver. A lista, o link, a rota salva e os arquivos
+              exportados concordam.
+            </li>
+            <li>
+              Os arquivos de uma rota invertida, reordenada ou transformada em
+              ida e volta chamam as pontas de Início e Destino pela posição
+              atual, em vez de pela posição em que começaram.
+            </li>
             <li>
               As Opções da viagem fechadas mostram a data de uma partida daqui a
               uma semana ou mais, ou no passado, como 16/12 15:30, em vez de só
@@ -1650,28 +1688,8 @@
             </li>
           </ul>
         </section>
-        <section data-release="2.0.1">
-          <h2>2.0.1 · <time datetime="2026-11-18">18 nov. 2026</time></h2>
-          <h3 data-kind="Changed">Alterado</h3>
-          <ul>
-            <li>
-              O nautavo.com envia cabeçalhos de segurança que só permitem
-              conexões com servidores HTTPS: um servidor de rotas, busca ou
-              clima no seu próprio computador via HTTP simples agora só funciona
-              quando você roda o Nautavo nele.
-            </li>
-          </ul>
-          <h3 data-kind="Fixed">Corrigido</h3>
-          <ul>
-            <li>
-              Bloquear a rota desativa na hora a abertura de rotas salvas, e
-              desbloquear a ativa de novo; antes, Rotas salvas podia manter o
-              estado de quando foi desenhada pela última vez.
-            </li>
-          </ul>
-        </section>
-        <section data-release="2.0.0">
-          <h2>2.0.0 · <time datetime="2026-11-18">18 nov. 2026</time></h2>
+        <section data-release="2026-11-18">
+          <h2><time datetime="2026-11-18">18 de novembro de 2026</time></h2>
           <h3 data-kind="Added">Novo</h3>
           <ul>
             <li>
@@ -1807,6 +1825,12 @@
           </ul>
           <h3 data-kind="Changed">Alterado</h3>
           <ul>
+            <li>
+              O nautavo.com envia cabeçalhos de segurança que só permitem
+              conexões com servidores HTTPS: um servidor de rotas, busca ou
+              clima no seu próprio computador via HTTP simples agora só funciona
+              quando você roda o Nautavo nele.
+            </li>
             <li>
               O route-gpx agora se chama Nautavo, em nautavo.com, com um novo
               logo de bússola e a interface em verde-mar; a Ajuda e as Novidades
@@ -2061,6 +2085,11 @@
           <h3 data-kind="Fixed">Corrigido</h3>
           <ul>
             <li>
+              Bloquear a rota desativa na hora a abertura de rotas salvas, e
+              desbloquear a ativa de novo; antes, Rotas salvas podia manter o
+              estado de quando foi desenhada pela última vez.
+            </li>
+            <li>
               O status nomeia o ponto que falta definir (Defina o destino.,
               Defina o ponto 2.) em vez de sempre pedir o início e o destino.
             </li>
@@ -2214,8 +2243,8 @@
             </li>
           </ul>
         </section>
-        <section data-release="1.0.0">
-          <h2>1.0.0 · <time datetime="2026-11-11">11 nov. 2026</time></h2>
+        <section data-release="2026-11-11">
+          <h2><time datetime="2026-11-11">11 de novembro de 2026</time></h2>
           <h3 data-kind="Added">Novo</h3>
           <ul>
             <li>
@@ -2228,7 +2257,6 @@
               Edição da rota: mover e reordenar pontos, inverter a rota,
               adicionar a volta, desfazer mudanças e bloquear a rota contra
               edições acidentais.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/57">#57</a>
             </li>
             <li>
               Rotas pelas ruas com o OSRM e o Valhalla como alternativa, com a
@@ -2238,53 +2266,38 @@
               Resumo da rota com distância, tempo e chegada calculados pela sua
               velocidade média, guardada neste aparelho, em quilômetros ou
               milhas.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/60">#60</a>
-              <a href="https://github.com/t00ls-dev/nautavo/pull/67">#67</a>
             </li>
             <li>
               Partida automática na próxima meia hora, ou uma partida escolhida
               por você.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/78">#78</a>
             </li>
             <li>
               Itinerário com direções de conversão, também para trilhas
               importadas e rotas salvas antes, pedidas só quando ele é aberto.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/77">#77</a>
-              <a href="https://github.com/t00ls-dev/nautavo/pull/81">#81</a>
             </li>
             <li>
               Clima ao longo da rota para a partida: condições, vento em relação
               à rota, índice UV e alertas de risco, em rotas com qualquer número
               de pontos.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/68">#68</a>
-              <a href="https://github.com/t00ls-dev/nautavo/pull/76">#76</a>
             </li>
             <li>
               Perfil de elevação com ganho, perda e as subidas ao longo da rota.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/72">#72</a>
-              <a href="https://github.com/t00ls-dev/nautavo/pull/79">#79</a>
             </li>
             <li>
               Luz do dia ao longo da rota: nascer e pôr do sol e a distância
               percorrida no escuro, também mostrada como coloração da rota.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/59">#59</a>
-              <a href="https://github.com/t00ls-dev/nautavo/pull/70">#70</a>
             </li>
             <li>
               Percorrer a rota: um cursor que anda pela trilha com distância e
               horário de passagem.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/69">#69</a>
             </li>
             <li>
               Camadas do mapa: mapa padrão, topográfico e de satélite, com setas
               de sentido, linhas de ida e volta e o ponto da metade da rota.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/71">#71</a>
             </li>
             <li>
               Importação de GPX, FIT e TCX; editar um ponto de uma trilha
               importada recalcula só os trechos alterados.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/17">#17</a>
-              <a href="https://github.com/t00ls-dev/nautavo/pull/75">#75</a>
             </li>
             <li>
               Exportação GPX 1.1 com a trilha completa e os pontos nomeados.
@@ -2293,8 +2306,6 @@
               Links curtos de compartilhamento; um link que sugere outros
               servidores de rota ou busca abre com os servidores padrão até você
               escolher usá-los.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/10">#10</a>
-              <a href="https://github.com/t00ls-dev/nautavo/pull/13">#13</a>
             </li>
             <li>
               Rotas com nome salvas neste navegador, com exportação e importação
@@ -2303,13 +2314,10 @@
             <li>
               Painel lateral em telas largas e folha inferior no celular, com
               zoom de um dedo em telas de toque.
-              <a href="https://github.com/t00ls-dev/nautavo/pull/82">#82</a>
-              <a href="https://github.com/t00ls-dev/nautavo/pull/63">#63</a>
             </li>
             <li>
               Interface em inglês e português, página de ajuda e página de
               Novidades.
-              <a href="https://github.com/t00ls-dev/nautavo/issues/83">#83</a>
             </li>
           </ul>
         </section>

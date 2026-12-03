@@ -9,7 +9,7 @@
   "name": "nautavo-local",
   "main": "src/worker.ts",
   "compatibility_date": "2026-11-01",
-  // One public address per environment: no *.workers.dev copy, no preview URLs.
+  // One public address: no *.workers.dev copy, no preview URLs.
   "workers_dev": false,
   "preview_urls": false,
   "assets": {
@@ -28,19 +28,12 @@
   },
   "dev": { "ip": "127.0.0.1", "port": 8787 },
   "env": {
-    // nautavo.com: published when a release is published.
+    // nautavo.com: every commit to main after CI.
     "prod": {
       "name": "nautavo-prod",
       "workers_dev": false,
       "preview_urls": false,
       "routes": [{ "pattern": "nautavo.com", "custom_domain": true }],
-    },
-    // dev.nautavo.com: every commit to main after CI; never indexed.
-    "dev": {
-      "name": "nautavo-dev",
-      "workers_dev": false,
-      "preview_urls": false,
-      "routes": [{ "pattern": "dev.nautavo.com", "custom_domain": true }],
     },
   },
 }

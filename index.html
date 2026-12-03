@@ -241,16 +241,6 @@
               routing, search, weather, elevation and surface need a connection.
             </p>
           </div>
-          <div id="server-notice" class="notice warning" role="status" hidden>
-            <p id="server-notice-text"></p>
-            <div class="notice-actions">
-              <button id="use-link-servers" type="button">
-                Use link servers</button
-              ><button id="keep-default-servers" type="button">
-                Keep default servers
-              </button>
-            </div>
-          </div>
           <section id="summary" aria-label="Route summary" hidden>
             <div class="summary-head">
               <h2 id="summary-title"></h2>
@@ -671,126 +661,109 @@
         <button id="close-settings" type="button">Close</button>
       </div>
       <div class="dialog-body">
-        <section class="settings-section" aria-labelledby="settings-language">
-          <h3 id="settings-language">Language</h3>
-          <select id="language" aria-labelledby="settings-language">
-            <option value="en" lang="en">English</option>
-            <option value="pt" lang="pt">Português</option>
-          </select>
-        </section>
-        <section class="settings-section" aria-labelledby="settings-units">
-          <h3 id="settings-units">Units</h3>
-          <label for="distance-units">Distance units</label
-          ><select id="distance-units">
-            <option value="auto">Automatic (km)</option>
-            <option value="metric">Kilometers</option>
-            <option value="imperial">Miles</option>
-          </select>
-          <label for="temperature-units">Temperature units</label
-          ><select id="temperature-units">
-            <option value="auto">Automatic (°C)</option>
-            <option value="celsius">Celsius</option>
-            <option value="fahrenheit">Fahrenheit</option>
-          </select>
+        <section class="settings-section" aria-labelledby="settings-general">
+          <h3 id="settings-general">General</h3>
+          <div class="settings-card">
+            <div class="settings-row">
+              <label for="language">Language</label
+              ><select id="language">
+                <option value="en" lang="en">English</option>
+                <option value="pt" lang="pt">Português</option>
+              </select>
+            </div>
+            <div class="settings-row">
+              <label for="distance-units">Distance</label
+              ><select id="distance-units">
+                <option value="auto">Auto (km)</option>
+                <option value="metric">Kilometers</option>
+                <option value="imperial">Miles</option>
+              </select>
+            </div>
+            <div class="settings-row">
+              <label for="temperature-units">Temperature</label
+              ><select id="temperature-units">
+                <option value="auto">Auto (°C)</option>
+                <option value="celsius">Celsius</option>
+                <option value="fahrenheit">Fahrenheit</option>
+              </select>
+            </div>
+          </div>
         </section>
         <section class="settings-section" aria-labelledby="settings-map">
           <h3 id="settings-map">Map and points</h3>
-          <label for="point-placement">Moving points on the map</label
-          ><select id="point-placement">
-            <option value="loupe">Drag with a magnifier</option>
-            <option value="crosshair">Tap, then move the map</option>
-          </select>
+          <div class="settings-card">
+            <div class="settings-row">
+              <label for="point-placement">Move points</label
+              ><select id="point-placement">
+                <option value="loupe">Magnifier</option>
+                <option value="crosshair">Crosshair</option>
+              </select>
+            </div>
+            <label class="check switch-row settings-row"
+              ><input
+                id="detect-region"
+                type="checkbox"
+                role="switch"
+                checked /><span><span>Open near me</span></span
+              ><span class="switch" aria-hidden="true"></span
+            ></label>
+          </div>
+        </section>
+        <section class="settings-section" aria-labelledby="settings-navigation">
+          <h3 id="settings-navigation">Navigation</h3>
+          <div class="settings-card">
+            <label class="check switch-row settings-row"
+              ><input
+                id="nav-notice-setting"
+                type="checkbox"
+                role="switch"
+                checked /><span><span>Show the start notice</span></span
+              ><span class="switch" aria-hidden="true"></span></label
+            ><label class="check switch-row settings-row"
+              ><input
+                id="auto-reroute-setting"
+                type="checkbox"
+                role="switch"
+                checked /><span><span>Recalculate off route</span></span
+              ><span class="switch" aria-hidden="true"></span></label
+            ><label class="check switch-row settings-row"
+              ><input id="voice-setting" type="checkbox" role="switch" /><span
+                ><span>Speak the directions</span></span
+              ><span class="switch" aria-hidden="true"></span
+            ></label>
+          </div>
         </section>
         <section
           class="settings-section settings-backup"
           aria-labelledby="backup-title"
         >
           <h3 id="backup-title">Backup</h3>
-          <p class="hint">
-            Your saved routes and favorite places in one file, to keep or to
-            move to another device.
-          </p>
-          <div class="library-actions">
-            <button id="backup-routes" type="button" disabled>
+          <div class="settings-card">
+            <button
+              id="backup-routes"
+              class="settings-row"
+              type="button"
+              disabled
+            >
               Export backup</button
-            ><label class="file-button"
-              >Import backup<input
+            ><label class="file-button settings-row"
+              ><span id="restore-label">Import backup</span
+              ><input
                 id="restore-routes"
                 type="file"
                 accept=".json,application/json"
             /></label>
           </div>
+
           <p id="backup-status" class="hint" role="status"></p>
-        </section>
-        <section class="settings-section" aria-labelledby="settings-navigation">
-          <h3 id="settings-navigation">Navigation</h3>
-          <label class="check"
-            ><input id="nav-notice-setting" type="checkbox" checked /><span
-              >Show the start notice</span
-            ></label
-          >
-          <label class="check"
-            ><input id="auto-reroute-setting" type="checkbox" checked /><span
-              >Recalculate off route</span
-            ></label
-          >
-          <label class="check"
-            ><input id="voice-setting" type="checkbox" /><span
-              >Speak the directions</span
-            ></label
-          >
         </section>
         <section
           class="settings-section services-section"
           aria-labelledby="settings-services"
         >
           <h3 id="settings-services">Services</h3>
-          <p class="hint">
-            The last result and the requests of each service on this page.
-            Nothing is stored or sent.
-          </p>
-          <div id="services-status" class="services-status"></div>
+          <div id="services-status" class="settings-card"></div>
         </section>
-        <details class="settings-advanced">
-          <summary>Advanced</summary>
-          <label for="osrm">OSRM server</label><input id="osrm" type="url" />
-          <label for="valhalla">Valhalla server</label
-          ><input id="valhalla" type="url" />
-          <label for="nominatim">Nominatim server</label
-          ><input id="nominatim" type="url" />
-          <label for="photon">Photon server</label
-          ><input id="photon" type="url" />
-          <label for="weather-server">Open-Meteo server</label
-          ><input id="weather-server" type="url" />
-          <label for="satellite-vintage">Satellite imagery</label
-          ><select id="satellite-vintage" aria-label="Satellite imagery">
-            <option value="2025">EOX 2025 · CC BY-NC-SA 4.0</option>
-            <option value="2016">EOX 2016 · CC BY 4.0</option>
-          </select>
-          <label class="check"
-            ><input id="detect-region" type="checkbox" checked /><span
-              >Detect region by IP</span
-            ></label
-          >
-          <p class="hint">
-            The site's server estimates your region from your IP address, as any
-            website can. Only an approximate city view is used.
-          </p>
-          <details class="json-settings">
-            <summary>JSON</summary>
-            <label for="state-json" class="sr-only"
-              >Points and settings (latitude, longitude)</label
-            ><textarea id="state-json" rows="8" spellcheck="false"></textarea>
-            <div class="notice-actions">
-              <button id="export-json" type="button">Load current state</button
-              ><button id="apply-json" type="button">Apply JSON</button>
-            </div>
-          </details>
-          <p id="settings-status" class="hint error" role="status"></p>
-          <button id="save-settings" class="primary" type="button">
-            Apply servers
-          </button>
-        </details>
       </div>
     </dialog>
     <dialog

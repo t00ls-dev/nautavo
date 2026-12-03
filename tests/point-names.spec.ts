@@ -1,0 +1,195 @@
+// A moved point takes its new place's name: the old one never stays with
+// the new coordinates, in the list, the link or the exported file.
+import { test, expect, type Page, type Route } from '@playwright/test';
+import { defaults, decodeState, encodeState } from '../src/core';
+import { base, mockRouting, setLanguage } from './app-helpers';
+import { mapReady, mockBasemap } from './map-helpers';
+
+const PLACE = 'Praça Antiga, Rio de Janeiro';
+test.beforeEach(async ({ page }) => {
+  await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
+});
+/** Opens a route whose stop is named after a place. */
+async function setup(page: Page, name = PLACE) {
+  await mockBasemap(page);
+  await mockRouting(page, { legs: [{ steps: [] }] });
+  const state = defaults();
+  state.points = [
+    { name: 'Start', coord: [-22.93, -43.24] },
+    { name, coord: [-22.94, -43.26] },
+    { name: 'Destination', coord: [-22.95, -43.28] },
+  ];
+  await page.goto(base + encodeState(state));
+  await setLanguage(page, 'en');
+  await mapReady(page);
+  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+}
+/** Answers reverse geocoding with a name near the place asked. */
+async function names(
+  page: Page,
+  answer: (n: number, r: Route) => Promise<string | null> | string | null,
+) {
+  const asked: string[] = [];
+  await page.route(
+    'https://nominatim.openstreetmap.org/reverse?**',
+    async (r) => {
+      const q = new URL(r.request().url()).searchParams;
+      asked.push(`${q.get('lat')},${q.get('lon')}`);
+      const name = await answer(asked.length, r);
+      if (name === null) await r.fulfill({ status: 503 });
+      else
+        await r.fulfill({
+          json: name
+            ? { display_name: name, lat: q.get('lat'), lon: q.get('lon') }
+            : { error: 'Unable to geocode' },
+        });
+    },
+  );
+  return asked;
+}
+async function dragStop(page: Page, dx: number, dy: number) {
+  const marker = page.locator('.maplibregl-marker.route-marker').nth(1);
+  const box = (await marker.boundingBox())!;
+  const x = box.x + box.width / 2,
+    y = box.y + 12;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y + dy, { steps: 6 });
+  await page.mouse.up();
+}
+const field = (page: Page) => page.locator('#location-1');
+/** What an unnamed stop shows: its coordinates, or its place on the route. */
+const COORDINATES = /^(-?\d+\.\d{6}, -?\d+\.\d{6}|Stop · km\s[\d.]+)$/;
+const linkPoint = (page: Page) =>
+  decodeState(new URL(page.url()).hash).points[1];
+
+test("a moved point loses its old name at once and gets the new place's", async ({
+  page,
+}) => {
+  await setup(page);
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const asked = await names(page, async () => {
+    await held;
+    return 'Rua Nova, Centro, Rio de Janeiro, Brazil';
+  });
+  await expect(field(page)).toHaveValue(PLACE);
+  await dragStop(page, 60, 40);
+  // Before the answer: the coordinates, in the list and in the link.
+  await expect(field(page)).toHaveValue(COORDINATES);
+  expect(linkPoint(page).name).toBe('Stop 1');
+  await expect.poll(() => asked.length).toBe(1);
+  release();
+  await expect(field(page)).toHaveValue('Rua Nova, Centro');
+  const moved = linkPoint(page);
+  expect(moved.name).toBe('Rua Nova, Centro');
+  expect(asked[0]).toBe(moved.coord!.map((n) => n.toFixed(6)).join(','));
+  await expect(
+    page.locator('.maplibregl-marker.route-marker').nth(1),
+  ).toHaveAttribute('aria-label', 'Rua Nova, Centro');
+  // The same place in the file and after a reload, asking nothing more.
+  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+  await page.reload();
+  await expect(field(page)).toHaveValue('Rua Nova, Centro');
+  expect(asked).toHaveLength(1);
+});
+
+test('undo takes back the move and its name in one step', async ({ page }) => {
+  await setup(page);
+  await names(page, () => 'Rua Nova, Centro');
+  await dragStop(page, 60, 40);
+  await expect(field(page)).toHaveValue('Rua Nova, Centro');
+  await page.locator('#undo').click();
+  await expect(field(page)).toHaveValue(PLACE);
+  expect(linkPoint(page).coord).toEqual([-22.94, -43.26]);
+});
+
+test('quick moves keep only the last place, even when answers come late', async ({
+  page,
+}) => {
+  await setup(page);
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const asked = await names(page, async (n) => {
+    if (n === 1) await held;
+    return n === 1 ? 'Old Street, Centro' : 'Last Street, Centro';
+  });
+  await dragStop(page, 60, 40);
+  await expect.poll(() => asked.length).toBe(1);
+  await dragStop(page, 30, 20);
+  await dragStop(page, 30, 20);
+  release();
+  await expect(field(page)).toHaveValue('Last Street, Centro');
+  // The move in between was dropped while it waited: two requests, not three.
+  expect(asked).toHaveLength(2);
+  expect(asked[1]).toBe(
+    linkPoint(page)
+      .coord!.map((n) => n.toFixed(6))
+      .join(','),
+  );
+});
+
+for (const [what, answer] of [
+  ['fails', null],
+  ['finds nothing', ''],
+] as const)
+  test(`when the search ${what}, the point keeps its coordinates, also after a reload`, async ({
+    page,
+  }) => {
+    await setup(page);
+    const asked = await names(page, () => answer);
+    await dragStop(page, 60, 40);
+    await expect.poll(() => asked.length).toBe(1);
+    await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+    await expect(field(page)).toHaveValue(COORDINATES);
+    await page.reload();
+    await expect(field(page)).toHaveValue(COORDINATES);
+    // A failure is not retried.
+    expect(asked).toHaveLength(1);
+  });
+
+test('a tiny move drops a place name too, and a distant answer is refused', async ({
+  page,
+}) => {
+  await setup(page);
+  await page.route('https://nominatim.openstreetmap.org/reverse?**', (r) =>
+    r.fulfill({
+      json: { display_name: 'Far Town, Elsewhere', lat: '-20', lon: '-40' },
+    }),
+  );
+  const done = page.waitForResponse(/\/reverse\?/);
+  await dragStop(page, 6, 4);
+  await done;
+  await expect(field(page)).toHaveValue(COORDINATES);
+});
+
+test('a point that shows coordinates is never asked about', async ({
+  page,
+}) => {
+  await setup(page, 'Stop 1');
+  const asked = await names(page, () => 'Rua Nova, Centro');
+  await dragStop(page, 60, 40);
+  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+  await expect(page.locator('#status')).toHaveText('Route ready.');
+  await expect.poll(() => linkPoint(page).coord).not.toEqual([-22.94, -43.26]);
+  expect(asked).toEqual([]);
+});
+
+test('a name found while another field is typed in leaves that text alone', async ({
+  page,
+}) => {
+  await setup(page);
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const asked = await names(page, async () => {
+    await held;
+    return 'Rua Nova, Centro';
+  });
+  await dragStop(page, 60, 40);
+  await expect.poll(() => asked.length).toBe(1);
+  await page.locator('#location-2').fill('Copaca');
+  release();
+  await expect(field(page)).toHaveValue('Rua Nova, Centro');
+  await expect(page.locator('#location-2')).toHaveValue('Copaca');
+  await expect(page.locator('#location-2')).toBeFocused();
+});
