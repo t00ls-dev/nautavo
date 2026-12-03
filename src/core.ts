@@ -7,6 +7,7 @@ import {
   unzipSync,
 } from 'fflate';
 import { decodeFit, isFit } from './fit';
+import { indexTrack, passesNear, PASS_SLACK } from './track-position';
 export type Coord = [number, number]; // latitude, longitude
 export interface Point {
   name: string;
@@ -553,6 +554,8 @@ export interface ImportedTrack {
   route: Route;
   points: Point[];
   name: string;
+  /** Waypoints of the file left out because they are far from the track. */
+  farWaypoints: number;
   /** Flat track index of every point, when the points were placed on the track. */
   indices?: number[];
   /** Recorded elevation per track point, parallel to `route.segments`; only when most points have one. */
@@ -774,6 +777,73 @@ function parseTcx(doc: Document): ParsedTrack {
   };
 }
 
+/** A file's waypoint farther than this from its track is no stop (meters). */
+const WAYPOINT_REACH = 1000;
+/** Most stops a file's waypoints become. */
+const WAYPOINT_STOPS = 23;
+/**
+ * Whether a place may be within `WAYPOINT_REACH` of a track: inside its
+ * bounding box widened by it (only by latitude across the antimeridian).
+ */
+function reachOf(track: Coord[]): (coord: Coord) => boolean {
+  let south = 90,
+    north = -90,
+    west = 180,
+    east = -180;
+  for (const [lat, lon] of track) {
+    south = Math.min(south, lat);
+    north = Math.max(north, lat);
+    west = Math.min(west, lon);
+    east = Math.max(east, lon);
+  }
+  const widen = WAYPOINT_REACH / 110_000;
+  const pole = Math.max(Math.abs(south), Math.abs(north)) + widen;
+  const across = widen / Math.max(0.01, Math.cos((pole * Math.PI) / 180));
+  const anyLongitude =
+    east - west > 180 || west - across < -180 || east + across > 180;
+  return ([lat, lon]) =>
+    lat >= south - widen &&
+    lat <= north + widen &&
+    (anyLongitude || (lon >= west - across && lon <= east + across));
+}
+
+/**
+ * The waypoints the track passes near, in the order it passes them, and how
+ * many it does not. A file whose own order fits the track keeps it, so a
+ * place passed twice (an out-and-back) stays on the pass it was listed for;
+ * otherwise each takes the first pass.
+ */
+function stopsAlong<T extends { coord: Coord }>(
+  waypoints: T[],
+  segments: Coord[][],
+): { stops: T[]; far: number } {
+  const index = indexTrack(segments);
+  if (!index.edges.length) return { stops: [], far: waypoints.length };
+  const around = reachOf(segments.flat());
+  const near: { waypoint: T; passes: number[] }[] = [];
+  let far = 0;
+  for (const waypoint of waypoints) {
+    // Projecting on every edge is slow on a long track: only what may be near.
+    const passes = around(waypoint.coord)
+      ? passesNear(index, waypoint.coord, PASS_SLACK)
+          .filter((pass) => pass.offTrack <= WAYPOINT_REACH)
+          .map((pass) => pass.at)
+          .sort((a, b) => a - b)
+      : [];
+    if (!passes.length) far++;
+    else if (near.push({ waypoint, passes }) === WAYPOINT_STOPS) break;
+  }
+  let progress = 0;
+  const inOrder = near.every(({ passes }) => {
+    const next = passes.find((at) => at >= progress - PASS_SLACK);
+    if (next === undefined) return false;
+    progress = next;
+    return true;
+  });
+  if (!inOrder) near.sort((a, b) => a.passes[0] - b.passes[0]);
+  return { stops: near.map((p) => p.waypoint), far };
+}
+
 /** Shared processing: endpoints, waypoints, control points and distance. */
 function finishImport(parsed: ParsedTrack): ImportedTrack {
   const keep = parsed.segments.flatMap((s, i) => (s.length >= 2 ? [i] : []));
@@ -790,12 +860,13 @@ function finishImport(parsed: ParsedTrack): ImportedTrack {
     coord: w.coord,
   }));
   // Always preserve track endpoints, even if a file has unrelated waypoints.
-  const inner = wpts
-    .filter(
+  const { stops: inner, far } = stopsAlong(
+    wpts.filter(
       (w) =>
         meters(w.coord, flat[0]) > 30 && meters(w.coord, flat.at(-1)!) > 30,
-    )
-    .slice(0, 23);
+    ),
+    segments,
+  );
   const points: Point[] = [
     { name: 'Start', coord: flat[0] },
     ...inner,
@@ -806,9 +877,9 @@ function finishImport(parsed: ParsedTrack): ImportedTrack {
   // let edits keep unchanged legs without locating points on the track.
   let indices: number[] | undefined;
   if (!inner.length) {
-    const stops = trackStops(flat);
-    points.splice(0, points.length, ...stops.points);
-    indices = stops.indices;
+    const automatic = trackStops(flat);
+    points.splice(0, points.length, ...automatic.points);
+    indices = automatic.indices;
   }
   return {
     route: {
@@ -825,6 +896,7 @@ function finishImport(parsed: ParsedTrack): ImportedTrack {
     points,
     // Empty when the file has no name; the interface supplies a localized default.
     name: parsed.name.slice(0, 160),
+    farWaypoints: far,
     ...(indices ? { indices } : {}),
     ...(withElevation >= 0.8 * flat.length
       ? { elevations: elevationRows }

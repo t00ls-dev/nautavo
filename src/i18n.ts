@@ -430,6 +430,8 @@ const pt: Record<string, string> = {
     'Rota importada. Sem conexão: a trilha será conferida com as ruas quando a conexão voltar.',
   'Route imported. The track could not be checked against the roads now.':
     'Rota importada. Não foi possível conferir a trilha com as ruas agora.',
+  '1 point far from the track was not imported.':
+    '1 ponto longe da trilha não foi importado.',
   'Track aligned to the roads.': 'Trilha alinhada às ruas.',
   'Keep the recorded track': 'Manter a trilha gravada',
   'Recorded track restored.': 'Trilha gravada restaurada.',
@@ -968,6 +970,10 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
       `${n} ${n === '1' ? 'amostra' : 'amostras'} a mais aqui${none ? ', nenhuma pior' : ''}`,
   ],
   [/^(\d+) of (\d+) with alerts$/, (a, b) => `${a} de ${b} com alerta`],
+  [
+    /^(\d+) points far from the track were not imported\.$/,
+    (n) => `${n} pontos longe da trilha não foram importados.`,
+  ],
   [
     /^Off the road: (.*?)\. The route uses the nearest road\.$/,
     (p) =>

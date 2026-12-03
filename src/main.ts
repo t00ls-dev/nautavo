@@ -208,6 +208,8 @@ let state: State = defaults(),
   revision = 0,
   // The route a load asked to frame; edits keep the user's view (#117).
   fitRevision = -1,
+  // Whether this page has shown a route: the first one is framed.
+  routeSeen = false,
   timer: ReturnType<typeof setTimeout>;
 /** Counts status messages, so background work can tell it was superseded. */
 let statusCount = 0;
@@ -895,6 +897,9 @@ function setPoint(
   // An address search for the point's former text no longer applies.
   lookupVersions.set(point, (lookupVersions.get(point) ?? 0) + 1);
   point.coord = coord;
+  // Only the map (a tap, a drag, the crosshair) gives a place without a name.
+  if (name === undefined) mapPlaced.add(point);
+  else mapPlaced.delete(point);
   const moved = name === undefined && renamePlace(point, index, coord);
   if (name) {
     point.name = name;
@@ -914,6 +919,8 @@ function setPoint(
     $(`point-results-${index}`).replaceChildren();
   }
 }
+/** Points set on the map itself, rather than by their field. */
+const mapPlaced = new WeakSet<Point>();
 /** Points that had a place's name and were moved: they get the new place's. */
 const placeNamed = new WeakSet<Point>();
 /** The name of a point moved offline is asked for when the connection returns. */
@@ -1698,8 +1705,21 @@ function renderSummary(route: Route) {
       );
   }
 }
+/** Waypoints left out of an imported file, far from its track. */
+const farWaypoints = new WeakMap<Route, number>();
 /** The summary's notes about an imported track checked against the roads. */
 function trackNotes(route: Route) {
+  const far = farWaypoints.get(route);
+  if (far)
+    $('summary-notes').append(
+      text(
+        'p',
+        far === 1
+          ? '1 point far from the track was not imported.'
+          : `${far} points far from the track were not imported.`,
+        'warning info',
+      ),
+    );
   const check = trackChecks.get(route);
   if (!check) return;
   const notes = $('summary-notes');
@@ -1837,6 +1857,8 @@ function adoptAligned(
   const route = check.route;
   trackChecks.set(route, { ...check, raw });
   if (check.elevations) recordedElevation.set(route, check.elevations);
+  const left = farWaypoints.get(raw.route);
+  if (left) farWaypoints.set(route, left);
   const flat = route.segments.flat();
   if (autoStops) {
     const stops = trackStops(flat);
@@ -1900,6 +1922,7 @@ async function followImported(base: Route) {
   status('Route calculated along the imported track.');
 }
 function renderRoute(route: Route) {
+  routeSeen = true;
   showCalculate(route);
   undoHistory.attach(route);
   routeDrag.reset();
@@ -2015,12 +2038,23 @@ function changed(preserveEditor = false, forceRouting = false) {
     )
       .then((route) => {
         if (version !== revision) return;
+        const first = !routeSeen && !activityCoords();
         current = route;
         renderRoute(route);
         routingFailed(false);
         status('Route ready.');
         updateSelection();
-        if (version === fitRevision) fit();
+        // Points placed on the map are already in view at the chosen zoom:
+        // their first route moves the map only when part of it is hidden.
+        if (
+          version === fitRevision ||
+          (first &&
+            !(
+              state.points.every((p) => mapPlaced.has(p)) &&
+              routeFit.shows(route.segments.flat())
+            ))
+        )
+          fit();
       })
       .catch((e: unknown) => {
         if (version !== revision) return;
@@ -2398,6 +2432,7 @@ function adoptImport(parsed: ParsedTrack) {
   selected = 0;
   weather.invalidate();
   current = imported.route;
+  farWaypoints.set(current, imported.farWaypoints);
   if (imported.elevations) recordedElevation.set(current, imported.elevations);
   if (imported.indices)
     rememberLegs(current, legsAt(current.segments, imported.indices));

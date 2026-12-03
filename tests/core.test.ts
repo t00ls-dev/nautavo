@@ -382,6 +382,41 @@ describe('route validation', () => {
     expect(validRoute('route')).toBe(false);
   });
 });
+describe('waypoints of an imported file', () => {
+  const at = (n: number) => -22 - n * 0.001;
+  const wpt = (name: string, lat: number, lon = -43) =>
+    `<wpt lat="${lat}" lon="${lon}"><name>${name}</name></wpt>`;
+  const read = (waypoints: string, steps: number[]) => {
+    const file = importGpx(
+      `<gpx>${waypoints}<trk><trkseg>${steps.map((n) => `<trkpt lat="${at(n)}" lon="-43"/>`).join('')}</trkseg></trk></gpx>`,
+    );
+    return {
+      names: file.points.slice(1, -1).map((p) => p.name),
+      far: file.farWaypoints,
+    };
+  };
+  const out = Array.from({ length: 41 }, (_, n) => n);
+  it('become stops in the order the track passes them', () =>
+    expect(
+      read(wpt('C', at(30)) + wpt('A', at(10)) + wpt('B', at(20)), out),
+    ).toEqual({ names: ['A', 'B', 'C'], far: 0 }));
+  it('keep their order where the track comes back, if it fits', () =>
+    expect(
+      read(
+        wpt('Out', at(15)) + wpt('Top', at(39)) + wpt('Back', at(15)),
+        [...out, ...out.slice(1, -1).reverse(), 1, 0].slice(0, 80),
+      ).names,
+    ).toEqual(['Out', 'Top', 'Back']));
+  it('are left out, and counted, beyond 1 km of the track', () =>
+    expect(
+      read(
+        wpt('Far', 10, 10) +
+          wpt('Near', at(20), -43.009) +
+          wpt('Beyond', at(20), -43.011),
+        out,
+      ),
+    ).toEqual({ names: ['Near'], far: 2 }));
+});
 describe('what a GPX calls itself', () => {
   const track = (name = '') =>
     `<trk>${name}<trkseg><trkpt lat="1" lon="1"/><trkpt lat="1.1" lon="1"/></trkseg></trk>`;
