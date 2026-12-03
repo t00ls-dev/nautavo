@@ -27,6 +27,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- The values shown while an activity plays fill every line evenly, and a time with AM or PM fits its place.
 - On the narrowest phones, Save route no longer runs past its button.
 - Waypoints of an imported file become stops in the order the track passes them, instead of the file's order. Those more than 1 km from the track are left out, and the summary says how many.
 - Services, in Settings, says Refused, and why, when a service works but could not answer what it was asked, such as a route with a point away from any road. It said Failed, as if the service were down.

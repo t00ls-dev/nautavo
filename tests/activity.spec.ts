@@ -264,6 +264,63 @@ for (const [width, height] of [
       expect(await coveredControls(page, '#nav-screen')).toEqual([]);
     });
 
+for (const [width, height] of [
+  [320, 640],
+  [390, 844],
+  [844, 390],
+  [1280, 800],
+])
+  test(`the values played fill every line evenly at ${width} px (#156)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await setup(page);
+    await importActivity(page);
+    await page.locator('#activity-replay').click();
+    await expect(page.locator('#nav-activity')).toBeVisible();
+    await page.locator('#nav-values').click();
+    const choices = page.locator('#nav-values-menu input');
+    const total = await choices.count();
+    for (let i = 0; i < total; i++) await choices.nth(i).check();
+    // Every number of values, from all of them down to one.
+    for (let shown = total; shown >= 1; shown--) {
+      await expect(page.locator('.nav-activity-value:visible')).toHaveCount(
+        shown,
+      );
+      const problems = await page.locator('#nav-activity').evaluate((grid) => {
+        const lines = new Map<number, DOMRect[]>();
+        for (const cell of grid.children) {
+          const box = cell.getBoundingClientRect();
+          if (!box.width) continue;
+          const top = Math.round(box.top);
+          lines.set(top, [...(lines.get(top) ?? []), box]);
+        }
+        const inner = grid.clientWidth;
+        const sizes = [...lines.values()].map((line) => line.length);
+        return [...lines.values()]
+          .filter((line) => {
+            const widths = line.map((box) => box.width);
+            return (
+              Math.max(...widths) - Math.min(...widths) > 1 ||
+              Math.abs(widths.reduce((a, b) => a + b, 0) - inner) > 1
+            );
+          })
+          .map((line) => `uneven line of ${line.length}`)
+          .concat(
+            Math.max(...sizes) - Math.min(...sizes) > 1
+              ? [`lines of ${sizes.join('+')}`]
+              : [],
+            [...grid.querySelectorAll('.nav-activity-reading')]
+              .filter((e) => e.scrollWidth > e.clientWidth + 1)
+              .map((e) => `cut ${e.textContent}`),
+          );
+      });
+      expect(problems, `${shown} values`).toEqual([]);
+      await choices.nth(shown - 1).uncheck();
+    }
+    await expect(page.locator('#nav-activity')).toBeHidden();
+  });
+
 test('charts share one cursor that shows the point on the map (#156)', async ({
   page,
 }) => {

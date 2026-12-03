@@ -5640,7 +5640,7 @@ body.activity-open #fit {
   grid-column: 1 / -1;
   /* Values size themselves to a column's width (below). */
   container-type: inline-size;
-  grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--tracks, 3), minmax(0, 1fr));
   margin: 6px -16px 0;
   border-top: 1px solid var(--color-border);
 }
@@ -5678,12 +5678,16 @@ body.activity-open #fit {
 .nav-activity-reading b {
   color: var(--color-text);
   /* As large as a column allows for five characters and the unit
-     (+1672 m, 50/50 %), from 15 px on the narrowest to 26 px; a field
-     spanning a row's rest keeps its column's size. */
+     (+1672 m, 50/50 %), from 15 px on the narrowest to 26 px; the wider
+     fields of a shorter line keep that size. */
   font-size: clamp(15px, calc((100cqi / var(--columns, 3) - 34px) / 3.2), 26px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
+}
+/* A 12-hour time is the longest reading with its AM or PM. */
+.nav-activity-clock .nav-activity-reading:has(small:not(:empty)) b {
+  font-size: clamp(13px, calc((100cqi / var(--columns, 3) - 46px) / 3.2), 22px);
 }
 .nav-activity-reading small {
   color: var(--color-text-muted);
