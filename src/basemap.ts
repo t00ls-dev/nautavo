@@ -138,6 +138,44 @@ export interface TerrainSources {
 
 const clone = <T>(value: T): T => structuredClone(value);
 
+/** Water and path names, which OpenFreeMap's style draws too faint to read. */
+const WATER_LABEL = '#263f75';
+const PATH_LABEL = '#6b5540';
+/** Names over imagery: light with a dark edge, readable on any ground. */
+const IMAGERY_LABEL = '#ffffff';
+const IMAGERY_LABEL_HALO = '#10181f';
+
+/**
+ * Draws names in colors that can be read over the layer. Road shields keep
+ * their own, since their text is drawn on the shield.
+ */
+function readableLabels(style: StyleSpecification, layer: BaseLayer) {
+  for (const item of style.layers) {
+    if (
+      item.type !== 'symbol' ||
+      !item.layout?.['text-field'] ||
+      item.id.includes('shield')
+    )
+      continue;
+    if (layer === 'satellite')
+      item.paint = {
+        ...item.paint,
+        'text-color': IMAGERY_LABEL,
+        'text-halo-color': IMAGERY_LABEL_HALO,
+        'text-halo-width': 1.5,
+        'text-halo-blur': 0,
+      };
+    else if (item.id.startsWith('water'))
+      item.paint = { ...item.paint, 'text-color': WATER_LABEL };
+    else if (item.id === 'highway-name-path')
+      item.paint = {
+        ...item.paint,
+        'text-color': PATH_LABEL,
+        'text-halo-width': 1,
+      };
+  }
+}
+
 /**
  * The planner's style for a layer, from OpenFreeMap's style. Satellite keeps
  * only the base map's labels; topographic adds shading and contours
@@ -149,6 +187,7 @@ export function basemapStyle(
   terrainSources?: TerrainSources,
 ): StyleSpecification {
   const style = localNames(clone(base));
+  readableLabels(style, layer);
   if (layer === 'standard') return style;
   if (layer === 'topographic') {
     if (!terrainSources) return style;

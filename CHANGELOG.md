@@ -13,6 +13,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Changed
 
+- Names on the map are easier to read: white with a dark edge on Satellite, and darker rivers, lakes, seas and paths on the other maps.
 - The notes about estimated elevation and about a file saved without elevation are shorter.
 - On computers, the open Elevation makes the map smaller instead of covering it, so the whole route stays in view, with a taller profile and the numbers beside it.
 - On computers, Travel the route is a button beside the route's name, instead of loose text above Route name.

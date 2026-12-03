@@ -89,6 +89,37 @@ it('draws the chosen imagery with only the labels on top', () => {
   });
 });
 
+it('draws names that can be read over each layer and keeps road shields', () => {
+  const label = (id: string, color: string) => ({
+    id,
+    type: 'symbol' as const,
+    source: 'openmaptiles',
+    'source-layer': 'names',
+    layout: { 'text-field': '{name}' },
+    paint: { 'text-color': color },
+  });
+  const named = {
+    ...base(),
+    layers: [
+      label('waterway_line_label', '#74aee9'),
+      label('highway-name-path', '#b29f8a'),
+      label('highway-name-minor', '#666'),
+      label('road_shield_us', '#000'),
+    ],
+  };
+  const colors = (layer: 'standard' | 'satellite') =>
+    basemapStyle(named, layer)
+      .layers.filter((item) => item.type === 'symbol')
+      .map((item) => item.paint?.['text-color']);
+  expect(colors('standard')).toEqual(['#263f75', '#6b5540', '#666', '#000']);
+  expect(colors('satellite')).toEqual([
+    '#ffffff',
+    '#ffffff',
+    '#ffffff',
+    '#000',
+  ]);
+});
+
 it('credits each layer once, keeps OpenStreetMap and names the imagery license', () => {
   for (const layer of ['standard', 'topographic', 'satellite'] as const) {
     const credits = mapCredits(layer);
