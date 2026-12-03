@@ -1,10 +1,27 @@
 # Changelog
 
-All notable user-visible changes to [Nautavo](https://nautavo.com/) are documented in this file, following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/). Internal changes (CI, dependencies, tests and repository documentation) are not listed.
+All notable user-visible changes to [Nautavo](https://nautavo.com/) are documented in this file, by the date of their merge and by kind, as in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Internal changes (CI, dependencies, tests and repository documentation) are not listed.
 
-The site is deployed from `main` after every merge, so entries under Unreleased are already live. Sections with a version number are from the time of releases, which ended in 2026-12. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese, by date instead of version and without issue or pull request references, and must stay in sync with this file.
+The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
-## [Unreleased]
+## 2026-12-03
+
+### Changed
+
+- Settings has a new look: each group is a card, with every name on the left and its choice or switch on the right. Navigation comes right above Backup, the region option is in Map and points as Open near me, and the explanations are gone.
+
+### Removed
+
+- Settings no longer has Advanced: the app chooses its servers and satellite imagery, always EOX 2025, the most recent, and the JSON editor is gone. A link or a saved route that names other servers opens with the app's own.
+
+### Fixed
+
+- Services, in Settings, says Refused, and why, when a service works but could not answer what it was asked, such as a route with a point away from any road. It said Failed, as if the service were down.
+- An imported GPX is named after its file or track, never after its first waypoint, and a point with empty coordinates is refused instead of landing at 0, 0.
+- Moving a point with a place's name, by its marker or on the map, no longer keeps the old name: the point shows its new coordinates at once, then the name of the street or place it is now on, when there is one. The list, the link, the saved route and the exported files agree.
+- Files of a route that was reversed, reordered or made a round trip call its ends Start and Destination by their place now, instead of by where they began.
+
+## 2026-11-30
 
 ### Added
 
@@ -14,23 +31,47 @@ The site is deployed from `main` after every merge, so entries under Unreleased 
 - Crossings, in Route coloring: the route's bridges, tunnels and ferries drawn on the map, with an icon on the line for each tunnel, ferry, toll, gate and border crossing. The legend counts each kind with the length of the bridges, tunnels and ferries, and a tap on one shows them on the map. It uses the same request as Surface, made once for both, and the printed booklet lists them too.
 - The elevation profile runs straight through tunnels and over bridges, from the entrance to the exit, instead of over the hill above a tunnel or down the valley under a bridge, so the highest point, the ascent, the climbs and the Grade coloring are those of the road. Opening Elevation looks them up with the same request as Surface and Crossings.
 - Print route, in the Export menu: a PDF of the route for A4 paper, made on the device and shared or downloaded. Booklet prints on both sides and folds in half into an A5 booklet; Pocket puts 8 small pages on one sheet that you fold, cut once and fold into a book. It has the map, distance, time, arrival and ascent, the elevation profile with its climbs, the route points with their passage times, sunrise and sunset, turn by turn, the weather on the way with the wind's direction, lines for notes and a QR code of the route's link. The map can be gray, the route alone or in color.
-- Route image, in the Export menu, and Share image, in a recorded activity: a picture for messages and social media, in feed (4:5) or stories (9:16) size, made on the device and shared through the system share sheet or downloaded. A route becomes a boarding pass with the map, its start and destination marked and its stops as small dots, the day, the departure and expected arrival, the distance, ascent and travel time, the weather on the way and the climbs, with its link in the message; an activity shows its map colored by speed, its values and the time in each zone of speed, heart rate, cadence and power. You choose what to show, and hiding the start and end leaves out their first and last 500 m.
-- Downloaded GPX, TCX and FIT files include the elevation of every point when the page already has it: recorded in an imported file, or the profile loaded by opening Elevation. Nothing more is requested for it; a file saved without it says so, and how to include it.
-- Download TCX with turns and Download FIT with turns, in the Export menu: a TCX or FIT course for GPS devices and watches that announce turns, with the complete track and a point at each turn and each route point. An imported track first gets its turns as the Itinerary does. Download GPX is unchanged.
-- Drag the route line to add a stop: a handle appears on the line under the pointer, or where you tap it on a touch screen, and dragging or tapping it adds a stop between the two route points of that part of the route, so the route takes the road you choose without adding a stop and moving it in the list. With three points or more, a point leaves the route from the map too: drag it onto the trash that appears at the bottom of the map, or tap it (right click on a computer) and choose Remove; Undo brings it back.
-- Turn directions name the route number and first destination on the road's sign where it is mapped, such as RJ-071 toward Ilha do Governador, in the Itinerary, the list of turns ahead and the navigation banner, so ramps and forks without a road name say where they lead. Spoken directions are unchanged.
-- Recorded activities: importing a GPX, FIT or TCX file with recorded times, such as an activity from a bike computer, watch or app, opens it apart from the route you are planning, with its distance, moving and total time, average and maximum speed and the heart rate, cadence, power and temperature it carries. Charts of its altitude, speed, heart rate, cadence and power share one cursor that shows the point on the map, the map marks the top speed, the highest heart rate and the highest point, and Map layers colors the track by its speed, heart rate, power or grade, in five zones of the activity itself. Play activity replays it at its own pace (1× to 300× real time) with the recorded clock and the values you choose to show, including altitude, grade, climb so far and left/right power balance, noting the top speed and the highest heart rate, cadence, power and point as it passes them and skipping stops of a minute or more; Use as route imports it as a route as before. The activity is read on the device only and is not saved or sent.
-- The list of turns ahead while navigating starts with the road you are on, highlighted, with its stage of the route (Step 2 of 6).
-- When navigation starts on a road the route uses more than once, such as halfway along an out-and-back route, and cannot tell which way you are going, it asks, showing the next route point and the distance left for each way; once you move, your direction of travel answers on its own. Before, it took the first way, and its directions could be those of the other one.
 
 ### Changed
 
-- Settings has a new look: each group is a card, with every name on the left and its choice or switch on the right. Navigation comes right above Backup, the region option is in Map and points as Open near me, and the explanations are gone.
 - Changing Prefer main roads or Avoid unpaved roads calculates the route again at once; before, Prefer main roads only applied at the next change of the route. The closed Trip options shows the road options on a line of their own, below the departure and speed, and Route coloring lists its six choices in two columns. In Trip options, Automatic departure and the road options, under Roads with an icon each, are switches. The closed Trip options and its notices share one card: the departure and speed, the road options below them, and each notice, such as the distance in the dark, on a row of its own with its advice below.
 - The Export menu is shorter: GPX, TCX and FIT are one route file, chosen with a switch that remembers your last choice, followed by Copy link, Route image and Print route, each on one line. On a phone held upright it opens from the bottom of the screen, as Map layers does.
 - A route coloring's legend always stays on one line over the map: when its kinds do not fit, it shows the coloring's icon and name, and a tap opens the list.
 - The message after deleting a saved route or a favorite place goes away together with its Undo button, after 8 seconds.
 - Help, What's new and GitHub are centered below the panel on computers too, as on phones.
+
+### Fixed
+
+- The closed Trip options shows the date of a departure a week or more away, or in the past, such as 12/16 3:30 PM, instead of only its weekday, which could be any week.
+- The dark notice no longer suggests a departure in the dark, or the day before, for a trip longer than the daylight at your speed: it says that no departure avoids the dark.
+- A route coloring's message, such as Surface or Crossings being unavailable for a very long route, wraps inside the map on a phone instead of running past the edge of the screen, and says simply that the route is too long.
+
+## 2026-11-29
+
+### Fixed
+
+- Update saved route always updates the saved route on screen, even when its name changed, instead of saving a second route and keeping the first.
+
+## 2026-11-28
+
+### Fixed
+
+- On a phone, dragging a point down from near the top of the route panel moves it where you drop it; before, the list could scroll up under your finger and the point fell back in place.
+
+## 2026-11-27
+
+### Added
+
+- Route image, in the Export menu, and Share image, in a recorded activity: a picture for messages and social media, in feed (4:5) or stories (9:16) size, made on the device and shared through the system share sheet or downloaded. A route becomes a boarding pass with the map, its start and destination marked and its stops as small dots, the day, the departure and expected arrival, the distance, ascent and travel time, the weather on the way and the climbs, with its link in the message; an activity shows its map colored by speed, its values and the time in each zone of speed, heart rate, cadence and power. You choose what to show, and hiding the start and end leaves out their first and last 500 m.
+
+## 2026-11-26
+
+### Added
+
+- Download TCX with turns and Download FIT with turns, in the Export menu: a TCX or FIT course for GPS devices and watches that announce turns, with the complete track and a point at each turn and each route point. An imported track first gets its turns as the Itinerary does. Download GPX is unchanged.
+
+### Changed
+
 - Navigation is marked experimental: the start notice says it is still being tested and can go wrong, especially without signal, and for long trips offers to export the route to a navigation app.
 - The empty planner shows the ways to start a plan: choose the start on the map with the crosshair, import a GPX, FIT or TCX file, open a saved route or use or add a favorite place. Save route, Export and the other route actions appear once there is a route.
 - Below the route summary, tabs show Points, Itinerary, Weather and Elevation one at a time, instead of a list of folded sections; each still loads its data only when you open it. On a computer, Elevation opens in a strip under the map, as wide as the map, from its button or from Show in Ascent. Travel the route is in More actions on a phone, and below the route's actions on a computer.
@@ -41,65 +82,105 @@ The site is deployed from `main` after every merge, so entries under Unreleased 
 - The route's actions put planning first: Save route and Export are the main buttons, on phones and computers. Save route asks for the route's name in its own sheet, and Export opens a menu with Download GPX, the TCX and FIT courses with turns and Copy link, each saying what it is for. On a phone, Navigate moves to the route summary, beside the route's start and end; on a computer, Import is below Saved routes.
 - The route summary is headed by the route's name, or its start and end, and shows Distance, Ascent and Arrival, with the time of the trip below the arrival. Ascent appears when you tap Show, which loads the elevation as opening Elevation does, and stays on for the next routes; a file with recorded elevation shows it at once.
 - Once the route shows, Trip options folds into one line with the departure, the speed and Main roads; tap it to change them.
+- The language selector moves from the header to the top of Settings, and Settings lists Navigation after Backup, below the planning settings, with shorter labels for its switches.
+
+### Removed
+
+- Settings no longer has Add to home screen; the browser's own menu can still add Nautavo to the home screen.
+- Nautavo no longer opens without a connection: it keeps no copy of itself for offline use, and a browser that kept one deletes it on the next visit. A page already open keeps working without a connection as before, and a reload during navigation continues it once the connection is back.
+
+## 2026-11-25
+
+### Added
+
+- Downloaded GPX, TCX and FIT files include the elevation of every point when the page already has it: recorded in an imported file, or the profile loaded by opening Elevation. Nothing more is requested for it; a file saved without it says so, and how to include it.
+
+### Changed
+
 - Calculate route shows only where it does something: as Try again after a calculation fails, and on an imported track, which it matches to the roads again. The route is still calculated on its own after every change.
 - With Prefer main roads, the summary counts the local roads left on the route with their length (15 local road sections · 6.2 km) in a neutral line instead of a warning, and a route point placed away from a road says how far it is and that the route uses the nearest road; it is a warning only beyond 500 m.
 - Weather cards no longer raise a rain alert for light rain that is only likely: below 1 mm an hour, a high chance of rain is named Light rain likely, in the card's neutral color.
 - Portuguese uses Elevação for elevation everywhere, as the Elevation section does.
-- The language selector moves from the header to the top of Settings, and Settings lists Navigation after Backup, below the planning settings, with shorter labels for its switches.
 - Saved routes, favorite places and backups use Nautavo's name now. Routes and places saved before this change, and backups exported before it, do not carry over: save them again.
+
+### Fixed
+
+- The highest and lowest point labels of the elevation profile stay inside the map near its edges instead of being cut.
+- On a computer, a click on the map no longer moves the start of a route whose points are all set: it sets the next empty point, or the point whose number you chose in the list, and the hint on the map shows only while a click would set one.
+
+## 2026-11-24
+
+### Added
+
+- Drag the route line to add a stop: a handle appears on the line under the pointer, or where you tap it on a touch screen, and dragging or tapping it adds a stop between the two route points of that part of the route, so the route takes the road you choose without adding a stop and moving it in the list. With three points or more, a point leaves the route from the map too: drag it onto the trash that appears at the bottom of the map, or tap it (right click on a computer) and choose Remove; Undo brings it back.
+- Turn directions name the route number and first destination on the road's sign where it is mapped, such as RJ-071 toward Ilha do Governador, in the Itinerary, the list of turns ahead and the navigation banner, so ramps and forks without a road name say where they lead. Spoken directions are unchanged.
+- When navigation starts on a road the route uses more than once, such as halfway along an out-and-back route, and cannot tell which way you are going, it asks, showing the next route point and the distance left for each way; once you move, your direction of travel answers on its own. Before, it took the first way, and its directions could be those of the other one.
+
+### Changed
+
 - While navigating, traveling the route or playing an activity, your position is a green dot with a cone pointing the way, in Nautavo's colors, instead of a blue arrow.
+
+### Fixed
+
+- In Chrome and Brave on iPhone and iPad, Nautavo's pages no longer say the connection is not secure. The connection always was secure; two things confused those browsers: a security header that isolates the page from other windows, now removed, and pages answered by the copy kept for offline use, which is no longer kept.
+- While navigating, the way ahead always draws above the way travelled, so on a road the route uses both ways it no longer disappears under the gray; close up, the two passes draw side by side, as on the planning map, and with the whole route in view the lines are thinner and the way travelled lighter.
+- A point menu opened on the map right after the page opens, with a right click or the keyboard, stays open; before, the map could still move to your approximate region and close it.
+- While navigating, the distance to the next turn and the distance left no longer lag up to 30 m behind your position.
+
+## 2026-11-23
+
+### Changed
+
 - The Itinerary shows each step's instruction on its own line, with the road and its distance below it, so on a phone a long road name no longer hides the instruction or the distance.
+
+### Fixed
+
+- A number and its unit, such as 1,308 m or 18 min, always stay together on the same line.
+- When a second file failed to import while the first one was still being checked against the roads, the error now stays in view; before, the first file's message replaced it.
+
+## 2026-11-21
+
+### Changed
+
 - Zooming the map while navigating, traveling the route or playing an activity works as on the route planner: a pinch or a double tap zooms around your fingers, and a tap with two fingers zooms out. When you let go, the map slides back to your position and keeps following you.
+
+### Fixed
+
+- On an iPhone, a tap followed by a touch and hold, such as zooming the map with one finger or dragging a point right after tapping it, no longer opens the browser's magnifier over the map, its points, the activity view or the navigation screen.
+
+## 2026-11-20
+
+### Added
+
+- Recorded activities: importing a GPX, FIT or TCX file with recorded times, such as an activity from a bike computer, watch or app, opens it apart from the route you are planning, with its distance, moving and total time, average and maximum speed and the heart rate, cadence, power and temperature it carries. Charts of its altitude, speed, heart rate, cadence and power share one cursor that shows the point on the map, the map marks the top speed, the highest heart rate and the highest point, and Map layers colors the track by its speed, heart rate, power or grade, in five zones of the activity itself. Play activity replays it at its own pace (1× to 300× real time) with the recorded clock and the values you choose to show, including altitude, grade, climb so far and left/right power balance, noting the top speed and the highest heart rate, cadence, power and point as it passes them and skipping stops of a minute or more; Use as route imports it as a route as before. The activity is read on the device only and is not saved or sent.
+- The list of turns ahead while navigating starts with the road you are on, highlighted, with its stage of the route (Step 2 of 6).
+
+### Changed
+
 - With a phone held sideways, navigation and Travel the route fill the screen with the map and show the guidance as two cards on its left, the next turns at the top and the time with End (or the replay controls) at the bottom, with the map in view between them; the bottom card's handle opens the list of turns ahead. The route planner's panel moves to the left of the map instead of covering its lower half, with the route's distance and time and Navigate always in view. Travel the route no longer keeps a phone's narrow shape on a wide window, and its Replay label no longer covers the map: the play button, slider and arrival show the replay.
+
+### Fixed
+
+- On a phone, tapping an address suggestion sets that point only; before, the tap could also press the button that ended up under the finger as the list closed, such as Reverse, which moved the address to the other end of the route.
+- On a phone, tapping the bottom sheet's handle only opens or closes it; before, the same tap could also open or close a section of the route panel, or tap the map, that ended up under the finger.
+- In the list of turns ahead while navigating, right turns show a right arrow; they showed a left one.
+
+## 2026-11-19
+
+### Changed
+
 - The name is written Nautavo, with a capital N, in page titles and every text; the logo is unchanged. A value that is not known shows a hyphen.
 - When the connection returns, weather, elevation, surface and the Itinerary's directions that could not load without it load once on their own, saying so meanwhile, instead of showing an error with Try again.
 - On a computer without a graphics processor, or one the browser does not use, the map draws at standard resolution so it stays responsive; screens with a graphics processor are unchanged.
 - Downloaded GPX files no longer name a means of transport in their keywords, only Nautavo.
 
-### Removed
-
-- Settings no longer has Advanced: the app chooses its servers and satellite imagery, always EOX 2025, the most recent, and the JSON editor is gone. A link or a saved route that names other servers opens with the app's own.
-- Settings no longer has Add to home screen; the browser's own menu can still add Nautavo to the home screen.
-- Nautavo no longer opens without a connection: it keeps no copy of itself for offline use, and a browser that kept one deletes it on the next visit. A page already open keeps working without a connection as before, and a reload during navigation continues it once the connection is back.
-
 ### Fixed
 
-- Services, in Settings, says Refused, and why, when a service works but could not answer what it was asked, such as a route with a point away from any road. It said Failed, as if the service were down.
-- An imported GPX is named after its file or track, never after its first waypoint, and a point with empty coordinates is refused instead of landing at 0, 0.
-- Moving a point with a place's name, by its marker or on the map, no longer keeps the old name: the point shows its new coordinates at once, then the name of the street or place it is now on, when there is one. The list, the link, the saved route and the exported files agree.
-- Files of a route that was reversed, reordered or made a round trip call its ends Start and Destination by their place now, instead of by where they began.
-- The closed Trip options shows the date of a departure a week or more away, or in the past, such as 12/16 3:30 PM, instead of only its weekday, which could be any week.
-- The dark notice no longer suggests a departure in the dark, or the day before, for a trip longer than the daylight at your speed: it says that no departure avoids the dark.
-- A route coloring's message, such as Surface or Crossings being unavailable for a very long route, wraps inside the map on a phone instead of running past the edge of the screen, and says simply that the route is too long.
-- Update saved route always updates the saved route on screen, even when its name changed, instead of saving a second route and keeping the first.
-- The highest and lowest point labels of the elevation profile stay inside the map near its edges instead of being cut.
-- On a computer, a click on the map no longer moves the start of a route whose points are all set: it sets the next empty point, or the point whose number you chose in the list, and the hint on the map shows only while a click would set one.
-- In Chrome and Brave on iPhone and iPad, Nautavo's pages no longer say the connection is not secure. The connection always was secure; two things confused those browsers: a security header that isolates the page from other windows, now removed, and pages answered by the copy kept for offline use, which is no longer kept.
-- While navigating, the way ahead always draws above the way travelled, so on a road the route uses both ways it no longer disappears under the gray; close up, the two passes draw side by side, as on the planning map, and with the whole route in view the lines are thinner and the way travelled lighter.
-- A point menu opened on the map right after the page opens, with a right click or the keyboard, stays open; before, the map could still move to your approximate region and close it.
-- While navigating, the distance to the next turn and the distance left no longer lag up to 30 m behind your position.
-- A number and its unit, such as 1,308 m or 18 min, always stay together on the same line.
-- When a second file failed to import while the first one was still being checked against the roads, the error now stays in view; before, the first file's message replaced it.
-- On an iPhone, a tap followed by a touch and hold, such as zooming the map with one finger or dragging a point right after tapping it, no longer opens the browser's magnifier over the map, its points, the activity view or the navigation screen.
-- On a phone, tapping an address suggestion sets that point only; before, the tap could also press the button that ended up under the finger as the list closed, such as Reverse, which moved the address to the other end of the route.
-- On a phone, tapping the bottom sheet's handle only opens or closes it; before, the same tap could also open or close a section of the route panel, or tap the map, that ended up under the finger.
-- In the list of turns ahead while navigating, right turns show a right arrow; they showed a left one.
 - Map areas that failed to load while the connection was down, such as after moving the map offline, load when it returns, on the route planner and while navigating, instead of staying blank; a navigation started offline also gets its map when the connection returns.
-- On a phone, dragging a point down from near the top of the route panel moves it where you drop it; before, the list could scroll up under your finger and the point fell back in place.
 - In Settings, a server address over plain HTTP is refused when you apply it on nautavo.com, which connects only to HTTPS servers, instead of being accepted and then failing on every request; Nautavo run on your own computer still accepts a server there.
 - For part of November 18, Cloudflare, which hosts the site, added its visitor analytics script to nautavo.com's pages through a hosting setting, against the site's no-analytics promise; the setting was turned off the same day, and the site's security policy now blocks such scripts.
 
-## [2.0.1] - 2026-11-18
-
-### Changed
-
-- nautavo.com sends security headers that let it connect only to HTTPS servers: a routing, search or weather server on your own computer over plain HTTP now works only when you run Nautavo there yourself.
-
-### Fixed
-
-- Locking the route disables opening saved routes at once, and unlocking enables it again; before, Saved routes could keep the state it was last drawn with.
-
-## [2.0.0] - 2026-11-18
+## 2026-11-18
 
 ### Added
 
@@ -124,6 +205,7 @@ The site is deployed from `main` after every merge, so entries under Unreleased 
 
 ### Changed
 
+- nautavo.com sends security headers that let it connect only to HTTPS servers: a routing, search or weather server on your own computer over plain HTTP now works only when you run Nautavo there yourself.
 - route-gpx is now Nautavo, at nautavo.com, with a new compass logo and a sea-green interface; Help and What's new are at nautavo.com/help and nautavo.com/changelog.
 - The approximate region for the first map view now comes from the site's own server instead of ipwho.is, so no other service sees your IP address for it; the region service address is no longer a setting.
 - Weather cards are compact: the time and place, then the sky, temperature and rain, then the wind and UV, with other risks on one more line only when there are any; the date shows only when the day changes, and the tab on the card names the main risk (Heavy rain) instead of a level number.
@@ -154,7 +236,6 @@ The site is deployed from `main` after every merge, so entries under Unreleased 
 - On phones, only the map zooms: a double tap or a stray pinch no longer enlarges the planner page, and buttons respond without the double-tap delay. Help and What's new still zoom with a pinch, and the browser's text size and zoom settings keep working.
 - In Portuguese, the address of the app, Help and What's new ends in ?lang=pt, so a shared address opens in that language.
 - Help moved from the header to the bottom of the route panel, beside What's new and GitHub, each with its icon; Settings has a gear icon, and the line about public servers left the panel (Help describes them).
-
 - Editing route points keeps the map where it is instead of zooming out to the whole route after each change; Fit route frames the whole route, and opening a link, file or saved route still frames it.
 - Weather is also sampled just past sharp bends of the route, using points left free under the maximum of 20, so the headwind, tailwind or crosswind follows the new direction.
 - Consecutive weather samples with the same conditions share one card and one map marker, with time, distance and value ranges; the start, stops and destination keep their own cards.
@@ -170,6 +251,7 @@ The site is deployed from `main` after every merge, so entries under Unreleased 
 
 ### Fixed
 
+- Locking the route disables opening saved routes at once, and unlocking enables it again; before, Saved routes could keep the state it was last drawn with.
 - The status names the point still to set (Set your destination., Set point 2.) instead of always asking for the start and destination.
 - On the navigation screen, the speed badge no longer covers Recalculate route, the upcoming list opens above the map's buttons and badges instead of under them, the whole bottom bar opens it, and on small phones Start navigation shows at once in the shorter start notice.
 - Favorite messages show in Favorite places instead of Saved routes, saving a route says so once, and deleting the saved route on screen no longer leaves its status saying it is saved.
@@ -197,7 +279,7 @@ The site is deployed from `main` after every merge, so entries under Unreleased 
 - Weather card temperature and precipitation use the language's number format (24,1 °C in Portuguese), and the card shows conditions, temperature and rain on separate lines, with rain labeled (for example Rain 13% · 0.2 mm).
 - A UV alert on a weather card shows on its UV line as a range up to the worst hour around the passage, for example UV 7–8 · Very high, instead of a separate warning next to a lower value.
 
-## [1.0.0] - 2026-11-11
+## 2026-11-11
 
 ### Added
 
@@ -218,8 +300,3 @@ The site is deployed from `main` after every merge, so entries under Unreleased 
 - Named routes saved in this browser, with backup export and import.
 - A side panel on wide screens and a bottom sheet on phones, with one-finger zoom on touch screens. ([#82](https://github.com/t00ls-dev/nautavo/pull/82), [#63](https://github.com/t00ls-dev/nautavo/pull/63))
 - English and Portuguese interface, a help page and a What's new page. ([#83](https://github.com/t00ls-dev/nautavo/issues/83))
-
-[Unreleased]: https://github.com/t00ls-dev/nautavo/compare/v2.0.1...HEAD
-[2.0.1]: https://github.com/t00ls-dev/nautavo/tree/v2.0.1
-[2.0.0]: https://github.com/t00ls-dev/nautavo/tree/v2.0.0
-[1.0.0]: https://github.com/t00ls-dev/nautavo/tree/v1.0.0
