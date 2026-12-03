@@ -1558,3 +1558,83 @@ test('Travel the route follows the layout from computer to phone and back', asyn
   await expect(page.locator('.summary-head #travel-route')).toBeVisible();
   await expect(page.locator('.more-panel')).toBeHidden();
 });
+
+for (const [width, height] of [
+  [760, 600],
+  [1024, 768],
+  [1920, 1080],
+])
+  for (const language of ['en', 'pt'] as const)
+    test(`the open Elevation leaves the whole route in view at ${width}x${height} in ${language}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await mockRouting(page, { distance: 2100 });
+      await page.route('**/v1/elevation?**', (r) => {
+        const count = new URL(r.request().url()).searchParams
+          .get('latitude')!
+          .split(',').length;
+        return r.fulfill({
+          json: {
+            elevation: Array.from({ length: count }, (_, i) => 1000 + i),
+          },
+        });
+      });
+      const state = decodeState(
+        new URL(roadOptionsLink({ prefer: true })).hash,
+      );
+      state.language = language;
+      await page.goto(base + encodeState(state));
+      await expect(page.locator('.route-marker')).toHaveCount(2);
+      const strip = page.locator('#elevation');
+      const mapHeight = () =>
+        page.locator('#map').evaluate((e) => e.getBoundingClientRect().height);
+      await strip.locator('> summary').click();
+      await expect(page.locator('#elevation-chart svg')).toBeVisible();
+      const open = await mapHeight();
+      expect(open).toBeLessThan(height);
+      // Map above, strip below, and every route marker whole in the map.
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const map = document.querySelector('#map')!.getBoundingClientRect(),
+              strip = document
+                .querySelector('#elevation')!
+                .getBoundingClientRect();
+            return (
+              Math.abs(map.bottom - strip.top) <= 1 &&
+              strip.bottom <= innerHeight + 1 &&
+              [...document.querySelectorAll('.route-marker')].every((e) => {
+                const r = e.getBoundingClientRect();
+                return (
+                  r.top >= map.top &&
+                  r.bottom <= map.bottom &&
+                  r.left >= map.left &&
+                  r.right <= map.right
+                );
+              })
+            );
+          }),
+        )
+        .toBe(true);
+      if (width > 1200)
+        expect(
+          await strip.evaluate((e) => e.scrollHeight <= e.clientHeight),
+        ).toBe(true);
+      // Reading the profile moves nothing.
+      const chart = (await page
+        .locator('#elevation .chart-frame')
+        .boundingBox())!;
+      const stats = await page.locator('#elevation-stats').boundingBox();
+      await page.mouse.move(
+        chart.x + chart.width / 2,
+        chart.y + chart.height / 2,
+      );
+      await expect(page.locator('.elevation-readout')).not.toBeEmpty();
+      expect(await page.locator('#elevation-stats').boundingBox()).toEqual(
+        stats,
+      );
+      expect(await mapHeight()).toBe(open);
+      await strip.locator('> summary').click();
+      await expect.poll(mapHeight).toBe(height);
+    });

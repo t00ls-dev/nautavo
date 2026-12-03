@@ -13,6 +13,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Changed
 
+- On computers, the open Elevation makes the map smaller instead of covering it, so the whole route stays in view, with the numbers beside the profile.
 - On computers, Travel the route is a button beside the route's name, instead of loose text above Route name.
 - Routes take a short ferry instead of a long way around by road more often.
 - The first route of a page is framed on the map once calculated, when its points were typed or searched. Points placed on the map keep the view, unless part of the route is hidden. Later edits never move it.

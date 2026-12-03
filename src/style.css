@@ -5923,17 +5923,46 @@ body.route-shown #itinerary:not(:has(details[open])) {
     background: var(--color-surface);
     box-shadow: var(--shadow-control);
   }
+  /* Open, the strip takes its room from the map instead of covering it, at
+     one height whatever it shows, so the map never moves with it. */
+  .map-container:has(.elevation-strip #elevation[open]) {
+    display: flex;
+    flex-direction: column;
+  }
+  .map-container:has(.elevation-strip #elevation[open]) > #map {
+    flex: 1;
+    min-height: 0;
+  }
+  body.route-shown .elevation-strip:has(#elevation[open]) {
+    position: static;
+    flex: none;
+    order: 1;
+  }
   .elevation-strip #elevation[open] {
     flex: 1;
-    max-height: 240px;
+    min-width: 0;
+    height: min(240px, 40dvh);
     padding: 4px 16px 10px;
     overflow-y: auto;
     border-top: 1px solid var(--color-border);
     background: var(--color-surface);
+    container-type: inline-size;
   }
-  .planner:has(.elevation-strip #elevation[open]) .map-credits,
-  .planner:has(.elevation-strip #elevation[open]) .map-bottom-left {
-    bottom: 250px;
+  /* The pointer's numbers keep their line, so nothing moves under it. */
+  .elevation-strip .elevation-readout {
+    display: block;
+    min-height: 42px;
+  }
+  /* The numbers beside the profile, where the strip has the width. */
+  @container (min-width: 640px) {
+    .elevation-strip .elevation-readout {
+      min-height: 21px;
+    }
+    .elevation-strip .elevation-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 280px;
+      gap: 24px;
+    }
   }
 }
 .elevation-strip {
