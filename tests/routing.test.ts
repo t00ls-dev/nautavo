@@ -5,6 +5,8 @@ import { lastRouteSource } from '../src/service-status';
 import {
   calculate,
   decodePolyline,
+  isDetour,
+  mayDetour,
   navigationRoute,
   osrmRoute,
   osrmUrl,
@@ -562,6 +564,35 @@ describe('routing failure', () => {
     expect((error.cause as ServerError).status).toBe(503);
     expect((error.cause as Error).message).toBe(
       'The server did not answer correctly.',
+    );
+  });
+});
+
+describe('detours to avoid unpaved roads', () => {
+  const state = defaults();
+  const route = (distance: number, provider = 'Valhalla') => ({
+    segments: [],
+    steps: [],
+    duration: 1,
+    distance,
+    provider,
+    // About 11.1 km apart.
+    snapped: [
+      [0, 0],
+      [0, 0.1],
+    ] as [number, number][],
+  });
+  it('needs half as long again and 5 km more', () => {
+    expect(isDetour(15000, 10000)).toBe(true);
+    expect(isDetour(14900, 10000)).toBe(false);
+    expect(isDetour(4000, 1000)).toBe(false);
+  });
+  it('is asked only where one is possible', () => {
+    expect(mayDetour(state, route(40000))).toBe(true);
+    expect(mayDetour(state, route(13000))).toBe(false);
+    expect(mayDetour(state, route(40000, 'OSRM (fallback)'))).toBe(false);
+    expect(mayDetour({ ...state, avoidUnpaved: false }, route(40000))).toBe(
+      false,
     );
   });
 });

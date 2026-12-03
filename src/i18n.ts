@@ -293,6 +293,7 @@ const pt: Record<string, string> = {
   'Avoid unpaved roads': 'Evitar vias sem asfalto',
   'This route may use unpaved roads.':
     'Esta rota pode passar por vias sem asfalto.',
+  'Allow unpaved roads': 'Permitir vias sem asfalto',
   'Longer than the daylight at this speed.':
     'Mais longa que a luz do dia nessa velocidade.',
   // Services in Settings (#51).
@@ -875,6 +876,10 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
       `Defina ${p === 'the start' ? 'o início' : p === 'the destination' ? 'o destino' : 'a ' + t(p.replace('stop', 'Stop')).toLowerCase()} no mapa`,
   ],
 
+  [
+    /^Avoiding unpaved roads adds (.+)\.$/,
+    (distance) => `Evitar vias sem asfalto acrescenta ${distance}.`,
+  ],
   [/^(.+) in the dark$/, (distance) => `${distance} no escuro`],
   [/^([\d.,]+) requests$/, (n) => `${n} pedidos`],
   [

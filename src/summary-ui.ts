@@ -199,6 +199,41 @@ export function renderUnpavedAlert(
 }
 
 /**
+ * The notice that avoiding unpaved roads makes the route much longer: how
+ * much, and what a tap does, `allow` (the route without the option).
+ */
+export function setupDetourAlert(allow: () => void): void {
+  const body = document.createElement('span');
+  body.className = 'route-alert-text';
+  $('detour-alert').replaceChildren(icon('alert'), body, icon('chevron'));
+  $('detour-alert').onclick = allow;
+}
+export function renderDetourAlert(
+  route: Route | null,
+  shorter: Route | undefined,
+  locale: string,
+): void {
+  const alert = $('detour-alert');
+  alert.hidden = !route || !shorter;
+  if (!route || !shorter) return;
+  const extra = distanceLabel(
+    route.distance - shorter.distance,
+    distanceUnits(),
+    locale,
+  );
+  alert
+    .querySelector('.route-alert-text')!
+    .replaceChildren(
+      text(
+        'span',
+        `Avoiding unpaved roads adds ${extra}.`,
+        'route-alert-title',
+      ),
+      text('span', 'Allow unpaved roads', 'route-alert-detail'),
+    );
+}
+
+/**
  * The Itinerary's steps: position along the route, arrow, instruction and
  * shortened road on one line, the full text in the tooltip; a step with a
  * maneuver location is a button that shows it with `onShow`, and local

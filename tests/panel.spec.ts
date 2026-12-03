@@ -10,6 +10,7 @@ import {
   setLanguage,
   openTripOptions,
   openTab,
+  valhallaAnswer,
 } from './app-helpers';
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (route) => route.fulfill({ status: 204 }));
@@ -65,7 +66,8 @@ function valhallaCostings(page: Page) {
 test('Avoid unpaved roads is on by default, asks Valhalla to exclude them, and off stays in the link (#38)', async ({
   page,
 }) => {
-  await mockRouting(page);
+  // Too short to be a detour, so nothing is compared.
+  await mockRouting(page, { distance: 2100 });
   const costings = valhallaCostings(page);
   // On by default, even without Prefer main roads: Valhalla routes first.
   await page.goto(roadOptionsLink({ prefer: false }));
@@ -118,6 +120,75 @@ test('a route that could not avoid unpaved roads says so and shows the surface (
     'true',
   );
 });
+
+/** Valhalla answers 40 km avoiding unpaved roads and `plain` meters without. */
+async function mockDetour(page: Page, plain: number) {
+  await mockRouting(page);
+  await page.route(/\/route\?json=/, (r) =>
+    r.fulfill({
+      json: valhallaAnswer(r.request().url(), {
+        distance: r.request().url().includes('exclude_unpaved') ? 40000 : plain,
+      }),
+    }),
+  );
+}
+
+test('a long detour to avoid unpaved roads says so and a tap allows them', async ({
+  page,
+}) => {
+  await mockDetour(page, 4000);
+  const costings = valhallaCostings(page);
+  await page.goto(roadOptionsLink({ prefer: true }));
+  const alert = page.locator('#detour-alert');
+  await expect(alert.locator('.route-alert-title')).toHaveText(
+    'Avoiding unpaved roads adds 36\u00a0km.',
+  );
+  expect(costings).toHaveLength(2);
+  await alert.click();
+  await expect(alert).toBeHidden();
+  await expect(page.locator('#summary-content')).toContainText('4\u00a0km');
+  expect(decodeState(new URL(page.url()).hash).avoidUnpaved).toBe(false);
+  // The route without the option was already in the cache.
+  expect(costings).toHaveLength(2);
+  // Undo brings the route and its notice back without asking again.
+  await page.locator('#undo').click();
+  await expect(alert).toBeVisible();
+  expect(costings).toHaveLength(2);
+  // The map's editing lock keeps the route.
+  await page.locator('#lock').click();
+  await alert.click();
+  expect(decodeState(new URL(page.url()).hash)).not.toHaveProperty(
+    'avoidUnpaved',
+  );
+});
+
+test('a route avoiding unpaved roads with no real detour shows no notice', async ({
+  page,
+}) => {
+  await mockDetour(page, 38000);
+  const costings = valhallaCostings(page);
+  await page.goto(roadOptionsLink({ prefer: true }));
+  await expect.poll(() => costings.length).toBe(2);
+  await page.waitForTimeout(500);
+  await expect(page.locator('#detour-alert')).toBeHidden();
+});
+
+for (const language of ['en', 'pt'] as const)
+  test(`the detour notice fits at 320px in ${language}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await mockDetour(page, 4000);
+    await page.goto(roadOptionsLink({ prefer: true }));
+    await setLanguage(page, language);
+    const alert = page.locator('#detour-alert');
+    await expect(alert).toBeVisible();
+    if (language === 'pt')
+      await expect(alert).toContainText(
+        'Evitar vias sem asfalto acrescenta 36\u00a0km.',
+      );
+    expect(await alert.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
+      true,
+    );
+  });
 
 for (const width of [320, 360, 390, 430])
   for (const language of ['en', 'pt'] as const)

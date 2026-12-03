@@ -6,6 +6,10 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ## 2026-12-03
 
+### Added
+
+- A notice below the trip line when avoiding unpaved roads makes the route much longer: it says by how much, and a tap allows them.
+
 ### Changed
 
 - The first route of a page is framed on the map once calculated, when its points were typed or searched. Points placed on the map keep the view, unless part of the route is hidden. Later edits never move it.
