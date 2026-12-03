@@ -1805,7 +1805,7 @@ test('a TCX course carries the turns, asking an imported track for them once (#2
   expect(tcx).toContain('<Notes>Turn right · Rua B</Notes>');
   // Elevation was not opened: the status says how to include it (#290).
   await expect(page.locator('#status')).toHaveText(
-    'File saved without elevation. Open Elevation before downloading to include it.',
+    'File saved without elevation.',
   );
   // Asked once: a second course asks nothing.
   await course();
@@ -1835,7 +1835,7 @@ test('a FIT course carries the same turns, as course points', async ({
   expect(fit.segments.flat()).toHaveLength(60);
   expect(fit.waypoints.map((w) => w.name)).toContain('R. B');
   await expect(page.locator('#status')).toHaveText(
-    'File saved without elevation. Open Elevation before downloading to include it.',
+    'File saved without elevation.',
   );
 });
 test('downloads carry the elevation the page already has, never asking for it (#290)', async ({

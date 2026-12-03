@@ -421,8 +421,7 @@ const pt: Record<string, string> = {
   'Download FIT with turns': 'Baixar FIT com curvas',
   'Share FIT with turns': 'Compartilhar FIT com curvas',
   'FIT downloaded.': 'FIT baixado.',
-  'File saved without elevation. Open Elevation before downloading to include it.':
-    'Arquivo salvo sem elevação. Abra a Elevação antes de baixar para incluí-la.',
+  'File saved without elevation.': 'Arquivo salvo sem elevação.',
   'Course exported without turns: directions are not available now.':
     'Curso exportado sem as curvas: as instruções não estão disponíveis agora.',
   'Link copied.': 'Link copiado.',
@@ -584,7 +583,6 @@ const pt: Record<string, string> = {
     'O serviço de elevação retornou uma resposta inválida.',
   'No elevation data for this route.': 'Sem dados de elevação para esta rota.',
   'Elevation estimated from terrain.': 'Elevação estimada pelo relevo.',
-  'See the help.': 'Veja a ajuda.',
   'Recorded in the imported file.': 'Gravada no arquivo importado.',
   'Elevation here': 'Elevação aqui',
   Surface: 'Pavimento',

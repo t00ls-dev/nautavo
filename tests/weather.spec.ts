@@ -338,12 +338,9 @@ test('elevation is requested only when opened, shows stats and the map cursor, a
     'Elevation gain 1,000 m · Elevation loss 0 m',
   );
   await expect(page.locator('#elevation-stats')).toContainText(
-    'Elevation estimated from terrain. See the help.',
+    'Elevation estimated from terrain.',
   );
-  await expect(page.locator('#elevation-stats a')).toHaveAttribute(
-    'href',
-    /^\.\/help\?lang=en&section=elevation#v2=/,
-  );
+  await expect(page.locator('#elevation-stats a')).toHaveCount(0);
   // About 300 samples in chunks of 100, plus the failed first attempt.
   expect(requests.length).toBeLessThanOrEqual(5);
   const count = requests.length;
@@ -362,7 +359,7 @@ test('elevation is requested only when opened, shows stats and the map cursor, a
     'Ganho de elevação 3.281 ft',
   );
   await expect(page.locator('#elevation-stats')).toContainText(
-    'Elevação estimada pelo relevo. Veja a ajuda.',
+    'Elevação estimada pelo relevo.',
   );
   expect(requests).toHaveLength(count);
 });

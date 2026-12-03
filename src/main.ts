@@ -2375,9 +2375,8 @@ function exportElevations(route: Route) {
     ? trackElevations(route.segments, loaded.profile)
     : undefined;
 }
-/** Elevation is never requested for an export: say how to include it. */
-const WITHOUT_ELEVATION =
-  'File saved without elevation. Open Elevation before downloading to include it.';
+/** Elevation is never requested for an export: say when it is missing. */
+const WITHOUT_ELEVATION = 'File saved without elevation.';
 function gpxContent(): string {
   return generateGpx(
     current!,
