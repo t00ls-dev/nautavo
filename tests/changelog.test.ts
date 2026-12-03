@@ -10,6 +10,19 @@ const KINDS = [
   'Security',
 ];
 
+/** The page names releases by their date; those of one day are one section. */
+function byDate(releases: Release[]): Release[] {
+  const days: Release[] = [];
+  for (const { name, date, kinds } of releases) {
+    const day = days.find((d) => d.date !== undefined && d.date === date);
+    if (day)
+      for (const [kind, entries] of Object.entries(kinds))
+        day.kinds[kind] = (day.kinds[kind] ?? 0) + entries;
+    else days.push({ name: date ?? name, date, kinds: { ...kinds } });
+  }
+  return days;
+}
+
 interface Release {
   name: string;
   date?: string | undefined;
@@ -102,9 +115,9 @@ describe("changelog and What's new page", () => {
     );
   });
 
-  it('lists the same releases, dates, kinds and entries in both page languages', () => {
+  it('lists the same dates, kinds and entries in both page languages', () => {
     // An empty Unreleased section is not shown on the page.
-    const shown = releases.filter((r) => Object.keys(r.kinds).length);
+    const shown = byDate(releases).filter((r) => Object.keys(r.kinds).length);
     for (const id of ['changelog-en', 'changelog-pt'])
       expect(pageReleases(page.getElementById(id)!), id).toEqual(shown);
   });

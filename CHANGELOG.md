@@ -2,7 +2,7 @@
 
 All notable user-visible changes to [Nautavo](https://nautavo.com/) are documented in this file, following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/). Internal changes (CI, dependencies, tests and repository documentation) are not listed.
 
-The site is deployed from `main` after every merge, so entries under Unreleased are already live. Sections with a version number are from the time of releases, which ended in 2026-12. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese and must stay in sync with this file.
+The site is deployed from `main` after every merge, so entries under Unreleased are already live. Sections with a version number are from the time of releases, which ended in 2026-12. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese, by date instead of version and without issue or pull request references, and must stay in sync with this file.
 
 ## [Unreleased]
 
