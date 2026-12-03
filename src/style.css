@@ -1207,8 +1207,11 @@ header button.icon-control {
 .favorites {
   border-top: 1px solid var(--color-border);
 }
-#travel-route {
+.secondary-actions #travel-route {
   width: 100%;
+}
+.summary-head #travel-route {
+  flex: none;
 }
 #route-details > details[open],
 #itinerary > details[open],
@@ -5396,6 +5399,7 @@ body.activity-open .more-panel,
 body.activity-open .gpx-name,
 body.activity-open .export-menu,
 body.activity-open #navigate,
+body.activity-open #travel-route,
 body.activity-open #save-route,
 body.activity-open #export,
 body.activity-open #more-actions,
@@ -5891,22 +5895,7 @@ body.route-shown #route-details > details:not([open]),
 body.route-shown #itinerary:not(:has(details[open])) {
   display: none;
 }
-/* Travel the route (#154) waits in More actions on phones and below the
-   route's actions on wide screens (#305). */
 @media (min-width: 760px) and (min-height: 501px) {
-  .more-panel {
-    display: block;
-  }
-  .more-panel .file-button {
-    display: none;
-  }
-  .more-panel #travel-route {
-    min-height: 36px;
-    margin-bottom: 4px;
-    border-color: transparent;
-    background: none;
-    color: var(--color-primary);
-  }
   #tab-elevation {
     display: none;
   }

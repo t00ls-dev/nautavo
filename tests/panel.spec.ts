@@ -1480,3 +1480,81 @@ for (const width of [320, 390, 1280])
         '',
       );
     });
+
+for (const [width, height] of [
+  [760, 501],
+  [1024, 768],
+  [1920, 1080],
+])
+  for (const language of ['en', 'pt'] as const)
+    test(`Travel the route sits beside the route's name at ${width}x${height} in ${language}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await mockRouting(page, { distance: 2100 });
+      const state = decodeState(
+        new URL(roadOptionsLink({ prefer: true })).hash,
+      );
+      state.language = language;
+      for (const name of [
+        '',
+        'A very long route name from Sao Sebastiao do Rio de Janeiro to the mountains and all the way back home',
+        'Supercalifragilisticexpialidocious'.repeat(3),
+      ]) {
+        state.name = name;
+        await page.goto('about:blank');
+        await page.goto(base + encodeState(state));
+        // A font wider than the local one.
+        await page.evaluate(() => {
+          for (const id of ['summary-title', 'travel-route'])
+            document.getElementById(id)!.style.letterSpacing = '0.5px';
+        });
+        const travel = page.locator('.summary-head #travel-route');
+        await expect(travel).toBeEnabled();
+        await expect(page.locator('#travel-route')).toHaveCount(1);
+        await expect(page.locator('#navigate')).toBeHidden();
+        const fits = await page.evaluate(() => {
+          const box = (s: string) =>
+            document.querySelector(s)!.getBoundingClientRect();
+          const button = box('.summary-head #travel-route'),
+            title = box('#summary-title'),
+            stats = box('#summary-content'),
+            e = document.querySelector('#travel-route')!;
+          return {
+            apart: title.right <= button.left,
+            edge: Math.abs(button.right - stats.right) <= 1,
+            above: Math.max(button.bottom, title.bottom) <= stats.top,
+            centered:
+              Math.abs(
+                (button.top + button.bottom) / 2 -
+                  (title.top + title.bottom) / 2,
+              ) <= 1,
+            whole: e.scrollWidth <= e.clientWidth && button.height < 60,
+            readable: title.width >= 120,
+          };
+        });
+        expect(fits).toEqual({
+          apart: true,
+          edge: true,
+          above: true,
+          centered: true,
+          whole: true,
+          readable: true,
+        });
+      }
+    });
+
+test('Travel the route follows the layout from computer to phone and back', async ({
+  page,
+}) => {
+  await mockRouting(page, { distance: 2100 });
+  await page.goto(roadOptionsLink({ prefer: true }));
+  await expect(page.locator('.summary-head #travel-route')).toBeEnabled();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('#travel-route')).toBeHidden();
+  await page.locator('#more-actions').click();
+  await expect(page.locator('.more-panel #travel-route')).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.locator('.summary-head #travel-route')).toBeVisible();
+  await expect(page.locator('.more-panel')).toBeHidden();
+});
