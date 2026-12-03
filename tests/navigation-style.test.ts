@@ -112,6 +112,27 @@ describe('navigation map style', () => {
     expect(shield.layout!['text-field']).toEqual(['to-string', ['get', 'ref']]);
   });
 
+  it('draws water and path names in the planner colors, not street names', () => {
+    const label = (id: string, color: string) => ({
+      ...style().layers[2],
+      id,
+      paint: { 'text-color': color },
+    });
+    const named = {
+      ...style(),
+      layers: [
+        label('waterway_line_label', '#74aee9'),
+        label('highway-name-path', '#b29f8a'),
+        label('highway-name-minor', '#666'),
+      ],
+    } as StyleSpecification;
+    expect(
+      navigationStyle(named).layers.map(
+        (item) => item.type === 'symbol' && item.paint?.['text-color'],
+      ),
+    ).toEqual(['#263f75', '#6b5540', '#666']);
+  });
+
   it('keeps every road name smaller than the widened minor road', () => {
     // road_minor in OpenFreeMap's liberty style: 2.5 px at 14, 18 px at 20,
     // exponential base 1.2.

@@ -149,7 +149,7 @@ const IMAGERY_LABEL_HALO = '#10181f';
  * Draws names in colors that can be read over the layer. Road shields keep
  * their own, since their text is drawn on the shield.
  */
-function readableLabels(style: StyleSpecification, layer: BaseLayer) {
+export function readableLabels(style: StyleSpecification, layer: BaseLayer) {
   for (const item of style.layers) {
     if (
       item.type !== 'symbol' ||
