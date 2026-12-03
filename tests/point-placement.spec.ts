@@ -24,9 +24,7 @@ async function setup(page: Page, lang: 'en' | 'pt' = 'en') {
 }
 async function chooseCrosshair(page: Page) {
   await page.locator('#open-settings').click();
-  await page
-    .locator('#point-placement')
-    .selectOption({ label: 'Tap, then move the map' });
+  await page.locator('#point-placement').selectOption({ label: 'Crosshair' });
   await page.locator('#close-settings').click();
 }
 /** Pans the map with the keyboard: Leaflet moves it 80 px per arrow key. */
@@ -178,9 +176,7 @@ test('the crosshair bar fits a 320 px phone in Portuguese', async ({
   await page.setViewportSize({ width: 320, height: 640 });
   await setup(page, 'pt');
   await page.locator('#open-settings').click();
-  await page
-    .locator('#point-placement')
-    .selectOption({ label: 'Tocar e mover o mapa' });
+  await page.locator('#point-placement').selectOption({ label: 'Mira' });
   await page.locator('#close-settings').click();
   await page.locator('.maplibregl-marker.route-marker').last().click();
   const bar = page.locator('.placement-bar');

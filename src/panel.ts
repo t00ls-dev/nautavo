@@ -437,7 +437,6 @@ export function setupPanel(map: PlannerMap): void {
 
   const dialog = $<HTMLDialogElement>('settings-dialog');
   $('open-settings').onclick = () => {
-    $('settings-status').textContent = '';
     dialog.showModal();
   };
   $('close-settings').onclick = () => dialog.close();

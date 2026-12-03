@@ -10,7 +10,6 @@ import { defaults, encodeState, decodeState } from '../src/core';
 import {
   base,
   mockRouting,
-  openAdvancedSettings,
   mockRegion,
   parisRegion,
   regionRoute,
@@ -485,7 +484,7 @@ test('IP detection can be disabled in Settings and stays disabled after reload',
   page,
 }) => {
   await page.goto(base);
-  await openAdvancedSettings(page);
+  await page.locator('#open-settings').click();
   await page.locator('#detect-region').uncheck();
   await page.evaluate(() => sessionStorage.removeItem('region-attempted'));
   let calls = 0;

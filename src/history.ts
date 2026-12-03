@@ -25,6 +25,10 @@ export class UndoHistory<T, A = unknown> {
     if (this.past.length > this.limit) this.past.shift();
     this.present = { value: structuredClone(next) };
   }
+  /** Replaces the current snapshot's value, as the same undo step. */
+  amend(next: T): void {
+    this.present.value = structuredClone(next);
+  }
   /** Stores a reference (not a copy) with the current snapshot; it is released with the snapshot. */
   attach(attachment: A): void {
     this.present.attachment = attachment;

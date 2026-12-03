@@ -18,7 +18,6 @@ import {
  * composed on the device. No source needs an account or key.
  */
 export type BaseLayer = 'standard' | 'topographic' | 'satellite';
-export type SatelliteVintage = '2016' | '2025';
 
 export interface MapCredit {
   text: string;
@@ -36,10 +35,8 @@ export const TERRAIN_MAXZOOM = 15;
 const SATELLITE_MAXZOOM = 14;
 const eox = 'https://tiles.maps.eox.at/wmts/1.0.0/';
 
-export function satelliteUrl(vintage: SatelliteVintage): string {
-  const id = vintage === '2016' ? 's2cloudless_3857' : 's2cloudless-2025_3857';
-  return `${eox}${id}/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg`;
-}
+/** The latest edition EOX publishes, the most recent imagery it has. */
+const SATELLITE_URL = `${eox}s2cloudless-2025_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg`;
 
 /** Without the style, the route and markers draw on this background. */
 export const NEUTRAL_STYLE: StyleSpecification = {
@@ -75,10 +72,7 @@ const terrainCredits: MapCredit[] = [
   },
 ];
 
-export function mapCredits(
-  layer: BaseLayer,
-  vintage: SatelliteVintage = '2025',
-): MapCredit[] {
+export function mapCredits(layer: BaseLayer): MapCredit[] {
   if (layer === 'standard') return [...vectorCredits];
   if (layer === 'topographic') return [...vectorCredits, ...terrainCredits];
   const imagery: MapCredit[] = [
@@ -87,13 +81,13 @@ export function mapCredits(
       url: 'https://cloudless.eox.at/',
     },
     {
-      // The attribution EOX requires for each edition.
-      text: `Contains modified Copernicus Sentinel data ${vintage === '2016' ? '2016 & 2017' : '2025'}`,
+      // The attribution EOX requires for this edition.
+      text: 'Contains modified Copernicus Sentinel data 2025',
       url: 'https://cloudless.eox.at/',
     },
     {
-      text: `CC ${vintage === '2016' ? 'BY' : 'BY-NC-SA'} 4.0`,
-      url: `https://creativecommons.org/licenses/${vintage === '2016' ? 'by' : 'by-nc-sa'}/4.0/`,
+      text: 'CC BY-NC-SA 4.0',
+      url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
     },
   ];
   // Satellite always draws the vector map's labels over the imagery.
@@ -152,27 +146,24 @@ const clone = <T>(value: T): T => structuredClone(value);
 export function basemapStyle(
   base: StyleSpecification,
   layer: BaseLayer,
-  options: {
-    vintage?: SatelliteVintage;
-    terrain?: TerrainSources;
-  } = {},
+  terrainSources?: TerrainSources,
 ): StyleSpecification {
   const style = localNames(clone(base));
   if (layer === 'standard') return style;
   if (layer === 'topographic') {
-    if (!options.terrain) return style;
+    if (!terrainSources) return style;
     const sources: Record<string, SourceSpecification> = {
       ...style.sources,
       terrain: {
         type: 'raster-dem',
-        tiles: [options.terrain.dem],
+        tiles: [terrainSources.dem],
         tileSize: 256,
         maxzoom: TERRAIN_MAXZOOM,
         encoding: 'terrarium',
       },
       contours: {
         type: 'vector',
-        tiles: [options.terrain.contours],
+        tiles: [terrainSources.contours],
         maxzoom: TERRAIN_MAXZOOM,
       },
     };
@@ -220,7 +211,7 @@ export function basemapStyle(
   );
   sources.satellite = {
     type: 'raster',
-    tiles: [satelliteUrl(options.vintage ?? '2025')],
+    tiles: [SATELLITE_URL],
     tileSize: 256,
     maxzoom: SATELLITE_MAXZOOM,
   };

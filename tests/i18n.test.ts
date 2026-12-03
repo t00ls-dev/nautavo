@@ -61,14 +61,6 @@ it('translates generated stop names and short status messages', () => {
   setLanguage('pt');
   expect(
     t(
-      'This link suggests other routing servers: example.org. The route uses the default servers.',
-    ),
-  ).toBe(
-    'Este link sugere outros servidores de rota: example.org. A rota usa os servidores padrão.',
-  );
-  expect(t('Use link servers')).toBe('Usar servidores do link');
-  expect(
-    t(
       'Could not calculate the route right now. Check the points or try again.',
     ),
   ).toBe(
@@ -76,7 +68,6 @@ it('translates generated stop names and short status messages', () => {
   );
   expect(t('Set point 3.')).toBe('Defina o ponto 3.');
   expect(t('Set your start.')).toBe('Defina o início.');
-  expect(t('Keep default servers')).toBe('Manter servidores padrão');
   expect(t('Stop 2')).toBe('Parada 2');
   expect(t('Return to start')).toBe('Volta ao início');
   expect(
@@ -134,6 +125,9 @@ describe('translation coverage', () => {
     'PT',
     'English',
     'Português',
+    // Automatic units: the same short word in both languages.
+    'Auto (km)',
+    'Auto (°C)',
     // The navigation notice's tag: the same word in both languages.
     'Experimental',
     'km',

@@ -13,10 +13,9 @@ const KINDS = [
 interface Release {
   name: string;
   date?: string | undefined;
-  /** Kind → references of each entry ('' when an entry has none). */
-  kinds: Record<string, string[]>;
+  /** Kind → number of entries. */
+  kinds: Record<string, number>;
 }
-const refs = (text: string) => (text.match(/#\d+/g) ?? []).join(' ');
 
 /** `## [Unreleased]` and `## [1.2.0] - 2026-12-01` sections of CHANGELOG.md. */
 function markdownReleases(markdown: string): Release[] {
@@ -29,9 +28,8 @@ function markdownReleases(markdown: string): Release[] {
       expect(heading, line).not.toBeNull();
       releases.push({ name: heading![1], date: heading![2], kinds: {} });
     } else if (line.startsWith('### ') && release)
-      release.kinds[(kind = line.slice(4).trim())] = [];
-    else if (line.startsWith('- ') && release && kind)
-      release.kinds[kind].push(refs(line));
+      release.kinds[(kind = line.slice(4).trim())] = 0;
+    else if (line.startsWith('- ') && release && kind) release.kinds[kind]++;
   }
   return releases;
 }
@@ -41,9 +39,8 @@ function pageReleases(article: Element): Release[] {
     (section) => {
       const kinds: Release['kinds'] = {};
       for (const heading of section.querySelectorAll('h3[data-kind]'))
-        kinds[heading.getAttribute('data-kind')!] = [
-          ...heading.nextElementSibling!.querySelectorAll('li'),
-        ].map((item) => refs(item.textContent));
+        kinds[heading.getAttribute('data-kind')!] =
+          heading.nextElementSibling!.querySelectorAll('li').length;
       return {
         name: section.getAttribute('data-release')!,
         date:
@@ -71,7 +68,7 @@ describe("changelog and What's new page", () => {
       expect(release.name).toMatch(/^\d+\.\d+\.\d+$/);
       expect(release.date, release.name).toBeDefined();
       expect(markdown).toContain(
-        `[${release.name}]: https://github.com/t00ls-dev/nautavo/releases/tag/v${release.name}`,
+        `[${release.name}]: https://github.com/t00ls-dev/nautavo/tree/v${release.name}`,
       );
     }
     const order = (r: Release) =>
@@ -96,6 +93,13 @@ describe("changelog and What's new page", () => {
       version: string;
     };
     expect(releases[1].name).toBe(version);
+  });
+
+  it('shows no issue or pull request on the page', () => {
+    expect(page.body.textContent).not.toMatch(/#\d/);
+    expect(page.querySelector('a[href*="/pull/"], a[href*="/issues/"]')).toBe(
+      null,
+    );
   });
 
   it('lists the same releases, dates, kinds and entries in both page languages', () => {

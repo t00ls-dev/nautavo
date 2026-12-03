@@ -41,9 +41,9 @@ Every control, gesture and limit is explained on the [Help page](https://nautavo
 ## Privacy
 
 - No cookies, analytics or account. The site's own server stores nothing; besides the files, it only answers the approximate region by IP, which can be turned off.
-- Routing, search, map, weather, elevation and surface providers receive the locations each request needs and your IP address. Weather is asked for the route's departure (by default the next half hour, which can be turned off); elevation only when you open it or choose its route coloring, and surface, crossings and shoulders only when you choose their route colorings or open Elevation (to level its profile through tunnels and over bridges). A track imported as a route goes to the Valhalla server once, to align it to the roads; a recorded activity is opened on the device only.
+- Routing, search, map, weather, elevation and surface providers receive the locations each request needs and your IP address. Moving a point that has a place's name asks Nominatim for the name of its new place. Weather is asked for the route's departure (by default the next half hour, which can be turned off); elevation only when you open it or choose its route coloring, and surface, crossings and shoulders only when you choose their route colorings or open Elevation (to level its profile through tunnels and over bridges). A track imported as a route goes to the Valhalla server once, to align it to the roads; a recorded activity is opened on the device only.
 - Your location is used only after the browser allows it and stays on the device, except when you add it as a route point or a navigation recalculation sends the current position.
-- Saved routes, favorite places and preferences stay in this browser; every service URL is configurable in **Settings**, whose Services section shows each service's last result and the requests this page sent, kept in page memory only.
+- Saved routes, favorite places and preferences stay in this browser; the Services section in **Settings** shows each service's last result and the requests this page sent, kept in page memory only.
 - A recorded activity's times, heart rate and other sensor values are read on the device, kept only while the page is open and never saved or sent.
 
 The [Help page](https://nautavo.com/help) and [services and privacy](docs/SERVICES.md) detail each request, provider, limit and term.
@@ -73,7 +73,7 @@ While working on a change, run the browser specs that cover it (`npx playwright 
 
 ## Deployment
 
-GitHub Actions runs checks on pull requests and pushes to `main`, and successful builds of the current `main` commit deploy to Cloudflare Workers, as static assets, at `https://dev.nautavo.com/`; each published release deploys to `https://nautavo.com/`. A Lighthouse workflow, run on demand, audits the live site. Changes reach `main` only through pull requests that pass CI. Vite uses `/` as its base path; see the [brand and hosting notes](docs/BRAND.md) before changing the hosting path. To publish your own copy at another domain, see [self-hosting](docs/SELF-HOSTING.md).
+GitHub Actions runs checks on pull requests and pushes to `main`, and successful builds of the current `main` commit deploy to Cloudflare Workers, as static assets, at `https://nautavo.com/`. A Lighthouse workflow, run on demand, audits the live site. Changes reach `main` only through pull requests that pass CI. Vite uses `/` as its base path; see the [brand and hosting notes](docs/BRAND.md) before changing the hosting path. To publish your own copy at another domain, see [self-hosting](docs/SELF-HOSTING.md).
 
 ## Contributing
 

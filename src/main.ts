@@ -60,25 +60,26 @@ import {
   highways,
   importParsed,
   readTrackFile,
-  linkServerOverrides,
   localSections,
   meters,
+  namedEnds,
   parseCoordinates,
-  serverUrl,
-  settingsServerUrl,
   trackStops,
   validateState,
   type Coord,
   type ParsedTrack,
   type Point,
   type Route,
-  type ServerUrls,
   type State,
 } from './core';
-import { PREFERENCE, readPreference, writePreference } from './preferences';
 import { calculate } from './routing';
 import { osrmMatch } from './route-match';
-import { defaultPhotonUrl, searchAddress } from './search';
+import {
+  defaultPhotonUrl,
+  placeName,
+  searchAddress,
+  shortName,
+} from './search';
 import { ROAD_DATA_LIMIT } from './valhalla-trace';
 import {
   isImportedRoute,
@@ -239,49 +240,22 @@ function editBlocked(): boolean {
   status('Route locked. Unlock editing to change it.', true);
   return true;
 }
-let linkServers: ServerUrls | null = null;
 /**
- * Servers suggested by a link are used only after an explicit choice: the
- * route opens with the default servers, so a crafted link cannot send the
- * visitor's requests elsewhere.
+ * The app chooses its servers: those named by a link, a saved route or a
+ * backup from when they were a setting are never asked.
  */
-function fromLink(next: State): State {
-  linkServers = linkServerOverrides(next);
-  $('server-notice').hidden = !linkServers;
-  if (!linkServers) return next;
-  const initial = defaults();
-  const hosts = (['osrm', 'valhalla', 'nominatim'] as const)
-    .filter((key) => next[key] !== initial[key])
-    .map((key) => new URL(next[key]).host);
-  $('server-notice-text').textContent =
-    `This link suggests other routing servers: ${[...new Set(hosts)].join(', ')}. The route uses the default servers.`;
-  return {
-    ...next,
-    osrm: initial.osrm,
-    valhalla: initial.valhalla,
-    nominatim: initial.nominatim,
-  };
+function withOwnServers(next: State): State {
+  const { osrm, valhalla, nominatim } = defaults();
+  return { ...next, osrm, valhalla, nominatim };
 }
 // `?lang=` names the page's language (one indexable URL per language); it
 // wins over the language in a route link and the device preference.
 const linkedLanguage = new URLSearchParams(location.search).get('lang');
 try {
-  state = fromLink(decodeState(location.hash));
+  state = withOwnServers(decodeState(location.hash));
 } catch {
   status('This route link is invalid. Start a new route below.', true);
 }
-$('use-link-servers').onclick = () => {
-  if (!linkServers || editBlocked()) return;
-  Object.assign(state, linkServers);
-  linkServers = null;
-  $('server-notice').hidden = true;
-  settings();
-  changed();
-};
-$('keep-default-servers').onclick = () => {
-  linkServers = null;
-  $('server-notice').hidden = true;
-};
 /** Language is a preference, not a route edit, so undo never reverts it. */
 const routeSnapshot = (s: State): State => {
   const snapshot = { ...s };
@@ -296,15 +270,6 @@ const lookupVersions = new WeakMap<Point, number>();
 const routingCache = new RoutingCache();
 /** The last displayed imported track and the points it was shown for. */
 let trackBase: { route: Route; points: Coord[] } | null = null;
-let photonUrl = defaultPhotonUrl;
-try {
-  photonUrl = serverUrl(
-    readPreference(PREFERENCE.photonUrl) ?? defaultPhotonUrl,
-  );
-} catch {
-  /* An invalid stored URL falls back to the default. */
-}
-$<HTMLInputElement>('photon').value = photonUrl;
 let autocompleteCleanups: (() => void)[] = [];
 const localView = defaultView(
   Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -338,7 +303,7 @@ const library = setupLibrary({
   },
   undoMark: () => undoHistory.mark,
   map,
-  photonUrl: () => photonUrl,
+  photonUrl: () => defaultPhotonUrl,
   shareExports,
 });
 /** Route point markers on the map. */
@@ -400,15 +365,21 @@ let inserting = false;
 const trash = createTrash(map);
 const pointPopup = createPointPopup(map);
 let touchDrag = false;
+/** A finger or the mouse is down on the map. */
+let pressing = false;
 map.container.addEventListener(
   'pointerdown',
-  (event) => (touchDrag = event.pointerType !== 'mouse'),
+  (event) => {
+    touchDrag = event.pointerType !== 'mouse';
+    pressing = true;
+  },
   { capture: true, passive: true },
 );
+for (const end of ['pointerup', 'pointercancel'])
+  window.addEventListener(end, () => (pressing = false), { capture: true });
 /**
  * Places `point` with the crosshair: from its marker (Settings) or from Choose
- * on map in its field, which starts at the map center when the point is empty
- * and names it by its role, so the field shows the coordinates.
+ * on map in its field, which starts at the map center when the point is empty.
  */
 function adjustPoint(point: Point, fromField = false) {
   const i = state.points.indexOf(point);
@@ -427,7 +398,7 @@ function adjustPoint(point: Point, fromField = false) {
     const index = state.points.indexOf(point);
     if (coord && index >= 0 && !editBlocked()) {
       selected = index;
-      setPoint(point, index, coord, fromField ? pointLabel(index) : undefined);
+      setPoint(point, index, coord);
     } else renderMarkers();
   });
 }
@@ -861,8 +832,6 @@ function settings() {
   );
   $('speed-unit').textContent = distanceUnits() === 'imperial' ? 'mph' : 'km/h';
   unitSelects();
-  for (const key of ['osrm', 'valhalla', 'nominatim'] as const)
-    $<HTMLInputElement>(key).value = state[key];
   $<HTMLInputElement>('route-name').value = state.name;
   $<HTMLInputElement>('prefer').checked = state.prefer;
   $<HTMLInputElement>('avoid-unpaved').checked = avoidsUnpaved(state);
@@ -923,20 +892,88 @@ function setPoint(
   name?: string,
   preserveEditor = false,
 ) {
+  // An address search for the point's former text no longer applies.
+  lookupVersions.set(point, (lookupVersions.get(point) ?? 0) + 1);
   point.coord = coord;
-  if (name) point.name = name;
+  const moved = name === undefined && renamePlace(point, index, coord);
+  if (name) {
+    point.name = name;
+    placeNamed.delete(point);
+  }
   placing = false;
   drafts.delete(point);
   dirty.delete(point);
   const next = state.points.findIndex((p, i) => i > index && !p.coord);
   if (next >= 0) selected = next;
   changed(preserveEditor);
+  if (moved) findPlaceName(point, coord);
   if (preserveEditor) {
     const input = $<HTMLInputElement>(`location-${index}`);
     input.value = pointValue(point);
     input.removeAttribute('aria-invalid');
     $(`point-results-${index}`).replaceChildren();
   }
+}
+/** Points that had a place's name and were moved: they get the new place's. */
+const placeNamed = new WeakSet<Point>();
+/** The name of a point moved offline is asked for when the connection returns. */
+const placeNameOnline = onlineAttempt();
+/**
+ * A moved point stops being the place it was named after: it takes its
+ * role's name at once, so its field shows the coordinates, or the name of
+ * the favorite it landed on. Whether its new place's name should be asked.
+ */
+function renamePlace(point: Point, index: number, coord: Coord): boolean {
+  if (!generatedName(point)) placeNamed.add(point);
+  if (!placeNamed.has(point)) return false;
+  const favorite = library.favoriteAt(coord);
+  point.name = favorite?.name ?? pointLabel(index);
+  return !favorite;
+}
+/**
+ * Names a moved point after its new place. Until the answer, and when there
+ * is none, the point keeps its coordinates; an answer for a point that moved
+ * again, was edited or left the route is dropped.
+ */
+function findPlaceName(point: Point, coord: Coord) {
+  const isCurrent = () =>
+    state.points.includes(point) &&
+    point.coord === coord &&
+    generatedName(point) &&
+    !dirty.has(point);
+  placeName(coord, state.nominatim, isCurrent)
+    .then((name) => {
+      if (name && isCurrent()) namePoint(point, name);
+    })
+    .catch(() => {
+      if (isCurrent())
+        placeNameOnline(() => {
+          if (isCurrent()) findPlaceName(point, coord);
+        });
+    });
+}
+/**
+ * Gives a point the name found for it, in place: no new route, no undo step
+ * of its own and no rebuilt list or markers under a finger or a caret.
+ */
+function namePoint(point: Point, name: string) {
+  point.name = name;
+  undoHistory.amend(routeSnapshot(state));
+  syncUrl();
+  const input = optionalById<HTMLInputElement>(
+    `location-${state.points.indexOf(point)}`,
+  );
+  if (input) input.value = pointValue(point);
+  // Redrawn under a finger, a marker would lose its drag: after the press.
+  if (pressing)
+    window.addEventListener('pointerup', () => setTimeout(renderMarkers), {
+      once: true,
+    });
+  else renderMarkers();
+  // An open activity has the summary; closing it draws the route's again.
+  if (!current || activityCoords()) return;
+  renderSummary(current);
+  trackNotes(current);
 }
 /** Names the app gives points: the field shows the point, not the name. */
 const generatedName = (point: Point) =>
@@ -1047,7 +1084,7 @@ function renderPoints() {
     suggestions.className = 'point-results suggestions';
     suggestions.setAttribute('aria-label', `Results for point ${i + 1}`);
     const closeSuggestions = addressAutocomplete(input, suggestions, {
-      base: () => photonUrl,
+      base: () => defaultPhotonUrl,
       center: () => map.getCenter(),
       valid: () => state.points[i] === point && input.isConnected,
       choose: (result) => {
@@ -1200,13 +1237,7 @@ function renderPoints() {
                   status('Search returned invalid coordinates.', true);
                   return;
                 }
-                setPoint(
-                  point,
-                  i,
-                  c,
-                  r.display_name.split(',').slice(0, 2).join(',').slice(0, 240),
-                  true,
-                );
+                setPoint(point, i, c, shortName(r.display_name), true);
                 map.panTo(c);
               };
               results.append(b);
@@ -1315,8 +1346,7 @@ function renderMarkers() {
     const head = document.createElement('span');
     head.append(text('b', String(i + 1)));
     // The point's name on hover and focus, as a tooltip.
-    const tip = text('div', t(p.name));
-    tip.className = 'marker-tooltip';
+    const tip = text('div', t(p.name), 'marker-tooltip');
     const m = map.marker(p.coord, {
       className: `route-marker ${i === selected ? 'active' : ''}`,
       html: head,
@@ -1660,7 +1690,7 @@ function renderSummary(route: Route) {
       notes.append(
         text(
           'p',
-          `Off the road: ${far.map((p) => `point ${p.index + 1} (${shortDistanceLabel(p.distance, distanceUnits())})`).join(', ')}. The route uses the nearest road.`,
+          `Off the road: ${far.map((p) => `point ${p.index + 1} (${p.distance < 1000 ? shortDistanceLabel(p.distance, distanceUnits()) : distanceLabel(p.distance, distanceUnits(), locale)})`).join(', ')}. The route uses the nearest road.`,
           far.some((p) => p.distance > FAR_FROM_ROAD)
             ? 'warning'
             : 'warning info',
@@ -2165,16 +2195,16 @@ function unitSelects() {
       $<HTMLSelectElement>(id).options[i].textContent = t(text);
     });
   label('distance-units', [
-    `Automatic (${found.distance === 'imperial' ? 'mi' : 'km'})`,
+    `Auto (${found.distance === 'imperial' ? 'mi' : 'km'})`,
     'Kilometers',
     'Miles',
   ]);
   label('temperature-units', [
-    `Automatic (${found.temperature === 'fahrenheit' ? '°F' : '°C'})`,
+    `Auto (${found.temperature === 'fahrenheit' ? '°F' : '°C'})`,
     'Celsius',
     'Fahrenheit',
   ]);
-  label('point-placement', ['Drag with a magnifier', 'Tap, then move the map']);
+  label('point-placement', ['Magnifier', 'Crosshair']);
   $<HTMLSelectElement>('distance-units').value = chosenDistanceUnits();
   $<HTMLSelectElement>('temperature-units').value = chosenTemperatureUnits();
 }
@@ -2215,46 +2245,6 @@ $<HTMLInputElement>('avoid-unpaved').onchange = () => {
   else state.avoidUnpaved = false;
   changed(true);
 };
-$('save-settings').onclick = () => {
-  try {
-    // Validate every URL before applying any, so an invalid field changes nothing.
-    const servers = (['osrm', 'valhalla', 'nominatim'] as const).map(
-      (key) =>
-        [
-          key,
-          settingsServerUrl($<HTMLInputElement>(key).value.trim()),
-        ] as const,
-    );
-    const photon = settingsServerUrl(
-      $<HTMLInputElement>('photon').value.trim(),
-    );
-    const reroute = servers.some(([key, url]) => state[key] !== url);
-    // Routing server changes recalculate the route; device preferences do not.
-    if (reroute && editBlocked()) return;
-    weather.applyServer(); // Validates its own URL before changing anything.
-    for (const [key, url] of servers) state[key] = url;
-    photonUrl = photon;
-    writePreference(PREFERENCE.photonUrl, photonUrl);
-    state.name = $<HTMLInputElement>('route-name').value.trim();
-    // Only a routing server change needs a new route; names and search servers do not.
-    if (reroute) changed();
-    else {
-      settings();
-      syncUrl();
-      if (current) {
-        // Undo to this step restores the shown geometry instead of rerouting.
-        undoHistory.attach(current);
-        weather.render(); // Picks up a changed weather server.
-      }
-      status('Settings applied.');
-    }
-    $<HTMLDialogElement>('settings-dialog').close();
-  } catch (e) {
-    status((e as Error).message, true);
-    // The status line is behind the dialog; repeat the reason inside it.
-    $('settings-status').textContent = (e as Error).message;
-  }
-};
 $<HTMLInputElement>('route-name').oninput = () => {
   state.name = $<HTMLInputElement>('route-name').value.trim();
   library.updateSaveButton();
@@ -2277,8 +2267,10 @@ function exportable(ready: boolean) {
   ])
     $<HTMLButtonElement>(id).disabled = !ready;
 }
-const exportName = () =>
-  state.name || `${state.points[0].name} to ${state.points.at(-1)!.name}`;
+const exportName = () => {
+  const points = namedEnds(state.points);
+  return state.name || `${points[0].name} to ${points.at(-1)!.name}`;
+};
 /**
  * Elevation of every track point for the exports, from what the page already
  * has: recorded in the imported file, else the profile Elevation loaded for
@@ -2454,7 +2446,7 @@ $<HTMLInputElement>('import').onchange = () => {
 };
 window.addEventListener('hashchange', () => {
   try {
-    state = fromLink(decodeState(location.hash));
+    state = withOwnServers(decodeState(location.hash));
     library.forgetSaved();
     // A link stores points, not imported geometry: route it from scratch.
     trackBase = null;
@@ -2482,30 +2474,6 @@ if (resumable) {
 } else if (state.points.every((p) => p.coord)) changed();
 fitRevision = revision;
 fit();
-
-$('export-json').onclick = () => {
-  $<HTMLTextAreaElement>('state-json').value = JSON.stringify(state, null, 2);
-};
-$('apply-json').onclick = () => {
-  if (editBlocked()) return;
-  try {
-    const parsed: unknown = JSON.parse(
-      $<HTMLTextAreaElement>('state-json').value,
-    );
-    state = validateState(parsed);
-    library.forgetSaved();
-    selected = 0;
-    changed();
-    fitRevision = revision;
-    fit();
-    $<HTMLDialogElement>('settings-dialog').close();
-  } catch {
-    const message =
-      'Invalid JSON state. Load the current state to see the expected format.';
-    status(message, true);
-    $('settings-status').textContent = message;
-  }
-};
 
 const initialLanguage: Language = isLanguage(linkedLanguage)
   ? linkedLanguage
@@ -2578,7 +2546,7 @@ function openSavedRoute(record: SavedRoute) {
   dirty.clear();
   drafts = new WeakMap();
   // Validation strips legacy fields such as a stored average speed.
-  state = validateState(structuredClone(record.state));
+  state = withOwnServers(validateState(structuredClone(record.state)));
   if (language) state.language = language;
   else delete state.language;
   selected = 0;
@@ -2689,28 +2657,21 @@ $('activity-share').onclick = () => shareImage.open('activity');
 $('open-settings').addEventListener('click', () => {
   settings();
   navigation.syncSetting();
-  $<HTMLInputElement>('photon').value = photonUrl;
 });
-// Services in Settings (#51): each address, default or custom.
+// Services in Settings (#51): the address each service is asked at.
 setupServices({
   address: (id) => {
-    const initial = defaults();
     switch (id) {
       case 'valhalla':
       case 'osrm':
       case 'nominatim':
-        return { url: state[id], custom: state[id] !== initial[id] };
+        return state[id];
       case 'photon':
-        return { url: photonUrl, custom: photonUrl !== defaultPhotonUrl };
+        return defaultPhotonUrl;
       case 'open-meteo':
-        return {
-          url: weather.endpoint(),
-          custom: weather.endpoint() !== DEFAULT_WEATHER_URL,
-        };
-      default: {
-        const url = mapServiceUrl(id);
-        return url ? { url, custom: false } : null;
-      }
+        return DEFAULT_WEATHER_URL;
+      default:
+        return mapServiceUrl(id) ?? null;
     }
   },
 });
@@ -2733,7 +2694,7 @@ function setLocked(value: boolean) {
   locked = value;
   $('lock').setAttribute('aria-pressed', String(locked));
   $('lock-notice').hidden = !locked;
-  for (const id of ['reverse', 'roundtrip', 'apply-json', 'use-link-servers'])
+  for (const id of ['reverse', 'roundtrip'])
     $<HTMLButtonElement>(id).disabled = locked;
   $<HTMLInputElement>('import').disabled = locked;
   library.syncLock();

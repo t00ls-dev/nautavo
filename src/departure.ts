@@ -5,7 +5,7 @@ import { PREFERENCE, readPreference, writePreference } from './preferences';
 /**
  * Automatic departure: while the route has no departure of its own, it leaves
  * at the next local :00/:30 slot, which moves forward as time passes. It lives
- * in page memory only: links, saved routes, backups and the JSON editor carry
+ * in page memory only: links, saved routes and backups carry
  * only a departure the user chose (`state.departure`). Clearing the field
  * turns it off until the page reloads; a device preference turns it off.
  */

@@ -2,6 +2,7 @@ import {
   countRequest,
   reportFailure,
   reportResponse,
+  reportResult,
   type ServiceId,
 } from './service-status';
 export const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -86,8 +87,25 @@ export class ServerError extends Error {
     this.name = 'ServerError';
   }
 }
+/** Why a router refused a route: Valhalla's error codes and OSRM's. */
+const REFUSALS: Partial<Record<string, string>> = {
+  154: 'Route too long',
+  171: 'No road near a point',
+  442: 'No route between the points',
+  NoSegment: 'No road near a point',
+  NoRoute: 'No route between the points',
+};
+async function refusal(response: Response): Promise<string | undefined> {
+  const body = (await response.json().catch(() => undefined)) as
+    { error_code?: unknown; code?: unknown } | null | undefined;
+  return REFUSALS[String(body?.error_code ?? body?.code)];
+}
 export async function json(url: string, service: ServiceId): Promise<unknown> {
   const r = await request(url, 30000, { sendOrigin: true, service });
-  if (!r.ok) throw new ServerError(r.status);
+  if (!r.ok) {
+    const reason = r.status === 400 ? await refusal(r) : undefined;
+    if (reason) reportResult(service, 'refused', { status: r.status, reason });
+    throw new ServerError(r.status);
+  }
   return r.json();
 }

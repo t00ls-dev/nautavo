@@ -102,8 +102,6 @@ const pt: Record<string, string> = {
   Now: 'Agora',
   'Save as favorite': 'Salvar como favorito',
   Backup: 'Cópia de segurança',
-  'Your saved routes and favorite places in one file, to keep or to move to another device.':
-    'Suas rotas salvas e seus lugares favoritos em um arquivo, para guardar ou levar a outro aparelho.',
   'Place or coordinates': 'Lugar ou coordenadas',
   'Your location is not available.': 'Sua localização não está disponível.',
   'Search is unavailable right now.': 'A busca está indisponível agora.',
@@ -157,8 +155,6 @@ const pt: Record<string, string> = {
   'You are offline. The route on screen and saved routes still work; routing, search, weather, elevation and surface need a connection.':
     'Você está sem conexão. A rota na tela e as rotas salvas continuam funcionando; roteamento, busca, clima, elevação e pavimento precisam de conexão.',
   'Back to map': 'Voltar ao mapa',
-  'Use link servers': 'Usar servidores do link',
-  'Keep default servers': 'Manter servidores padrão',
   'View weather': 'Ver clima',
   'Show on map': 'Mostrar no mapa',
   Weather: 'Clima',
@@ -197,7 +193,6 @@ const pt: Record<string, string> = {
   'Weather data by Open-Meteo': 'Dados de clima por Open-Meteo',
   'Passage times and risk summaries calculated by Nautavo.':
     'Horários de passagem e resumos de risco calculados pelo Nautavo.',
-  'Open-Meteo server': 'Servidor Open-Meteo',
   'Automatic departure': 'Partida automática',
   'Choose departure': 'Escolher partida',
   'Choose a departure to see the weather along the route.':
@@ -261,10 +256,8 @@ const pt: Record<string, string> = {
   Standard: 'Padrão',
   Topographic: 'Topográfico',
   Satellite: 'Satélite',
-  'Satellite imagery': 'Imagem de satélite',
   'Share GPX': 'Compartilhar GPX',
   'Map point': 'Ponto do mapa',
-  'Photon server': 'Servidor Photon',
   'Suggestions unavailable. Press Enter to search addresses.':
     'Sugestões indisponíveis. Pressione Enter para buscar endereços.',
   'No suggestions found. Press Enter to search addresses.':
@@ -274,9 +267,7 @@ const pt: Record<string, string> = {
   'Map credits': 'Créditos do mapa',
   '© OpenStreetMap contributors': '© colaboradores do OpenStreetMap',
   Close: 'Fechar',
-  'Detect region by IP': 'Detectar região pelo IP',
-  "The site's server estimates your region from your IP address, as any website can. Only an approximate city view is used.":
-    'O servidor do site estima sua região pelo seu endereço IP, como qualquer site pode. Apenas uma vista aproximada da cidade é usada.',
+  'Open near me': 'Abrir perto de mim',
   'Use my location': 'Usar minha localização',
   'Full screen': 'Tela cheia',
   'Location requires HTTPS. Open the secure site or choose a point on the map.':
@@ -306,16 +297,17 @@ const pt: Record<string, string> = {
     'Mais longa que a luz do dia nessa velocidade.',
   // Services in Settings (#51).
   Services: 'Serviços',
-  'The last result and the requests of each service on this page. Nothing is stored or sent.':
-    'O último resultado e os pedidos de cada serviço nesta página. Nada é salvo nem enviado.',
   Routes: 'Rotas',
   Search: 'Busca',
   Failed: 'Falhou',
+  Refused: 'Recusada',
+  'Route too long': 'Rota longa demais',
+  'No road near a point': 'Sem via perto de um ponto',
+  'No route between the points': 'Sem caminho entre os pontos',
   Limit: 'Limite',
   Offline: 'Sem conexão',
   'Not used': 'Não usado',
   Fallback: 'Reserva',
-  custom: 'personalizado',
   map: 'mapa',
   relief: 'relevo',
   satellite: 'satélite',
@@ -360,21 +352,16 @@ const pt: Record<string, string> = {
 
   'Route name': 'Nome da rota',
   'Average speed': 'Velocidade média',
-  'Distance units': 'Unidades de distância',
-  'Temperature units': 'Unidades de temperatura',
-  'Moving points on the map': 'Mover pontos no mapa',
-  'Drag with a magnifier': 'Arrastar com lupa',
-  'Tap, then move the map': 'Tocar e mover o mapa',
+  General: 'Geral',
+  'Move points': 'Mover pontos',
+  Magnifier: 'Lupa',
+  Crosshair: 'Mira',
   Cancel: 'Cancelar',
   'Drag or use the arrow keys to reorder':
     'Arraste ou use as setas do teclado para reordenar',
   Confirm: 'Confirmar',
   Outbound: 'Ida',
   Return: 'Volta',
-  'Automatic (km)': 'Automático (km)',
-  'Automatic (mi)': 'Automático (mi)',
-  'Automatic (°C)': 'Automático (°C)',
-  'Automatic (°F)': 'Automático (°F)',
   Kilometers: 'Quilômetros',
   Miles: 'Milhas',
   'Calculate route': 'Calcular rota',
@@ -415,7 +402,6 @@ const pt: Record<string, string> = {
   'Release to remove': 'Solte para remover',
   'Prefer main roads': 'Preferir vias principais',
   Settings: 'Configurações',
-  Advanced: 'Avançado',
   Units: 'Unidades',
   'Map and points': 'Mapa e pontos',
   'Fit route': 'Ver rota',
@@ -455,7 +441,6 @@ const pt: Record<string, string> = {
     'Rota calculada ao longo da trilha importada.',
   'Route imported. Edits recalculate only the changed sections.':
     'Rota importada. Alterações recalculam só os trechos alterados.',
-  'Settings applied.': 'Configurações aplicadas.',
   'Finding directions…': 'Buscando direções…',
   'Directions not added: the road has changed. Calculate route to update it.':
     'Direções não adicionadas: a via mudou. Calcular rota a atualiza.',
@@ -478,14 +463,6 @@ const pt: Record<string, string> = {
   'Copy route link': 'Copiar link da rota',
   'Copy link': 'Copiar link',
   'My road trip': 'Minha viagem',
-  'OSRM server': 'Servidor OSRM',
-  'Valhalla server': 'Servidor Valhalla',
-  'Nominatim server': 'Servidor Nominatim',
-  'Apply servers': 'Aplicar servidores',
-  'Points and settings (latitude, longitude)':
-    'Pontos e configurações (latitude, longitude)',
-  'Load current state': 'Carregar estado atual',
-  'Apply JSON': 'Aplicar JSON',
   'Interactive map': 'Mapa interativo',
   'This route link is invalid. Start a new route below.':
     'O link da rota é inválido. Comece uma nova rota abaixo.',
@@ -525,8 +502,6 @@ const pt: Record<string, string> = {
     'Este arquivo tem pontos de trajeto demais.',
   'Invalid route link. Your current route has been kept.':
     'Link de rota inválido. Sua rota atual foi mantida.',
-  'Invalid JSON state. Load the current state to see the expected format.':
-    'Estado JSON inválido. Carregue o estado atual para ver o formato esperado.',
   'This file is not a valid GPX.': 'Este arquivo não é um GPX válido.',
   'No track or route geometry found in this GPX.':
     'Este GPX não contém geometria de trajeto ou rota.',
@@ -1024,11 +999,6 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
   [/^Remove point (\d+)$/, (n) => `Remover ponto ${n}`],
   [/^Move point (\d+)$/, (n) => `Mover ponto ${n}`],
   [/^(\d+)\. (Start|Destination|Via)$/, (n, kind) => `${n}. ${pt[kind]}`],
-  [
-    /^This link suggests other routing servers: (.+)\. The route uses the default servers\.$/,
-    (hosts) =>
-      `Este link sugere outros servidores de rota: ${hosts}. A rota usa os servidores padrão.`,
-  ],
 ];
 /** A spoken distance in Portuguese: the unit word translated. */
 function spokenPt(distance: string): string {

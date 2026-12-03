@@ -11,7 +11,6 @@ import {
   mapPixelRatio,
   webglSupported,
   type BaseLayer,
-  type SatelliteVintage,
   type TerrainSources,
 } from './basemap';
 import { loadMapLibre } from './maplibre-loader';
@@ -54,12 +53,10 @@ const FIRST_LOAD_PIXEL_RATIO = 0.5;
  */
 export function setupMapLayers(map: PlannerMap) {
   const updateCredits = setupMapCredits(map);
-  let active: BaseLayer = 'standard',
-    vintage: SatelliteVintage = '2025';
+  let active: BaseLayer = 'standard';
   const saved = readPreference(PREFERENCE.mapLayer);
   if (saved === 'standard' || saved === 'topographic' || saved === 'satellite')
     active = saved;
-  if (readPreference(PREFERENCE.satelliteVintage) === '2016') vintage = '2016';
   let base: StyleSpecification | null = null,
     terrain: TerrainSources | null = null,
     terrainLoading: Promise<TerrainSources | null> | null = null,
@@ -93,12 +90,7 @@ export function setupMapLayers(map: PlannerMap) {
         return null;
       }));
   const currentStyle = () =>
-    base
-      ? basemapStyle(base, active, {
-          vintage,
-          ...(terrain ? { terrain } : {}),
-        })
-      : NEUTRAL_STYLE;
+    base ? basemapStyle(base, active, terrain ?? undefined) : NEUTRAL_STYLE;
   const apply = async () => {
     const current = ++revision;
     if (active === 'topographic') await loadTerrain();
@@ -155,7 +147,7 @@ export function setupMapLayers(map: PlannerMap) {
       $('map-no-style').hidden = false;
     }
   };
-  const updateOverlay = () => updateCredits(active, vintage);
+  const updateOverlay = () => updateCredits(active);
   const render = () => {
     document.body.dataset.mapLayer = active;
     document
@@ -169,8 +161,6 @@ export function setupMapLayers(map: PlannerMap) {
     updateOverlay();
     void apply();
   };
-  const vintageInput = $<HTMLSelectElement>('satellite-vintage');
-  vintageInput.value = vintage;
   const button = $('layers-toggle'),
     menu = $('layers-menu');
   const close = (focus = false) => {
@@ -199,11 +189,6 @@ export function setupMapLayers(map: PlannerMap) {
       close(true);
     };
   });
-  vintageInput.onchange = () => {
-    vintage = vintageInput.value === '2016' ? '2016' : '2025';
-    writePreference(PREFERENCE.satelliteVintage, vintage);
-    if (active === 'satellite') render();
-  };
   menu.addEventListener('keydown', (event) => {
     const options = [
       ...menu.querySelectorAll<HTMLElement>('button,input'),

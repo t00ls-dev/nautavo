@@ -1,59 +1,44 @@
 name: Deploy
-# dev.nautavo.com after every green CI run of a push to main; nautavo.com when
-# a release is published (CONTRIBUTING.md, Releases). Each target is a GitHub
-# environment (dev: branch main; prod: tags v*) holding its Cloudflare secrets,
-# and the Wrangler environment of the same name (wrangler.jsonc).
+# nautavo.com after every green CI run of a push to main. The GitHub
+# environment `prod` (branch main only) holds the Cloudflare secrets, and the
+# Wrangler environment of the same name (wrangler.jsonc) is the target.
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
     branches: [main]
-  release:
-    types: [published]
 permissions:
   contents: read
 concurrency:
-  group: deploy-${{ github.event_name == 'release' && 'prod' || 'dev' }}
+  group: deploy-prod
   cancel-in-progress: false
 jobs:
   deploy:
-    name: Deploy to Cloudflare Workers (${{ github.event_name == 'release' && 'prod' || 'dev' }})
+    name: Deploy to Cloudflare Workers (prod)
     if: >-
-      (github.event_name == 'workflow_run' &&
       github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push') ||
-      (github.event_name == 'release' && !github.event.release.prerelease)
+      github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
-      name: ${{ github.event_name == 'release' && 'prod' || 'dev' }}
-      url: ${{ github.event_name == 'release' && 'https://nautavo.com/' || 'https://dev.nautavo.com/' }}
+      name: prod
+      url: https://nautavo.com/
     env:
-      TARGET: ${{ github.event_name == 'release' && 'prod' || 'dev' }}
-      SHA: ${{ github.event_name == 'release' && github.sha || github.event.workflow_run.head_sha }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
-      # dev publishes only the current main commit, so an older run cannot
-      # publish over a newer one; prod publishes a release only when CI
-      # passed on its commit as a push to main.
+      # Only the current main commit is published, so an older run cannot
+      # publish over a newer one.
       - name: Check the commit to publish
         id: current
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          if [ "$TARGET" = dev ]; then
-            latest_sha=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq '.object.sha')
-            if [ "$SHA" != "$latest_sha" ]; then
-              echo "publish=false" >> "$GITHUB_OUTPUT"
-              echo "Skipping deployment: $SHA is no longer the current main commit ($latest_sha)."
-              exit 0
-            fi
-          else
-            passed=$(gh api "repos/$GH_REPO/actions/workflows/ci.yml/runs?head_sha=$SHA&event=push&status=success" --jq '.total_count')
-            if [ "$passed" = 0 ]; then
-              echo "::error::No successful CI run of a push to main for $SHA; the release is not published to prod."
-              exit 1
-            fi
+          latest_sha=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq '.object.sha')
+          if [ "$SHA" != "$latest_sha" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping deployment: $SHA is no longer the current main commit ($latest_sha)."
+            exit 0
           fi
           echo "publish=true" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
@@ -70,17 +55,29 @@ jobs:
         if: steps.current.outputs.publish == 'true'
       - run: npm run build
         if: steps.current.outputs.publish == 'true'
-      # Only prod is indexed: dev answers every request with noindex.
-      - name: Keep dev out of search engines
-        if: steps.current.outputs.publish == 'true' && env.TARGET == 'dev'
-        run: |
-          printf '\n/*\n  X-Robots-Tag: noindex\n' >> dist/_headers
-      # Publishes dist/ as Workers static assets; the token reaches only this step.
-      - run: npm run deploy
+      # Publishes dist/ as Workers static assets, tagged with its commit (the
+      # version Cloudflare lists, and the one to roll back to); the token
+      # reaches only this step.
+      - run: npm run deploy -- --tag "${SHA:0:12}" --message "main $SHA"
         if: steps.current.outputs.publish == 'true'
         env:
-          CLOUDFLARE_ENV: ${{ env.TARGET }}
+          CLOUDFLARE_ENV: prod
           # No Wrangler usage telemetry from deploys.
           WRANGLER_SEND_METRICS: 'false'
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      # The published page must be the one just built; a failure here leaves a
+      # red run to act on (CONTRIBUTING.md, Publication).
+      - name: Check the published site
+        if: steps.current.outputs.publish == 'true'
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 20 https://nautavo.com/ -o /tmp/live.html &&
+              cmp -s /tmp/live.html dist/index.html; then
+              echo "nautavo.com serves $SHA."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::nautavo.com does not serve the page built from $SHA."
+          exit 1

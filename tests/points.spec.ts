@@ -7,6 +7,7 @@ import {
   overlayFeatures,
 } from './map-helpers';
 import {
+  decodeState,
   defaults,
   encodeState,
   encodeStateV1,
@@ -24,7 +25,6 @@ import {
   valhallaAnswer,
   libraryEntry,
   routedPoints,
-  openAdvancedSettings,
   mockRegion,
   exportAs,
   saveRoute,
@@ -172,7 +172,6 @@ for (const mobile of [false, true]) {
         page.getByRole('button', { name: 'Move point 2', exact: true }),
       ).toBeDisabled();
       await expect(page.locator('#import')).toBeDisabled();
-      await expect(page.locator('#apply-json')).toBeDisabled();
       await expect(page.locator('.map-marker-draggable')).toHaveCount(0);
 
       // The point menu keeps only the elevation query, which is not an edit.
@@ -710,9 +709,7 @@ test('editing an imported track reroutes only the track around the edit', async 
   await setLanguage(page, 'en');
 
   await page.locator('#route-name').fill('Renamed spur');
-  await openAdvancedSettings(page);
-  await page.locator('#save-settings').click();
-  await expect(page.locator('#status')).toHaveText('Settings applied.');
+  await page.locator('#route-name').blur();
   await expect(page.locator('#download')).toBeEnabled();
 
   await page.locator('#location-1').fill('-22.95, -43.39');
@@ -969,18 +966,18 @@ test.describe('a browser set to American English', () => {
     await page.locator('#open-settings').click();
     await expect(page.locator('#distance-units')).toHaveValue('auto');
     await expect(page.locator('#distance-units option[value=auto]')).toHaveText(
-      'Automatic (mi)',
+      'Auto (mi)',
     );
     await expect(
       page.locator('#temperature-units option[value=auto]'),
-    ).toHaveText('Automatic (°F)');
+    ).toHaveText('Auto (°F)');
     await page.locator('#distance-units').selectOption('metric');
     await page.locator('#close-settings').click();
     await expect(page.locator('#summary')).toContainText('42 km');
     await setLanguage(page, 'pt');
     await page.locator('#open-settings').click();
     await expect(page.locator('#distance-units option[value=auto]')).toHaveText(
-      'Automático (mi)',
+      'Auto (mi)',
     );
     await expect(
       page.locator('#distance-units option[value=metric]'),
@@ -999,38 +996,12 @@ test.describe('a browser set to British English in Australia', () => {
     await expect(page.locator('#speed-unit')).toHaveText('km/h');
     await page.locator('#open-settings').click();
     await expect(page.locator('#distance-units option[value=auto]')).toHaveText(
-      'Automatic (km)',
+      'Auto (km)',
     );
     await expect(
       page.locator('#temperature-units option[value=auto]'),
-    ).toHaveText('Automatic (°C)');
+    ).toHaveText('Auto (°C)');
   });
-});
-
-test('an invalid settings URL leaves every server unchanged', async ({
-  page,
-}) => {
-  await setup(page);
-  await fillPair(page);
-  const hash = new URL(page.url()).hash;
-  await openAdvancedSettings(page);
-  await page.locator('#valhalla').fill('https://example.org/valhalla');
-  await page.locator('#weather-server').fill('https://example.org/weather');
-  await page.locator('#nominatim').fill('not a server');
-  await page.locator('#save-settings').click();
-  await expect(page.locator('#status')).toHaveClass('error');
-  await expect(page.locator('#download')).toBeEnabled();
-  expect(new URL(page.url()).hash).toBe(hash);
-  expect(
-    await page.evaluate(() => localStorage.getItem('weather-server')),
-  ).toBeNull();
-  await page.locator('#nominatim').fill('https://example.org/nominatim');
-  await page.locator('#save-settings').click();
-  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
-  expect(new URL(page.url()).hash).not.toBe(hash);
-  expect(
-    await page.evaluate(() => localStorage.getItem('weather-server')),
-  ).toBe('https://example.org/weather');
 });
 
 test('a v1 route link still opens and is rewritten as a short v2 link', async ({
@@ -1072,50 +1043,32 @@ test.describe('servers suggested by a link', () => {
     });
     return hosts;
   };
-  test('open with the default servers until the visitor opts in', async ({
+  test('are never asked, and the link is rewritten without them', async ({
     page,
   }) => {
     await setup(page);
     const hosts = track(page);
     await page.goto(linkWith('https://example.org/osrm'));
     await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
-    await expect(page.locator('#server-notice')).toBeVisible();
-    await expect(page.locator('#server-notice-text')).toContainText(
-      'example.org',
-    );
     expect(hosts).toEqual(['router.project-osrm.org']);
-    expect(page.url()).not.toContain('example');
-    await expect(page.locator('#osrm')).toHaveValue(
-      'https://router.project-osrm.org',
-    );
-    await page.locator('#use-link-servers').click();
-    await expect(page.locator('#server-notice')).toBeHidden();
-    await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
-    expect(hosts.at(-1)).toBe('example.org');
-    await expect(page.locator('#osrm')).toHaveValue('https://example.org/osrm');
-    await page.locator('#undo').click();
-    await expect(page.locator('#osrm')).toHaveValue(
-      'https://router.project-osrm.org',
-    );
+    expect(decodeState(new URL(page.url()).hash).osrm).toBe(defaults().osrm);
   });
-  test('keeping the defaults dismisses the notice without contacting the link server', async ({
+  test('servers kept by a former version of Settings are not used', async ({
     page,
   }) => {
     await setup(page);
-    const hosts = track(page);
-    await page.goto(linkWith('https://example.org/osrm'));
-    await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
-    await page.locator('#keep-default-servers').click();
-    await expect(page.locator('#server-notice')).toBeHidden();
-    expect(hosts.every((host) => host === 'router.project-osrm.org')).toBe(
-      true,
-    );
-  });
-  test('a link with default servers shows no notice', async ({ page }) => {
-    await setup(page);
+    await page.evaluate(() => {
+      localStorage.setItem('photon-url', 'https://example.org');
+      localStorage.setItem('weather-server', 'https://example.org');
+    });
+    const asked: string[] = [];
+    page.on('request', (r) => asked.push(new URL(r.url()).host));
     await page.goto(linkWith());
     await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
-    await expect(page.locator('#server-notice')).toBeHidden();
+    await expect.poll(() => asked).toContain('api.open-meteo.com');
+    await page.locator('#location-0').fill('Copacabana');
+    await expect.poll(() => asked).toContain('photon.komoot.io');
+    expect(asked).not.toContain('example.org');
   });
 });
 

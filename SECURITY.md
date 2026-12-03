@@ -2,7 +2,7 @@
 
 ## Supported version
 
-Only the latest release, published at <https://nautavo.com/>, and the current `main` branch, published at <https://dev.nautavo.com/>, are supported.
+Only the current `main` branch, published at <https://nautavo.com/>, is supported.
 
 ## Reporting a vulnerability
 
@@ -15,7 +15,7 @@ Include the affected page or file, steps to reproduce and the impact you expect.
 In scope: the code in this repository, its build and its Cloudflare Workers configuration (`wrangler.jsonc`, `public/_headers`). Examples:
 
 - cross-site scripting through imported GPX files, route names or share links;
-- unsafe handling of configurable service URLs;
+- requests sent to a server named by a link, a saved route or a backup;
 - location data leaking outside the documented route, link and storage flows.
 
 Out of scope: problems in the third-party services the app uses (OSRM, Valhalla, Nominatim, Photon, map tile providers and Open-Meteo) and in the Cloudflare platform that hosts it. Please report those to their operators.

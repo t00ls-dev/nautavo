@@ -3,7 +3,7 @@ import { speedFromKmh } from './travel-time';
 import { byId as $ } from './dom';
 import { sheetCoversMap } from './panel';
 import { isolate, type MapMarker, type PlannerMap } from './planner-map';
-import { type Route, type State, serverUrl, settingsServerUrl } from './core';
+import { type Route, type State } from './core';
 import { t, weatherDescription } from './i18n';
 import {
   distanceLabel,
@@ -57,7 +57,6 @@ import {
   clusterWeather,
   markerBox,
 } from './weather-clusters';
-import { PREFERENCE, readPreference, writePreference } from './preferences';
 import type { PrintedWeather, ShareWeather } from './share-data';
 const AUTOMATIC = 'automatic-departure';
 /**
@@ -130,13 +129,7 @@ export function setupWeather(
   map.on('resize', () => layoutClusters());
   // Markers placed before the map existed are clustered once it shows them.
   map.ready(() => requestAnimationFrame(() => layoutClusters()));
-  let endpoint = DEFAULT_WEATHER_URL;
-  try {
-    endpoint = serverUrl(readPreference(PREFERENCE.weatherServer) ?? endpoint);
-  } catch {
-    /* An invalid stored URL falls back to the default. */
-  }
-  $<HTMLInputElement>('weather-server').value = endpoint;
+  const endpoint = DEFAULT_WEATHER_URL;
   let forecast: WeatherForecast | undefined,
     points: WeatherPoint[] = [],
     /** Distinct route stops for the fetched samples. */
@@ -1078,13 +1071,5 @@ export function setupWeather(
     printed: () => current()?.cards ?? null,
     /** The Open-Meteo base URL (device preference), also used for elevation. */
     endpoint: () => endpoint,
-    applyServer() {
-      const value = settingsServerUrl(
-        $<HTMLInputElement>('weather-server').value.trim(),
-      );
-      if (value !== endpoint) invalidate();
-      endpoint = value;
-      writePreference(PREFERENCE.weatherServer, endpoint);
-    },
   };
 }

@@ -39,13 +39,16 @@ Repository documentation, templates, code comments, commit messages, pull reques
 - Do not use emoji as interface icons; use the shared SVG icons in [`src/icons.ts`](src/icons.ts).
 - Tests must mock every external HTTP service.
 
-## Releases
+## Publication
 
-Releases are made by hand by the maintainer, without release tooling. Versions follow [Semantic Versioning](https://semver.org/) for the site as users see it: major for a change that stops something users keep (share links, saved routes, backups, exported GPX) from working, minor for new features, patch for fixes only. The app version is separate from the version numbers inside links and backups.
+Every merge to `main` publishes https://nautavo.com/: CI runs the static checks, unit tests, build and the complete browser suite on the merge commit, and when they pass the Deploy workflow builds that commit, publishes it and checks that the site serves it. There are no releases or release branches.
 
-1. In a pull request, rename `## [Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md) to `## [x.y.z] - YYYY-MM-DD` (the merge date, UTC), add an empty `## [Unreleased]` above it and update the link references at the end. Make the same change in both languages of [`changelog.html`](changelog.html), and set the version with `npm version x.y.z --no-git-tag-version`.
-2. After the squash merge, tag the merge commit and publish the notes: `gh release create vx.y.z --target <merge commit> --title vx.y.z --notes-file <notes>`, with that version's changelog section as notes.
-3. Publishing the release deploys it to https://nautavo.com/ (the Deploy workflow's prod environment). Every merge to `main` already runs on https://dev.nautavo.com/ before that.
+- **Order:** one deployment runs at a time, and only the current commit of `main` is published, so an older run never replaces a newer one. A commit whose CI fails is not published, and the site keeps the previous one.
+- **Which version is live:** the `prod` environment in GitHub lists each deployment with its commit, and each Worker version carries the commit as its tag.
+- **Rollback:** revert the commit in a pull request. When that cannot wait, the maintainer runs `npx wrangler rollback <version id> --env prod` (or Deployments in the Cloudflare dashboard) and then reverts it, since the next merge publishes `main` again.
+- **Failure:** a failed deployment leaves the published version in place; a failed check of the published page leaves a red run to look into at once.
+
+Changelog entries are listed under Unreleased, which the What's new page shows as Recent changes; they are live once merged. The sections with version numbers are from the time of releases and stay as history.
 
 ## AI-assisted contributions
 

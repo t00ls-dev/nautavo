@@ -17,11 +17,16 @@ export type ServiceId =
   | 'eox';
 
 /**
- * The last result: answered, refused or failed (with the HTTP status when
- * there was one), over its usage limit (until when, if known) or not sent
- * because the device was offline.
+ * The last result: answered, refused (the service works and answered HTTP 400
+ * to what it was asked, such as a point with no road near), failed (with the
+ * HTTP status when there was one), over its usage limit (until when, if
+ * known) or not sent because the device was offline.
  */
-export type ServiceOutcome = 'ok' | 'error' | 'limit' | 'offline';
+export type ServiceOutcome = 'ok' | 'refused' | 'error' | 'limit' | 'offline';
+const STATUS_OUTCOMES: Partial<Record<number, ServiceOutcome>> = {
+  400: 'refused',
+  429: 'limit',
+};
 
 export interface ServiceRecord {
   requests: number;
@@ -29,6 +34,8 @@ export interface ServiceRecord {
   /** When the last result came, in milliseconds. */
   at?: number;
   status?: number;
+  /** Why it was refused, in words, when the service said so. */
+  reason?: string;
   /** When a usage limit frees up, in milliseconds. */
   until?: number;
 }
@@ -60,7 +67,7 @@ export function countRequest(id: ServiceId): void {
 export function reportResult(
   id: ServiceId,
   outcome: ServiceOutcome,
-  details: { status?: number; until?: number } = {},
+  details: Pick<ServiceRecord, 'status' | 'until' | 'reason'> = {},
 ): void {
   records.set(id, {
     requests: record(id).requests,
@@ -78,8 +85,8 @@ export function reportFailure(id: ServiceId): void {
 
 /**
  * The outcome of an HTTP answer: a success (or a status the caller reads as
- * a valid answer, such as a trace the matcher cannot place), the usage limit
- * or an error.
+ * a valid answer, such as a trace the matcher cannot place), a refusal,
+ * the usage limit or an error.
  */
 export function reportResponse(
   id: ServiceId,
@@ -88,7 +95,7 @@ export function reportResponse(
 ): void {
   if (response.ok || answers.includes(response.status)) reportResult(id, 'ok');
   else
-    reportResult(id, response.status === 429 ? 'limit' : 'error', {
+    reportResult(id, STATUS_OUTCOMES[response.status] ?? 'error', {
       status: response.status,
     });
 }

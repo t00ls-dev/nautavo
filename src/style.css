@@ -319,12 +319,6 @@ label[for] {
   justify-content: space-between;
   gap: 8px;
 }
-.notice-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
 
 /* Disclosure rows. */
 summary {
@@ -1456,20 +1450,6 @@ div.step-item {
 #backup-status:empty {
   display: none;
 }
-/* Backup in Settings: saved routes and favorite places in one file. */
-.settings-backup .hint {
-  margin: 6px 0 8px;
-}
-/* Export and Import side by side, equal; stacked where both do not fit. */
-.settings-backup .library-actions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-}
-.settings-backup .library-actions > * {
-  justify-content: center;
-  width: 100%;
-  text-align: center;
-}
 #backup-status {
   margin: 8px 0 0;
 }
@@ -1768,38 +1748,109 @@ dialog.settings::backdrop {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-/* Settings in sections (#211): what applies at once, then Advanced,
-   folded, with the servers and their Apply button. */
-.settings-section {
-  padding: 10px 0 14px;
-  border-bottom: 1px solid var(--color-border);
+/* Settings in sections (#211): every choice applies at once. Each is a title
+   over a card whose rows hold a name, then its value, switch or status at
+   the row's end. */
+dialog.settings .dialog-body {
+  padding: 4px 12px 20px;
+  background: var(--color-subtle);
 }
 .settings-section h3 {
-  margin: 4px 0 0;
-  color: var(--color-text-muted);
-  font-size: 13px;
+  margin: 16px 4px 8px;
+  font-size: 14px;
   font-weight: 650;
 }
-.settings-section > .check:first-of-type,
-.settings-section > h3 + select {
-  margin-top: 8px;
+.settings-card {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
 }
-.settings-advanced {
-  padding: 2px 0 8px;
+.settings-card > * + * {
+  border-top: 1px solid var(--color-border);
 }
-/* Services in Settings (#51): each group a row like Advanced, with a mark
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 12px;
+  font-size: 15px;
+  font-weight: 400;
+}
+.settings-card > .switch-row {
+  min-height: 52px;
+}
+.settings-row > label {
+  flex: none;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 400;
+}
+/* The value reads as text at the row's end, over a control as tall as the
+   row. */
+.settings-row select {
+  flex: 0 1 auto;
+  min-height: 50px;
+  padding: 0 20px 0 0;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  text-align: right;
+  text-align-last: right;
+}
+/* The same chevron as the rows of Services, pointing down. */
+.settings-row:has(select) {
+  position: relative;
+}
+.settings-row:has(select)::after {
+  content: '';
+  position: absolute;
+  right: 15px;
+  top: calc(50% - 6px);
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--color-text-muted);
+  border-bottom: 2px solid var(--color-text-muted);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.settings-card > button.settings-row:disabled {
+  background: none;
+}
+/* A row that is a button: its icon, then its name. */
+.settings-card > button.settings-row,
+.settings-card > .file-button {
+  justify-content: flex-start;
+  gap: 12px;
+  border-width: 0;
+  border-radius: 0;
+}
+.settings-card > .file-button {
+  border-top-width: 1px;
+  border-color: var(--color-border);
+}
+.settings-card > .settings-row:focus-visible,
+.settings-card > .file-button:focus-within,
+.settings-row select:focus-visible,
+.service-group > summary:focus-visible {
+  outline-offset: -3px;
+}
+#backup-status {
+  margin: 8px 4px 0;
+}
+/* Services in Settings (#51): each group a row, with a mark
    whose shape and color both say its worst status (a circle answered, a
    triangle limited or offline, a square failed, a ring not used yet); opened,
    each service with its address, last result, requests and limit. */
-/* The last group's rule is the section's own. */
-.services-section {
-  padding-bottom: 0;
-}
-.service-group {
-  border-top: 1px solid var(--color-border);
-}
 .service-group > summary {
   gap: 10px;
+  min-height: 52px;
+  padding: 0 12px;
+  font-weight: 400;
 }
 .service-group > summary > span:nth-child(2) {
   flex: 1;
@@ -1841,9 +1892,7 @@ dialog.settings::backdrop {
   background: none;
 }
 .service-group-body {
-  margin: 0 0 8px 5px;
-  padding-left: 16px;
-  border-left: 2px solid var(--color-border);
+  padding: 0 12px 8px 34px;
 }
 .service {
   display: flex;
@@ -1929,19 +1978,6 @@ dialog.settings::backdrop {
 }
 .service-bar[data-full='true'] .service-bar-track > span {
   background: var(--color-warning);
-}
-#settings-status {
-  margin: 12px 0 0;
-}
-#settings-status:empty {
-  display: none;
-}
-#save-settings {
-  width: 100%;
-  margin-top: 12px;
-}
-.dialog-body select {
-  width: 100%;
 }
 
 /* Map chrome. */
