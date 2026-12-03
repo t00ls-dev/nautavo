@@ -54,6 +54,7 @@ export function maneuverText(step: Step): string | null {
   const direction = side(modifier);
   if (kind === 'depart') return 'Depart';
   if (kind === 'arrive') return 'Arrive';
+  if (kind === 'ferry') return 'Take the ferry';
   if (kind && ROUNDABOUT.has(kind))
     return exit ? `Roundabout, exit ${exit}` : 'Roundabout';
   if (kind && LEAVE_ROUNDABOUT.has(kind)) return 'Leave roundabout';
@@ -83,6 +84,7 @@ export function maneuverIcon(
   if (kind && (ROUNDABOUT.has(kind) || LEAVE_ROUNDABOUT.has(kind)))
     return { name: 'maneuver-roundabout', mirror: false };
   if (kind === 'arrive') return { name: 'pin', mirror: false };
+  if (kind === 'ferry') return { name: 'ferry', mirror: false };
   if (kind === 'depart' || !modifier)
     return kind ? { name: 'maneuver-straight', mirror: false } : null;
   const mirror = modifier.endsWith('right');

@@ -148,8 +148,10 @@ import {
   summaryStats,
   tripLine,
   renderDetourAlert,
+  renderFerryAlert,
   renderUnpavedAlert,
   setupDetourAlert,
+  setupFerryAlert,
   setupUnpavedAlert,
 } from './summary-ui';
 import { checkTrack, type TrackCheck } from './track-check';
@@ -783,6 +785,7 @@ function showColoring(id: string) {
 // coloring, unpaved roads the route could not avoid on the Surface one.
 setupDaylightAlert(() => showColoring('daylight'));
 setupUnpavedAlert(() => showColoring('surface'));
+setupFerryAlert(() => showColoring('crossings'));
 setupDetourAlert(() => {
   if (!editBlocked()) setAvoidUnpaved(false);
 });
@@ -1451,6 +1454,7 @@ function clearSummary() {
     $(id).replaceChildren();
   renderDaylight(state, null, speedKmh);
   renderUnpavedAlert(state, null);
+  renderFerryAlert(null);
   renderDetourAlert(null, undefined, '');
   maneuverLayer.clearLayers();
   elevation.setRoute(null);
@@ -1633,6 +1637,7 @@ function renderSummary(route: Route) {
   summary.append(stats);
   renderDaylight(state, route, speedKmh);
   renderUnpavedAlert(state, route);
+  renderFerryAlert(route);
   renderDetourAlert(
     route,
     avoidsUnpaved(state) ? detours.get(route) : undefined,

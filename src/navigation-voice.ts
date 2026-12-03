@@ -65,7 +65,7 @@ function sentence(
         : `In ${distance}, you will arrive.`;
   const instruction = maneuverText(step) ?? 'Continue';
   const road = stepRoad(step);
-  const onto = road ? ` onto ${road}` : '';
+  const onto = road && step.kind !== 'ferry' ? ` onto ${road}` : '';
   return stage === 'now'
     ? `${instruction}${onto} now.`
     : `In ${distance}, ${lower(instruction)}${onto}.`;

@@ -72,7 +72,9 @@ test('Avoid unpaved roads is on by default, asks Valhalla to exclude them, and o
   // On by default, even without Prefer main roads: Valhalla routes first.
   await page.goto(roadOptionsLink({ prefer: false }));
   await expect(page.locator('#download')).toBeEnabled();
-  expect(costings).toEqual([{ use_highways: 0.5, exclude_unpaved: true }]);
+  expect(costings).toEqual([
+    { use_highways: 0.5, use_ferry: 0.9, exclude_unpaved: true },
+  ]);
   await expect(page.locator('#trip-line > span').nth(1)).toHaveText(
     'Avoid unpaved',
   );
@@ -120,6 +122,54 @@ test('a route that could not avoid unpaved roads says so and shows the surface (
     'true',
   );
 });
+
+for (const language of ['en', 'pt'] as const)
+  for (const router of ['Valhalla', 'OSRM'] as const)
+    test(`a ${router} route with a ferry says so and shows the crossings at 320px in ${language}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await mockRouting(page, {
+        distance: 2100,
+        legs: [
+          {
+            steps: [
+              {
+                distance: 2100,
+                duration: 900,
+                mode: 'ferry',
+                maneuver: { type: 'notification' },
+              },
+            ],
+          },
+        ],
+      });
+      await page.route(/\/route\?json=/, (r) => {
+        if (router === 'OSRM') return r.fulfill({ status: 503 });
+        const answer = valhallaAnswer(r.request().url(), { distance: 2100 });
+        answer.trip.legs[0].maneuvers[0].type = 28;
+        return r.fulfill({ json: answer });
+      });
+      await page.goto(roadOptionsLink({ prefer: true }));
+      await setLanguage(page, language);
+      const alert = page.locator('#ferry-alert');
+      await expect(alert).toHaveText(
+        language === 'en' ? 'This route uses a ferry.' : 'Esta rota usa balsa.',
+        { timeout: 15000 },
+      );
+      expect(await alert.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
+        true,
+      );
+      await expect(page.locator('#itinerary')).toContainText(
+        language === 'en' ? 'Take the ferry' : 'Pegue a balsa',
+      );
+      await alert.click();
+      await page.locator('#layers-toggle').click();
+      await expect(page.locator('[data-coloring="crossings"]')).toHaveAttribute(
+        'aria-checked',
+        'true',
+      );
+    });
 
 /** Valhalla answers 40 km avoiding unpaved roads and `plain` meters without. */
 async function mockDetour(page: Page, plain: number) {

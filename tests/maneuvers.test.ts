@@ -55,6 +55,7 @@ describe('maneuver instructions', () => {
     [{ kind: 'continue', modifier: 'slight left' }, 'Slight left'],
     [{ kind: 'roundabout', exit: 2 }, 'Roundabout, exit 2'],
     [{ kind: 'rotary' }, 'Roundabout'],
+    [{ kind: 'ferry', modifier: 'straight' }, 'Take the ferry'],
     [{ kind: 'exit roundabout' }, 'Leave roundabout'],
     [{ kind: 'on ramp', modifier: 'slight right' }, 'Ramp right'],
     [{ kind: 'on ramp' }, 'Ramp'],
