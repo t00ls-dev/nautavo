@@ -216,29 +216,33 @@ export function activityValues(locale: () => string, onChange: () => void) {
   function render(activity: Activity, time: number) {
     const values = valuesAt(activity, time);
     const hidden = hiddenFields();
-    let count = 0,
-      last: HTMLElement | null = null;
+    const shownCells: HTMLElement[] = [];
     for (const [field, cell] of cells) {
       cell.hidden = hidden.has(field);
-      cell.style.gridColumn = '';
       if (cell.hidden) continue;
-      count++;
-      last = cell;
-      let shown: string;
-      if (field === 'clock')
-        shown = new Date(time).toLocaleTimeString(locale(), {
+      shownCells.push(cell);
+      let shown: string, label: string;
+      if (field === 'clock') {
+        // AM or PM is the unit, so the time fits its column.
+        const parts = new Intl.DateTimeFormat(locale(), {
           hour: '2-digit',
           minute: '2-digit',
-        });
-      else {
+        }).formatToParts(time);
+        label = parts.find((part) => part.type === 'dayPeriod')?.value ?? '';
+        shown = parts
+          .filter((part) => part.type !== 'dayPeriod')
+          .map((part) => part.value)
+          .join('')
+          .trim();
+      } else {
         const raw = values[field];
         shown = raw === undefined ? MISSING : valueLabel(field, raw, locale());
         // A value not known yet, such as the grade over the first 50 m,
         // shows the hyphen alone.
-        const unit = cell.querySelector('small')!,
-          label = shown === MISSING ? '' : unitOf(field);
-        if (unit.textContent !== label) unit.textContent = label;
+        label = shown === MISSING ? '' : unitOf(field);
       }
+      const unit = cell.querySelector('small');
+      if (unit && unit.textContent !== label) unit.textContent = label;
       const number = cell.querySelector('b')!;
       if (number.textContent !== shown) number.textContent = shown;
     }
@@ -248,13 +252,20 @@ export function activityValues(locale: () => string, onChange: () => void) {
       4,
       Math.max(2, Math.floor(page.clientWidth / FIELD_WIDTH)),
     );
+    const count = shownCells.length;
     const lines = Math.ceil(count / most) || 1;
     const columns = Math.ceil(count / lines) || 1;
     page.style.setProperty('--columns', String(columns));
     page.classList.toggle('dense', page.clientWidth / columns < DENSE_WIDTH);
-    // The last field takes what its row leaves, so no empty place shows.
-    const left = count % columns;
-    if (last && left) last.style.gridColumn = `span ${columns - left + 1}`;
+    // Lines hold `columns` fields or, the last ones, one less; each line's
+    // fields share its width equally, so no empty place shows.
+    const shorter = lines * columns - count;
+    const tracks = shorter ? columns * (columns - 1) : columns;
+    const full = count - shorter * (columns - 1);
+    page.style.setProperty('--tracks', String(tracks));
+    shownCells.forEach((cell, i) => {
+      cell.style.gridColumn = `span ${tracks / (i < full ? columns : columns - 1)}`;
+    });
     page.hidden = !count;
   }
 
