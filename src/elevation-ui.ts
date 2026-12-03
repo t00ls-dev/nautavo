@@ -378,21 +378,9 @@ export function setupElevation(
     ];
     const note = document.createElement('p');
     note.className = 'hint';
-    if (fromService) {
-      // Short note; the help explains the 90 m terrain model, bridges and tunnels.
-      const language = deps.state().language === 'pt' ? 'pt' : 'en';
-      const link = document.createElement('a');
-      // The hash stays the route state, as in the header Help link, so Back to map returns to it.
-      link.href = `./help?lang=${language}&section=elevation${location.hash}`;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.textContent = 'See the help.';
-      note.append(
-        document.createTextNode('Elevation estimated from terrain.'),
-        document.createTextNode(' '),
-        link,
-      );
-    } else note.textContent = 'Recorded in the imported file.';
+    note.textContent = fromService
+      ? 'Elevation estimated from terrain.'
+      : 'Recorded in the imported file.';
     stats.replaceChildren(
       ...lines.map((line) => {
         const p = document.createElement('p');
