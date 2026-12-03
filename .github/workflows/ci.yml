@@ -23,6 +23,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Known vulnerabilities in what the site publishes stop the change;
+      # those in development tools only are shown.
+      - run: npm audit --omit=dev
+      - run: npm audit || echo "::warning::npm audit reports vulnerabilities in development tools."
       - run: npm run lint
       - run: npm run format:check
       - run: npm run knip

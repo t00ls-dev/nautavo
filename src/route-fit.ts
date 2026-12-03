@@ -115,5 +115,20 @@ export function createRouteFit(map: PlannerMap, coords: () => Coord[]) {
   new ResizeObserver(refitSoon).observe($('sheet'));
   // At once, in the batch that drew the markers, so they never show covered.
   map.onFramedChange(() => refit(true));
-  return { fit, padding: fitPadding };
+  /** Whether all of `coords` is on screen, clear of what covers the map. */
+  function shows(pts: Coord[]): boolean {
+    const box = $('map').getBoundingClientRect(),
+      padding = fitPadding();
+    return pts.every((coord) => {
+      const p = map.project(coord);
+      return (
+        p !== null &&
+        p.x >= padding.left &&
+        p.x <= box.width - padding.right &&
+        p.y >= padding.top &&
+        p.y <= box.height - padding.bottom
+      );
+    });
+  }
+  return { fit, shows, padding: fitPadding };
 }

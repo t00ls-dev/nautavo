@@ -8,6 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Changed
 
+- The first route of a page is framed on the map once calculated, when its points were typed or searched. Points placed on the map keep the view, unless part of the route is hidden. Later edits never move it.
 - Settings has a new look: each group is a card, with every name on the left and its choice or switch on the right. Navigation comes right above Backup, the region option is in Map and points as Open near me, and the explanations are gone.
 
 ### Removed
@@ -16,6 +17,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- Waypoints of an imported file become stops in the order the track passes them, instead of the file's order. Those more than 1 km from the track are left out, and the summary says how many.
 - Services, in Settings, says Refused, and why, when a service works but could not answer what it was asked, such as a route with a point away from any road. It said Failed, as if the service were down.
 - An imported GPX is named after its file or track, never after its first waypoint, and a point with empty coordinates is refused instead of landing at 0, 0.
 - Moving a point with a place's name, by its marker or on the map, no longer keeps the old name: the point shows its new coordinates at once, then the name of the street or place it is now on, when there is one. The list, the link, the saved route and the exported files agree.
