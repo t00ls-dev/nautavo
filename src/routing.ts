@@ -31,6 +31,7 @@ export interface OsrmResponse {
         ref?: string;
         distance: number;
         duration: number;
+        mode?: string;
         maneuver?: {
           type?: string;
           modifier?: string;
@@ -45,6 +46,12 @@ export interface OsrmResponse {
     }[];
   }[];
 }
+/**
+ * Valhalla's preference for ferries, 0 to 1 (0.5 by default): it compares
+ * times at driving speed, where a long way around by road beats a short
+ * ferry (Santos to Guarujá: 49 km by road, 11 km by ferry).
+ */
+const USE_FERRY = 0.9;
 /** Allowed difference from the start heading, degrees either way. */
 const START_HEADING_RANGE = 60;
 /**
@@ -172,6 +179,7 @@ const VALHALLA_TYPES: Record<number, [kind: string, modifier?: Modifier]> = {
   25: ['merge'],
   26: ['roundabout'],
   27: ['exit roundabout'],
+  28: ['ferry'],
   37: ['merge', 'right'],
   38: ['merge', 'left'],
 };
@@ -261,6 +269,7 @@ export async function valhallaRoute(
     costing_options: {
       auto: {
         use_highways: state.prefer ? 1 : 0.5,
+        use_ferry: USE_FERRY,
         // Avoid unpaved roads (#38): Valhalla still allows them at the start
         // and end of the route, and only where OpenStreetMap maps them.
         ...(avoidsUnpaved(state) ? { exclude_unpaved: true } : {}),
@@ -427,7 +436,11 @@ export function osrmStep(
     ref: s.ref || '',
     distance: s.distance,
     duration: s.duration,
-    ...(s.maneuver?.type === undefined ? {} : { kind: s.maneuver.type }),
+    ...(s.mode === 'ferry'
+      ? { kind: 'ferry' }
+      : s.maneuver?.type === undefined
+        ? {}
+        : { kind: s.maneuver.type }),
     ...maneuverDetails(
       s.maneuver?.modifier,
       s.maneuver?.exit,

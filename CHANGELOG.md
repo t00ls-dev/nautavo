@@ -9,9 +9,11 @@ The site is deployed from `main` after every merge, so there are no versions: an
 ### Added
 
 - A notice below the trip line when avoiding unpaved roads makes the route much longer: it says by how much, and a tap allows them.
+- A notice when the route takes a ferry, which a tap shows on the map, and Take the ferry in the directions.
 
 ### Changed
 
+- Routes take a short ferry instead of a long way around by road more often.
 - The first route of a page is framed on the map once calculated, when its points were typed or searched. Points placed on the map keep the view, unless part of the route is hidden. Later edits never move it.
 - Settings has a new look: each group is a card, with every name on the left and its choice or switch on the right. Navigation comes right above Backup, the region option is in Map and points as Open near me, and the explanations are gone.
 

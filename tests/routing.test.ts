@@ -236,7 +236,7 @@ describe('routing adapters', () => {
       ['roundabout', undefined, 3],
       ['on ramp', 'right', undefined],
       ['fork', 'right', undefined],
-      [undefined, undefined, undefined],
+      ['ferry', undefined, undefined],
       ['arrive', undefined, undefined],
     ]);
     expect(r.steps[0].at).toEqual([0, 0]);
@@ -420,11 +420,15 @@ describe('routing adapters', () => {
     expect((await avoiding).provider).toBe('Valhalla');
     expect(sent().costing_options.auto).toEqual({
       use_highways: 0.5,
+      use_ferry: 0.9,
       exclude_unpaved: true,
     });
     // Off, nothing is excluded.
     await valhallaRoute({ ...state(), avoidUnpaved: false });
-    expect(sent().costing_options.auto).toEqual({ use_highways: 1 });
+    expect(sent().costing_options.auto).toEqual({
+      use_highways: 1,
+      use_ferry: 0.9,
+    });
   });
   it('rejects Valhalla responses with invalid values', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(valhalla('x'))));

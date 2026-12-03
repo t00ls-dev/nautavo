@@ -351,7 +351,7 @@ export function localSections(steps: Step[], threshold = 500): Step[] {
     (s) =>
       s.distance >= threshold &&
       !s.ref &&
-      !/motorway|trunk|ramp/.test(s.roadClass ?? s.kind ?? '') &&
+      !/motorway|trunk|ramp|ferry/.test(s.roadClass ?? s.kind ?? '') &&
       !/rodovia|highway|motorway|freeway/i.test(s.name),
   );
 }

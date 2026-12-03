@@ -14,7 +14,7 @@ import {
   withUnit,
 } from './units';
 import { distanceUnits } from './unit-preferences';
-import { icon } from './icons';
+import { icon, type IconName } from './icons';
 import { isImportedRoute } from './track-legs';
 import {
   maneuverIcon,
@@ -181,13 +181,34 @@ export function tripLine(
  * Valhalla failed; a tap shows the Surface coloring (`show`).
  */
 export function setupUnpavedAlert(show: () => void): void {
-  const alert = $<HTMLButtonElement>('unpaved-alert');
+  setupAlert(
+    'unpaved-alert',
+    'surface',
+    'This route may use unpaved roads.',
+    show,
+  );
+}
+/** A notice of one line; a tap shows where (`show`). */
+function setupAlert(
+  id: string,
+  symbol: IconName,
+  title: string,
+  show: () => void,
+): void {
+  const alert = $<HTMLButtonElement>(id);
   alert.replaceChildren(
-    icon('surface'),
-    text('span', 'This route may use unpaved roads.', 'route-alert-title'),
+    icon(symbol),
+    text('span', title, 'route-alert-title'),
     icon('chevron'),
   );
   alert.onclick = show;
+}
+/** The notice that the route takes a ferry; a tap shows the Crossings coloring. */
+export function setupFerryAlert(show: () => void): void {
+  setupAlert('ferry-alert', 'ferry', 'This route uses a ferry.', show);
+}
+export function renderFerryAlert(route: Route | null): void {
+  $('ferry-alert').hidden = !route?.steps.some((step) => step.kind === 'ferry');
 }
 export function renderUnpavedAlert(
   roads: Pick<State, 'avoidUnpaved'>,

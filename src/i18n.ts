@@ -293,6 +293,8 @@ const pt: Record<string, string> = {
   'Avoid unpaved roads': 'Evitar vias sem asfalto',
   'This route may use unpaved roads.':
     'Esta rota pode passar por vias sem asfalto.',
+  'This route uses a ferry.': 'Esta rota usa balsa.',
+  'Take the ferry': 'Pegue a balsa',
   'Allow unpaved roads': 'Permitir vias sem asfalto',
   'Longer than the daylight at this speed.':
     'Mais longa que a luz do dia nessa velocidade.',
