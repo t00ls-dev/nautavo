@@ -110,8 +110,55 @@
           continuously. For instructions, see the
           <a href="./help" data-page-link>help</a>.
         </p>
-        <section data-release="Unreleased">
-          <h2>Recent changes</h2>
+        <section data-release="2026-12-03">
+          <h2><time datetime="2026-12-03">December 3, 2026</time></h2>
+          <h3 data-kind="Changed">Changed</h3>
+          <ul>
+            <li>
+              Settings has a new look: each group is a card, with every name on
+              the left and its choice or switch on the right. Navigation comes
+              right above Backup, the region option is in Map and points as Open
+              near me, and the explanations are gone.
+            </li>
+          </ul>
+          <h3 data-kind="Removed">Removed</h3>
+          <ul>
+            <li>
+              Settings no longer has Advanced: the app chooses its servers and
+              satellite imagery, always EOX 2025, the most recent, and the JSON
+              editor is gone. A link or a saved route that names other servers
+              opens with the app's own.
+            </li>
+          </ul>
+          <h3 data-kind="Fixed">Fixed</h3>
+          <ul>
+            <li>
+              Services, in Settings, says Refused, and why, when a service works
+              but could not answer what it was asked, such as a route with a
+              point away from any road. It said Failed, as if the service were
+              down.
+            </li>
+            <li>
+              An imported GPX is named after its file or track, never after its
+              first waypoint, and a point with empty coordinates is refused
+              instead of landing at 0, 0.
+            </li>
+            <li>
+              Moving a point with a place's name, by its marker or on the map,
+              no longer keeps the old name: the point shows its new coordinates
+              at once, then the name of the street or place it is now on, when
+              there is one. The list, the link, the saved route and the exported
+              files agree.
+            </li>
+            <li>
+              Files of a route that was reversed, reordered or made a round trip
+              call its ends Start and Destination by their place now, instead of
+              by where they began.
+            </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-30">
+          <h2><time datetime="2026-11-30">November 30, 2026</time></h2>
           <h3 data-kind="Added">Added</h3>
           <ul>
             <li>
@@ -169,90 +216,9 @@
               of the route's link. The map can be gray, the route alone or in
               color.
             </li>
-            <li>
-              Route image, in the Export menu, and Share image, in a recorded
-              activity: a picture for messages and social media, in feed (4:5)
-              or stories (9:16) size, made on the device and shared through the
-              system share sheet or downloaded. A route becomes a boarding pass
-              with the map, its start and destination marked and its stops as
-              small dots, the day, the departure and expected arrival, the
-              distance, ascent and travel time, the weather on the way and the
-              climbs, with its link in the message; an activity shows its map
-              colored by speed, its values and the time in each zone of speed,
-              heart rate, cadence and power. You choose what to show, and hiding
-              the start and end leaves out their first and last 500 m.
-            </li>
-            <li>
-              Downloaded GPX, TCX and FIT files include the elevation of every
-              point when the page already has it: recorded in an imported file,
-              or the profile loaded by opening Elevation. Nothing more is
-              requested for it; a file saved without it says so, and how to
-              include it.
-            </li>
-            <li>
-              Download TCX with turns and Download FIT with turns, in the Export
-              menu: a TCX or FIT course for GPS devices and watches that
-              announce turns, with the complete track and a point at each turn
-              and each route point. An imported track first gets its turns as
-              the Itinerary does. Download GPX is unchanged.
-            </li>
-            <li>
-              Drag the route line to add a stop: a handle appears on the line
-              under the pointer, or where you tap it on a touch screen, and
-              dragging or tapping it adds a stop between the two route points of
-              that part of the route, so the route takes the road you choose
-              without adding a stop and moving it in the list. With three points
-              or more, a point leaves the route from the map too: drag it onto
-              the trash that appears at the bottom of the map, or tap it (right
-              click on a computer) and choose Remove; Undo brings it back.
-            </li>
-            <li>
-              Turn directions name the route number and first destination on the
-              road's sign where it is mapped, such as RJ-071 toward Ilha do
-              Governador, in the Itinerary, the list of turns ahead and the
-              navigation banner, so ramps and forks without a road name say
-              where they lead. Spoken directions are unchanged.
-            </li>
-            <li>
-              Recorded activities: importing a GPX, FIT or TCX file with
-              recorded times, such as an activity from a bike computer, watch or
-              app, opens it apart from the route you are planning, with its
-              distance, moving and total time, average and maximum speed and the
-              heart rate, cadence, power and temperature it carries. Charts of
-              its altitude, speed, heart rate, cadence and power share one
-              cursor that shows the point on the map, the map marks the top
-              speed, the highest heart rate and the highest point, and Map
-              layers colors the track by its speed, heart rate, power or grade,
-              in five zones of the activity itself. Play activity replays it at
-              its own pace (1× to 300× real time) with the recorded clock and
-              the values you choose to show, including altitude, grade, climb so
-              far and left/right power balance, noting the top speed and the
-              highest heart rate, cadence, power and point as it passes them and
-              skipping stops of a minute or more; Use as route imports it as a
-              route as before. The activity is read on the device only and is
-              not saved or sent.
-            </li>
-            <li>
-              The list of turns ahead while navigating starts with the road you
-              are on, highlighted, with its stage of the route (Step 2 of 6).
-            </li>
-            <li>
-              When navigation starts on a road the route uses more than once,
-              such as halfway along an out-and-back route, and cannot tell which
-              way you are going, it asks, showing the next route point and the
-              distance left for each way; once you move, your direction of
-              travel answers on its own. Before, it took the first way, and its
-              directions could be those of the other one.
-            </li>
           </ul>
           <h3 data-kind="Changed">Changed</h3>
           <ul>
-            <li>
-              Settings has a new look: each group is a card, with every name on
-              the left and its choice or switch on the right. Navigation comes
-              right above Backup, the region option is in Map and points as Open
-              near me, and the explanations are gone.
-            </li>
             <li>
               Changing Prefer main roads or Avoid unpaved roads calculates the
               route again at once; before, Prefer main roads only applied at the
@@ -285,6 +251,82 @@
               Help, What's new and GitHub are centered below the panel on
               computers too, as on phones.
             </li>
+          </ul>
+          <h3 data-kind="Fixed">Fixed</h3>
+          <ul>
+            <li>
+              The closed Trip options shows the date of a departure a week or
+              more away, or in the past, such as 12/16 3:30 PM, instead of only
+              its weekday, which could be any week.
+            </li>
+            <li>
+              The dark notice no longer suggests a departure in the dark, or the
+              day before, for a trip longer than the daylight at your speed: it
+              says that no departure avoids the dark.
+            </li>
+            <li>
+              A route coloring's message, such as Surface or Crossings being
+              unavailable for a very long route, wraps inside the map on a phone
+              instead of running past the edge of the screen, and says simply
+              that the route is too long.
+            </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-29">
+          <h2><time datetime="2026-11-29">November 29, 2026</time></h2>
+          <h3 data-kind="Fixed">Fixed</h3>
+          <ul>
+            <li>
+              Update saved route always updates the saved route on screen, even
+              when its name changed, instead of saving a second route and
+              keeping the first.
+            </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-28">
+          <h2><time datetime="2026-11-28">November 28, 2026</time></h2>
+          <h3 data-kind="Fixed">Fixed</h3>
+          <ul>
+            <li>
+              On a phone, dragging a point down from near the top of the route
+              panel moves it where you drop it; before, the list could scroll up
+              under your finger and the point fell back in place.
+            </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-27">
+          <h2><time datetime="2026-11-27">November 27, 2026</time></h2>
+          <h3 data-kind="Added">Added</h3>
+          <ul>
+            <li>
+              Route image, in the Export menu, and Share image, in a recorded
+              activity: a picture for messages and social media, in feed (4:5)
+              or stories (9:16) size, made on the device and shared through the
+              system share sheet or downloaded. A route becomes a boarding pass
+              with the map, its start and destination marked and its stops as
+              small dots, the day, the departure and expected arrival, the
+              distance, ascent and travel time, the weather on the way and the
+              climbs, with its link in the message; an activity shows its map
+              colored by speed, its values and the time in each zone of speed,
+              heart rate, cadence and power. You choose what to show, and hiding
+              the start and end leaves out their first and last 500 m.
+            </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-26">
+          <h2><time datetime="2026-11-26">November 26, 2026</time></h2>
+          <h3 data-kind="Added">Added</h3>
+          <ul>
+            <li>
+              Download TCX with turns and Download FIT with turns, in the Export
+              menu: a TCX or FIT course for GPS devices and watches that
+              announce turns, with the complete track and a point at each turn
+              and each route point. An imported track first gets its turns as
+              the Itinerary does. Download GPX is unchanged.
+            </li>
+          </ul>
+          <h3 data-kind="Changed">Changed</h3>
+          <ul>
             <li>
               Navigation is marked experimental: the start notice says it is
               still being tested and can go wrong, especially without signal,
@@ -343,6 +385,41 @@
               departure, the speed and Main roads; tap it to change them.
             </li>
             <li>
+              The language selector moves from the header to the top of
+              Settings, and Settings lists Navigation after Backup, below the
+              planning settings, with shorter labels for its switches.
+            </li>
+          </ul>
+          <h3 data-kind="Removed">Removed</h3>
+          <ul>
+            <li>
+              Settings no longer has Add to home screen; the browser's own menu
+              can still add Nautavo to the home screen.
+            </li>
+            <li>
+              Nautavo no longer opens without a connection: it keeps no copy of
+              itself for offline use, and a browser that kept one deletes it on
+              the next visit. A page already open keeps working without a
+              connection as before, and a reload during navigation continues it
+              once the connection is back.
+            </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-25">
+          <h2><time datetime="2026-11-25">November 25, 2026</time></h2>
+          <h3 data-kind="Added">Added</h3>
+          <ul>
+            <li>
+              Downloaded GPX, TCX and FIT files include the elevation of every
+              point when the page already has it: recorded in an imported file,
+              or the profile loaded by opening Elevation. Nothing more is
+              requested for it; a file saved without it says so, and how to
+              include it.
+            </li>
+          </ul>
+          <h3 data-kind="Changed">Changed</h3>
+          <ul>
+            <li>
               Calculate route shows only where it does something: as Try again
               after a calculation fails, and on an imported track, which it
               matches to the roads again. The route is still calculated on its
@@ -365,131 +442,13 @@
               Elevation section does.
             </li>
             <li>
-              The language selector moves from the header to the top of
-              Settings, and Settings lists Navigation after Backup, below the
-              planning settings, with shorter labels for its switches.
-            </li>
-            <li>
               Saved routes, favorite places and backups use Nautavo's name now.
               Routes and places saved before this change, and backups exported
               before it, do not carry over: save them again.
             </li>
-            <li>
-              While navigating, traveling the route or playing an activity, your
-              position is a green dot with a cone pointing the way, in Nautavo's
-              colors, instead of a blue arrow.
-            </li>
-            <li>
-              The Itinerary shows each step's instruction on its own line, with
-              the road and its distance below it, so on a phone a long road name
-              no longer hides the instruction or the distance.
-            </li>
-            <li>
-              Zooming the map while navigating, traveling the route or playing
-              an activity works as on the route planner: a pinch or a double tap
-              zooms around your fingers, and a tap with two fingers zooms out.
-              When you let go, the map slides back to your position and keeps
-              following you.
-            </li>
-            <li>
-              With a phone held sideways, navigation and Travel the route fill
-              the screen with the map and show the guidance as two cards on its
-              left, the next turns at the top and the time with End (or the
-              replay controls) at the bottom, with the map in view between them;
-              the bottom card's handle opens the list of turns ahead. The route
-              planner's panel moves to the left of the map instead of covering
-              its lower half, with the route's distance and time and Navigate
-              always in view. Travel the route no longer keeps a phone's narrow
-              shape on a wide window, and its Replay label no longer covers the
-              map: the play button, slider and arrival show the replay.
-            </li>
-            <li>
-              The name is written Nautavo, with a capital N, in page titles and
-              every text; the logo is unchanged. A value that is not known shows
-              a hyphen.
-            </li>
-            <li>
-              When the connection returns, weather, elevation, surface and the
-              Itinerary's directions that could not load without it load once on
-              their own, saying so meanwhile, instead of showing an error with
-              Try again.
-            </li>
-            <li>
-              On a computer without a graphics processor, or one the browser
-              does not use, the map draws at standard resolution so it stays
-              responsive; screens with a graphics processor are unchanged.
-            </li>
-            <li>
-              Downloaded GPX files no longer name a means of transport in their
-              keywords, only Nautavo.
-            </li>
-          </ul>
-          <h3 data-kind="Removed">Removed</h3>
-          <ul>
-            <li>
-              Settings no longer has Advanced: the app chooses its servers and
-              satellite imagery, always EOX 2025, the most recent, and the JSON
-              editor is gone. A link or a saved route that names other servers
-              opens with the app's own.
-            </li>
-            <li>
-              Settings no longer has Add to home screen; the browser's own menu
-              can still add Nautavo to the home screen.
-            </li>
-            <li>
-              Nautavo no longer opens without a connection: it keeps no copy of
-              itself for offline use, and a browser that kept one deletes it on
-              the next visit. A page already open keeps working without a
-              connection as before, and a reload during navigation continues it
-              once the connection is back.
-            </li>
           </ul>
           <h3 data-kind="Fixed">Fixed</h3>
           <ul>
-            <li>
-              Services, in Settings, says Refused, and why, when a service works
-              but could not answer what it was asked, such as a route with a
-              point away from any road. It said Failed, as if the service were
-              down.
-            </li>
-            <li>
-              An imported GPX is named after its file or track, never after its
-              first waypoint, and a point with empty coordinates is refused
-              instead of landing at 0, 0.
-            </li>
-            <li>
-              Moving a point with a place's name, by its marker or on the map,
-              no longer keeps the old name: the point shows its new coordinates
-              at once, then the name of the street or place it is now on, when
-              there is one. The list, the link, the saved route and the exported
-              files agree.
-            </li>
-            <li>
-              Files of a route that was reversed, reordered or made a round trip
-              call its ends Start and Destination by their place now, instead of
-              by where they began.
-            </li>
-            <li>
-              The closed Trip options shows the date of a departure a week or
-              more away, or in the past, such as 12/16 3:30 PM, instead of only
-              its weekday, which could be any week.
-            </li>
-            <li>
-              The dark notice no longer suggests a departure in the dark, or the
-              day before, for a trip longer than the daylight at your speed: it
-              says that no departure avoids the dark.
-            </li>
-            <li>
-              A route coloring's message, such as Surface or Crossings being
-              unavailable for a very long route, wraps inside the map on a phone
-              instead of running past the edge of the screen, and says simply
-              that the route is too long.
-            </li>
-            <li>
-              Update saved route always updates the saved route on screen, even
-              when its name changed, instead of saving a second route and
-              keeping the first.
-            </li>
             <li>
               The highest and lowest point labels of the elevation profile stay
               inside the map near its edges instead of being cut.
@@ -500,6 +459,48 @@
               the point whose number you chose in the list, and the hint on the
               map shows only while a click would set one.
             </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-24">
+          <h2><time datetime="2026-11-24">November 24, 2026</time></h2>
+          <h3 data-kind="Added">Added</h3>
+          <ul>
+            <li>
+              Drag the route line to add a stop: a handle appears on the line
+              under the pointer, or where you tap it on a touch screen, and
+              dragging or tapping it adds a stop between the two route points of
+              that part of the route, so the route takes the road you choose
+              without adding a stop and moving it in the list. With three points
+              or more, a point leaves the route from the map too: drag it onto
+              the trash that appears at the bottom of the map, or tap it (right
+              click on a computer) and choose Remove; Undo brings it back.
+            </li>
+            <li>
+              Turn directions name the route number and first destination on the
+              road's sign where it is mapped, such as RJ-071 toward Ilha do
+              Governador, in the Itinerary, the list of turns ahead and the
+              navigation banner, so ramps and forks without a road name say
+              where they lead. Spoken directions are unchanged.
+            </li>
+            <li>
+              When navigation starts on a road the route uses more than once,
+              such as halfway along an out-and-back route, and cannot tell which
+              way you are going, it asks, showing the next route point and the
+              distance left for each way; once you move, your direction of
+              travel answers on its own. Before, it took the first way, and its
+              directions could be those of the other one.
+            </li>
+          </ul>
+          <h3 data-kind="Changed">Changed</h3>
+          <ul>
+            <li>
+              While navigating, traveling the route or playing an activity, your
+              position is a green dot with a cone pointing the way, in Nautavo's
+              colors, instead of a blue arrow.
+            </li>
+          </ul>
+          <h3 data-kind="Fixed">Fixed</h3>
+          <ul>
             <li>
               In Chrome and Brave on iPhone and iPad, Nautavo's pages no longer
               say the connection is not secure. The connection always was
@@ -524,6 +525,20 @@
               While navigating, the distance to the next turn and the distance
               left no longer lag up to 30 m behind your position.
             </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-23">
+          <h2><time datetime="2026-11-23">November 23, 2026</time></h2>
+          <h3 data-kind="Changed">Changed</h3>
+          <ul>
+            <li>
+              The Itinerary shows each step's instruction on its own line, with
+              the road and its distance below it, so on a phone a long road name
+              no longer hides the instruction or the distance.
+            </li>
+          </ul>
+          <h3 data-kind="Fixed">Fixed</h3>
+          <ul>
             <li>
               A number and its unit, such as 1,308 m or 18 min, always stay
               together on the same line.
@@ -533,12 +548,75 @@
               being checked against the roads, the error now stays in view;
               before, the first file's message replaced it.
             </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-21">
+          <h2><time datetime="2026-11-21">November 21, 2026</time></h2>
+          <h3 data-kind="Changed">Changed</h3>
+          <ul>
+            <li>
+              Zooming the map while navigating, traveling the route or playing
+              an activity works as on the route planner: a pinch or a double tap
+              zooms around your fingers, and a tap with two fingers zooms out.
+              When you let go, the map slides back to your position and keeps
+              following you.
+            </li>
+          </ul>
+          <h3 data-kind="Fixed">Fixed</h3>
+          <ul>
             <li>
               On an iPhone, a tap followed by a touch and hold, such as zooming
               the map with one finger or dragging a point right after tapping
               it, no longer opens the browser's magnifier over the map, its
               points, the activity view or the navigation screen.
             </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-20">
+          <h2><time datetime="2026-11-20">November 20, 2026</time></h2>
+          <h3 data-kind="Added">Added</h3>
+          <ul>
+            <li>
+              Recorded activities: importing a GPX, FIT or TCX file with
+              recorded times, such as an activity from a bike computer, watch or
+              app, opens it apart from the route you are planning, with its
+              distance, moving and total time, average and maximum speed and the
+              heart rate, cadence, power and temperature it carries. Charts of
+              its altitude, speed, heart rate, cadence and power share one
+              cursor that shows the point on the map, the map marks the top
+              speed, the highest heart rate and the highest point, and Map
+              layers colors the track by its speed, heart rate, power or grade,
+              in five zones of the activity itself. Play activity replays it at
+              its own pace (1× to 300× real time) with the recorded clock and
+              the values you choose to show, including altitude, grade, climb so
+              far and left/right power balance, noting the top speed and the
+              highest heart rate, cadence, power and point as it passes them and
+              skipping stops of a minute or more; Use as route imports it as a
+              route as before. The activity is read on the device only and is
+              not saved or sent.
+            </li>
+            <li>
+              The list of turns ahead while navigating starts with the road you
+              are on, highlighted, with its stage of the route (Step 2 of 6).
+            </li>
+          </ul>
+          <h3 data-kind="Changed">Changed</h3>
+          <ul>
+            <li>
+              With a phone held sideways, navigation and Travel the route fill
+              the screen with the map and show the guidance as two cards on its
+              left, the next turns at the top and the time with End (or the
+              replay controls) at the bottom, with the map in view between them;
+              the bottom card's handle opens the list of turns ahead. The route
+              planner's panel moves to the left of the map instead of covering
+              its lower half, with the route's distance and time and Navigate
+              always in view. Travel the route no longer keeps a phone's narrow
+              shape on a wide window, and its Replay label no longer covers the
+              map: the play button, slider and arrival show the replay.
+            </li>
+          </ul>
+          <h3 data-kind="Fixed">Fixed</h3>
+          <ul>
             <li>
               On a phone, tapping an address suggestion sets that point only;
               before, the tap could also press the button that ended up under
@@ -554,6 +632,35 @@
               In the list of turns ahead while navigating, right turns show a
               right arrow; they showed a left one.
             </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-19">
+          <h2><time datetime="2026-11-19">November 19, 2026</time></h2>
+          <h3 data-kind="Changed">Changed</h3>
+          <ul>
+            <li>
+              The name is written Nautavo, with a capital N, in page titles and
+              every text; the logo is unchanged. A value that is not known shows
+              a hyphen.
+            </li>
+            <li>
+              When the connection returns, weather, elevation, surface and the
+              Itinerary's directions that could not load without it load once on
+              their own, saying so meanwhile, instead of showing an error with
+              Try again.
+            </li>
+            <li>
+              On a computer without a graphics processor, or one the browser
+              does not use, the map draws at standard resolution so it stays
+              responsive; screens with a graphics processor are unchanged.
+            </li>
+            <li>
+              Downloaded GPX files no longer name a means of transport in their
+              keywords, only Nautavo.
+            </li>
+          </ul>
+          <h3 data-kind="Fixed">Fixed</h3>
+          <ul>
             <li>
               Map areas that failed to load while the connection was down, such
               as after moving the map offline, load when it returns, on the
@@ -573,11 +680,6 @@
               hosting setting, against the site's no-analytics promise; the
               setting was turned off the same day, and the site's security
               policy now blocks such scripts.
-            </li>
-            <li>
-              On a phone, dragging a point down from near the top of the route
-              panel moves it where you drop it; before, the list could scroll up
-              under your finger and the point fell back in place.
             </li>
           </ul>
         </section>
@@ -1206,8 +1308,55 @@
           atualizado continuamente. Para instruções de uso, veja a
           <a href="./help" data-page-link>ajuda</a>.
         </p>
-        <section data-release="Unreleased">
-          <h2>Mudanças recentes</h2>
+        <section data-release="2026-12-03">
+          <h2><time datetime="2026-12-03">3 de dezembro de 2026</time></h2>
+          <h3 data-kind="Changed">Alterado</h3>
+          <ul>
+            <li>
+              As Configurações têm novo visual: cada grupo é um cartão, com o
+              nome à esquerda e a escolha ou a chave à direita. Navegação fica
+              logo acima de Cópia de segurança, a opção de região está em Mapa e
+              pontos como Abrir perto de mim, e as explicações saíram.
+            </li>
+          </ul>
+          <h3 data-kind="Removed">Removido</h3>
+          <ul>
+            <li>
+              As Configurações não têm mais Avançado: o app escolhe os
+              servidores e as imagens de satélite, sempre as EOX 2025, as mais
+              recentes, e o editor JSON saiu. Um link ou uma rota salva que
+              indica outros servidores abre com os do app.
+            </li>
+          </ul>
+          <h3 data-kind="Fixed">Corrigido</h3>
+          <ul>
+            <li>
+              Serviços, nas Configurações, mostra Recusada, e o motivo, quando o
+              serviço funciona mas não pôde atender ao pedido, como uma rota com
+              um ponto longe de qualquer via. Antes mostrava Falhou, como se o
+              serviço estivesse fora do ar.
+            </li>
+            <li>
+              Um GPX importado recebe o nome do arquivo ou da trilha, nunca o do
+              primeiro ponto de interesse, e um ponto com coordenadas vazias é
+              recusado em vez de cair em 0, 0.
+            </li>
+            <li>
+              Mover um ponto com nome de lugar, pelo marcador ou no mapa, não
+              mantém mais o nome antigo: o ponto mostra as novas coordenadas na
+              hora e, depois, o nome da rua ou do lugar em que está agora,
+              quando houver. A lista, o link, a rota salva e os arquivos
+              exportados concordam.
+            </li>
+            <li>
+              Os arquivos de uma rota invertida, reordenada ou transformada em
+              ida e volta chamam as pontas de Início e Destino pela posição
+              atual, em vez de pela posição em que começaram.
+            </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-30">
+          <h2><time datetime="2026-11-30">30 de novembro de 2026</time></h2>
           <h3 data-kind="Added">Novo</h3>
           <ul>
             <li>
@@ -1264,93 +1413,9 @@
               QR code com o link da rota. O mapa pode ser em cinza, só o traçado
               ou colorido.
             </li>
-            <li>
-              Imagem da rota, no menu Exportar, e Compartilhar imagem, numa
-              atividade gravada: uma imagem para mensagens e redes sociais, no
-              tamanho de feed (4:5) ou stories (9:16), feita no aparelho e
-              enviada pela folha de compartilhamento do sistema ou baixada. A
-              rota vira um cartão de embarque com o mapa, onde o início e o
-              destino ficam marcados e as paradas são pontos pequenos, o dia, a
-              partida e a chegada prevista, a distância, a subida e o tempo de
-              viagem, o clima no caminho e as subidas, com o link na mensagem; a
-              atividade mostra o mapa colorido pela velocidade, os valores e o
-              tempo em cada faixa de velocidade, frequência cardíaca, cadência e
-              potência. Você escolhe o que mostrar, e esconder o início e o fim
-              tira os primeiros e os últimos 500 m.
-            </li>
-            <li>
-              Os arquivos GPX, TCX e FIT baixados incluem a altitude de cada
-              ponto quando a página já a tem: a gravada no arquivo importado, ou
-              o perfil carregado ao abrir a Elevação. Nada mais é consultado
-              para isso; um arquivo salvo sem ela avisa, e diz como incluí-la.
-            </li>
-            <li>
-              Baixar TCX com curvas e Baixar FIT com curvas, no menu Exportar:
-              um curso TCX ou FIT para aparelhos GPS e relógios que avisam as
-              curvas, com o trajeto completo e um ponto em cada curva e em cada
-              ponto da rota. Uma trilha importada antes busca as curvas, como o
-              Itinerário faz. Baixar GPX não muda.
-            </li>
-            <li>
-              Arraste a linha da rota para adicionar uma parada: uma alça
-              aparece na linha sob o ponteiro, ou onde você toca nela numa tela
-              de toque, e arrastá-la ou tocá-la adiciona uma parada entre os
-              dois pontos daquele trecho da rota, então a rota passa pela via
-              que você escolher sem precisar adicionar uma parada e movê-la na
-              lista. Com três pontos ou mais, um ponto também sai da rota pelo
-              mapa: arraste-o até a lixeira que aparece embaixo do mapa, ou
-              toque nele (clique direito no computador) e escolha Remover;
-              Desfazer o traz de volta.
-            </li>
-            <li>
-              As instruções mostram a rodovia e o primeiro destino da placa da
-              via onde ela está mapeada, como RJ-071 em direção a Ilha do
-              Governador, no Itinerário, na lista das próximas curvas e no topo
-              da navegação, então acessos e bifurcações sem nome de via dizem
-              para onde levam. As instruções faladas não mudam.
-            </li>
-            <li>
-              Atividades gravadas: importar um arquivo GPX, FIT ou TCX com
-              horários gravados, como uma atividade de ciclocomputador, relógio
-              ou app, abre a atividade separada da rota que você está
-              planejando, com a distância, o tempo em movimento e o total, as
-              velocidades média e máxima e a frequência cardíaca, a cadência, a
-              potência e a temperatura que o arquivo tiver. Gráficos de
-              altitude, velocidade, frequência cardíaca, cadência e potência
-              dividem um cursor que mostra o ponto no mapa, o mapa marca a
-              velocidade máxima, a maior frequência cardíaca e o ponto mais
-              alto, e Camadas do mapa colore o trajeto pela velocidade,
-              frequência cardíaca, potência ou inclinação, em cinco faixas da
-              própria atividade. Reproduzir atividade reproduz no ritmo gravado
-              (de 1× a 300× do tempo real), com o relógio gravado e os valores
-              que você escolher mostrar, inclusive altitude, inclinação, subida
-              acumulada e equilíbrio de potência esquerda/direita, avisando a
-              velocidade máxima e a maior frequência cardíaca, cadência,
-              potência e altitude quando passa por elas e pulando paradas de um
-              minuto ou mais; Usar como rota importa como rota, como antes. A
-              atividade é lida só no aparelho e não é salva nem enviada.
-            </li>
-            <li>
-              A lista das próximas curvas durante a navegação começa pela via em
-              que você está, destacada, com a etapa do trajeto (Etapa 2 de 6).
-            </li>
-            <li>
-              Quando a navegação começa numa via que a rota percorre mais de uma
-              vez, como no meio de uma rota de ida e volta, e não dá para saber
-              para que lado você vai, ela pergunta, mostrando o próximo ponto da
-              rota e a distância restante de cada sentido; quando você começa a
-              se mover, o sentido do deslocamento responde sozinho. Antes, ela
-              seguia o primeiro sentido, e as indicações podiam ser as do outro.
-            </li>
           </ul>
           <h3 data-kind="Changed">Alterado</h3>
           <ul>
-            <li>
-              As Configurações têm novo visual: cada grupo é um cartão, com o
-              nome à esquerda e a escolha ou a chave à direita. Navegação fica
-              logo acima de Cópia de segurança, a opção de região está em Mapa e
-              pontos como Abrir perto de mim, e as explicações saíram.
-            </li>
             <li>
               Mudar Preferir vias principais ou Evitar vias sem asfalto calcula
               a rota de novo na hora; antes, Preferir vias principais só valia
@@ -1384,6 +1449,83 @@
               Ajuda, Novidades e GitHub ficam centralizados abaixo do painel
               também no computador, como no celular.
             </li>
+          </ul>
+          <h3 data-kind="Fixed">Corrigido</h3>
+          <ul>
+            <li>
+              As Opções da viagem fechadas mostram a data de uma partida daqui a
+              uma semana ou mais, ou no passado, como 16/12 15:30, em vez de só
+              o dia da semana, que podia ser de qualquer semana.
+            </li>
+            <li>
+              O aviso de escuro não sugere mais uma partida no escuro, ou no dia
+              anterior, para uma viagem mais longa que a luz do dia na sua
+              velocidade: diz que nenhuma partida evita o escuro.
+            </li>
+            <li>
+              A mensagem de uma coloração da rota, como Pavimento ou Passagens
+              indisponíveis para uma rota muito longa, quebra dentro do mapa no
+              celular em vez de passar da borda da tela, e diz apenas que a rota
+              é longa demais.
+            </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-29">
+          <h2><time datetime="2026-11-29">29 de novembro de 2026</time></h2>
+          <h3 data-kind="Fixed">Corrigido</h3>
+          <ul>
+            <li>
+              Atualizar rota sempre atualiza a rota salva que está na tela,
+              mesmo com o nome mudado, em vez de salvar uma segunda rota e
+              manter a primeira.
+            </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-28">
+          <h2><time datetime="2026-11-28">28 de novembro de 2026</time></h2>
+          <h3 data-kind="Fixed">Corrigido</h3>
+          <ul>
+            <li>
+              No celular, arrastar um ponto para baixo a partir do alto do
+              painel da rota o leva aonde você solta; antes, a lista podia rolar
+              para cima sob o dedo e o ponto voltava ao lugar.
+            </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-27">
+          <h2><time datetime="2026-11-27">27 de novembro de 2026</time></h2>
+          <h3 data-kind="Added">Novo</h3>
+          <ul>
+            <li>
+              Imagem da rota, no menu Exportar, e Compartilhar imagem, numa
+              atividade gravada: uma imagem para mensagens e redes sociais, no
+              tamanho de feed (4:5) ou stories (9:16), feita no aparelho e
+              enviada pela folha de compartilhamento do sistema ou baixada. A
+              rota vira um cartão de embarque com o mapa, onde o início e o
+              destino ficam marcados e as paradas são pontos pequenos, o dia, a
+              partida e a chegada prevista, a distância, a subida e o tempo de
+              viagem, o clima no caminho e as subidas, com o link na mensagem; a
+              atividade mostra o mapa colorido pela velocidade, os valores e o
+              tempo em cada faixa de velocidade, frequência cardíaca, cadência e
+              potência. Você escolhe o que mostrar, e esconder o início e o fim
+              tira os primeiros e os últimos 500 m.
+            </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-26">
+          <h2><time datetime="2026-11-26">26 de novembro de 2026</time></h2>
+          <h3 data-kind="Added">Novo</h3>
+          <ul>
+            <li>
+              Baixar TCX com curvas e Baixar FIT com curvas, no menu Exportar:
+              um curso TCX ou FIT para aparelhos GPS e relógios que avisam as
+              curvas, com o trajeto completo e um ponto em cada curva e em cada
+              ponto da rota. Uma trilha importada antes busca as curvas, como o
+              Itinerário faz. Baixar GPX não muda.
+            </li>
+          </ul>
+          <h3 data-kind="Changed">Alterado</h3>
+          <ul>
             <li>
               A navegação aparece como experimental: o aviso inicial diz que ela
               ainda está em teste e pode errar, principalmente sem sinal, e para
@@ -1444,6 +1586,41 @@
               partida, a velocidade e Vias principais; toque nela para mudá-las.
             </li>
             <li>
+              O seletor de idioma sai do cabeçalho e vai para o topo das
+              Configurações, que mostram Navegação depois da Cópia de segurança,
+              abaixo das configurações de planejamento, com nomes mais curtos
+              para as opções.
+            </li>
+          </ul>
+          <h3 data-kind="Removed">Removido</h3>
+          <ul>
+            <li>
+              As Configurações não têm mais Adicionar à tela inicial; o menu do
+              próprio navegador ainda pode colocar o Nautavo na tela inicial.
+            </li>
+            <li>
+              O Nautavo não abre mais sem conexão: ele não guarda mais uma cópia
+              de si para uso sem internet, e o navegador que guardou uma a apaga
+              na próxima visita. Uma página já aberta continua funcionando sem
+              conexão como antes, e uma recarga durante a navegação a continua
+              quando a conexão volta.
+            </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-25">
+          <h2><time datetime="2026-11-25">25 de novembro de 2026</time></h2>
+          <h3 data-kind="Added">Novo</h3>
+          <ul>
+            <li>
+              Os arquivos GPX, TCX e FIT baixados incluem a altitude de cada
+              ponto quando a página já a tem: a gravada no arquivo importado, ou
+              o perfil carregado ao abrir a Elevação. Nada mais é consultado
+              para isso; um arquivo salvo sem ela avisa, e diz como incluí-la.
+            </li>
+          </ul>
+          <h3 data-kind="Changed">Alterado</h3>
+          <ul>
+            <li>
               Calcular rota aparece só quando faz algo: como Tentar novamente
               depois de um cálculo que falhou, e numa trilha importada, que ele
               volta a ajustar às vias. A rota continua sendo calculada sozinha
@@ -1466,133 +1643,14 @@
               a seção Elevação.
             </li>
             <li>
-              O seletor de idioma sai do cabeçalho e vai para o topo das
-              Configurações, que mostram Navegação depois da Cópia de segurança,
-              abaixo das configurações de planejamento, com nomes mais curtos
-              para as opções.
-            </li>
-            <li>
               Rotas salvas, lugares favoritos e backups agora usam o nome
               Nautavo. Rotas e lugares salvos antes desta mudança, e backups
               exportados antes dela, não passam para a versão nova: salve-os de
               novo.
             </li>
-            <li>
-              Durante a navegação, ao percorrer a rota ou ao reproduzir uma
-              atividade, a sua posição é um ponto verde com um cone apontando o
-              caminho, nas cores do Nautavo, em vez de uma seta azul.
-            </li>
-            <li>
-              O Itinerário mostra a instrução de cada passo em uma linha
-              própria, com a via e sua distância embaixo, então no celular um
-              nome de via longo não esconde mais a instrução nem a distância.
-            </li>
-            <li>
-              O zoom do mapa na navegação, ao percorrer a rota ou reproduzir uma
-              atividade funciona como no planejador: a pinça ou o toque duplo
-              ampliam em volta dos dedos, e um toque com dois dedos afasta. Ao
-              soltar, o mapa volta para a sua posição e continua seguindo você.
-            </li>
-            <li>
-              Com o celular deitado, a navegação e Percorrer a rota ocupam a
-              tela com o mapa e mostram as instruções em dois cards à esquerda,
-              as próximas conversões em cima e o tempo com Sair (ou os controles
-              da reprodução) embaixo, com o mapa à vista entre eles; a alça do
-              card de baixo abre a lista das próximas curvas. O painel do
-              planejador passa para a esquerda do mapa em vez de cobrir a metade
-              de baixo, com a distância e o tempo da rota e Navegar sempre à
-              vista. Percorrer a rota não mantém mais o formato estreito de um
-              celular numa janela larga, e o rótulo Reprodução não cobre mais o
-              mapa: o botão de reproduzir, o controle de posição e a chegada já
-              mostram a reprodução.
-            </li>
-            <li>
-              O nome é escrito Nautavo, com N maiúsculo, nos títulos das páginas
-              e em todos os textos; o logotipo não muda. Um valor desconhecido
-              aparece como hífen.
-            </li>
-            <li>
-              Quando a conexão volta, o clima, a elevação, o pavimento e as
-              direções do Itinerário que não puderam carregar sem ela carregam
-              uma vez sozinhos, avisando enquanto isso, em vez de mostrar um
-              erro com Tentar de novo.
-            </li>
-            <li>
-              Num computador sem processador gráfico, ou com um que o navegador
-              não usa, o mapa é desenhado em resolução padrão para continuar
-              fluido; telas com processador gráfico não mudam.
-            </li>
-            <li>
-              Os arquivos GPX baixados não citam mais um meio de transporte nas
-              palavras-chave, só Nautavo.
-            </li>
-          </ul>
-          <h3 data-kind="Removed">Removido</h3>
-          <ul>
-            <li>
-              As Configurações não têm mais Avançado: o app escolhe os
-              servidores e as imagens de satélite, sempre as EOX 2025, as mais
-              recentes, e o editor JSON saiu. Um link ou uma rota salva que
-              indica outros servidores abre com os do app.
-            </li>
-            <li>
-              As Configurações não têm mais Adicionar à tela inicial; o menu do
-              próprio navegador ainda pode colocar o Nautavo na tela inicial.
-            </li>
-            <li>
-              O Nautavo não abre mais sem conexão: ele não guarda mais uma cópia
-              de si para uso sem internet, e o navegador que guardou uma a apaga
-              na próxima visita. Uma página já aberta continua funcionando sem
-              conexão como antes, e uma recarga durante a navegação a continua
-              quando a conexão volta.
-            </li>
           </ul>
           <h3 data-kind="Fixed">Corrigido</h3>
           <ul>
-            <li>
-              Serviços, nas Configurações, mostra Recusada, e o motivo, quando o
-              serviço funciona mas não pôde atender ao pedido, como uma rota com
-              um ponto longe de qualquer via. Antes mostrava Falhou, como se o
-              serviço estivesse fora do ar.
-            </li>
-            <li>
-              Um GPX importado recebe o nome do arquivo ou da trilha, nunca o do
-              primeiro ponto de interesse, e um ponto com coordenadas vazias é
-              recusado em vez de cair em 0, 0.
-            </li>
-            <li>
-              Mover um ponto com nome de lugar, pelo marcador ou no mapa, não
-              mantém mais o nome antigo: o ponto mostra as novas coordenadas na
-              hora e, depois, o nome da rua ou do lugar em que está agora,
-              quando houver. A lista, o link, a rota salva e os arquivos
-              exportados concordam.
-            </li>
-            <li>
-              Os arquivos de uma rota invertida, reordenada ou transformada em
-              ida e volta chamam as pontas de Início e Destino pela posição
-              atual, em vez de pela posição em que começaram.
-            </li>
-            <li>
-              As Opções da viagem fechadas mostram a data de uma partida daqui a
-              uma semana ou mais, ou no passado, como 16/12 15:30, em vez de só
-              o dia da semana, que podia ser de qualquer semana.
-            </li>
-            <li>
-              O aviso de escuro não sugere mais uma partida no escuro, ou no dia
-              anterior, para uma viagem mais longa que a luz do dia na sua
-              velocidade: diz que nenhuma partida evita o escuro.
-            </li>
-            <li>
-              A mensagem de uma coloração da rota, como Pavimento ou Passagens
-              indisponíveis para uma rota muito longa, quebra dentro do mapa no
-              celular em vez de passar da borda da tela, e diz apenas que a rota
-              é longa demais.
-            </li>
-            <li>
-              Atualizar rota sempre atualiza a rota salva que está na tela,
-              mesmo com o nome mudado, em vez de salvar uma segunda rota e
-              manter a primeira.
-            </li>
             <li>
               Os rótulos do ponto mais alto e mais baixo do perfil de elevação
               ficam dentro do mapa perto das bordas, em vez de cortados.
@@ -1603,6 +1661,49 @@
               vazio, ou o ponto cujo número você escolheu na lista, e a dica no
               mapa só aparece quando um clique definiria um ponto.
             </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-24">
+          <h2><time datetime="2026-11-24">24 de novembro de 2026</time></h2>
+          <h3 data-kind="Added">Novo</h3>
+          <ul>
+            <li>
+              Arraste a linha da rota para adicionar uma parada: uma alça
+              aparece na linha sob o ponteiro, ou onde você toca nela numa tela
+              de toque, e arrastá-la ou tocá-la adiciona uma parada entre os
+              dois pontos daquele trecho da rota, então a rota passa pela via
+              que você escolher sem precisar adicionar uma parada e movê-la na
+              lista. Com três pontos ou mais, um ponto também sai da rota pelo
+              mapa: arraste-o até a lixeira que aparece embaixo do mapa, ou
+              toque nele (clique direito no computador) e escolha Remover;
+              Desfazer o traz de volta.
+            </li>
+            <li>
+              As instruções mostram a rodovia e o primeiro destino da placa da
+              via onde ela está mapeada, como RJ-071 em direção a Ilha do
+              Governador, no Itinerário, na lista das próximas curvas e no topo
+              da navegação, então acessos e bifurcações sem nome de via dizem
+              para onde levam. As instruções faladas não mudam.
+            </li>
+            <li>
+              Quando a navegação começa numa via que a rota percorre mais de uma
+              vez, como no meio de uma rota de ida e volta, e não dá para saber
+              para que lado você vai, ela pergunta, mostrando o próximo ponto da
+              rota e a distância restante de cada sentido; quando você começa a
+              se mover, o sentido do deslocamento responde sozinho. Antes, ela
+              seguia o primeiro sentido, e as indicações podiam ser as do outro.
+            </li>
+          </ul>
+          <h3 data-kind="Changed">Alterado</h3>
+          <ul>
+            <li>
+              Durante a navegação, ao percorrer a rota ou ao reproduzir uma
+              atividade, a sua posição é um ponto verde com um cone apontando o
+              caminho, nas cores do Nautavo, em vez de uma seta azul.
+            </li>
+          </ul>
+          <h3 data-kind="Fixed">Corrigido</h3>
+          <ul>
             <li>
               No Chrome e no Brave do iPhone e do iPad, as páginas do Nautavo
               não dizem mais que a conexão não é segura. A conexão sempre foi
@@ -1628,6 +1729,20 @@
               restante não ficam mais até 30 m atrasadas em relação à sua
               posição.
             </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-23">
+          <h2><time datetime="2026-11-23">23 de novembro de 2026</time></h2>
+          <h3 data-kind="Changed">Alterado</h3>
+          <ul>
+            <li>
+              O Itinerário mostra a instrução de cada passo em uma linha
+              própria, com a via e sua distância embaixo, então no celular um
+              nome de via longo não esconde mais a instrução nem a distância.
+            </li>
+          </ul>
+          <h3 data-kind="Fixed">Corrigido</h3>
+          <ul>
             <li>
               Um número e sua unidade, como 1.308 m ou 18 min, ficam sempre
               juntos na mesma linha.
@@ -1637,12 +1752,77 @@
               primeiro ainda era conferido com as ruas, o erro agora continua à
               vista; antes, a mensagem do primeiro arquivo o substituía.
             </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-21">
+          <h2><time datetime="2026-11-21">21 de novembro de 2026</time></h2>
+          <h3 data-kind="Changed">Alterado</h3>
+          <ul>
+            <li>
+              O zoom do mapa na navegação, ao percorrer a rota ou reproduzir uma
+              atividade funciona como no planejador: a pinça ou o toque duplo
+              ampliam em volta dos dedos, e um toque com dois dedos afasta. Ao
+              soltar, o mapa volta para a sua posição e continua seguindo você.
+            </li>
+          </ul>
+          <h3 data-kind="Fixed">Corrigido</h3>
+          <ul>
             <li>
               No iPhone, um toque seguido de tocar e segurar, como ao dar zoom
               no mapa com um dedo ou arrastar um ponto logo depois de tocar
               nele, não abre mais a lupa do navegador sobre o mapa, os pontos, a
               atividade ou a tela de navegação.
             </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-20">
+          <h2><time datetime="2026-11-20">20 de novembro de 2026</time></h2>
+          <h3 data-kind="Added">Novo</h3>
+          <ul>
+            <li>
+              Atividades gravadas: importar um arquivo GPX, FIT ou TCX com
+              horários gravados, como uma atividade de ciclocomputador, relógio
+              ou app, abre a atividade separada da rota que você está
+              planejando, com a distância, o tempo em movimento e o total, as
+              velocidades média e máxima e a frequência cardíaca, a cadência, a
+              potência e a temperatura que o arquivo tiver. Gráficos de
+              altitude, velocidade, frequência cardíaca, cadência e potência
+              dividem um cursor que mostra o ponto no mapa, o mapa marca a
+              velocidade máxima, a maior frequência cardíaca e o ponto mais
+              alto, e Camadas do mapa colore o trajeto pela velocidade,
+              frequência cardíaca, potência ou inclinação, em cinco faixas da
+              própria atividade. Reproduzir atividade reproduz no ritmo gravado
+              (de 1× a 300× do tempo real), com o relógio gravado e os valores
+              que você escolher mostrar, inclusive altitude, inclinação, subida
+              acumulada e equilíbrio de potência esquerda/direita, avisando a
+              velocidade máxima e a maior frequência cardíaca, cadência,
+              potência e altitude quando passa por elas e pulando paradas de um
+              minuto ou mais; Usar como rota importa como rota, como antes. A
+              atividade é lida só no aparelho e não é salva nem enviada.
+            </li>
+            <li>
+              A lista das próximas curvas durante a navegação começa pela via em
+              que você está, destacada, com a etapa do trajeto (Etapa 2 de 6).
+            </li>
+          </ul>
+          <h3 data-kind="Changed">Alterado</h3>
+          <ul>
+            <li>
+              Com o celular deitado, a navegação e Percorrer a rota ocupam a
+              tela com o mapa e mostram as instruções em dois cards à esquerda,
+              as próximas conversões em cima e o tempo com Sair (ou os controles
+              da reprodução) embaixo, com o mapa à vista entre eles; a alça do
+              card de baixo abre a lista das próximas curvas. O painel do
+              planejador passa para a esquerda do mapa em vez de cobrir a metade
+              de baixo, com a distância e o tempo da rota e Navegar sempre à
+              vista. Percorrer a rota não mantém mais o formato estreito de um
+              celular numa janela larga, e o rótulo Reprodução não cobre mais o
+              mapa: o botão de reproduzir, o controle de posição e a chegada já
+              mostram a reprodução.
+            </li>
+          </ul>
+          <h3 data-kind="Fixed">Corrigido</h3>
+          <ul>
             <li>
               No celular, tocar numa sugestão de endereço define só aquele
               ponto; antes, o toque podia também apertar o botão que ficava sob
@@ -1659,6 +1839,35 @@
               direita mostram uma seta para a direita; mostravam uma para a
               esquerda.
             </li>
+          </ul>
+        </section>
+        <section data-release="2026-11-19">
+          <h2><time datetime="2026-11-19">19 de novembro de 2026</time></h2>
+          <h3 data-kind="Changed">Alterado</h3>
+          <ul>
+            <li>
+              O nome é escrito Nautavo, com N maiúsculo, nos títulos das páginas
+              e em todos os textos; o logotipo não muda. Um valor desconhecido
+              aparece como hífen.
+            </li>
+            <li>
+              Quando a conexão volta, o clima, a elevação, o pavimento e as
+              direções do Itinerário que não puderam carregar sem ela carregam
+              uma vez sozinhos, avisando enquanto isso, em vez de mostrar um
+              erro com Tentar de novo.
+            </li>
+            <li>
+              Num computador sem processador gráfico, ou com um que o navegador
+              não usa, o mapa é desenhado em resolução padrão para continuar
+              fluido; telas com processador gráfico não mudam.
+            </li>
+            <li>
+              Os arquivos GPX baixados não citam mais um meio de transporte nas
+              palavras-chave, só Nautavo.
+            </li>
+          </ul>
+          <h3 data-kind="Fixed">Corrigido</h3>
+          <ul>
             <li>
               Áreas do mapa que não carregaram enquanto a conexão estava fora,
               como depois de mover o mapa sem conexão, carregam quando ela
@@ -1680,11 +1889,6 @@
               a promessa de não ter estatísticas; a configuração foi desligada
               no mesmo dia, e a política de segurança do site agora bloqueia
               scripts assim.
-            </li>
-            <li>
-              No celular, arrastar um ponto para baixo a partir do alto do
-              painel da rota o leva aonde você solta; antes, a lista podia rolar
-              para cima sob o dedo e o ponto voltava ao lugar.
             </li>
           </ul>
         </section>

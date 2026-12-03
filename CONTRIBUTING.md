@@ -32,7 +32,7 @@ Repository documentation, templates, code comments, commit messages, pull reques
 
 - UI text changes update [`src/i18n.ts`](src/i18n.ts) with the English key and the Portuguese translation; check switching languages in both directions.
 - User-visible behavior changes update the README ([`README.md`](README.md)) and the help page ([`help.html`](help.html)).
-- User-visible changes add an entry to [`CHANGELOG.md`](CHANGELOG.md) and, in English and Portuguese, to the What's new page ([`changelog.html`](changelog.html)), under Unreleased in the matching section (Added, Changed, Deprecated, Removed, Fixed or Security). Write it for site users, not contributors; internal changes (CI, dependencies, tests, repository documentation) have no entry.
+- User-visible changes add an entry to [`CHANGELOG.md`](CHANGELOG.md) and, in English and Portuguese, to the What's new page ([`changelog.html`](changelog.html)), under the date of the merge, in the matching section (Added, Changed, Deprecated, Removed, Fixed or Security). Write it for site users, not contributors; internal changes (CI, dependencies, tests, repository documentation) have no entry.
 - Changes to main features, file formats, external services or public pages, and every change to the help or What's new pages, check the SEO metadata (page titles and descriptions in both languages, [`src/seo.ts`](src/seo.ts), JSON-LD) and update [`public/sitemap.xml`](public/sitemap.xml), including each changed page's `lastmod`; a new public page also needs a Vite build entry and a sitemap entry, which adds it to the Lighthouse audit (`npm run lighthouse`).
 - New or changed external services also update the privacy disclosures and credits (see [`docs/SERVICES.md`](docs/SERVICES.md)).
 - Do not commit UI screenshots or generated files.
@@ -48,7 +48,7 @@ Every merge to `main` publishes https://nautavo.com/: CI runs the static checks,
 - **Rollback:** revert the commit in a pull request. When that cannot wait, the maintainer runs `npx wrangler rollback <version id> --env prod` (or Deployments in the Cloudflare dashboard) and then reverts it, since the next merge publishes `main` again.
 - **Failure:** a failed deployment leaves the published version in place; a failed check of the published page leaves a red run to look into at once.
 
-Changelog entries are listed under Unreleased, which the What's new page shows as Recent changes; they are live once merged. The sections with version numbers are from the time of releases and stay as history.
+Changelog entries are listed by the date of their merge, newest first; they are live once merged. There are no versions.
 
 ## AI-assisted contributions
 

@@ -138,7 +138,7 @@ Use at least 16px text in editable touch controls to avoid iOS focus zoom. On ph
 
 Keep English source keys and Portuguese translations together in `src/i18n.ts`; check both language directions. Keep redistributed dependency notices in `public/THIRD_PARTY_NOTICES.txt` and link them from the README and help; when a redistributed dependency's version or license changes, update its entry in the same change (`tests/third-party-notices.test.ts` checks versions and license texts against the installed packages). Adding or changing an external service requires updating the README, help, privacy disclosures and required source/license credits.
 
-When changing English UI text, update its exact key or dynamic pattern in `src/i18n.ts` and verify switching back and forth. Translation caches original DOM text and selected attributes; do not replace this mechanism casually. Update the README and help instructions when user-visible behavior changes, and add the change to `CHANGELOG.md` and both languages of `changelog.html` (What's new) under Unreleased in the matching Keep a Changelog section; internal changes get no entry.
+When changing English UI text, update its exact key or dynamic pattern in `src/i18n.ts` and verify switching back and forth. Translation caches original DOM text and selected attributes; do not replace this mechanism casually. Update the README and help instructions when user-visible behavior changes, and add the change to `CHANGELOG.md` and both languages of `changelog.html` (What's new) under the date of the merge, newest first, in the matching Keep a Changelog section; internal changes get no entry.
 
 ### Repository language and README scope
 
