@@ -17,6 +17,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 ### Fixed
 
 - An imported file keeps the names of its start and end, so a route exported and imported again shows them instead of coordinates, and gets no stops it did not have.
+- A stop without a name shows its coordinates, also after Undo and Redo; only the automatic stops of an imported track show their place on the route.
 - A compressed file with more than 10 MB inside is refused at once, even when it states a smaller size; a valid one stating the wrong size now opens whole.
 - A long recorded activity opens in seconds less: its speed coloring no longer holds up the page.
 - A long imported track with recorded elevation no longer holds up the page for seconds after it shows.
