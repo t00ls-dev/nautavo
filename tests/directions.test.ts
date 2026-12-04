@@ -4,6 +4,7 @@ import { missingDirections, sameRoad } from '../src/directions';
 import { withUpdatedSteps, type SavedRoute } from '../src/saved-routes';
 import { matchPlan, osrmMatch } from '../src/route-match';
 import { legDistances } from '../src/track-position';
+import { silentServer, slowServer, untilRequested } from './fetch-helpers';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -214,6 +215,47 @@ describe('map matching', () => {
       await vi.runAllTimersAsync();
       await oddDone;
     }
+  });
+});
+
+describe('cancelled directions', () => {
+  it('stop the chunk under way and ask no other, and a slow chunk is awaited', async () => {
+    vi.useFakeTimers();
+    const fetch = vi.fn().mockImplementation(silentServer);
+    vi.stubGlobal('fetch', fetch);
+    const controller = new AbortController();
+    const cancelled = osrmMatch(
+      defaults().osrm,
+      [east(500, 600)],
+      [],
+      () => true,
+      () => {},
+      controller.signal,
+    );
+    cancelled.catch(() => undefined);
+    await untilRequested(fetch);
+    controller.abort();
+    await expect(cancelled).rejects.toMatchObject({ name: 'AbortError' });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    // A slow answer that nothing cancelled is awaited and used.
+    fetch
+      .mockReset()
+      .mockImplementation(
+        slowServer(
+          match(step('Rua E', 'depart', 10), step('Rua E', 'arrive', 0)),
+        ),
+      );
+    const slow = osrmMatch(
+      defaults().osrm,
+      [east(500, 505)],
+      [],
+      () => true,
+      () => {},
+      new AbortController().signal,
+    );
+    await vi.runAllTimersAsync();
+    expect((await slow)[0].name).toBe('Rua E');
   });
 });
 

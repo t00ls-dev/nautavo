@@ -331,6 +331,38 @@ const trackChecks = new WeakMap<
   TrackCheck & { raw?: { route: Route; points: Point[] } }
 >();
 let checkRevision = 0;
+/**
+ * Requests on the routing queue for one route on screen (its track check,
+ * its directions or step refresh, its detour comparison): cancelled once
+ * that route is no longer the one shown, at a new revision or when another
+ * route shows, so a stuck request never holds the queue. Their own checks
+ * still drop late answers. Finished work stays listed until then.
+ */
+const routeWork = new Map<AbortController, Route>();
+function routeController(route: Route): AbortController {
+  const controller = new AbortController();
+  routeWork.set(controller, route);
+  return controller;
+}
+/** Cancels the requests of every route but `shown`. */
+function cancelRouteWork(shown?: Route) {
+  for (const [controller, route] of routeWork)
+    if (route !== shown) {
+      controller.abort();
+      routeWork.delete(controller);
+    }
+}
+/** The track check under way, cancelled by the next one or Keep the recorded track. */
+let checkAbort: AbortController | null = null;
+/** Starts a new track check, or ends the one under way: its token. */
+function newCheck(route?: Route): { token: number; signal?: AbortSignal } {
+  checkAbort?.abort();
+  checkAbort = route ? routeController(route) : null;
+  return {
+    token: ++checkRevision,
+    ...(checkAbort ? { signal: checkAbort.signal } : {}),
+  };
+}
 const setOffTrack = map.overlay('rg-unfollowable', RANK.highlight, () =>
   highlightLayers('rg-unfollowable-line'),
 );
@@ -1528,6 +1560,7 @@ async function addDirections(route: Route) {
   directionsTried.add(route);
   const version = revision;
   const shown = () => current === route && revision === version;
+  const { signal } = routeController(route);
   const show = (message: string) => {
     directionsStatus.set(route, message);
     const element = optionalById('directions-status');
@@ -1551,6 +1584,7 @@ async function addDirections(route: Route) {
         ),
         shown,
         (done, all) => show(`Finding directions… ${done}/${all}`),
+        signal,
       );
     else {
       // The router that made the saved route is asked first, so the fresh
@@ -1560,6 +1594,7 @@ async function addDirections(route: Route) {
         shown,
         null,
         route.provider.startsWith('Valhalla') ? 'valhalla' : 'osrm',
+        signal,
       );
       steps = sameRoad(route, fresh) ? fresh.steps : null;
     }
@@ -1833,7 +1868,7 @@ function trackNotes(route: Route) {
 function keepRecorded(route: Route) {
   const raw = trackChecks.get(route)?.raw;
   if (!raw || editBlocked() || current !== route) return;
-  checkRevision++;
+  newCheck();
   state.points = structuredClone(raw.points);
   current = raw.route;
   syncUrl();
@@ -1854,7 +1889,7 @@ async function checkImported(
   autoStops: boolean,
   mark = statusCount,
 ) {
-  const token = ++checkRevision;
+  const { token, signal } = newCheck(raw);
   const fresh = () => token === checkRevision && current === raw;
   const report = (message: string) => {
     if (statusCount !== mark) return;
@@ -1884,6 +1919,7 @@ async function checkImported(
     stops,
     recordedElevation.get(raw),
     fresh,
+    signal,
   );
   if (!fresh()) return;
   // The check is an extra: when it cannot run, the import stands as it is.
@@ -1943,7 +1979,7 @@ function adoptAligned(
  * recorded and are flagged. Never a different road in place of the track.
  */
 async function followImported(base: Route) {
-  const token = ++checkRevision;
+  const { token, signal } = newCheck(base);
   const fresh = () => token === checkRevision && current === base;
   status('Calculating…');
   $<HTMLButtonElement>('calculate').disabled = true;
@@ -1958,6 +1994,7 @@ async function followImported(base: Route) {
     state.points.flatMap((p) => (p.coord ? [p.coord] : [])),
     recordedElevation.get(source),
     fresh,
+    signal,
   );
   if (!fresh()) return;
   updateSelection();
@@ -1985,6 +2022,7 @@ async function followImported(base: Route) {
   status('Route calculated along the imported track.');
 }
 function renderRoute(route: Route) {
+  cancelRouteWork(route);
   routeSeen = true;
   showCalculate(route);
   undoHistory.attach(route);
@@ -2064,7 +2102,10 @@ function checkDetour(snapshot: State, route: Route, version: number) {
     detourTried.add(route);
     const plain = allowingUnpaved(snapshot),
       cached = routingCache.get(plain);
-    (cached ? Promise.resolve(cached) : unpavedRoute(snapshot, isCurrent))
+    (cached
+      ? Promise.resolve(cached)
+      : unpavedRoute(snapshot, isCurrent, routeController(route).signal)
+    )
       .then((shorter) => {
         if (!isDetour(route.distance, shorter.distance)) return;
         if (!cached) routingCache.set(plain, shorter);
@@ -2093,13 +2134,15 @@ function stopWaiting() {
 }
 /**
  * A new route edit, typed text, import or opened route: any answer for the
- * one before is dropped (`revision`), and its request under way is cancelled
- * so the routing queue moves on at once.
+ * one before is dropped (`revision`), and its requests under way (the route,
+ * and the work of the route shown) are cancelled so the routing queue moves
+ * on at once.
  */
 function newRevision() {
   revision++;
   routingAbort?.abort();
   routingAbort = null;
+  cancelRouteWork();
   stopWaiting();
 }
 function changed(preserveEditor = false, forceRouting = false) {

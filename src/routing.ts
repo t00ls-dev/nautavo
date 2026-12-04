@@ -429,15 +429,17 @@ export const allowingUnpaved = (state: State): State => ({
 });
 /**
  * The route without avoiding unpaved roads, to compare with: one Valhalla
- * request on the routing queue, with no fallback and no retries.
+ * request on the routing queue, with no fallback and no retries. `signal`
+ * cancels it, as in `calculate`.
  */
 export function unpavedRoute(
   state: State,
   isCurrent: () => boolean,
+  signal?: AbortSignal,
 ): Promise<Route> {
   return routingQueue.run(async () => {
-    if (!isCurrent()) throw new Error('Superseded route');
-    return valhallaRoute(allowingUnpaved(state));
+    if (!isCurrent() || signal?.aborted) throw new Error('Superseded route');
+    return valhallaRoute(allowingUnpaved(state), undefined, undefined, signal);
   });
 }
 
@@ -478,6 +480,7 @@ export function navigationRoute(
   to: Coord,
   heading: number | null,
   isCurrent: () => boolean,
+  signal?: AbortSignal,
 ): Promise<Route> {
   return calculate(
     {
@@ -490,5 +493,6 @@ export function navigationRoute(
     isCurrent,
     heading,
     'osrm',
+    signal,
   );
 }

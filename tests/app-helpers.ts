@@ -1,4 +1,9 @@
-import { expect, type BrowserContext, type Page } from '@playwright/test';
+import {
+  expect,
+  type BrowserContext,
+  type Page,
+  type Route,
+} from '@playwright/test';
 import { defaults, encodeState, type State } from '../src/core';
 import { encodePolyline } from '../src/road-attributes';
 import { REGION_PATH } from '../src/region';
@@ -281,6 +286,27 @@ export async function exportAs(
       .locator(`input[name="export-format"][value="${format}"]`)
       .check();
   await page.locator(`#${id}`).click();
+}
+
+/**
+ * Holds the requests `matches` picks unanswered while `hold` is on (a server
+ * that does not answer), and otherwise answers them with `answer`; counts
+ * those the page cancelled. Registered last, it comes before other mocks.
+ */
+export async function holdRequests(
+  page: Page,
+  matches: (url: string) => boolean,
+  answer: (route: Route) => Promise<void>,
+) {
+  const requests = { hold: true, held: [] as Route[], cancelled: 0 };
+  await page.route(
+    (url) => matches(url.href),
+    (r) => (requests.hold ? void requests.held.push(r) : answer(r)),
+  );
+  page.on('requestfailed', (r) => {
+    if (matches(r.url())) requests.cancelled++;
+  });
+  return requests;
 }
 
 /**

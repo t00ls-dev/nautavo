@@ -6,6 +6,7 @@ import {
   base,
   boxSettled,
   coveredControls,
+  holdRequests,
   osrmFirst,
   osrmFirstState,
   overlapping,
@@ -1066,6 +1067,67 @@ test.describe('phone navigation', () => {
     await expect(waiting).toBeHidden();
     expect(asked).toHaveLength(2);
     await context.setOffline(false);
+  });
+
+  /**
+   * Holds the recalculations unanswered (the planned route's own request
+   * starts at the route's first point) while `hold` is on, and counts those
+   * the page cancelled and the Valhalla requests, its fallback.
+   */
+  async function holdReroutes(page: Page) {
+    const router = Object.assign(
+      await holdRequests(
+        page,
+        (url) =>
+          url.includes('/route/v1/driving/') &&
+          !url.includes(`/${lon(0)},${lat};`),
+        (r) => r.fallback(),
+      ),
+      { valhalla: 0 },
+    );
+    page.on('request', (r) => {
+      if (r.url().includes('valhalla1.openstreetmap.de')) router.valhalla++;
+    });
+    return router;
+  }
+  /** Off the route for 5.5 s, then Recalculate route, held unanswered. */
+  async function heldRecalculation(page: Page) {
+    await rerouting(page);
+    const router = await holdReroutes(page);
+    await sendFix(page, offRoute(), t0 + 2000, null, 8);
+    await sendFix(page, offRoute(0.00001), t0 + 7500, null, 8);
+    await page.getByRole('button', { name: 'Recalculate route' }).click();
+    await expect.poll(() => router.held.length).toBe(1);
+    return router;
+  }
+
+  test('ending navigation cancels a recalculation under way, and the queue moves on', async ({
+    page,
+  }) => {
+    const router = await heldRecalculation(page);
+    await page.locator('#nav-stop').click();
+    await expect.poll(() => router.cancelled).toBe(1);
+    // Past the fallback's pause: Valhalla is not asked after it.
+    await page.waitForTimeout(2500);
+    expect(router.valhalla).toBe(0);
+    // The queue is free: the planner's next route comes in seconds (Valhalla
+    // refused, then OSRM after its pause), not after a 30 s deadline.
+    router.hold = false;
+    await page.locator('#reverse').click();
+    await expect(page.locator('#download')).toBeEnabled({ timeout: 10000 });
+  });
+
+  test('back on the route, a recalculation under way is not cancelled and never shows as failed', async ({
+    page,
+  }) => {
+    const router = await heldRecalculation(page);
+    await sendFix(page, onRoute, t0 + 9000);
+    await expect(page.locator('#nav-road')).toHaveText('Estrada das Furnas');
+    // Past the fallback's pause: still waiting, with nothing failed.
+    await page.waitForTimeout(2500);
+    expect(router.cancelled).toBe(0);
+    expect(router.valhalla).toBe(0);
+    await expect(page.locator('#nav-reroute-failed')).toBeHidden();
   });
 
   test('with automatic recalculation off, only the button asks', async ({

@@ -278,6 +278,8 @@ export function setupNavigation(deps: {
     announced: NavigationManeuver | 'off' | null | undefined,
     /** Each navigation gets a number; late answers of an older one are dropped. */
     session = 0,
+    /** Cancels the recalculation under way when its navigation ends. */
+    rerouteAbort: AbortController | null = null,
     schedule = createRerouteSchedule(),
     rerouting: 'idle' | 'pending' | 'failed' = 'idle',
     /** GPS course while moving, degrees, or null. */
@@ -1176,12 +1178,14 @@ export function setupNavigation(deps: {
     schedule.start(now, !manual);
     rerouting = 'pending';
     render();
+    rerouteAbort = new AbortController();
     navigationRoute(
       deps.state(),
       gpsPoint(last.coord),
       target.coord,
       course,
       isCurrent,
+      rerouteAbort.signal,
     )
       .then((fresh) => {
         if (!isCurrent() || route !== planned || !last) return;
@@ -1385,8 +1389,11 @@ export function setupNavigation(deps: {
   }
   /** Every way out (Stop, Escape, the back gesture) ends here. */
   function cleanup() {
-    // A recalculation still under way belongs to this navigation only.
+    // A recalculation still under way belongs to this navigation only: it is
+    // cancelled, so the routing queue moves on, and its answer dropped.
     session++;
+    rerouteAbort?.abort();
+    rerouteAbort = null;
     forgetNavigation();
     silence();
     const wasReplay = replaying;

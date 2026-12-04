@@ -2,9 +2,10 @@
 // route or by Cancel, which shows once the server has been slow for 8 s; a
 // slow answer is still awaited and shown, and the fallback router is never
 // asked after a cancellation.
-import { test, expect, type Page, type Route } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import {
   base,
+  holdRequests,
   mockRouting,
   openSavedRoutes,
   pauseClock,
@@ -32,15 +33,14 @@ async function setup(page: Page) {
  * cancelled and those sent to OSRM, the fallback.
  */
 async function slowRouter(page: Page) {
-  const router = { hold: true, held: [] as Route[], cancelled: 0, osrm: 0 };
-  await page.route(VALHALLA, (r) =>
-    router.hold
-      ? router.held.push(r)
-      : r.fulfill({ json: valhallaAnswer(r.request().url()) }),
+  const router = Object.assign(
+    await holdRequests(
+      page,
+      (url) => VALHALLA.test(url),
+      (r) => r.fulfill({ json: valhallaAnswer(r.request().url()) }),
+    ),
+    { osrm: 0 },
   );
-  page.on('requestfailed', (r) => {
-    if (VALHALLA.test(r.url())) router.cancelled++;
-  });
   page.on('request', (r) => {
     if (r.url().includes('/route/v1/driving/')) router.osrm++;
   });
