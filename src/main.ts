@@ -1007,7 +1007,9 @@ const generatedName = (point: Point) =>
 /**
  * The automatic stops an imported track was given (#208), by their
  * coordinates, which undo and redo keep while they copy the points. A stop
- * the user adds, or moves, is not one of them. Page memory only.
+ * the user adds, or moves, is not one of them. Page memory only. Entries are
+ * never removed when a stop moves or the route changes: kept on purpose, they
+ * bring the label back when undo or redo restores the stop where it was.
  */
 const automaticStops = new Set<string>();
 const coordKey = ([lat, lon]: Coord) => `${lat},${lon}`;

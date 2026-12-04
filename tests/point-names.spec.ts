@@ -2,7 +2,13 @@
 // the new coordinates, in the list, the link or the exported file.
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { defaults, decodeState, encodeState } from '../src/core';
-import { base, mockRouting, setLanguage } from './app-helpers';
+import {
+  base,
+  mockRouting,
+  openSavedRoutes,
+  saveRoute,
+  setLanguage,
+} from './app-helpers';
 import { mapReady, mockBasemap } from './map-helpers';
 
 const PLACE = 'Praça Antiga, Rio de Janeiro';
@@ -242,15 +248,15 @@ test('a stop typed as coordinates shows them after undo, redo and another edit',
   await shows([-22.946, -43.266]);
 });
 
-test('automatic stops of an imported track keep their place through undo and redo', async ({
-  page,
-}) => {
+/** What an automatic stop of an imported track shows (#208). */
+const STOP_LABEL = /^Stop · km\s\d+\.\d$/;
+/** Imports a straight 30 km track without waypoints: the import adds stops. */
+async function importLine(page: Page) {
   await mockBasemap(page);
   await mockRouting(page, { legs: [{ steps: [] }] });
   await page.goto(base);
   await setLanguage(page, 'en');
   await mapReady(page);
-  // A straight 30 km track without waypoints: the import adds stops.
   const track = Array.from({ length: 300 }, (_, i) => [
     -22.9,
     -43.4 + i * 0.001,
@@ -266,11 +272,18 @@ test('automatic stops of an imported track keep their place through undo and red
     'Route imported. Edits recalculate only the changed sections.',
     { timeout: 15000 },
   );
+  await expect(field(page)).toHaveValue(STOP_LABEL);
+}
+
+test('automatic stops of an imported track keep their place through undo and redo', async ({
+  page,
+}) => {
+  await importLine(page);
   const count = await page.locator('#points li').count();
   expect(count).toBeGreaterThan(3);
   const last = page.locator(`#location-${count - 2}`);
   const label = await last.inputValue();
-  expect(label).toMatch(/^Stop · km\s\d+\.\d$/);
+  expect(label).toMatch(STOP_LABEL);
   // Typing coordinates makes the first stop the user's own: no label.
   await field(page).fill('-22.9005, -43.37');
   await field(page).press('Enter');
@@ -278,11 +291,11 @@ test('automatic stops of an imported track keep their place through undo and red
   await page.locator('#route-name').focus();
   await expect(field(page)).toHaveValue('-22.900500, -43.370000');
   // The rerouted leg may move the later stops along the route a little.
-  await expect(last).toHaveValue(/^Stop · km\s\d+\.\d$/);
+  await expect(last).toHaveValue(STOP_LABEL);
   const edited = await last.inputValue();
   for (let round = 0; round < 3; round++) {
     await page.locator('#undo').click();
-    await expect(field(page)).toHaveValue(/^Stop · km\s\d+\.\d$/);
+    await expect(field(page)).toHaveValue(STOP_LABEL);
     await expect(last).toHaveValue(label);
     await page.locator('#redo').click();
     await expect(field(page)).toHaveValue('-22.900500, -43.370000');
@@ -306,4 +319,43 @@ test('a stop added to a planned route shows its coordinates, never a place on th
   await page.reload();
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
   await expect(field(page)).toHaveValue('-22.940000, -43.260000');
+});
+
+test('a link to an imported track opens a route of stops without a place on it', async ({
+  page,
+}) => {
+  await importLine(page);
+  const link = page.url();
+  // The link carries the points, not the track: it plans the route again,
+  // which is no imported track, so its stops show their coordinates.
+  await page.goto('about:blank');
+  await page.goto(link);
+  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+  await expect(field(page)).toHaveValue(COORDINATES);
+  expect(linkPoint(page).name).toBe('Stop 1');
+});
+
+test("a saved imported track takes its unnamed stops as automatic, the user's too", async ({
+  page,
+}) => {
+  await importLine(page);
+  // A stop of the user's own: coordinates while the page remembers it.
+  await field(page).fill('-22.9005, -43.37');
+  await field(page).press('Enter');
+  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+  await page.locator('#route-name').focus();
+  await expect(field(page)).toHaveValue('-22.900500, -43.370000');
+  await saveRoute(page, 'Line');
+  await expect(page.locator('#status')).toHaveText(
+    'Route saved on this device.',
+  );
+  // A saved route does not say which stops were automatic: reopened, all
+  // its unnamed stops show their place on the route.
+  await page.goto(base);
+  await openSavedRoutes(page);
+  await page
+    .getByRole('button', { name: 'Open saved route: Line', exact: true })
+    .click();
+  await expect(page.locator('#download')).toBeEnabled();
+  await expect(field(page)).toHaveValue(STOP_LABEL);
 });
