@@ -643,11 +643,12 @@ function parseXml(xml: string): Document | null {
  * What a GPX calls itself: its metadata's name (the root's in GPX 1.0), else
  * its track's or route's; never the name of one of its points.
  */
+/** The text of an element's own `name` child, trimmed, or empty. */
+const nameOf = (e: Element | undefined): string =>
+  Array.from(e?.children ?? [])
+    .find((c) => c.localName === 'name')
+    ?.textContent?.trim() ?? '';
 function gpxName(doc: Document): string {
-  const nameOf = (e: Element | undefined) =>
-    Array.from(e?.children ?? [])
-      .find((c) => c.localName === 'name')
-      ?.textContent?.trim();
   return (
     nameOf(xmlAll(doc, 'metadata')[0]) ||
     nameOf(doc.documentElement) ||
@@ -684,10 +685,6 @@ function parseGpx(doc: Document): ParsedTrack {
     elements = routes.map((s) => s.flatMap((p) => [p, ...all(p, 'rpt')]));
     if (routes.length) routeEnds = [routes[0][0], routes.at(-1)!.at(-1)!];
   }
-  const ownName = (e: Element) =>
-    Array.from(e.children)
-      .find((c) => c.localName === 'name')
-      ?.textContent?.trim() ?? '';
   const ele = (e: Element): number | null => {
     const text = all(e, 'ele')[0]?.textContent?.trim();
     return text ? recordedElevation(Number(text)) : null;
@@ -717,7 +714,7 @@ function parseGpx(doc: Document): ParsedTrack {
     elevations: elements.map((s) => s.map(ele)),
     recorded: elements.map((s) => s.map(recorded)),
     waypoints: [...all(doc, 'wpt'), ...routeEnds].map((w) => ({
-      name: ownName(w),
+      name: nameOf(w),
       coord: coord(w),
     })),
   };
