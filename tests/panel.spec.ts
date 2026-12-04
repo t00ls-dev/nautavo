@@ -1679,3 +1679,26 @@ for (const width of [320, 359, 360, 390])
         ).toBe(true);
       }
     });
+
+for (const [width, height] of [
+  [320, 640],
+  [844, 390],
+  [1366, 800],
+])
+  test(`Route ready is there for screen readers and takes no room at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await mockRouting(page, { distance: 2100 });
+    await page.goto(roadOptionsLink({ prefer: true }));
+    const status = page.getByRole('status').filter({ hasText: 'Route ready.' });
+    await expect(status).toHaveAttribute('data-quiet');
+    // The row holds no place: the summary stays where it is without it.
+    const top = () =>
+      page.locator('#summary').evaluate((e) => e.getBoundingClientRect().top);
+    const before = await top();
+    await page.locator('.status-row').evaluate((e) => {
+      e.style.display = 'none';
+    });
+    expect(await top()).toBe(before);
+  });
