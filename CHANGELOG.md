@@ -16,6 +16,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- The map's point menu no longer closes on its own when the map finishes loading.
 - The highest heart rate, cadence and power of a recorded activity leave out the readings taken while stopped, as their averages do.
 - Save route fits its button on phones in landscape.
 - The speed of a recording with more than 10 seconds between its points is no longer 0.

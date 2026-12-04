@@ -73,6 +73,12 @@ export function setupPointMenu(
     },
     true,
   );
+  /** The map's view and size when the press started or the menu opened. */
+  let shown = '';
+  const viewNow = () => {
+    const { x, y } = map.size();
+    return `${map.viewKey()} ${x} ${y}`;
+  };
   const close = () => {
     menu.hidden = true;
   };
@@ -98,6 +104,7 @@ export function setupPointMenu(
   const available = () => !!elevation;
   const open = (point: Pixel, position: Coord, focus: boolean) => {
     coord = position;
+    shown = viewNow();
     menu.hidden = false;
     const bounds = container.getBoundingClientRect();
     // On phones the bottom sheet covers the lower part of the map.
@@ -160,6 +167,7 @@ export function setupPointMenu(
     down = { x: event.clientX, y: event.clientY, time: event.timeStamp };
     openingEvent = event;
     suppressClick = false;
+    shown = viewNow();
     press.start(event.clientX, event.clientY);
   });
   container.addEventListener('pointermove', (event) =>
@@ -181,8 +189,11 @@ export function setupPointMenu(
   // A finger lifted outside the map must not leave page selection off.
   window.addEventListener('pointerup', () => touching(false));
   window.addEventListener('pointercancel', () => touching(false));
-  // A double tap and hold zooms; that hold is not a point choice.
-  map.on('movestart', () => {
+  // A double tap and hold zooms; that hold is not a point choice. The map
+  // also tells of a move when only its resolution changes (the first load's
+  // sharpening), which leaves the point where it was.
+  map.on('move', () => {
+    if (viewNow() === shown) return;
     press.cancel();
     close();
   });

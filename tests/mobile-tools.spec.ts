@@ -5,6 +5,7 @@ import {
   mockBasemap,
   BASEMAP_STYLE,
   mapCanvas,
+  mapReady,
   scriptedTouches,
 } from './map-helpers';
 import {
@@ -87,6 +88,70 @@ test('point menu supports desktop keyboard and Escape', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.locator('#point-menu')).toBeHidden();
 });
+for (const touch of [false, true])
+  test(`the point menu stays when the map only sharpens, ${touch ? 'by touch' : 'by keyboard'}`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      ...(touch
+        ? { viewport: { width: 390, height: 844 }, isMobile: true }
+        : {}),
+      hasTouch: touch,
+    });
+    const page = await context.newPage();
+    await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
+    await mockBasemap(page);
+    await mockRegion(page);
+    await page.goto(base);
+    await mapReady(page);
+    // The first load's own sharpening is over.
+    await page.waitForFunction(
+      () =>
+        (
+          window as unknown as {
+            plannerMap: { gl(): { getPixelRatio(): number } };
+          }
+        ).plannerMap
+          .gl()
+          .getPixelRatio() >= 1,
+    );
+    const onMap = (change: 'sharpen' | 'move') =>
+      page.evaluate((what) => {
+        const gl = (
+          window as unknown as {
+            plannerMap: {
+              gl(): {
+                setPixelRatio(ratio: number): void;
+                panBy(by: [number, number], options: object): void;
+              };
+            };
+          }
+        ).plannerMap.gl();
+        if (what === 'move') gl.panBy([30, 0], { duration: 0 });
+        else gl.setPixelRatio(1.5);
+      }, change);
+    const menu = page.locator('#point-menu');
+    if (touch) {
+      const held = holdMap(page);
+      await page.waitForFunction(() =>
+        document.documentElement.classList.contains('map-touching'),
+      );
+      await onMap('sharpen');
+      await held;
+    } else {
+      await mapCanvas(page).focus();
+      await page.keyboard.press('Shift+F10');
+      await expect(menu).toBeVisible();
+      await onMap('sharpen');
+    }
+    await expect(menu).toBeVisible();
+    await onMap('sharpen');
+    await expect(menu).toBeVisible();
+    // A real move still closes it.
+    await onMap('move');
+    await expect(menu).toBeHidden();
+    await context.close();
+  });
 test('autocomplete selects by keyboard and explicitly falls back to Nominatim after failure', async ({
   page,
 }) => {
