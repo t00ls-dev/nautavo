@@ -58,8 +58,8 @@ async function dragStop(page: Page, dx: number, dy: number) {
   await page.mouse.up();
 }
 const field = (page: Page) => page.locator('#location-1');
-/** What an unnamed stop shows: its coordinates, or its place on the route. */
-const COORDINATES = /^(-?\d+\.\d{6}, -?\d+\.\d{6}|Stop · km\s[\d.]+)$/;
+/** What a stop without a name shows: its coordinates (#208 labels only automatic stops of imported tracks). */
+const COORDINATES = /^-?\d+\.\d{6}, -?\d+\.\d{6}$/;
 const linkPoint = (page: Page) =>
   decodeState(new URL(page.url()).hash).points[1];
 
@@ -192,4 +192,110 @@ test('a name found while another field is typed in leaves that text alone', asyn
   await expect(field(page)).toHaveValue('Rua Nova, Centro');
   await expect(page.locator('#location-2')).toHaveValue('Copaca');
   await expect(page.locator('#location-2')).toBeFocused();
+});
+
+test('a stop typed as coordinates shows them after undo, redo and another edit', async ({
+  page,
+}) => {
+  await setup(page);
+  const marker = page.locator('.maplibregl-marker.route-marker').nth(1);
+  const edit = async (text: string) => {
+    await field(page).fill(text);
+    await field(page).press('Enter');
+    await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+  };
+  /** The field, the marker and the link all say the same about the stop. */
+  const shows = async (coord: [number, number] | null) => {
+    if (coord)
+      await expect(field(page)).toHaveValue(
+        coord.map((n) => n.toFixed(6)).join(', '),
+      );
+    else await expect(field(page)).toHaveValue(PLACE);
+    await expect(marker).toHaveAttribute(
+      'aria-label',
+      `2, ${coord ? 'Stop 1' : PLACE}`,
+    );
+    expect(linkPoint(page)).toEqual({
+      name: coord ? 'Stop 1' : PLACE,
+      coord: coord ?? [-22.94, -43.26],
+    });
+  };
+  // The route comes while the field still has focus, and after it leaves.
+  await edit('-22.945, -43.265');
+  await shows([-22.945, -43.265]);
+  await page.locator('#route-name').focus();
+  await shows([-22.945, -43.265]);
+  for (let round = 0; round < 3; round++) {
+    await page.locator('#undo').click();
+    await shows(null);
+    await page.locator('#redo').click();
+    await shows([-22.945, -43.265]);
+  }
+  await page.locator('#undo').click();
+  await shows(null);
+  await edit('-22.946, -43.266');
+  await shows([-22.946, -43.266]);
+  await expect(page.locator('#redo')).toBeDisabled();
+  await page.locator('#undo').click();
+  await shows(null);
+  await page.locator('#redo').click();
+  await shows([-22.946, -43.266]);
+});
+
+test('automatic stops of an imported track keep their place through undo and redo', async ({
+  page,
+}) => {
+  await mockBasemap(page);
+  await mockRouting(page, { legs: [{ steps: [] }] });
+  await page.goto(base);
+  await setLanguage(page, 'en');
+  await mapReady(page);
+  // A straight 30 km track without waypoints: the import adds stops.
+  const track = Array.from({ length: 300 }, (_, i) => [
+    -22.9,
+    -43.4 + i * 0.001,
+  ]);
+  await page.locator('#import').setInputFiles({
+    name: 'line.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(
+      `<gpx><trk><trkseg>${track.map(([lat, lon]) => `<trkpt lat="${lat}" lon="${lon}"/>`).join('')}</trkseg></trk></gpx>`,
+    ),
+  });
+  await expect(page.locator('#status')).toHaveText(
+    'Route imported. Edits recalculate only the changed sections.',
+    { timeout: 15000 },
+  );
+  const count = await page.locator('#points li').count();
+  expect(count).toBeGreaterThan(3);
+  const last = page.locator(`#location-${count - 2}`);
+  const label = await last.inputValue();
+  expect(label).toMatch(/^Stop · km\s\d+\.\d$/);
+  // Typing coordinates makes the first stop the user's own: no label.
+  await field(page).fill('-22.9005, -43.37');
+  await field(page).press('Enter');
+  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+  await page.locator('#route-name').focus();
+  await expect(field(page)).toHaveValue('-22.900500, -43.370000');
+  // The rerouted leg may move the later stops along the route a little.
+  await expect(last).toHaveValue(/^Stop · km\s\d+\.\d$/);
+  const edited = await last.inputValue();
+  for (let round = 0; round < 3; round++) {
+    await page.locator('#undo').click();
+    await expect(field(page)).toHaveValue(/^Stop · km\s\d+\.\d$/);
+    await expect(last).toHaveValue(label);
+    await page.locator('#redo').click();
+    await expect(field(page)).toHaveValue('-22.900500, -43.370000');
+    await expect(last).toHaveValue(edited);
+  }
+});
+
+test('a stop added to a planned route shows its coordinates, never a place on the route', async ({
+  page,
+}) => {
+  await setup(page, 'Stop 1');
+  await expect(field(page)).toHaveValue('-22.940000, -43.260000');
+  await page.reload();
+  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+  await expect(field(page)).toHaveValue('-22.940000, -43.260000');
 });
