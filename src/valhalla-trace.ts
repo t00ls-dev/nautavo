@@ -15,7 +15,9 @@ import { routingQueue, type ValhallaResponse, tripRoute } from './routing';
  * without retries. A piece the server cannot match (HTTP 400) is null; a
  * failed piece is 'failed' and does not stop the others; a usage limit
  * (HTTP 429) stops the rest. Answers stay in a bounded page-memory cache per
- * endpoint; failures are not cached, so asking again can work.
+ * endpoint; failures are not cached, so asking again can work. `signal`
+ * cancels the pieces: the request under way stops, so the queue moves on,
+ * and the rest are not asked.
  */
 const PIECE_CACHE = 100,
   PIECE_FRESH = 15 * 60_000;
@@ -36,8 +38,10 @@ async function valhallaPieces<T>(
   options: object,
   parse: (data: unknown, piece: AttributePiece) => T | null,
   isCurrent: () => boolean,
+  signal?: AbortSignal,
 ): Promise<(T | null | 'failed')[]> {
   const out: (T | null | 'failed')[] = [];
+  const live = () => isCurrent() && !signal?.aborted;
   for (const piece of pieces) {
     const shape = encodePolyline(piece.coords);
     const key = `${serverUrl(base)}|${JSON.stringify(options)}|${shape}`;
@@ -64,8 +68,10 @@ async function valhallaPieces<T>(
           body,
           service: 'valhalla',
           answers: [400],
+          ...(signal ? { signal } : {}),
         });
-      } catch {
+      } catch (error) {
+        if (signal?.aborted) throw error;
         return undefined;
       }
       if (r.status === 429) throw new ValhallaLimitError();
@@ -76,7 +82,7 @@ async function valhallaPieces<T>(
       } catch {
         return undefined;
       }
-    }, isCurrent);
+    }, live);
     if (value !== undefined) {
       cache.set(key, { value, at: Date.now() });
       while (cache.size > PIECE_CACHE) cache.delete(cache.keys().next().value!);
@@ -122,6 +128,7 @@ export function valhallaTrace(
   isCurrent: () => boolean = () => true,
   /** `bicycle` for roads closed to cars, after `auto` left a piece short. */
   costing: 'auto' | 'bicycle' = 'auto',
+  signal?: AbortSignal,
 ): Promise<(Route | null | 'failed')[]> {
   return valhallaPieces(
     base,
@@ -136,5 +143,6 @@ export function valhallaTrace(
         : null;
     },
     isCurrent,
+    signal,
   );
 }

@@ -61,19 +61,27 @@ export async function checkTrack(
   stops: Coord[],
   elevations?: (number | null)[][],
   isCurrent: () => boolean = () => true,
+  /** Cancels the check: no further piece, and no bicycle profile after it. */
+  signal?: AbortSignal,
 ): Promise<CheckOutcome> {
   // Pieces end at U-turns, which a map matcher would fold away.
   const pieces = attributePlan(route.segments, [], turnarounds(route.segments));
   if (!pieces) return { kind: 'too-long' };
   let answers: Awaited<ReturnType<typeof valhallaTrace>>;
   try {
-    answers = await valhallaTrace(server, pieces, isCurrent);
+    answers = await valhallaTrace(server, pieces, isCurrent, 'auto', signal);
     // The car profile stops where a road is closed to cars (a mountain road,
     // a cycle path): those pieces are asked once more with the bicycle
     // profile, and its answer is kept when it covers more of the track.
     const short = pieces.filter((piece, n) => !covers(answers[n], piece));
     if (short.length) {
-      const again = await valhallaTrace(server, short, isCurrent, 'bicycle');
+      const again = await valhallaTrace(
+        server,
+        short,
+        isCurrent,
+        'bicycle',
+        signal,
+      );
       answers = answers.map((answer, n) => {
         const k = short.indexOf(pieces[n]);
         const other = k < 0 ? undefined : again[k];

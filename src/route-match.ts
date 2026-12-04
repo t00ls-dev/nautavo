@@ -80,7 +80,9 @@ interface OsrmMatchResponse {
  * Turn directions along an imported track through OSRM map matching, without
  * changing its geometry. Chunks are serialized on the routing queue, with no
  * retries; a chunk the router cannot match (off-road, no road nearby) simply
- * has no steps. Router values are untrusted: steps are validated.
+ * has no steps. Router values are untrusted: steps are validated. `signal`
+ * cancels the directions: the request under way stops, so the queue moves
+ * on, and the other chunks are not asked.
  */
 export async function osrmMatch(
   base: string,
@@ -88,6 +90,7 @@ export async function osrmMatch(
   legs: number[] = [],
   isCurrent: () => boolean = () => true,
   onProgress: (done: number, total: number) => void = () => {},
+  signal?: AbortSignal,
 ): Promise<Step[]> {
   const chunks = matchPlan(segments, legs);
   const now = Date.now();
@@ -107,21 +110,26 @@ export async function osrmMatch(
       // Only the chunk ends are waypoints, so inner trace points add no
       // depart/arrive pairs.
       const url = `${serverUrl(base)}/match/v1/driving/${pts}?steps=true&overview=false&waypoints=0;${chunk.length - 1}`;
-      const data = await routingQueue.run(async () => {
-        // A track the matcher cannot place answers 400 (NoMatch, NoSegment).
-        const r = await request(url, 30000, {
-          sendOrigin: true,
-          service: 'osrm',
-          answers: [400],
-        });
-        const body = (await r
-          .json()
-          .catch(() => null)) as OsrmMatchResponse | null;
-        if (body?.code === 'NoMatch' || body?.code === 'NoSegment') return null;
-        if (!r.ok || body?.code !== 'Ok')
-          throw new Error('Directions unavailable for this track.');
-        return body;
-      }, isCurrent);
+      const data = await routingQueue.run(
+        async () => {
+          // A track the matcher cannot place answers 400 (NoMatch, NoSegment).
+          const r = await request(url, 30000, {
+            sendOrigin: true,
+            service: 'osrm',
+            answers: [400],
+            ...(signal ? { signal } : {}),
+          });
+          const body = (await r
+            .json()
+            .catch(() => null)) as OsrmMatchResponse | null;
+          if (body?.code === 'NoMatch' || body?.code === 'NoSegment')
+            return null;
+          if (!r.ok || body?.code !== 'Ok')
+            throw new Error('Directions unavailable for this track.');
+          return body;
+        },
+        () => isCurrent() && !signal?.aborted,
+      );
       part = data ? matchedSteps(data) : null;
       matchCache.set(matchKey(base, chunk), { steps: part, at: Date.now() });
       // Bounded: drop the oldest entries first.

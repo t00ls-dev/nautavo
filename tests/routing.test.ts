@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaults } from '../src/core';
 import { ServerError, RequestQueue } from '../src/http';
 import { lastRouteSource } from '../src/service-status';
+import { silentServer, slowServer, untilRequested } from './fetch-helpers';
 import {
   calculate,
   decodePolyline,
@@ -10,6 +11,7 @@ import {
   navigationRoute,
   osrmRoute,
   osrmUrl,
+  unpavedRoute,
   valhallaRoute,
 } from '../src/routing';
 afterEach(() => {
@@ -393,23 +395,11 @@ describe('routing adapters', () => {
     expect(String(fetch.mock.calls[2][0])).toContain('/route/v1/driving/');
     expect(fetch).toHaveBeenCalledTimes(3);
   });
-  /** Lets fake time pass, past the queue's spacing, until a request starts. */
-  const untilRequested = async (fetch: ReturnType<typeof vi.fn>) => {
-    for (let ms = 0; !fetch.mock.calls.length && ms < 60_000; ms += 100)
-      await vi.advanceTimersByTimeAsync(100);
-  };
-  /** A server that never answers: the request ends only when it is aborted. */
-  const silent = (_url: unknown, init: RequestInit) =>
-    new Promise<never>((_, reject) =>
-      init.signal!.addEventListener('abort', () =>
-        reject(new DOMException('Aborted', 'AbortError')),
-      ),
-    );
   it('cancels a route under way at once, never asks the fallback and frees the queue', async () => {
     vi.useFakeTimers();
     const fetch = vi
       .fn()
-      .mockImplementationOnce(silent)
+      .mockImplementationOnce(silentServer)
       .mockResolvedValueOnce(response(osrm));
     vi.stubGlobal('fetch', fetch);
     const controller = new AbortController();
@@ -456,14 +446,7 @@ describe('routing adapters', () => {
   });
   it('awaits a slow answer: nothing cancels a route for taking long', async () => {
     vi.useFakeTimers();
-    const fetch = vi
-      .fn()
-      .mockImplementationOnce(
-        () =>
-          new Promise((resolve) =>
-            setTimeout(() => resolve(response(osrm)), 20_000),
-          ),
-      );
+    const fetch = vi.fn().mockImplementationOnce(slowServer(osrm));
     vi.stubGlobal('fetch', fetch);
     const slow = calculate(
       osrmFirst(),
@@ -479,6 +462,62 @@ describe('routing adapters', () => {
     // The request started within the last step of fake time.
     expect(Date.now() - asked).toBeGreaterThan(19_900);
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+  it('cancels the detour comparison and a navigation recalculation, freeing the queue', async () => {
+    vi.useFakeTimers();
+    const fetch = vi.fn().mockImplementation(silentServer);
+    vi.stubGlobal('fetch', fetch);
+    for (const ask of [
+      (signal: AbortSignal) => unpavedRoute(state(), () => true, signal),
+      (signal: AbortSignal) =>
+        navigationRoute(
+          state(),
+          [-22, -43],
+          [-23, -44],
+          null,
+          () => true,
+          signal,
+        ),
+    ]) {
+      fetch.mockClear();
+      const controller = new AbortController();
+      const asked = ask(controller.signal);
+      asked.catch(() => undefined);
+      await untilRequested(fetch);
+      controller.abort();
+      await expect(asked).rejects.toThrow();
+      // No fallback after it: navigation's Valhalla is never asked.
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(fetch).toHaveBeenCalledTimes(1);
+    }
+    // The queue is free: the next route starts within its 1.5 s.
+    fetch.mockReset().mockResolvedValue(response(osrm));
+    const next = calculate(osrmFirst());
+    await vi.advanceTimersByTimeAsync(1500);
+    expect((await next).provider).toBe('OSRM');
+  });
+  it('awaits a slow detour comparison and recalculation that nobody cancelled', async () => {
+    vi.useFakeTimers();
+    const fetch = vi
+      .fn()
+      .mockImplementationOnce(slowServer(valhalla()))
+      .mockImplementationOnce(slowServer(osrm));
+    vi.stubGlobal('fetch', fetch);
+    const signal = new AbortController().signal;
+    const detour = unpavedRoute(state(), () => true, signal);
+    await vi.runAllTimersAsync();
+    expect((await detour).provider).toBe('Valhalla');
+    const back = navigationRoute(
+      state(),
+      [-22, -43],
+      [-23, -44],
+      null,
+      () => true,
+      signal,
+    );
+    await vi.runAllTimersAsync();
+    expect((await back).provider).toBe('OSRM');
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
   it('keeps OSRM first without Prefer main roads, or when the caller says so', async () => {
     vi.useFakeTimers();

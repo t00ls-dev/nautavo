@@ -1068,6 +1068,44 @@ test.describe('phone navigation', () => {
     await context.setOffline(false);
   });
 
+  test('ending navigation cancels a recalculation under way, and the queue moves on', async ({
+    page,
+  }) => {
+    const asked = await rerouting(page);
+    // The recalculation is held unanswered (the planned route's own
+    // request starts at the route's first point).
+    const router = { hold: true, held: 0, cancelled: 0 };
+    await page.route('**/route/v1/driving/**', (r) => {
+      if (
+        !router.hold ||
+        r
+          .request()
+          .url()
+          .includes(`/${lon(0)},${lat};`)
+      )
+        return r.fallback();
+      asked.push(r.request().url());
+      router.held++;
+    });
+    page.on('requestfailed', (r) => {
+      if (r.url().includes('/route/v1/driving/')) router.cancelled++;
+    });
+    await sendFix(page, offRoute(), t0 + 2000, null, 8);
+    await sendFix(page, offRoute(0.00001), t0 + 7500, null, 8);
+    await page.getByRole('button', { name: 'Recalculate route' }).click();
+    await expect.poll(() => router.held).toBe(1);
+    await page.locator('#nav-stop').click();
+    await expect.poll(() => router.cancelled).toBe(1);
+    // Past the fallback's pause: Valhalla is not asked after it.
+    await page.waitForTimeout(2500);
+    expect(asked).toHaveLength(1);
+    // The queue is free: the planner's next route comes in seconds (Valhalla
+    // refused, then OSRM after its pause), not after a 30 s deadline.
+    router.hold = false;
+    await page.locator('#reverse').click();
+    await expect(page.locator('#download')).toBeEnabled({ timeout: 10000 });
+  });
+
   test('with automatic recalculation off, only the button asks', async ({
     page,
   }) => {
