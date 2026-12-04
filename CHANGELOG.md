@@ -16,6 +16,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- Travel the route plays long tracks more smoothly.
 - A compressed file with more than 10 MB inside is refused at once, even when it states a smaller size; a valid one stating the wrong size now opens whole.
 - A long recorded activity opens in seconds less: its speed coloring no longer holds up the page.
 - A long imported track with recorded elevation no longer holds up the page for seconds after it shows.

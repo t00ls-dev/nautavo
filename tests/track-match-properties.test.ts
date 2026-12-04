@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Coord } from '../src/core';
 import { compareTrack, rebuildTrack, safeResult } from '../src/track-match';
 import { at } from './local-frame';
+import { random } from './random';
 
 /**
  * Generated rides checked against the properties the app relies on, so a
@@ -10,18 +11,6 @@ import { at } from './local-frame';
  * repair changes nothing outside the glitches it replaces. A seeded random
  * generator keeps every case reproducible: a failure names its seed.
  */
-
-/** Mulberry32: small, fast and deterministic. */
-function random(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 type XY = [number, number];
 /** A road as meters: straight runs, turns, out-and-back spurs and laps. */

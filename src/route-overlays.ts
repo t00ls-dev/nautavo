@@ -144,7 +144,91 @@ export function sliceByRanges(
   return out.map(({ kind, repeated, coords }) => ({ kind, repeated, coords }));
 }
 
-/** A kind's color, from the stylesheet that also colors the legend. */
+/**
+ * Along-track distance of every point of each segment, counted as
+ * `sliceByRanges` counts it, once per track.
+ */
+const measured = new WeakMap<Coord[][], number[][]>();
+function measure(segments: Coord[][]): number[][] {
+  let at = measured.get(segments);
+  if (!at) {
+    let total = 0;
+    at = segments.map((segment) =>
+      segment.map(
+        (coord, i) => (total += i ? meters(segment[i - 1], coord) : 0),
+      ),
+    );
+    measured.set(segments, at);
+  }
+  return at;
+}
+/** The first index of `values` (ascending) above `value`, or their length. */
+function firstAbove(values: number[], value: number): number {
+  let low = 0,
+    high = values.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (values[middle] > value) high = middle;
+    else low = middle + 1;
+  }
+  return low;
+}
+/**
+ * The same pieces as `sliceByRanges`, for ranges in track order that do not
+ * overlap, found by their ends on the measured track instead of a walk over
+ * every edge: what a line redrawn many times a second needs (the travelled
+ * and ahead lines of navigation). Between its cut ends a piece keeps the
+ * track's own points.
+ */
+export function sliceInOrder(
+  segments: Coord[][],
+  ranges: Range[],
+): { kind: string; repeated: boolean; coords: Coord[] }[] {
+  const at = measure(segments);
+  const out: {
+    kind: string;
+    repeated: boolean;
+    coords: Coord[];
+    to: number;
+  }[] = [];
+  for (const range of ranges) {
+    const repeated = !!range.repeated;
+    segments.forEach((segment, s) => {
+      const d = at[s],
+        last = segment.length - 1;
+      const from = Math.max(range.from, d[0]),
+        to = Math.min(range.to, d[last]);
+      if (last < 1 || to - from <= 1e-9) return;
+      // The edge from point i - 1 to i holds `from`; the one to j + 1, `to`.
+      const i = Math.max(1, firstAbove(d, from)),
+        j = Math.min(last, firstAbove(d, to - 1e-9)) - 1;
+      const cut = (distance: number, k: number) =>
+        between(
+          segment[k - 1],
+          segment[k],
+          (distance - d[k - 1]) / (d[k] - d[k - 1]),
+        );
+      const coords = [cut(from, i)];
+      for (let k = i; k <= j; k++) if (d[k] > d[k - 1]) coords.push(segment[k]);
+      coords.push(cut(to, j + 1));
+      const previous = out.at(-1);
+      // Touching ranges of the same kind are one piece, as in `sliceByRanges`.
+      if (
+        previous &&
+        previous.kind === range.kind &&
+        previous.repeated === repeated &&
+        previous.to === from &&
+        d[0] < from
+      ) {
+        previous.coords.push(...coords.slice(1));
+        previous.to = to;
+      } else out.push({ kind: range.kind, repeated, coords, to });
+    });
+  }
+  return out.map(({ kind, repeated, coords }) => ({ kind, repeated, coords }));
+}
+
+/** A kind's color, from the stylesheet that also colors the legend. */ /** A kind's color, from the stylesheet that also colors the legend. */
 export function coloringColor(kind: string): string {
   return (
     classVariable(`route-coloring-${kind}`, '--route-coloring') || '#7d8890'

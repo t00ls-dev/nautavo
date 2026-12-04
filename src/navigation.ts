@@ -410,7 +410,7 @@ export function createNavigationTracker(
         fix.coord,
         at === undefined
           ? { progress, backtrack: Math.max(50, Math.min(500, 2 * accuracy)) }
-          : { progress: at, backtrack: 5 },
+          : { progress: at, backtrack: 5, near: at },
       );
       if (!position) return null;
       progress = position.distance;

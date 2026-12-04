@@ -203,6 +203,44 @@ export function routeDaylight(
   };
 }
 
+/** The route's points with their distance along it, once per route. */
+const tracks = new WeakMap<Route, ReturnType<typeof cumulativeTrack>>();
+function trackOf(route: Route) {
+  let track = tracks.get(route);
+  if (!track) {
+    track = cumulativeTrack(route.segments);
+    tracks.set(route, track);
+  }
+  return track;
+}
+/** The daylight `sunAhead` last measured, with what it was measured for. */
+let measuredDaylight: {
+  route: Route;
+  departure: number;
+  speedKmh: number;
+  daylight: RouteDaylight;
+} | null = null;
+/**
+ * `routeDaylight`, again only for another route, speed or departure: a
+ * replay keeps all three while it asks every frame. Departures less than a
+ * millisecond apart, the rounding of the clock arithmetic, are the same.
+ */
+function daylightFor(
+  route: Route,
+  departure: number,
+  speedKmh: number,
+): RouteDaylight {
+  const last = measuredDaylight;
+  if (
+    last?.route === route &&
+    last.speedKmh === speedKmh &&
+    Math.abs(last.departure - departure) < 1
+  )
+    return last.daylight;
+  const daylight = routeDaylight(route, departure, speedKmh);
+  measuredDaylight = { route, departure, speedKmh, daylight };
+  return daylight;
+}
 /**
  * The next sunset or sunrise on the rest of the route, travelling on from
  * `progress` at `now` at `speedKmh`, for the navigation screen's notices:
@@ -218,7 +256,7 @@ export function sunAhead(
 ): { kind: 'sunset' | 'sunrise'; time: number } | null {
   // The departure that puts the traveler here now, at that speed.
   const departure = now - travelTimeSeconds(progress, speedKmh) * 1000;
-  const { ranges } = routeDaylight(route, departure, speedKmh);
+  const { ranges } = daylightFor(route, departure, speedKmh);
   const i = ranges.findIndex((r) => r.from <= progress && progress < r.to);
   if (i < 0) return null;
   const day = ranges[i].kind === 'day';
@@ -228,9 +266,7 @@ export function sunAhead(
   // The pieces say where on the route it happens; the sun's own time there
   // says when, exactly, whatever the speed (the planner's sun times).
   const estimate = departure + travelTimeSeconds(change.from, speedKmh) * 1000;
-  const place = cumulativeTrack(route.segments).find(
-    (p) => p.distance >= change.from,
-  )?.coord;
+  const place = trackOf(route).find((p) => p.distance >= change.from)?.coord;
   const exact = place ? sunTimes(estimate, place)[kind] : null;
   return { kind, time: exact ?? estimate };
 }
