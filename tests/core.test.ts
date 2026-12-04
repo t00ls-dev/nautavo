@@ -434,7 +434,9 @@ describe('the ends of an imported file', () => {
   it('take the names of waypoints there, with no stops added', () => {
     const file = read(wpt('Praia', at(0)) + wpt('Lagoa', at(40)));
     expect(names(file)).toEqual(['Praia', 'Lagoa']);
-    expect(file.indices).toBeUndefined();
+    // Placed on the track: edits keep the unchanged track without locating them.
+    expect(file.indices).toEqual([0, 40]);
+    expect(file.automaticStops).toBe(false);
   });
   it('take them within 30 m, and a waypoint farther is a stop', () =>
     expect(
@@ -455,6 +457,14 @@ describe('the ends of an imported file', () => {
     expect(numbered.points).toEqual(plain.points);
     expect(numbered.indices).toEqual(plain.indices);
     expect(plain.points.length).toBeGreaterThan(2);
+  });
+  it('never take a name without a letter: symbols or emoji only', () => {
+    expect(names(read(wpt('🏖️', at(0)) + wpt('!!!', at(40))))).toEqual(
+      names(read('')),
+    );
+    expect(
+      names(read(wpt('Praia 🏖️', at(0)) + wpt('!!! Lagoa', at(40)))),
+    ).toEqual(['Praia 🏖️', '!!! Lagoa']);
   });
   it('take the first usable name at the start and the last at the end', () =>
     expect(
@@ -495,7 +505,11 @@ describe('the ends of an imported file', () => {
         ),
       ),
     ).toEqual(['Praia', 'Top', 'Return to start']);
-    expect(names(read(wpt('Praia', at(0)), loop))).toEqual(['Praia', 'Praia']);
+    // One waypoint at both ends of a loop names both, with no stops added.
+    const one = read(wpt('Praia', at(0)), loop);
+    expect(names(one)).toEqual(['Praia', 'Praia']);
+    expect(one.indices).toEqual([0, loop.length - 1]);
+    expect(one.automaticStops).toBe(false);
   });
   it('of a file with two track points and named waypoints', () =>
     expect(
@@ -523,6 +537,31 @@ describe('the ends of an imported file', () => {
     );
     expect(names(file)).toEqual(['Praia', 'Lagoa']);
     expect(file.route.segments[0]).toHaveLength(3);
+    // A waypoint there comes first, at either end alike.
+    expect(
+      names(
+        importGpx(
+          `<gpx>${wpt('Beach', at(0))}${wpt('Lake', at(40))}<rte>${rtept(0, 'Praia')}${rtept(40, 'Lagoa')}</rte></gpx>`,
+        ),
+      ),
+    ).toEqual(['Beach', 'Lake']);
+    expect(
+      names(
+        importGpx(
+          `<gpx>${wpt('Lake', at(40))}<rte>${rtept(0, 'Praia')}${rtept(40, 'Lagoa')}</rte></gpx>`,
+        ),
+      ),
+    ).toEqual(['Praia', 'Lake']);
+    // As in gpxpy's gpx1.0_with_all_fields.gpx and gpx1.1_with_all_fields.gpx:
+    // a track of one point, so the route is the path, and its first route
+    // point named.
+    expect(
+      names(
+        importGpx(
+          `<gpx>${wpt('Far', 10, 10)}<trk><trkseg><trkpt lat="1" lon="1"/></trkseg></trk><rte>${rtept(0, 'example name r')}${rtept(20)}${rtept(40)}</rte></gpx>`,
+        ),
+      ),
+    ).toEqual(['example name r', 'Destination']);
     // With a track, the track is the path and the route is left alone.
     expect(
       names(

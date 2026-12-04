@@ -2512,7 +2512,7 @@ function adoptImport(parsed: ParsedTrack) {
   renderRoute(current);
   fit();
   status('Route imported. Edits recalculate only the changed sections.');
-  void checkImported(current, imported.indices !== undefined);
+  void checkImported(current, imported.automaticStops);
 }
 /** The file the open activity came from, for Use as route. */
 let activityFile: ParsedTrack | null = null;

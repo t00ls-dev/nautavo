@@ -559,6 +559,8 @@ export interface ImportedTrack {
   farWaypoints: number;
   /** Flat track index of every point, when the points were placed on the track. */
   indices?: number[];
+  /** The stops are automatic (the file names none of its points): placed again on an aligned track. */
+  automaticStops: boolean;
   /** Recorded elevation per track point, parallel to `route.segments`; only when most points have one. */
   elevations?: (number | null)[][];
 }
@@ -624,6 +626,11 @@ export interface ParsedTrack {
   /** Parallel to `segments`. */
   recorded: Recorded[][];
   waypoints: { name: string; coord: Coord }[];
+  /**
+   * A GPX of routes only: its first and last route points, which may name
+   * the ends when no waypoint there does.
+   */
+  routeEnds?: { name: string; coord: Coord }[];
 }
 
 const MAX_IMPORT_BYTES = 10_000_000;
@@ -675,7 +682,7 @@ function parseGpx(doc: Document): ParsedTrack {
     .map((seg) => all(seg, 'trkpt'))
     .filter((s) => s.length >= 2);
   // A file of routes only: the names of its first and last route points
-  // may name the ends, like waypoints there; the others are its path.
+  // may name the ends, after waypoints there; the others are its path.
   let routeEnds: Element[] = [];
   if (!elements.length) {
     const routes = all(doc, 'rte')
@@ -713,10 +720,18 @@ function parseGpx(doc: Document): ParsedTrack {
     segments: elements.map((s) => s.map(coord)),
     elevations: elements.map((s) => s.map(ele)),
     recorded: elements.map((s) => s.map(recorded)),
-    waypoints: [...all(doc, 'wpt'), ...routeEnds].map((w) => ({
+    waypoints: all(doc, 'wpt').map((w) => ({
       name: nameOf(w),
       coord: coord(w),
     })),
+    ...(routeEnds.length
+      ? {
+          routeEnds: routeEnds.map((p) => ({
+            name: nameOf(p),
+            coord: coord(p),
+          })),
+        }
+      : {}),
   };
 }
 
@@ -877,13 +892,18 @@ function finishImport(parsed: ParsedTrack): ImportedTrack {
   }));
   // The route starts and ends where the track does. A waypoint at an end
   // names it: the first with a usable name at the start, the last at the
-  // end (both on a loop); it is no stop of its own.
+  // end (both on a loop); it is no stop of its own. Without one, a route
+  // file's first or last route point may name it, at either end alike.
   const near = (end: Coord) => (w: { coord: Coord }) =>
     meters(w.coord, end) <= END_REACH;
-  const startName = wpts.find((w) => near(flat[0])(w) && usableName(w.name));
-  const endName = [...wpts]
-    .reverse()
-    .find((w) => near(flat.at(-1)!)(w) && usableName(w.name));
+  const namesEnd = (end: Coord) => (w: { name: string; coord: Coord }) =>
+    near(end)(w) && usableName(w.name);
+  const ends = parsed.routeEnds ?? [];
+  const startName =
+    wpts.find(namesEnd(flat[0])) ?? ends.find(namesEnd(flat[0]));
+  const endName =
+    [...wpts].reverse().find(namesEnd(flat.at(-1)!)) ??
+    [...ends].reverse().find(namesEnd(flat.at(-1)!));
   const { stops, far } = stopsAlong(
     wpts.filter((w) => !near(flat[0])(w) && !near(flat.at(-1)!)(w)),
     segments,
@@ -897,13 +917,14 @@ function finishImport(parsed: ParsedTrack): ImportedTrack {
   // A file that names none of the route's points gets control points where
   // the track shape needs them; original geometry stays intact until edited.
   // Their exact track indices let edits keep unchanged legs without locating
-  // points on the track.
+  // points on the track, as do those of named ends with nothing between.
   let indices: number[] | undefined;
-  if (!inner.length && !startName && !endName) {
+  const automaticStops = !inner.length && !startName && !endName;
+  if (automaticStops) {
     const automatic = trackStops(flat);
     points.splice(0, points.length, ...automatic.points);
     indices = automatic.indices;
-  }
+  } else if (!inner.length) indices = [0, flat.length - 1];
   return {
     route: {
       segments,
@@ -921,6 +942,7 @@ function finishImport(parsed: ParsedTrack): ImportedTrack {
     name: parsed.name.slice(0, 160),
     farWaypoints: far,
     ...(indices ? { indices } : {}),
+    automaticStops,
     ...(withElevation >= 0.8 * flat.length
       ? { elevations: elevationRows }
       : {}),
