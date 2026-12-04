@@ -105,6 +105,45 @@ describe('activity from a recording (#156)', () => {
     );
   });
 
+  it('leaves readings taken inside a stop out of the highest values', () => {
+    const stopped: Sample[] = [110, 150, 190].map((t, i) => ({
+      t,
+      at: 10,
+      // Only the one in the middle: the last is when the ride goes on.
+      ...(i === 1
+        ? { hr: 190, cad: 120, power: 900, temp: 40 }
+        : { hr: 130, cad: 80, power: 100, temp: 25 }),
+    }));
+    const samples = [...ride(), ...stopped].sort((a, b) => a.t - b.t);
+    const activity = open(gpx(samples));
+    expect(activity.channels.hr!.max).toBe(140);
+    expect(activity.channels.cadence!.max).toBe(80);
+    expect(activity.channels.power!.max).toBe(200);
+    expect(activity.channels.temperature!.max).toBe(27);
+    const peak = (kind: string) =>
+      activity.peaks.find((p) => p.kind === kind)?.value;
+    expect([peak('hr'), peak('cadence'), peak('power')]).toEqual([
+      140, 80, 200,
+    ]);
+    // A sensor with readings only inside stops shows no statistics.
+    const still = open(
+      gpx([
+        { t: 0, at: 0 },
+        { t: 10, at: 1 },
+        ...Array.from({ length: 60 }, (_, i) => ({
+          t: 20 + i,
+          at: 2,
+          ...(i === 59 ? {} : { hr: 150 }),
+        })),
+        { t: 89, at: 3 },
+        { t: 99, at: 4 },
+      ]),
+    );
+    expect(still.values.hr).toBeDefined();
+    expect(still.channels.hr).toBeUndefined();
+    expect(still.peaks.some((p) => p.kind === 'hr')).toBe(false);
+  });
+
   it('skips a stop of a minute or more in the replay, and maps the slider', () => {
     const activity = open(gpx(ride()));
     const step = activityAdvance(activity, START + 95_000, 1000, 10);
