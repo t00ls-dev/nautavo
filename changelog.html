@@ -129,6 +129,11 @@
           <h3 data-kind="Fixed">Fixed</h3>
           <ul>
             <li>
+              An imported file keeps the names of its start and end, so a route
+              exported and imported again shows them instead of coordinates, and
+              gets no stops it did not have.
+            </li>
+            <li>
               A compressed file with more than 10 MB inside is refused at once,
               even when it states a smaller size; a valid one stating the wrong
               size now opens whole.
@@ -1429,6 +1434,11 @@
           </ul>
           <h3 data-kind="Fixed">Corrigido</h3>
           <ul>
+            <li>
+              Um arquivo importado mantém os nomes do início e do fim, então uma
+              rota exportada e importada de novo os mostra no lugar das
+              coordenadas e não ganha paradas que não tinha.
+            </li>
             <li>
               Um arquivo compactado com mais de 10 MB dentro é recusado na hora,
               mesmo quando declara um tamanho menor; um válido que declara o

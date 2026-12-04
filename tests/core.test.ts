@@ -417,6 +417,146 @@ describe('waypoints of an imported file', () => {
       ),
     ).toEqual({ names: ['Near'], far: 2 }));
 });
+describe('the ends of an imported file', () => {
+  const at = (n: number) => -22 - n * 0.001;
+  const wpt = (name: string, lat: number, lon = -43) =>
+    `<wpt lat="${lat}" lon="${lon}"><name>${name}</name></wpt>`;
+  const trk = (steps: number[]) =>
+    `<trk><trkseg>${steps.map((n) => `<trkpt lat="${at(n)}" lon="-43"/>`).join('')}</trkseg></trk>`;
+  const out = Array.from({ length: 41 }, (_, n) => n);
+  const loop = [...out, ...out.slice(0, -1).reverse()];
+  const read = (waypoints: string, steps = out) =>
+    importGpx(`<gpx>${waypoints}${trk(steps)}</gpx>`);
+  const names = (file: ReturnType<typeof importGpx>) =>
+    file.points.map((p) => p.name);
+  /** 20 m east of a place, within the reach of an end. */
+  const beside = 20 / 103_000;
+  it('take the names of waypoints there, with no stops added', () => {
+    const file = read(wpt('Praia', at(0)) + wpt('Lagoa', at(40)));
+    expect(names(file)).toEqual(['Praia', 'Lagoa']);
+    expect(file.indices).toBeUndefined();
+  });
+  it('take them within 30 m, and a waypoint farther is a stop', () =>
+    expect(
+      names(
+        read(
+          wpt('Praia', at(0), -43 + beside) +
+            wpt('Kiosk', at(0), -43 + 2 * beside) +
+            wpt('Lagoa', at(40), -43 - beside),
+        ),
+      ),
+    ).toEqual(['Praia', 'Kiosk', 'Lagoa']));
+  it('never take a name of digits only, as devices number their points', () => {
+    // An out-and-back track, which gets automatic stops.
+    const plain = read('', loop);
+    const numbered = read(wpt('001', at(0)) + wpt(' 002 ', at(0)), loop);
+    expect(names(numbered)[0]).toBe('Start');
+    expect(names(numbered).at(-1)).toBe('Destination');
+    expect(numbered.points).toEqual(plain.points);
+    expect(numbered.indices).toEqual(plain.indices);
+    expect(plain.points.length).toBeGreaterThan(2);
+  });
+  it('take the first usable name at the start and the last at the end', () =>
+    expect(
+      names(
+        read(
+          wpt('001', at(0)) +
+            wpt('Praia', at(0)) +
+            wpt('Kiosk', at(0)) +
+            wpt('Lagoa', at(40)) +
+            wpt('002', at(40)),
+        ),
+      ),
+    ).toEqual(['Praia', 'Lagoa']));
+  it('keep accents, special characters and repeated names', () =>
+    expect(
+      names(
+        read(
+          wpt('Caf&#233; &amp; &lt;Bar&gt; "Z"', at(0)) +
+            wpt('Caf&#233; &amp; &lt;Bar&gt; "Z"', at(20)) +
+            wpt('Caf&#233; &amp; &lt;Bar&gt; "Z"', at(30)) +
+            wpt('São João', at(40)),
+        ),
+      ),
+    ).toEqual([
+      'Café & <Bar> "Z"',
+      'Café & <Bar> "Z"',
+      'Café & <Bar> "Z"',
+      'São João',
+    ]));
+  it('of a loop are named in the order of the file', () => {
+    expect(
+      names(
+        read(
+          wpt('Praia', at(0)) +
+            wpt('Top', at(40)) +
+            wpt('Return to start', at(0)),
+          loop,
+        ),
+      ),
+    ).toEqual(['Praia', 'Top', 'Return to start']);
+    expect(names(read(wpt('Praia', at(0)), loop))).toEqual(['Praia', 'Praia']);
+  });
+  it('of a file with two track points and named waypoints', () =>
+    expect(
+      names(read(wpt('Praia', at(0)) + wpt('Lagoa', at(40)), [0, 40])),
+    ).toEqual(['Praia', 'Lagoa']));
+  it("keep the file's stops between them, unnamed ones as Stop", () =>
+    expect(
+      names(
+        read(
+          wpt('Praia', at(0)) +
+            wpt('B', at(25)) +
+            '<wpt lat="' +
+            at(30) +
+            '" lon="-43"/>' +
+            wpt('A', at(10)) +
+            wpt('Lagoa', at(40)),
+        ),
+      ),
+    ).toEqual(['Praia', 'A', 'B', 'Stop', 'Lagoa']));
+  it('of a route only are named by its first and last route points', () => {
+    const rtept = (n: number, name = '') =>
+      `<rtept lat="${at(n)}" lon="-43">${name && `<name>${name}</name>`}</rtept>`;
+    const file = importGpx(
+      `<gpx><rte>${rtept(0, 'Praia')}${rtept(20, 'Turn left')}${rtept(40, 'Lagoa')}</rte></gpx>`,
+    );
+    expect(names(file)).toEqual(['Praia', 'Lagoa']);
+    expect(file.route.segments[0]).toHaveLength(3);
+    // With a track, the track is the path and the route is left alone.
+    expect(
+      names(
+        importGpx(
+          `<gpx><rte>${rtept(0, 'Old')}${rtept(40, 'Route')}</rte>${trk(out)}</gpx>`,
+        ),
+      ),
+    ).toEqual(names(read('')));
+  });
+  it('ignore names of track points, which are no stops', () =>
+    expect(
+      importGpx(
+        `<gpx><trk><trkseg>${out.map((n) => `<trkpt lat="${at(n)}" lon="-43"><name>P${n}</name></trkpt>`).join('')}</trkseg></trk></gpx>`,
+      ).points,
+    ).toEqual(read('').points));
+  it('come back the same from an exported file, again and again', () => {
+    const first = read(
+      wpt('Praia', at(0)) + wpt('Morro', at(20)) + wpt('Lagoa', at(40)),
+    );
+    const again = importGpx(generateGpx(first.route, first.points, 'Route'));
+    const third = importGpx(generateGpx(again.route, again.points, 'Route'));
+    expect(names(again)).toEqual(['Praia', 'Morro', 'Lagoa']);
+    expect(third.points).toEqual(again.points);
+    expect(third.route.segments).toEqual(first.route.segments);
+    const two = read(wpt('Praia', at(0)) + wpt('Lagoa', at(40)));
+    const back = importGpx(generateGpx(two.route, two.points, 'Route'));
+    expect(back.points).toEqual(two.points);
+    // A file with unnamed ends keeps Start and Destination.
+    const plain = read('');
+    expect(
+      importGpx(generateGpx(plain.route, plain.points, 'Route')).points,
+    ).toEqual(plain.points);
+  });
+});
 describe('what a GPX calls itself', () => {
   const track = (name = '') =>
     `<trk>${name}<trkseg><trkpt lat="1" lon="1"/><trkpt lat="1.1" lon="1"/></trkseg></trk>`;

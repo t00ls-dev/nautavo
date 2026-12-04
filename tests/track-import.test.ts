@@ -129,6 +129,25 @@ describe('TCX import', () => {
     expect(imported.elevations).toBeUndefined();
   });
 
+  it('names the ends after course points there, but not after numbers', () => {
+    const coursePoint = (name: string, lon: number) =>
+      `<CoursePoint><Name>${name}</Name><Position><LatitudeDegrees>-22.9</LatitudeDegrees><LongitudeDegrees>${lon}</LongitudeDegrees></Position></CoursePoint>`;
+    const course = (points: string) =>
+      importTrackFile(
+        text(
+          tcx(
+            `<Courses><Course><Name>Coast</Name><Track>${point(-22.9, -43.2)}${point(-22.9, -43.15)}${point(-22.9, -43.1)}</Track>${points}</Course></Courses>`,
+          ),
+        ),
+      ).points.map((p) => p.name);
+    expect(
+      course(coursePoint('Praia', -43.2) + coursePoint('Lagoa', -43.1)),
+    ).toEqual(['Praia', 'Lagoa']);
+    expect(
+      course(coursePoint('1', -43.2) + coursePoint('Beach', -43.15)),
+    ).toEqual(['Start', 'Beach', 'Destination']);
+  });
+
   it('rejects invalid coordinates', () => {
     expect(() =>
       importTrackFile(
