@@ -8,6 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Added
 
+- When the routing server is slow, the status says so after 8 seconds and offers Cancel; the answer is still awaited.
 - Redo, beside Undo in the map tools, brings back a change taken back with Undo.
 
 ### Changed
@@ -16,6 +17,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- A change to the route while the routing server is slow is calculated at once, instead of after the slow answer.
 - Travel the route plays long tracks more smoothly.
 - An imported file keeps the names of its start and end, so a route exported and imported again shows them instead of coordinates, and gets no stops it did not have.
 - A stop without a name shows its coordinates, also after Undo and Redo; only the automatic stops of an imported track show their place on the route.

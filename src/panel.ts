@@ -78,6 +78,7 @@ export function setupPanel(map: PlannerMap): void {
   iconControl($('reverse'), 'swap', 'Reverse');
   iconControl($('roundtrip'), 'roundtrip', 'Round trip');
   iconControl($('calculate'), 'refresh', 'Calculate route');
+  iconControl($('cancel-route'), 'close', 'Cancel');
   // The Export menu (#301): one route file in the chosen format, the link,
   // the image and the printed route. Touch devices that can share files
   // share them instead (main.ts).

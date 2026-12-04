@@ -72,8 +72,13 @@ export async function osrmRoute(
   state: State,
   startHeading?: number | null,
   provider = 'OSRM',
+  signal?: AbortSignal,
 ): Promise<Route> {
-  const d = (await json(osrmUrl(state, startHeading), 'osrm')) as OsrmResponse;
+  const d = (await json(
+    osrmUrl(state, startHeading),
+    'osrm',
+    signal,
+  )) as OsrmResponse;
   if (d.code !== 'Ok' || !d.routes?.length)
     throw new Error(
       d.code === 'NoRoute'
@@ -251,6 +256,7 @@ export async function valhallaRoute(
   state: State,
   startHeading?: number | null,
   provider = 'Valhalla',
+  signal?: AbortSignal,
 ): Promise<Route> {
   const heading =
     typeof startHeading === 'number' && Number.isFinite(startHeading)
@@ -281,6 +287,7 @@ export async function valhallaRoute(
   const d = (await json(
     `${serverUrl(state.valhalla)}/route?json=${encodeURIComponent(JSON.stringify(body))}`,
     'valhalla',
+    signal,
   )) as ValhallaResponse;
   if (!d.trip || d.trip.status !== 0)
     throw new Error(d.error || 'Valhalla could not find a route.');
@@ -346,30 +353,37 @@ const ROUTERS = {
  * roads ask Valhalla first, since only its costing can favor highways
  * (`use_highways`) or exclude unpaved roads (`exclude_unpaved`); otherwise
  * OSRM is the primary.
+ *
+ * `signal` cancels the route: a request under way stops at once, so the
+ * queue moves on, and the fallback is not asked. Nothing else cancels it:
+ * a slow answer is awaited until the request's own 30 s deadline.
  */
 export async function calculate(
   state: State,
   isCurrent: () => boolean = () => true,
   startHeading?: number | null,
   primary: Router = state.prefer || avoidsUnpaved(state) ? 'valhalla' : 'osrm',
+  signal?: AbortSignal,
 ): Promise<Route> {
   const [first, firstName] = ROUTERS[primary],
     [second, secondName] = ROUTERS[primary === 'osrm' ? 'valhalla' : 'osrm'];
+  const live = () => isCurrent() && !signal?.aborted;
   return routingQueue.run(async () => {
-    if (!isCurrent()) throw new Error('Superseded route');
+    if (!live()) throw new Error('Superseded route');
     try {
-      const route = await first(state, startHeading, firstName);
+      const route = await first(state, startHeading, firstName, signal);
       reportRoute({ router: primary, fallback: false });
       return route;
     } catch (e) {
-      if (!isCurrent()) throw e;
-      await pause(1500);
-      if (!isCurrent()) throw e;
+      if (!live()) throw e;
+      await pause(1500, signal);
+      if (!live()) throw e;
       try {
         const route = await second(
           state,
           startHeading,
           `${secondName} (fallback)`,
+          signal,
         );
         reportRoute({
           router: primary === 'osrm' ? 'valhalla' : 'osrm',

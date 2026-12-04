@@ -2498,7 +2498,8 @@ dialog.settings .dialog-body {
     min-height: 0;
   }
   #calculate,
-  #calculate:disabled {
+  #calculate:disabled,
+  #cancel-route {
     flex: 1 1 auto;
     justify-content: center;
     min-height: var(--control);

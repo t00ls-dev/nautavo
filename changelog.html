@@ -115,6 +115,10 @@
           <h3 data-kind="Added">Added</h3>
           <ul>
             <li>
+              When the routing server is slow, the status says so after 8
+              seconds and offers Cancel; the answer is still awaited.
+            </li>
+            <li>
               Redo, beside Undo in the map tools, brings back a change taken
               back with Undo.
             </li>
@@ -128,6 +132,10 @@
           </ul>
           <h3 data-kind="Fixed">Fixed</h3>
           <ul>
+            <li>
+              A change to the route while the routing server is slow is
+              calculated at once, instead of after the slow answer.
+            </li>
             <li>Travel the route plays long tracks more smoothly.</li>
             <li>
               An imported file keeps the names of its start and end, so a route
@@ -1427,6 +1435,10 @@
           <h3 data-kind="Added">Novo</h3>
           <ul>
             <li>
+              Quando o servidor de rotas está lento, o status avisa depois de 8
+              segundos e oferece Cancelar; a resposta continua sendo esperada.
+            </li>
+            <li>
               Refazer, junto de Desfazer nas ferramentas do mapa, traz de volta
               uma alteração desfeita.
             </li>
@@ -1440,6 +1452,10 @@
           </ul>
           <h3 data-kind="Fixed">Corrigido</h3>
           <ul>
+            <li>
+              Uma mudança na rota enquanto o servidor de rotas está lento é
+              calculada na hora, sem esperar a resposta lenta.
+            </li>
             <li>Percorrer a rota reproduz trilhas longas com mais fluidez.</li>
             <li>
               Um arquivo importado mantém os nomes do início e do fim, então uma

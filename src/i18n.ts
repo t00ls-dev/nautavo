@@ -414,6 +414,8 @@ const pt: Record<string, string> = {
   'Set your start and destination.': 'Defina o início e o destino.',
   'Updating…': 'Atualizando…',
   'Calculating…': 'Calculando…',
+  'Still waiting for the server…': 'Ainda esperando o servidor…',
+  'Calculation cancelled.': 'Cálculo cancelado.',
   'Route ready.': 'Rota pronta.',
   'Searching…': 'Buscando…',
   'Choose a place.': 'Escolha um lugar.',
