@@ -57,13 +57,6 @@ export function createRouteFit(map: PlannerMap, coords: () => Coord[]) {
       right: padding('right', horizontal),
     };
   }
-  /** The map's camera, or 'pending' before the map exists. */
-  function viewKey(): string {
-    const gl = map.gl();
-    return gl
-      ? `${gl.getCenter().toArray().join()} ${gl.getZoom()} ${gl.getBearing()}`
-      : 'pending';
-  }
   /**
    * The last route fit: its coordinates, padding, map size and the camera it left, until
    * something else moves the map.
@@ -80,12 +73,12 @@ export function createRouteFit(map: PlannerMap, coords: () => Coord[]) {
   };
   function fitTo(pts: Coord[], padding: Insets) {
     map.fit(pts, { padding, maxZoom: 14 });
-    const done = { pts, padding, view: viewKey(), size: sizeKey() };
+    const done = { pts, padding, view: map.viewKey(), size: sizeKey() };
     fitted = done;
     // Before the map exists, the fit is done when it does: remember that view.
     if (done.view === 'pending')
       map.ready(() => {
-        if (fitted === done) done.view = viewKey();
+        if (fitted === done) done.view = map.viewKey();
       });
   }
   function fit() {
@@ -102,7 +95,7 @@ export function createRouteFit(map: PlannerMap, coords: () => Coord[]) {
    */
   function refit(widenOnly: boolean) {
     if (!fitted) return;
-    if (fitted.view !== viewKey()) {
+    if (fitted.view !== map.viewKey()) {
       fitted = null;
       return;
     }

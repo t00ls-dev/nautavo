@@ -645,6 +645,13 @@ export class PlannerMap {
   unproject(point: Pixel): Coord | null {
     return this.map ? toCoord(this.map.unproject([point.x, point.y])) : null;
   }
+  /** The map's camera, or 'pending' before the map exists. */
+  viewKey(): string {
+    const gl = this.map;
+    return gl
+      ? `${gl.getCenter().toArray().join()} ${gl.getZoom()} ${gl.getBearing()}`
+      : 'pending';
+  }
   size(): Pixel {
     return { x: this.container.clientWidth, y: this.container.clientHeight };
   }
