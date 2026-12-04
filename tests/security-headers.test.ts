@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { SATELLITE_URL, STYLE_URL, TERRAIN_URL } from '../src/basemap';
+import { defaults } from '../src/core';
+import { defaultPhotonUrl } from '../src/search';
 import {
   DEV_SECURITY_HEADERS,
   headersFile,
@@ -8,6 +11,7 @@ import {
 } from '../src/security-headers';
 import worker from '../src/worker';
 import { readRepoFile } from './repo-files';
+import { DEFAULT_WEATHER_URL } from '../src/weather';
 
 const CSP = 'Content-Security-Policy';
 const directives = (policy: string) =>
@@ -44,10 +48,39 @@ describe('security headers', () => {
     expect(flags).toEqual(['includeSubDomains', 'preload']);
   });
 
-  it('connect the published site only to https services', () => {
-    const policy = directives(SECURITY_HEADERS[CSP]);
-    expect(policy['connect-src']).toEqual(["'self'", 'https:']);
+  it('connect the published site only to itself and the services it asks', () => {
+    const allowed: string[] = directives(SECURITY_HEADERS[CSP])['connect-src'];
+    expect(allowed[0]).toBe("'self'");
     expect(SECURITY_HEADERS[CSP]).not.toMatch(/\bhttp:/);
+    // As a browser matches a source: the same origin, and the path when the
+    // source has one.
+    const allows = (source: string, url: string) => {
+      const a = new URL(source),
+        b = new URL(url.replace(/\{[a-z]+\}/g, '0'));
+      return a.origin === b.origin && b.pathname.startsWith(a.pathname);
+    };
+    const state = defaults();
+    const services = [
+      state.osrm,
+      state.valhalla,
+      state.nominatim,
+      defaultPhotonUrl,
+      DEFAULT_WEATHER_URL,
+      STYLE_URL,
+      TERRAIN_URL,
+      SATELLITE_URL,
+    ];
+    // Each service is allowed, and nothing else is.
+    for (const url of services)
+      expect(
+        allowed.slice(1).some((s) => allows(s, url)),
+        url,
+      ).toBe(true);
+    for (const source of allowed.slice(1))
+      expect(
+        services.some((url) => allows(source, url)),
+        source,
+      ).toBe(true);
   });
 
   it('differ on the development server only by its styles and local servers', () => {
