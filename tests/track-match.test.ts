@@ -200,6 +200,35 @@ describe('compareTrack', () => {
     expect(fixed.elevations![0][0]).toBe(0);
     expect(fixed.elevations![0].every((h) => h !== null)).toBe(true);
   });
+
+  it('keeps every recorded elevation of a long track with repeats and gaps', () => {
+    // Points repeated in place, a gap between segments and missing values:
+    // each kept point keeps its own recorded elevation.
+    const first = road(0, 200_000, 5).flatMap((c, i) => (i % 9 ? [c] : [c, c]));
+    const second = road(200_500, 230_000, 5);
+    const elevations = [
+      first.map((_, i) => (i % 11 ? i : null)),
+      second.map((_, i) => -i),
+    ];
+    const split = length([first]);
+    const runs: MatchRun[] = [
+      { kind: 'unknown', from: 0, to: split },
+      { kind: 'unknown', from: split, to: length([first, second]) },
+    ];
+    const kept = rebuildTrack([first, second], [], runs, elevations);
+    expect(kept.segments).toHaveLength(2);
+    // The first point of a segment shares its distance with the end of the
+    // one before; from the next point on, each keeps its own value.
+    expect(kept.elevations![1].slice(1).map((h) => Math.round(h!))).toEqual(
+      second.slice(1).map((_, i) => -i - 1),
+    );
+    // A repeated point is kept once; a missing value takes its neighbor's.
+    const once = first.filter(
+      (c, i) => i === 0 || c[0] !== first[i - 1][0] || c[1] !== first[i - 1][1],
+    );
+    expect(kept.elevations![0]).toHaveLength(once.length);
+    expect(kept.elevations![0].slice(0, 6)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
 });
 
 describe('alignedPiece', () => {
