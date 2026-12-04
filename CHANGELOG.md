@@ -16,6 +16,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- Travel the route plays long tracks more smoothly.
 - An imported file keeps the names of its start and end, so a route exported and imported again shows them instead of coordinates, and gets no stops it did not have.
 - A stop without a name shows its coordinates, also after Undo and Redo; only the automatic stops of an imported track show their place on the route.
 - A compressed file with more than 10 MB inside is refused at once, even when it states a smaller size; a valid one stating the wrong size now opens whole.

@@ -1,7 +1,7 @@
 import { meters, type Coord, type Route } from './core';
 import { byId as $ } from './dom';
 import { indexTrack, pointAtDistance, type TrackIndex } from './track-position';
-import { PASS_OFFSET, sliceByRanges, type Range } from './route-overlays';
+import { PASS_OFFSET, sliceInOrder, type Range } from './route-overlays';
 import { lineFeature, RANK, type PlannerMap } from './planner-map';
 import {
   PREFERENCE,
@@ -206,7 +206,7 @@ export function routePieces(
     return route.segments.map((coords) => ({ repeated: false, coords }));
   const end = Math.min(to, total);
   if (end <= from) return [];
-  return sliceByRanges(
+  return sliceInOrder(
     route.segments,
     splitByRepeat([{ from, to: end, kind: 'route' }], repeated),
   ).map(({ repeated, coords }) => ({ repeated, coords }));

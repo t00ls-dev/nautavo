@@ -224,6 +224,18 @@ describe('sun ahead while navigating', () => {
     expect(ahead.kind).toBe('sunrise');
     expect(minutes(ahead.time, sun.sunrise!)).toBeLessThan(3);
   });
+  it('gives every step of a replay what a fresh measure gives', () => {
+    // A replay at 15 km/h leaving 70 minutes before sunset, step by step;
+    // a copy of the route is measured afresh each time.
+    const leaving = sun.sunset! - 70 * 60_000;
+    for (const speed of [15, 30])
+      for (let progress = 0; progress <= 20_000; progress += 250) {
+        const now = leaving + (progress / (speed / 3.6)) * 1000;
+        expect(sunAhead(east, progress, now, speed)).toEqual(
+          sunAhead({ ...east }, progress, now, speed),
+        );
+      }
+  });
   it('says nothing when the arrival comes first', () => {
     expect(sunAhead(east, 0, sun.sunset! - 3 * 60 * 60_000, 15)).toBeNull();
     // Halfway along, with ten minutes of light more than needed.

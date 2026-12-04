@@ -1,4 +1,4 @@
-import { meters, type Coord } from './core';
+import { firstIndex, meters, type Coord } from './core';
 import { bearingBetween } from './weather-wind';
 
 /**
@@ -43,6 +43,12 @@ export interface LocateOptions {
   progress?: number;
   /** How far behind the progress a candidate may be (GPS jitter), meters. */
   backtrack?: number;
+  /**
+   * Where along the track the position is known to be (a replay gives it):
+   * only the track within `NEAR_WINDOW` of it is searched, rather than every
+   * edge, many times a second.
+   */
+  near?: number;
 }
 
 /** Extra distance a farther pass may have and still count as "as close". */
@@ -101,9 +107,26 @@ export function toSegment([lat, lon]: Coord, a: Coord, b: Coord) {
 }
 const project = (edge: Edge, position: Coord) =>
   toSegment(position, edge.a, edge.b);
-/** A position projected on every edge, with the along-track distance. */
-function projectAll(index: TrackIndex, coord: Coord) {
-  return index.edges.map((edge) => {
+/** How far either way of a known distance `locateOnTrack` searches, meters. */
+const NEAR_WINDOW = 5 * PASS_GAP;
+/** The first edge that ends at or after `distance`. */
+const edgeAt = (edges: Edge[], distance: number) =>
+  firstIndex(edges.length, (i) => edges[i].from + edges[i].length >= distance);
+/**
+ * A position projected on every edge, or on those within `NEAR_WINDOW` of a
+ * known distance, with the along-track distance.
+ */
+function projectAll(index: TrackIndex, coord: Coord, near?: number) {
+  const window =
+    near === undefined
+      ? []
+      : index.edges.slice(
+          edgeAt(index.edges, near - NEAR_WINDOW),
+          edgeAt(index.edges, near + NEAR_WINDOW) + 1,
+        );
+  // A distance off the track, or none, searches all of it.
+  const edges = window.length ? window : index.edges;
+  return edges.map((edge) => {
     const { t, offTrack } = project(edge, coord);
     return { edge, t, offTrack, at: edge.from + t * edge.length };
   });
@@ -132,7 +155,7 @@ export function locateOnTrack(
   options: LocateOptions = {},
 ): TrackPosition | null {
   if (!index.edges.length) return null;
-  const projections = projectAll(index, coord);
+  const projections = projectAll(index, coord, options.near);
   let best = projections[0];
   for (const p of projections) if (p.offTrack < best.offTrack) best = p;
   let chosen = best;

@@ -7,6 +7,7 @@ import {
   passesNear,
   pointAtDistance,
 } from '../src/track-position';
+import { random } from './random';
 
 // About 111.2 m per 0.001° of latitude; along the equator also per 0.001° of longitude.
 const M = 111.195;
@@ -231,4 +232,43 @@ describe('point at a distance', () => {
     const middle = pointAtDistance(wrap, wrap.total / 2)!;
     expect(Math.abs(middle.coord[1])).toBeCloseTo(180, 6);
   });
+});
+
+describe('a position known along the track (replay)', () => {
+  it('is located as on the whole track, searching only near it', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const rnd = random(seed);
+      // Laps, out-and-back spurs and small loops, over a few kilometers.
+      const points: Coord[] = [[0, 0]];
+      let heading = 0;
+      for (let n = 0; n < 300; n++) {
+        const [lat, lon] = points.at(-1)!;
+        const kind = rnd();
+        if (kind < 0.03 && points.length > 30)
+          points.push(...points.slice(-30, -1).reverse());
+        else {
+          heading += (rnd() - 0.5) * (kind < 0.2 ? 3 : 0.4);
+          const step = 0.0002 + rnd() * 0.0008;
+          points.push([
+            lat + Math.cos(heading) * step,
+            lon + Math.sin(heading) * step,
+          ]);
+        }
+      }
+      const index = indexTrack([points]);
+      for (let k = 0; k <= 50; k++) {
+        const at = (index.total * k) / 50;
+        const coord = pointAtDistance(index, at)!.coord;
+        expect(
+          locateOnTrack(index, coord, { progress: at, backtrack: 5, near: at }),
+          `seed ${seed} at ${at}`,
+        ).toEqual(locateOnTrack(index, coord, { progress: at, backtrack: 5 }));
+      }
+    }
+  });
+  it('searches the whole track for a distance off it', () =>
+    expect(
+      locateOnTrack(indexTrack([east(10)]), [0, 0.005], { near: 99999 })
+        ?.distance,
+    ).toBeCloseTo(5 * M, 0));
 });

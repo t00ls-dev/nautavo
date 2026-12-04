@@ -441,6 +441,23 @@ export function filename(
   const named = namedEnds(points);
   return `${clean(named[0].name)}-to-${clean(named.at(-1)!.name)}.${extension}`;
 }
+/**
+ * The first of `count` indices where `isAfter` holds, or `count` when none
+ * does, for a test that turns true once and stays true (binary search).
+ */
+export function firstIndex(
+  count: number,
+  isAfter: (index: number) => boolean,
+): number {
+  let low = 0,
+    high = count;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (isAfter(middle)) high = middle;
+    else low = middle + 1;
+  }
+  return low;
+}
 export function meters(a: Coord, b: Coord): number {
   const rad = Math.PI / 180,
     lat = (b[0] - a[0]) * rad,
