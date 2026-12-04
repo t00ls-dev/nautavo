@@ -1004,8 +1004,35 @@ function namePoint(point: Point, name: string) {
 /** Names the app gives points: the field shows the point, not the name. */
 const generatedName = (point: Point) =>
   /^(Start|Destination|Stop \d+|Point \d+|Return to start)$/.test(point.name);
-/** Along-track distance of each point on the route shown, in order. */
-const pointPositions = new WeakMap<Route, Map<Point, number>>();
+/**
+ * The automatic stops an imported track was given (#208), by their
+ * coordinates, which undo and redo keep while they copy the points. A stop
+ * the user adds, or moves, is not one of them. Page memory only. Entries are
+ * never removed when a stop moves or the route changes: kept on purpose, they
+ * bring the label back when undo or redo restores the stop where it was.
+ */
+const automaticStops = new Set<string>();
+const coordKey = ([lat, lon]: Coord) => `${lat},${lon}`;
+const isStopName = (point: Point) => /^Stop \d+$/.test(point.name);
+/** Remembers the automatic stops among the points of an imported track. */
+function rememberAutomaticStops(points: Point[]) {
+  for (const point of points)
+    if (isStopName(point) && point.coord)
+      automaticStops.add(coordKey(point.coord));
+}
+const isAutomaticStop = (point: Point) =>
+  isStopName(point) &&
+  point.coord !== null &&
+  automaticStops.has(coordKey(point.coord));
+/**
+ * Along-track distance of each placed point on a route, for the points it
+ * was measured with: undo and redo bring copies of the points, so the
+ * positions belong to their coordinates, in order, not to the objects.
+ */
+const pointPositions = new WeakMap<
+  Route,
+  { points: string; at: (number | null)[] }
+>();
 /**
  * An automatic stop of an imported track, named by its place on the route
  * ("Stop · km 1.2", #208), locally: phones cut its coordinates, which stay in
@@ -1017,21 +1044,22 @@ function stopLabel(point: Point, route = current): string | null {
 }
 /** An automatic stop's place on the route shown ("km 1.2"), or null. */
 function stopPosition(point: Point, route = current): string | null {
-  if (!/^Stop \d+$/.test(point.name) || !point.coord || !route) return null;
+  if (!isAutomaticStop(point) || !route) return null;
+  const placed = state.points.filter((p) => p.coord);
+  const points = placed.map((p) => coordKey(p.coord!)).join(';');
   let positions = pointPositions.get(route);
-  if (!positions) {
-    const placed = state.points.filter((p) => p.coord);
-    const at = legPositions(
-      route.segments,
-      placed.map((p) => p.coord!),
-    );
-    positions = new Map(
-      placed.flatMap((p, i) => (at[i] === null ? [] : [[p, at[i]]])),
-    );
+  if (positions?.points !== points) {
+    positions = {
+      points,
+      at: legPositions(
+        route.segments,
+        placed.map((p) => p.coord!),
+      ),
+    };
     pointPositions.set(route, positions);
   }
-  const at = positions.get(point);
-  if (at === undefined) return null;
+  const at = positions.at[placed.indexOf(point)];
+  if (at === null || at === undefined) return null;
   const locale = getLanguage() === 'pt' ? 'pt-BR' : 'en';
   return milepostLabel(at, distanceUnits(), locale);
 }
@@ -1188,6 +1216,12 @@ function renderPoints() {
       return true;
     }
     input.onfocus = () => selectPoint(i);
+    // A route that came while the field had focus left its text alone: with
+    // no edit under way, the field shows the point again on leaving it.
+    input.onblur = () => {
+      if (state.points[i] === point && !drafts.has(point))
+        input.value = pointValue(point);
+    };
     input.oninput = () => {
       drafts.set(point, input.value);
       dirty.add(point);
@@ -1891,6 +1925,7 @@ function adoptAligned(
   if (autoStops) {
     const stops = trackStops(flat);
     state.points = stops.points;
+    rememberAutomaticStops(stops.points);
     rememberLegs(route, legsAt(route.segments, stops.indices));
   } else {
     const ends = [state.points[0], state.points.at(-1)];
@@ -2504,8 +2539,10 @@ function adoptImport(parsed: ParsedTrack) {
   current = imported.route;
   farWaypoints.set(current, imported.farWaypoints);
   if (imported.elevations) recordedElevation.set(current, imported.elevations);
-  if (imported.indices)
+  if (imported.indices) {
     rememberLegs(current, legsAt(current.segments, imported.indices));
+    rememberAutomaticStops(imported.points);
+  }
   syncUrl();
   renderPoints();
   settings();
@@ -2658,6 +2695,9 @@ function openSavedRoute(record: SavedRoute) {
   weather.invalidate();
   current = structuredClone(record.route);
   savedOrigin = current;
+  // A saved route does not say which stops were automatic: on a saved
+  // imported track, its unnamed stops are taken to be.
+  if (isImportedRoute(current)) rememberAutomaticStops(state.points);
   // Tried before and the road had changed: show that, ask nothing.
   if (record.directionsChecked) {
     directionsTried.add(current);
