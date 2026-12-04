@@ -812,12 +812,18 @@ function pageLinks(lang: Language, hash: string) {
   $<HTMLAnchorElement>('help').href = `./help?lang=${lang}${hash}`;
   $<HTMLAnchorElement>('changelog').href = `./changelog?lang=${lang}${hash}`;
 }
+/** Typed text not yet resolved to a place is the change Undo takes back first. */
+function historyButtons() {
+  $<HTMLButtonElement>('undo').disabled =
+    locked || (!undoHistory.canUndo && !dirty.size);
+  $<HTMLButtonElement>('redo').disabled =
+    locked || !undoHistory.canRedo || dirty.size > 0;
+}
 function syncUrl() {
   library.updateSaveButton();
   undoHistory.record(routeSnapshot(state));
   const hash = encodeState(state);
-  $<HTMLButtonElement>('undo').disabled =
-    locked || (!undoHistory.canUndo && !dirty.size);
+  historyButtons();
   history.replaceState(
     null,
     '',
@@ -894,8 +900,7 @@ function updateSelection() {
   note.textContent = locked
     ? 'Route locked. Unlock editing to change it.'
     : `Set ${target} on the map`;
-  $<HTMLButtonElement>('undo').disabled =
-    locked || (!undoHistory.canUndo && !dirty.size);
+  historyButtons();
   $<HTMLButtonElement>('calculate').disabled =
     locked || state.points.some((p) => !p.coord) || dirty.size > 0;
 }
@@ -2201,19 +2206,9 @@ $('calculate').onclick = () => {
   }
   changed(false, true);
 };
-$('undo').onclick = () => {
-  if (editBlocked()) return;
-  if (dirty.size) {
-    dirty.clear();
-    drafts = new WeakMap();
-    changed();
-    status('Change undone.');
-    return;
-  }
-  if (!undoHistory.canUndo) return;
-  library.undoing(undoHistory.mark);
-  const previous = undoHistory.undo()!;
-  state = previous;
+/** Shows an undone or redone step, with the exact route it had. */
+function restore(step: State, message: string) {
+  state = step;
   const restoredLanguage = state.language ?? getLanguage();
   state.language = restoredLanguage;
   setLanguage(restoredLanguage);
@@ -2231,21 +2226,40 @@ $('undo').onclick = () => {
     current = cached;
     renderRoute(cached);
   }
-  status('Change undone.');
+  status(message);
+}
+$('undo').onclick = () => {
+  if (editBlocked()) return;
+  if (dirty.size) {
+    dirty.clear();
+    drafts = new WeakMap();
+    changed();
+    status('Change undone.');
+    return;
+  }
+  if (!undoHistory.canUndo) return;
+  library.undoing(undoHistory.mark);
+  restore(undoHistory.undo()!, 'Change undone.');
+};
+$('redo').onclick = () => {
+  if (editBlocked() || dirty.size || !undoHistory.canRedo) return;
+  const next = undoHistory.redo()!;
+  library.redone(undoHistory.mark);
+  restore(next, 'Change redone.');
 };
 window.addEventListener('keydown', (e) => {
+  const key = e.key.toLowerCase();
   if (
-    (e.ctrlKey || e.metaKey) &&
-    e.key.toLowerCase() === 'z' &&
-    !e.shiftKey &&
-    !(
-      e.target instanceof Element &&
-      e.target.closest('input,textarea,[contenteditable]')
-    )
-  ) {
-    e.preventDefault();
-    $('undo').click();
-  }
+    !(e.ctrlKey || e.metaKey) ||
+    (e.target instanceof Element &&
+      e.target.closest('input,textarea,[contenteditable]'))
+  )
+    return;
+  // Ctrl+Y redoes too; with the Mac's command key it belongs to the browser.
+  const redo = key === 'z' ? e.shiftKey : key === 'y' && e.ctrlKey;
+  if (key !== 'z' && !redo) return;
+  e.preventDefault();
+  $(redo ? 'redo' : 'undo').click();
 });
 $('add').onclick = () => {
   if (editBlocked() || state.points.length >= 50) return;
@@ -2803,5 +2817,6 @@ $('start-map').onclick = () => adjustPoint(state.points[0], true);
 $('start-import').onclick = () => $('import').click();
 $('unlock').onclick = () => {
   setLocked(false);
-  $('lock').focus();
+  // Upright phones keep it in the More map tools menu.
+  ($('map-more').offsetParent ? $('map-more') : $('lock')).focus();
 };

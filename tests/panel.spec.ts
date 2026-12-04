@@ -11,6 +11,7 @@ import {
   openTripOptions,
   openTab,
   valhallaAnswer,
+  pressMapTool,
 } from './app-helpers';
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (route) => route.fulfill({ status: 204 }));
@@ -205,7 +206,7 @@ test('a long detour to avoid unpaved roads says so and a tap allows them', async
   await expect(alert).toBeVisible();
   expect(costings).toHaveLength(2);
   // The map's editing lock keeps the route.
-  await page.locator('#lock').click();
+  await pressMapTool(page, 'lock');
   await alert.click();
   expect(decodeState(new URL(page.url()).hash)).not.toHaveProperty(
     'avoidUnpaved',
@@ -1701,4 +1702,30 @@ for (const [width, height] of [
       e.style.display = 'none';
     });
     expect(await top()).toBe(before);
+  });
+
+for (const [width, height] of [
+  [320, 568],
+  [568, 320],
+  [667, 375],
+  [740, 360],
+])
+  test(`Save route and Export keep their words inside the button at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await mockRouting(page, { distance: 2100 });
+    await page.goto(roadOptionsLink({ prefer: true }));
+    await setLanguage(page, 'pt');
+    await expect(page.locator('#save-route')).toHaveText('Salvar rota');
+    for (const id of ['save-route', 'export'])
+      expect(
+        await page.locator(`#${id}`).evaluate((e) => {
+          const range = document.createRange();
+          range.selectNodeContents(e);
+          const text = range.getBoundingClientRect(),
+            button = e.getBoundingClientRect();
+          return Math.min(text.left - button.left, button.right - text.right);
+        }),
+      ).toBeGreaterThanOrEqual(6);
   });

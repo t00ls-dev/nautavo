@@ -1,4 +1,5 @@
 import { icon, iconControl } from './icons';
+import { popupMenu } from './popup-menu';
 import { isolate, type PlannerMap } from './planner-map';
 import { byId as $, optionalById } from './dom';
 
@@ -66,20 +67,36 @@ export function setupMapControls(map: PlannerMap) {
   $('fullscreen').prepend(icon('minimize'));
   iconControl($('fit'), 'route', 'Fit route');
   iconControl($('undo'), 'undo', 'Undo');
+  iconControl($('redo'), 'redo', 'Redo');
   iconControl($('lock'), 'unlock', 'Lock editing');
   $('lock').prepend(icon('lock'));
   const container = document.createElement('div');
   container.className = 'map-action-control map-control';
-  // Two groups: the map view, then the route.
   const group = (...items: HTMLElement[]) => {
     const element = document.createElement('div');
     element.className = 'map-tool-group';
     element.append(...items);
     return element;
   };
+  // On upright phones a menu holds the last group; elsewhere it stays shown.
+  const toggle = document.createElement('button'),
+    menu = group($('fullscreen'), $('fit'), $('lock'));
+  toggle.id = 'map-more';
+  toggle.type = 'button';
+  iconControl(toggle, 'more', 'More map tools');
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-controls', 'map-more-menu');
+  menu.id = 'map-more-menu';
+  menu.classList.add('map-more-menu');
+  menu.hidden = true;
+  const more = document.createElement('div');
+  more.className = 'map-more';
+  more.append(toggle, menu);
+  popupMenu(toggle, menu);
   container.append(
-    group($('locate'), $('layers-toggle').parentElement!, $('fullscreen')),
-    group($('fit'), $('lock'), $('undo')),
+    group($('locate'), $('layers-toggle').parentElement!),
+    group($('undo'), $('redo')),
+    more,
   );
   document.querySelector('.map-tools')?.remove();
   const zoom = zoomControl(map);

@@ -2103,6 +2103,22 @@ dialog.settings .dialog-body {
   color: var(--color-primary);
   box-shadow: inset 0 0 0 2px var(--color-primary);
 }
+/* Where there is room, the tools of More map tools are a group of the column. */
+.map-more {
+  position: relative;
+}
+.map-more > #map-more {
+  display: none;
+  width: var(--control);
+  height: var(--control);
+  padding: 0;
+  border: 0;
+  box-shadow: var(--shadow-control);
+}
+/* Over the hidden attribute, which closes the menu on upright phones. */
+.map-more > .map-more-menu[hidden] {
+  display: grid !important;
+}
 /* Use my location looks the same whether or not the map follows the dot. */
 .map-tool-group #locate.locating svg {
   animation: locating 1.2s ease-in-out infinite alternate;
@@ -2591,6 +2607,38 @@ dialog.settings .dialog-body {
     min-height: 44px;
   }
 }
+/* Upright phones keep the column short: More map tools opens the tools used
+   less, each with its name. */
+@media (max-width: 759px) and (min-height: 501px) {
+  .map-more > #map-more {
+    display: flex;
+    border-radius: 10px;
+  }
+  .map-more > .map-more-menu {
+    position: absolute;
+    bottom: 0;
+    right: calc(100% + 10px);
+    width: max-content;
+  }
+  .map-more > .map-more-menu[hidden] {
+    display: none !important;
+  }
+  .map-more-menu button {
+    display: flex;
+    justify-content: flex-start;
+    width: 100%;
+    padding: 0 14px;
+    gap: 10px;
+  }
+  .map-more-menu .button-label {
+    display: inline;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .map-tool-group.map-more-menu button:focus-visible::after {
+    content: none;
+  }
+}
 /* Short landscape screens: the tools sit in one row. */
 @media (max-height: 500px) {
   .map-action-control {
@@ -2600,6 +2648,9 @@ dialog.settings .dialog-body {
   }
   .map-tool-group {
     display: flex;
+  }
+  .map-more > .map-more-menu[hidden] {
+    display: flex !important;
   }
   .map-tool-group > :first-child,
   .map-tool-group > :first-child > button {
@@ -2680,8 +2731,9 @@ dialog.settings .dialog-body {
    first, and the notices below both. */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 619px) {
   .planner:not(.panel-closed):not(.map-fullscreen) .map-action-control {
-    flex-direction: column;
-    align-items: flex-end;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    width: 226px;
   }
   .planner:not(.panel-closed):not(.map-fullscreen) .map-note {
     top: calc(110px + var(--safe-top));
@@ -5384,13 +5436,15 @@ dialog:modal:not(.nav-screen) {
 .placement-bar[hidden] {
   display: none;
 }
-/* Without WebGL there is no map (#216): only the notice and Undo remain. */
+/* Without WebGL there is no map (#216): only the notice, Undo and Redo remain. */
 .no-map .layer-control,
 .no-map #map-note,
 .no-map #locate,
 .no-map #fullscreen,
 .no-map #lock,
-.no-map #fit {
+.no-map #fit,
+.no-map .map-more,
+.no-map .map-tool-group:has(> #locate) {
   display: none;
 }
 
@@ -5413,13 +5467,16 @@ body.activity-open #export,
 body.activity-open #more-actions,
 body.activity-open #map-note,
 body.activity-open #undo,
+body.activity-open #redo,
 body.activity-open #lock {
   display: none;
 }
-/* Fit route is then alone in its group: rounded all round, since the hidden
-   tools after it still take the group's last corners. */
+body.activity-open .map-tool-group:has(> #undo) {
+  display: none;
+}
+/* Fit route is then the last of its group, with its corners. */
 body.activity-open #fit {
-  border-radius: 10px;
+  border-radius: 0 0 10px 10px;
 }
 .activity h2 {
   margin: 0;
@@ -5784,7 +5841,11 @@ body.activity-open #fit {
   #navigate .button-label {
     display: none;
   }
-  /* Save route and Export keep their words whole, without their icons. */
+}
+/* Save route and Export keep their words whole, without their icons, there and
+   in the narrow panel of a phone in landscape. */
+@media (max-width: 359px),
+  (orientation: landscape) and (max-height: 500px) and (max-width: 799px) {
   #save-route > .button-icon,
   #export > .button-icon {
     display: none;

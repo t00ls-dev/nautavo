@@ -1,7 +1,7 @@
 import { mockBasemap } from './map-helpers';
 import { defaults, encodeState } from '../src/core';
 import { test, expect, type Page } from '@playwright/test';
-import { base, boxSettled, setLanguage } from './app-helpers';
+import { base, boxSettled, setLanguage, pressMapTool } from './app-helpers';
 
 const coords = [
   '-22.930929, -43.238286',
@@ -131,7 +131,7 @@ test('the arrow keys move a point from its focused grip', async ({ page }) => {
 
 test('a locked route cannot be reordered', async ({ page }) => {
   await setup(page);
-  await page.locator('#lock').click();
+  await pressMapTool(page, 'lock');
   await expect(page.locator('.point-grip').first()).toBeDisabled();
   const grip = (await page.locator('.point-grip').nth(3).boundingBox())!;
   await page.mouse.move(grip.x + 20, grip.y + 20);

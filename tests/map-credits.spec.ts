@@ -42,7 +42,7 @@ for (const [width, height] of [
           // beside the tool column.
           expect(open.y + open.height).toBeLessThanOrEqual(sheet.y);
           expect(open.x + open.width).toBeLessThan(
-            (await page.locator('#undo').boundingBox())!.x,
+            (await page.locator('#map-more').boundingBox())!.x,
           );
         }
         await page.locator('#panel-toggle').tap();
@@ -55,7 +55,7 @@ for (const [width, height] of [
       const map = (await page.locator('#map').boundingBox())!;
       // Phones hide the zoom buttons; the credits sit below the map tools instead.
       const zoom = (await page
-        .locator(phone ? '#undo' : '.map-zoom-out')
+        .locator(phone ? (sideways ? '#lock' : '#map-more') : '.map-zoom-out')
         .boundingBox())!;
       expect(button.width).toBeGreaterThanOrEqual(44);
       expect(button.height).toBeGreaterThanOrEqual(44);

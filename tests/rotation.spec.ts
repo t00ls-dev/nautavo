@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { holdMap, mapIdle, mapReady, mockBasemap } from './map-helpers';
-import { base, mockRouting, setLanguage } from './app-helpers';
+import { base, mockRouting, setLanguage, pressMapTool } from './app-helpers';
 
 /** Turning the planner map (#133): gestures, compass and a turned map. */
 const start = '-22.9068, -43.1729',
@@ -60,7 +60,7 @@ test.describe('desktop', () => {
   }) => {
     await setup(page);
     await route(page);
-    await page.locator('#fit').click();
+    await pressMapTool(page, 'fit');
     const compass = page.locator('#compass');
     await expect(compass).toBeHidden();
     // Above the route, clear of the handle that adds a stop from its line.
@@ -76,7 +76,7 @@ test.describe('desktop', () => {
     await expect(compass).toHaveAccessibleName('North up');
     // The route stays framed at the same turn.
     const turned = await bearing(page);
-    await page.locator('#fit').click();
+    await pressMapTool(page, 'fit');
     expect(await bearing(page)).toBeCloseTo(turned, 5);
     // A right click without a drag still opens the point menu.
     await page.mouse.click(700, 300, { button: 'right' });
@@ -95,7 +95,7 @@ test.describe('desktop', () => {
     await setup(page);
     await route(page);
     await turn(page, 70);
-    await page.locator('#fit').click();
+    await pressMapTool(page, 'fit');
     await mapIdle(page);
     const marker = page.locator('.route-marker').nth(1);
     const box = (await marker.boundingBox())!;
@@ -235,11 +235,11 @@ test.describe('phone', () => {
       const compass = page.locator('#compass');
       await expect(compass).toBeVisible();
       const box = (await compass.boundingBox())!;
-      const undo = (await page.locator('#undo').boundingBox())!;
+      const more = (await page.locator('#map-more').boundingBox())!;
       expect(box.width).toBeGreaterThanOrEqual(44);
       expect(box.height).toBeGreaterThanOrEqual(44);
-      expect(Math.abs(box.x - undo.x)).toBeLessThan(1);
-      expect(box.y).toBeGreaterThanOrEqual(undo.y + undo.height + 8);
+      expect(Math.abs(box.x - more.x)).toBeLessThan(1);
+      expect(box.y).toBeGreaterThanOrEqual(more.y + more.height + 8);
       expect(box.x + box.width).toBeLessThanOrEqual(width);
       await expect(compass).toHaveAccessibleName(
         language === 'pt' ? 'Norte para cima' : 'North up',

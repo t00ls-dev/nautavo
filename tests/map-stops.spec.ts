@@ -1,7 +1,13 @@
 import { closePanel, mapIdle, mapReady, mockBasemap } from './map-helpers';
 import { defaults, encodeState, type Coord } from '../src/core';
 import { test, expect, type Page } from '@playwright/test';
-import { base, mockRouting, routedPoints, setLanguage } from './app-helpers';
+import {
+  base,
+  mockRouting,
+  routedPoints,
+  setLanguage,
+  pressMapTool,
+} from './app-helpers';
 
 const start: Coord = [-22.930929, -43.238286];
 const destination: Coord = [-23.05016, -43.53524];
@@ -142,7 +148,7 @@ test.describe('desktop', () => {
 
   test('no handle while the route is locked', async ({ page }) => {
     await setup(page);
-    await page.locator('#lock').click();
+    await pressMapTool(page, 'lock');
     await expect(page.locator('#lock')).toHaveAttribute('aria-pressed', 'true');
     const middle = await onPage(page, along(0.5));
     await page.mouse.move(middle.x, middle.y);

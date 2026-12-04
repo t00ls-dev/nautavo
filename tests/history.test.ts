@@ -63,3 +63,22 @@ it('marks a step until undo goes back past it', () => {
   h.undo();
   expect(h.mark).not.toBe(mark);
 });
+it('redoes undone steps with their attachments until a new change', () => {
+  const route = { track: 'B' };
+  const h = new UndoHistory<number, typeof route>(0);
+  h.record(1);
+  h.attach(route);
+  const mark = h.mark;
+  h.undo();
+  expect(h.canRedo).toBe(true);
+  // Recording the step shown is no change.
+  h.record(0);
+  expect(h.redo()).toBe(1);
+  expect(h.attachment).toBe(route);
+  expect(h.mark).toBe(mark);
+  expect(h.redo()).toBeNull();
+  h.undo();
+  h.record(2);
+  expect(h.canRedo).toBe(false);
+  expect(h.undo()).toBe(0);
+});

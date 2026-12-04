@@ -50,8 +50,9 @@ test('a recording opens as an activity, apart from the planned route (#156)', as
   await expect(page.locator('#points')).toBeHidden();
   await expect(page.locator('#download')).toBeHidden();
   await expect(page.locator('#activity-replay')).toBeVisible();
-  // Fit route frames the activity; Lock editing and Undo step aside.
+  // Fit route frames the activity; Lock editing, Undo and Redo step aside.
   await expect(page.locator('#undo')).toBeHidden();
+  await expect(page.locator('#redo')).toBeHidden();
   await expect(page.locator('#fit')).toBeVisible();
   expect(page.url()).toBe(before);
   await expect(page.locator('.activity-marker')).toHaveCount(2);

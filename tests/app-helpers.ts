@@ -318,6 +318,20 @@ export async function setLanguage(page: Page, language: string) {
   if (opens) await page.locator('#close-settings').click();
 }
 
+/**
+ * Presses Full screen, Fit route or Lock editing, which upright phones keep
+ * in the More map tools menu.
+ */
+export async function pressMapTool(
+  page: Page,
+  id: 'fullscreen' | 'fit' | 'lock',
+) {
+  const more = page.locator('#map-more');
+  await expect(page.locator('#undo')).toBeAttached();
+  if (await more.isVisible()) await more.click();
+  await page.locator(`#${id}`).click();
+}
+
 type RouteTab = 'points' | 'itinerary' | 'weather-section' | 'elevation';
 /**
  * Opens one of the route's tabs (#305); on wide screens Elevation is no tab

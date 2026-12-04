@@ -43,27 +43,12 @@ for (const width of [320, 360, 390, 430]) {
           ? [
               'Usar minha localização',
               'Camadas do mapa',
-              'Tela cheia',
-              'Ver rota',
-              'Bloquear edição',
               'Desfazer',
+              'Refazer',
+              'Mais ferramentas do mapa',
             ]
-          : [
-              'Use my location',
-              'Map layers',
-              'Full screen',
-              'Fit route',
-              'Lock editing',
-              'Undo',
-            ];
-      const ids = [
-        'locate',
-        'layers-toggle',
-        'fullscreen',
-        'fit',
-        'lock',
-        'undo',
-      ];
+          : ['Use my location', 'Map layers', 'Undo', 'Redo', 'More map tools'];
+      const ids = ['locate', 'layers-toggle', 'undo', 'redo', 'map-more'];
       let lastBottom = 0;
       for (let i = 0; i < ids.length; i++) {
         const locator = page.locator(`#${ids[i]}`);
@@ -100,7 +85,7 @@ for (const width of [320, 360, 390, 430]) {
       // Map layers is a sheet from the bottom of the screen (#308), whole
       // without scrolling.
       const menu = (await page.locator('#layers-menu').boundingBox())!,
-        column = (await page.locator('#layers-toggle').boundingBox())!;
+        column = (await page.locator('#map-more').boundingBox())!;
       expect(menu.x).toBe(0);
       expect(Math.round(menu.y + menu.height)).toBe(width === 320 ? 568 : 844);
       expect(
@@ -110,7 +95,7 @@ for (const width of [320, 360, 390, 430]) {
       ).toBe(true);
       await page.keyboard.press('Escape');
       // With the sheet open, the credits stay on the map above it, beside the
-      // tool column that reaches the sheet on short screens.
+      // tool column.
       await expect(page.locator('.map-credits-toggle')).toBeVisible();
       const openCredit = (await page.locator('.map-credits').boundingBox())!;
       expect(openCredit.y + openCredit.height).toBeLessThanOrEqual(
