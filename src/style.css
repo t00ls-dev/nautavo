@@ -1055,9 +1055,17 @@ header button.icon-control {
   border-radius: var(--radius-large);
   background: var(--color-soft);
 }
-/* Nothing to show while Route ready is only announced (#305). */
+/* Nothing to show while Route ready is only announced (#305): out of sight
+   and of the layout, since a row not displayed is never announced. */
 .status-row:has(#status[data-quiet]):has(#calculate[hidden]) {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .status-row:has(#status.error) {
   background: var(--color-danger-bg);
