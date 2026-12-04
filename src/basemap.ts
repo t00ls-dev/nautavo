@@ -36,7 +36,7 @@ const SATELLITE_MAXZOOM = 14;
 const eox = 'https://tiles.maps.eox.at/wmts/1.0.0/';
 
 /** The latest edition EOX publishes, the most recent imagery it has. */
-const SATELLITE_URL = `${eox}s2cloudless-2025_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg`;
+export const SATELLITE_URL = `${eox}s2cloudless-2025_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg`;
 
 /** Without the style, the route and markers draw on this background. */
 export const NEUTRAL_STYLE: StyleSpecification = {
