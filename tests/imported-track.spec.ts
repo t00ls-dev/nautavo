@@ -189,3 +189,46 @@ for (const language of ['en', 'pt'] as const)
         : 'Link copied. Opening it recalculates the route, which can differ from the imported track; share the GPX for the exact track.',
     );
   });
+
+test('the named ends of a file survive the check, the export and a new import', async ({
+  page,
+}) => {
+  await setup(page);
+  const [start, end] = [withZigzag[0], withZigzag.at(-1)!];
+  const named = `<gpx><wpt lat="${start[0]}" lon="${start[1]}"><name>Praia</name></wpt><wpt lat="${end[0]}" lon="${end[1]}"><name>Lagoa</name></wpt>${gpx(withZigzag).slice(5)}`;
+  const fields = () =>
+    page
+      .locator('#points input[id^="location-"]')
+      .evaluateAll((inputs) =>
+        inputs.map((input) => (input as HTMLInputElement).value),
+      );
+  await page.locator('#import').setInputFiles({
+    name: 'named.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(named),
+  });
+  await expect(page.locator('#status')).toHaveText(
+    'Track aligned to the roads.',
+  );
+  // No stops added between the named ends, which follow the road.
+  expect(await fields()).toEqual(['Praia', 'Lagoa']);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    exportAs(page, 'download'),
+  ]);
+  const file = await readFile(await download.path(), 'utf8');
+  expect(
+    [...file.matchAll(/<wpt [^>]*><name>([^<]*)/g)].map((m) => m[1]),
+  ).toEqual(['Praia', 'Lagoa']);
+  // In a fresh page, so the fields can only come from the exported file.
+  await page.goto(base);
+  await mapReady(page);
+  expect(await fields()).toEqual(['', '']);
+  await page.locator('#import').setInputFiles({
+    name: 'again.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(file),
+  });
+  await expect(page.locator('#download')).toBeEnabled();
+  await expect.poll(fields).toEqual(['Praia', 'Lagoa']);
+});

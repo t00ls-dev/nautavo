@@ -423,32 +423,35 @@
           writes a new GPX, TCX or FIT file. Import preserves the original
           geometry. Waypoints become stops in the order the track passes them;
           those more than 1 km from it are left out, and the summary says how
-          many. A track without waypoints gets stops where its shape needs them
-          (loops, out-and-back sections and large bends), each named by its
-          place on the route, for example Stop · km 12.3. After the import, the
-          track is checked once against the roads (Valhalla map matching, by car
-          and, where a road is closed to cars, by bicycle): wherever the road
-          matches the recording closely, the track is aligned to the road
-          actually taken, without GPS noise, glitches or the straight line to
-          where the recording started indoors, and the summary says Track
-          aligned to the roads, with Keep the recorded track to undo it (Undo
-          does the same). Elsewhere the recording stays, with only its GPS
-          glitches corrected. Stretches no road follows, such as an unmapped
-          path or off-road, stay as recorded and are listed as places where the
-          route cannot be followed exactly, highlighted on the map; choose one
-          to see it. Stretches the matching cannot check stay as recorded with
-          no warning, and a result that would leave out any part of the track is
-          never used. Without a connection the check runs when it returns.
-          Editing a point recalculates only about 1 km of track on each side of
-          it; the rest of the imported track stays exact. Removing a stop,
-          Reverse and Round trip reuse the imported track without a new request;
-          a recalculated section joins any gap between track segments. On an
-          imported track, Calculate route keeps that same track and adds
-          directions from the roads it follows; it never takes another road in
-          its place or adds distance you did not cover. Shared links store
-          points and settings, then recalculate against current road data; they
-          do not embed an imported track, so Copy link says so: share the GPX
-          for the exact track.
+          many. A waypoint within 30 m of the start or the end gives it its
+          name, unless the name has no letter (devices number their points, as
+          in 001); in a file of routes only, its first and last route points do
+          the same where no waypoint does. A track whose file names none of its
+          points gets stops where its shape needs them (loops, out-and-back
+          sections and large bends), each named by its place on the route, for
+          example Stop · km 12.3. After the import, the track is checked once
+          against the roads (Valhalla map matching, by car and, where a road is
+          closed to cars, by bicycle): wherever the road matches the recording
+          closely, the track is aligned to the road actually taken, without GPS
+          noise, glitches or the straight line to where the recording started
+          indoors, and the summary says Track aligned to the roads, with Keep
+          the recorded track to undo it (Undo does the same). Elsewhere the
+          recording stays, with only its GPS glitches corrected. Stretches no
+          road follows, such as an unmapped path or off-road, stay as recorded
+          and are listed as places where the route cannot be followed exactly,
+          highlighted on the map; choose one to see it. Stretches the matching
+          cannot check stay as recorded with no warning, and a result that would
+          leave out any part of the track is never used. Without a connection
+          the check runs when it returns. Editing a point recalculates only
+          about 1 km of track on each side of it; the rest of the imported track
+          stays exact. Removing a stop, Reverse and Round trip reuse the
+          imported track without a new request; a recalculated section joins any
+          gap between track segments. On an imported track, Calculate route
+          keeps that same track and adds directions from the roads it follows;
+          it never takes another road in its place or adds distance you did not
+          cover. Shared links store points and settings, then recalculate
+          against current road data; they do not embed an imported track, so
+          Copy link says so: share the GPX for the exact track.
         </p>
         <p>
           Round trip adds the return itinerary. On divided roads, check that
@@ -1433,33 +1436,37 @@
           arquivo GPX, TCX ou FIT. Importar preserva a geometria original. Os
           pontos de interesse viram paradas na ordem em que a trilha passa por
           eles; os que ficam a mais de 1 km dela são deixados de fora, e o
-          resumo diz quantos. Uma trilha sem paradas ganha paradas onde o
-          formato precisa delas (laços, idas e voltas e curvas grandes), cada
-          uma com o nome do seu lugar na rota, por exemplo Parada · km 12,3.
-          Depois da importação, a trilha é conferida uma vez com as ruas (map
-          matching do Valhalla, por carro e, onde uma via é fechada a carros,
-          por bicicleta): onde a rua acompanha a gravação de perto, a trilha é
-          alinhada à rua realmente percorrida, sem o ruído e as falhas do GPS
-          nem a linha reta até onde a gravação começou dentro de casa, e o
-          resumo diz Trilha alinhada às ruas, com Manter a trilha gravada para
-          desfazer (Desfazer faz o mesmo). No resto fica a gravação, só com as
-          falhas de GPS corrigidas. Trechos que nenhuma rua acompanha, como um
-          caminho não mapeado ou fora de estrada, ficam como gravados e aparecem
-          como lugares onde a rota não pode ser seguida exatamente, destacados
-          no mapa; escolha um para vê-lo. Trechos que a conferência não consegue
-          verificar ficam como gravados, sem aviso, e um resultado que deixaria
-          de fora qualquer parte da trilha nunca é usado. Sem conexão, a
-          conferência roda quando ela voltar. Editar um ponto recalcula só cerca
-          de 1 km da trilha de cada lado dele; o resto da trilha importada
-          continua exata. Remover uma parada, Inverter e Ida e volta
-          reaproveitam a trilha importada sem nova solicitação; um trecho
-          recalculado une eventuais intervalos entre segmentos da trilha. Numa
-          trilha importada, Calcular rota mantém essa mesma trilha e acrescenta
-          instruções das ruas que ela percorre; nunca põe outra rua no lugar nem
-          acrescenta distância que você não percorreu. Links compartilhados
-          guardam pontos e opções e recalculam com os dados atuais; não incluem
-          a geometria original de um arquivo importado, e Copiar link avisa
-          isso: compartilhe o GPX para a trilha exata.
+          resumo diz quantos. Um ponto de interesse a até 30 m do início ou do
+          fim dá a ele o seu nome, a não ser que o nome não tenha nenhuma letra
+          (aparelhos numeram seus pontos, como em 001); num arquivo só de rotas,
+          o primeiro e o último ponto da rota fazem o mesmo onde nenhum ponto de
+          interesse o faz. Uma trilha cujo arquivo não dá nome a nenhum ponto
+          ganha paradas onde o formato precisa delas (laços, idas e voltas e
+          curvas grandes), cada uma com o nome do seu lugar na rota, por exemplo
+          Parada · km 12,3. Depois da importação, a trilha é conferida uma vez
+          com as ruas (map matching do Valhalla, por carro e, onde uma via é
+          fechada a carros, por bicicleta): onde a rua acompanha a gravação de
+          perto, a trilha é alinhada à rua realmente percorrida, sem o ruído e
+          as falhas do GPS nem a linha reta até onde a gravação começou dentro
+          de casa, e o resumo diz Trilha alinhada às ruas, com Manter a trilha
+          gravada para desfazer (Desfazer faz o mesmo). No resto fica a
+          gravação, só com as falhas de GPS corrigidas. Trechos que nenhuma rua
+          acompanha, como um caminho não mapeado ou fora de estrada, ficam como
+          gravados e aparecem como lugares onde a rota não pode ser seguida
+          exatamente, destacados no mapa; escolha um para vê-lo. Trechos que a
+          conferência não consegue verificar ficam como gravados, sem aviso, e
+          um resultado que deixaria de fora qualquer parte da trilha nunca é
+          usado. Sem conexão, a conferência roda quando ela voltar. Editar um
+          ponto recalcula só cerca de 1 km da trilha de cada lado dele; o resto
+          da trilha importada continua exata. Remover uma parada, Inverter e Ida
+          e volta reaproveitam a trilha importada sem nova solicitação; um
+          trecho recalculado une eventuais intervalos entre segmentos da trilha.
+          Numa trilha importada, Calcular rota mantém essa mesma trilha e
+          acrescenta instruções das ruas que ela percorre; nunca põe outra rua
+          no lugar nem acrescenta distância que você não percorreu. Links
+          compartilhados guardam pontos e opções e recalculam com os dados
+          atuais; não incluem a geometria original de um arquivo importado, e
+          Copiar link avisa isso: compartilhe o GPX para a trilha exata.
         </p>
         <p>
           Ida e volta adiciona o retorno ao itinerário. Em vias de pistas

@@ -212,9 +212,10 @@ test.describe('desktop', () => {
     await setup(page, { stop: true });
     await markers(page).nth(1).click();
     await expect(popup(page)).toBeVisible();
-    // Its number, as on the marker, and its place on the route.
+    // Its number, as on the marker, and its role: only the automatic stops
+    // of an imported track show their place on the route (#208).
     await expect(popup(page).locator('.point-popup-number')).toHaveText('2');
-    await expect(popup(page).locator('strong')).toHaveText(/^(km|mi)\s\d/);
+    await expect(popup(page).locator('strong')).toHaveText('Stop 1');
     // A click elsewhere on the map closes it: its left edge, clear of the
     // route and the popup.
     const map = (await page.locator('#map').boundingBox())!;
@@ -282,9 +283,9 @@ test.describe('phone', () => {
       const button = (await remove.boundingBox())!;
       expect(button.height).toBeLessThan(50);
       // The point's name is never cut (a long one may wrap), and a stop's
-      // number and place on the route fit on one line.
+      // number and role fit on one line.
       const name = popup(page).locator('strong');
-      await expect(name).toHaveText(/^km\s\d/);
+      await expect(name).toHaveText('Parada 1');
       await expect(popup(page).locator('.point-popup-number')).toHaveText('2');
       expect(await name.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
         true,
