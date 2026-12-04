@@ -164,8 +164,11 @@ export function activityOf(parsed: ParsedTrack): Activity | null {
     'balance',
     'temperature',
   ] as const) {
-    const series = values[channel];
-    if (series) channels[channel] = channelStats(series, times, stops, channel);
+    const series =
+      values[channel] && movingValues(values[channel], times, stops);
+    // A sensor that only gave readings inside stops has no statistics.
+    if (series?.some((v) => v !== null))
+      channels[channel] = channelStats(series, times, channel);
   }
   const flatElevations = elevations.flat();
   const withElevation = flatElevations.filter((e) => e !== null).length;
@@ -200,7 +203,7 @@ export function activityOf(parsed: ParsedTrack): Activity | null {
     altitude,
     ascent,
     grade,
-    peaks: peaksOf(times, speeds, values, altitude),
+    peaks: peaksOf(times, stops, speeds, values, altitude),
     stops,
     start,
     end,
@@ -260,14 +263,20 @@ function findStops(times: number[], distances: number[]): Stop[] {
 const insideStop = (time: number, stops: Stop[]) =>
   stops.some((stop) => time >= stop.from && time < stop.to);
 
+/** A series without the readings taken inside a stop. */
+const movingValues = (
+  series: (number | null)[],
+  times: number[],
+  stops: Stop[],
+) => series.map((v, i) => (insideStop(times[i], stops) ? null : v));
+
 /**
- * Time-weighted average and maximum, stops excluded. Cadence leaves out
+ * Time-weighted average and maximum of the moving readings. Cadence leaves out
  * zeros (coasting), as bike computers show it.
  */
 function channelStats(
   series: (number | null)[],
   times: number[],
-  stops: Stop[],
   channel: Channel,
 ): ChannelStats {
   let weighted = 0,
@@ -278,7 +287,7 @@ function channelStats(
     max = Math.max(max, value);
     const next = times[i + 1] ?? times[i];
     const span = Math.min(next - times[i], PAUSE_GAP);
-    if (span <= 0 || insideStop(times[i], stops)) return;
+    if (span <= 0) return;
     weighted += value * span;
     weight += span;
   });
@@ -353,9 +362,13 @@ function gradeSeries(
   });
 }
 
-/** When each value was at its highest (the first time, on a tie). */
+/**
+ * When each value was at its highest (the first time, on a tie). Sensor
+ * values leave stops out, as their statistics do.
+ */
 function peaksOf(
   times: number[],
+  stops: Stop[],
   speeds: number[],
   values: Activity['values'],
   altitude: (number | null)[] | null,
@@ -373,11 +386,13 @@ function peaksOf(
       ? []
       : [{ kind, time: times[best], value: series[best]! }];
   };
+  const moving = (series: (number | null)[] | undefined) =>
+    series && movingValues(series, times, stops);
   return [
     ...peak('speed', speeds),
-    ...peak('hr', values.hr),
-    ...peak('cadence', values.cadence),
-    ...peak('power', values.power),
+    ...peak('hr', moving(values.hr)),
+    ...peak('cadence', moving(values.cadence)),
+    ...peak('power', moving(values.power)),
     ...peak('altitude', altitude),
   ];
 }
