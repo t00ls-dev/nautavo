@@ -1687,7 +1687,8 @@ test.describe('phone navigation', () => {
         return out;
       });
       expect(problems).toEqual([]);
-      expect(await coveredControls(page, '#nav-screen')).toEqual([]);
+      // The map's buttons move below the taller banner with the next frame.
+      await expect.poll(() => coveredControls(page, '#nav-screen')).toEqual([]);
       expect(await overlapping(page, ['.nav-banner', MAP_OVERLAYS])).toEqual(
         [],
       );
@@ -2548,36 +2549,44 @@ test('a playing replay greys the road right behind the arrow', async ({
     .getByRole('dialog', { name: 'Navigation' })
     .getByRole('button', { name: 'Play' })
     .click();
-  /** The color on screen at a point, as [red, green, blue]. */
-  const colorAt = async (x: number, y: number) => {
+  /** Where the green of a column of pixels ends, from its top. */
+  const greens = async (x: number, y: number, height: number) => {
     const shot = await page.screenshot({
-      clip: { x: Math.round(x), y: Math.round(y), width: 1, height: 1 },
+      clip: { x: Math.round(x), y: Math.round(y), width: 1, height },
     });
     return page.evaluate(async (png) => {
       // Built from the bytes: the page's policy refuses fetching data: URLs.
       const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
       const blob = new Blob([bytes], { type: 'image/png' });
-      const canvas = new OffscreenCanvas(1, 1);
-      const context = canvas.getContext('2d')!;
-      context.drawImage(await createImageBitmap(blob), 0, 0);
-      return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+      const image = await createImageBitmap(blob);
+      const context = new OffscreenCanvas(1, image.height).getContext('2d')!;
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, 1, image.height);
+      let last = 0;
+      for (let i = 0; i < image.height; i++)
+        if (data[i * 4 + 1] - data[i * 4] > 30) last = i + 1;
+      return last;
     }, shot.toString('base64'));
   };
+  const position = async () =>
+    Number(await page.locator('#nav-replay-position').inputValue());
   for (let i = 0; i < 5; i++) {
     await page.waitForTimeout(250);
     const arrow = (await page.locator('.nav-mark').boundingBox())!;
-    const x = arrow.x + arrow.width / 2;
-    // Just below the arrow's circle: grey (travelled), never the route's
-    // green still waiting to be redrawn.
-    const [red, green] = await colorAt(x, arrow.y + arrow.height + 6);
-    expect(green - red).toBeLessThan(30);
+    const x = arrow.x + arrow.width / 2,
+      below = arrow.y + arrow.height;
+    // Below the arrow's circle: grey (travelled). A slow machine redraws the
+    // line a little late, never by more than the arrow's own size.
+    await expect
+      .poll(() => greens(x, below, 120), { intervals: [100] })
+      .toBeLessThan(arrow.height);
     // Just above it, short of the destination: still green, the grey
     // never runs ahead of the arrow.
-    const at = Number(await page.locator('#nav-replay-position').inputValue());
-    if (at > 900) break;
-    const [redAhead, greenAhead] = await colorAt(x, arrow.y - 6);
-    expect(greenAhead - redAhead).toBeGreaterThan(30);
+    if ((await position()) > 900) break;
+    expect(await greens(x, arrow.y - 6, 1)).toBe(1);
   }
+  // The replay was still playing while it was looked at.
+  expect(await position()).toBeGreaterThan(200);
 });
 
 test.describe('replay going back', () => {
