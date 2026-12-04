@@ -16,6 +16,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- A long imported track with recorded elevation no longer holds up the page for seconds after it shows.
 - The map's point menu no longer closes on its own when the map finishes loading.
 - The highest heart rate, cadence and power of a recorded activity leave out the readings taken while stopped, as their averages do.
 - Save route fits its button on phones in landscape.
