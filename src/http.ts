@@ -5,7 +5,17 @@ import {
   reportResult,
   type ServiceId,
 } from './service-status';
-export const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Waits `ms`, or less when `signal` is aborted meanwhile. */
+export const pause = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal?.addEventListener('abort', done, { once: true });
+  });
 export class RequestQueue {
   private tail: Promise<unknown> = Promise.resolve();
   private last = 0;
@@ -100,8 +110,16 @@ async function refusal(response: Response): Promise<string | undefined> {
     { error_code?: unknown; code?: unknown } | null | undefined;
   return REFUSALS[String(body?.error_code ?? body?.code)];
 }
-export async function json(url: string, service: ServiceId): Promise<unknown> {
-  const r = await request(url, 30000, { sendOrigin: true, service });
+export async function json(
+  url: string,
+  service: ServiceId,
+  signal?: AbortSignal,
+): Promise<unknown> {
+  const r = await request(url, 30000, {
+    sendOrigin: true,
+    service,
+    ...(signal ? { signal } : {}),
+  });
   if (!r.ok) {
     const reason = r.status === 400 ? await refusal(r) : undefined;
     if (reason) reportResult(service, 'refused', { status: r.status, reason });

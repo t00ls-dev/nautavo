@@ -393,6 +393,93 @@ describe('routing adapters', () => {
     expect(String(fetch.mock.calls[2][0])).toContain('/route/v1/driving/');
     expect(fetch).toHaveBeenCalledTimes(3);
   });
+  /** Lets fake time pass, past the queue's spacing, until a request starts. */
+  const untilRequested = async (fetch: ReturnType<typeof vi.fn>) => {
+    for (let ms = 0; !fetch.mock.calls.length && ms < 60_000; ms += 100)
+      await vi.advanceTimersByTimeAsync(100);
+  };
+  /** A server that never answers: the request ends only when it is aborted. */
+  const silent = (_url: unknown, init: RequestInit) =>
+    new Promise<never>((_, reject) =>
+      init.signal!.addEventListener('abort', () =>
+        reject(new DOMException('Aborted', 'AbortError')),
+      ),
+    );
+  it('cancels a route under way at once, never asks the fallback and frees the queue', async () => {
+    vi.useFakeTimers();
+    const fetch = vi
+      .fn()
+      .mockImplementationOnce(silent)
+      .mockResolvedValueOnce(response(osrm));
+    vi.stubGlobal('fetch', fetch);
+    const controller = new AbortController();
+    const old = calculate(
+      osrmFirst(),
+      () => true,
+      null,
+      'osrm',
+      controller.signal,
+    );
+    old.catch(() => undefined);
+    await vi.runAllTimersAsync();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    controller.abort();
+    await expect(old).rejects.toThrow();
+    // The next route starts within the queue's 1.5 s, not after 30 s.
+    const next = calculate(osrmFirst());
+    await vi.advanceTimersByTimeAsync(1500);
+    expect((await next).provider).toBe('OSRM');
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(String(fetch.mock.calls[1][0])).toContain('/route/v1/driving/');
+  });
+  it('cancels a route during the pause before the fallback, which is not asked', async () => {
+    vi.useFakeTimers();
+    const fetch = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    vi.stubGlobal('fetch', fetch);
+    const controller = new AbortController();
+    const old = calculate(
+      osrmFirst(),
+      () => true,
+      null,
+      'osrm',
+      controller.signal,
+    );
+    old.catch(() => undefined);
+    // The queue's spacing, then the failed request: the pause has begun.
+    await untilRequested(fetch);
+    controller.abort();
+    await expect(old).rejects.toThrow();
+    await vi.runAllTimersAsync();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+  it('awaits a slow answer: nothing cancels a route for taking long', async () => {
+    vi.useFakeTimers();
+    const fetch = vi
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) =>
+            setTimeout(() => resolve(response(osrm)), 20_000),
+          ),
+      );
+    vi.stubGlobal('fetch', fetch);
+    const slow = calculate(
+      osrmFirst(),
+      () => true,
+      null,
+      'osrm',
+      new AbortController().signal,
+    );
+    await untilRequested(fetch);
+    const asked = Date.now();
+    await vi.runAllTimersAsync();
+    expect((await slow).provider).toBe('OSRM');
+    // The request started within the last step of fake time.
+    expect(Date.now() - asked).toBeGreaterThan(19_900);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
   it('keeps OSRM first without Prefer main roads, or when the caller says so', async () => {
     vi.useFakeTimers();
     const fetch = vi.fn().mockResolvedValue(response(osrm));

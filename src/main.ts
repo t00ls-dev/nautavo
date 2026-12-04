@@ -1226,7 +1226,7 @@ function renderPoints() {
       drafts.set(point, input.value);
       dirty.add(point);
       selected = i;
-      revision++;
+      newRevision();
       clearTimeout(timer);
       current = null;
       weather.invalidate();
@@ -2078,9 +2078,33 @@ function checkDetour(snapshot: State, route: Route, version: number) {
 const DETOUR_DELAY = 2000;
 /** A route that failed offline is calculated when the connection returns, once. */
 const routeOnline = onlineAttempt();
+/**
+ * Milliseconds a route is awaited before the status says so and offers
+ * Cancel: about four times the slowest answer measured from the public
+ * routers (1.9 s). Text only: the requests keep their 30 s deadline.
+ */
+const STILL_WAITING = 8000;
+/** Cancels the route calculation under way, if any. */
+let routingAbort: AbortController | null = null;
+let waitingTimer: ReturnType<typeof setTimeout> | undefined;
+function stopWaiting() {
+  clearTimeout(waitingTimer);
+  $('cancel-route').hidden = true;
+}
+/**
+ * A new route edit, typed text, import or opened route: any answer for the
+ * one before is dropped (`revision`), and its request under way is cancelled
+ * so the routing queue moves on at once.
+ */
+function newRevision() {
+  revision++;
+  routingAbort?.abort();
+  routingAbort = null;
+  stopWaiting();
+}
 function changed(preserveEditor = false, forceRouting = false) {
   weather.invalidate();
-  revision++;
+  newRevision();
   routingFailed(false);
 
   current = null;
@@ -2111,14 +2135,24 @@ function changed(preserveEditor = false, forceRouting = false) {
     status('Calculating…');
     $<HTMLButtonElement>('calculate').disabled = true;
     const isCurrent = () => version === revision;
+    const controller = new AbortController();
+    routingAbort = controller;
+    // A slow answer is still awaited: the status only says so, with Cancel.
+    waitingTimer = setTimeout(() => {
+      if (!isCurrent()) return;
+      status('Still waiting for the server…');
+      $('cancel-route').hidden = false;
+    }, STILL_WAITING);
     const route = (s: State) => {
       const cached = forceRouting ? undefined : routingCache.get(s);
       return cached
         ? Promise.resolve(cached)
-        : calculate(s, isCurrent).then((r) => {
-            if (isCurrent()) routingCache.set(s, r);
-            return r;
-          });
+        : calculate(s, isCurrent, undefined, undefined, controller.signal).then(
+            (r) => {
+              if (isCurrent()) routingCache.set(s, r);
+              return r;
+            },
+          );
     };
     // Imported tracks keep every unchanged leg; only edited legs are rerouted.
     void (
@@ -2130,6 +2164,7 @@ function changed(preserveEditor = false, forceRouting = false) {
     )
       .then((route) => {
         if (version !== revision) return;
+        stopWaiting();
         const first = !routeSeen && !activityCoords();
         current = route;
         renderRoute(route);
@@ -2151,6 +2186,7 @@ function changed(preserveEditor = false, forceRouting = false) {
       })
       .catch((e: unknown) => {
         if (version !== revision) return;
+        stopWaiting();
         updateSelection();
         // One new attempt when the browser is back online, if nothing
         // changed meanwhile: a single request, not a retry loop.
@@ -2219,6 +2255,14 @@ setupPointMenu(map, {
   elevation: (coord) => elevation.queryPoint(coord),
   dismiss: () => elevation.closePoint(),
 });
+// Cancel stops the calculation under way: no fallback router is asked, and
+// Try again calculates the route again.
+$('cancel-route').onclick = () => {
+  newRevision();
+  updateSelection();
+  status('Calculation cancelled.');
+  routingFailed(true);
+};
 $('calculate').onclick = () => {
   if (editBlocked()) return;
   const missing = missingPoint();
@@ -2526,7 +2570,7 @@ $('share').onclick = () => {
  */
 function adoptImport(parsed: ParsedTrack) {
   const imported = importParsed(parsed);
-  revision++;
+  newRevision();
   clearTimeout(timer);
   dirty.clear();
   drafts = new WeakMap();
@@ -2683,7 +2727,7 @@ library.updateSaveButton();
 function openSavedRoute(record: SavedRoute) {
   if (editBlocked()) return;
   const language = state.language;
-  revision++;
+  newRevision();
   clearTimeout(timer);
   dirty.clear();
   drafts = new WeakMap();
