@@ -17,6 +17,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 ### Fixed
 
 - Save route fits its button on phones in landscape.
+- The speed of a recording with more than 10 seconds between its points is no longer 0.
 - Screen readers are told when the route is ready.
 - GPX routes made by Garmin programs follow their detailed path instead of straight lines between the stops.
 

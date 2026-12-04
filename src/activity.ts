@@ -213,6 +213,15 @@ export function activityOf(parsed: ParsedTrack): Activity | null {
   };
 }
 
+/** Whether the gap before point `i` is a pause, not spaced points while moving. */
+function pauseBefore(times: number[], distances: number[], i: number) {
+  const span = times[i] - times[i - 1];
+  return (
+    span > PAUSE_GAP &&
+    (distances[i] - distances[i - 1]) / (span / 1000) < PAUSE_SPEED
+  );
+}
+
 /**
  * Pauses and stretches standing still: a gap of more than 10 s between
  * recorded points covered at under 1 m/s (auto-pause, a stopped timer), or
@@ -220,14 +229,9 @@ export function activityOf(parsed: ParsedTrack): Activity | null {
  */
 function findStops(times: number[], distances: number[]): Stop[] {
   const found: Stop[] = [];
-  for (let i = 1; i < times.length; i++) {
-    const span = times[i] - times[i - 1];
-    if (
-      span > PAUSE_GAP &&
-      (distances[i] - distances[i - 1]) / (span / 1000) < PAUSE_SPEED
-    )
+  for (let i = 1; i < times.length; i++)
+    if (pauseBefore(times, distances, i))
       found.push({ from: times[i - 1], to: times[i] });
-  }
   // Two pointers: `j` is the last point within STILL_DISTANCE of point `i`.
   let j = 0;
   for (let i = 0; i < times.length; i++) {
@@ -286,8 +290,8 @@ function channelStats(
 
 /**
  * Speed at each point over the last 5 s: the recorded speed's average when
- * the file has it, otherwise the distance covered; 0 inside a stop and never
- * across a pause.
+ * the file has it, otherwise the distance covered (since the last point, when
+ * points are farther apart); 0 inside a stop and never across a pause.
  */
 function speedSeries(
   times: number[],
@@ -298,7 +302,14 @@ function speedSeries(
   const out: number[] = [];
   let k = 0;
   for (let i = 0; i < times.length; i++) {
-    if (i && times[i] - times[i - 1] > PAUSE_GAP) k = i;
+    // A recorded speed also stays apart from the one before a long gap.
+    if (
+      i &&
+      (speed
+        ? times[i] - times[i - 1] > PAUSE_GAP
+        : pauseBefore(times, distances, i))
+    )
+      k = i;
     while (k + 1 < i && times[i] - times[k + 1] >= MAX_SPEED_WINDOW) k++;
     if (insideStop(times[i], stops)) {
       out.push(0);
@@ -591,7 +602,7 @@ export function zoneShares(
   for (let i = 0; i + 1 < times.length; i++) {
     const value = series[i];
     const dt = times[i + 1] - times[i];
-    if (value === null || !moving[i] || dt <= 0 || dt > PAUSE_GAP) continue;
+    if (value === null || !moving[i] || dt <= 0) continue;
     spent[limits.filter((limit) => value >= limit).length] += dt;
   }
   const total = spent.reduce((a, b) => a + b, 0);
@@ -616,10 +627,10 @@ export function smoothedSeries(
   series: (number | null)[],
   window: number,
 ): (number | null)[] {
-  const { times } = activity;
+  const { times, distances } = activity;
   let k = 0;
   return series.map((value, i) => {
-    if (i && times[i] - times[i - 1] > PAUSE_GAP) k = i;
+    if (i && pauseBefore(times, distances, i)) k = i;
     while (k < i && times[i] - times[k] > window) k++;
     let sum = 0,
       count = 0;

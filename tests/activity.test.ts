@@ -125,6 +125,14 @@ describe('activity from a recording (#156)', () => {
     const activity = open(gpx(samples));
     expect(activity.stops).toEqual([]);
     expect(activity.moving).toBe(150_000);
+    expect(activity.averageSpeed).toBeCloseTo(5, 1);
+    expect(activity.maxSpeed).toBeCloseTo(5, 1);
+    for (const speed of activity.speeds.slice(1))
+      expect(speed).toBeCloseTo(5, 1);
+    // Its moving time counts in the zones, too.
+    expect(zoneShares(activity, activity.speeds, [1, 2, 3, 4])).toEqual([
+      20, 0, 0, 0, 80,
+    ]);
   });
 
   it('is not an activity without times, or when too short', () => {
