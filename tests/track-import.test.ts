@@ -174,6 +174,61 @@ describe('format detection', () => {
     expect(importTrackFile(text(tcx)).route.provider).toBe('Imported TCX');
   });
 
+  it('does not trust the size an archive states', () => {
+    const plain = importTrackFile(text(gpx));
+    /** `bytes` with a little-endian 32-bit `value` written at `at`. */
+    const withSize = (bytes: Uint8Array, at: number, value: number) => {
+      const copy = bytes.slice();
+      new DataView(copy.buffer).setUint32(at, value, true);
+      return copy;
+    };
+    // A gzip states its size in its last 4 bytes, a ZIP in its local
+    // header (offset 22) and its central directory entry (offset 24).
+    const gzipStating = (bytes: Uint8Array, size: number) =>
+      withSize(gzipSync(bytes), gzipSync(bytes).length - 4, size);
+    const zipStating = (bytes: Uint8Array, size: number) => {
+      const zip = zipSync({ 'trip.gpx': bytes });
+      const central = zip.findIndex(
+        (b, i) =>
+          b === 0x50 &&
+          zip[i + 1] === 0x4b &&
+          zip[i + 2] === 1 &&
+          zip[i + 3] === 2,
+      );
+      return withSize(withSize(zip, 22, size), central + 24, size);
+    };
+    // More than 10 MB inside, stated as 1 KB: refused, not cut short.
+    const big = text(
+      gpx.replace('</gpx>', `<!--${' '.repeat(10_000_000)}--></gpx>`),
+    );
+    expect(() => importTrackFile(gzipStating(big, 1000))).toThrow(
+      'Choose a file smaller than 10 MB.',
+    );
+    expect(() => importTrackFile(zipStating(big, 1000))).toThrow(
+      'Choose a file smaller than 10 MB.',
+    );
+    // A file within the limit that states a smaller size is read whole.
+    expect(importTrackFile(gzipStating(text(gpx), 10))).toEqual(plain);
+    // A gzip in two members, as concatenated files are.
+    const half = gpx.length >> 1;
+    const members = [gpx.slice(0, half), gpx.slice(half)].map((part) =>
+      gzipSync(text(part)),
+    );
+    expect(
+      importTrackFile(new Uint8Array([...members[0], ...members[1]])),
+    ).toEqual(plain);
+    // A gzip cut short is not a track.
+    const cut = gzipSync(text(gpx));
+    expect(() =>
+      importTrackFile(
+        new Uint8Array([
+          ...cut.subarray(0, cut.length >> 1),
+          ...cut.subarray(-8),
+        ]),
+      ),
+    ).toThrow('This file is not a valid GPX, TCX or FIT file.');
+  });
+
   it('rejects other files', () => {
     expect(() => importTrackFile(text('<kml></kml>'))).toThrow(
       'This file is not a valid GPX, TCX or FIT file.',

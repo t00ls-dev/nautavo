@@ -1,10 +1,11 @@
 import {
   deflateSync,
-  gunzipSync,
+  Gunzip,
   inflateSync,
   strFromU8,
   strToU8,
-  unzipSync,
+  Unzip,
+  UnzipInflate,
 } from 'fflate';
 import { decodeFit, isFit } from './fit';
 import { indexTrack, passesNear, PASS_SLACK } from './track-position';
@@ -960,23 +961,72 @@ const TRACK_FILE = /\.(gpx|fit|tcx)$/i;
  * `.gpx.gz`, Garmin Connect as a `.zip` with one file. Unpacks one level,
  * bounded to the same 10 MB as an uncompressed file.
  */
+const tooLarge = () => new Error('Choose a file smaller than 10 MB.');
+/** Compressed bytes given to a decompressor at a time (see `unpackLimited`). */
+const UNPACK_SLICE = 16_384;
+/**
+ * Decompresses `bytes` through `stream`, a little at a time, and stops as
+ * soon as the output passes `MAX_IMPORT_BYTES`: a size stated inside the
+ * file is never trusted, and a small archive can expand to gigabytes. Each
+ * slice expands to at most about 17 MB, so a lying file stops at once.
+ * `output` receives the stream's data; it returns the whole output.
+ */
+function unpackLimited(
+  bytes: Uint8Array,
+  stream: { push(chunk: Uint8Array, final: boolean): void },
+  output: { chunks: Uint8Array[]; size: number },
+): Uint8Array {
+  for (let at = 0; at < bytes.length; at += UNPACK_SLICE) {
+    stream.push(
+      bytes.subarray(at, at + UNPACK_SLICE),
+      at + UNPACK_SLICE >= bytes.length,
+    );
+    if (output.size > MAX_IMPORT_BYTES) throw tooLarge();
+  }
+  const out = new Uint8Array(output.size);
+  let at = 0;
+  for (const chunk of output.chunks) {
+    out.set(chunk, at);
+    at += chunk.length;
+  }
+  return out;
+}
+/** Collects a stream's data for `unpackLimited`, up to the limit. */
+function limitedOutput() {
+  const output = { chunks: [] as Uint8Array[], size: 0 };
+  const add = (chunk: Uint8Array) => {
+    output.size += chunk.length;
+    if (output.size <= MAX_IMPORT_BYTES) output.chunks.push(chunk);
+  };
+  return { output, add };
+}
 function unpack(bytes: Uint8Array): Uint8Array {
-  const tooLarge = () => new Error('Choose a file smaller than 10 MB.');
+  const invalid = (cause?: unknown) =>
+    new Error('This file is not a valid GPX, TCX or FIT file.', { cause });
   if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
-    // The gzip trailer holds the uncompressed size (modulo 4 GiB).
+    // The gzip trailer states the uncompressed size (modulo 4 GiB): a size
+    // over the limit is refused at once, a smaller one is not trusted.
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
     if (
       bytes.length < 18 ||
       view.getUint32(bytes.length - 4, true) > MAX_IMPORT_BYTES
     )
       throw tooLarge();
+    const { output, add } = limitedOutput();
+    let ended = false;
+    const gunzip = new Gunzip({}, (chunk, final) => {
+      add(chunk);
+      if (final) ended = true;
+    });
     let out: Uint8Array;
     try {
-      out = gunzipSync(bytes);
-    } catch {
-      throw new Error('This file is not a valid GPX, TCX or FIT file.');
+      out = unpackLimited(bytes, gunzip, output);
+    } catch (error) {
+      if (error instanceof Error && error.message === tooLarge().message)
+        throw error;
+      throw invalid(error);
     }
-    if (out.length > MAX_IMPORT_BYTES) throw tooLarge();
+    if (!ended) throw invalid();
     return out;
   }
   if (
@@ -985,33 +1035,38 @@ function unpack(bytes: Uint8Array): Uint8Array {
     bytes[2] === 0x03 &&
     bytes[3] === 0x04
   ) {
-    let found = false;
-    let files: Record<string, Uint8Array>;
+    const { output, add } = limitedOutput();
+    let found = false,
+      ended = false;
+    const unzip = new Unzip((file) => {
+      // Only the first track file; skips macOS metadata entries
+      // (`__MACOSX/`, `._name`).
+      if (
+        found ||
+        !TRACK_FILE.test(file.name) ||
+        /(^|\/)(__MACOSX\/|\._)/.test(file.name)
+      )
+        return;
+      if ((file.originalSize ?? 0) > MAX_IMPORT_BYTES) throw tooLarge();
+      found = true;
+      file.ondata = (error, chunk, final) => {
+        if (error) throw error;
+        add(chunk);
+        if (final) ended = true;
+      };
+      file.start();
+    });
+    unzip.register(UnzipInflate);
+    let out: Uint8Array;
     try {
-      files = unzipSync(bytes, {
-        // Only the first track file, and only when its stated size fits.
-        filter: (file) => {
-          // Skips macOS metadata entries (`__MACOSX/`, `._name`).
-          if (
-            found ||
-            !TRACK_FILE.test(file.name) ||
-            /(^|\/)(__MACOSX\/|\._)/.test(file.name)
-          )
-            return false;
-          if (file.originalSize > MAX_IMPORT_BYTES) throw tooLarge();
-          return (found = true);
-        },
-      });
+      out = unpackLimited(bytes, unzip, output);
     } catch (error) {
-      if (error instanceof Error && error.message.includes('10 MB'))
+      if (error instanceof Error && error.message === tooLarge().message)
         throw error;
-      throw new Error('This file is not a valid GPX, TCX or FIT file.', {
-        cause: error,
-      });
+      throw invalid(error);
     }
-    const out = Object.values(files)[0];
-    if (!out) throw new Error('This ZIP has no GPX, TCX or FIT file.');
-    if (out.length > MAX_IMPORT_BYTES) throw tooLarge();
+    if (!found) throw new Error('This ZIP has no GPX, TCX or FIT file.');
+    if (!ended) throw invalid();
     return out;
   }
   return bytes;
