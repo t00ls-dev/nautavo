@@ -40,12 +40,15 @@ const SOURCES: ZoneSource[] = [
     label: 'Speed',
     icon: 'speed',
     unit: () => (distanceUnits() === 'imperial' ? 'mph' : 'km/h'),
-    series: (activity) =>
-      smoothedSeries(
+    series: (activity) => {
+      // Once per series: each lookup reads the device's time zone.
+      const units = distanceUnits();
+      return smoothedSeries(
         activity,
-        activity.speeds.map((v) => speedFromKmh(v * 3.6, distanceUnits())),
+        activity.speeds.map((v) => speedFromKmh(v * 3.6, units)),
         COLOR_WINDOW,
-      ),
+      );
+    },
   },
   {
     id: 'activity-hr',

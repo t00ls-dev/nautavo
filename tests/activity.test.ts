@@ -16,6 +16,7 @@ import {
   valuesAt,
   type Activity,
 } from '../src/activity';
+import { activityZones } from '../src/activity-colorings';
 import { Fit, le, semi, type Field } from './fit-fixture';
 import {
   ACTIVITY_START,
@@ -362,5 +363,19 @@ describe('activity charts and colorings (#156)', () => {
     expect(smoothed[5]).toBe(200);
     // Right after the pause, only readings after it count.
     expect(smoothed[11]).toBe(100);
+  });
+
+  it('colors the speed in the distance units of the device', () => {
+    const activity = open(gpx(ride()));
+    localStorage.setItem('distance-units', 'metric');
+    const metric = activityZones(activity, 'activity-speed')!;
+    localStorage.setItem('distance-units', 'imperial');
+    const imperial = activityZones(activity, 'activity-speed')!;
+    localStorage.removeItem('distance-units');
+    expect([metric.unit, imperial.unit]).toEqual(['km/h', 'mph']);
+    expect(imperial.series).toHaveLength(metric.series.length);
+    imperial.series.forEach((v, i) =>
+      expect(v).toBeCloseTo(metric.series[i]! / 1.609344, 6),
+    );
   });
 });
