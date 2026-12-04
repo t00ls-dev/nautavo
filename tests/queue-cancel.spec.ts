@@ -80,7 +80,7 @@ test('a new import cancels the track check under way, and its late answer change
   await page.goto(base);
   await mapReady(page);
   await importTrack(page, 2000);
-  await expect.poll(() => check.held.length).toBe(1);
+  await expect.poll(() => check.held.length, PROMPT).toBe(1);
   check.hold = false;
   await importTrack(page, 3000);
   await expect(status(page)).toHaveText(IMPORTED, PROMPT);
@@ -107,17 +107,32 @@ test("a new import cancels an imported track's directions under way", async ({
   await importTrack(page, 3000);
   await expect(status(page)).toHaveText(IMPORTED, PROMPT);
   await openTab(page, 'itinerary');
-  await expect.poll(() => directions.held.length).toBe(1);
+  await expect.poll(() => directions.held.length, PROMPT).toBe(1);
   directions.hold = false;
   await importTrack(page, 2000);
   // The new track is checked at once: the queue is not held.
   await expect.poll(() => traces.count, PROMPT).toBe(2);
   await expect(status(page)).toHaveText(IMPORTED, PROMPT);
   await expect.poll(() => directions.cancelled).toBe(1);
+  // Steps the old track would have shown, had its answer been used.
   await answerLate(directions.held[0], {
     code: 'Ok',
-    matchings: [{ legs: [{ steps: [] }] }],
-    tracepoints: [],
+    matchings: [
+      {
+        legs: [
+          {
+            steps: [
+              {
+                name: 'Rua Velha',
+                distance: 2000,
+                duration: 200,
+                maneuver: { type: 'depart', location: [0, 0] },
+              },
+            ],
+          },
+        ],
+      },
+    ],
   });
   await page.waitForTimeout(1500);
   await expect(page.locator('#itinerary')).not.toContainText('Rua Velha');
@@ -222,7 +237,7 @@ test('an edit cancels the step refresh of an older saved route under way', async
     .getByRole('button', { name: 'Open saved route: Old route', exact: true })
     .click();
   await openTab(page, 'itinerary');
-  await expect.poll(() => refresh.held.length).toBe(1);
+  await expect.poll(() => refresh.held.length, PROMPT).toBe(1);
   await openTab(page, 'points');
   await page.locator('#reverse').click();
   // The reversed route comes at once: the queue is not held.

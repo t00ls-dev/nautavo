@@ -18,7 +18,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 ### Fixed
 
 - A change to the route while the routing server is slow no longer waits for the slow answer to the route's calculation.
-- A new import or route change no longer waits for a slow server to answer the track check, the directions of an imported track or the detour comparison of the route before, and ending navigation no longer leaves a slow recalculation in the way.
+- A slow server no longer holds up the next route after a new import or route change, whether it was answering the track check, the directions of an imported track, the detour comparison or the directions update of an older saved route; ending navigation no longer leaves a slow recalculation in the way either.
 - Travel the route plays long tracks more smoothly.
 - An imported file keeps the names of its start and end, so a route exported and imported again shows them instead of coordinates, and gets no stops it did not have.
 - A stop without a name shows its coordinates, also after Undo and Redo; only the automatic stops of an imported track show their place on the route.
