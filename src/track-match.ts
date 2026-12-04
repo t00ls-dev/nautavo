@@ -405,8 +405,15 @@ function elevationAt(
     for (let n = 0; n < along.length; n++) {
       const a = along[n];
       if (d < a[0] - 0.5 || d > a.at(-1)! + 0.5) continue;
-      let i = 1;
-      while (i < a.length - 1 && a[i] < d) i++;
+      // The first vertex at or past `d` (the last one at most), found by
+      // halving: a scan from the start made long tracks quadratic.
+      let i = 1,
+        hi = Math.max(1, a.length - 1);
+      while (i < hi) {
+        const mid = (i + hi) >> 1;
+        if (a[mid] < d) i = mid + 1;
+        else hi = mid;
+      }
       const e0 = elevations[n]?.[i - 1] ?? null,
         e1 = elevations[n]?.[i] ?? null;
       if (e0 === null || e1 === null) return e0 ?? e1;
