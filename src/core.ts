@@ -674,7 +674,8 @@ function parseGpx(doc: Document): ParsedTrack {
     .filter((s) => s.length >= 2);
   if (!elements.length)
     elements = all(doc, 'rte')
-      .map((seg) => all(seg, 'rtept'))
+      // Garmin keeps the path from a route point to the next inside it.
+      .map((seg) => all(seg, 'rtept').flatMap((p) => [p, ...all(p, 'rpt')]))
       .filter((s) => s.length >= 2);
   const ele = (e: Element): number | null => {
     const text = all(e, 'ele')[0]?.textContent?.trim();
