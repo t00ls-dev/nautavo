@@ -9,6 +9,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 ### Fixed
 
 - Screen readers are told when the route is ready.
+- GPX routes made by Garmin programs follow their detailed path instead of straight lines between the stops.
 
 ## 2026-12-03
 

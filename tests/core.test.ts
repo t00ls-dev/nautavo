@@ -440,6 +440,37 @@ describe('what a GPX calls itself', () => {
       importGpx(`<gpx><wpt lat="" lon=""/>${track()}</gpx>`),
     ).toThrow('GPX point without coordinates.'));
 });
+describe('a GPX route', () => {
+  const at = (lat: number, lon: number) => `lat="${lat}" lon="${lon}"`;
+  const path = (...points: [number, number][]) =>
+    `<extensions><x:RoutePointExtension xmlns:x="http://www.garmin.com/xmlschemas/GpxExtensions/v3">${points.map((p) => `<x:rpt ${at(...p)}/>`).join('')}</x:RoutePointExtension></extensions>`;
+  it('follows the path Garmin keeps between its points, in order', () =>
+    expect(
+      importGpx(
+        `<gpx><rte><rtept ${at(-23, -46)}>${path([-23.01, -46.02], [-23.02, -46.01])}</rtept><rtept ${at(-23.03, -46)}>${path([-23.04, -46.02])}</rtept><rtept ${at(-23.05, -46)}/></rte></gpx>`,
+      ).route.segments,
+    ).toEqual([
+      [
+        [-23, -46],
+        [-23.01, -46.02],
+        [-23.02, -46.01],
+        [-23.03, -46],
+        [-23.04, -46.02],
+        [-23.05, -46],
+      ],
+    ]));
+  it('joins its points where it has no path', () =>
+    expect(
+      importGpx(
+        `<gpx><rte><rtept ${at(-23, -46)}/><rtept ${at(-23.05, -46)}/></rte></gpx>`,
+      ).route.segments,
+    ).toEqual([
+      [
+        [-23, -46],
+        [-23.05, -46],
+      ],
+    ]));
+});
 describe('names of the points in files', () => {
   const at = (name: string, lat: number) => ({
     name,
