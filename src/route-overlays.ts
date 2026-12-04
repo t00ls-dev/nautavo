@@ -1,5 +1,5 @@
 import type { Activity } from './activity';
-import { meters, type Coord, type Route } from './core';
+import { firstIndex, meters, type Coord, type Route } from './core';
 import { byId as $, classVariable, text } from './dom';
 import { mapCorner } from './map-controls';
 import {
@@ -163,16 +163,8 @@ function measure(segments: Coord[][]): number[][] {
   return at;
 }
 /** The first index of `values` (ascending) above `value`, or their length. */
-function firstAbove(values: number[], value: number): number {
-  let low = 0,
-    high = values.length;
-  while (low < high) {
-    const middle = (low + high) >> 1;
-    if (values[middle] > value) high = middle;
-    else low = middle + 1;
-  }
-  return low;
-}
+const firstAbove = (values: number[], value: number) =>
+  firstIndex(values.length, (i) => values[i] > value);
 /**
  * The same pieces as `sliceByRanges`, for ranges in track order that do not
  * overlap, found by their ends on the measured track instead of a walk over
@@ -228,7 +220,7 @@ export function sliceInOrder(
   return out.map(({ kind, repeated, coords }) => ({ kind, repeated, coords }));
 }
 
-/** A kind's color, from the stylesheet that also colors the legend. */ /** A kind's color, from the stylesheet that also colors the legend. */
+/** A kind's color, from the stylesheet that also colors the legend. */
 export function coloringColor(kind: string): string {
   return (
     classVariable(`route-coloring-${kind}`, '--route-coloring') || '#7d8890'

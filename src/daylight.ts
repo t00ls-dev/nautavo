@@ -1,4 +1,4 @@
-import type { Coord, Route } from './core';
+import { firstIndex, type Coord, type Route } from './core';
 import { cumulativeTrack } from './weather';
 import { travelTimeSeconds } from './travel-time';
 
@@ -266,7 +266,10 @@ export function sunAhead(
   // The pieces say where on the route it happens; the sun's own time there
   // says when, exactly, whatever the speed (the planner's sun times).
   const estimate = departure + travelTimeSeconds(change.from, speedKmh) * 1000;
-  const place = trackOf(route).find((p) => p.distance >= change.from)?.coord;
+  const track = trackOf(route);
+  const place =
+    track[firstIndex(track.length, (i) => track[i].distance >= change.from)]
+      ?.coord;
   const exact = place ? sunTimes(estimate, place)[kind] : null;
   return { kind, time: exact ?? estimate };
 }

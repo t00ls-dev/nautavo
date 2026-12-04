@@ -1,4 +1,4 @@
-import { meters, type Coord } from './core';
+import { firstIndex, meters, type Coord } from './core';
 import { bearingBetween } from './weather-wind';
 
 /**
@@ -109,17 +109,9 @@ const project = (edge: Edge, position: Coord) =>
   toSegment(position, edge.a, edge.b);
 /** How far either way of a known distance `locateOnTrack` searches, meters. */
 const NEAR_WINDOW = 5 * PASS_GAP;
-/** The first edge that ends at or after `distance` (binary search). */
-function edgeAt(edges: Edge[], distance: number): number {
-  let low = 0,
-    high = edges.length;
-  while (low < high) {
-    const middle = (low + high) >> 1;
-    if (edges[middle].from + edges[middle].length < distance) low = middle + 1;
-    else high = middle;
-  }
-  return low;
-}
+/** The first edge that ends at or after `distance`. */
+const edgeAt = (edges: Edge[], distance: number) =>
+  firstIndex(edges.length, (i) => edges[i].from + edges[i].length >= distance);
 /**
  * A position projected on every edge, or on those within `NEAR_WINDOW` of a
  * known distance, with the along-track distance.
