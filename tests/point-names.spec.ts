@@ -288,6 +288,14 @@ test('automatic stops of an imported track keep their place through undo and red
     await expect(field(page)).toHaveValue('-22.900500, -43.370000');
     await expect(last).toHaveValue(edited);
   }
+  // The stop's popup on the map gives the same place on the route.
+  await page
+    .locator('.maplibregl-marker.route-marker')
+    .nth(count - 2)
+    .click();
+  await expect(page.locator('.point-popup strong')).toHaveText(
+    edited.replace('Stop · ', ''),
+  );
 });
 
 test('a stop added to a planned route shows its coordinates, never a place on the route', async ({
