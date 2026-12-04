@@ -559,6 +559,8 @@ export interface ImportedTrack {
   farWaypoints: number;
   /** Flat track index of every point, when the points were placed on the track. */
   indices?: number[];
+  /** The stops are automatic (the file names none of its points): placed again on an aligned track. */
+  automaticStops: boolean;
   /** Recorded elevation per track point, parallel to `route.segments`; only when most points have one. */
   elevations?: (number | null)[][];
 }
@@ -624,6 +626,11 @@ export interface ParsedTrack {
   /** Parallel to `segments`. */
   recorded: Recorded[][];
   waypoints: { name: string; coord: Coord }[];
+  /**
+   * A GPX of routes only: its first and last route points, which may name
+   * the ends when no waypoint there does.
+   */
+  routeEnds?: { name: string; coord: Coord }[];
 }
 
 const MAX_IMPORT_BYTES = 10_000_000;
@@ -643,11 +650,12 @@ function parseXml(xml: string): Document | null {
  * What a GPX calls itself: its metadata's name (the root's in GPX 1.0), else
  * its track's or route's; never the name of one of its points.
  */
+/** The text of an element's own `name` child, trimmed, or empty. */
+const nameOf = (e: Element | undefined): string =>
+  Array.from(e?.children ?? [])
+    .find((c) => c.localName === 'name')
+    ?.textContent?.trim() ?? '';
 function gpxName(doc: Document): string {
-  const nameOf = (e: Element | undefined) =>
-    Array.from(e?.children ?? [])
-      .find((c) => c.localName === 'name')
-      ?.textContent?.trim();
   return (
     nameOf(xmlAll(doc, 'metadata')[0]) ||
     nameOf(doc.documentElement) ||
@@ -673,11 +681,17 @@ function parseGpx(doc: Document): ParsedTrack {
   let elements = all(doc, 'trkseg')
     .map((seg) => all(seg, 'trkpt'))
     .filter((s) => s.length >= 2);
-  if (!elements.length)
-    elements = all(doc, 'rte')
-      // Garmin keeps the path from a route point to the next inside it.
-      .map((seg) => all(seg, 'rtept').flatMap((p) => [p, ...all(p, 'rpt')]))
+  // A file of routes only: the names of its first and last route points
+  // may name the ends, after waypoints there; the others are its path.
+  let routeEnds: Element[] = [];
+  if (!elements.length) {
+    const routes = all(doc, 'rte')
+      .map((rte) => all(rte, 'rtept'))
       .filter((s) => s.length >= 2);
+    // Garmin keeps the path from a route point to the next inside it.
+    elements = routes.map((s) => s.flatMap((p) => [p, ...all(p, 'rpt')]));
+    if (routes.length) routeEnds = [routes[0][0], routes.at(-1)!.at(-1)!];
+  }
   const ele = (e: Element): number | null => {
     const text = all(e, 'ele')[0]?.textContent?.trim();
     return text ? recordedElevation(Number(text)) : null;
@@ -707,9 +721,17 @@ function parseGpx(doc: Document): ParsedTrack {
     elevations: elements.map((s) => s.map(ele)),
     recorded: elements.map((s) => s.map(recorded)),
     waypoints: all(doc, 'wpt').map((w) => ({
-      name: all(w, 'name')[0]?.textContent || 'Stop',
+      name: nameOf(w),
       coord: coord(w),
     })),
+    ...(routeEnds.length
+      ? {
+          routeEnds: routeEnds.map((p) => ({
+            name: nameOf(p),
+            coord: coord(p),
+          })),
+        }
+      : {}),
   };
 }
 
@@ -773,12 +795,19 @@ function parseTcx(doc: Document): ParsedTrack {
     waypoints: all(doc, 'CoursePoint').flatMap((p) => {
       const c = position(p);
       return c
-        ? [{ name: child(p, 'Name')?.textContent?.trim() || 'Stop', coord: c }]
+        ? [{ name: child(p, 'Name')?.textContent?.trim() ?? '', coord: c }]
         : [];
     }),
   };
 }
 
+/** A file's waypoint this close to an end of its track names it (meters). */
+const END_REACH = 30;
+/**
+ * Whether a waypoint's name may name a route point: it has a letter. Devices
+ * number their points ("001", "12"), which name nothing a traveler knows.
+ */
+const usableName = (name: string): boolean => /\p{L}/u.test(name);
 /** A file's waypoint farther than this from its track is no stop (meters). */
 const WAYPOINT_REACH = 1000;
 /** Most stops a file's waypoints become. */
@@ -861,28 +890,41 @@ function finishImport(parsed: ParsedTrack): ImportedTrack {
     name: w.name.slice(0, 240),
     coord: w.coord,
   }));
-  // Always preserve track endpoints, even if a file has unrelated waypoints.
-  const { stops: inner, far } = stopsAlong(
-    wpts.filter(
-      (w) =>
-        meters(w.coord, flat[0]) > 30 && meters(w.coord, flat.at(-1)!) > 30,
-    ),
+  // The route starts and ends where the track does. A waypoint at an end
+  // names it: the first with a usable name at the start, the last at the
+  // end (both on a loop); it is no stop of its own. Without one, a route
+  // file's first or last route point may name it, at either end alike.
+  const near = (end: Coord) => (w: { coord: Coord }) =>
+    meters(w.coord, end) <= END_REACH;
+  const namesEnd = (end: Coord) => (w: { name: string; coord: Coord }) =>
+    near(end)(w) && usableName(w.name);
+  const ends = parsed.routeEnds ?? [];
+  const startName =
+    wpts.find(namesEnd(flat[0])) ?? ends.find(namesEnd(flat[0]));
+  const endName =
+    [...wpts].reverse().find(namesEnd(flat.at(-1)!)) ??
+    [...ends].reverse().find(namesEnd(flat.at(-1)!));
+  const { stops, far } = stopsAlong(
+    wpts.filter((w) => !near(flat[0])(w) && !near(flat.at(-1)!)(w)),
     segments,
   );
+  const inner = stops.map((w) => ({ name: w.name || 'Stop', coord: w.coord }));
   const points: Point[] = [
-    { name: 'Start', coord: flat[0] },
+    { name: startName?.name ?? 'Start', coord: flat[0] },
     ...inner,
-    { name: 'Destination', coord: flat.at(-1)! },
+    { name: endName?.name ?? 'Destination', coord: flat.at(-1)! },
   ];
-  // With no waypoints, place control points where the track shape needs them;
-  // original geometry stays intact until edited. Their exact track indices
-  // let edits keep unchanged legs without locating points on the track.
+  // A file that names none of the route's points gets control points where
+  // the track shape needs them; original geometry stays intact until edited.
+  // Their exact track indices let edits keep unchanged legs without locating
+  // points on the track, as do those of named ends with nothing between.
   let indices: number[] | undefined;
-  if (!inner.length) {
+  const automaticStops = !inner.length && !startName && !endName;
+  if (automaticStops) {
     const automatic = trackStops(flat);
     points.splice(0, points.length, ...automatic.points);
     indices = automatic.indices;
-  }
+  } else if (!inner.length) indices = [0, flat.length - 1];
   return {
     route: {
       segments,
@@ -900,6 +942,7 @@ function finishImport(parsed: ParsedTrack): ImportedTrack {
     name: parsed.name.slice(0, 160),
     farWaypoints: far,
     ...(indices ? { indices } : {}),
+    automaticStops,
     ...(withElevation >= 0.8 * flat.length
       ? { elevations: elevationRows }
       : {}),

@@ -230,7 +230,7 @@ export function decodeFit(
         const name = values.get(6);
         if (coord)
           track.waypoints.push({
-            name: (typeof name === 'string' && name.trim()) || 'Stop',
+            name: typeof name === 'string' ? name.trim() : '',
             coord,
           });
       } else if (definition.global === COURSE && !track.name) {
