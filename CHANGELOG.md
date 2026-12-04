@@ -6,8 +6,17 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ## 2026-12-04
 
+### Added
+
+- Redo, beside Undo in the map tools, brings back a change taken back with Undo.
+
+### Changed
+
+- On phones held upright, Full screen, Fit route and Lock editing are in a … button of the map tools, which makes room for Redo.
+
 ### Fixed
 
+- Save route fits its button on phones in landscape.
 - Screen readers are told when the route is ready.
 - GPX routes made by Garmin programs follow their detailed path instead of straight lines between the stops.
 

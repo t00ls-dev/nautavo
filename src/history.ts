@@ -1,6 +1,8 @@
 /** In-memory snapshots. No locations are persisted outside the route URL. */
 export class UndoHistory<T, A = unknown> {
   private past: { value: T; attachment?: A }[] = [];
+  /** Undone snapshots, the next one to redo last; a new change drops them. */
+  private future: { value: T; attachment?: A }[] = [];
   private present: { value: T; attachment?: A };
   constructor(
     initial: T,
@@ -10,6 +12,9 @@ export class UndoHistory<T, A = unknown> {
   }
   get canUndo(): boolean {
     return this.past.length > 0;
+  }
+  get canRedo(): boolean {
+    return this.future.length > 0;
   }
   /** What was attached to the current snapshot, such as the route shown for it. */
   get attachment(): A | undefined {
@@ -23,6 +28,7 @@ export class UndoHistory<T, A = unknown> {
     if (JSON.stringify(next) === JSON.stringify(this.present.value)) return;
     this.past.push(this.present);
     if (this.past.length > this.limit) this.past.shift();
+    this.future = [];
     this.present = { value: structuredClone(next) };
   }
   /** Replaces the current snapshot's value, as the same undo step. */
@@ -36,7 +42,15 @@ export class UndoHistory<T, A = unknown> {
   undo(): T | null {
     const previous = this.past.pop();
     if (previous === undefined) return null;
+    this.future.push(this.present);
     this.present = previous;
     return structuredClone(previous.value);
+  }
+  redo(): T | null {
+    const next = this.future.pop();
+    if (next === undefined) return null;
+    this.past.push(this.present);
+    this.present = next;
+    return structuredClone(next.value);
   }
 }

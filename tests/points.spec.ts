@@ -32,6 +32,7 @@ import {
   openTab,
   openSavedRoutes,
   osrmFirstState,
+  pressMapTool,
 } from './app-helpers';
 const start = '-22.930929, -43.238286',
   end = '-23.050160, -43.535240';
@@ -153,7 +154,7 @@ for (const mobile of [false, true]) {
       const requestsBefore = routeRequests;
       await expect(page.locator('.map-marker-draggable')).toHaveCount(2);
 
-      await page.locator('#lock').click();
+      await pressMapTool(page, 'lock');
       await expect(page.locator('#lock')).toHaveAttribute(
         'aria-pressed',
         'true',
@@ -200,7 +201,7 @@ for (const mobile of [false, true]) {
       // Viewing and export stay available.
       if (mobile) await mapCanvas(page).press('+');
       else await page.locator('.map-zoom-in').click();
-      await page.locator('#fit').click();
+      await pressMapTool(page, 'fit');
       const download = page.waitForEvent('download');
       await exportAs(page, 'download');
       await download;
@@ -234,7 +235,7 @@ test('route marks: arrows by default, parallel lines on a round trip, persisted 
   await setup(page);
   await fillPair(page);
   // A typed route is not framed on its own; arrows are drawn in view.
-  await page.locator('#fit').click();
+  await pressMapTool(page, 'fit');
   const arrows = async () => (await overlayFeatures(page, 'rg-marks')).length;
   const passes = async () =>
     (await overlayFeatures(page, 'rg-route')).filter((f) => f.repeated).length;
@@ -366,7 +367,7 @@ test('undo restores a moved marker and a removed stop', async ({ page }) => {
   await setup(page);
   await fillPair(page);
   // A typed route is not framed on its own; bring the marker into view.
-  await page.locator('#fit').click();
+  await pressMapTool(page, 'fit');
   const original = await page.locator('#location-0').inputValue();
   const marker = page.locator('.route-marker').first();
   await marker.scrollIntoViewIfNeeded();
@@ -387,6 +388,97 @@ test('undo restores a moved marker and a removed stop', async ({ page }) => {
   await page.locator('#undo').click();
   await expect(page.locator('#points li')).toHaveCount(3);
 });
+test('redo brings back an undone move and its route without a request', async ({
+  page,
+}) => {
+  await setup(page);
+  await fillPair(page);
+  await expect(page.locator('#download')).toBeEnabled();
+  const redo = page.locator('#redo'),
+    first = page.locator('#location-0');
+  const original = await first.inputValue();
+  await expect(redo).toBeDisabled();
+  await page.locator('#reverse').click();
+  await expect(page.locator('#download')).toBeEnabled();
+  const reversed = await first.inputValue();
+  expect(reversed).not.toBe(original);
+  let requests = 0;
+  page.on('request', (r) => {
+    if (/\/route/.test(r.url()) && !r.url().startsWith(base)) requests++;
+  });
+  await page.locator('#undo').click();
+  await expect(first).toHaveValue(original);
+  await redo.click();
+  await expect(first).toHaveValue(reversed);
+  await expect(page.locator('#status')).toHaveText('Change redone.');
+  await expect(page.locator('#download')).toBeEnabled();
+  await expect(redo).toBeDisabled();
+  // The shortcuts do the same.
+  for (const keys of ['Control+Shift+Z', 'Control+Y']) {
+    await page.locator('#fit').focus();
+    await page.keyboard.press('Control+Z');
+    await expect(first).toHaveValue(original);
+    await page.keyboard.press(keys);
+    await expect(first).toHaveValue(reversed);
+  }
+  // Past the route-change debounce, nothing was asked.
+  await page.waitForTimeout(1200);
+  expect(requests).toBe(0);
+  // Locked, it waits; a new change drops what was undone.
+  await page.locator('#undo').click();
+  await pressMapTool(page, 'lock');
+  await expect(redo).toBeDisabled();
+  await pressMapTool(page, 'lock');
+  await expect(redo).toBeEnabled();
+  await page.locator('#add').click();
+  await expect(redo).toBeDisabled();
+});
+for (const [width, height, language] of [
+  [320, 568, 'pt'],
+  [390, 664, 'en'],
+  [568, 320, 'pt'],
+  [1366, 800, 'en'],
+] as const)
+  test(`map tools are whole at ${width}x${height}, in More map tools on upright phones`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await setup(page);
+    await setLanguage(page, language);
+    const more = page.locator('#map-more'),
+      upright = width < 760 && height > 500;
+    const reachable = (id: string) =>
+      page.locator(`#${id}`).evaluate((e) => {
+        const box = e.getBoundingClientRect(),
+          top = document.elementFromPoint(
+            box.x + box.width / 2,
+            box.y + box.height / 2,
+          );
+        return (
+          box.left >= 0 &&
+          box.right <= innerWidth &&
+          e.scrollWidth <= e.clientWidth &&
+          e.contains(top)
+        );
+      });
+    const held = ['fullscreen', 'fit', 'lock'];
+    if (upright) {
+      for (const id of held) await expect(page.locator(`#${id}`)).toBeHidden();
+      await more.click();
+      await expect(page.locator('#fullscreen')).toBeFocused();
+    } else await expect(more).toBeHidden();
+    for (const id of ['locate', 'layers-toggle', 'undo', 'redo', ...held])
+      expect(await reachable(id), id).toBe(true);
+    if (!upright) return;
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#fit')).toBeHidden();
+    await expect(more).toBeFocused();
+    // Unlocking returns to the button that holds the padlock.
+    await pressMapTool(page, 'lock');
+    await expect(page.locator('#lock')).toBeHidden();
+    await page.locator('#unlock').click();
+    await expect(more).toBeFocused();
+  });
 /**
  * Three steps with OSRM's maneuvers, which answers as the fallback when
  * Valhalla fails; registered after `setup`, so it overrides the shared mock.
@@ -950,7 +1042,7 @@ test('editing points keeps the map view; only loads and Fit route frame the rout
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
   expect(await view()).toEqual(zoomed);
   // Fit route is the user's way back to the whole route.
-  await page.locator('#fit').click();
+  await pressMapTool(page, 'fit');
   expect(await view()).not.toEqual(zoomed);
 });
 
@@ -1116,7 +1208,7 @@ test('the edit lock disables and enables opening saved routes, however the list 
   await openSavedRoutes(page);
   const open = page.locator('#saved-list .library-open');
   await expect(open).toBeEnabled();
-  await page.locator('#lock').click();
+  await pressMapTool(page, 'lock');
   await expect(open).toBeDisabled();
   // A language change while locked draws the list again, still disabled.
   await setLanguage(page, 'pt');
@@ -1339,6 +1431,14 @@ test('Update saved route writes over the route on screen, renamed or not', async
     .getByRole('button', { name: 'Open saved route: Sunday ride', exact: true })
     .click();
   await expect(page.locator('#route-name')).toHaveValue('Sunday ride');
+  await page.locator('#undo').click();
+  await expect(page.locator('#route-name')).toHaveValue('Evening');
+  // Redo returns to the opened route, which saving updates again.
+  await page.locator('#redo').click();
+  await expect(page.locator('#route-name')).toHaveValue('Sunday ride');
+  await page.locator('#save-route').click();
+  await expect(confirm).toHaveText('Update saved route');
+  await page.locator('#save-cancel').click();
   await page.locator('#undo').click();
   await expect(page.locator('#route-name')).toHaveValue('Evening');
   await saveRoute(page, 'Night');

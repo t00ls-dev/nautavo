@@ -19,6 +19,7 @@ import {
   openTab,
   openSavedRoutes,
   pauseClock,
+  pressMapTool,
 } from './app-helpers';
 const gpx =
   '<gpx><trk><name>Weather route</name><trkseg><trkpt lat="0" lon="0"/><trkpt lat="0" lon="1"/></trkseg></trk></gpx>';
@@ -2079,7 +2080,7 @@ for (const native of [false, true]) {
       );
     await openTab(page, 'weather-section');
     await page.locator('#panel-toggle').click();
-    await page.locator('#fullscreen').click();
+    await pressMapTool(page, 'fullscreen');
     await expect(page.locator('body')).toHaveClass(/map-fullscreen/);
     await page.locator('.weather-marker').nth(3).click();
     const target = page.locator('#weather-point-3');

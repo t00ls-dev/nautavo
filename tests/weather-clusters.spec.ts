@@ -2,7 +2,7 @@ import { mapCanvas, mapIdle } from './map-helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { defaults, encodeState } from '../src/core';
 import { chooseUnits } from './unit-settings';
-import { base, openTripOptions, openTab } from './app-helpers';
+import { base, openTripOptions, openTab, pressMapTool } from './app-helpers';
 
 // A winding road of about 390 km, so the whole-route view clusters markers.
 const road: [number, number][] = [];
@@ -86,7 +86,7 @@ async function open(page: Page, language: 'en' | 'pt') {
   // On phones, lower the bottom sheet so the map shows; the side panel stays.
   if (page.viewportSize()!.width < 760)
     await page.locator('#panel-toggle').click();
-  await page.locator('#fit').click();
+  await pressMapTool(page, 'fit');
   await mapIdle(page);
 }
 /** What the map shows: visible markers, their counts and the layout boxes. */
@@ -299,7 +299,7 @@ test('a loop with stops that comes back near itself shows no overlapping markers
   await page.locator('#departure').press('Tab');
   await expect(page.locator('.weather-card').first()).toBeVisible();
   await page.locator('#panel-toggle').click();
-  await page.locator('#fit').click();
+  await pressMapTool(page, 'fit');
   for (let zoomOut = 0; zoomOut < 2; zoomOut++) {
     if (zoomOut) {
       await mapCanvas(page).focus();

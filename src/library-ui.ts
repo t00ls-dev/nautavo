@@ -95,6 +95,8 @@ export function setupLibrary(deps: {
    * JSON) and when undo goes back past that step.
    */
   let opened: { id: string; mark: object } | null = null;
+  /** What was open on the steps undone, until they are redone. */
+  const undone = new WeakMap<object, { id: string; mark: object }>();
   /**
    * The saved route that the route on screen is: the one opened or saved
    * last while it exists, else the one with its name. Update saved route
@@ -558,7 +560,14 @@ export function setupLibrary(deps: {
     },
     /** Undo is about to leave the step `mark`. */
     undoing(mark: object) {
-      if (opened?.mark === mark) opened = null;
+      if (opened?.mark !== mark) return;
+      undone.set(mark, opened);
+      opened = null;
+    },
+    /** Redo returned to the step `mark`, and to what was open on it. */
+    redone(mark: object) {
+      opened = undone.get(mark) ?? opened;
+      undone.delete(mark);
     },
     /** The saved route the route on screen is, if any. */
     savedOnScreen,
