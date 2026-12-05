@@ -239,7 +239,7 @@ test('a new route cancels the surface under way, and its late answer changes not
   await setup(page);
   const trace = await holdTrace(page);
   await chooseColoring(page, 'surface');
-  await expect.poll(() => trace.held.length).toBe(1);
+  await expect.poll(() => trace.held.length, PROMPT).toBe(1);
   trace.hold = false;
   // A new route while the first answer is held: its request is cancelled.
   await page.locator('#location-1').fill('0, 0.5');
@@ -262,7 +262,7 @@ test('another coloring loading the attributes again cancels the load under way',
   await setup(page);
   const trace = await holdTrace(page);
   await chooseColoring(page, 'surface');
-  await expect.poll(() => trace.held.length).toBe(1);
+  await expect.poll(() => trace.held.length, PROMPT).toBe(1);
   trace.hold = false;
   await chooseColoring(page, 'crossings');
   const kinds = legend(page).locator('.route-legend-focus');
