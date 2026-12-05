@@ -7,7 +7,6 @@ import {
   filename,
   generateGpx,
   meters,
-  parseCoordinates,
 } from './core';
 import { FAVORITE_ICONS, coordText, favoriteDialog } from './favorite-dialog';
 import {
@@ -42,7 +41,6 @@ import { distanceLabel } from './units';
 import { distanceUnits } from './unit-preferences';
 import { getPosition, gpsPoint, positionView } from './location';
 import { searchAddress } from './search';
-import { splitPlace } from './autocomplete';
 import { t } from './i18n';
 
 /**
@@ -63,9 +61,6 @@ export function setupLibrary(deps: {
   /** Opens a saved route on screen. */
   open: (record: SavedRoute) => void;
   pointValue: (point: Point) => string;
-  generatedName: (point: Point) => boolean;
-  /** A point took a favorite's name: the address and the editor follow. */
-  pointNamed: () => void;
   /** The route takes this name, as the Route name field gives it. */
   rename: (name: string) => void;
   /** The undo history's current step (`UndoHistory.mark`). */
@@ -130,31 +125,6 @@ export function setupLibrary(deps: {
     if (!query || typed === deps.pointValue(point)) return favoriteEntries;
     return favoriteEntries.filter((f) => f.id.includes(query));
   }
-  function saveAsFavorite(point: Point) {
-    const coord = point.coord;
-    if (!coord) return;
-    const value = deps.pointValue(point);
-    // A point typed as coordinates, or named by the app, has no name to suggest.
-    const named = !deps.generatedName(point) && !parseCoordinates(value);
-    editFavoriteSheet({
-      title: 'Save favorite',
-      coord,
-      place: named ? value : undefined,
-      name: named ? splitPlace(value)[0] : '',
-      kind: 'place',
-      save: (name, kind, where, place) =>
-        saveFavorite(name, where, kind, place).then((favorite) => {
-          // The point now goes by the favorite's name, as when one is chosen,
-          // unless the sheet moved the favorite elsewhere.
-          if (point.coord === coord && where === coord && !deps.editBlocked()) {
-            point.name = favorite.name;
-            deps.pointNamed();
-          }
-          deps.status('Favorite saved on this device.');
-          return refreshFavorites();
-        }),
-    });
-  }
   /** Add favorite, in Favorite places: the same sheet, starting empty. */
   iconControl($('add-favorite'), 'plus', 'Add favorite');
   $('add-favorite').onclick = () =>
@@ -178,9 +148,7 @@ export function setupLibrary(deps: {
     const list = $('favorite-list');
     list.replaceChildren();
     if (!favoriteEntries.length)
-      list.append(
-        text('p', "No favorites. Add one here or from a point's menu.", 'hint'),
-      );
+      list.append(text('p', 'No favorites. Add one here.', 'hint'));
     for (const favorite of favoriteEntries)
       list.append(
         libraryRow({
@@ -548,7 +516,6 @@ export function setupLibrary(deps: {
     refreshFavorites,
     favoritesFor,
     favoriteAt,
-    saveAsFavorite,
     updateSaveButton,
     /** A saved route was opened on screen, on the undo step `mark`. */
     showSaved(id: string, mark: object) {

@@ -246,6 +246,10 @@ for (const language of ['en', 'pt'] as const)
     const fields = await page.locator('#points input').evaluateAll((inputs) =>
       inputs.map((element) => {
         const input = element as HTMLInputElement;
+        // Measured empty, as the placeholder shows (a filled field also
+        // makes room for its clear button).
+        const value = input.value;
+        input.value = '';
         const style = getComputedStyle(input);
         const room =
           input.getBoundingClientRect().width -
@@ -253,6 +257,7 @@ for (const language of ['en', 'pt'] as const)
           parseFloat(style.paddingRight) -
           parseFloat(style.borderLeftWidth) -
           parseFloat(style.borderRightWidth);
+        input.value = value;
         const context = document.createElement('canvas').getContext('2d')!;
         context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
         return {

@@ -304,11 +304,6 @@ const library = setupLibrary({
   status,
   open: openSavedRoute,
   pointValue: (point) => pointValue(point),
-  generatedName: (point) => generatedName(point),
-  pointNamed: () => {
-    syncUrl();
-    renderPoints();
-  },
   rename: (name) => {
     $<HTMLInputElement>('route-name').value = name;
     renameRoute();
@@ -1200,17 +1195,7 @@ function renderPoints() {
           icon: 'pin',
           run: () => adjustPoint(point, true),
         },
-        // Favorites (#52): save this point's place, unless it already is
-        // one, then each favorite with its icon and distance.
-        ...(point.coord && !editBlocked() && !library.favoriteAt(point.coord)
-          ? [
-              {
-                label: 'Save as favorite',
-                icon: 'star' as const,
-                run: () => library.saveAsFavorite(point),
-              },
-            ]
-          : []),
+        // Favorites (#52): each with its icon and distance.
         ...library.favoritesFor(input.value, point).map((favorite, n) => ({
           heading: n ? undefined : t('Favorite places'),
           label: favorite.name,
@@ -1355,7 +1340,21 @@ function renderPoints() {
     iconControl(grip, 'grip', `Move point ${i + 1}`, true);
     grip.title = 'Drag or use the arrow keys to reorder';
     grip.disabled = locked;
-    form.append(grip);
+    // Clears the field's text, shown while it has some; the × beside the
+    // field removes the point. It keeps the field's focus, so the keyboard
+    // and the menu stay, and the field's commands come back.
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'point-clear';
+    iconControl(clear, 'close', `Clear location of point ${i + 1}`, true);
+    clear.onpointerdown = (event) => event.preventDefault();
+    clear.onclick = () => {
+      if (input.readOnly) return;
+      input.focus();
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    form.append(clear, grip);
     const remove = text('button', '×') as HTMLButtonElement;
     remove.type = 'button';
     remove.className = 'point-remove';

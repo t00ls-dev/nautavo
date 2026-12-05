@@ -316,7 +316,9 @@ for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto(base);
     await expect(
-      page.locator('.point-location-form button:not(.point-grip)'),
+      page.locator(
+        '.point-location-form button:not(.point-grip, .point-clear)',
+      ),
     ).toHaveCount(0);
     await page.locator('#location-1').fill('Li');
     await expect(

@@ -378,7 +378,14 @@ export function setupPanel(map: PlannerMap): void {
     if (raisedFrom === null && size !== 'full') {
       raisedFrom = size;
       size = 'full';
+      // At once, not animated: the browser scrolls the field into view
+      // from the layout it finds now (see .sheet-raising).
+      document.body.classList.add('sheet-raising');
       layout();
+      void panel.offsetHeight;
+      requestAnimationFrame(() =>
+        document.body.classList.remove('sheet-raising'),
+      );
     }
     const top =
       field.getBoundingClientRect().top -

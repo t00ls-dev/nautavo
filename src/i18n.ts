@@ -100,7 +100,6 @@ const pt: Record<string, string> = {
   'Voice off': 'Voz desligada',
   'Upcoming turns': 'Próximas curvas',
   Now: 'Agora',
-  'Save as favorite': 'Salvar como favorito',
   Backup: 'Cópia de segurança',
   'Place or coordinates': 'Lugar ou coordenadas',
   'Your location is not available.': 'Sua localização não está disponível.',
@@ -108,7 +107,6 @@ const pt: Record<string, string> = {
   'Choose the place from the search, or paste coordinates.':
     'Escolha o lugar na busca, ou cole coordenadas.',
   Place: 'Lugar',
-  'Save favorite': 'Salvar favorito',
   'Edit favorite': 'Editar favorito',
   'Favorite saved.': 'Favorito salvo.',
   'This point': 'Este ponto',
@@ -119,11 +117,9 @@ const pt: Record<string, string> = {
   Favorite: 'Favorito',
   Save: 'Salvar',
   Name: 'Nome',
-  'Favorite saved on this device.': 'Favorito salvo neste aparelho.',
   'Favorite deleted.': 'Favorito excluído.',
   'Could not access favorites.': 'Não foi possível acessar os favoritos.',
-  "No favorites. Add one here or from a point's menu.":
-    'Nenhum favorito. Adicione aqui ou pelo menu de um ponto.',
+  'No favorites. Add one here.': 'Nenhum favorito. Adicione aqui.',
   'Add favorite': 'Adicionar favorito',
   'Favorite places': 'Lugares favoritos',
   'Name the favorite before saving.': 'Dê um nome ao favorito antes de salvar.',
@@ -874,6 +870,7 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
     (n, u) => `${n}\u00a0${u}, sem paradas`,
   ],
   [/^Location of point (\d+)$/, (n) => `Local do ponto ${n}`],
+  [/^Clear location of point (\d+)$/, (n) => `Limpar local do ponto ${n}`],
   [/^Results for point (\d+)$/, (n) => `Resultados do ponto ${n}`],
   [
     /^Set (the start|the destination|stop \d+) on the map$/,

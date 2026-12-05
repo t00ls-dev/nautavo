@@ -630,6 +630,28 @@ header button.icon-control {
   cursor: grab;
   touch-action: none;
 }
+/* The field's clear button, before the grip, while it has text. */
+.point-clear {
+  position: absolute;
+  top: 0;
+  right: 44px;
+  width: 44px;
+  height: var(--point-row);
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: #56636c;
+}
+.point-clear:hover {
+  background: none;
+  color: var(--color-text);
+}
+.point-location-form input:not(:placeholder-shown, :read-only) {
+  padding-right: 88px;
+}
+.point-location-form input:is(:placeholder-shown, :read-only) ~ .point-clear {
+  display: none;
+}
 .point-grip:hover:not(:disabled),
 .point-remove:hover:not(:disabled) {
   background: none;
@@ -685,13 +707,11 @@ header button.icon-control {
   overflow-y: auto;
 }
 /* The field's menu: My location and Choose on map, then the places, each
-   with its name, the rest of its address and the distance from the route. */
-/* As wide as the point's row, from its number to its remove button. */
+   with its name, the rest of its address and the distance from the route.
+   As wide as the field, right below it. */
 .point-fields > .suggestions {
   position: relative;
   z-index: 3;
-  margin-right: -48px;
-  margin-left: -40px;
 }
 .suggestions:not(:empty) {
   margin-top: 4px;
@@ -721,9 +741,6 @@ header button.icon-control {
 }
 .suggestions > button + button {
   border-top: 1px solid var(--color-border);
-}
-.suggestions > .suggestion-action + .suggestion-action {
-  border-top: 0;
 }
 .suggestions > .suggestion-action {
   height: 48px;
@@ -2395,6 +2412,12 @@ dialog.settings .dialog-body {
   }
   .planner:not(.sheet-dragging) .sheet {
     transition: height 180ms ease-out;
+  }
+  /* A point field raises the sheet at once (#204): iOS brings the focused
+     field into view from where it is when focus lands, so a sheet still
+     growing left the field and its menu above the screen. */
+  .planner.sheet-raising .sheet {
+    transition: none;
   }
   .planner header,
   .planner.panel-closed .sheet > header {

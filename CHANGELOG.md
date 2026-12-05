@@ -6,8 +6,18 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ## 2026-12-05
 
+### Added
+
+- A × inside a point's field clears its text; the × beside the field still removes the point.
+
+### Changed
+
+- Once you type in a point's field, My location and Choose on map give way to the suggestions, and come back when the field is empty. The field's menu is now as wide as the field, with a line between its two choices.
+- Save as favorite is no longer in a point's field menu: add favorites with Add favorite in Favorite places.
+
 ### Fixed
 
+- On iPhones, the first tap on Start or Destination no longer opens the field's menu cut off above the screen.
 - A slow server answering for the surface, crossings or shoulders of a route no longer holds up the next route, import or track check once the route changes.
 - Buttons whose label changes now give screen readers and tooltips the new label too: Try again after a failed route, Play and Pause in a replay and Recalculate route while navigating, as does the legend of the route coloring.
 

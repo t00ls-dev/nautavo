@@ -138,7 +138,9 @@ for (const width of [320, 360, 390, 430]) {
           .locator('form')
           .boundingBox())!;
       await expect(
-        page.locator('.point-location-form button:not(.point-grip)'),
+        page.locator(
+          '.point-location-form button:not(.point-grip, .point-clear)',
+        ),
       ).toHaveCount(0);
       expect(input.height).toBe(48);
       expect(input.width).toBeGreaterThan(100);
