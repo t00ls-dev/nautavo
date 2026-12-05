@@ -2863,7 +2863,7 @@ dialog.settings .dialog-body {
 .compare-table table:has(th:nth-child(6)) {
   min-width: 720px;
 }
-.compare-page h3 {
+.content-page h3 {
   margin: 20px 0 4px;
   font-size: 17px;
 }

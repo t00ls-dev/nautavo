@@ -9,6 +9,8 @@ const pages = [
   ['changelog', 'changelog.html'],
   ['komoot', 'komoot-alternative.html'],
   ['compare', 'compare-route-planners.html'],
+  ['gpx', 'create-a-gpx-file.html'],
+  ['cycling', 'plan-a-cycling-route.html'],
 ] as const;
 const languages = ['en', 'pt'] as const;
 const content = (selector: string) =>
@@ -104,10 +106,9 @@ describe('SEO metadata', () => {
     expect(schema.url).toBe(canonicalUrl('en', 'app'));
   });
 
-  it.each([
-    ['komoot', 'komoot-alternative.html'],
-    ['compare', 'compare-route-planners.html'],
-  ] as const)(
+  it.each(
+    pages.filter(([page]) => !['app', 'help', 'changelog'].includes(page)),
+  )(
     '%s JSON-LD has an Article and the visible FAQ in each language',
     (page, file) => {
       load(file);
@@ -126,10 +127,11 @@ describe('SEO metadata', () => {
           (node) =>
             node['@type'] === 'Article' && node.inLanguage === inLanguage,
         );
+        expect(article, inLanguage).toBeDefined();
+        const h1 = document.querySelector(`#${page}-${language} h1`);
+        expect(h1, `#${page}-${language} h1`).not.toBeNull();
         expect(article).toMatchObject({
-          headline: clean(
-            document.querySelector(`#${page}-${language} h1`)!.textContent,
-          ),
+          headline: clean(h1!.textContent),
           description: content('meta[name="description"]'),
           url: canonicalUrl(language, page),
         });

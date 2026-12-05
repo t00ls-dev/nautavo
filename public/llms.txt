@@ -15,6 +15,11 @@ Along a route, Nautavo shows the weather at the time you pass each place, the el
 - [Nautavo and Komoot](https://nautavo.com/komoot-alternative): side by side, where each one is better and how to move routes from Komoot
 - [Route planners compared](https://nautavo.com/compare-route-planners): Nautavo, Komoot, Strava, Ride with GPS and Plotaroute
 
+## Guides
+
+- [How to create a GPX file](https://nautavo.com/create-a-gpx-file): plan a route, export it as GPX, TCX or FIT and use the file on a device or in another app
+- [How to plan a cycling route](https://nautavo.com/plan-a-cycling-route): road preferences, weather at the time you pass, climbs, surface and crossings, then export, print or share
+
 ## Portuguese
 
 - [Nautavo](https://nautavo.com/?lang=pt): o planejador de rotas
@@ -22,6 +27,8 @@ Along a route, Nautavo shows the weather at the time you pass each place, the el
 - [Novidades](https://nautavo.com/changelog?lang=pt)
 - [Nautavo e Komoot](https://nautavo.com/komoot-alternative?lang=pt)
 - [Comparativo de planejadores de rotas](https://nautavo.com/compare-route-planners?lang=pt)
+- [Como criar um arquivo GPX](https://nautavo.com/create-a-gpx-file?lang=pt)
+- [Como planejar uma rota de ciclismo](https://nautavo.com/plan-a-cycling-route?lang=pt)
 
 ## Optional
 

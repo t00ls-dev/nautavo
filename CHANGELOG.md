@@ -10,6 +10,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 - A × inside a point's field clears its text; the × beside the field still removes the point.
 - Two comparison pages: Nautavo and Komoot side by side, and route planners compared (Nautavo, Komoot, Strava, Ride with GPS and Plotaroute). The help links to both.
+- Two guides: how to create a GPX file and how to plan a cycling route. The help links to both.
 
 ### Changed
 

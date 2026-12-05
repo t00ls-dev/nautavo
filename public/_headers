@@ -18,3 +18,7 @@
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /compare-route-planners
   Cache-Control: public, max-age=0, must-revalidate, no-transform
+/create-a-gpx-file
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/plan-a-cycling-route
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
