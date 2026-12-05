@@ -29,51 +29,48 @@ async function routed(page: Page) {
 }
 const menu = (page: Page, i: number) =>
   page.locator(`#suggestions-${i}`).getByRole('option');
-/** Saves the place of field `i` as a favorite from its menu. */
+/**
+ * Saves the place of field `i` as a favorite with Add favorite, in Favorite
+ * places, leaving that section as it was.
+ */
 async function saveFavorite(
   page: Page,
   i: number,
   name: string,
   save = 'Save',
+  kind?: string,
 ) {
-  await page.locator(`#location-${i}`).focus();
-  await menu(page, i).nth(2).click();
+  const where = await page.locator(`#location-${i}`).inputValue();
+  const section = page.locator('.favorites');
+  const open = await section.evaluate((e) => (e as HTMLDetailsElement).open);
+  if (!open) await section.locator('> summary').click();
+  await page.locator('#add-favorite').click();
   const sheet = page.locator('#favorite-dialog');
   await expect(sheet).toBeVisible();
+  await sheet.locator('#favorite-where').fill(where);
+  if (kind) await sheet.getByText(kind, { exact: true }).click();
   await sheet.locator('#favorite-name').fill(name);
   await sheet.getByRole('button', { name: save, exact: true }).click();
   await expect(sheet).toBeHidden();
+  if (!open) await section.locator('> summary').click();
 }
 
-test('a point saved as a favorite is reused, renamed and deleted, never in the link', async ({
+test('a favorite is reused, renamed and deleted, never in the link', async ({
   page,
 }) => {
   await routed(page);
   const link = page.url();
-  // The app's own sheet: a point typed as coordinates suggests no name,
-  // and Home fills it.
+  // A point's menu offers no way to save it: favorites are added in
+  // Favorite places.
   await page.locator('#location-0').focus();
-  await menu(page, 0).filter({ hasText: 'Save as favorite' }).click();
-  const sheet = page.getByRole('dialog', { name: 'Save favorite' });
-  await expect(sheet.locator('#favorite-name')).toHaveValue('');
-  await expect(sheet.locator('#favorite-where')).toHaveValue(
-    '-22.93093, -43.23829',
-  );
-  await sheet.getByText('Home', { exact: true }).click();
-  await expect(sheet.getByRole('radio', { name: 'Home' })).toBeChecked();
-  await expect(sheet.locator('#favorite-name')).toHaveValue('Home');
-  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.locator('#status')).toHaveText(
-    'Favorite saved on this device.',
-  );
-  // The point now goes by the favorite's name.
-  await expect(page.locator('#location-0')).toHaveValue('Home');
-  // Already a favorite: the menu no longer offers to save it again.
+  await expect(menu(page, 0)).toHaveCount(2);
+  await expect(menu(page, 0).filter({ hasText: /favorite/i })).toHaveCount(0);
+  await saveFavorite(page, 0, 'Home', 'Save', 'Home');
+  await expect(page.locator('#favorite-status')).toHaveText('Favorite saved.');
+  // The point keeps its own text; its menu shows the favorite at its place.
+  await expect(page.locator('#location-0')).toHaveValue(start);
   await page.locator('#location-1').focus();
   await page.locator('#location-0').focus();
-  await expect(
-    menu(page, 0).filter({ hasText: 'Save as favorite' }),
-  ).toHaveCount(0);
   await expect(menu(page, 0).filter({ hasText: 'Home' })).toContainText(
     'This point',
   );
@@ -170,7 +167,7 @@ test('Add favorite in Favorite places starts an empty sheet, and the menu lists 
   await routed(page);
   await page.locator('.favorites > summary').click();
   await expect(page.locator('#favorite-list .hint')).toHaveText(
-    "No favorites. Add one here or from a point's menu.",
+    'No favorites. Add one here.',
   );
   await page.getByRole('button', { name: 'Add favorite' }).click();
   const sheet = page.getByRole('dialog', { name: 'Add favorite' });

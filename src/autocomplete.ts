@@ -96,10 +96,15 @@ export function addressAutocomplete(
     list.append(button);
     return button;
   };
-  /** The actions alone, as the field gets focus or its text changes. */
-  const showActions = () => {
+  /**
+   * The actions alone, as the field gets focus or its text changes. Once
+   * something is typed, the field's commands (My location, Choose on map)
+   * give way to the places: only favorites matching the text stay.
+   */
+  const showActions = (typing = false) => {
     if (input.readOnly || !config.actions) return;
     config.actions().forEach((action, i) => {
+      if (typing && !action.note) return;
       if (action.heading) {
         const heading = document.createElement('div');
         heading.className = 'suggestion-heading';
@@ -139,7 +144,7 @@ export function addressAutocomplete(
   });
   input.addEventListener('input', () => {
     close();
-    showActions();
+    showActions(input.value !== '');
     const query = input.value.trim();
     if (
       query.length < 3 ||

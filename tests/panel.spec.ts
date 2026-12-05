@@ -1240,6 +1240,38 @@ test.describe('point fields on the sheet', () => {
         await expect(page.locator('#route-panel')).toBeVisible();
       });
 
+  test('a focused field raises the sheet at once, so iOS brings it into view from there', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto(base);
+    const field = page.locator('#location-0');
+    // Where the sheet is once the focus handlers have run (the next task),
+    // which is where iOS finds it to bring the field into view; an animated
+    // raise would still have it near half height.
+    await field.evaluate((input) =>
+      input.addEventListener(
+        'focus',
+        () =>
+          setTimeout(() => {
+            input.dataset.sheetTop = String(
+              Math.round(
+                document.querySelector('.sheet')!.getBoundingClientRect().top,
+              ),
+            );
+          }),
+        { once: true },
+      ),
+    );
+    await field.tap();
+    await expect(page.locator('body')).toHaveClass(/sheet-full/);
+    const sheetTop = Math.round(
+      (await page.locator('.sheet').boundingBox())!.y,
+    );
+    expect(Number(await field.getAttribute('data-sheet-top'))).toBe(sheetTop);
+    await expect(page.locator('body')).not.toHaveClass(/sheet-raising/);
+  });
+
   test('a sheet the traveler moves keeps their height', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(base);

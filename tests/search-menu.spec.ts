@@ -1,6 +1,6 @@
 import { mockBasemap } from './map-helpers';
 import { defaults, encodeState } from '../src/core';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { base, boxSettled, setLanguage, pressMapTool } from './app-helpers';
 
 const start = '-22.900000, -43.100000';
@@ -8,6 +8,12 @@ const start = '-22.900000, -43.100000';
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
 });
+/** The field's two commands, by their full names (tiles show shorter ones). */
+async function expectCommands(options: Locator) {
+  await expect(options).toHaveCount(2);
+  await expect(options.nth(0)).toHaveAccessibleName('My location');
+  await expect(options.nth(1)).toHaveAccessibleName('Choose on map');
+}
 async function setup(page: Page, lang: 'en' | 'pt' = 'en') {
   await mockBasemap(page);
   await page.route('https://photon.komoot.io/**', (r) =>
@@ -63,10 +69,7 @@ test('a focused field offers My location and Choose on map, then places with the
   await setup(page);
   const menu = page.locator('#suggestions-1');
   await page.locator('#location-1').focus();
-  await expect(menu.getByRole('option')).toHaveText([
-    'My location',
-    'Choose on map',
-  ]);
+  await expectCommands(menu.getByRole('option'));
   await expect(page.locator('#location-1')).toHaveAttribute(
     'aria-expanded',
     'true',
@@ -220,4 +223,92 @@ test.describe('phone', () => {
     // Trip options, which show from the first point on (#306), stay closed.
     await expect(page.locator('#trip-options')).not.toHaveAttribute('open', '');
   });
+  test('the menu is as wide as its field, right below it', async ({ page }) => {
+    await setup(page);
+    await page.locator('#location-1').tap();
+    const menu = page.locator('#suggestions-1');
+    await expect(menu.getByRole('option').first()).toBeVisible();
+    await boxSettled(page, '#suggestions-1');
+    const field = (await page.locator('#location-1').boundingBox())!,
+      box = (await menu.boundingBox())!;
+    expect(Math.abs(box.x - field.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(box.width - field.width)).toBeLessThanOrEqual(1);
+    expect(box.y).toBeGreaterThanOrEqual(field.y + field.height);
+  });
+  test('typing leaves only places in the menu, and clearing the field brings its commands back', async ({
+    page,
+  }) => {
+    await setup(page);
+    const field = page.locator('#location-1');
+    const options = page.locator('#suggestions-1').getByRole('option');
+    await field.tap();
+    await expectCommands(options);
+    await field.pressSequentially('posto');
+    await expect(options).toHaveCount(1);
+    await expect(options.locator('b')).toHaveText('Posto Shell');
+    await page.getByRole('button', { name: 'Clear location of point 2' }).tap();
+    await expect(field).toHaveValue('');
+    await expect(field).toBeFocused();
+    await expectCommands(options);
+  });
+  test('the clear button empties the field and keeps the point', async ({
+    page,
+  }) => {
+    await setup(page, 'pt');
+    const field = page.locator('#location-0');
+    const clear = page.getByRole('button', { name: 'Limpar local do ponto 1' });
+    // Inside the field, apart from the × that removes the point.
+    const box = (await field.boundingBox())!,
+      button = (await clear.boundingBox())!;
+    expect(button.x).toBeGreaterThanOrEqual(box.x);
+    expect(button.x + button.width).toBeLessThanOrEqual(box.x + box.width);
+    await clear.tap();
+    await expect(field).toHaveValue('');
+    await expect(page.locator('#points li')).toHaveCount(2);
+    await expect(clear).toBeHidden();
+    await expect(
+      page.getByRole('button', { name: 'Remover ponto 1' }),
+    ).toBeVisible();
+  });
+  test("a point's menu offers no Save as favorite", async ({ page }) => {
+    await setup(page);
+    // The start is set, the case where the menu used to offer it.
+    await page.locator('#location-0').tap();
+    const options = page.locator('#suggestions-0').getByRole('option');
+    await expectCommands(options);
+    await expect(
+      page.getByRole('option', { name: 'Save as favorite' }),
+    ).toHaveCount(0);
+  });
+  for (const width of [320, 430])
+    test(`My location and Choose on map are a list, one per row with a line between them, at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await setup(page);
+      await page.locator('#location-1').tap();
+      const options = page.locator('#suggestions-1').getByRole('option');
+      await expectCommands(options);
+      await boxSettled(page, '#suggestions-1');
+      const [first, second] = await options.evaluateAll((items) =>
+        items.map((item) => {
+          const box = item.getBoundingClientRect();
+          return {
+            left: Math.round(box.left),
+            top: Math.round(box.top),
+            bottom: Math.round(box.bottom),
+            line: getComputedStyle(item).borderTopWidth,
+            text: (item as HTMLElement).innerText,
+          };
+        }),
+      );
+      expect(second.left).toBe(first.left);
+      expect(second.top).toBeGreaterThanOrEqual(first.bottom);
+      expect(first.line).toBe('0px');
+      expect(second.line).toBe('1px');
+      expect([first.text, second.text]).toEqual([
+        'My location',
+        'Choose on map',
+      ]);
+    });
 });
