@@ -1058,7 +1058,15 @@ export function translate(value: string, lang: Language): string {
   return value;
 }
 const originals = new WeakMap<Node, string>();
-const attributes = new WeakMap<Element, Map<string, string>>();
+/**
+ * Each translated attribute's English source and the translation written for
+ * it: a value the code sets later differs from that translation, so it
+ * becomes the new source instead of being turned back into the old one.
+ */
+const attributes = new WeakMap<
+  Element,
+  Map<string, { original: string; written: string }>
+>();
 export function translateDocument(root: Document | Element = document): void {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node: Node | null;
@@ -1077,10 +1085,12 @@ export function translateDocument(root: Document | Element = document): void {
     }
     for (const attr of ['placeholder', 'aria-label', 'title']) {
       if (!e.hasAttribute(attr)) continue;
-      const original = map.get(attr) ?? e.getAttribute(attr)!;
-      map.set(attr, original);
+      const value = e.getAttribute(attr)!,
+        seen = map.get(attr);
+      const original = seen && value === seen.written ? seen.original : value;
       const translated = t(original);
-      if (e.getAttribute(attr) !== translated) e.setAttribute(attr, translated);
+      map.set(attr, { original, written: translated });
+      if (value !== translated) e.setAttribute(attr, translated);
     }
   });
 }

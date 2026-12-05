@@ -9,6 +9,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 ### Fixed
 
 - A slow server answering for the surface, crossings or shoulders of a route no longer holds up the next route, import or track check once the route changes.
+- Buttons whose label changes now give screen readers and tooltips the new label too: Try again after a failed route, Play and Pause in a replay and Recalculate route while navigating, as does the legend of the route coloring.
 
 ## 2026-12-04
 

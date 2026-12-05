@@ -1060,6 +1060,11 @@ test.describe('phone navigation', () => {
     const waiting = page.locator('#nav-reroute');
     await expect(waiting).toBeDisabled();
     await expect(waiting).toHaveText(/^Recalculate in \d+ s$/);
+    // Its accessible name follows the label, not the first one it had.
+    await expect(waiting).toHaveAttribute(
+      'aria-label',
+      /^Recalculate in \d+ s$/,
+    );
     expect(await fits(page)).toEqual([]);
     // Offline, there is no button and nothing is sent.
     await context.setOffline(true);
