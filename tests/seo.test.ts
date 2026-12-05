@@ -127,10 +127,11 @@ describe('SEO metadata', () => {
           (node) =>
             node['@type'] === 'Article' && node.inLanguage === inLanguage,
         );
+        expect(article, inLanguage).toBeDefined();
+        const h1 = document.querySelector(`#${page}-${language} h1`);
+        expect(h1, `#${page}-${language} h1`).not.toBeNull();
         expect(article).toMatchObject({
-          headline: clean(
-            document.querySelector(`#${page}-${language} h1`)!.textContent,
-          ),
+          headline: clean(h1!.textContent),
           description: content('meta[name="description"]'),
           url: canonicalUrl(language, page),
         });
