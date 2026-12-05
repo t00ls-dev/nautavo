@@ -12,6 +12,7 @@ import {
   openTab,
   valhallaAnswer,
   pressMapTool,
+  pagePaths,
 } from './app-helpers';
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (route) => route.fulfill({ status: 204 }));
@@ -1306,7 +1307,7 @@ test.describe('touch accessibility at 320 px', () => {
   test('editable text is 16 px on every page, so iOS does not zoom on focus', async ({
     page,
   }) => {
-    for (const path of ['', 'help', 'changelog']) {
+    for (const path of pagePaths) {
       await page.goto(base + path);
       await expect(page.locator('#language')).toHaveCSS('font-size', '16px');
     }

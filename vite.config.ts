@@ -91,7 +91,7 @@ function brandAssets(): Plugin {
 
 /**
  * Puts the site address (SITE_URL, src/site.ts) in the pages, served or
- * built; `PUBLIC_REWRITES` puts it in the sitemap and robots.txt.
+ * built; `PUBLIC_REWRITES` puts it in the sitemap, robots.txt and llms.txt.
  */
 function siteAddress(site: string): Plugin {
   return {
@@ -112,6 +112,7 @@ function headersStamp(site: string): Plugin {
 const PUBLIC_REWRITES: Record<string, (text: string) => string> = {
   'sitemap.xml': (text) => withSite(text, SITE),
   'robots.txt': (text) => withSite(text, SITE),
+  'llms.txt': (text) => withSite(text, SITE),
   _headers: (text) => headersFile(text, SITE),
 };
 
@@ -212,6 +213,8 @@ export default defineConfig({
         main: 'index.html',
         help: 'help.html',
         changelog: 'changelog.html',
+        komoot: 'komoot-alternative.html',
+        compare: 'compare-route-planners.html',
         // The retired service worker (src/sw.ts) stays at the URL browsers
         // installed it from, unhashed, so their update check finds it.
         [SW_ENTRY]: 'src/sw.ts',
