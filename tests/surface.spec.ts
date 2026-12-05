@@ -286,10 +286,13 @@ test('crossings share the surface request, show each kind with its count and fra
   const requests = await mockTrace(page);
   await chooseColoring(page, 'surface');
   await expect(items(page)).toHaveCount(2);
+  await expect(legend(page)).toHaveAttribute('aria-label', 'Surface');
   await chooseColoring(page, 'crossings');
   // The same answer: no second request.
   const kinds = legend(page).locator('.route-legend-focus');
   await expect(kinds).toHaveCount(4);
+  // The legend is named after the coloring it shows now.
+  await expect(legend(page)).toHaveAttribute('aria-label', 'Crossings');
   expect(requests).toHaveLength(1);
   const sent = JSON.parse(requests[0].body) as {
     filters: { attributes: string[] };

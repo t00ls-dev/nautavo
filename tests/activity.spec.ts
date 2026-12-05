@@ -188,7 +188,12 @@ test.describe('activity replay on a phone', () => {
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
     // At 10×, 2 s of play covers 20 s of the ride past the pause.
     await page.locator('#nav-replay-rate').selectOption('10');
-    await page.locator('#nav-replay-toggle').click();
+    const toggle = page.locator('#nav-replay-toggle');
+    await expect(toggle).toHaveAttribute('aria-label', 'Play');
+    await toggle.click();
+    // Its accessible name and tooltip follow the state.
+    await expect(toggle).toHaveAttribute('aria-label', 'Pause');
+    await expect(toggle).toHaveAttribute('title', 'Pause');
     await page.clock.runFor(2000);
     const notices = page.locator('#nav-activity-notices > .nav-chip');
     // Records passed together stack: the heart rate reached its highest

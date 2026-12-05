@@ -338,14 +338,30 @@ test('a failed route says so in plain words and offers Try again', async ({
     'Could not calculate the route right now. Check the points or try again.',
     { timeout: 15000 },
   );
-  await expect(page.locator('#calculate')).toHaveText('Try again');
+  const calculate = page.locator('#calculate');
+  /** Its text, accessible name and tooltip all say `label`. */
+  const says = async (label: string) => {
+    await expect(calculate).toHaveText(label);
+    await expect(calculate).toHaveAttribute('aria-label', label);
+    await expect(calculate).toHaveAttribute('title', label);
+  };
+  await says('Try again');
+  // Switching language translates the new label, both ways.
+  await setLanguage(page, 'pt');
+  await says('Tentar novamente');
+  await setLanguage(page, 'en');
+  await says('Try again');
   fail = false;
-  await page.locator('#calculate').click();
+  await calculate.click();
   await expect(page.locator('#status')).toHaveText('Route ready.', {
     timeout: 15000,
   });
-  // A route ready again needs no button (#296).
-  await expect(page.locator('#calculate')).toBeHidden();
+  // A route ready again needs no button (#296), and its label is back.
+  await expect(calculate).toBeHidden();
+  await expect(calculate).toHaveAttribute('aria-label', 'Calculate route');
+  await setLanguage(page, 'pt');
+  await expect(calculate).toHaveAttribute('aria-label', 'Calcular rota');
+  await expect(calculate).toHaveAttribute('title', 'Calcular rota');
 });
 test('the status names the point still to set', async ({ page }) => {
   await setup(page);

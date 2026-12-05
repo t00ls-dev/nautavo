@@ -40,6 +40,30 @@ it('switches existing content and placeholders without overwriting typed place n
   expect(document.querySelector('h1')?.textContent).toBe('Plan your route');
   expect(document.querySelector('input')?.placeholder).toBe('My road trip');
 });
+it('keeps a label the code sets later and translates it on a language switch', () => {
+  document.body.innerHTML =
+    '<button aria-label="Calculate route" title="Calculate route"></button>';
+  const button = document.querySelector('button')!;
+  setLanguage('pt');
+  expect(button.getAttribute('aria-label')).toBe('Calcular rota');
+  // The code sets a new English label: translating keeps it, in Portuguese.
+  button.setAttribute('aria-label', 'Try again');
+  button.title = 'Try again';
+  translateDocument();
+  expect(button.getAttribute('aria-label')).toBe('Tentar novamente');
+  expect(button.title).toBe('Tentar novamente');
+  setLanguage('en');
+  expect(button.getAttribute('aria-label')).toBe('Try again');
+  expect(button.title).toBe('Try again');
+  // Set while in English, it stays and switches the same way.
+  button.setAttribute('aria-label', 'Calculate route');
+  button.title = 'Calculate route';
+  translateDocument();
+  expect(button.getAttribute('aria-label')).toBe('Calculate route');
+  setLanguage('pt');
+  expect(button.getAttribute('aria-label')).toBe('Calcular rota');
+  expect(button.title).toBe('Calcular rota');
+});
 
 it('translates the weather card rain and an automatic stop by its place', () => {
   setLanguage('pt');
