@@ -110,6 +110,17 @@ test('manifest and icon files resolve at the custom-domain root', async ({
   expect(
     (await request.get(new URL('sitemap.xml', base).href)).ok(),
   ).toBeTruthy();
+  // The production build serves llms.txt as text, listing the comparisons.
+  const llms = await request.get(`${previewBase}llms.txt`);
+  expect(llms.status()).toBe(200);
+  expect(llms.headers()['content-type']).toMatch(/^text\/plain/);
+  const listed = await llms.text();
+  for (const path of ['komoot-alternative', 'compare-route-planners'])
+    for (const url of [
+      `https://nautavo.com/${path}`,
+      `https://nautavo.com/${path}?lang=pt`,
+    ])
+      expect(listed).toContain(`(${url})`);
 });
 
 test('the production build names brand files by their contents', async ({
@@ -242,7 +253,7 @@ test("the panel footer and the help page link to What's new in the chosen langua
   await expect(link).toHaveAttribute('href', /^\.\/changelog\?lang=pt#/);
   await page.goto(base + 'help?lang=pt#v2=abc');
   await expect(
-    page.locator('#help-pt a[data-page-link]').first(),
+    page.locator('#help-pt a[data-page-link][href^="./changelog"]'),
   ).toHaveAttribute('href', './changelog?lang=pt#v2=abc');
 });
 

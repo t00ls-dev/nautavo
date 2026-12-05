@@ -140,6 +140,7 @@ describe('SEO metadata', () => {
           url: string;
           mainEntity: { name: string; acceptedAnswer: { text: string } }[];
         };
+        expect(faq, inLanguage).toBeDefined();
         expect(faq.url).toBe(canonicalUrl(language, page));
         const visible = [
           ...document.querySelectorAll(`#${page}-${language} [data-faq] h3`),
