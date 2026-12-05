@@ -40,7 +40,8 @@ Every control, gesture and limit is explained on the [Help page](https://nautavo
 
 ## Privacy
 
-- No cookies, analytics or account. The site's own server stores nothing; besides the files, it only answers the approximate region by IP, which can be turned off.
+- No cookies or account. The site's own server stores nothing; besides the files, it only answers the approximate region by IP, which can be turned off.
+- Visits and how often each feature is used are counted with PostHog (EU cloud) without cookies or browser storage and without identifying anyone: a fixed list of events, page addresses without the route, never places, routes or typed text. Builds without the project key (local and self-hosted ones) send nothing. The [privacy page](https://nautavo.com/privacy) lists what is counted.
 - Routing, search, map, weather, elevation and surface providers receive the locations each request needs and your IP address. Moving a point that has a place's name asks Nominatim for the name of its new place. Weather is asked for the route's departure (by default the next half hour, which can be turned off); elevation only when you open it or choose its route coloring, and surface, crossings and shoulders only when you choose their route colorings or open Elevation (to level its profile through tunnels and over bridges). A track imported as a route goes to the Valhalla server once, to align it to the roads; a recorded activity is opened on the device only.
 - Your location is used only after the browser allows it and stays on the device, except when you add it as a route point or a navigation recalculation sends the current position.
 - Saved routes, favorite places and preferences stay in this browser; the Services section in **Settings** shows each service's last result and the requests this page sent, kept in page memory only.

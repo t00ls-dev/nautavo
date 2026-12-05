@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { SATELLITE_URL, STYLE_URL, TERRAIN_URL } from '../src/basemap';
 import { defaults } from '../src/core';
 import { defaultPhotonUrl } from '../src/search';
+import { ANALYTICS_HOST } from '../src/analytics';
 import {
-  DEV_SECURITY_HEADERS,
+  devSecurityHeaders,
   headersFile,
   HSTS,
   SECURITY_HEADERS,
+  securityHeaders,
   withHeadersStamp,
 } from '../src/security-headers';
 import worker from '../src/worker';
@@ -83,9 +85,43 @@ describe('security headers', () => {
       ).toBe(true);
   });
 
+  it("allow the analytics' address only in a build with the key", () => {
+    const connect = (headers: Record<string, string>): string[] =>
+      directives(headers[CSP])['connect-src'];
+    const without = connect(SECURITY_HEADERS);
+    expect(without.join(' ')).not.toContain('posthog');
+    expect(connect(securityHeaders(false))).toEqual(without);
+    // The key adds the EU cloud's address, and only that.
+    expect(connect(securityHeaders(true))).toEqual([
+      ...without,
+      ANALYTICS_HOST,
+    ]);
+    expect(connect(devSecurityHeaders(true))).toEqual([
+      ...connect(devSecurityHeaders()),
+      ANALYTICS_HOST,
+    ]);
+    expect({ ...securityHeaders(true), [CSP]: '' }).toEqual({
+      ...SECURITY_HEADERS,
+      [CSP]: '',
+    });
+    const rules = readRepoFile('public/_headers');
+    expect(headersFile(rules)).not.toContain(ANALYTICS_HOST);
+    expect(headersFile(rules, undefined, true)).toContain(
+      `connect-src ${connect(securityHeaders(true)).join(' ')};`,
+    );
+  });
+
+  it('stamp the pages anew when the analytics are added', async () => {
+    const page = readRepoFile('index.html');
+    expect(await withHeadersStamp(page, undefined, true)).not.toBe(
+      await withHeadersStamp(page),
+    );
+  });
+
   it('differ on the development server only by its styles and local servers', () => {
     const published = directives(SECURITY_HEADERS[CSP]);
-    const dev = directives(DEV_SECURITY_HEADERS[CSP]);
+    const devHeaders = devSecurityHeaders();
+    const dev = directives(devHeaders[CSP]);
     expect(dev['style-src']).toEqual([
       ...published['style-src'],
       "'unsafe-inline'",
@@ -100,7 +136,7 @@ describe('security headers', () => {
       'style-src': published['style-src'],
       'connect-src': published['connect-src'],
     }).toEqual(published);
-    expect({ ...DEV_SECURITY_HEADERS, [CSP]: '' }).toEqual({
+    expect({ ...devHeaders, [CSP]: '' }).toEqual({
       ...SECURITY_HEADERS,
       [CSP]: '',
     });
@@ -127,7 +163,7 @@ describe('security headers', () => {
   it('leave out COOP, which Chrome on iOS reads as not secure', () => {
     // With it and headers this long, a page opened from a new tab or another
     // site is called not secure there (tested on a device in 2026-11).
-    for (const headers of [SECURITY_HEADERS, DEV_SECURITY_HEADERS])
+    for (const headers of [SECURITY_HEADERS, devSecurityHeaders()])
       expect(Object.keys(headers)).not.toContain('Cross-Origin-Opener-Policy');
   });
 

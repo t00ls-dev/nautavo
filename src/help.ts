@@ -7,9 +7,10 @@ import {
 import { updateSeo } from './seo';
 import { markHomeScreenApp, removeServiceWorker } from './offline';
 import { byId as $, optionalById } from './dom';
+import { startAnalytics, trackLanguage } from './analytics';
 import './style.css';
-// Shared by the separate pages: help, What's new, the comparisons and the guides, each
-// named by its body's data-page.
+// Shared by the separate pages: help, What's new, the comparisons, the guides,
+// privacy and terms, each named by its body's data-page.
 const PAGES = [
   'help',
   'changelog',
@@ -17,6 +18,8 @@ const PAGES = [
   'compare',
   'gpx',
   'cycling',
+  'privacy',
+  'terms',
 ] as const;
 const page =
   PAGES.find((name) => name === document.body.dataset.page) ?? 'help';
@@ -42,6 +45,7 @@ const linked = new URLSearchParams(location.search).get('lang');
 select.value = isLanguage(linked) ? linked : preferredLanguage();
 select.onchange = () => {
   if (isLanguage(select.value)) rememberLanguage(select.value);
+  trackLanguage(select.value);
   apply();
 };
 // `?section=elevation` opens the help at that section in the chosen language;
@@ -50,6 +54,7 @@ const section = new URLSearchParams(location.search).get('section');
 apply();
 markHomeScreenApp();
 removeServiceWorker();
+startAnalytics();
 if (section && /^[a-z-]{1,40}$/.test(section))
   optionalById(
     `${section}-${select.value === 'pt' ? 'pt' : 'en'}`,

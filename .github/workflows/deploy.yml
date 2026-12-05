@@ -53,8 +53,13 @@ jobs:
           cache: npm
       - run: npm ci
         if: steps.current.outputs.publish == 'true'
+      # The usage analytics' project key (src/analytics.ts), public by nature
+      # (the page carries it) but kept out of the repository; a build without
+      # it has no analytics.
       - run: npm run build
         if: steps.current.outputs.publish == 'true'
+        env:
+          VITE_PUBLIC_POSTHOG_KEY: ${{ secrets.VITE_PUBLIC_POSTHOG_KEY }}
       # Publishes dist/ as Workers static assets, tagged with its commit (the
       # version Cloudflare lists, and the one to roll back to); the token
       # reaches only this step.

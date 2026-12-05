@@ -45,6 +45,7 @@ import {
 import { imagePdf, type PdfImage } from './pdf';
 import { iconImage, paintPage } from './print-paint';
 import { exportFile, PDF_DOWNLOAD, PDF_TYPES } from './share-file';
+import { track } from './analytics';
 import { mapShot, trackProjection, type MapShot } from './share-map';
 import { qrCode } from './qr';
 import { routeDaylight, sunTimes } from './daylight';
@@ -1356,7 +1357,9 @@ export function setupPrint(deps: {
       downloadType: PDF_DOWNLOAD,
     });
     if (result === 'downloaded') deps.status('PDF downloaded.');
-    if (result !== 'cancelled') sheet.close();
+    if (result === 'cancelled') return;
+    track('route_printed');
+    sheet.close();
   }
 
   sheet.addEventListener('change', () => void render());

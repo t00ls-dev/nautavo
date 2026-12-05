@@ -69,6 +69,26 @@ const texts = {
       'Planeje uma rota de ciclismo pelas ruas, confira o clima na hora de passagem, as subidas, o pavimento e as passagens, e depois exporte, imprima ou compartilhe.',
     ],
   },
+  privacy: {
+    en: [
+      'Nautavo: Privacy',
+      'What Nautavo keeps on your device, what it sends to the routing, search, weather and map services, and how visits are counted without cookies.',
+    ],
+    pt: [
+      'Nautavo: Privacidade',
+      'O que o Nautavo guarda no aparelho, o que envia aos serviços de rotas, busca, clima e mapa, e como as visitas são contadas sem cookies.',
+    ],
+  },
+  terms: {
+    en: [
+      'Nautavo: Terms of Use',
+      'The terms for using Nautavo: open source under the MIT license, offered as it is and without warranty, with no account, and the traffic rules on the way.',
+    ],
+    pt: [
+      'Nautavo: Termos de uso',
+      'Os termos de uso do Nautavo: código aberto sob a licença MIT, oferecido como está e sem garantia, sem conta, e as regras de trânsito no caminho.',
+    ],
+  },
 } as const;
 
 const SITE = import.meta.env.SITE_URL;
@@ -86,6 +106,8 @@ const PATHS = {
   compare: 'compare-route-planners',
   gpx: 'create-a-gpx-file',
   cycling: 'plan-a-cycling-route',
+  privacy: 'privacy',
+  terms: 'terms',
 } as const;
 
 /** `?lang=pt` for Portuguese, nothing for English (the bare URL). */

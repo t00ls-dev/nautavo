@@ -11,6 +11,8 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - A × inside a point's field clears its text; the × beside the field still removes the point.
 - Two comparison pages: Nautavo and Komoot side by side, and route planners compared (Nautavo, Komoot, Strava, Ride with GPS and Plotaroute). The help links to both.
 - Two guides: how to create a GPX file and how to plan a cycling route. The help links to both.
+- Privacy and Terms of use pages, linked from the help: what stays on your device, what the app sends to its services and how visits are counted.
+- Visits and how often each feature is used are counted with PostHog, in the European Union, without cookies and without identifying anyone. Page addresses are sent without the route; places, routes and what you type never are.
 
 ### Changed
 

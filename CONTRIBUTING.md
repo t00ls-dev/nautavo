@@ -6,7 +6,7 @@ Thanks for your interest in improving Nautavo, a static route planner with GPX e
 
 These limits are fixed. Proposals that break them will not be accepted:
 
-- It is a static site: no application backend, accounts, analytics, API keys or remote AI.
+- It is a static site: no application backend, accounts, service API keys or remote AI. The only analytics are nautavo.com's cookieless usage counts (`src/analytics.ts`): a fixed list of events, never locations, routes or typed text; a new event or property needs the maintainer's decision.
 - It relies on public services (OSRM, Valhalla, Nominatim, Photon, Open-Meteo and the map tile providers). Changes must respect their usage policies and the existing request spacing, debouncing and caching. Do not add bulk downloads, prefetching or retry loops.
 - Routing currently uses a car profile only.
 
