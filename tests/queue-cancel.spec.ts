@@ -4,10 +4,11 @@
 // replaced, so a server that does not answer never holds the queue, and its
 // late answer changes nothing. (Navigation's recalculation, cancelled when
 // navigation ends, is in navigation.spec.ts.)
-import { test, expect, type Page, type Route } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { defaults } from '../src/core';
 import { encodePolyline } from '../src/road-attributes';
 import {
+  answerLate,
   base,
   holdRequests,
   mockRouting,
@@ -64,10 +65,6 @@ const importTrack = (page: Page, to: number) =>
         .join('')}</trkseg></trk></gpx>`,
     ),
   });
-/** A late answer to a request the page cancelled is refused by the browser. */
-const answerLate = (route: Route, json: unknown) =>
-  route.fulfill({ json }).catch(() => undefined);
-
 test('a new import cancels the track check under way, and its late answer changes nothing', async ({
   page,
 }) => {

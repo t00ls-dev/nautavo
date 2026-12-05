@@ -4,6 +4,12 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
+## 2026-12-05
+
+### Fixed
+
+- A slow server answering for the surface, crossings or shoulders of a route no longer holds up the next route, import or track check once the route changes.
+
 ## 2026-12-04
 
 ### Added

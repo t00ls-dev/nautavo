@@ -69,6 +69,8 @@ export function setupRoadAttributes(deps: {
       error: boolean;
     } | null = null,
     revision = 0,
+    // The load under way: cancelled when replaced (a new load or route).
+    abort: AbortController | null = null,
     settle: ReturnType<typeof setTimeout> | undefined;
 
   function message(next: typeof status) {
@@ -84,6 +86,17 @@ export function setupRoadAttributes(deps: {
     return waiting;
   }
 
+  /**
+   * Cancels the load under way, so its request stops and the routing queue
+   * moves on, and no further piece is asked. A slow load is never cancelled
+   * for being slow, and closing a coloring does not cancel it: its answer
+   * still serves the others and a coloring chosen again.
+   */
+  function cancel() {
+    abort?.abort();
+    abort = null;
+  }
+
   /** Along-track distance of each route point, so pieces restart there. */
   function legBounds(target: Route): number[] {
     const points = (
@@ -94,8 +107,10 @@ export function setupRoadAttributes(deps: {
 
   async function load() {
     if (!route || !deps.wanted() || loaded) return;
+    cancel();
     const target = route,
-      mine = ++revision;
+      mine = ++revision,
+      controller = (abort = new AbortController());
     const current = () => route === target && revision === mine;
     const plan = attributePlan(target.segments, legBounds(target));
     if (!plan) {
@@ -108,6 +123,7 @@ export function setupRoadAttributes(deps: {
         deps.state().valhalla,
         plan,
         current,
+        controller.signal,
       );
       if (!current()) return;
       if (results.every((r) => r === 'failed')) {
@@ -139,6 +155,7 @@ export function setupRoadAttributes(deps: {
       route = next;
       loaded = null;
       revision++;
+      cancel();
       clearTimeout(settle);
       message(route && deps.wanted() ? { key: 'loading', error: false } : null);
       if (route && deps.wanted())
