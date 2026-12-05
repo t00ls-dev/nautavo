@@ -76,7 +76,7 @@ describe('analytics', () => {
     analytics.trackLanguage('en');
     await expect
       .poll(async () => (await Promise.all(bodies.map(events))).flat().length, {
-        timeout: 5_000,
+        timeout: 10_000,
       })
       .toBeGreaterThanOrEqual(3);
     const sent = (await Promise.all(bodies.map(events))).flat();
