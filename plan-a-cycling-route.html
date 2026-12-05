@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#ffffff" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <title>Nautavo: How to Plan a Cycling Route</title>
+    <meta
+      name="description"
+      content="Plan a cycling route on real roads, check the weather at the time you pass, the climbs, the surface and crossings, then export, print or share it."
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="application-name" content="Nautavo" />
+    <!-- The canonical is set per language by src/seo.ts. -->
+    <link
+      rel="alternate"
+      hreflang="en"
+      href="https://nautavo.com/plan-a-cycling-route"
+    />
+    <link
+      rel="alternate"
+      hreflang="pt-BR"
+      href="https://nautavo.com/plan-a-cycling-route?lang=pt"
+    />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://nautavo.com/plan-a-cycling-route"
+    />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/src/brand/icon.svg" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="/src/brand/icon-32.png"
+    />
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="/src/brand/icon-180.png"
+    />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Nautavo" />
+    <meta property="og:title" content="Nautavo: How to Plan a Cycling Route" />
+    <meta
+      property="og:description"
+      content="Plan a cycling route on real roads, check the weather at the time you pass, the climbs, the surface and crossings, then export, print or share it."
+    />
+    <meta
+      property="og:url"
+      content="https://nautavo.com/plan-a-cycling-route"
+    />
+    <meta property="og:locale" content="en_US" />
+    <meta
+      property="og:image"
+      content="https://nautavo.com/src/brand/social-card.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Nautavo: Choose your roads. Download every turn."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Nautavo: How to Plan a Cycling Route" />
+    <meta
+      name="twitter:description"
+      content="Plan a cycling route on real roads, check the weather at the time you pass, the climbs, the surface and crossings, then export, print or share it."
+    />
+    <meta
+      name="twitter:image"
+      content="https://nautavo.com/src/brand/social-card.png"
+    />
+    <meta
+      name="twitter:image:alt"
+      content="Nautavo: Choose your roads. Download every turn."
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Article",
+            "inLanguage": "en",
+            "headline": "How to plan a cycling route",
+            "description": "Plan a cycling route on real roads, check the weather at the time you pass, the climbs, the surface and crossings, then export, print or share it.",
+            "url": "https://nautavo.com/plan-a-cycling-route",
+            "datePublished": "2026-12-05",
+            "dateModified": "2026-12-05",
+            "author": {
+              "@type": "Organization",
+              "name": "Nautavo",
+              "url": "https://nautavo.com/"
+            },
+            "publisher": {
+              "@type": "Organization",
+              "name": "Nautavo",
+              "url": "https://nautavo.com/"
+            },
+            "image": "https://nautavo.com/src/brand/social-card.png"
+          },
+          {
+            "@type": "Article",
+            "inLanguage": "pt-BR",
+            "headline": "Como planejar uma rota de ciclismo",
+            "description": "Planeje uma rota de ciclismo pelas ruas, confira o clima na hora de passagem, as subidas, o pavimento e as passagens, e depois exporte, imprima ou compartilhe.",
+            "url": "https://nautavo.com/plan-a-cycling-route?lang=pt",
+            "datePublished": "2026-12-05",
+            "dateModified": "2026-12-05",
+            "author": {
+              "@type": "Organization",
+              "name": "Nautavo",
+              "url": "https://nautavo.com/"
+            },
+            "publisher": {
+              "@type": "Organization",
+              "name": "Nautavo",
+              "url": "https://nautavo.com/"
+            },
+            "image": "https://nautavo.com/src/brand/social-card.png"
+          },
+          {
+            "@type": "FAQPage",
+            "inLanguage": "en",
+            "url": "https://nautavo.com/plan-a-cycling-route",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Can Nautavo plan a cycling route?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. It plans routes on streets and roads, following traffic rules, with times from the average speed you set. It does not plan along cycle paths or trails; for those, import a GPX track drawn elsewhere, and Nautavo keeps its shape."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do I avoid unpaved roads?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Keep Avoid unpaved roads on, as it is to begin with. It leaves out the unpaved roads mapped in OpenStreetMap, and the Surface coloring shows what remains along the route."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do I see the climbs on a route?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Open Elevation for the profile and the climbs, or choose the Grade coloring in Map layers to see them on the route line."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does it show the wind along the route?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Each weather card compares the forecast wind with your direction at that place and hour, and says headwind, tailwind or crosswind."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I send the route to my bike computer?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Export a TCX or FIT course with a course point at each turn, or GPX with the full track, and load the file on the device."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I follow the route on my phone?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes, with Navigate, which is experimental today: it runs in the browser and needs the screen on and the tab open. For long rides, export the route to a navigation app."
+                }
+              }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "inLanguage": "pt-BR",
+            "url": "https://nautavo.com/plan-a-cycling-route?lang=pt",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "O Nautavo planeja rotas de ciclismo?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Sim. Ele planeja rotas por ruas e estradas, seguindo as regras de trânsito, com tempos pela velocidade média que você escolhe. Ele não planeja por ciclovias nem trilhas; para esses caminhos, importe uma trilha GPX traçada em outro lugar, e o Nautavo mantém o traçado."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Como evito vias sem asfalto?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Deixe Evitar vias sem asfalto ligada, como ela começa. Ela deixa de fora as vias sem asfalto mapeadas no OpenStreetMap, e a coloração Pavimento mostra o que sobra ao longo da rota."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Como vejo as subidas da rota?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Abra Elevação para ver o perfil e as subidas, ou escolha a coloração Inclinação em Camadas do mapa para vê-las na linha da rota."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Ele mostra o vento ao longo da rota?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Sim. Cada cartão de clima compara o vento previsto com o seu sentido naquele lugar e hora, e diz vento contra, a favor ou lateral."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Posso mandar a rota para o meu ciclocomputador?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Sim. Exporte um percurso TCX ou FIT com um ponto em cada curva, ou GPX com a trilha completa, e carregue o arquivo no aparelho."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Posso seguir a rota no celular?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Sim, com Navegar, que hoje é experimental: roda no navegador e precisa da tela ligada e da aba aberta. Para pedais longos, exporte a rota para um aplicativo de navegação."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body class="help-page content-page" data-page="cycling">
+    <div class="top-edge" aria-hidden="true"></div>
+    <header>
+      <a aria-label="Nautavo" class="brand" href="./"
+        ><img
+          class="brand-icon"
+          src="/src/brand/icon.svg"
+          width="28"
+          height="28"
+          alt=""
+          aria-hidden="true" /><img
+          class="brand-name"
+          src="/src/brand/wordmark.svg"
+          width="109"
+          height="20"
+          alt=""
+          aria-hidden="true" /></a
+      ><label class="language-control"
+        ><span class="sr-only">Language / Idioma</span
+        ><select id="language" aria-label="Language / Idioma">
+          <option value="en">EN</option>
+          <option value="pt">PT</option>
+        </select></label
+      ><a id="back" href="./">Back to map</a>
+    </header>
+    <main>
+      <article lang="en" id="cycling-en">
+        <h1>How to plan a cycling route</h1>
+        <p>
+          Nautavo plans a route on real roads and shows what you will meet along
+          it: the weather at the time you pass each place, the climbs, the
+          surface and the crossings. This guide walks through planning a cycling
+          route with it, from the first point to the file on your bike computer.
+          For the file itself, see
+          <a href="./create-a-gpx-file" data-page-link
+            >how to create a GPX file</a
+          >.
+        </p>
+        <h2>Plan the route</h2>
+        <p>
+          Open <a href="./" data-page-link>Nautavo</a> and enter the start and
+          the destination: an address, a latitude and longitude, or a point on
+          the map. Add stops where the ride must pass, drag the route line to
+          make it take another road, and drag the points in the list to change
+          their order. Round trip brings the route back to the start, and
+          Reverse swaps its direction. The route is calculated again after every
+          change.
+        </p>
+        <h2>Choose the road preferences</h2>
+        <p>
+          Two options shape the route, and both are on to begin with. Prefer
+          main roads favors main roads and flags the local stretches of 500 m or
+          more that remain; turned off, the route is no longer steered toward
+          them. Avoid unpaved roads leaves out the unpaved roads mapped in
+          OpenStreetMap, although the start and the end may still be on one;
+          when avoiding them makes the route much longer, a notice says by how
+          much. Both are preferences, not guarantees.
+        </p>
+        <p>
+          Nautavo routes on streets and roads, following traffic rules; it does
+          not plan along cycle paths or trails. For a route along them, import a
+          GPX track drawn elsewhere: Nautavo keeps its shape.
+        </p>
+        <h2>Set your speed and departure</h2>
+        <p>
+          Times along the route come from the average speed you set, so the
+          arrival and the time you pass each place match your pace. The
+          departure starts as the next full or half hour and moves forward on
+          its own; choose a date and time to plan a ride on another day, up to
+          16 days ahead.
+        </p>
+        <h2>Check the weather at the time you pass</h2>
+        <p>
+          Weather samples the route at regular distances and shows each place's
+          forecast for the hour you reach it: the conditions, the temperature,
+          the rain and the wind. The wind is compared with your direction there,
+          so each card says headwind, tailwind or crosswind. Cards turn yellow,
+          orange or red for risks such as heavy rain, thunderstorms, strong
+          gusts, ice or extreme heat. When part of the ride falls in the dark, a
+          notice below the trip line says so, and the Daylight coloring shows
+          which stretches.
+        </p>
+        <h2>Check the elevation and climbs</h2>
+        <p>
+          Elevation shows the profile of the route and the climbs it finds. The
+          Grade coloring, in Map layers, colors the route itself: gray for flat
+          stretches under 3%, orange for climbs of 3 to 8%, red for steeper ones
+          and blue for descents. A file with recorded elevation uses it
+          directly.
+        </p>
+        <h2>Check the surface and crossings</h2>
+        <p>
+          The Surface coloring colors the route by road surface, with each
+          surface's share in the legend. It comes from OpenStreetMap: where a
+          road has no surface mapped, ordinary roads are taken as paved, so a
+          stretch shown as paved may still be unpaved. The Crossings coloring
+          shows the bridges, tunnels and ferries along the route, and toll
+          booths, gates and border controls as icons on the line.
+        </p>
+        <h2>Take the route with you</h2>
+        <ul>
+          <li>
+            Export the full track as GPX, or a TCX or FIT course with a course
+            point at each turn for a bike computer or watch.
+          </li>
+          <li>
+            Print route makes a PDF booklet for A4 paper with the map, the
+            profile, turn by turn directions and the weather.
+          </li>
+          <li>
+            Copy link sends the route to someone, and Route image draws it for
+            social media.
+          </li>
+          <li>Save route keeps it on this device under a name.</li>
+          <li>
+            Navigate follows the route on a phone. It is experimental today: it
+            runs in the browser and needs the screen on and the tab open.
+          </li>
+        </ul>
+        <p>
+          The <a href="./help" data-page-link>help</a> covers every option, and
+          <a href="./compare-route-planners" data-page-link
+            >route planners compared</a
+          >
+          shows how Nautavo fits beside other apps.
+        </p>
+        <h2>Frequently asked questions</h2>
+        <section class="faq" data-faq>
+          <h3>Can Nautavo plan a cycling route?</h3>
+          <p>
+            Yes. It plans routes on streets and roads, following traffic rules,
+            with times from the average speed you set. It does not plan along
+            cycle paths or trails; for those, import a GPX track drawn
+            elsewhere, and Nautavo keeps its shape.
+          </p>
+          <h3>How do I avoid unpaved roads?</h3>
+          <p>
+            Keep Avoid unpaved roads on, as it is to begin with. It leaves out
+            the unpaved roads mapped in OpenStreetMap, and the Surface coloring
+            shows what remains along the route.
+          </p>
+          <h3>How do I see the climbs on a route?</h3>
+          <p>
+            Open Elevation for the profile and the climbs, or choose the Grade
+            coloring in Map layers to see them on the route line.
+          </p>
+          <h3>Does it show the wind along the route?</h3>
+          <p>
+            Yes. Each weather card compares the forecast wind with your
+            direction at that place and hour, and says headwind, tailwind or
+            crosswind.
+          </p>
+          <h3>Can I send the route to my bike computer?</h3>
+          <p>
+            Yes. Export a TCX or FIT course with a course point at each turn, or
+            GPX with the full track, and load the file on the device.
+          </p>
+          <h3>Can I follow the route on my phone?</h3>
+          <p>
+            Yes, with Navigate, which is experimental today: it runs in the
+            browser and needs the screen on and the tab open. For long rides,
+            export the route to a navigation app.
+          </p>
+        </section>
+      </article>
+      <article lang="pt-BR" id="cycling-pt" hidden>
+        <h1>Como planejar uma rota de ciclismo</h1>
+        <p>
+          O Nautavo planeja a rota pelas ruas e mostra o que você vai encontrar
+          ao longo dela: o clima na hora em que você passa por cada lugar, as
+          subidas, o pavimento e as passagens. Este guia mostra como planejar
+          uma rota de ciclismo com ele, do primeiro ponto ao arquivo no seu
+          ciclocomputador. Para o arquivo em si, veja
+          <a href="./create-a-gpx-file" data-page-link
+            >como criar um arquivo GPX</a
+          >.
+        </p>
+        <h2>Planeje a rota</h2>
+        <p>
+          Abra o <a href="./" data-page-link>Nautavo</a> e informe o início e o
+          destino: um endereço, uma latitude e longitude, ou um ponto no mapa.
+          Acrescente paradas onde o pedal precisa passar, arraste a linha da
+          rota para ela pegar outra rua e arraste os pontos na lista para mudar
+          a ordem. Ida e volta traz a rota de volta ao início, e Inverter troca
+          o sentido. A rota é calculada de novo a cada mudança.
+        </p>
+        <h2>Escolha as preferências de via</h2>
+        <p>
+          Duas opções definem a rota, e as duas começam ligadas. Preferir vias
+          principais favorece as vias principais e destaca os trechos locais de
+          500 m ou mais que sobram; desligada, a rota deixa de ser puxada para
+          elas. Evitar vias sem asfalto deixa de fora as vias sem asfalto
+          mapeadas no OpenStreetMap, embora o início e o fim ainda possam estar
+          numa delas; quando evitá-las deixa a rota muito mais longa, um aviso
+          diz quanto. As duas são preferências, não garantias.
+        </p>
+        <p>
+          O Nautavo traça a rota pelas ruas e estradas, seguindo as regras de
+          trânsito; ele não planeja por ciclovias nem trilhas. Para uma rota por
+          esses caminhos, importe uma trilha GPX traçada em outro lugar: o
+          Nautavo mantém o traçado.
+        </p>
+        <h2>Defina a velocidade e a partida</h2>
+        <p>
+          Os tempos ao longo da rota vêm da velocidade média que você escolhe,
+          então a chegada e a hora em que você passa por cada lugar seguem o seu
+          ritmo. A partida começa no próximo horário cheio ou meia hora e avança
+          sozinha; escolha uma data e hora para planejar um pedal em outro dia,
+          até 16 dias à frente.
+        </p>
+        <h2>Confira o clima na hora de passagem</h2>
+        <p>
+          Clima amostra a rota em distâncias regulares e mostra a previsão de
+          cada lugar para a hora em que você chega: as condições, a temperatura,
+          a chuva e o vento. O vento é comparado com o seu sentido ali, então
+          cada cartão diz vento contra, a favor ou lateral. Os cartões ficam
+          amarelos, laranja ou vermelhos para riscos como chuva forte,
+          tempestade, rajadas fortes, gelo ou calor extremo. Quando parte do
+          pedal cai no escuro, um aviso abaixo da linha da viagem diz isso, e a
+          coloração Luz do dia mostra quais trechos.
+        </p>
+        <h2>Confira a elevação e as subidas</h2>
+        <p>
+          Elevação mostra o perfil da rota e as subidas que ela encontra. A
+          coloração Inclinação, em Camadas do mapa, colore a própria rota: cinza
+          para trechos planos abaixo de 3%, laranja para subidas de 3 a 8%,
+          vermelho para as mais íngremes e azul para as descidas. Um arquivo com
+          elevação gravada usa essa elevação direto.
+        </p>
+        <h2>Confira o pavimento e as passagens</h2>
+        <p>
+          A coloração Pavimento colore a rota pelo tipo de piso, com a parte de
+          cada piso na legenda. Ela vem do OpenStreetMap: onde uma via não tem o
+          piso mapeado, as vias comuns contam como asfaltadas, então um trecho
+          mostrado como asfalto ainda pode ser de terra. A coloração Passagens
+          mostra as pontes, túneis e balsas ao longo da rota, e pedágios,
+          portões e fronteiras como ícones na linha.
+        </p>
+        <h2>Leve a rota com você</h2>
+        <ul>
+          <li>
+            Exporte a trilha completa em GPX, ou um percurso TCX ou FIT com um
+            ponto em cada curva para ciclocomputador ou relógio.
+          </li>
+          <li>
+            Imprimir rota gera um livreto em PDF para papel A4, com o mapa, o
+            perfil, as instruções curva a curva e o clima.
+          </li>
+          <li>
+            Copiar link manda a rota para alguém, e Imagem da rota desenha a
+            rota para as redes sociais.
+          </li>
+          <li>Salvar rota guarda a rota neste aparelho com um nome.</li>
+          <li>
+            Navegar acompanha a rota no celular. Hoje é experimental: roda no
+            navegador e precisa da tela ligada e da aba aberta.
+          </li>
+        </ul>
+        <p>
+          A <a href="./help" data-page-link>ajuda</a> explica cada opção, e o
+          <a href="./compare-route-planners" data-page-link
+            >comparativo de planejadores de rotas</a
+          >
+          mostra como o Nautavo se compara a outros aplicativos.
+        </p>
+        <h2>Perguntas frequentes</h2>
+        <section class="faq" data-faq>
+          <h3>O Nautavo planeja rotas de ciclismo?</h3>
+          <p>
+            Sim. Ele planeja rotas por ruas e estradas, seguindo as regras de
+            trânsito, com tempos pela velocidade média que você escolhe. Ele não
+            planeja por ciclovias nem trilhas; para esses caminhos, importe uma
+            trilha GPX traçada em outro lugar, e o Nautavo mantém o traçado.
+          </p>
+          <h3>Como evito vias sem asfalto?</h3>
+          <p>
+            Deixe Evitar vias sem asfalto ligada, como ela começa. Ela deixa de
+            fora as vias sem asfalto mapeadas no OpenStreetMap, e a coloração
+            Pavimento mostra o que sobra ao longo da rota.
+          </p>
+          <h3>Como vejo as subidas da rota?</h3>
+          <p>
+            Abra Elevação para ver o perfil e as subidas, ou escolha a coloração
+            Inclinação em Camadas do mapa para vê-las na linha da rota.
+          </p>
+          <h3>Ele mostra o vento ao longo da rota?</h3>
+          <p>
+            Sim. Cada cartão de clima compara o vento previsto com o seu sentido
+            naquele lugar e hora, e diz vento contra, a favor ou lateral.
+          </p>
+          <h3>Posso mandar a rota para o meu ciclocomputador?</h3>
+          <p>
+            Sim. Exporte um percurso TCX ou FIT com um ponto em cada curva, ou
+            GPX com a trilha completa, e carregue o arquivo no aparelho.
+          </p>
+          <h3>Posso seguir a rota no celular?</h3>
+          <p>
+            Sim, com Navegar, que hoje é experimental: roda no navegador e
+            precisa da tela ligada e da aba aberta. Para pedais longos, exporte
+            a rota para um aplicativo de navegação.
+          </p>
+        </section>
+      </article>
+    </main>
+    <script type="module" src="/src/help.ts"></script>
+  </body>
+</html>

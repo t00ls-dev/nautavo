@@ -49,6 +49,26 @@ const texts = {
       'Nautavo, Komoot, Strava, Ride with GPS e Plotaroute comparados: planejamento, importação e exportação de arquivos, clima, elevação, mapas offline e navegação.',
     ],
   },
+  gpx: {
+    en: [
+      'Nautavo: How to Create a GPX File',
+      'Create a GPX file from a route you plan on the map: add points, check the route and export the full track as GPX, or TCX and FIT courses with turns.',
+    ],
+    pt: [
+      'Nautavo: Como criar um arquivo GPX',
+      'Crie um arquivo GPX de uma rota planejada no mapa: marque os pontos, confira a rota e exporte a trilha completa em GPX, ou percursos TCX e FIT com curvas.',
+    ],
+  },
+  cycling: {
+    en: [
+      'Nautavo: How to Plan a Cycling Route',
+      'Plan a cycling route on real roads, check the weather at the time you pass, the climbs, the surface and crossings, then export, print or share it.',
+    ],
+    pt: [
+      'Nautavo: Como planejar uma rota de ciclismo',
+      'Planeje uma rota de ciclismo pelas ruas, confira o clima na hora de passagem, as subidas, o pavimento e as passagens, e depois exporte, imprima ou compartilhe.',
+    ],
+  },
 } as const;
 
 const SITE = import.meta.env.SITE_URL;
@@ -64,6 +84,8 @@ const PATHS = {
   changelog: 'changelog',
   komoot: 'komoot-alternative',
   compare: 'compare-route-planners',
+  gpx: 'create-a-gpx-file',
+  cycling: 'plan-a-cycling-route',
 } as const;
 
 /** `?lang=pt` for Portuguese, nothing for English (the bare URL). */

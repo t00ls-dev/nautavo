@@ -8,6 +8,7 @@ import {
   setLanguage,
   pagePaths,
   separatePages,
+  contentPages,
 } from './app-helpers';
 test('SEO metadata stays localized and excludes private route state', async ({
   page,
@@ -110,12 +111,12 @@ test('manifest and icon files resolve at the custom-domain root', async ({
   expect(
     (await request.get(new URL('sitemap.xml', base).href)).ok(),
   ).toBeTruthy();
-  // The production build serves llms.txt as text, listing the comparisons.
+  // The production build serves llms.txt as text, listing the comparisons and guides.
   const llms = await request.get(`${previewBase}llms.txt`);
   expect(llms.status()).toBe(200);
   expect(llms.headers()['content-type']).toMatch(/^text\/plain/);
   const listed = await llms.text();
-  for (const path of ['komoot-alternative', 'compare-route-planners'])
+  for (const path of contentPages)
     for (const url of [
       `https://nautavo.com/${path}`,
       `https://nautavo.com/${path}?lang=pt`,
@@ -295,6 +296,8 @@ test('the headers of the separate pages fit on one line from 320 px', async ({
 for (const [path, id, title] of [
   ['komoot-alternative', 'komoot', 'Nautavo: Alternativa ao Komoot'],
   ['compare-route-planners', 'compare', 'Nautavo: Comparativo'],
+  ['create-a-gpx-file', 'gpx', 'Nautavo: Como criar um arquivo GPX'],
+  ['plan-a-cycling-route', 'cycling', 'Nautavo: Como planejar uma rota'],
 ] as const)
   test(`${path} switches language, keeps the route and fits a 320 px phone`, async ({
     page,

@@ -215,6 +215,8 @@ export default defineConfig({
         changelog: 'changelog.html',
         komoot: 'komoot-alternative.html',
         compare: 'compare-route-planners.html',
+        gpx: 'create-a-gpx-file.html',
+        cycling: 'plan-a-cycling-route.html',
         // The retired service worker (src/sw.ts) stays at the URL browsers
         // installed it from, unhashed, so their update check finds it.
         [SW_ENTRY]: 'src/sw.ts',

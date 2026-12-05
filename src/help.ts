@@ -8,9 +8,16 @@ import { updateSeo } from './seo';
 import { markHomeScreenApp, removeServiceWorker } from './offline';
 import { byId as $, optionalById } from './dom';
 import './style.css';
-// Shared by the separate pages: help, What's new and the comparisons, each
+// Shared by the separate pages: help, What's new, the comparisons and the guides, each
 // named by its body's data-page.
-const PAGES = ['help', 'changelog', 'komoot', 'compare'] as const;
+const PAGES = [
+  'help',
+  'changelog',
+  'komoot',
+  'compare',
+  'gpx',
+  'cycling',
+] as const;
 const page =
   PAGES.find((name) => name === document.body.dataset.page) ?? 'help';
 const select = $<HTMLSelectElement>('language');
