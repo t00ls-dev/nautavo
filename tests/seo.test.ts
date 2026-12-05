@@ -7,6 +7,8 @@ const pages = [
   ['app', 'index.html'],
   ['help', 'help.html'],
   ['changelog', 'changelog.html'],
+  ['komoot', 'komoot-alternative.html'],
+  ['compare', 'compare-route-planners.html'],
 ] as const;
 const languages = ['en', 'pt'] as const;
 const content = (selector: string) =>
@@ -101,6 +103,61 @@ describe('SEO metadata', () => {
     expect(schema.description).toBe(content('meta[name="description"]'));
     expect(schema.url).toBe(canonicalUrl('en', 'app'));
   });
+
+  it.each([
+    ['komoot', 'komoot-alternative.html'],
+    ['compare', 'compare-route-planners.html'],
+  ] as const)(
+    '%s JSON-LD has an Article and the visible FAQ in each language',
+    (page, file) => {
+      load(file);
+      const clean = (text: string | null) =>
+        (text ?? '').replace(/\s+/g, ' ').trim();
+      const graph = (
+        JSON.parse(
+          document.querySelector('script[type="application/ld+json"]')!
+            .textContent,
+        ) as { '@graph': Record<string, unknown>[] }
+      )['@graph'];
+      for (const language of languages) {
+        const inLanguage = language === 'pt' ? 'pt-BR' : 'en';
+        updateSeo(language, page);
+        const article = graph.find(
+          (node) =>
+            node['@type'] === 'Article' && node.inLanguage === inLanguage,
+        );
+        expect(article).toMatchObject({
+          headline: clean(
+            document.querySelector(`#${page}-${language} h1`)!.textContent,
+          ),
+          description: content('meta[name="description"]'),
+          url: canonicalUrl(language, page),
+        });
+        const faq = graph.find(
+          (node) =>
+            node['@type'] === 'FAQPage' && node.inLanguage === inLanguage,
+        ) as {
+          url: string;
+          mainEntity: { name: string; acceptedAnswer: { text: string } }[];
+        };
+        expect(faq, inLanguage).toBeDefined();
+        expect(faq.url).toBe(canonicalUrl(language, page));
+        const visible = [
+          ...document.querySelectorAll(`#${page}-${language} [data-faq] h3`),
+        ].map((question) => ({
+          name: clean(question.textContent),
+          text: clean(question.nextElementSibling!.textContent),
+        }));
+        expect(visible.length).toBeGreaterThan(0);
+        expect(
+          faq.mainEntity.map(({ name, acceptedAnswer }) => ({
+            name,
+            text: acceptedAnswer.text,
+          })),
+        ).toEqual(visible);
+      }
+    },
+  );
 
   it('sitemap lists every canonical URL with a valid lastmod and the page alternates', () => {
     const sitemap = new DOMParser().parseFromString(

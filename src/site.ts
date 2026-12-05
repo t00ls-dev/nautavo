@@ -1,7 +1,7 @@
 // The address the site is published at, for its canonical, sharing and
-// sitemap URLs. The pages, sitemap and robots.txt name the default; a build
-// with SITE_URL set (vite.config.ts) puts that address in their place, so a
-// copy published elsewhere names itself, not nautavo.com.
+// sitemap URLs. The pages, sitemap, robots.txt and llms.txt name the default;
+// a build with SITE_URL set (vite.config.ts) puts that address in their place,
+// so a copy published elsewhere names itself, not nautavo.com.
 
 export const DEFAULT_SITE_URL = 'https://nautavo.com/';
 

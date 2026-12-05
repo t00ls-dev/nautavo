@@ -1,5 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
-import { previewBase, mockRegion } from './app-helpers';
+import {
+  previewBase,
+  mockRegion,
+  pagePaths,
+  separatePages,
+} from './app-helpers';
 import { mapCanvas, mockBasemap } from './map-helpers';
 import { SECURITY_HEADERS } from '../src/security-headers';
 
@@ -22,7 +27,7 @@ test.beforeEach(async ({ page }) => {
 test('the production build sends the security headers on every page', async ({
   page,
 }) => {
-  for (const path of ['', 'help', 'changelog']) {
+  for (const path of pagePaths) {
     const response = await page.request.get(previewBase + path);
     for (const [name, value] of Object.entries(SECURITY_HEADERS))
       expect(response.headers()[name.toLowerCase()], `${path} ${name}`).toBe(
@@ -53,8 +58,8 @@ test('the app, its map layers and the help pages run under the policy', async ({
       .poll(() => requested.some((url) => url.includes(tiles)))
       .toBe(true);
   }
-  for (const path of ['help', 'changelog?lang=pt']) {
-    await page.goto(previewBase + path);
+  for (const path of separatePages) {
+    await page.goto(`${previewBase}${path}?lang=pt`);
     await expect(page.locator('h1:visible')).toBeVisible();
   }
   expect(problems).toEqual([]);

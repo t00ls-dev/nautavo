@@ -1,0 +1,28 @@
+# Nautavo
+
+> Nautavo is a route planner with GPX export that runs in the browser. It plans routes on real roads from addresses, coordinates and map points, imports GPX, FIT and TCX files, and exports GPX plus TCX and FIT courses with turns.
+
+Along a route, Nautavo shows the weather at the time you pass each place, the elevation profile and climbs, the road surface, and bridges, tunnels, ferries, tolls and border controls. It prints a route as a PDF booklet, replays recorded activities, shares routes by link and offers experimental turn-by-turn navigation in the browser. The interface is in English and Portuguese; each page below has a Portuguese version at the same address with `?lang=pt`.
+
+## Pages
+
+- [Nautavo](https://nautavo.com/): the route planner
+- [Help](https://nautavo.com/help): how to plan, edit, import, export, print, navigate and share routes
+- [What's new](https://nautavo.com/changelog): changes to Nautavo, newest first
+
+## Comparisons
+
+- [Nautavo and Komoot](https://nautavo.com/komoot-alternative): side by side, where each one is better and how to move routes from Komoot
+- [Route planners compared](https://nautavo.com/compare-route-planners): Nautavo, Komoot, Strava, Ride with GPS and Plotaroute
+
+## Portuguese
+
+- [Nautavo](https://nautavo.com/?lang=pt): o planejador de rotas
+- [Ajuda](https://nautavo.com/help?lang=pt)
+- [Novidades](https://nautavo.com/changelog?lang=pt)
+- [Nautavo e Komoot](https://nautavo.com/komoot-alternative?lang=pt)
+- [Comparativo de planejadores de rotas](https://nautavo.com/compare-route-planners?lang=pt)
+
+## Optional
+
+- [Source code](https://github.com/t00ls-dev/nautavo): MIT license

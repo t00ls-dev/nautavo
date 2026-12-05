@@ -13,6 +13,15 @@ import { LIBRARY_DATABASE } from '../src/saved-routes';
 export const base = 'http://127.0.0.1:5173/';
 /** The production preview the offline tests use. */
 export const previewBase = 'http://127.0.0.1:4175/';
+/** The pages beside the app, at their public paths (the sitemap's pages). */
+export const separatePages = [
+  'help',
+  'changelog',
+  'komoot-alternative',
+  'compare-route-planners',
+] as const;
+/** Every page's public path, the app first. */
+export const pagePaths = ['', ...separatePages] as const;
 
 /** The site's approximate-region endpoint (src/worker.ts) as a route pattern. */
 export const regionRoute = `**${REGION_PATH}`;

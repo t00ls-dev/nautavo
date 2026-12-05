@@ -1,7 +1,14 @@
 import { test, expect } from '@playwright/test';
 import { mockBasemap } from './map-helpers';
 import { defaults, encodeState } from '../src/core';
-import { base, previewBase, mockRegion, setLanguage } from './app-helpers';
+import {
+  base,
+  previewBase,
+  mockRegion,
+  setLanguage,
+  pagePaths,
+  separatePages,
+} from './app-helpers';
 test('SEO metadata stays localized and excludes private route state', async ({
   page,
 }) => {
@@ -103,6 +110,17 @@ test('manifest and icon files resolve at the custom-domain root', async ({
   expect(
     (await request.get(new URL('sitemap.xml', base).href)).ok(),
   ).toBeTruthy();
+  // The production build serves llms.txt as text, listing the comparisons.
+  const llms = await request.get(`${previewBase}llms.txt`);
+  expect(llms.status()).toBe(200);
+  expect(llms.headers()['content-type']).toMatch(/^text\/plain/);
+  const listed = await llms.text();
+  for (const path of ['komoot-alternative', 'compare-route-planners'])
+    for (const url of [
+      `https://nautavo.com/${path}`,
+      `https://nautavo.com/${path}?lang=pt`,
+    ])
+      expect(listed).toContain(`(${url})`);
 });
 
 test('the production build names brand files by their contents', async ({
@@ -113,7 +131,7 @@ test('the production build names brand files by their contents', async ({
   const hashed =
     /^\/assets\/(icon|icon-\d+|maskable-512|wordmark|social-card)-[\w-]{8}\.(png|svg)$/;
   const urls = new Set<string>();
-  for (const path of ['', 'help', 'changelog']) {
+  for (const path of pagePaths) {
     const html = await (await request.get(previewBase + path)).text();
     expect(html, path).not.toContain('/src/brand/');
     for (const [, url] of html.matchAll(
@@ -234,18 +252,17 @@ test("the panel footer and the help page link to What's new in the chosen langua
   await expect(link).toHaveText('Novidades');
   await expect(link).toHaveAttribute('href', /^\.\/changelog\?lang=pt#/);
   await page.goto(base + 'help?lang=pt#v2=abc');
-  await expect(page.locator('#help-pt a[data-page-link]')).toHaveAttribute(
-    'href',
-    './changelog?lang=pt#v2=abc',
-  );
+  await expect(
+    page.locator('#help-pt a[data-page-link][href^="./changelog"]'),
+  ).toHaveAttribute('href', './changelog?lang=pt#v2=abc');
 });
 
-test("the Help and What's new headers fit on one line from 320 px", async ({
+test('the headers of the separate pages fit on one line from 320 px', async ({
   page,
 }) => {
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
   const problems: string[] = [];
-  for (const path of ['help', 'changelog'])
+  for (const path of separatePages)
     for (const lang of ['en', 'pt'])
       // 380 px is where the wordmark shows again, beside Voltar ao mapa.
       for (const width of [320, 360, 380, 390, 430]) {
@@ -274,3 +291,61 @@ test("the Help and What's new headers fit on one line from 320 px", async ({
       }
   expect(problems).toEqual([]);
 });
+
+for (const [path, id, title] of [
+  ['komoot-alternative', 'komoot', 'Nautavo: Alternativa ao Komoot'],
+  ['compare-route-planners', 'compare', 'Nautavo: Comparativo'],
+] as const)
+  test(`${path} switches language, keeps the route and fits a 320 px phone`, async ({
+    page,
+  }) => {
+    await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`${base}${path}?lang=pt#v2=abc`);
+    await expect(page.locator(`#${id}-pt`)).toBeVisible();
+    await expect(page.locator(`#${id}-en`)).toBeHidden();
+    await expect(page).toHaveTitle(new RegExp(`^${title}`));
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
+      'href',
+      `https://nautavo.com/${path}?lang=pt`,
+    );
+    await expect(page.locator('#back')).toHaveAttribute('href', './#v2=abc');
+    for (const language of ['pt', 'en'] as const) {
+      await setLanguage(page, language);
+      const article = page.locator(`#${id}-${language}`);
+      await expect(article).toBeVisible();
+      // Links between the pages keep the language and the route.
+      for (const link of await article.locator('a[data-page-link]').all())
+        await expect(link).toHaveAttribute(
+          'href',
+          new RegExp(`\\?lang=${language}#v2=abc$`),
+        );
+      // The page never scrolls sideways; a wide table scrolls in its own box.
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      for (const box of await article.locator('.compare-table').all())
+        expect(
+          await box.evaluate(
+            (el) => el.getBoundingClientRect().right <= innerWidth,
+          ),
+        ).toBe(true);
+      // Nautavo beside Komoot fits without scrolling; five planners scroll.
+      if (id === 'komoot')
+        expect(
+          await article
+            .locator('.compare-table')
+            .evaluate((el) => el.scrollWidth <= el.clientWidth),
+        ).toBe(true);
+      // Headings and table headers stay inside the page width.
+      const overflowing = await article.evaluate((root) =>
+        [...root.querySelectorAll('h1, h2, h3, p, li')]
+          .filter((el) => el.scrollWidth > el.clientWidth + 1)
+          .map((el) => el.textContent),
+      );
+      expect(overflowing).toEqual([]);
+    }
+    await expect(page).toHaveTitle(/^Nautavo: /);
+  });

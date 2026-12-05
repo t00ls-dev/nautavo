@@ -29,6 +29,26 @@ const texts = {
       'Veja o que mudou no Nautavo: novos recursos, mudanças e correções no planejador de rotas e na exportação GPX, das mais recentes às mais antigas.',
     ],
   },
+  komoot: {
+    en: [
+      'Nautavo: A Komoot Alternative for Route Planning',
+      'Compare Nautavo and Komoot side by side: route planning, GPX, FIT and TCX import, weather, elevation, printing, navigation, and how to switch.',
+    ],
+    pt: [
+      'Nautavo: Alternativa ao Komoot para planejar rotas',
+      'Compare Nautavo e Komoot lado a lado: planejamento, importação de GPX, FIT e TCX, clima, elevação, impressão, navegação e como mudar de um para o outro.',
+    ],
+  },
+  compare: {
+    en: [
+      'Nautavo: Route Planners Compared',
+      'Nautavo, Komoot, Strava, Ride with GPS and Plotaroute compared: route planning, file import and export, weather, elevation, offline maps and navigation.',
+    ],
+    pt: [
+      'Nautavo: Comparativo de planejadores de rotas',
+      'Nautavo, Komoot, Strava, Ride with GPS e Plotaroute comparados: planejamento, importação e exportação de arquivos, clima, elevação, mapas offline e navegação.',
+    ],
+  },
 } as const;
 
 const SITE = import.meta.env.SITE_URL;
@@ -42,6 +62,8 @@ const PATHS = {
   app: '',
   help: 'help',
   changelog: 'changelog',
+  komoot: 'komoot-alternative',
+  compare: 'compare-route-planners',
 } as const;
 
 /** `?lang=pt` for Portuguese, nothing for English (the bare URL). */

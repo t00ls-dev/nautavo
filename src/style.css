@@ -2821,6 +2821,68 @@ dialog.settings .dialog-body {
   margin: 4px 0;
   padding-left: 22px;
 }
+/* Comparison pages: a table scrolls sideways inside its own box, so the
+   page never scrolls at 320 px; the feature column stays in view. */
+.compare-table {
+  overflow-x: auto;
+  margin: 12px 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.compare-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.compare-table th,
+.compare-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+  color: #334754;
+}
+.compare-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.compare-table thead th {
+  background: var(--color-subtle);
+}
+.compare-table th[scope='row'] {
+  position: sticky;
+  left: 0;
+  background: #fff;
+  font-weight: 600;
+}
+.compare-table thead th:first-child {
+  position: sticky;
+  left: 0;
+}
+/* Five planners side by side need room; the box scrolls below this. */
+.compare-table table:has(th:nth-child(6)) {
+  min-width: 720px;
+}
+.compare-page h3 {
+  margin: 20px 0 4px;
+  font-size: 17px;
+}
+/* Phones: tighter cells, so Nautavo beside Komoot fits from 320 px. */
+@media (max-width: 479px) {
+  .compare-table table {
+    font-size: 14px;
+  }
+  .compare-table th,
+  .compare-table td {
+    padding: 7px 6px;
+    hyphens: auto;
+  }
+}
+@media (max-width: 359px) {
+  .compare-table table {
+    font-size: 13px;
+  }
+}
 .help-page pre {
   padding: 14px;
   border: 1px solid var(--color-border);
