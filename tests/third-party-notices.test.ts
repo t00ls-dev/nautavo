@@ -30,7 +30,7 @@ const words = (text: string) =>
 
 it('lists every redistributed dependency at its installed version', () => {
   expect(entries.map((e) => e.pkg).sort()).toEqual(
-    ['fflate', 'maplibre-contour', 'maplibre-gl'].sort(),
+    ['fflate', 'maplibre-contour', 'maplibre-gl', 'posthog-js'].sort(),
   );
   for (const entry of entries) {
     expect(entry.version, entry.name).toBe(installed(entry.pkg));

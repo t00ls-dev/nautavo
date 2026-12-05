@@ -9,9 +9,9 @@ import {
 } from './src/brand-assets.ts';
 import { REGION_PATH } from './src/region.ts';
 import {
-  DEV_SECURITY_HEADERS,
+  devSecurityHeaders,
   headersFile,
-  SECURITY_HEADERS,
+  securityHeaders,
   withHeadersStamp,
 } from './src/security-headers.ts';
 import { siteUrl, withSite } from './src/site.ts';
@@ -20,6 +20,11 @@ import worker from './src/worker.ts';
 const SW_ENTRY = 'sw';
 // The published address (src/site.ts); SITE_URL sets it for another host.
 const SITE = siteUrl(process.env.SITE_URL);
+// The usage analytics' project key (src/analytics.ts), a build secret of the
+// Deploy workflow only: without it the analytics are a no-op, and the
+// security headers do not allow their address.
+const POSTHOG_KEY = process.env.VITE_PUBLIC_POSTHOG_KEY ?? '';
+const ANALYTICS = POSTHOG_KEY !== '';
 
 /**
  * A page's public URL, as Cloudflare's `html_handling: auto-trailing-slash`
@@ -101,10 +106,10 @@ function siteAddress(site: string): Plugin {
 }
 
 /** Stamps the pages with their security headers (`withHeadersStamp`). */
-function headersStamp(site: string): Plugin {
+function headersStamp(site: string, analytics: boolean): Plugin {
   return {
     name: 'headers-stamp',
-    transformIndexHtml: (html) => withHeadersStamp(html, site),
+    transformIndexHtml: (html) => withHeadersStamp(html, site, analytics),
   };
 }
 
@@ -113,7 +118,7 @@ const PUBLIC_REWRITES: Record<string, (text: string) => string> = {
   'sitemap.xml': (text) => withSite(text, SITE),
   'robots.txt': (text) => withSite(text, SITE),
   'llms.txt': (text) => withSite(text, SITE),
-  _headers: (text) => headersFile(text, SITE),
+  _headers: (text) => headersFile(text, SITE, ANALYTICS),
 };
 
 /**
@@ -186,18 +191,25 @@ export default defineConfig({
   base: '/',
   plugins: [
     siteAddress(SITE),
-    headersStamp(SITE),
+    headersStamp(SITE, ANALYTICS),
     publicRewrites(),
     brandAssets(),
     workersParity(),
   ],
-  define: { 'import.meta.env.SITE_URL': JSON.stringify(SITE) },
+  // Both are constants in the bundle: without the key, the analytics return
+  // at once and the SDK's chunk is left out of the build.
+  define: {
+    'import.meta.env.SITE_URL': JSON.stringify(SITE),
+    'import.meta.env.VITE_PUBLIC_POSTHOG_KEY': JSON.stringify(POSTHOG_KEY),
+  },
   // The local servers send the published security headers (the development
   // one allowing the <style> elements it injects), so the browser tests run
   // under the same policy. The preview (preview.nautavo.com) is never
   // indexed; only prod is.
-  server: { headers: DEV_SECURITY_HEADERS },
-  preview: { headers: { ...SECURITY_HEADERS, 'X-Robots-Tag': 'noindex' } },
+  server: { headers: devSecurityHeaders(ANALYTICS) },
+  preview: {
+    headers: { ...securityHeaders(ANALYTICS), 'X-Robots-Tag': 'noindex' },
+  },
   build: {
     // Brand files keep their own hashed URLs instead of being inlined.
     assetsInlineLimit: (file) =>
@@ -217,6 +229,8 @@ export default defineConfig({
         compare: 'compare-route-planners.html',
         gpx: 'create-a-gpx-file.html',
         cycling: 'plan-a-cycling-route.html',
+        privacy: 'privacy.html',
+        terms: 'terms.html',
         // The retired service worker (src/sw.ts) stays at the URL browsers
         // installed it from, unhashed, so their update check finds it.
         [SW_ENTRY]: 'src/sw.ts',

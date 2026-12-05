@@ -88,6 +88,7 @@ import {
 import { distanceLabel, durationLabel, MISSING } from './units';
 import { distanceUnits } from './unit-preferences';
 import { activityValues, PEAK_ICONS, peakLabel } from './activity-values';
+import { track } from './analytics';
 
 /**
  * Guided navigation screen (#31, first delivery): follows the route on screen
@@ -1460,7 +1461,10 @@ export function setupNavigation(deps: {
       // The notice itself takes focus, not its first control, the export
       // the route link.
       notice.focus();
-    } else start(true);
+    } else {
+      track('navigation_started');
+      start(true);
+    }
   };
   // Planning comes first: the notice offers the route to a navigation app
   // through the Export menu instead. The click stops here, or the menu's own
@@ -1476,6 +1480,7 @@ export function setupNavigation(deps: {
       setting.checked = false;
     }
     notice.close();
+    track('navigation_started');
     start(false);
   };
   $('nav-stop').onclick = stop;

@@ -185,6 +185,13 @@ import { createPointPopup, createTrash, pointRole } from './point-removal';
 import { activityOf, activityProfile, type Activity } from './activity';
 import { setupActivityView } from './activity-ui';
 import { setupPrint } from './print-ui';
+import {
+  pointsRange,
+  startAnalytics,
+  track,
+  trackLanguage,
+  trackPreference,
+} from './analytics';
 import { setupShareImage } from './share-image-ui';
 import { activityColorings } from './activity-colorings';
 import { icon, iconControl, type IconName } from './icons';
@@ -822,10 +829,15 @@ for (const coloring of activityColorings({
 }))
   overlays.register(coloring);
 // Registered after the weather handler, which stores the new departure first.
-$('departure').addEventListener('change', () => {
+$('departure').addEventListener('change', (event) => {
+  // The automatic departure moving is a CustomEvent, not the user's choice.
+  if (!(event instanceof CustomEvent)) trackPreference('departure');
   if (current) renderSummary(current);
   else renderDaylight(state, null, speedKmh);
 });
+$('auto-departure').addEventListener('change', () =>
+  trackPreference('departure'),
+);
 const routeFit = createRouteFit(
   map,
   () =>
@@ -2212,6 +2224,7 @@ function changed(preserveEditor = false, forceRouting = false) {
         renderRoute(route);
         routingFailed(false);
         status('Route ready.');
+        track('route_planned', { points: pointsRange(snapshot.points.length) });
         checkDetour(snapshot, route, version);
         updateSelection();
         // Points placed on the map are already in view at the chosen zoom:
@@ -2435,6 +2448,7 @@ $<HTMLSelectElement>('distance-units').onchange = () => {
   rememberDistanceUnits(
     $<HTMLSelectElement>('distance-units').value as DistanceChoice,
   );
+  trackPreference('units');
   const units = distanceUnits();
   // Switching units keeps the speed on a notch of the new scale (the default
   // of one system becomes the other's).
@@ -2450,6 +2464,7 @@ $<HTMLSelectElement>('temperature-units').onchange = () => {
   rememberTemperatureUnits(
     $<HTMLSelectElement>('temperature-units').value as TemperatureChoice,
   );
+  trackPreference('units');
   if (current) renderRoute(current);
   activityView.refresh();
 };
@@ -2459,10 +2474,12 @@ $<HTMLSelectElement>('temperature-units').onchange = () => {
 $<HTMLInputElement>('prefer').onchange = () => {
   if (editBlocked()) return settings();
   state.prefer = $<HTMLInputElement>('prefer').checked;
+  trackPreference('prefer_main_roads');
   changed(true);
 };
 $<HTMLInputElement>('avoid-unpaved').onchange = () => {
   if (editBlocked()) return settings();
+  trackPreference('avoid_unpaved');
   setAvoidUnpaved($<HTMLInputElement>('avoid-unpaved').checked);
 };
 /** Avoid unpaved roads changes the route, from Trip options or its notice. */
@@ -2562,6 +2579,8 @@ async function exportCourse(format: keyof typeof COURSES, share: boolean) {
     filename(state.points, state.name, format),
     { share, types: course.types, downloadType: course.downloadType },
   );
+  if (result !== 'cancelled')
+    track('file_exported', { format, kind: 'course' });
   if (missingDirections(route))
     status(
       'Course exported without turns: directions are not available now.',
@@ -2580,6 +2599,7 @@ function exportGpx(share: boolean) {
     downloadType: GPX_DOWNLOAD,
   }).then((result) => {
     if (result === 'cancelled') return;
+    track('file_exported', { format: 'gpx', kind: 'track' });
     if (!exportElevations(current!)) status(WITHOUT_ELEVATION);
     else if (result === 'downloaded') status('GPX downloaded.');
   });
@@ -2597,13 +2617,14 @@ $('share').onclick = () => {
   syncUrl();
   void navigator.clipboard
     .writeText(location.href)
-    .then(() =>
+    .then(() => {
+      track('route_shared');
       status(
         current && isImportedRoute(current)
           ? 'Link copied. Opening it recalculates the route, which can differ from the imported track; share the GPX for the exact track.'
           : 'Link copied.',
-      ),
-    )
+      );
+    })
     .catch(() => status('Copy the link from your address bar.'));
 };
 /**
@@ -2654,6 +2675,9 @@ $<HTMLInputElement>('import').onchange = () => {
     .arrayBuffer()
     .then((buffer) => {
       const parsed = readTrackFile(new Uint8Array(buffer));
+      track('track_imported', {
+        format: parsed.format.toLowerCase() as Lowercase<typeof parsed.format>,
+      });
       // A recording with times opens as an activity (#156), apart from the
       // planned route; any other file becomes the route, as before.
       const activity = activityOf(parsed);
@@ -2720,9 +2744,11 @@ observeTranslations();
 watchConnection($('offline-notice'));
 markHomeScreenApp();
 removeServiceWorker();
+startAnalytics();
 $<HTMLSelectElement>('language').onchange = () => {
   const lang = $<HTMLSelectElement>('language').value as Language;
   rememberLanguage(lang);
+  trackLanguage(lang);
   state.language = lang;
   setLanguage(lang);
   settings();
@@ -2761,6 +2787,8 @@ $<HTMLInputElement>('average-speed').oninput = () => {
   showSpeed(value);
   updateSpeedEstimate();
 };
+// Counted once the slider is let go, not at every notch it passes.
+$<HTMLInputElement>('average-speed').onchange = () => trackPreference('speed');
 void library.refreshSavedRoutes();
 void library.refreshFavorites();
 library.updateSaveButton();
@@ -2815,7 +2843,10 @@ const activityView = setupActivityView({
   overlays,
   locale: () => (state.language === 'pt' ? 'pt-BR' : 'en'),
   fit,
-  replay: (activity, back) => navigation.replayActivity(activity, back),
+  replay: (activity, back) => {
+    track('replay_started');
+    navigation.replayActivity(activity, back);
+  },
   useAsRoute: () => {
     const parsed = activityFile;
     activityFile = null;

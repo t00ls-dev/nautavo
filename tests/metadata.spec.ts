@@ -298,6 +298,8 @@ for (const [path, id, title] of [
   ['compare-route-planners', 'compare', 'Nautavo: Comparativo'],
   ['create-a-gpx-file', 'gpx', 'Nautavo: Como criar um arquivo GPX'],
   ['plan-a-cycling-route', 'cycling', 'Nautavo: Como planejar uma rota'],
+  ['privacy', 'privacy', 'Nautavo: Privacidade'],
+  ['terms', 'terms', 'Nautavo: Termos de uso'],
 ] as const)
   test(`${path} switches language, keeps the route and fits a 320 px phone`, async ({
     page,

@@ -66,6 +66,25 @@ const PERMISSIONS: Record<string, string> = {
   midi: '()',
 };
 
+/**
+ * The usage analytics' address (`ANALYTICS_HOST` in src/analytics.ts), joined
+ * to `connect-src` only by a build with the PostHog key: without it the app
+ * never connects there, so the policy does not allow it.
+ */
+const ANALYTICS_SOURCES = ['https://eu.i.posthog.com'];
+
+/** `directives` with the analytics' address when the build has the key. */
+const withAnalytics = (
+  directives: Record<string, string[]>,
+  analytics: boolean,
+): Record<string, string[]> =>
+  analytics
+    ? {
+        ...directives,
+        'connect-src': [...directives['connect-src'], ...ANALYTICS_SOURCES],
+      }
+    : directives;
+
 const policy = (directives: Record<string, string[]>) =>
   Object.entries(directives)
     .map(([name, sources]) => `${name} ${sources.join(' ')}`)
@@ -93,41 +112,64 @@ const headers = (csp: string): Record<string, string> => ({
     .join(', '),
 });
 
-export const SECURITY_HEADERS = headers(policy(CSP));
+/**
+ * The published security headers; `analytics` (a build with the PostHog key,
+ * vite.config.ts) adds the analytics' address to `connect-src`.
+ */
+export const securityHeaders = (analytics = false): Record<string, string> =>
+  headers(policy(withAnalytics(CSP, analytics)));
+
+/** The headers without analytics, as the Worker's own answers send them: its
+ * 404 and /api/region run no script. */
+export const SECURITY_HEADERS = securityHeaders();
 
 /**
  * The development server injects each stylesheet as a <style> element, and
  * running the app locally is how a service on this machine is used over http
  * (browsers reject IPv6 sources, so `[::1]` is not listed).
  */
-export const DEV_SECURITY_HEADERS = headers(
-  policy({
-    ...CSP,
-    'style-src': [...CSP['style-src'], "'unsafe-inline'"],
-    'connect-src': [
-      ...CSP['connect-src'],
-      'http://localhost:*',
-      'http://127.0.0.1:*',
-    ],
-  }),
-);
+export const devSecurityHeaders = (analytics = false): Record<string, string> =>
+  headers(
+    policy(
+      withAnalytics(
+        {
+          ...CSP,
+          'style-src': [...CSP['style-src'], "'unsafe-inline'"],
+          'connect-src': [
+            ...CSP['connect-src'],
+            'http://localhost:*',
+            'http://127.0.0.1:*',
+          ],
+        },
+        analytics,
+      ),
+    ),
+  );
 
 /**
- * public/_headers with every security header added for all paths. A copy
+ * public/_headers with every security header added for all paths (`analytics`
+ * as in `securityHeaders`). A copy
  * built for another address (`SITE_URL`, src/site.ts) leaves HSTS out: with
  * `includeSubDomains` and `preload` it would bind every subdomain of that
  * host to https for a year, a choice for its owner (docs/SELF-HOSTING.md).
  */
-export function headersFile(rules: string, site = DEFAULT_SITE_URL): string {
-  const lines = publishedHeaders(site).map(
+export function headersFile(
+  rules: string,
+  site = DEFAULT_SITE_URL,
+  analytics = false,
+): string {
+  const lines = publishedHeaders(site, analytics).map(
     ([name, value]) => `  ${name}: ${value}`,
   );
   return `${rules.trimEnd()}\n\n# Security headers (src/security-headers.ts).\n/*\n${lines.join('\n')}\n`;
 }
 
 /** The security headers a build for `site` publishes, in order. */
-const publishedHeaders = (site: string): [string, string][] =>
-  Object.entries(SECURITY_HEADERS).filter(
+const publishedHeaders = (
+  site: string,
+  analytics: boolean,
+): [string, string][] =>
+  Object.entries(securityHeaders(analytics)).filter(
     ([name]) =>
       site === DEFAULT_SITE_URL || name !== 'Strict-Transport-Security',
   );
@@ -141,10 +183,11 @@ const publishedHeaders = (site: string): [string, string][] =>
 export async function withHeadersStamp(
   html: string,
   site = DEFAULT_SITE_URL,
+  analytics = false,
 ): Promise<string> {
   const digest = await crypto.subtle.digest(
     'SHA-256',
-    new TextEncoder().encode(JSON.stringify(publishedHeaders(site))),
+    new TextEncoder().encode(JSON.stringify(publishedHeaders(site, analytics))),
   );
   const stamp = [...new Uint8Array(digest).slice(0, 8)]
     .map((byte) => byte.toString(16).padStart(2, '0'))

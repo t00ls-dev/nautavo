@@ -11,7 +11,11 @@ const pages = [
   ['compare', 'compare-route-planners.html'],
   ['gpx', 'create-a-gpx-file.html'],
   ['cycling', 'plan-a-cycling-route.html'],
+  ['privacy', 'privacy.html'],
+  ['terms', 'terms.html'],
 ] as const;
+/** Pages with an Article but no FAQ. */
+const WITHOUT_FAQ: readonly string[] = ['privacy', 'terms'];
 const languages = ['en', 'pt'] as const;
 const content = (selector: string) =>
   document.querySelector(selector)?.getAttribute('content');
@@ -109,7 +113,7 @@ describe('SEO metadata', () => {
   it.each(
     pages.filter(([page]) => !['app', 'help', 'changelog'].includes(page)),
   )(
-    '%s JSON-LD has an Article and the visible FAQ in each language',
+    '%s JSON-LD has an Article and any visible FAQ in each language',
     (page, file) => {
       load(file);
       const clean = (text: string | null) =>
@@ -135,6 +139,13 @@ describe('SEO metadata', () => {
           description: content('meta[name="description"]'),
           url: canonicalUrl(language, page),
         });
+        if (WITHOUT_FAQ.includes(page)) {
+          expect(graph.some((node) => node['@type'] === 'FAQPage')).toBe(false);
+          expect(
+            document.querySelector(`#${page}-${language} [data-faq]`),
+          ).toBeNull();
+          continue;
+        }
         const faq = graph.find(
           (node) =>
             node['@type'] === 'FAQPage' && node.inLanguage === inLanguage,
