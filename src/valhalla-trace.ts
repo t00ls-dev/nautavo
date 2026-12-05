@@ -104,6 +104,7 @@ export function valhallaAttributes(
   base: string,
   pieces: AttributePiece[],
   isCurrent: () => boolean = () => true,
+  signal?: AbortSignal,
 ): Promise<(TraceAttributes | null | 'failed')[]> {
   return valhallaPieces(
     base,
@@ -113,6 +114,7 @@ export function valhallaAttributes(
     { filters: { attributes: EDGE_ATTRIBUTES, action: 'include' } },
     (data, piece) => parseTraceAttributes(data, piece.coords.length),
     isCurrent,
+    signal,
   );
 }
 

@@ -308,6 +308,9 @@ export async function holdRequests(
   });
   return requests;
 }
+/** A late answer to a request the page cancelled is refused by the browser. */
+export const answerLate = (route: Route, json: unknown) =>
+  route.fulfill({ json }).catch(() => undefined);
 
 /**
  * Save route (#301): opens the save sheet, types `name` when given (it is

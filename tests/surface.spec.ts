@@ -3,7 +3,13 @@ import { defaults, encodeState, meters } from '../src/core';
 import { decodePolyline } from '../src/routing';
 import { chooseUnits } from './unit-settings';
 import { coloringKinds } from './map-helpers';
-import { base, openTab, setLanguage } from './app-helpers';
+import {
+  answerLate,
+  base,
+  holdRequests,
+  openTab,
+  setLanguage,
+} from './app-helpers';
 
 /**
  * A mocked Valhalla `/trace_attributes`: one edge between each pair of sent
@@ -217,26 +223,58 @@ test('editing a point asks again only for the pieces that changed', async ({
   expect(requests).toHaveLength(3);
 });
 
-test('an answer for an older route is discarded', async ({ page }) => {
+/** Within this, the queue moved on: a held request would take 30 s. */
+const PROMPT = { timeout: 10000 };
+/** Holds the first `/trace_attributes` request; answers the others. */
+const holdTrace = (page: Page) =>
+  holdRequests(
+    page,
+    (url) => url.endsWith('/trace_attributes'),
+    (r) => r.fulfill({ json: traceAnswer(r.request().postData()!) }),
+  );
+
+test('a new route cancels the surface under way, and its late answer changes nothing', async ({
+  page,
+}) => {
   await setup(page);
-  let release: () => void = () => {};
-  const held = new Promise<void>((resolve) => (release = resolve));
-  const requests = await mockTrace(page, async (r, i) => {
-    if (i === 0) await held;
-    return r.fulfill({ json: traceAnswer(r.request().postData()!) });
-  });
+  const trace = await holdTrace(page);
   await chooseColoring(page, 'surface');
-  await expect.poll(() => requests.length).toBe(1);
-  // A new route while the first answer is pending.
+  await expect.poll(() => trace.held.length, PROMPT).toBe(1);
+  trace.hold = false;
+  // A new route while the first answer is held: its request is cancelled.
   await page.locator('#location-1').fill('0, 0.5');
   await page.locator('#location-1').press('Tab');
-  // The new route waits on the routing queue behind the held answer.
-  release();
   // Only the new route's surface: about 55 km, gravel from 33 to 55 km.
-  await expect(items(page)).toHaveText(['Paved60%', 'Unpaved40%'], {
-    timeout: 10000,
+  await expect(items(page)).toHaveText(['Paved60%', 'Unpaved40%'], PROMPT);
+  await expect.poll(() => trace.cancelled).toBe(1);
+  // The first route's answer, arriving late, is dropped.
+  await answerLate(
+    trace.held[0],
+    traceAnswer(trace.held[0].request().postData()!),
+  );
+  await page.waitForTimeout(1500);
+  await expect(items(page)).toHaveText(['Paved60%', 'Unpaved40%']);
+});
+
+test('another coloring loading the attributes again cancels the load under way', async ({
+  page,
+}) => {
+  await setup(page);
+  const trace = await holdTrace(page);
+  await chooseColoring(page, 'surface');
+  await expect.poll(() => trace.held.length, PROMPT).toBe(1);
+  trace.hold = false;
+  await chooseColoring(page, 'crossings');
+  const kinds = legend(page).locator('.route-legend-focus');
+  await expect(kinds).toHaveCount(4, PROMPT);
+  await expect.poll(() => trace.cancelled).toBe(1);
+  // A late answer with no crossings at all changes nothing.
+  await answerLate(trace.held[0], {
+    edges: [{ length: 111 }],
+    matched_points: [],
   });
-  expect(requests).toHaveLength(2);
+  await page.waitForTimeout(1500);
+  await expect(kinds).toHaveCount(4);
 });
 
 // Each kind keeps its swatch, name and share together; the two usual kinds
