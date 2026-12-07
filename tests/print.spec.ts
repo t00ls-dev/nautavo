@@ -4,6 +4,7 @@ import { encodeState } from '../src/core';
 import {
   base,
   exportAs,
+  holdRequests,
   mockRouting,
   openTab,
   openTripOptions,
@@ -184,6 +185,44 @@ function overflowing(page: Page) {
     }),
   );
 }
+
+test('a road attributes status that changes after the sheet is ready does not build it again', async ({
+  page,
+}) => {
+  await setup(page);
+  // The terrain profile asks for the road attributes, to level tunnels and
+  // bridges; their request waits.
+  const trace = await holdRequests(
+    page,
+    (url) => url.endsWith('/trace_attributes'),
+    (r) => r.fulfill({ status: 204 }),
+  );
+  await openRoute(page, 'en');
+  await loadAnalyses(page);
+  await expect.poll(() => trace.held.length).toBe(1);
+  await exportAs(page, 'print-route');
+  await ready(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { shown: string[] };
+    w.shown = [];
+    const status = document.getElementById('print-status')!;
+    new MutationObserver(() => w.shown.push(status.textContent ?? '')).observe(
+      status,
+      { childList: true, characterData: true, subtree: true },
+    );
+  });
+  // The attributes fail: only their status changes, and the sheet stays.
+  const answered = page.waitForEvent('requestfinished', (r) =>
+    r.url().endsWith('/trace_attributes'),
+  );
+  await trace.held[0].fulfill({ status: 500 });
+  await answered;
+  await page.waitForTimeout(1500);
+  expect(
+    await page.evaluate(() => (window as unknown as { shown: string[] }).shown),
+  ).toEqual([]);
+  await expect(page.locator('#print-download')).toBeEnabled();
+});
 
 test('Print route makes a PDF of a booklet or a pocket book (#25)', async ({
   page,
