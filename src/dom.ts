@@ -2,8 +2,9 @@
  * Element lookup for every module: `byId` (imported as `$`) for elements the
  * page markup always provides, `optionalById` where an element may be
  * absent (created later, or on another page); `text` creates an element
- * with its text, `classVariable` reads a custom property a class sets, and
- * `SVG_NS` is the namespace of every SVG element made in code.
+ * with its text, `classVariable` reads a custom property a class sets,
+ * `whenIdle` runs a task once the page has loaded and the browser is idle,
+ * and `SVG_NS` is the namespace of every SVG element made in code.
  */
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 export const byId = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -31,4 +32,14 @@ export function classVariable(className: string, property: string): string {
   const value = getComputedStyle(probe).getPropertyValue(property).trim();
   probe.remove();
   return value;
+}
+
+/** Runs `task` once the page has loaded and the browser is idle. */
+export function whenIdle(task: () => void): void {
+  const idle = () =>
+    'requestIdleCallback' in window
+      ? requestIdleCallback(task, { timeout: 10_000 })
+      : setTimeout(task, 1_000);
+  if (document.readyState === 'complete') idle();
+  else addEventListener('load', idle, { once: true });
 }

@@ -141,6 +141,10 @@ export function setupPanel(map: PlannerMap): void {
   $('trip-line').before(icon('clock'));
   // Travel the route replays it, as the replay's own play button shows.
   $('travel-route').prepend(icon('play'));
+  // The accessible name starts with the visible label, so voice control
+  // finds it by what it shows (#217); the tooltip says more.
+  iconControl($('navigate'), 'navigate', 'Navigate');
+  $('navigate').title = 'Start navigation';
   iconControl($('library-import'), 'upload', 'Import GPX, FIT or TCX');
   $('library-import').onclick = () => $('import').click();
 

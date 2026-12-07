@@ -106,7 +106,7 @@ import {
 } from './share-file';
 import { courseCues, generateFit, generateTcx } from './course-export';
 import { setupPointMenu } from './point-menu';
-import { setupNavigation } from './navigation-ui';
+import { navigationSwitches } from './navigation-settings';
 import { resumableNavigation } from './navigation-resume';
 import { setupElevation } from './elevation-ui';
 import { setupRoadAttributes } from './road-attributes-ui';
@@ -195,7 +195,7 @@ import {
 import { activityColorings } from './activity-colorings';
 import { icon, iconControl, type IconName } from './icons';
 import { coordText, FAVORITE_ICONS } from './favorite-dialog';
-import { byId as $, optionalById, text } from './dom';
+import { byId as $, optionalById, text, whenIdle } from './dom';
 import { setupServices } from './services-ui';
 import { mapServiceUrl } from './basemap';
 import { DEFAULT_WEATHER_URL } from './weather';
@@ -227,6 +227,8 @@ let state: State = defaults(),
   // Whether this page has shown a route: the first one is framed.
   routeSeen = false,
   timer: ReturnType<typeof setTimeout>;
+/** The interface language as a locale, for numbers, dates and speech. */
+const pageLocale = () => (state.language === 'pt' ? 'pt-BR' : 'en');
 /** Counts status messages, so background work can tell it was superseded. */
 let statusCount = 0;
 /**
@@ -493,11 +495,7 @@ function suggestionDistance(point: Point, coord: Coord): string | null {
   for (let j = i + 1; j < state.points.length && !reference; j++)
     reference = known(state.points[j]);
   return reference
-    ? stepDistanceLabel(
-        meters(reference, coord),
-        distanceUnits(),
-        state.language === 'pt' ? 'pt-BR' : 'en',
-      )
+    ? stepDistanceLabel(meters(reference, coord), distanceUnits(), pageLocale())
     : null;
 }
 // Maneuver chosen in the itinerary, shown until the next map click or route.
@@ -576,7 +574,7 @@ function refreshAscent() {
       ? (elevationStats(loaded.profile, loaded.source)?.ascent ?? null)
       : null,
     elevation.loading(),
-    state.language === 'pt' ? 'pt-BR' : 'en',
+    pageLocale(),
     () => {
       ascentShown = true;
       // On wide screens the profile opens with it, in the strip under the
@@ -759,7 +757,7 @@ overlays.register({
       (t) => t.kind === kind,
     );
     if (!total) return null;
-    const locale = state.language === 'pt' ? 'pt-BR' : 'en';
+    const locale = pageLocale();
     return isStretch(total.kind)
       ? `${total.count} · ${distanceLabel(total.length, distanceUnits(), locale)}`
       : String(total.count);
@@ -834,7 +832,7 @@ setupDetourAlert(() => {
 });
 for (const coloring of activityColorings({
   activity: () => openActivity(),
-  locale: () => (state.language === 'pt' ? 'pt-BR' : 'en'),
+  locale: pageLocale,
 }))
   overlays.register(coloring);
 // Registered after the weather handler, which stores the new departure first.
@@ -1708,7 +1706,7 @@ function showTripLine(departure: number, locale: string) {
 }
 /** Route summary card; departure, units, speed and language changes only re-render this. */
 function renderSummary(route: Route) {
-  const locale = state.language === 'pt' ? 'pt-BR' : 'en';
+  const locale = pageLocale();
   const summary = $('summary-content'),
     notes = $('summary-notes'),
     itinerary = $('itinerary');
@@ -1839,7 +1837,7 @@ function trackNotes(route: Route) {
   const check = trackChecks.get(route);
   if (!check) return;
   const notes = $('summary-notes');
-  const locale = state.language === 'pt' ? 'pt-BR' : 'en';
+  const locale = pageLocale();
   if (check.raw) {
     const fixed = text('p', 'Track aligned to the roads.', 'track-fixed');
     const keep = text('button', 'Keep the recorded track') as HTMLButtonElement;
@@ -2848,22 +2846,51 @@ function openSavedRoute(record: SavedRoute) {
 setupPanel(map);
 setupRouteTabs({ elevationInStrip: () => !compactLayout() });
 stopTapHoldLoupe();
-const navigation = setupNavigation({
-  route: () => current,
-  state: () => state,
-  speedKmh: () => speedKmh,
-  locale: () => (state.language === 'pt' ? 'pt-BR' : 'en'),
-  status,
+// Guided navigation (#31): its switches are set up with the page, since
+// Settings shows them; the navigation screen itself loads on its first use,
+// or once the page is idle so it still opens if the connection drops later.
+const switches = navigationSwitches({
+  locale: pageLocale,
+  screen: $<HTMLDialogElement>('nav-screen'),
 });
-if (resumable) navigation.offerResume(resumable.progress);
+const navigation = onDemand(() =>
+  import('./navigation-ui').then(({ setupNavigation }) =>
+    setupNavigation({
+      route: () => current,
+      state: () => state,
+      speedKmh: () => speedKmh,
+      locale: pageLocale,
+      status,
+      switches,
+    }),
+  ),
+);
+// Navigation is offered exactly when the route can be downloaded: a route
+// is on screen and no edit has made it stale. Travel the route (#154)
+// replays the same route on the navigation screen.
+const navigate = $<HTMLButtonElement>('navigate'),
+  travel = $<HTMLButtonElement>('travel-route'),
+  download = $<HTMLButtonElement>('download');
+const syncNavigate = () =>
+  (navigate.disabled = travel.disabled = download.disabled || !current);
+new MutationObserver(syncNavigate).observe(download, {
+  attributes: true,
+  attributeFilter: ['disabled'],
+});
+syncNavigate();
+navigate.onclick = () => void navigation().then((screen) => screen?.navigate());
+travel.onclick = () => void navigation().then((screen) => screen?.travel());
+if (resumable)
+  void navigation().then((screen) => screen?.offerResume(resumable.progress));
+else whenIdle(() => void navigation());
 const activityView = setupActivityView({
   map,
   overlays,
-  locale: () => (state.language === 'pt' ? 'pt-BR' : 'en'),
+  locale: pageLocale,
   fit,
   replay: (activity, back) => {
     track('replay_started');
-    navigation.replayActivity(activity, back);
+    void navigation().then((screen) => screen?.replayActivity(activity, back));
   },
   useAsRoute: () => {
     const parsed = activityFile;
@@ -2923,7 +2950,7 @@ const shareImage = onDemand(() =>
         generatedName(state.points[i]) ? null : state.points[i].name,
       link: routeLink,
       fileName: (extension) => filename(state.points, state.name, extension),
-      locale: () => (state.language === 'pt' ? 'pt-BR' : 'en'),
+      locale: pageLocale,
       status,
     }),
   ),
@@ -2955,7 +2982,7 @@ const printRoute = onDemand(() =>
       link: routeLink,
       addDirections,
       fileName: (extension) => filename(state.points, state.name, extension),
-      locale: () => (state.language === 'pt' ? 'pt-BR' : 'en'),
+      locale: pageLocale,
       status,
     }),
   ),
@@ -2968,7 +2995,7 @@ $('activity-share').onclick = () =>
 // Settings always open with the values in use; unapplied edits are dropped.
 $('open-settings').addEventListener('click', () => {
   settings();
-  navigation.syncSetting();
+  switches.syncSetting();
 });
 // Services in Settings (#51): the address each service is asked at.
 setupServices({

@@ -49,11 +49,7 @@ import {
 } from './navigation-layers';
 import { routeChunks, routePieces } from './route-marks';
 import { maneuverGlyph, upcomingList } from './navigation-list';
-import {
-  navigationSwitches,
-  noticeWanted,
-  rememberNotice,
-} from './navigation-settings';
+import { noticeWanted, type navigationSwitches } from './navigation-settings';
 import { travelTimeSeconds } from './travel-time';
 import { departureOf } from './departure';
 import {
@@ -192,21 +188,19 @@ export function setupNavigation(deps: {
   speedKmh: () => number;
   locale: () => string;
   status: (message: string, error?: boolean) => void;
+  /** The device-preference switches, set up with the page. */
+  switches: ReturnType<typeof navigationSwitches>;
 }) {
   const button = $<HTMLButtonElement>('navigate'),
+    travel = $<HTMLButtonElement>('travel-route'),
     notice = $<HTMLDialogElement>('nav-notice'),
     hide = $<HTMLInputElement>('nav-notice-hide'),
-    setting = $<HTMLInputElement>('nav-notice-setting'),
     screen = $<HTMLDialogElement>('nav-screen'),
     stage = $('nav-stage'),
     rotor = $('nav-rotor'),
     overview = $<HTMLButtonElement>('nav-overview'),
     resume = $<HTMLButtonElement>('nav-resume'),
     compassButton = $<HTMLButtonElement>('nav-compass-button');
-  // The accessible name starts with the visible label, so voice control
-  // finds it by what it shows (#217); the tooltip says more.
-  iconControl(button, 'navigate', 'Navigate');
-  button.title = 'Start navigation';
   iconControl(resume, 'navigate', 'Re-center');
   iconControl(compassButton, 'compass', 'North up', true);
   const needle = compassButton.querySelector<SVGSVGElement>('svg')!;
@@ -236,9 +230,7 @@ export function setupNavigation(deps: {
   });
   stage.append(...credits.elements);
   credits.setCredits(vectorCredits);
-  setting.checked = noticeWanted();
-  setting.onchange = () => rememberNotice(setting.checked);
-  const switches = navigationSwitches({ locale: deps.locale, screen });
+  const { switches } = deps;
   const { say, silence } = switches;
   let voice = createVoiceSchedule();
 
@@ -1473,20 +1465,9 @@ export function setupNavigation(deps: {
     replayIndex = null;
   }
   screen.addEventListener('close', cleanup);
-  // Navigation is offered exactly when the route can be downloaded: a route
-  // is on screen and no edit has made it stale.
-  const download = $<HTMLButtonElement>('download');
-  // Travel the route (#154) replays the same route on this screen.
-  const travel = $<HTMLButtonElement>('travel-route');
-  const sync = () =>
-    (button.disabled = travel.disabled = download.disabled || !deps.route());
-  new MutationObserver(sync).observe(download, {
-    attributes: true,
-    attributeFilter: ['disabled'],
-  });
-  sync();
 
-  button.onclick = () => {
+  /** Navigate: the start notice, or navigation at once without it. */
+  function navigate() {
     if (!deps.route()) return;
     if (!window.isSecureContext || !navigator.geolocation) {
       deps.status(
@@ -1506,7 +1487,7 @@ export function setupNavigation(deps: {
       track('navigation_started');
       start(true);
     }
-  };
+  }
   // Planning comes first: the notice offers the route to a navigation app
   // through the Export menu instead. The click stops here, or the menu's own
   // click-outside handler would close it at once.
@@ -1516,10 +1497,7 @@ export function setupNavigation(deps: {
     $('export').click();
   };
   $('nav-notice-start').onclick = () => {
-    if (hide.checked) {
-      rememberNotice(false);
-      setting.checked = false;
-    }
+    if (hide.checked) switches.hideNotice();
     notice.close();
     track('navigation_started');
     start(false);
@@ -1863,8 +1841,8 @@ export function setupNavigation(deps: {
     else replayAt(share * replayIndex.total);
   };
   setReplayPlaying(false);
-  /** Replays the route on this screen, paused at the start. */
-  travel.onclick = () => {
+  /** Travel the route (#154): replays it on this screen, paused at the start. */
+  function travelRoute() {
     const planned = deps.route();
     if (!planned) return;
     replayIndex = indexTrack(planned.segments);
@@ -1877,9 +1855,11 @@ export function setupNavigation(deps: {
     replayDistance = 0;
     start(false, true);
     setReplayPlaying(false);
-  };
+  }
 
   return {
+    navigate,
+    travel: travelRoute,
     /**
      * Replays a recorded activity at its own pace (#156): its track, times
      * and values, paused at the start; `back` gets the focus at the end.
@@ -1907,10 +1887,6 @@ export function setupNavigation(deps: {
     offerResume(progress: number) {
       resumeAt = progress;
       resumeNotice.showModal();
-    },
-    /** Settings opened: show the stored notice choice. */
-    syncSetting() {
-      setting.checked = noticeWanted();
     },
   };
 }
