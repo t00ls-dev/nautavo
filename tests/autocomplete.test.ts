@@ -80,6 +80,69 @@ it('keeps incomplete coordinate input local while still suggesting numbered stre
   expect(photonSearch).toHaveBeenCalledTimes(1);
 });
 
+describe('the field menu when the field gets focus again', () => {
+  /** A field with one action whose label `label()` gives, and its list. */
+  function field(label: () => string) {
+    document.body.innerHTML = '<input><div id="list"></div>';
+    const input = document.querySelector('input')!,
+      list = document.getElementById('list')!;
+    addressAutocomplete(input, list, {
+      base: () => 'https://example.org',
+      center: () => [0, 0],
+      valid: () => true,
+      choose: vi.fn(),
+      failed: vi.fn(),
+      pending: vi.fn(),
+      completed: vi.fn(),
+      actions: () => [
+        { label: 'My location', icon: 'locate', run: vi.fn() },
+        { label: label(), note: 'A place', icon: 'pin', run: vi.fn() },
+      ],
+    });
+    const options = () =>
+      [
+        ...list.querySelectorAll('[role=option] b, .suggestion-action span'),
+      ].map((e) => e.textContent);
+    return { input, list, options };
+  }
+
+  it('builds the actions again when the field is back before its list closes (#373)', async () => {
+    vi.useFakeTimers();
+    let name = 'Before';
+    const { input, options } = field(() => name);
+    input.focus();
+    expect(options()).toEqual(['My location', 'Before']);
+    // Away and back within the 300 ms a blur leaves the list, after what
+    // the actions show has changed (a favorite saved meanwhile).
+    input.blur();
+    name = 'After';
+    await vi.advanceTimersByTimeAsync(100);
+    input.focus();
+    expect(options()).toEqual(['My location', 'After']);
+    // The list stays open: the blur's timer was cancelled.
+    await vi.advanceTimersByTimeAsync(400);
+    expect(options()).toEqual(['My location', 'After']);
+  });
+
+  it('keeps the places already suggested when the field is back', async () => {
+    vi.useFakeTimers();
+    vi.mocked(photonSearch).mockResolvedValue([
+      { display_name: 'Lisboa, Portugal', lat: '38.7', lon: '-9.1' },
+    ]);
+    const { input, options } = field(() => 'Lisboa home');
+    input.focus();
+    input.value = 'Lisboa';
+    input.dispatchEvent(new Event('input'));
+    await vi.advanceTimersByTimeAsync(300);
+    expect(options()).toEqual(['Lisboa home', 'Lisboa']);
+    input.blur();
+    await vi.advanceTimersByTimeAsync(100);
+    input.focus();
+    expect(options()).toEqual(['Lisboa home', 'Lisboa']);
+    expect(photonSearch).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('splitPlace', () => {
   it('uses the first part as the title and the rest below it', () => {
     expect(splitPlace('Posto Shell, Avenida Roberto Silveira, Maricá')).toEqual(
