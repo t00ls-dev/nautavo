@@ -8,7 +8,12 @@ import {
 } from './core';
 import { indexTrack, pointAtDistance } from './track-position';
 import { request } from './http';
-import { routingQueue, type OsrmResponse, osrmStep } from './routing';
+import {
+  joinSteps,
+  routingQueue,
+  type OsrmResponse,
+  osrmStep,
+} from './routing';
 /** The public OSRM server accepts at most 10 trace points per match request. */
 const MATCH_POINTS = 10,
   /** Smallest trace spacing, meters; larger ones grow by 2^(1/8) (about 9%). */
@@ -140,7 +145,7 @@ export async function osrmMatch(
     if (!part?.length) continue;
     matched++;
     // Joining edits the steps; the cached copy stays as received.
-    join(steps, structuredClone(part));
+    joinSteps(steps, structuredClone(part));
   }
   if (!matched) throw new Error('Directions unavailable for this track.');
   return steps;
@@ -180,32 +185,4 @@ function checkedSteps(steps: Step[]): Step[] {
   };
   if (!validRoute(route)) throw new Error('OSRM returned an invalid route.');
   return steps;
-}
-
-/**
- * Appends a chunk's steps: the previous chunk's arrival is dropped, and the
- * next chunk's departure continues the previous road (merged when the name
- * is the same, otherwise a plain continue without a direction).
- */
-function join(steps: Step[], part: Step[]) {
-  const previous = steps.at(-1);
-  if (previous?.kind === 'arrive') steps.pop();
-  part.forEach((step, i) => {
-    const last = steps.at(-1);
-    const continues = step.kind === 'depart' && (steps.length > 0 || i > 0);
-    if (continues && last && last.name === step.name && last.ref === step.ref) {
-      last.distance += step.distance;
-      last.duration += step.duration;
-      return;
-    }
-    if (continues) {
-      const { modifier: _modifier, ...rest } = step;
-      void _modifier;
-      steps.push({ ...rest, kind: 'continue' });
-      return;
-    }
-    // An arrival inside a chunk (between matchings) is not the end.
-    if (step.kind === 'arrive' && i < part.length - 1) return;
-    steps.push(step);
-  });
 }
