@@ -625,6 +625,21 @@ test('Attention gathers steep grades and unpaved roads from the requests their c
   // Without a departure there is no dark stretch, and no surface is missing.
   expect(await coloringKinds(page)).not.toContain('night');
   expect(await coloringKinds(page)).not.toContain('no-data');
+  // Grade and Surface show the same data, and Attention again, with no request.
+  const asked = elevationAsked;
+  await chooseColoring(page, 'grade');
+  await expect
+    .poll(() => coloringKinds(page))
+    .toEqual(expect.arrayContaining(['steep-up']));
+  await chooseColoring(page, 'surface');
+  await expect
+    .poll(() => coloringKinds(page))
+    .toEqual(expect.arrayContaining(['unpaved']));
+  await chooseColoring(page, 'attention');
+  await expect(kinds).toHaveCount(2);
+  await page.waitForTimeout(300);
+  expect(requests).toHaveLength(1);
+  expect(elevationAsked).toBe(asked);
   await setLanguage(page, 'pt');
   await expect(kinds).toHaveText([
     /^Inclinação forte \(8%\+\)1 · \d(,\d)?\s?km$/,

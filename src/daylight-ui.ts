@@ -3,7 +3,7 @@ import type { Route, State } from './core';
 import { byId as $ } from './dom';
 import { icon } from './icons';
 import { distanceLabel } from './units';
-import { nextSunrise, routeDaylight, sunTimes } from './daylight';
+import { daylightOf, nextSunrise, sunTimes } from './daylight';
 import { distanceUnits } from './unit-preferences';
 
 /**
@@ -35,7 +35,7 @@ export function renderDaylight(
   const leaving = departureOf(state);
   const departure = leaving ? Date.parse(leaving) : NaN;
   if (!route || !start || !Number.isFinite(departure)) return;
-  const result = routeDaylight(route, departure, speedKmh);
+  const result = daylightOf(route, departure, speedKmh);
   if (result.nightDistance <= 0) return;
   const locale = state.language === 'pt' ? 'pt-BR' : 'en';
   const sameDay = (time: number) =>

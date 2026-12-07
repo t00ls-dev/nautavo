@@ -48,7 +48,7 @@ import { exportFile, PDF_DOWNLOAD, PDF_TYPES } from './share-file';
 import { track } from './analytics';
 import { mapShot, trackProjection, type MapShot } from './share-map';
 import { qrCode } from './qr';
-import { routeDaylight, sunTimes } from './daylight';
+import { daylightOf, sunTimes } from './daylight';
 import { surfaceTotals, type SurfaceRange } from './surface';
 import { shoulderLength, type ShoulderKind } from './shoulders';
 import { kindShare, type KindRange } from './road-attributes';
@@ -758,7 +758,7 @@ export function setupPrint(deps: {
         lines.push(
           `${t('Sunrise')} ${clock(sun.sunrise)}, ${t('sunset')} ${clock(sun.sunset)}.`,
         );
-      const dark = routeDaylight(route, start, deps.speedKmh()).nightDistance;
+      const dark = daylightOf(route, start, deps.speedKmh()).nightDistance;
       if (dark > 0)
         lines.push(
           `${t(`${distanceLabel(dark, units(), locale())} in the dark`)}.`,

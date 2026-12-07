@@ -1,20 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { attentionRanges, joinStretches } from '../src/attention';
+import { attentionRanges, attentionStretches } from '../src/attention';
 
 describe('the stretches worth a look before leaving (#43)', () => {
-  it('joins stretches that touch or overlap, in route order', () => {
+  it('reads each kind from the ranges of Grade, Surface and Daylight, joined in route order', () => {
     expect(
-      joinStretches([
-        { from: 500, to: 700 },
-        { from: 0, to: 100 },
-        { from: 100, to: 200 },
-        { from: 650, to: 900 },
-        { from: 300, to: 300 },
-      ]),
-    ).toEqual([
-      { from: 0, to: 200 },
-      { from: 500, to: 900 },
-    ]);
+      attentionStretches({
+        grade: [
+          { from: 500, to: 700, kind: 'steep-up' },
+          { from: 0, to: 100, kind: 'steep-down' },
+          { from: 100, to: 200, kind: 'steep-up' },
+          { from: 200, to: 500, kind: 'up' },
+          { from: 650, to: 900, kind: 'steep-down' },
+          { from: 300, to: 300, kind: 'steep-up' },
+        ],
+        surface: [
+          { from: 0, to: 400, kind: 'paved' },
+          { from: 400, to: 600, kind: 'unpaved' },
+          { from: 600, to: 900, kind: 'unknown' },
+        ],
+        daylight: null,
+      }),
+    ).toEqual({
+      steep: [
+        { from: 0, to: 200 },
+        { from: 500, to: 900 },
+      ],
+      unpaved: [{ from: 400, to: 600 }],
+      night: [],
+      'no-data': [{ from: 600, to: 900 }],
+    });
   });
 
   it('draws the first kind in legend order where stretches overlap, the rest as road', () => {

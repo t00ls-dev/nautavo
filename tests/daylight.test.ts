@@ -3,6 +3,7 @@ import type { Coord, Route } from '../src/core';
 import {
   CIVIL_ANGLE,
   SUNRISE_ANGLE,
+  daylightOf,
   lightAt,
   nextSunrise,
   routeDaylight,
@@ -240,5 +241,21 @@ describe('sun ahead while navigating', () => {
     expect(sunAhead(east, 0, sun.sunset! - 3 * 60 * 60_000, 15)).toBeNull();
     // Halfway along, with ten minutes of light more than needed.
     expect(sunAhead(east, 10_000, sun.sunset! - 50 * 60_000, 15)).toBeNull();
+  });
+});
+
+describe('daylightOf', () => {
+  it('makes the light of a route once for a departure and speed, and again when either changes', () => {
+    const equator = route([
+      [
+        [0, 0],
+        [0, 1],
+      ],
+    ]);
+    const departure = Date.UTC(2026, 10, 8, 16, 30);
+    const first = daylightOf(equator, departure, 60);
+    expect(daylightOf(equator, departure, 60)).toBe(first);
+    expect(daylightOf(equator, departure, 30)).not.toBe(first);
+    expect(daylightOf(equator, departure + 1, 30)).not.toBe(first);
   });
 });

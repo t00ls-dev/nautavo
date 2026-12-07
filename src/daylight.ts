@@ -202,6 +202,27 @@ export function routeDaylight(
     latestDeparture,
   };
 }
+/**
+ * `routeDaylight` of a route at a departure and speed, made once and shared
+ * by the dark notice, the Daylight and Attention colorings and the printed
+ * route: the last answer is kept for each route shown.
+ */
+const daylights = new WeakMap<
+  Route,
+  { departure: number; speedKmh: number; result: RouteDaylight }
+>();
+export function daylightOf(
+  route: Route,
+  departure: number,
+  speedKmh: number,
+): RouteDaylight {
+  const kept = daylights.get(route);
+  if (kept && kept.departure === departure && kept.speedKmh === speedKmh)
+    return kept.result;
+  const result = routeDaylight(route, departure, speedKmh);
+  daylights.set(route, { departure, speedKmh, result });
+  return result;
+}
 
 /** The route's points with their distance along it, once per route. */
 const tracks = new WeakMap<Route, ReturnType<typeof cumulativeTrack>>();
