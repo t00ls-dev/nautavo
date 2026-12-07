@@ -285,9 +285,12 @@ export function setupLibrary(deps: {
           actions: [
             {
               icon: deps.shareExports ? 'share' : 'download',
+              // A saved route's file is always GPX, whatever Export last
+              // chose: the button says so.
+              caption: 'GPX',
               label: deps.shareExports
-                ? `Share saved route: ${record.name}`
-                : `Download saved route: ${record.name}`,
+                ? `Share GPX of saved route: ${record.name}`
+                : `Download GPX of saved route: ${record.name}`,
               run: download,
             },
             {
@@ -365,7 +368,13 @@ export function setupLibrary(deps: {
     detail: string;
     primary: string;
     onPrimary: () => void;
-    actions: { icon: IconName; label: string; run: () => void }[];
+    actions: {
+      icon: IconName;
+      label: string;
+      /** Words shown beside the icon, the label saying the rest. */
+      caption?: string;
+      run: () => void;
+    }[];
   }): HTMLElement {
     const element = document.createElement('div');
     element.className = 'library-row';
@@ -382,7 +391,11 @@ export function setupLibrary(deps: {
     for (const action of row.actions) {
       const button = document.createElement('button');
       button.type = 'button';
-      iconControl(button, action.icon, action.label, true);
+      iconControl(button, action.icon, action.label, !action.caption);
+      if (action.caption) {
+        button.querySelector('.button-label')!.textContent = action.caption;
+        button.classList.add('library-caption');
+      }
       button.onclick = action.run;
       element.append(button);
     }

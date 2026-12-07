@@ -652,8 +652,8 @@ for (const language of ['en', 'pt'] as const)
       .getByRole('button', {
         name:
           language === 'pt'
-            ? 'Compartilhar rota salva: Shared ride'
-            : 'Share saved route: Shared ride',
+            ? 'Compartilhar GPX da rota salva: Shared ride'
+            : 'Share GPX of saved route: Shared ride',
         exact: true,
       })
       .click();

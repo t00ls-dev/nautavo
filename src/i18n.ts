@@ -439,6 +439,8 @@ const pt: Record<string, string> = {
   'Share FIT with turns': 'Compartilhar FIT com curvas',
   'FIT downloaded.': 'FIT baixado.',
   'File saved without elevation.': 'Arquivo salvo sem elevação.',
+  'Without elevation: open Elevation to include it.':
+    'Sem elevação: abra Elevação para incluí-la.',
   'Course exported without turns: directions are not available now.':
     'Curso exportado sem as curvas: as instruções não estão disponíveis agora.',
   'Link copied.': 'Link copiado.',
@@ -894,8 +896,14 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
       `Contém dados Copernicus Sentinel modificados de ${year.replace('&', 'e')}`,
   ],
   [/^Open saved route: (.*?)$/, (n) => `Abrir rota salva: ${n}`],
-  [/^Download saved route: (.*?)$/, (n) => `Baixar rota salva: ${n}`],
-  [/^Share saved route: (.*?)$/, (n) => `Compartilhar rota salva: ${n}`],
+  [
+    /^Download GPX of saved route: (.*?)$/,
+    (n) => `Baixar GPX da rota salva: ${n}`,
+  ],
+  [
+    /^Share GPX of saved route: (.*?)$/,
+    (n) => `Compartilhar GPX da rota salva: ${n}`,
+  ],
   [/^Delete saved route: (.*?)$/, (n) => `Excluir rota salva: ${n}`],
 
   [

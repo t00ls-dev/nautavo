@@ -394,17 +394,18 @@
           the map instead, and closed it keeps only its header and buttons. Its
           header always shows the route distance and time and the latest status,
           and closed, the sheet still shows Save route and Export once there is
-          a route. The route's start and end (with Navigate on a phone), its
-          distance, ascent and arrival, Trip options and the route's tabs come
-          first, above the points, which are the first tab; tapping a point's
-          field raises the sheet to full height with the field and its menu in
-          view, then lowers it again when you leave the field. On phones, More
-          actions next to Export holds Import and Travel the route. With no
-          point set, the panel shows Plan a route with the ways to start: Choose
-          on map (the crosshair places the start) and Import, with Saved routes
-          and Favorite places listed below; Save route and Export appear once
-          the route is ready. The panel state is remembered in this tab session.
-          Full screen expands the map; press it again or Escape to leave.
+          a route. The route's name (on a phone, with Travel the route and
+          Navigate beside it), its distance, ascent and arrival, Trip options
+          and the route's tabs come first, above the points, which are the first
+          tab; tapping a point's field raises the sheet to full height with the
+          field and its menu in view, then lowers it again when you leave the
+          field. Import GPX, FIT or TCX is always the last button of the action
+          bar, with or without a route. With no point set, the panel shows Plan
+          a route with the ways to start: Choose on map (the crosshair places
+          the start) and Import, with Saved routes and Favorite places listed
+          below; Save route and Export appear once the route is ready. The panel
+          state is remembered in this tab session. Full screen expands the map;
+          press it again or Escape to leave.
         </p>
         <p>
           Use my location requests your position directly. The browser asks for
@@ -475,30 +476,30 @@
         </p>
         <h2 id="saved-en">Saved routes</h2>
         <p>
-          Press Save route and give the route a name; on a computer the Route
-          name field above it fills the name in. Routes are never saved
-          automatically. A route you opened from Saved routes, or saved, is
-          updated by Update saved route, under a new name if you change it.
-          Another route given a saved route's name updates that one, and the
-          save sheet says so. Saved routes, below the route summary (right below
-          the points while no point is set), lists each route with its distance
-          and date: tap its name to open the original geometry, the arrow to
-          download the GPX and the bin to delete it, with Undo for a few
-          seconds; Backup, in Settings, exports your saved routes and favorite
-          places in one file and restores them on this or another device. To
-          keep a place you use often, use Add favorite in Favorite places and
-          search the place; name it and pick its icon (Home, Work or Favorite).
-          Your favorites then appear in every point's menu, in their own section
-          below My location and Choose on map, with their address and distance,
-          Home and Work first (typing filters them by name), set the point with
-          one tap and work offline. Favorite places, right below Saved routes,
-          shows each one with its address; tap the name to see it on the map,
-          the pencil to change its name, icon or place (search it, paste
-          coordinates or use My location) and the bin to delete it, with Undo
-          for a few seconds. Backups include favorites. These files stay in this
-          browser profile, without cloud sync. Clearing browser data can remove
-          them; keep a backup. Matching names in a backup keep your existing
-          saved route.
+          Press Save route and give the route a name; on a computer the route's
+          name, the title of the summary, fills it in: click it to edit it.
+          Routes are never saved automatically. A route you opened from Saved
+          routes, or saved, is updated by Update saved route, under a new name
+          if you change it. Another route given a saved route's name updates
+          that one, and the save sheet says so. Saved routes, below the route
+          summary (right below the points while no point is set), lists each
+          route with its distance and date: tap its name to open the original
+          geometry, GPX to download it as a GPX file and the bin to delete it,
+          with Undo for a few seconds; Backup, in Settings, exports your saved
+          routes and favorite places in one file and restores them on this or
+          another device. To keep a place you use often, use Add favorite in
+          Favorite places and search the place; name it and pick its icon (Home,
+          Work or Favorite). Your favorites then appear in every point's menu,
+          in their own section below My location and Choose on map, with their
+          address and distance, Home and Work first (typing filters them by
+          name), set the point with one tap and work offline. Favorite places,
+          right below Saved routes, shows each one with its address; tap the
+          name to see it on the map, the pencil to change its name, icon or
+          place (search it, paste coordinates or use My location) and the bin to
+          delete it, with Undo for a few seconds. Backups include favorites.
+          These files stay in this browser profile, without cloud sync. Clearing
+          browser data can remove them; keep a backup. Matching names in a
+          backup keep your existing saved route.
         </p>
         <p>
           Nautavo needs a connection to open. A page already open keeps working
@@ -513,62 +514,64 @@
         </p>
         <h2 id="gpx-en">GPX, import and sharing</h2>
         <p>
-          The route's name (Route name on a computer, or the name you saved it
-          under) names the file and track; without one, the start and
+          The route's name (the summary's title on a computer, or the name you
+          saved it under) names the file and track; without one, the start and
           destination do. Export opens a menu: choose GPX, TCX or FIT under
           Route file (the menu remembers your last choice), then download it;
           below are Copy link, Route image and Print route. GPX exports the
           complete road geometry and your stops. TCX and FIT export a course for
           GPS devices and watches that announce turns: the same track with a
-          point at each turn and at each route point. Choose FIT for a device
-          that opens only FIT courses; a FIT course point carries a short name,
-          while TCX also keeps the whole instruction. An imported track first
-          gets its turns as the Itinerary does. These files include the
-          elevation the page already has: recorded in an imported file, or the
-          profile loaded when you open Elevation, so open it before downloading
-          to include it. Import GPX, FIT or TCX reads GPX files, FIT courses and
-          activities (Garmin, Wahoo and similar devices) and TCX files, detected
-          by content, up to 10 MB, also compressed as .gz (such as Strava
-          original files) or in a .zip (such as Garmin Connect exports). A file
-          whose points carry recorded times (an activity from a bike computer,
-          watch or app) opens as a recorded activity: see Recorded activities.
-          Imported as a route, only the track, its name, waypoints or course
-          points and recorded elevation are kept, in your browser; heart rate,
-          power, times and other sensor data are left out. In FIT files, a
-          stretch without positions longer than 1 km starts a new track segment;
-          in TCX files each track (for example each lap) is a segment. Export
-          writes a new GPX, TCX or FIT file. Import preserves the original
-          geometry. Waypoints become stops in the order the track passes them;
-          those more than 1 km from it are left out, and the summary says how
-          many. A waypoint within 30 m of the start or the end gives it its
-          name, unless the name has no letter (devices number their points, as
-          in 001); in a file of routes only, its first and last route points do
-          the same where no waypoint does. A track whose file names none of its
-          points gets stops where its shape needs them (loops, out-and-back
-          sections and large bends), each named by its place on the route, for
-          example Stop · km 12.3. After the import, the track is checked once
-          against the roads (Valhalla map matching, by car and, where a road is
-          closed to cars, by bicycle): wherever the road matches the recording
-          closely, the track is aligned to the road actually taken, without GPS
-          noise, glitches or the straight line to where the recording started
-          indoors, and the summary says Track aligned to the roads, with Keep
-          the recorded track to undo it (Undo does the same). Elsewhere the
-          recording stays, with only its GPS glitches corrected. Stretches no
-          road follows, such as an unmapped path or off-road, stay as recorded
-          and are listed as places where the route cannot be followed exactly,
-          highlighted on the map; choose one to see it. Stretches the matching
-          cannot check stay as recorded with no warning, and a result that would
-          leave out any part of the track is never used. Without a connection
-          the check runs when it returns. Editing a point recalculates only
-          about 1 km of track on each side of it; the rest of the imported track
-          stays exact. Removing a stop, Reverse and Round trip reuse the
-          imported track without a new request; a recalculated section joins any
-          gap between track segments. On an imported track, Calculate route
-          keeps that same track and adds directions from the roads it follows;
-          it never takes another road in its place or adds distance you did not
-          cover. Shared links store points and settings, then recalculate
-          against current road data; they do not embed an imported track, so
-          Copy link says so: share the GPX for the exact track.
+          point at each turn and at each route point, timed from the departure
+          at your average speed. Choose FIT for a device that opens only FIT
+          courses; a FIT course point carries a short name, while TCX also keeps
+          the whole instruction. An imported track first gets its turns as the
+          Itinerary does. These files include the elevation the page already
+          has: recorded in an imported file, or the profile loaded when you open
+          Elevation, so open it before downloading to include it; until then the
+          Export menu says the file goes without elevation. Import GPX, FIT or
+          TCX reads GPX files, FIT courses and activities (Garmin, Wahoo and
+          similar devices) and TCX files, detected by content, up to 10 MB, also
+          compressed as .gz (such as Strava original files) or in a .zip (such
+          as Garmin Connect exports). A file whose points carry recorded times
+          (an activity from a bike computer, watch or app) opens as a recorded
+          activity: see Recorded activities. Imported as a route, only the
+          track, its name, waypoints or course points and recorded elevation are
+          kept, in your browser; heart rate, power, times and other sensor data
+          are left out. In FIT files, a stretch without positions longer than 1
+          km starts a new track segment; in TCX files each track (for example
+          each lap) is a segment. Export writes a new GPX, TCX or FIT file.
+          Import preserves the original geometry. Waypoints become stops in the
+          order the track passes them; those more than 1 km from it are left
+          out, and the summary says how many. A waypoint within 30 m of the
+          start or the end gives it its name, unless the name has no letter
+          (devices number their points, as in 001); in a file of routes only,
+          its first and last route points do the same where no waypoint does. A
+          track whose file names none of its points gets stops where its shape
+          needs them (loops, out-and-back sections and large bends), each named
+          by its place on the route, for example Stop · km 12.3. After the
+          import, the track is checked once against the roads (Valhalla map
+          matching, by car and, where a road is closed to cars, by bicycle):
+          wherever the road matches the recording closely, the track is aligned
+          to the road actually taken, without GPS noise, glitches or the
+          straight line to where the recording started indoors, and the summary
+          says Track aligned to the roads, with Keep the recorded track to undo
+          it (Undo does the same). Elsewhere the recording stays, with only its
+          GPS glitches corrected. Stretches no road follows, such as an unmapped
+          path or off-road, stay as recorded and are listed as places where the
+          route cannot be followed exactly, highlighted on the map; choose one
+          to see it. Stretches the matching cannot check stay as recorded with
+          no warning, and a result that would leave out any part of the track is
+          never used. Without a connection the check runs when it returns.
+          Editing a point recalculates only about 1 km of track on each side of
+          it; the rest of the imported track stays exact. Removing a stop,
+          Reverse and Round trip reuse the imported track without a new request;
+          a recalculated section joins any gap between track segments. On an
+          imported track, Calculate route keeps that same track and adds
+          directions from the roads it follows; it never takes another road in
+          its place or adds distance you did not cover. Shared links store
+          points and settings, then recalculate against current road data; they
+          do not embed an imported track, so Copy link says so: share the GPX
+          for the exact track.
         </p>
         <p>
           Round trip adds the return itinerary. On divided roads, check that
@@ -998,17 +1001,17 @@
         </p>
         <h2 id="travel-en">Travel the route</h2>
         <p>
-          Press Travel the route (in More actions on a phone, beside the route's
-          name on a computer) to replay the route on the navigation screen
-          before you leave, as it will look on the way: the next turn and the
-          one after it, the distance to them, the time and distance left and the
-          arrival. It always opens paused at the start. Press play and choose
-          1×, 2×, 5× or 10× (1× moves 250 m per second, 10× 2.5 km per second),
-          or drag the slider at the bottom; the arrival follows your departure
-          at your average speed, or the current time without one. It has the
-          same layout as navigation, with the guidance in cards over the map on
-          a screen held sideways. It uses no location and sends no request
-          besides the map; End returns to the planner.
+          Press Travel the route (beside the route's name, and on a phone beside
+          Navigate as a play button) to replay the route on the navigation
+          screen before you leave, as it will look on the way: the next turn and
+          the one after it, the distance to them, the time and distance left and
+          the arrival. It always opens paused at the start. Press play and
+          choose 1×, 2×, 5× or 10× (1× moves 250 m per second, 10× 2.5 km per
+          second), or drag the slider at the bottom; the arrival follows your
+          departure at your average speed, or the current time without one. It
+          has the same layout as navigation, with the guidance in cards over the
+          map on a screen held sideways. It uses no location and sends no
+          request besides the map; End returns to the planner.
         </p>
         <h2 id="activities-en">Recorded activities</h2>
         <p>
@@ -1552,18 +1555,18 @@
           painel à esquerda do mapa e, fechada, mantém só o topo e os botões. O
           topo dela sempre mostra a distância e o tempo da rota e o último
           status, e, fechada, ela ainda mostra Salvar rota e Exportar quando há
-          uma rota. O início e o fim da rota (com Navegar no celular), a
-          distância, a subida e a chegada, Opções da viagem e as abas da rota
-          vêm primeiro, acima dos pontos, que são a primeira aba; tocar no campo
-          de um ponto sobe a folha para altura cheia com o campo e o menu à
-          vista, e ela volta a descer quando você sai do campo. No celular, Mais
-          ações, ao lado de Exportar, reúne Importar e Percorrer a rota. Sem
-          nenhum ponto, o painel mostra Planeje uma rota com os jeitos de
-          começar: Escolher no mapa (a mira marca o início) e Importar, com
-          Rotas salvas e Lugares favoritos listados abaixo; Salvar rota e
-          Exportar aparecem quando a rota estiver pronta. O estado do painel é
-          lembrado durante a sessão desta aba. Tela cheia expande o mapa; toque
-          novamente ou pressione Escape para sair.
+          uma rota. O nome da rota (no celular, com Percorrer a rota e Navegar
+          ao lado), a distância, a subida e a chegada, Opções da viagem e as
+          abas da rota vêm primeiro, acima dos pontos, que são a primeira aba;
+          tocar no campo de um ponto sobe a folha para altura cheia com o campo
+          e o menu à vista, e ela volta a descer quando você sai do campo.
+          Importar GPX, FIT ou TCX é sempre o último botão da barra de ações,
+          com ou sem rota. Sem nenhum ponto, o painel mostra Planeje uma rota
+          com os jeitos de começar: Escolher no mapa (a mira marca o início) e
+          Importar, com Rotas salvas e Lugares favoritos listados abaixo; Salvar
+          rota e Exportar aparecem quando a rota estiver pronta. O estado do
+          painel é lembrado durante a sessão desta aba. Tela cheia expande o
+          mapa; toque novamente ou pressione Escape para sair.
         </p>
         <p>
           Usar minha localização solicita a posição diretamente. O navegador
@@ -1637,31 +1640,31 @@
         </p>
         <h2 id="saved-pt">Rotas salvas</h2>
         <p>
-          Toque em Salvar rota e dê um nome à rota; no computador, o campo Nome
-          da rota acima já preenche o nome. Nenhuma rota é salva
-          automaticamente. Uma rota aberta em Rotas salvas, ou já salva, é
-          atualizada por Atualizar rota, com o novo nome se você o mudar. Outra
-          rota com o nome de uma rota salva atualiza essa rota, e a janela de
-          salvar avisa isso. Rotas salvas, abaixo do resumo da rota (logo abaixo
-          dos pontos enquanto nenhum ponto está definido), mostra cada rota com
-          a distância e a data: toque no nome para reabrir a geometria original,
-          na seta para baixar o GPX e na lixeira para excluir, com Desfazer por
-          alguns segundos; Backup, nas Configurações, exporta suas rotas salvas
-          e seus lugares favoritos em um arquivo e os restaura neste ou em outro
-          aparelho. Para guardar um lugar que você usa sempre, use Adicionar
-          favorito em Lugares favoritos e busque o lugar; dê um nome e escolha o
-          ícone (Casa, Trabalho ou Favorito). Os favoritos passam a aparecer no
-          menu de todos os pontos, em uma seção própria abaixo de Minha
-          localização e Escolher no mapa, com o endereço e a distância, Casa e
-          Trabalho primeiro (digitar filtra pelo nome), definem o ponto com um
-          toque e funcionam sem conexão. Lugares favoritos, logo abaixo de Rotas
-          salvas, mostra cada um com o endereço; toque no nome para vê-lo no
-          mapa, no lápis para mudar nome, ícone ou lugar (busque, cole
-          coordenadas ou use Minha localização) e na lixeira para excluir, com
-          Desfazer por alguns segundos. O backup inclui os favoritos. Os
-          arquivos ficam neste perfil do navegador, sem nuvem. Limpar os dados
-          do navegador pode apagá-los; guarde um backup. Nomes iguais no backup
-          mantêm a rota que já está salva.
+          Toque em Salvar rota e dê um nome à rota; no computador, o nome da
+          rota, título do resumo, já o preenche: clique nele para editar.
+          Nenhuma rota é salva automaticamente. Uma rota aberta em Rotas salvas,
+          ou já salva, é atualizada por Atualizar rota, com o novo nome se você
+          o mudar. Outra rota com o nome de uma rota salva atualiza essa rota, e
+          a janela de salvar avisa isso. Rotas salvas, abaixo do resumo da rota
+          (logo abaixo dos pontos enquanto nenhum ponto está definido), mostra
+          cada rota com a distância e a data: toque no nome para reabrir a
+          geometria original, em GPX para baixá-la como arquivo GPX e na lixeira
+          para excluir, com Desfazer por alguns segundos; Backup, nas
+          Configurações, exporta suas rotas salvas e seus lugares favoritos em
+          um arquivo e os restaura neste ou em outro aparelho. Para guardar um
+          lugar que você usa sempre, use Adicionar favorito em Lugares favoritos
+          e busque o lugar; dê um nome e escolha o ícone (Casa, Trabalho ou
+          Favorito). Os favoritos passam a aparecer no menu de todos os pontos,
+          em uma seção própria abaixo de Minha localização e Escolher no mapa,
+          com o endereço e a distância, Casa e Trabalho primeiro (digitar filtra
+          pelo nome), definem o ponto com um toque e funcionam sem conexão.
+          Lugares favoritos, logo abaixo de Rotas salvas, mostra cada um com o
+          endereço; toque no nome para vê-lo no mapa, no lápis para mudar nome,
+          ícone ou lugar (busque, cole coordenadas ou use Minha localização) e
+          na lixeira para excluir, com Desfazer por alguns segundos. O backup
+          inclui os favoritos. Os arquivos ficam neste perfil do navegador, sem
+          nuvem. Limpar os dados do navegador pode apagá-los; guarde um backup.
+          Nomes iguais no backup mantêm a rota que já está salva.
         </p>
         <p>
           O Nautavo precisa de conexão para abrir. Uma página já aberta continua
@@ -1677,20 +1680,22 @@
         </p>
         <h2 id="gpx-pt">GPX, importação e links</h2>
         <p>
-          O nome da rota (Nome da rota no computador, ou o nome com que você a
-          salvou) dá nome ao arquivo e ao trajeto; sem ele, valem o início e o
-          destino. Exportar abre um menu: escolha GPX, TCX ou FIT em Arquivo da
-          rota (o menu lembra a última escolha) e baixe; abaixo ficam Copiar
-          link, Imagem da rota e Imprimir rota. O GPX exporta o trajeto completo
-          e suas paradas. O TCX e o FIT exportam um curso para aparelhos GPS e
-          relógios que avisam as curvas: o mesmo trajeto com um ponto em cada
-          curva e em cada ponto da rota. Escolha FIT para um aparelho que só
+          O nome da rota (o título do resumo no computador, ou o nome com que
+          você a salvou) dá nome ao arquivo e ao trajeto; sem ele, valem o
+          início e o destino. Exportar abre um menu: escolha GPX, TCX ou FIT em
+          Arquivo da rota (o menu lembra a última escolha) e baixe; abaixo ficam
+          Copiar link, Imagem da rota e Imprimir rota. O GPX exporta o trajeto
+          completo e suas paradas. O TCX e o FIT exportam um curso para
+          aparelhos GPS e relógios que avisam as curvas: o mesmo trajeto com um
+          ponto em cada curva e em cada ponto da rota, com horários a partir da
+          saída na sua velocidade média. Escolha FIT para um aparelho que só
           abre cursos FIT; um ponto de curso FIT leva um nome curto, enquanto o
           TCX guarda também a instrução inteira. Uma trilha importada antes
           busca as curvas, como o Itinerário faz. Esses arquivos incluem a
           elevação que a página já tem: a gravada no arquivo importado, ou o
           perfil carregado ao abrir a Elevação; abra-a antes de baixar para
-          incluí-la. Importar GPX, FIT ou TCX lê arquivos GPX, cursos e
+          incluí-la. Até lá, o menu Exportar avisa que o arquivo vai sem
+          elevação. Importar GPX, FIT ou TCX lê arquivos GPX, cursos e
           atividades FIT (aparelhos Garmin, Wahoo e similares) e arquivos TCX,
           reconhecidos pelo conteúdo, até 10 MB, também compactados em .gz (como
           os arquivos originais do Strava) ou em .zip (como as exportações do
@@ -2183,17 +2188,17 @@
         </p>
         <h2 id="travel-pt">Percorrer a rota</h2>
         <p>
-          Toque em Percorrer a rota (em Mais ações no celular, ao lado do nome
-          da rota no computador) para reproduzir a rota na tela de navegação
-          antes de sair, como ela vai aparecer no caminho: a próxima conversão e
-          a seguinte, a distância até elas, o tempo e a distância restantes e a
-          chegada. Ela sempre abre pausada no início. Toque em reproduzir e
-          escolha 1×, 2×, 5× ou 10× (1× anda 250 m por segundo, 10× anda 2,5 km
-          por segundo), ou arraste o controle embaixo; a chegada segue a sua
-          partida na sua velocidade média, ou o horário atual sem ela. Tem o
-          mesmo layout da navegação, com as instruções em cards sobre o mapa com
-          a tela deitada. Não usa a localização e não faz pedidos além do mapa;
-          Sair volta ao planejador.
+          Toque em Percorrer a rota (ao lado do nome da rota e, no celular, ao
+          lado de Navegar, como um botão de reproduzir) para reproduzir a rota
+          na tela de navegação antes de sair, como ela vai aparecer no caminho:
+          a próxima conversão e a seguinte, a distância até elas, o tempo e a
+          distância restantes e a chegada. Ela sempre abre pausada no início.
+          Toque em reproduzir e escolha 1×, 2×, 5× ou 10× (1× anda 250 m por
+          segundo, 10× anda 2,5 km por segundo), ou arraste o controle embaixo;
+          a chegada segue a sua partida na sua velocidade média, ou o horário
+          atual sem ela. Tem o mesmo layout da navegação, com as instruções em
+          cards sobre o mapa com a tela deitada. Não usa a localização e não faz
+          pedidos além do mapa; Sair volta ao planejador.
         </p>
         <h2 id="activities-pt">Atividades gravadas</h2>
         <p>
