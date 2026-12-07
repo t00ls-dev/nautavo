@@ -157,11 +157,11 @@ import {
 } from './summary-ui';
 import { checkTrack, type TrackCheck } from './track-check';
 import { PASS_OFFSET } from './route-overlays';
-import { routeDaylight } from './daylight';
+import { daylightOf } from './daylight';
 import {
   ATTENTION_KINDS,
   attentionRanges,
-  joinStretches,
+  attentionStretches,
   type AttentionKind,
 } from './attention';
 import { addressAutocomplete, placeOption } from './autocomplete';
@@ -647,6 +647,28 @@ function roadViews() {
   return views;
 }
 const surfaceOf = () => roadViews()?.surface ?? null;
+/**
+ * The grade classes of the elevation profile shown, made once per profile and
+ * shared by the Grade and Attention colorings (null while none is loaded).
+ */
+const grades = new WeakMap<object, ReturnType<typeof gradeRanges>>();
+function gradesOf() {
+  const loaded = elevation.profile();
+  if (!loaded) return null;
+  let ranges = grades.get(loaded.profile);
+  if (!ranges) {
+    ranges = gradeRanges(loaded.profile, loaded.source);
+    grades.set(loaded.profile, ranges);
+  }
+  return ranges;
+}
+/** The light along a route at the departure, shared by Daylight and Attention. */
+function daylightRanges(route: Route) {
+  const departure = departureTime();
+  return Number.isFinite(departure)
+    ? daylightOf(route, departure, speedKmh).ranges
+    : null;
+}
 const crossingsOf = () => roadViews()?.crossings ?? null;
 const shouldersOf = () => roadViews()?.shoulders ?? null;
 const overlays = setupRouteOverlays(map, {
@@ -687,10 +709,7 @@ overlays.register({
     limits: ['−8%', '−3%', '+3%', '+8%'],
   },
   // Drawn once the elevation profile arrives (requested on this choice).
-  ranges: () => {
-    const loaded = elevation.profile();
-    return loaded ? gradeRanges(loaded.profile, loaded.source) : [];
-  },
+  ranges: () => gradesOf() ?? [],
   // An activity's own recorded altitude, with no request.
   activityRanges: (activity) =>
     gradeRanges(activityProfile(activity), 'recorded'),
@@ -728,7 +747,7 @@ overlays.register({
   ],
   unavailable: () =>
     Number.isFinite(departureTime()) ? null : 'Choose a departure date',
-  ranges: (route) => routeDaylight(route, departureTime(), speedKmh).ranges,
+  ranges: (route) => daylightRanges(route) ?? [],
 });
 /** Icons of the crossings drawn on the route (#39). */
 const CROSSING_ICONS: Record<CrossingKind, IconName> = {
@@ -833,30 +852,27 @@ overlays.register({
       : null),
 });
 /**
- * Attention (#43): steep grades, unpaved roads and the dark in one view,
- * from the Grade, Surface and Daylight analyses; choosing it loads the
- * elevation profile and the road attributes, as those colorings do.
+ * Attention (#43): a summary of the Grade, Surface and Daylight colorings,
+ * read from the ranges they already have (the same elevation profile, road
+ * attributes and daylight, from the same requests and caches); choosing it
+ * asks for the profile and the attributes as those colorings do. Made again
+ * only when one of them changes.
  */
-function attentionStretches(route: Route) {
-  const loaded = elevation.profile();
-  const steep = loaded
-    ? gradeRanges(loaded.profile, loaded.source).filter(
-        (r) => r.kind === 'steep-up' || r.kind === 'steep-down',
-      )
-    : [];
-  const surface = surfaceOf() ?? [];
-  const departure = departureTime();
-  const night = Number.isFinite(departure)
-    ? routeDaylight(route, departure, speedKmh).ranges.filter(
-        (r) => r.kind === 'night',
-      )
-    : [];
-  return {
-    steep: joinStretches(steep),
-    unpaved: joinStretches(surface.filter((r) => r.kind === 'unpaved')),
-    night: joinStretches(night),
-    'no-data': joinStretches(surface.filter((r) => r.kind === 'unknown')),
-  } satisfies Record<AttentionKind, { from: number; to: number }[]>;
+let attention: {
+  sources: unknown[];
+  stretches: Record<AttentionKind, { from: number; to: number }[]>;
+} | null = null;
+function stretchesOf(route: Route) {
+  const grade = gradesOf(),
+    surface = surfaceOf(),
+    daylight = daylightRanges(route);
+  const sources = [route, grade, surface, daylight];
+  if (!attention || sources.some((value, i) => value !== attention!.sources[i]))
+    attention = {
+      sources,
+      stretches: attentionStretches({ grade, surface, daylight }),
+    };
+  return attention.stretches;
 }
 overlays.register({
   id: 'attention',
@@ -864,29 +880,24 @@ overlays.register({
   icon: 'alert',
   // Only the kinds the route has, with how many stretches and their length.
   get legend() {
-    const found = current ? attentionStretches(current) : null;
+    const found = current ? stretchesOf(current) : null;
     return ATTENTION_KINDS.filter(({ kind }) => found?.[kind].length);
   },
   unavailable: () => null,
   ranges: (route) =>
-    attentionRanges(
-      attentionStretches(route),
-      indexTrack(route.segments).total,
-    ),
+    attentionRanges(stretchesOf(route), indexTrack(route.segments).total),
   activate: () => {
     elevation.want();
     attributes.want();
   },
   legendValue: (kind) => {
-    const list = current
-      ? attentionStretches(current)[kind as AttentionKind]
-      : [];
+    const list = current ? stretchesOf(current)[kind as AttentionKind] : [];
     if (!list?.length) return null;
     const length = list.reduce((n, r) => n + r.to - r.from, 0);
     return `${list.length} · ${distanceLabel(length, distanceUnits(), pageLocale())}`;
   },
   legendTotal: () => {
-    const found = current ? attentionStretches(current) : null;
+    const found = current ? stretchesOf(current) : null;
     const count = found
       ? Object.values(found).reduce((n, list) => n + list.length, 0)
       : 0;
@@ -899,7 +910,7 @@ overlays.register({
     if (!elevation.profile())
       return { text: 'Grades not checked: elevation unavailable.' };
     if (!attributes.loaded()) return null;
-    const found = current ? attentionStretches(current) : null;
+    const found = current ? stretchesOf(current) : null;
     return found && !Object.values(found).some((list) => list.length)
       ? { text: 'No steep, unpaved or dark stretch on this route.' }
       : null;
@@ -909,12 +920,10 @@ overlays.register({
     current
       ? stretchCoords(
           current,
-          (attentionStretches(current)[kind as AttentionKind] ?? []).flatMap(
-            (r) => [
-              { from: r.from, to: r.from },
-              { from: r.to, to: r.to },
-            ],
-          ),
+          (stretchesOf(current)[kind as AttentionKind] ?? []).flatMap((r) => [
+            { from: r.from, to: r.from },
+            { from: r.to, to: r.to },
+          ]),
         )
       : [],
 });

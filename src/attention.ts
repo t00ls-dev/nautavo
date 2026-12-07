@@ -2,9 +2,10 @@ import type { Range } from './route-overlays';
 
 /**
  * Attention (#43): the stretches of a route worth a look before leaving,
- * gathered from analyses the page already makes, with no request or
- * classification of its own: steep grades (the Grade coloring's 8% class),
- * unpaved roads and stretches with no surface data (Surface), and the dark
+ * a summary of the Grade, Surface and Daylight colorings: it reads the
+ * ranges they already have, from the same requests and caches, with no
+ * request or classification of its own: steep grades (Grade's 8% class),
+ * unpaved roads and stretches with no surface data (Surface) and the dark
  * (Daylight). Pure; no DOM or network.
  */
 
@@ -28,7 +29,7 @@ const ROAD = 'road';
 type Stretch = { from: number; to: number };
 
 /** Ranges joined where they touch, in route order. */
-export function joinStretches(ranges: Stretch[]): Stretch[] {
+function joinStretches(ranges: Stretch[]): Stretch[] {
   const sorted = [...ranges]
     .filter((r) => r.to > r.from)
     .sort((a, b) => a.from - b.from);
@@ -39,6 +40,29 @@ export function joinStretches(ranges: Stretch[]): Stretch[] {
     else out.push({ from: r.from, to: r.to });
   }
   return out;
+}
+
+/** Along-track ranges with a kind, as the Grade, Surface and Daylight colorings draw them. */
+type KindRanges = { from: number; to: number; kind: string }[];
+
+/**
+ * The stretches of each kind, read from the ranges the Grade, Surface and
+ * Daylight colorings already have (null while one is not loaded): no
+ * threshold or class of its own.
+ */
+export function attentionStretches(sources: {
+  grade: KindRanges | null;
+  surface: KindRanges | null;
+  daylight: KindRanges | null;
+}): Record<AttentionKind, Stretch[]> {
+  const of = (ranges: KindRanges | null, ...kinds: string[]) =>
+    joinStretches((ranges ?? []).filter((r) => kinds.includes(r.kind)));
+  return {
+    steep: of(sources.grade, 'steep-up', 'steep-down'),
+    unpaved: of(sources.surface, 'unpaved'),
+    night: of(sources.daylight, 'night'),
+    'no-data': of(sources.surface, 'unknown'),
+  };
 }
 
 /**
