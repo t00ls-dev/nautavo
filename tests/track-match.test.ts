@@ -131,6 +131,30 @@ describe('compareTrack', () => {
     );
   });
 
+  it('keeps a stretch where the matcher lost the track unknown, not flagged', () => {
+    // The matched road breaks off for 400 m (a discontinuity): the matcher
+    // found no path there, which says nothing about the road.
+    const track = road(0, 3000);
+    const parts = [road(0, 1300, 50), road(1700, 3000, 50)];
+    expect(kinds(compareTrack([track], parts))).toEqual([
+      'same',
+      'unknown',
+      'same',
+    ]);
+    // A matched road in one path still flags the same stretch.
+    const path = [
+      ...road(0, 1300),
+      ...[100, 200].map((y) => at(1300 + y, y)),
+      ...[100].map((y) => at(1700 - y, y)),
+      ...road(1700, 3000),
+    ];
+    expect(kinds(compareTrack([path], [road(0, 3000, 50)]))).toEqual([
+      'same',
+      'off',
+      'same',
+    ]);
+  });
+
   it('follows the recorded road of an out-and-back, never a parallel one', () => {
     const out = road(0, 3000);
     const back = [...out].reverse();

@@ -221,6 +221,16 @@ export function compareTrack(
     }
     return { ...s, off: hit.off, m: hit.m, status: st, near: near(hit.off) };
   });
+  // Where the matched road breaks off (a matcher's discontinuity): a stretch
+  // across one is where the matcher lost the track, which says nothing about
+  // the road, so it is unknown rather than off.
+  const breaks = mIndex.edges.flatMap((e, n) =>
+    n &&
+    e.segment !== mIndex.edges[n - 1].segment &&
+    meters(mIndex.edges[n - 1].b, e.a) > ALIGNED.join
+      ? [e.from]
+      : [],
+  );
   // Where the route points sit along the recorded track.
   const stopsAt = stops.flatMap((c) => {
     const near = nearest(rIndex, c, 0, rIndex.total, 0);
@@ -329,7 +339,16 @@ export function compareTrack(
           .slice(k, e + 1)
           .some((s) => s.status === 'unmatched');
         let run: MatchRun = { kind: 'off', from, to };
-        if (before && after && !unmatched) {
+        const lost =
+          before &&
+          after &&
+          breaks.some(
+            (b) =>
+              b >= Math.min(before.m, after.m) &&
+              b <= Math.max(before.m, after.m),
+          );
+        if (lost) run = { kind: 'unknown', from, to };
+        else if (before && after && !unmatched) {
           const road = after.m - before.m,
             length = to - from;
           // Route points, and the start and end of the recording (where the
@@ -592,6 +611,17 @@ export const ALIGNED = {
 } as const;
 
 /**
+ * Whether a matched road is one path: its parts (a matcher's paths around a
+ * discontinuity) join within `ALIGNED.join`.
+ */
+export function continuous(matched: Coord[][]): boolean {
+  for (let n = 1; n < matched.length; n++)
+    if (meters(matched[n - 1].at(-1)!, matched[n][0]) > ALIGNED.join)
+      return false;
+  return true;
+}
+
+/**
  * Whether the matched road of one piece can stand for its whole recording:
  * it is continuous (a matcher that lost the track starts a new part
  * elsewhere), about as long as what was ridden (no detour, nothing folded
@@ -611,10 +641,7 @@ export function alignedPiece(
 ): { head: number; tail: number } | null {
   const rIndex = indexTrack(recorded),
     length = indexTrack(matched).total;
-  if (!length) return null;
-  for (let n = 1; n < matched.length; n++)
-    if (meters(matched[n - 1].at(-1)!, matched[n][0]) > ALIGNED.join)
-      return null;
+  if (!length || !continuous(matched)) return null;
   const toMatched = distanceTo(matched);
   const offFor = (at: (d: number) => number) => {
     for (let d = 0; d < ALIGNED.ends; d += 10) {
