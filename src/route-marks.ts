@@ -212,6 +212,27 @@ export function routePieces(
   ).map(({ repeated, coords }) => ({ repeated, coords }));
 }
 
+/**
+ * The whole route as `routePieces` draws it, cut every `length` meters, each
+ * piece tagged with the index of its stretch (`chunk`), so a map can show
+ * the stretches behind and ahead by filtering instead of sending the track
+ * again.
+ */
+export function routeChunks(
+  route: Route,
+  length: number,
+): { chunk: number; repeated: boolean; coords: Coord[] }[] {
+  const chunks = [];
+  for (let chunk = 0; chunk * length < lengthOf(route); chunk++)
+    for (const piece of routePieces(
+      route,
+      chunk * length,
+      (chunk + 1) * length,
+    ))
+      chunks.push({ chunk, ...piece });
+  return chunks;
+}
+
 /** A white chevron pointing along the line (right), with a dark halo. */
 function arrowImage(): ImageData {
   const size = 28;
