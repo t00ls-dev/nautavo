@@ -136,8 +136,11 @@ async function choose(page: Page, name: string, value: string) {
   await page.locator('label').filter({ has: radio }).click();
   await expect(radio).toBeChecked();
 }
-const ready = (page: Page) =>
-  expect(page.locator('#print-download')).toBeEnabled({ timeout: 30000 });
+/** The sheet is open (loaded on its first use) and its PDF is built. */
+async function ready(page: Page) {
+  await expect(page.locator('#print-dialog')).toBeVisible();
+  await expect(page.locator('#print-download')).toBeEnabled({ timeout: 30000 });
+}
 
 /** Downloads the PDF and reads its pages' sizes and image sizes. */
 async function downloadPdf(page: Page) {
