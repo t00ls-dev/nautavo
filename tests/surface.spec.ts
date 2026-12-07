@@ -588,3 +588,57 @@ test('a terrain profile is levelled across tunnels and bridges (#39)', async ({
   await expect(page.locator('#elevation-stats')).toContainText('100 m');
   await expect(page.locator('#elevation-stats')).not.toContainText('900');
 });
+
+test('Attention gathers steep grades and unpaved roads from the requests their colorings make, and frames each kind (#43)', async ({
+  page,
+}) => {
+  await setup(page);
+  const requests = await mockTrace(page);
+  // A 300 m climb between longitudes 0.1 and 0.12 (about 2.2 km, over 8%).
+  let elevationAsked = 0;
+  await page.route('**/v1/elevation?**', (r) => {
+    elevationAsked++;
+    const lons = new URL(r.request().url()).searchParams
+      .get('longitude')!
+      .split(',')
+      .map(Number);
+    const elevation = lons.map((lon) =>
+      lon <= 0.1 ? 0 : lon >= 0.12 ? 300 : ((lon - 0.1) / 0.02) * 300,
+    );
+    return r.fulfill({ json: { elevation } });
+  });
+  await page.waitForTimeout(300);
+  expect(requests).toHaveLength(0);
+  expect(elevationAsked).toBe(0);
+  await chooseColoring(page, 'attention');
+  const kinds = legend(page).locator('.route-legend-focus');
+  await expect(kinds).toHaveText([
+    /^Steep grade \(8%\+\)1 · \d([.,]\d)?\s?km$/,
+    /^Unpaved1 · 2\d\.\d\s?km$/,
+  ]);
+  await expect(legend(page)).toHaveAttribute('aria-label', 'Attention');
+  expect(requests).toHaveLength(1);
+  expect(elevationAsked).toBeGreaterThan(0);
+  await expect
+    .poll(() => coloringKinds(page))
+    .toEqual(expect.arrayContaining(['road', 'steep', 'unpaved']));
+  // Without a departure there is no dark stretch, and no surface is missing.
+  expect(await coloringKinds(page)).not.toContain('night');
+  expect(await coloringKinds(page)).not.toContain('no-data');
+  await setLanguage(page, 'pt');
+  await expect(kinds).toHaveText([
+    /^Inclinação forte \(8%\+\)1 · \d(,\d)?\s?km$/,
+    /^Sem asfalto1 · 2\d,\d\s?km$/,
+  ]);
+  // A legend item frames its stretches on the map: the unpaved one.
+  const center = () =>
+    page.evaluate(
+      () =>
+        (
+          window as unknown as { plannerMap: { getCenter(): [number, number] } }
+        ).plannerMap.getCenter()[1],
+    );
+  await kinds.nth(1).click();
+  await expect.poll(center).toBeGreaterThan(0.3);
+  expect(await center()).toBeLessThan(0.5);
+});

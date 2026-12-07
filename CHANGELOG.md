@@ -6,6 +6,10 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ## 2026-12-07
 
+### Added
+
+- Attention in Map layers: steep grades, unpaved roads, the dark and stretches with no surface data in one route coloring, from the Grade, Surface and Daylight analyses, with each kind counted and framed on the map.
+
 ### Changed
 
 - Weather samples where conditions change: where two neighbouring samples have different alerts, up to 20 more samples between them show where the change happens. Nothing more is asked where the alerts are the same all along.

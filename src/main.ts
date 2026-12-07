@@ -158,6 +158,12 @@ import {
 import { checkTrack, type TrackCheck } from './track-check';
 import { PASS_OFFSET } from './route-overlays';
 import { routeDaylight } from './daylight';
+import {
+  ATTENTION_KINDS,
+  attentionRanges,
+  joinStretches,
+  type AttentionKind,
+} from './attention';
 import { addressAutocomplete, placeOption } from './autocomplete';
 import { setupMapView } from './map-view';
 import { defaultView } from './default-view';
@@ -549,6 +555,7 @@ const elevation = setupElevation(map, {
   // profile too; a recorded profile asks for nothing.
   wanted: () =>
     overlays.active() === 'grade' ||
+    overlays.active() === 'attention' ||
     ascentShown ||
     (!!current && recordedElevation.has(current)),
   onProfile: () => {
@@ -592,7 +599,13 @@ const attributes = setupRoadAttributes({
   // need the road attributes, asked once for all.
   wanted: () => {
     const id = overlays.active();
-    if (id === 'surface' || id === 'crossings' || id === 'shoulder') return id;
+    if (
+      id === 'surface' ||
+      id === 'crossings' ||
+      id === 'shoulder' ||
+      id === 'attention'
+    )
+      return id;
     return elevation.profile()?.source === 'terrain' ? 'elevation' : null;
   },
   onChange: () => {
@@ -726,8 +739,11 @@ const CROSSING_ICONS: Record<CrossingKind, IconName> = {
   gate: 'gate',
   border: 'border',
 };
-/** Where each crossing is: its middle for a stretch, else its place. */
-function crossingCoords(route: Route, list: Crossing[]): Coord[] {
+/** Where each stretch is: its middle, or its place when it has no length. */
+function stretchCoords(
+  route: Route,
+  list: { from: number; to: number }[],
+): Coord[] {
   const index = indexTrack(route.segments);
   return list.flatMap((c) => {
     const point = pointAtDistance(index, (c.from + c.to) / 2);
@@ -775,7 +791,7 @@ overlays.register({
   // Both ends of each stretch, so the whole bridge or tunnel is in view.
   legendFocus: (kind) =>
     current
-      ? crossingCoords(
+      ? stretchCoords(
           current,
           (crossingsOf() ?? [])
             .filter((c) => c.kind === kind)
@@ -791,7 +807,7 @@ overlays.register({
       .map((c) => ({
         kind: c.kind,
         icon: CROSSING_ICONS[c.kind],
-        coord: crossingCoords(route, [c])[0],
+        coord: stretchCoords(route, [c])[0],
       }))
       .filter((m) => !!m.coord),
 });
@@ -815,6 +831,92 @@ overlays.register({
     (shouldersOf() && !shoulderLength(shouldersOf()!)
       ? { text: 'No shoulder mapped on this route.' }
       : null),
+});
+/**
+ * Attention (#43): steep grades, unpaved roads and the dark in one view,
+ * from the Grade, Surface and Daylight analyses; choosing it loads the
+ * elevation profile and the road attributes, as those colorings do.
+ */
+function attentionStretches(route: Route) {
+  const loaded = elevation.profile();
+  const steep = loaded
+    ? gradeRanges(loaded.profile, loaded.source).filter(
+        (r) => r.kind === 'steep-up' || r.kind === 'steep-down',
+      )
+    : [];
+  const surface = surfaceOf() ?? [];
+  const departure = departureTime();
+  const night = Number.isFinite(departure)
+    ? routeDaylight(route, departure, speedKmh).ranges.filter(
+        (r) => r.kind === 'night',
+      )
+    : [];
+  return {
+    steep: joinStretches(steep),
+    unpaved: joinStretches(surface.filter((r) => r.kind === 'unpaved')),
+    night: joinStretches(night),
+    'no-data': joinStretches(surface.filter((r) => r.kind === 'unknown')),
+  } satisfies Record<AttentionKind, { from: number; to: number }[]>;
+}
+overlays.register({
+  id: 'attention',
+  label: 'Attention',
+  icon: 'alert',
+  // Only the kinds the route has, with how many stretches and their length.
+  get legend() {
+    const found = current ? attentionStretches(current) : null;
+    return ATTENTION_KINDS.filter(({ kind }) => found?.[kind].length);
+  },
+  unavailable: () => null,
+  ranges: (route) =>
+    attentionRanges(
+      attentionStretches(route),
+      indexTrack(route.segments).total,
+    ),
+  activate: () => {
+    elevation.want();
+    attributes.want();
+  },
+  legendValue: (kind) => {
+    const list = current
+      ? attentionStretches(current)[kind as AttentionKind]
+      : [];
+    if (!list?.length) return null;
+    const length = list.reduce((n, r) => n + r.to - r.from, 0);
+    return `${list.length} · ${distanceLabel(length, distanceUnits(), pageLocale())}`;
+  },
+  legendTotal: () => {
+    const found = current ? attentionStretches(current) : null;
+    const count = found
+      ? Object.values(found).reduce((n, list) => n + list.length, 0)
+      : 0;
+    return count ? String(count) : null;
+  },
+  legendStatus: () => {
+    const status = attributes.status();
+    if (status) return status;
+    if (elevation.loading()) return { text: 'Loading elevation…' };
+    if (!elevation.profile())
+      return { text: 'Grades not checked: elevation unavailable.' };
+    if (!attributes.loaded()) return null;
+    const found = current ? attentionStretches(current) : null;
+    return found && !Object.values(found).some((list) => list.length)
+      ? { text: 'No steep, unpaved or dark stretch on this route.' }
+      : null;
+  },
+  // Both ends of each stretch, so the whole of it is in view.
+  legendFocus: (kind) =>
+    current
+      ? stretchCoords(
+          current,
+          (attentionStretches(current)[kind as AttentionKind] ?? []).flatMap(
+            (r) => [
+              { from: r.from, to: r.from },
+              { from: r.to, to: r.to },
+            ],
+          ),
+        )
+      : [],
 });
 /** Shows a coloring with the route in view, clear of the sheet. */
 function showColoring(id: string) {

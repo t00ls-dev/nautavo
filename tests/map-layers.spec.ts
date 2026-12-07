@@ -354,7 +354,7 @@ test('mobile layers stay accessible without overlapping other map controls or th
 });
 for (const width of [320, 430])
   for (const language of ['en', 'pt'] as const)
-    test(`the route colorings fill two columns with no empty slot, names whole, at ${width}px in ${language} (#50)`, async ({
+    test(`the route colorings fill two columns with no empty slot, names whole, at ${width}px in ${language} (#50, #43)`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 });
@@ -376,11 +376,14 @@ for (const width of [320, 430])
             };
           }),
         );
-      // None, Grade, Surface, Daylight, Crossings and Shoulder: 2 × 3.
-      expect(boxes).toHaveLength(6);
-      expect(new Set(boxes.map((b) => b.width)).size).toBe(1);
-      expect(new Set(boxes.map((b) => b.left)).size).toBe(2);
-      expect(new Set(boxes.map((b) => b.top)).size).toBe(3);
+      // None across the whole row, then Grade, Surface, Daylight,
+      // Crossings, Shoulder and Attention (#43) in 2 × 3.
+      expect(boxes).toHaveLength(7);
+      const [none, ...rest] = boxes;
+      expect(none.width).toBeGreaterThan(rest[0].width * 2);
+      expect(new Set(rest.map((b) => b.width)).size).toBe(1);
+      expect(new Set(rest.map((b) => b.left)).size).toBe(2);
+      expect(new Set(rest.map((b) => b.top)).size).toBe(3);
       expect(boxes.every((b) => b.oneLine)).toBe(true);
     });
 test('GPX bytes remain identical across map layers and saved state contains no layer choice', async ({
