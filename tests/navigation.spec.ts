@@ -496,6 +496,39 @@ test.describe('phone navigation', () => {
     );
   });
 
+  test('a layout pass that keeps the padding never cuts a zoom by touch short', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await setup(page);
+    await page.locator('#navigate').click();
+    await page.locator('#nav-notice-start').click();
+    await expect(page.locator('#nav-waiting')).toBeHidden();
+    const rotor = page.locator('#nav-rotor'),
+      resume = page.locator('#nav-resume');
+    await expect(rotor).toHaveAttribute('data-turn', '-90');
+    await expect(resume).toBeHidden();
+    await page.locator('.nav-mark').waitFor();
+    const stage = page.locator('#nav-stage');
+    const box = (await stage.boundingBox())!;
+    const zoomBefore = Number(await rotor.getAttribute('data-zoom'));
+    // Time stands still while the double tap's zoom is under way.
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+    await (await scriptedTouches(page)).doubleTap(box.x + 120, box.y + 200);
+    await page.clock.runFor(50);
+    // A narrower screen lays the map out again with the same padding (the
+    // traveler's place depends on the height only, held upright).
+    await page.setViewportSize({ width: 380, height: 844 });
+    await expect
+      .poll(async () => (await stage.boundingBox())!.width)
+      .toBe(box.width - 10);
+    await page.clock.runFor(1000);
+    await expect(resume).toBeVisible();
+    await expect
+      .poll(async () => Number(await rotor.getAttribute('data-zoom')))
+      .toBeCloseTo(zoomBefore + 1, 1);
+  });
+
   test('the map zooms and pans by touch, with Resume back to following', async ({
     page,
   }) => {

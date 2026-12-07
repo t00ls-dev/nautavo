@@ -458,12 +458,23 @@ export function setupNavigation(deps: {
     pivot = { x: left + (w - left) / 2, y: h * pivotRatio };
     if (!map) return;
     map.resize();
-    map.setPadding({
+    // Setting the padding jumps the camera, which stops a zoom the traveler
+    // is making: it is set only when it changes, as the screen's size or
+    // view does, not on every pass.
+    const padding = {
       top: Math.max(0, 2 * pivot.y - h),
       bottom: Math.max(0, h - 2 * pivot.y),
       left,
       right: 0,
-    });
+    };
+    const now = map.getPadding();
+    if (
+      padding.top !== now.top ||
+      padding.bottom !== now.bottom ||
+      padding.left !== now.left ||
+      padding.right !== now.right
+    )
+      map.setPadding(padding);
     place();
   }
 
