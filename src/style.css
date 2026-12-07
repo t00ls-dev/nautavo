@@ -52,14 +52,16 @@
 }
 /* Accidental page zoom (#131): no double-tap zoom on any page. In the
    planner, a pinch never zooms the page either: everything fits from 320 px,
-   and the map keeps its own pinch and double-tap zoom (Leaflet, with
-   `touch-action: none` on #map). Help and What's new keep pinch zoom for
-   reading, and the viewport stays zoomable, so browser text size and forced
-   zoom settings still work. */
+   and the map keeps its own pinch and double-tap zoom (MapLibre, with
+   `touch-action: none` on #map). A planner page iOS zoomed anyway (and keeps
+   zoomed across a reload) takes back its pinch to zoom out (`page-zoomed`,
+   src/page-zoom.ts). Help and What's new keep pinch zoom for reading, and
+   the viewport stays zoomable, so browser text size and forced zoom
+   settings still work. */
 html {
   touch-action: manipulation;
 }
-body.planner {
+body.planner:not(.page-zoomed) {
   touch-action: pan-x pan-y;
 }
 body {

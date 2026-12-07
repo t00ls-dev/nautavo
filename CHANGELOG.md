@@ -32,6 +32,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 - Imported tracks are aligned to the roads in more of their length: where the map matching lost the track for a moment, the rest of it no longer keeps its GPS noise.
 - Travel the route and Play activity run more smoothly on very long tracks: the map no longer receives the whole track again as the replay moves.
+- On an iPhone, a pinch no longer zooms the planner page instead of the map, and a page left zoomed, even after a reload, can be pinched back out.
 
 ## 2026-12-05
 

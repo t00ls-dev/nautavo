@@ -186,6 +186,7 @@ import {
 } from './panel';
 import { setupRouteTabs } from './route-tabs';
 import { stopTapHoldLoupe } from './tap-hold';
+import { keepPageScale } from './page-zoom';
 import { setupRouteDrag } from './route-drag';
 import { createPointPopup, createTrash, pointRole } from './point-removal';
 import { activityOf, activityProfile, type Activity } from './activity';
@@ -3029,6 +3030,7 @@ function openSavedRoute(record: SavedRoute) {
 setupPanel(map);
 setupRouteTabs({ elevationInStrip: () => !compactLayout() });
 stopTapHoldLoupe();
+keepPageScale();
 // Guided navigation (#31): its switches are set up with the page, since
 // Settings shows them; the navigation screen itself loads on its first use,
 // or once the page is idle so it still opens if the connection drops later.
