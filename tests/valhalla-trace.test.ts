@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { encodePolyline } from '../src/road-attributes';
 import { silentServer, slowServer, untilRequested } from './fetch-helpers';
+import { road } from './local-frame';
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -81,6 +82,122 @@ describe('valhallaTrace', () => {
     await expect(
       valhallaTrace('https://valhalla.test', [piece(0.02)]),
     ).rejects.toBeInstanceOf(ValhallaLimitError);
+  });
+  /** One matched path of `/trace_route`, as Valhalla writes a trip. */
+  const trip = (shape: [number, number][], name: string, km: number) => ({
+    status: 0,
+    summary: { length: km, time: km * 60 },
+    legs: [
+      {
+        shape: encodePolyline(shape),
+        maneuvers: [
+          { street_names: [name], length: km, time: km * 60, type: 1 },
+          { length: 0, time: 0, type: 4 },
+        ],
+      },
+    ],
+  });
+  it('takes the paths after a discontinuity as the rest of the piece', async () => {
+    const fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        trip: trip(road(0, 1000, 100), 'Rua A', 1),
+        alternates: [
+          { trip: trip(road(1010, 2000, 100), 'Rua A', 1) },
+          { trip: trip(road(2010, 3000, 100), 'Rua B', 1) },
+          // An invalid path: it and the ones after it are left out.
+          { trip: { ...trip(road(3010, 4000, 100), 'Rua C', 1), legs: [] } },
+          { trip: trip(road(4010, 5000, 100), 'Rua D', 1) },
+        ],
+      }),
+    });
+    vi.stubGlobal('fetch', fetch);
+    const { valhallaTrace } = await fresh();
+    const [route] = await valhallaTrace('https://valhalla.test', [piece(0.1)]);
+    expect(route).toMatchObject({
+      distance: 3000,
+      duration: 180,
+      // One way on: the arrivals between paths go, a departure on the same
+      // road continues it and one on another road is a plain continue.
+      steps: [
+        { name: 'Rua A', kind: 'depart', distance: 2000 },
+        { name: 'Rua B', kind: 'continue', distance: 1000 },
+        { kind: 'arrive' },
+      ],
+    });
+    expect((route as { segments: unknown[] }).segments).toHaveLength(3);
+  });
+  it('aligns a piece the matcher covers in parts that join, with one request', async () => {
+    const track = road(0, 3000, 10);
+    const fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          trip: trip(road(0, 1200, 50), 'Rua A', 1.2),
+          alternates: [{ trip: trip(road(1210, 3000, 50), 'Rua A', 1.79) }],
+        }),
+      ),
+    );
+    vi.stubGlobal('fetch', fetch);
+    vi.resetModules();
+    const { checkTrack } = await import('../src/track-check');
+    const outcome = await checkTrack(
+      {
+        segments: [track],
+        steps: [],
+        distance: 3000,
+        duration: null,
+        provider: 'Imported GPX',
+      },
+      'https://valhalla.test',
+      'repair',
+      [],
+    );
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(outcome).toMatchObject({
+      kind: 'checked',
+      check: { aligned: 1, off: [] },
+    });
+  });
+  it('asks the bicycle profile for a piece the car profile covers only in parts', async () => {
+    vi.useFakeTimers();
+    // A road closed to cars from 1 to 1.2 km: the car's paths stop before
+    // it and start again after, 200 m apart, near 97% of the track.
+    const track = road(0, 3000, 10);
+    const car = {
+      trip: trip(road(0, 1000, 50), 'Rua A', 1),
+      alternates: [{ trip: trip(road(1200, 3000, 50), 'Rua A', 1.8) }],
+    };
+    const bicycle = { trip: trip(road(0, 3000, 50), 'Rua A', 3) };
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(car)))
+      .mockResolvedValueOnce(new Response(JSON.stringify(bicycle)));
+    vi.stubGlobal('fetch', fetch);
+    vi.resetModules();
+    const { checkTrack } = await import('../src/track-check');
+    const outcome = checkTrack(
+      {
+        segments: [track],
+        steps: [],
+        distance: 3000,
+        duration: null,
+        provider: 'Imported GPX',
+      },
+      'https://valhalla.test',
+      'repair',
+      [],
+    );
+    await vi.runAllTimersAsync();
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(
+      JSON.parse(
+        (fetch.mock.calls[1] as [string, RequestInit])[1].body as string,
+      ),
+    ).toMatchObject({ costing: 'bicycle' });
+    expect(await outcome).toMatchObject({
+      kind: 'checked',
+      check: { aligned: 1, off: [] },
+    });
   });
   const answer = () => ({
     trip: {
