@@ -14,7 +14,7 @@ import {
   openTab,
   travelRoute,
 } from './app-helpers';
-import { BASEMAP_STYLE, scriptedTouches } from './map-helpers';
+import { BASEMAP_STYLE, chooseColoring, scriptedTouches } from './map-helpers';
 import { encodeState } from '../src/core';
 // A route about 2.2 km east along a parallel, with a right turn at 1 km.
 const lat = -22.93;
@@ -1429,6 +1429,64 @@ test.describe('phone navigation', () => {
   /** The minutes a sun chip announces, from its text in either language. */
   const chipMinutes = async (page: Page) =>
     Number(/(\d+) min$/.exec(await page.locator('#nav-sun').innerText())![1]);
+
+  test('a steep stretch the planner loaded shows as a chip over the map ahead and while on it, and translates (#43)', async ({
+    page,
+  }) => {
+    // The narrowest phone, where the Portuguese text is longest.
+    await page.setViewportSize({ width: 320, height: 640 });
+    await ownFixes(page);
+    await setup(page);
+    // After setup's catch-all, which a later route overrides: a 200 m climb from 1.5 to 1.7 km.
+    await page.route('**/v1/elevation?**', (r) => {
+      const lons = new URL(r.request().url()).searchParams
+        .get('longitude')!
+        .split(',')
+        .map(Number);
+      const elevation = lons.map((x) =>
+        x <= lon(15) ? 0 : x >= lon(17) ? 200 : ((x - lon(15)) / 0.002) * 200,
+      );
+      return r.fulfill({ json: { elevation } });
+    });
+    await chooseColoring(page, 'grade');
+    await expect(page.locator('#attention-alert')).toContainText(
+      '1 steep grade',
+      { timeout: 15000 },
+    );
+    await page.locator('#navigate').click();
+    await page.locator('#nav-notice-start').click();
+    const chip = page.locator('#nav-attention');
+    // More than 1 km before it: nothing; then the distance to it, then what
+    // is left of it.
+    await sendFix(page, [lat, lon(0)], t0 + 1000);
+    await expect(chip).toBeHidden();
+    await sendFix(page, [lat, lon(8)], t0 + 60_000);
+    await expect(chip).toHaveText(/^Steep in [\d.]+\s?k?m$/);
+    await sendFix(page, [lat, lon(16)], t0 + 120_000);
+    await expect(chip).toHaveText(/^Steep for [\d.]+\s?k?m$/);
+    // The directions stay in the banner.
+    await expect(page.locator('#nav-road')).not.toContainText('Steep');
+    await page.keyboard.press('Escape');
+    await setLanguage(page, 'pt');
+    await page.locator('#navigate').click();
+    await page.locator('#nav-notice-start').click();
+    await sendFix(page, [lat, lon(8)], t0 + 240_000);
+    await expect(chip).toHaveText(/^Íngreme em [\d,]+\s?k?m$/);
+    expect(await fits(page)).toEqual([]);
+    const box = (await chip.boundingBox())!,
+      tools = (await page.locator('.nav-map-tools').boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(tools.x);
+    // One line: no taller than the chip's own single-line height.
+    expect(box.height).toBeLessThanOrEqual(44);
+    // The longest text, on a long unpaved stretch, fits as well.
+    await chip
+      .locator('span')
+      .evaluate((span) => (span.textContent = 'Sem asfalto por 9,9 mi'));
+    expect(await fits(page)).toEqual([]);
+    const long = (await chip.boundingBox())!;
+    expect(long.x + long.width).toBeLessThanOrEqual(tools.x);
+    expect(long.height).toBeLessThanOrEqual(44);
+  });
 
   test('a sunset before the arrival shows within the hour, never at midday', async ({
     page,

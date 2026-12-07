@@ -294,3 +294,10 @@ export async function scriptedTouches(page: Page) {
   };
   return { session, gesture, pause, touch, doubleTap };
 }
+
+/** Chooses a route coloring in Layers and analyses: the request's explicit choice. */
+export async function chooseColoring(page: Page, id: string) {
+  await page.locator('#layers-toggle').click();
+  await page.locator(`[data-coloring="${id}"]`).click();
+  await page.keyboard.press('Escape');
+}

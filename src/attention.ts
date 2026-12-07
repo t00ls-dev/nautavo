@@ -109,3 +109,39 @@ export function attentionRanges(
   }
   return out;
 }
+
+/** How far ahead navigation names the next stretch, meters. */
+export const ATTENTION_AHEAD = 1000;
+
+/**
+ * The stretch navigation names (#43): the steep or unpaved stretch the
+ * traveler is on, with what is left of it, else the nearest that starts
+ * within `ATTENTION_AHEAD`, with the distance to it; null otherwise. The
+ * dark has its own chip (the sunset ahead) and missing surface data is no
+ * warning on the way, so neither is named. `progress` is along the planned
+ * route, in meters.
+ */
+export function attentionAhead(
+  stretches: Partial<Record<AttentionKind, Stretch[]>>,
+  progress: number,
+): { kind: 'steep' | 'unpaved'; inside: boolean; distance: number } | null {
+  let best: {
+    kind: 'steep' | 'unpaved';
+    inside: boolean;
+    distance: number;
+  } | null = null;
+  for (const kind of ['steep', 'unpaved'] as const)
+    for (const r of stretches[kind] ?? []) {
+      const inside = r.from <= progress && progress < r.to;
+      const distance = inside ? r.to - progress : r.from - progress;
+      if (!inside && (distance < 0 || distance > ATTENTION_AHEAD)) continue;
+      // On a stretch beats one ahead; then the nearest, in legend order.
+      if (
+        !best ||
+        (inside && !best.inside) ||
+        (inside === best.inside && !inside && distance < best.distance)
+      )
+        best = { kind, inside, distance };
+    }
+  return best;
+}

@@ -59,6 +59,7 @@ import {
   type TrackIndex,
 } from './track-position';
 import { sunAhead } from './daylight';
+import { attentionAhead, type AttentionKind, type Stretch } from './attention';
 import { arrivalSpeedKmh, createSpeedMeter } from './navigation-speed';
 import { createVoiceSchedule } from './navigation-voice';
 import {
@@ -190,6 +191,11 @@ export function setupNavigation(deps: {
   status: (message: string, error?: boolean) => void;
   /** The device-preference switches, set up with the page. */
   switches: ReturnType<typeof navigationSwitches>;
+  /**
+   * The planned route's Attention stretches (#43) already loaded in the
+   * planner, null when none are; navigation asks for nothing more.
+   */
+  attention: () => Record<AttentionKind, Stretch[]> | null;
 }) {
   const button = $<HTMLButtonElement>('navigate'),
     travel = $<HTMLButtonElement>('travel-route'),
@@ -318,6 +324,7 @@ export function setupNavigation(deps: {
     plannedProgress = 0,
     /** What the sun notice was computed for, to redo it only on a change. */
     sunShown = '',
+    attentionShown = '',
     /** Minutes to a sunset before the arrival, for the voice; else null. */
     sunsetIn: number | null = null,
     /** Current speed and the trip's average for the arrival (#32, #136). */
@@ -718,6 +725,7 @@ export function setupNavigation(deps: {
     } else renderManeuver(r, arrived);
     announce(r, arrived, !!rejoin);
     renderSun();
+    renderAttention();
     // A maneuver comes first; the sunset waits for a quiet readout.
     say(
       voice.next(r, speedNow, units(), deps.locale(), nextStop(r)) ??
@@ -854,6 +862,35 @@ export function setupNavigation(deps: {
         'span',
         `${sun.kind === 'sunset' ? 'Sunset' : 'Sunrise'} in ${minutes} min`,
       ),
+    );
+  }
+  /**
+   * The steep or unpaved stretch the traveler is on or about to reach, as a
+   * chip ("Steep in 600 m"), from the stretches the planner already
+   * loaded; in the chips over the map, never in the banner or the voice, so
+   * the directions stay first. Only on the planned route, not a replayed
+   * activity.
+   */
+  function renderAttention() {
+    const stretches = route === deps.route() ? deps.attention() : null;
+    const ahead = stretches ? attentionAhead(stretches, plannedProgress) : null;
+    const chip = $('nav-attention');
+    const label = ahead
+      ? `${ahead.kind === 'steep' ? 'Steep' : 'Unpaved'} ${ahead.inside ? 'for' : 'in'} ${navigationDistanceLabel(
+          // In steps of 100 m, so the chip does not change at every fix.
+          Math.max(100, Math.round(ahead.distance / 100) * 100),
+          units(),
+          deps.locale(),
+        )}`
+      : '';
+    if (label === attentionShown) return;
+    attentionShown = label;
+    chip.hidden = !ahead;
+    if (!ahead) return;
+    // English text: the page translator turns it into the chosen language.
+    chip.replaceChildren(
+      icon(ahead.kind === 'steep' ? 'slope-up' : 'surface'),
+      text('span', label),
     );
   }
   /** The Recalculate route button and the failure notice, off the route. */
@@ -1335,6 +1372,8 @@ export function setupNavigation(deps: {
     if (!replay) rememberNavigation(route, location.hash, Date.now(), progress);
     meter = createSpeedMeter();
     sunShown = '';
+    attentionShown = '';
+    $('nav-attention').hidden = true;
     sunsetIn = null;
     session++;
     switches.hideAutoChip();

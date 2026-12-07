@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { defaults, encodeState, meters } from '../src/core';
 import { decodePolyline } from '../src/routing';
 import { chooseUnits } from './unit-settings';
-import { coloringKinds } from './map-helpers';
+import { chooseColoring, coloringKinds } from './map-helpers';
 import {
   answerLate,
   base,
@@ -102,12 +102,6 @@ async function mockTrace(
   return requests;
 }
 
-/** Chooses a route coloring in Layers and analyses: the request's explicit choice. */
-async function chooseColoring(page: Page, id: string) {
-  await page.locator('#layers-toggle').click();
-  await page.locator(`[data-coloring="${id}"]`).click();
-  await page.keyboard.press('Escape');
-}
 const legend = (page: Page) => page.locator('.route-legend');
 const items = (page: Page) => legend(page).locator('.route-legend-item');
 

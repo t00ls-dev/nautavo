@@ -913,6 +913,11 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
   ],
   [/^(.+) in the dark$/, (distance) => `${distance} no escuro`],
   [
+    /^(Steep|Unpaved) (in|for) ([\d.,].*)$/,
+    (kind, when, distance) =>
+      `${kind === 'Steep' ? 'Íngreme' : 'Sem asfalto'} ${when === 'in' ? 'em' : 'por'} ${distance}`,
+  ],
+  [
     /^(\d+) steep grades?$/,
     (n) => `${n} ${n === '1' ? 'inclinação forte' : 'inclinações fortes'}`,
   ],

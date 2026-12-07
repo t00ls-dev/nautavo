@@ -2992,6 +2992,7 @@ const navigation = onDemand(() =>
       locale: pageLocale,
       status,
       switches,
+      attention: () => (current ? stretchesOf(current) : null),
     }),
   ),
 );
