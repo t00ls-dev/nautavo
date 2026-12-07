@@ -16,6 +16,12 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Changed
 
+- Import GPX, FIT or TCX is always the last button of the action bar, before and after a route is planned; it left Saved routes and the phone's More actions menu.
+- On a computer, the route's name is the summary's title: click it to edit it. Unnamed, it shows the route's start and destination.
+- On a phone, Travel the route is a play button beside Navigate.
+- The Export menu says beforehand when the file will go without elevation.
+- A saved route's download button reads GPX, the format of its file.
+- TCX and FIT courses are timed from the departure, as the planner's times are, rather than from the moment of the download.
 - Attention has a row in the route panel, below the trip line, with what is known of the route's steep grades, unpaved roads and dark stretches; a tap shows them on the map. It takes the place of the dark and unpaved road notices.
 - Map layers is now Layers and analyses, since the route colorings live there too.
 - In Portuguese, the Crossings coloring is called Travessias (it was Passagens, also the word for passage times), and Backup keeps one name.

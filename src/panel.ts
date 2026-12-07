@@ -128,25 +128,22 @@ export function setupPanel(map: PlannerMap): void {
   setupExportFormat();
   iconControl($('save-route'), 'bookmark', 'Save route');
   iconControl($('export'), exportIcon, 'Export');
-  iconControl($('more-actions'), 'more', 'More actions', true);
   iconControl($('open-settings'), 'settings', 'Settings', true);
   iconControl($('close-settings'), 'close', 'Close settings', true);
-  document
-    .querySelector('.secondary-actions .file-button')!
-    .prepend(icon('upload'));
+  // Import, always in the action bar (an icon; its input carries the name).
+  document.querySelector('.import-button')!.prepend(icon('upload'));
   // The road options' switches (#38), each with the road it keeps to.
   $('prefer').after(icon('surface'));
   $('avoid-unpaved').after(icon('unpaved'));
   // The closed trip line starts with a clock (#303).
   $('trip-line').before(icon('clock'));
-  // Travel the route replays it, as the replay's own play button shows.
-  $('travel-route').prepend(icon('play'));
+  // Travel the route replays it, as the replay's own play button shows; an
+  // icon beside Navigate on phones, with its words on wide screens.
+  iconControl($('travel-route'), 'play', 'Travel the route');
   // The accessible name starts with the visible label, so voice control
   // finds it by what it shows (#217); the tooltip says more.
   iconControl($('navigate'), 'navigate', 'Navigate');
   $('navigate').title = 'Start navigation';
-  iconControl($('library-import'), 'upload', 'Import GPX, FIT or TCX');
-  $('library-import').onclick = () => $('import').click();
 
   const sheet = $('sheet'),
     handle = $('panel-toggle'),
@@ -345,15 +342,16 @@ export function setupPanel(map: PlannerMap): void {
   points.before($('summary'), $('trip-card'), $('route-tabs'));
   // On wide screens Elevation opens in a strip under the map (#305), where
   // its profile has the map's width; on the sheet it is one of the tabs.
-  // Travel the route is beside the route's ends there, where phones have
-  // Navigate, and in More actions on the sheet.
-  const secondary = document.querySelector('.secondary-actions')!,
-    head = document.querySelector('.summary-head')!;
   const placeForLayout = () => {
-    const compact = compactLayout();
-    $(compact ? 'route-details' : 'elevation-strip').append($('elevation'));
-    (compact ? secondary : head).append($('travel-route'));
+    $(compactLayout() ? 'route-details' : 'elevation-strip').append(
+      $('elevation'),
+    );
   };
+  // The route's name is the summary's title on wide screens, edited in
+  // place; phones ask for it when saving (#301).
+  const routeName = document.querySelector('.gpx-name')!;
+  routeName.append(icon('edit'));
+  $('summary-title').before(routeName);
   placeForLayout();
   matchMedia(COMPACT).addEventListener('change', placeForLayout);
 
@@ -405,21 +403,12 @@ export function setupPanel(map: PlannerMap): void {
     } else lowerTimer = window.setTimeout(lower, 300);
   });
 
-  const more = $('more-actions');
-  more.onclick = () => {
-    const expanded = more.getAttribute('aria-expanded') !== 'true';
-    more.setAttribute('aria-expanded', String(expanded));
-    document.body.classList.toggle('more-open', expanded);
-    if (expanded) showExports(false);
-  };
   // Export opens its menu above the action bar (#301); on a phone held
   // upright it is a sheet from the bottom of the screen, as Layers and analyses
   // (#308), so it leaves the panel's stacking context while it shows.
   const exportMenu = $('export-menu');
   const exportHome = exportMenu.parentElement!;
   const showExports = popupMenu($('export'), exportMenu, () => {
-    more.setAttribute('aria-expanded', 'false');
-    document.body.classList.remove('more-open');
     (uprightPhone() ? document.body : exportHome).append(exportMenu);
   });
   // A tap on the dimmed page above the sheet lands on the menu's backdrop.

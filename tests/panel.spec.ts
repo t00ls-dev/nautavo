@@ -493,14 +493,19 @@ test('wide screens collapse the side panel from its header', async ({
 
 test.describe('bottom sheet', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
-  test('closed sheet keeps status and export actions; More actions shows the rest', async ({
+  test('closed sheet keeps status and the route actions, Import always among them', async ({
     page,
   }) => {
     await mockRouting(page);
     await page.goto(base);
-    // The empty planner has no route actions yet (#306), and its closed
-    // sheet keeps the prompt.
-    await expect(page.locator('.action-bar')).toBeHidden();
+    // The empty planner has no route actions yet (#306), only Import with
+    // its words, and its closed sheet keeps the prompt.
+    await expect(page.locator('#save-route')).toBeHidden();
+    await expect(page.locator('#export')).toBeHidden();
+    await expect(page.locator('.import-button')).toHaveText(
+      'Import GPX, FIT or TCX',
+    );
+    await expect(page.locator('.import-button .button-label')).toBeVisible();
     await page.locator('#panel-toggle').click();
     await expect(page.locator('#peek-status')).toHaveText(
       'Set your start and destination.',
@@ -517,17 +522,18 @@ test.describe('bottom sheet', () => {
     await expect(page.locator('#save-route')).toBeVisible();
     await expect(page.locator('#export')).toBeVisible();
     await expect(page.locator('#route-name')).toBeHidden();
-    const more = page.locator('#more-actions');
-    await expect(more).toHaveAccessibleName('More actions');
-    await more.click();
-    await expect(more).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('.secondary-actions .file-button')).toBeVisible();
-    await expect(page.locator('#travel-route')).toBeVisible();
-    // One menu at a time: Export, a sheet over the page, folds More actions.
+    // Import stays in the bar as an icon, the same place as before a route.
+    const importer = page.locator('#import');
+    await expect(importer).toHaveAccessibleName('Import GPX, FIT or TCX');
+    await expect(page.locator('.import-button')).toBeVisible();
+    await expect(page.locator('.import-button .button-label')).toBeHidden();
+    const bar = await page.locator('.export-actions').boundingBox();
+    const box = await page.locator('.import-button').boundingBox();
+    expect(Math.abs(box!.x + box!.width - (bar!.x + bar!.width))).toBeLessThan(
+      1,
+    );
     await page.locator('#export').click();
     await expect(page.locator('#share')).toBeVisible();
-    await expect(more).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.locator('#travel-route')).toBeHidden();
     // A tap on the dimmed page above the sheet closes it, and reaches
     // nothing under it.
     const before = await page.evaluate(() => location.hash);
@@ -1545,7 +1551,7 @@ for (const [width, height] of [
         await page.goto(base + encodeState(state));
         // A font wider than the local one.
         await page.evaluate(() => {
-          for (const id of ['summary-title', 'travel-route'])
+          for (const id of ['route-name', 'travel-route'])
             document.getElementById(id)!.style.letterSpacing = '0.5px';
         });
         const travel = page.locator('.summary-head #travel-route');
@@ -1556,7 +1562,7 @@ for (const [width, height] of [
           const box = (s: string) =>
             document.querySelector(s)!.getBoundingClientRect();
           const button = box('.summary-head #travel-route'),
-            title = box('#summary-title'),
+            title = box('.summary-head .gpx-name'),
             stats = box('#summary-content'),
             e = document.querySelector('#travel-route')!;
           return {
@@ -1583,19 +1589,55 @@ for (const [width, height] of [
       }
     });
 
-test('Travel the route follows the layout from computer to phone and back', async ({
+test("the route's name is the summary's title on wide screens, edited in place", async ({
   page,
 }) => {
   await mockRouting(page, { distance: 2100 });
   await page.goto(roadOptionsLink({ prefer: true }));
-  await expect(page.locator('.summary-head #travel-route')).toBeEnabled();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator('#travel-route')).toBeHidden();
-  await page.locator('#more-actions').click();
-  await expect(page.locator('.more-panel #travel-route')).toBeVisible();
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(page.locator('.summary-head #travel-route')).toBeVisible();
-  await expect(page.locator('.more-panel')).toBeHidden();
+  const name = page.locator('.summary-head #route-name');
+  await expect(name).toBeVisible();
+  await expect(page.locator('#summary-title')).toBeHidden();
+  // Unnamed, it shows the route's ends.
+  await expect(name).toHaveValue('');
+  await expect(name).toHaveAttribute('placeholder', /→/);
+  // A long name wraps, at most three lines, and Enter ends it.
+  await name.fill(
+    'A very long route name from Sao Sebastiao do Rio de Janeiro to the mountains',
+  );
+  await name.press('Enter');
+  await expect(name).not.toBeFocused();
+  const box = await name.evaluate((e: HTMLTextAreaElement) => ({
+    lines: Math.round(
+      (e.clientHeight - 12) / parseFloat(getComputedStyle(e).lineHeight),
+    ),
+    value: e.value,
+  }));
+  expect(box.lines).toBeGreaterThan(1);
+  expect(box.lines).toBeLessThanOrEqual(3);
+  expect(decodeState(new URL(page.url()).hash).name).toBe(box.value);
+});
+test('Travel the route sits beside Navigate on phones, with its words on computers', async ({
+  page,
+}) => {
+  await mockRouting(page, { distance: 2100 });
+  await page.goto(roadOptionsLink({ prefer: true }));
+  const travel = page.locator('.summary-head #travel-route');
+  await expect(travel).toBeEnabled();
+  await expect(travel.locator('.button-label')).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 640 });
+  if (await travel.isHidden()) await page.locator('#panel-toggle').click();
+  await expect(travel).toBeVisible();
+  await expect(travel).toHaveAccessibleName('Travel the route');
+  await expect(travel.locator('.button-label')).toBeHidden();
+  const [a, b] = await Promise.all(
+    ['#travel-route', '#navigate'].map((s) => page.locator(s).boundingBox()),
+  );
+  // Side by side, same height, Travel first; the title keeps its room.
+  expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x);
+  expect(Math.abs(a!.y - b!.y)).toBeLessThan(1);
+  expect(
+    (await page.locator('#summary-title').boundingBox())!.width,
+  ).toBeGreaterThanOrEqual(120);
 });
 
 for (const [width, height] of [

@@ -1136,6 +1136,56 @@ header button.icon-control {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }
+/* On wide screens the route's name is the title, edited in place (its
+   label for screen readers only); without a name it shows the route's ends
+   as its placeholder. */
+.summary-head .gpx-name {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.summary-head .gpx-name label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.summary-head .gpx-name textarea {
+  min-height: 0;
+  max-height: calc(3 * 1.3em + 14px);
+  margin-left: -9px;
+  padding: 6px 26px 6px 8px;
+  border-color: transparent;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.summary-head .gpx-name textarea::placeholder {
+  color: var(--color-text);
+  opacity: 1;
+}
+.summary-head .gpx-name textarea:hover,
+.summary-head .gpx-name textarea:focus {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+}
+.summary-head .gpx-name .button-icon {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  width: 16px;
+  height: 16px;
+  color: var(--color-text-muted);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+.summary-head #summary-title {
+  display: none;
+}
 #summary-title .button-icon {
   display: inline;
   width: 16px;
@@ -1246,9 +1296,6 @@ header button.icon-control {
 .saved-routes,
 .favorites {
   border-top: 1px solid var(--color-border);
-}
-.secondary-actions #travel-route {
-  width: 100%;
 }
 .summary-head #travel-route {
   flex: none;
@@ -1481,6 +1528,13 @@ div.step-item {
   border-color: transparent;
   background: none;
 }
+/* The saved route's file action names its format beside the icon. */
+.library-row > button.library-caption {
+  gap: 4px;
+  width: auto;
+  padding: 0 8px;
+  font-size: 13px;
+}
 /* A deletion says so in its section, with Undo for a few seconds (#205). */
 #library-status,
 #favorite-status {
@@ -1539,8 +1593,11 @@ div.step-item {
   font-size: 13px;
   color: var(--color-text-muted);
 }
-.gpx-name input {
-  width: 100%;
+.gpx-name textarea {
+  min-height: var(--control);
+  margin: 0;
+  resize: none;
+  overflow: hidden;
 }
 .export-actions {
   display: flex;
@@ -1550,8 +1607,7 @@ div.step-item {
   flex: 1 1 0;
   white-space: nowrap;
 }
-#export[aria-expanded='true'],
-#more-actions[aria-expanded='true'] {
+#export[aria-expanded='true'] {
   border-color: var(--color-primary);
   background: var(--color-soft);
 }
@@ -1721,28 +1777,23 @@ button:disabled .export-note {
     background: none;
   }
 }
-/* More actions holds Import and Travel the route on phones only; wide
-   screens import beside Saved routes. */
-.more-panel,
-#more-actions {
+/* Import, always at the end of the action bar: an icon beside Save route
+   and Export, and with its words, filling the bar, before the first point. */
+.export-actions .import-button {
+  flex: 0 0 auto;
+  width: var(--control);
+  padding: 0;
+}
+.import-button .button-label {
   display: none;
 }
-.secondary-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+body.plan-empty .export-actions .import-button {
+  flex: 1 1 auto;
+  width: auto;
+  padding: 8px 14px;
 }
-.secondary-actions > * {
-  flex: 1 1 100%;
-}
-#library-import {
-  margin: 0 0 8px;
-}
-/* On phones Import is in More actions (#305); Saved routes keeps its list. */
-@media (max-width: 759px), (max-height: 500px) {
-  #library-import {
-    display: none;
-  }
+body.plan-empty .import-button .button-label {
+  display: inline;
 }
 /* Guided navigation is offered in the phone layout only, in the summary
    (#301): planning comes first. */
@@ -2563,18 +2614,21 @@ dialog.settings .dialog-body {
     display: flex;
     padding: 10px 16px max(12px, env(safe-area-inset-bottom, 0px));
   }
-  /* The name is asked when saving, in its own sheet. */
-  .gpx-name {
+  /* The name is asked when saving, in its own sheet; the summary shows it
+     as its title. */
+  .summary-head .gpx-name {
     display: none;
   }
-  .more-open .more-panel {
-    display: flex;
-    flex-direction: column;
+  .summary-head #summary-title {
+    display: -webkit-box;
   }
-  #more-actions {
-    display: inline-flex;
-    flex: 0 0 auto;
+  /* Travel the route beside Navigate, as an icon. */
+  .summary-head #travel-route {
     width: var(--control);
+    padding: 0;
+  }
+  .summary-head #travel-route .button-label {
+    display: none;
   }
   #navigate {
     display: inline-flex;
@@ -5595,14 +5649,13 @@ dialog:modal:not(.nav-screen) {
 }
 .activity[hidden],
 body.activity-open #route-panel > :not(#activity),
-body.activity-open .more-panel,
+body.activity-open .import-button,
 body.activity-open .gpx-name,
 body.activity-open .export-menu,
 body.activity-open #navigate,
 body.activity-open #travel-route,
 body.activity-open #save-route,
 body.activity-open #export,
-body.activity-open #more-actions,
 body.activity-open #map-note,
 body.activity-open #undo,
 body.activity-open #redo,
@@ -6063,9 +6116,6 @@ body.plan-empty:not(.activity-open) .plan-title {
 }
 .start-options .hint {
   margin: 0;
-}
-body.plan-empty:not(.activity-open) .action-bar {
-  display: none;
 }
 
 /* The route's tabs (#305): Points and the analyses, one shown at a time

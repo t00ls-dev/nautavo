@@ -318,7 +318,7 @@ const library = setupLibrary({
   open: openSavedRoute,
   pointValue: (point) => pointValue(point),
   rename: (name) => {
-    $<HTMLInputElement>('route-name').value = name;
+    showRouteName(name);
     renameRoute();
   },
   undoMark: () => undoHistory.mark,
@@ -560,6 +560,7 @@ const elevation = setupElevation(map, {
   onProfile: () => {
     overlays.refresh();
     refreshAttention();
+    refreshExportElevation();
     refreshAscent();
     refreshPrint();
     // A terrain profile is levelled across tunnels and bridges.
@@ -1033,7 +1034,7 @@ function settings() {
   );
   $('speed-unit').textContent = distanceUnits() === 'imperial' ? 'mph' : 'km/h';
   unitSelects();
-  $<HTMLInputElement>('route-name').value = state.name;
+  showRouteName(state.name);
   $<HTMLInputElement>('prefer').checked = state.prefer;
   $<HTMLInputElement>('avoid-unpaved').checked = avoidsUnpaved(state);
 }
@@ -1681,6 +1682,7 @@ function clearSummary() {
   attributes.setRoute(null);
   overlays.refresh();
   renderAttentionRow(null, '');
+  refreshExportElevation();
   marks.refresh();
 }
 const ROAD_CHANGED =
@@ -1800,16 +1802,17 @@ const FAR_FROM_ROAD = 500;
  * The summary's heading (#302): the route's name, else its first and last
  * points by the first part of their names.
  */
+/** A point's name up to its first comma, as the route's title shows it. */
+const titleName = (point: Point) => point.name.split(',')[0].trim();
 function routeTitle(): Node[] {
   if (state.name) return [document.createTextNode(state.name)];
-  const short = (point: Point) => point.name.split(',')[0].trim();
   // The arrow is drawn; screen readers hear "to".
   return [
-    text('span', short(state.points[0])),
+    text('span', titleName(state.points[0])),
     icon('right'),
     text('span', 'to', 'sr-only'),
     document.createTextNode(' '),
-    text('span', short(state.points.at(-1)!)),
+    text('span', titleName(state.points.at(-1)!)),
   ];
 }
 /** Trip options closes to one line once a route is shown, until opened (#303). */
@@ -1854,6 +1857,10 @@ function renderSummary(route: Route) {
   // Shown on the handle of the closed bottom sheet.
   $('peek-main').textContent = peek;
   $('summary-title').replaceChildren(...routeTitle());
+  // On wide screens the name field is the title: unnamed, it shows the ends.
+  $<HTMLTextAreaElement>('route-name').placeholder =
+    `${titleName(state.points[0])} → ${titleName(state.points.at(-1)!)}`;
+  fitRouteName();
   showTripLine(departure, locale);
   // The local roads to review are in the Itinerary (#305).
   summary.append(stats);
@@ -1868,6 +1875,7 @@ function renderSummary(route: Route) {
   attributes.setRoute(route);
   overlays.refresh();
   refreshAttention();
+  refreshExportElevation();
   marks.refresh();
   const chips = document.createElement('div');
   chips.className = 'chips';
@@ -2634,17 +2642,45 @@ function setAvoidUnpaved(avoid: boolean) {
   else state.avoidUnpaved = false;
   changed(true);
 }
-$<HTMLInputElement>('route-name').oninput = () => {
-  state.name = $<HTMLInputElement>('route-name').value.trim();
+/**
+ * The name field is the summary's title on wide screens: it wraps like a
+ * title, up to three lines, and holds one line of text (Enter ends it).
+ */
+function fitRouteName() {
+  const field = $<HTMLTextAreaElement>('route-name');
+  // Unnamed, it is as tall as the route's ends it shows.
+  const empty = !field.value;
+  if (empty) field.value = field.placeholder;
+  field.style.height = '';
+  field.style.height = `${field.scrollHeight + 2}px`;
+  if (empty) field.value = '';
+}
+function showRouteName(name: string) {
+  $<HTMLTextAreaElement>('route-name').value = name;
+  fitRouteName();
+}
+$<HTMLTextAreaElement>('route-name').onkeydown = (event) => {
+  if (event.key !== 'Enter') return;
+  event.preventDefault();
+  $('route-name').blur();
+};
+$<HTMLTextAreaElement>('route-name').oninput = () => {
+  const field = $<HTMLTextAreaElement>('route-name');
+  if (/[\r\n]/.test(field.value))
+    field.value = field.value.replace(/[\r\n]+/g, ' ');
+  fitRouteName();
+  state.name = field.value.trim();
   library.updateSaveButton();
 };
+// Its width changes with the layout, and with it the lines it takes.
+new ResizeObserver(fitRouteName).observe($('route-name'));
 /** The route takes the Route name field's name, in the link and undo. */
 function renameRoute() {
-  state.name = $<HTMLInputElement>('route-name').value.trim();
+  state.name = $<HTMLTextAreaElement>('route-name').value.trim();
   syncUrl();
   if (current) undoHistory.attach(current);
 }
-$<HTMLInputElement>('route-name').onchange = renameRoute;
+$<HTMLTextAreaElement>('route-name').onchange = renameRoute;
 /** The route's exports (GPX and the courses) follow the route shown. */
 function exportable(ready: boolean) {
   for (const id of [
@@ -2675,6 +2711,19 @@ function exportElevations(route: Route) {
 }
 /** Elevation is never requested for an export: say when it is missing. */
 const WITHOUT_ELEVATION = 'File saved without elevation.';
+/**
+ * The Export menu says beforehand when the file would go without elevation:
+ * neither recorded nor loaded by Elevation.
+ */
+function refreshExportElevation() {
+  $('export-no-elevation').hidden = !current || exportsElevation(current);
+}
+/** Whether a file of the route carries elevation: recorded or loaded. */
+function exportsElevation(route: Route) {
+  return (
+    recordedElevation.has(route) || elevation.profile()?.source === 'terrain'
+  );
+}
 function gpxContent(): string {
   return generateGpx(
     current!,
@@ -2720,6 +2769,10 @@ async function exportCourse(format: keyof typeof COURSES, share: boolean) {
   const result = await exportFile(
     course.generate(route, exportName(), cues, {
       speedKmh,
+      // The course starts at the departure, as the planner's times do.
+      ...(Number.isFinite(departureTime())
+        ? { date: new Date(departureTime()) }
+        : {}),
       elevations: exportElevations(route),
     }),
     filename(state.points, state.name, format),
@@ -2733,7 +2786,7 @@ async function exportCourse(format: keyof typeof COURSES, share: boolean) {
       true,
     );
   else if (result === 'cancelled') return;
-  else if (!exportElevations(route)) status(WITHOUT_ELEVATION);
+  else if (!exportsElevation(route)) status(WITHOUT_ELEVATION);
   else if (result === 'downloaded') status(course.downloaded);
 }
 function exportGpx(share: boolean) {
@@ -2746,7 +2799,7 @@ function exportGpx(share: boolean) {
   }).then((result) => {
     if (result === 'cancelled') return;
     track('file_exported', { format: 'gpx', kind: 'track' });
-    if (!exportElevations(current!)) status(WITHOUT_ELEVATION);
+    if (!exportsElevation(current!)) status(WITHOUT_ELEVATION);
     else if (result === 'downloaded') status('GPX downloaded.');
   });
 }

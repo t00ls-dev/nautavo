@@ -2432,8 +2432,6 @@ test.describe('replay on the navigation screen', () => {
       await page.setViewportSize({ width, height: width > 1000 ? 800 : 640 });
       await setup(page);
       await setLanguage(page, language);
-      if (await page.locator('#travel-route').isHidden())
-        await page.locator('#more-actions').click();
       // The button's label stays on one line inside it.
       const label = page.locator('#travel-route');
       await expect(label).toHaveText(

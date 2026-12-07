@@ -1357,14 +1357,15 @@ test('only explicitly saved named routes persist, and reopening does not reroute
   await expect(page.locator('#route-name')).toHaveValue('Weekend route');
   await expect(page.locator('#summary')).toContainText('42 km');
   expect(requests).toBe(0);
+  // Its file is GPX whatever Export last chose, and the button says so.
+  const file = page.getByRole('button', {
+    name: 'Download GPX of saved route: Weekend route',
+    exact: true,
+  });
+  await expect(file).toHaveText('GPX');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page
-      .getByRole('button', {
-        name: 'Download saved route: Weekend route',
-        exact: true,
-      })
-      .click(),
+    file.click(),
   ]);
   const xml = await readFile(await download.path(), 'utf8');
   expect((xml.match(/<trkpt /g) || []).length).toBe(2);
@@ -1896,6 +1897,8 @@ test('an imported track gets directions by map matching when the itinerary opens
 test('a TCX course carries the turns, asking an imported track for them once (#288)', async ({
   page,
 }) => {
+  // The automatic departure is the next half hour: 10:30.
+  await page.clock.setFixedTime(new Date('2026-12-07T10:10:00Z'));
   await setup(page);
   const matches = await mockMatch(page);
   await page.goto(base);
@@ -1919,6 +1922,8 @@ test('a TCX course carries the turns, asking an imported track for them once (#2
   expect((tcx.match(/<Trackpoint>/g) || []).length).toBe(60);
   expect(tcx).toContain('<PointType>Right</PointType>');
   expect(tcx).toContain('<Notes>Turn right · Rua B</Notes>');
+  // Its times start at the departure, as the planner's do.
+  expect(tcx.match(/<Time>([^<]+)<\/Time>/)![1]).toBe('2026-12-07T10:30:00Z');
   // Elevation was not opened: the status says how to include it (#290).
   await expect(page.locator('#status')).toHaveText(
     'File saved without elevation.',
@@ -1978,13 +1983,20 @@ test('downloads carry the elevation the page already has, never asking for it (#
     ]);
     return readFile(await download.path(), 'utf8');
   };
-  // Elevation not opened: no request, no elevation in the files.
+  // Elevation not opened: the menu says so beforehand; no request, no
+  // elevation in the files.
+  await page.locator('#export').click();
+  await expect(page.locator('#export-no-elevation')).toHaveText(
+    'Without elevation: open Elevation to include it.',
+  );
+  await page.locator('#export').click();
   expect(await file('download')).not.toContain('<ele>');
   expect(await file('download-tcx')).not.toContain('<AltitudeMeters>');
   expect(asked).toEqual([]);
   // Opened by the user: every track point takes the loaded profile.
   await openTab(page, 'elevation');
   await expect(page.locator('#elevation-chart svg')).toBeVisible();
+  await expect(page.locator('#export-no-elevation')).toBeHidden();
   const requests = asked.length;
   const gpx = await file('download');
   expect((gpx.match(/<ele>/g) || []).length).toBe(60);
