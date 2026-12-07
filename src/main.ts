@@ -604,8 +604,10 @@ const attributes = setupRoadAttributes({
     elevation.refresh();
     refreshAscent();
     overlays.refresh();
-    refreshPrint();
   },
+  // The printed route shows no status of theirs: only new attributes (its
+  // surface) rebuild its sheet.
+  onLoaded: () => refreshPrint(),
 });
 /** The surface, crossings and shoulders of the loaded attributes, made once each. */
 const attributeViews = new WeakMap<

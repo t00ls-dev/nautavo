@@ -57,6 +57,12 @@ export function setupRoadAttributes(deps: {
   wanted: () => AttributeUser | null;
   /** Called when the attributes or their status change, so users redraw. */
   onChange: () => void;
+  /**
+   * Called only when the attributes themselves change (loaded, or reset for
+   * a new route), for users that rebuild from them but show no status, such
+   * as the printed route.
+   */
+  onLoaded: () => void;
 }) {
   /** Attributes that failed offline wait for the connection (one attempt). */
   const whenOnline = onlineAttempt();
@@ -144,6 +150,7 @@ export function setupRoadAttributes(deps: {
         total: indexTrack(target.segments).total,
       };
       message(null);
+      deps.onLoaded();
     } catch (error) {
       if (!current() || (error as Error).name === 'AbortError') return;
       if (!(error instanceof ValhallaLimitError) && offline(current)) return;
@@ -162,6 +169,7 @@ export function setupRoadAttributes(deps: {
     setRoute(next: Route | null) {
       if (next === route) return;
       route = next;
+      const had = loaded;
       loaded = null;
       revision++;
       cancel();
@@ -169,6 +177,7 @@ export function setupRoadAttributes(deps: {
       message(route && deps.wanted() ? { key: 'loading', error: false } : null);
       if (route && deps.wanted())
         settle = setTimeout(() => void load(), SETTLE_MS);
+      if (had) deps.onLoaded();
     },
     /** The matched edges of the current route and its length, when loaded. */
     loaded: () => loaded,

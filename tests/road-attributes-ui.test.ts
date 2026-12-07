@@ -52,6 +52,8 @@ describe('road attributes', () => {
     const { setupRoadAttributes } = await import('../src/road-attributes-ui');
     const { valhallaAttributes } = await import('../src/valhalla-trace');
     const state = defaults();
+    const onChange = vi.fn(),
+      onLoaded = vi.fn();
     state.points = [
       { name: 'Start', coord: [0, 0] },
       { name: 'Destination', coord: [0, lon] },
@@ -59,9 +61,10 @@ describe('road attributes', () => {
     const attrs = setupRoadAttributes({
       state: () => state,
       wanted,
-      onChange: () => undefined,
+      onChange,
+      onLoaded,
     });
-    return { attrs, valhallaAttributes, route: road(lon) };
+    return { attrs, valhallaAttributes, route: road(lon), onChange, onLoaded };
   }
 
   it('a load cancelled with its request held frees the queue and asks nothing more', async () => {
@@ -152,6 +155,35 @@ describe('road attributes', () => {
     await vi.advanceTimersByTimeAsync(1500);
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(attrs.loaded()?.edges.length).toBeGreaterThan(0);
+  });
+
+  it('tells the users that show no status only when the attributes change', async () => {
+    vi.useFakeTimers();
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('', { status: 500 }))
+      .mockImplementation((_: string, init: RequestInit) =>
+        Promise.resolve(new Response(JSON.stringify(attributes(init)))),
+      );
+    vi.stubGlobal('fetch', fetch);
+    const { attrs, route, onChange, onLoaded } = await setup(1);
+    // Loading, then failed: status only.
+    attrs.setRoute(route);
+    attrs.want();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(attrs.status()?.text).toBe('Surface unavailable.');
+    expect(onChange).toHaveBeenCalled();
+    expect(onLoaded).not.toHaveBeenCalled();
+    // Loaded: once.
+    attrs.status()!.retry!();
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(attrs.loaded()).not.toBeNull();
+    expect(onLoaded).toHaveBeenCalledTimes(1);
+    // A new route drops them: once more; its loading status adds nothing.
+    attrs.setRoute(road(0.5));
+    expect(onLoaded).toHaveBeenCalledTimes(2);
+    attrs.setRoute(null);
+    expect(onLoaded).toHaveBeenCalledTimes(2);
   });
 
   it('awaits and uses a 20 s answer nobody cancelled', async () => {
