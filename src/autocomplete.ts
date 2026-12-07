@@ -42,7 +42,10 @@ export function addressAutocomplete(
   let blurTimer: ReturnType<typeof setTimeout> | undefined;
   let controller: AbortController | undefined;
   let version = 0,
-    active = -1;
+    active = -1,
+    // The list holds only the actions, as built for typed text or not; a
+    // place suggested or found is never in it then.
+    actionsOnly: { typing: boolean } | null = null;
   input.setAttribute('role', 'combobox');
   input.setAttribute('aria-autocomplete', 'list');
   input.setAttribute('aria-controls', list.id);
@@ -57,6 +60,7 @@ export function addressAutocomplete(
     clearTimeout(timer);
     controller?.abort();
     list.replaceChildren();
+    actionsOnly = null;
     active = -1;
     input.removeAttribute('aria-activedescendant');
     input.setAttribute('aria-expanded', 'false');
@@ -103,6 +107,7 @@ export function addressAutocomplete(
    */
   const showActions = (typing = false) => {
     if (input.readOnly || !config.actions) return;
+    actionsOnly = { typing };
     config.actions().forEach((action, i) => {
       if (typing && !action.note) return;
       if (action.heading) {
@@ -141,6 +146,16 @@ export function addressAutocomplete(
   input.addEventListener('focus', () => {
     clearTimeout(blurTimer);
     if (!list.children.length) showActions();
+    else if (actionsOnly) {
+      // Back within the moment a blur leaves the list: the actions are built
+      // again, since what they show (a favorite just saved, This point) may
+      // have changed meanwhile (#373). Places already suggested stay.
+      const { typing } = actionsOnly;
+      list.replaceChildren();
+      active = -1;
+      input.removeAttribute('aria-activedescendant');
+      showActions(typing);
+    }
   });
   input.addEventListener('input', () => {
     close();
@@ -172,6 +187,7 @@ export function addressAutocomplete(
             document.activeElement !== input
           )
             return;
+          if (results.length) actionsOnly = null;
           results.forEach((result, i) =>
             placeOption(
               option(String(i), () => config.choose(result)),
