@@ -212,7 +212,8 @@ test('credit and help links preserve a route in the app; modal translates and fo
     page.locator('#help').click(),
   ]);
   await help.waitForLoadState();
-  await expect(help).toHaveURL(/\/help\?/);
+  // English, chosen and remembered, opens at the bare URL with the route.
+  await expect(help).toHaveURL(/\/help#v2=/);
   await help.close();
   expect(page.url()).toBe(appUrl);
   await expect(page.locator('#download')).toBeEnabled();
