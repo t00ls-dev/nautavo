@@ -11,7 +11,8 @@ import {
   type ProfilePoint,
 } from './elevation';
 import { t } from './i18n';
-import { icon, iconControl } from './icons';
+import { icon, iconControl, type IconName } from './icons';
+import { ATTENTION_KINDS, type AttentionKind, type Stretch } from './attention';
 import {
   maneuverIcon,
   maneuverPositions,
@@ -120,8 +121,18 @@ interface Options {
   format: PrintFormat;
   map: PrintMap;
   profile: boolean;
+  attention: boolean;
   steps: boolean;
   weather: boolean;
+}
+
+/** One printed Attention row: where a stretch starts, what and how long. */
+interface AttentionRow {
+  at: string;
+  icon: IconName;
+  label: string;
+  length: string;
+  time: string;
 }
 
 /** One printed turn-by-turn row. */
@@ -164,6 +175,15 @@ export function setupPrint(deps: {
   crossings: () => Crossing[] | null;
   /** The shoulders along the route (#50), when the road attributes are loaded. */
   shoulders: () => KindRange<ShoulderKind>[] | null;
+  /**
+   * The Attention stretches (#43) the page already has, as the panel's row
+   * and the coloring show them, and whether grades and surface are loaded.
+   */
+  attention: () => {
+    stretches: Record<AttentionKind, Stretch[]>;
+    grades: boolean;
+    surface: boolean;
+  } | null;
   /** The route's link, brought up to date. */
   link: () => string;
   /** Gets an imported track's turn directions, as the Itinerary does. */
@@ -193,6 +213,7 @@ export function setupPrint(deps: {
     format: (choice('format') as PrintFormat) ?? 'booklet',
     map: (choice('map') as PrintMap) ?? 'gray',
     profile: check('profile').checked && !check('profile').disabled,
+    attention: check('attention').checked && !check('attention').disabled,
     steps: check('steps').checked && !check('steps').disabled,
     weather: check('weather').checked && !check('weather').disabled,
   });
@@ -217,6 +238,13 @@ export function setupPrint(deps: {
       : clock(start + travelTimeSeconds(meters, deps.speedKmh()) * 1000);
   };
 
+  /** A distance along the route as the step rows show it, km or mi. */
+  const along = (meters: number) =>
+    (meters / (units() === 'imperial' ? 1609.344 : 1000)).toLocaleString(
+      locale(),
+      { minimumFractionDigits: 1, maximumFractionDigits: 1 },
+    );
+
   /** Turn-by-turn rows, as the Itinerary lists the steps. */
   function stepRows(route: Route): StepRow[] {
     const positions = maneuverPositions(route, !isImportedRoute(route));
@@ -234,13 +262,7 @@ export function setupPrint(deps: {
       const nameless = s.name === 'Unnamed road' && !s.ref;
       const instruction = maneuverText(s);
       rows.push({
-        at:
-          at === null
-            ? ''
-            : (at / (units() === 'imperial' ? 1609.344 : 1000)).toLocaleString(
-                locale(),
-                { minimumFractionDigits: 1, maximumFractionDigits: 1 },
-              ),
+        at: at === null ? '' : along(at),
         icon: maneuverIcon(s),
         instruction: instruction ? t(instruction) : '',
         road: nameless ? sign : [shortRoad, sign].filter(Boolean).join(', '),
@@ -250,6 +272,26 @@ export function setupPrint(deps: {
       });
     });
     return rows;
+  }
+
+  /**
+   * The Attention stretches in route order, each kind on its own row (a
+   * steep road in the dark is on two), from the data already loaded.
+   */
+  function attentionRows(): AttentionRow[] {
+    const found = deps.attention();
+    if (!found) return [];
+    return ATTENTION_KINDS.flatMap(({ kind, label, icon }) =>
+      found.stretches[kind].map((r) => ({ r, label, icon })),
+    )
+      .sort((a, b) => a.r.from - b.r.from)
+      .map(({ r, label, icon }) => ({
+        at: along(r.from),
+        icon,
+        label,
+        length: distanceLabel(r.to - r.from, units(), locale()),
+        time: passage(r.from),
+      }));
   }
 
   /** Whether the route has turn directions, or can get them on Print. */
@@ -273,6 +315,20 @@ export function setupPrint(deps: {
       : count
         ? `${count} instructions`
         : 'Loads the directions, as the Itinerary does';
+    // Attention lists what is loaded; grades and surface come from the
+    // panel's row or the coloring, never from printing.
+    const found = deps.attention();
+    const loaded = !!found?.grades && !!found.surface;
+    const stretches = attentionRows().length;
+    offer('attention', stretches > 0);
+    $('print-attention-hint').textContent = stretches
+      ? loaded
+        ? `${stretches} ${stretches === 1 ? 'stretch' : 'stretches'}`
+        : `${stretches} ${stretches === 1 ? 'stretch' : 'stretches'}; grades and surface once loaded`
+      : loaded
+        ? 'No steep, unpaved or dark stretch on this route.'
+        : 'Tap Attention in the panel to include it';
+    $('print-loaded-hint').hidden = !!deps.surface();
     const profile = (deps.profile()?.profile.length ?? 0) > 1;
     offer('profile', profile);
     $('print-profile-hint').textContent = profile
@@ -835,6 +891,40 @@ export function setupPrint(deps: {
     return out;
   }
 
+  /** Attention rows, laid out as the turn-by-turn rows. */
+  function attentionTable(rows: AttentionRow[], size: PageSize) {
+    const table = node('table', 'print-table print-steps');
+    const head = node('tr', '');
+    const withTime = departure() !== null && size !== 'eighth';
+    for (const label of [
+      size === 'eighth' ? '' : units() === 'imperial' ? 'mi' : 'km',
+      '',
+      'Stretch',
+      ...(withTime ? ['Time'] : []),
+    ])
+      head.append(text('th', label));
+    table.append(node('thead', '', head));
+    const body = node('tbody', '');
+    for (const r of rows) {
+      const row = node(
+        'tr',
+        'print-row',
+        text('td', r.at, 'print-number'),
+        node('td', 'print-step-icon', icon(r.icon)),
+        node(
+          'td',
+          'print-step-text',
+          text('span', r.label, 'print-step-instruction'),
+          text('span', r.length, 'print-step-road'),
+        ),
+      );
+      if (withTime) row.append(text('td', r.time, 'print-number'));
+      body.append(row);
+    }
+    table.append(body);
+    return table;
+  }
+
   function stepTable(rows: StepRow[], size: PageSize) {
     const table = node('table', 'print-table print-steps');
     const head = node('tr', '');
@@ -958,6 +1048,29 @@ export function setupPrint(deps: {
         notes: notes(o, ['profile', ...(usesTime ? (['time'] as const) : [])]),
       },
     ];
+  }
+
+  /** The Attention part: its stretches, with what was not loaded noted. */
+  function attentionPages(rows: AttentionRow[], size: PageSize): Page[] {
+    const found = deps.attention();
+    const missing =
+      !found?.grades && !found?.surface
+        ? 'Grades and surface not loaded.'
+        : !found?.grades
+          ? 'Grades not loaded.'
+          : !found.surface
+            ? 'Surface not loaded.'
+            : null;
+    const parts = chunk(rows, ROWS[size].steps);
+    return parts.map((part, i) => ({
+      head: 'route',
+      body: [
+        ...(i === 0 ? [text('h1', 'Attention', 'print-part-title')] : []),
+        attentionTable(part, size),
+        ...(i === parts.length - 1 ? [fill()] : []),
+      ],
+      notes: i === 0 && missing ? [missing] : [],
+    }));
   }
 
   function stepPages(rows: StepRow[], size: PageSize): Page[] {
@@ -1095,10 +1208,12 @@ export function setupPrint(deps: {
     const route = deps.route()!;
     const size = PAGE_SIZE[o.format];
     const summary = summaryPages(o, size);
+    const watch = o.attention ? attentionRows() : [];
+    const attention = watch.length ? attentionPages(watch, size) : [];
     const steps = o.steps ? stepPages(stepRows(route), size) : [];
     const weather = o.weather ? weatherPages(o, size) : [];
     if (o.format === 'booklet') {
-      const content = [...summary, ...steps, ...weather];
+      const content = [...summary, ...attention, ...steps, ...weather];
       // The back cover ends the booklet; notes fill it to a multiple of 4.
       while ((content.length + 1) % 4) content.push(notesPage());
       return [...content, backPage(o)];
@@ -1116,11 +1231,22 @@ export function setupPrint(deps: {
       );
     };
     const room = POCKET_PAGES - summary.length - 1;
+    // Attention is short and comes first: one page, the rest in the booklet.
+    const shownAttention = attention.slice(0, 1);
+    if (attention.length > 1)
+      more(
+        shownAttention[0],
+        watch.length - ROWS[size].steps,
+        'more stretches: print as Booklet',
+      );
     const rest = weather.slice(0, 1);
     const cards = deps.weather()?.length ?? 0;
     if (weather.length > 1)
       more(rest[0], cards - ROWS[size].weather, 'more cards: print as Booklet');
-    const shownSteps = steps.slice(0, Math.max(0, room - rest.length));
+    const shownSteps = steps.slice(
+      0,
+      Math.max(0, room - shownAttention.length - rest.length),
+    );
     if (steps.length > shownSteps.length && shownSteps.length) {
       more(
         shownSteps.at(-1)!,
@@ -1128,7 +1254,7 @@ export function setupPrint(deps: {
         'more steps: print as Booklet',
       );
     }
-    const content = [...summary, ...shownSteps, ...rest];
+    const content = [...summary, ...shownAttention, ...shownSteps, ...rest];
     while (content.length < POCKET_PAGES - 1) content.push(notesPage());
     return [...content, backPage(o)];
   }

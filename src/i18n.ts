@@ -824,6 +824,15 @@ const pt: Record<string, string> = {
   'PDF downloaded.': 'PDF baixado.',
   'more cards: print as Booklet': 'cartões a mais: imprima em Livreto',
   'more steps: print as Booklet': 'instruções a mais: imprima em Livreto',
+  'more stretches: print as Booklet': 'trechos a mais: imprima em Livreto',
+  Stretch: 'Trecho',
+  'Grades and surface not loaded.': 'Inclinações e pavimento não carregados.',
+  'Grades not loaded.': 'Inclinações não carregadas.',
+  'Surface not loaded.': 'Pavimento não carregado.',
+  'Tap Attention in the panel to include it':
+    'Toque em Atenção no painel para incluir',
+  'Surface, crossings and shoulders are printed once loaded on the map.':
+    'Pavimento, passagens e acostamento entram na impressão depois de carregados no mapa.',
 };
 const patterns: [RegExp, (...args: string[]) => string][] = [
   [/^Edit favorite: (.+)$/, (name) => `Editar favorito: ${name}`],
@@ -1029,6 +1038,11 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
 
   [/^(\d+) points$/, (n) => `${n} pontos`],
   [/^(\d+) instructions$/, (n) => `${n} instruções`],
+  [
+    /^(\d+) stretch(?:es)?(; grades and surface once loaded)?$/,
+    (n, partial) =>
+      `${n} ${n === '1' ? 'trecho' : 'trechos'}${partial ? '; inclinações e pavimento depois de carregados' : ''}`,
+  ],
   [
     /^(\d+) (sheet|sheets), (\d+) pages$/,
     (n, sheets, pages) =>

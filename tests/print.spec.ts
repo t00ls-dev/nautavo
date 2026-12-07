@@ -417,3 +417,72 @@ for (const lang of ['en', 'pt'] as const)
       expect(await overflowing(page), format).toEqual([]);
     }
   });
+
+test('Print route lists the Attention stretches already loaded and says what is not (#43)', async ({
+  page,
+}) => {
+  const requests = await setup(page);
+  await openRoute(page, 'en');
+  // Nothing loaded and no departure: no stretch to print.
+  await exportAs(page, 'print-route');
+  await ready(page);
+  await expect(page.locator('#print-attention')).toBeDisabled();
+  await expect(page.locator('#print-attention-hint')).toHaveText(
+    'Tap Attention in the panel to include it',
+  );
+  await expect(page.locator('#print-loaded-hint')).toBeVisible();
+  await page.locator('#print-close').click();
+  // The profile gives the grades; the surface is still unknown (its request
+  // answers nothing). Leaving at 15:30 in November runs into the dark, known
+  // on the device.
+  await loadAnalyses(page);
+  await openTripOptions(page);
+  await page.locator('#departure').fill('2026-11-08T15:30');
+  await page.locator('#departure').press('Tab');
+  const asked = requests.length;
+  await exportAs(page, 'print-route');
+  await ready(page);
+  await expect(page.locator('#print-attention')).toBeEnabled();
+  await expect(page.locator('#print-attention')).toBeChecked();
+  await expect(page.locator('#print-attention-hint')).toHaveText(
+    /^\d+ stretch(es)?; grades and surface once loaded$/,
+  );
+  const part = page.locator('#print-document .print-page').filter({
+    has: page.locator('.print-part-title', {
+      hasText: /^(Attention|Atenção)$/,
+    }),
+  });
+  await expect(part).toHaveCount(1);
+  await expect(
+    part.locator('.print-step-instruction', { hasText: /^Dark$/ }),
+  ).not.toHaveCount(0);
+  await expect(part.locator('.print-step-road').first()).toHaveText(
+    /^\d+([.,]\d)?\s?km$/,
+  );
+  await expect(part).toContainText('Surface not loaded.');
+  expect(await overflowing(page)).toEqual([]);
+  await page.locator('#print-close').click();
+  await setLanguage(page, 'pt');
+  await exportAs(page, 'print-route');
+  await ready(page);
+  await expect(page.locator('#print-attention-hint')).toHaveText(
+    /^\d+ trechos?; inclinações e pavimento depois de carregados$/,
+  );
+  await expect(page.locator('#print-loaded-hint')).toHaveText(
+    'Pavimento, passagens e acostamento entram na impressão depois de carregados no mapa.',
+  );
+  // The pocket book keeps the part, on one page.
+  await choose(page, 'format', 'pocket');
+  await ready(page);
+  await expect(part).toHaveCount(1);
+  expect(await overflowing(page)).toEqual([]);
+  // Left out on request.
+  await page.locator('#print-attention').uncheck({ force: true });
+  await ready(page);
+  await expect(part).toHaveCount(0);
+  // Printing asked for no elevation or route: the stretches are those the
+  // page had.
+  expect(
+    requests.slice(asked).filter((url) => /v1\/elevation|\/route/.test(url)),
+  ).toEqual([]);
+});

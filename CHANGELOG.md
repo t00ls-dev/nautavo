@@ -8,6 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Added
 
+- Attention in the printed route: its stretches in route order, with where each starts, its length and passage time, from what is already loaded. The print sheet says when surface, crossings and shoulders are not loaded yet.
 - Attention in Map layers: steep grades, unpaved roads, the dark and stretches with no surface data in one route coloring, from the Grade, Surface and Daylight analyses, with each kind counted and framed on the map.
 
 ### Changed
