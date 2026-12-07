@@ -12,6 +12,7 @@ export const WEATHER_THRESHOLDS = {
   veryHighUv: 8,
   extremeUv: 11,
 } as const;
+const DATA_UNAVAILABLE = 'Some weather data unavailable';
 export interface WeatherRisk {
   /** 0 names the conditions without an alert (Light rain likely). */
   severity: number;
@@ -50,7 +51,7 @@ export function classifyWeather(hours: WeatherHour[]): WeatherRisk[] {
     if (
       Object.entries(h).some(([key, value]) => key !== 'uv' && value === null)
     )
-      add('Some weather data unavailable', 1);
+      add(DATA_UNAVAILABLE, 1);
   }
   // Rain the alerts already name needs no second word.
   if (risks.has('Rain risk') || risks.has('Heavy rain'))
@@ -58,6 +59,18 @@ export function classifyWeather(hours: WeatherHour[]): WeatherRisk[] {
   return [...risks]
     .map(([text, severity]) => ({ text, severity }))
     .sort((a, b) => b.severity - a.severity || a.text.localeCompare(b.text));
+}
+/**
+ * The alerts of a passage window (severity 1 and up), as one comparable key:
+ * the conditions that, differing between neighbouring samples, ask for more
+ * samples between them (`refineSamples`). Missing data is no condition.
+ */
+export function alertKey(hours: WeatherHour[]): string {
+  return classifyWeather(hours)
+    .filter((r) => r.severity >= 1 && r.text !== DATA_UNAVAILABLE)
+    .map((r) => r.text)
+    .sort()
+    .join('|');
 }
 /** WHO UV index category for a rounded value. */
 export function uvCategory(

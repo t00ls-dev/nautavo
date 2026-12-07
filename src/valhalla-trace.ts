@@ -8,7 +8,12 @@ import {
   type TraceAttributes,
 } from './road-attributes';
 import { request } from './http';
-import { routingQueue, type ValhallaResponse, tripRoute } from './routing';
+import {
+  joinSteps,
+  routingQueue,
+  type ValhallaResponse,
+  tripRoute,
+} from './routing';
 /**
  * Valhalla requests over the pieces of `attributePlan` (at most 190 km and
  * about 4,000 points): one POST per piece, serialized on the routing queue,
@@ -119,6 +124,37 @@ export function valhallaAttributes(
 }
 
 /**
+ * The matched road of one piece. Where the trace has a discontinuity, Valhalla
+ * splits it and returns the paths after the first one as `alternates`, in
+ * order: they are the rest of the same piece, one segment each, so a matcher
+ * that lost the track for a moment still covers it all. Each part is checked
+ * like a route: an invalid trip makes the answer invalid, and the parts after
+ * an invalid alternate are left out.
+ */
+function matchedRoute(d: ValhallaResponse): Route | null {
+  if (!d.trip || d.trip.status !== 0) return null;
+  const parts = [tripRoute(d.trip, 'Valhalla map matching')];
+  for (const alternate of Array.isArray(d.alternates) ? d.alternates : []) {
+    const trip = alternate?.trip;
+    if (!trip || trip.status !== 0) break;
+    try {
+      parts.push(tripRoute(trip, 'Valhalla map matching'));
+    } catch {
+      break;
+    }
+  }
+  const steps = parts[0].steps;
+  for (const part of parts.slice(1)) joinSteps(steps, part.steps);
+  return {
+    ...parts[0],
+    segments: parts.flatMap((p) => p.segments),
+    steps,
+    distance: parts.reduce((n, p) => n + p.distance, 0),
+    duration: parts.reduce((n, p) => n + (p.duration ?? 0), 0),
+  };
+}
+
+/**
  * Map matching of an imported track (Valhalla `/trace_route`): the road the
  * track follows, with its maneuvers, checked like a route. Cached, so
  * Calculate route right after an import asks nothing.
@@ -138,12 +174,7 @@ export function valhallaTrace(
     pieces,
     traceCache,
     { costing, units: 'kilometers', language: 'en-US' },
-    (data) => {
-      const d = data as ValhallaResponse;
-      return d.trip && d.trip.status === 0
-        ? tripRoute(d.trip, 'Valhalla map matching')
-        : null;
-    },
+    (data) => matchedRoute(data as ValhallaResponse),
     isCurrent,
     signal,
   );

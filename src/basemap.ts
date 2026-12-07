@@ -188,6 +188,11 @@ export function basemapStyle(
 ): StyleSpecification {
   const style = localNames(clone(base));
   readableLabels(style, layer);
+  // The style's raster layers (the relief) draw without their 300 ms fade,
+  // which draws frames for each tile of a load; labels already have none.
+  for (const item of style.layers)
+    if (item.type === 'raster')
+      item.paint = { ...item.paint, 'raster-fade-duration': 0 };
   if (layer === 'standard') return style;
   if (layer === 'topographic') {
     if (!terrainSources) return style;

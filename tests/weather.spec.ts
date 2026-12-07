@@ -1770,6 +1770,71 @@ test('consecutive samples with equivalent weather share one card and one marker'
   expect(calls).toBe(1);
 });
 
+test('one more request samples where the alerts change, and none where they do not (#65)', async ({
+  page,
+}) => {
+  // 111 km at 60 km/h: samples every 20 km, at about 0°, 0.2°, … 1° east.
+  await setup(page, true);
+  const asked: number[][] = [];
+  let wetFrom = 0.5;
+  await page.route('**/v1/forecast?**', (route) => {
+    const url = new URL(route.request().url());
+    const lons = url.searchParams.get('longitude')!.split(',').map(Number);
+    asked.push(lons);
+    const rows = weatherResponse(url);
+    // Dry and calm up to `wetFrom`, heavy rain after it.
+    rows.forEach(({ hourly }, i) => {
+      const wet = lons[i] >= wetFrom;
+      hourly.temperature_2m.fill(22);
+      hourly.precipitation.fill(wet ? 12 : 0);
+      hourly.precipitation_probability.fill(wet ? 80 : 10);
+      hourly.weather_code.fill(wet ? 65 : 0);
+      hourly.wind_gusts_10m.fill(10);
+    });
+    return route.fulfill({ json: rows });
+  });
+  await date(page);
+  await fetchWeather(page);
+  await expect.poll(() => asked.length, { timeout: 15_000 }).toBe(2);
+  // The second request asks only between the two samples around the change,
+  // every 2.5 km or more.
+  const first = asked[0].sort((a, b) => a - b);
+  const below = first.filter((lon) => lon < wetFrom).at(-1)!,
+    above = first.find((lon) => lon >= wetFrom)!;
+  expect(asked[1].length).toBeGreaterThan(0);
+  expect(asked[1].length).toBeLessThanOrEqual(20);
+  for (const lon of asked[1]) {
+    expect(lon).toBeGreaterThan(below);
+    expect(lon).toBeLessThan(above);
+  }
+  // The cards now place the start of the rain within a few kilometres.
+  await expect(page.locator('.weather-card .weather-card-place')).toContainText(
+    [/km/],
+  );
+  const places = await page
+    .locator('.weather-card')
+    .evaluateAll((cards) =>
+      cards.map((c) => [
+        c.querySelector('.weather-card-place')?.textContent ?? '',
+        c.textContent?.includes('Heavy rain') ?? false,
+      ]),
+    );
+  const firstWet = places.findIndex(([, wet]) => wet);
+  const km = (text: string) =>
+    Number(/([\d.]+)(?:–[\d.]+)?\s*km/.exec(text)![1]);
+  const step = (above - below) * 111.2;
+  expect(km(places[firstWet][0] as string) - wetFrom * 111.2).toBeLessThan(
+    step / 2,
+  );
+  // The same alerts all along: no second request.
+  wetFrom = 2;
+  asked.length = 0;
+  await date(page, '2026-11-09T10:00');
+  await expect.poll(() => asked.length, { timeout: 15_000 }).toBe(1);
+  await page.waitForTimeout(7000);
+  expect(asked).toHaveLength(1);
+});
+
 for (const width of [320, 360, 390, 430])
   for (const language of ['en', 'pt'] as const)
     test(`weather card lines stay whole at ${width}px in ${language}, with the alert tab clear of them`, async ({

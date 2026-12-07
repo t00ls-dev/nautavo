@@ -12,7 +12,12 @@ import {
   temperatureLabel,
   withUnit,
 } from './units';
-import { classifyWeather, groupWeather, uvCategory } from './weather-risk';
+import {
+  alertKey,
+  classifyWeather,
+  groupWeather,
+  uvCategory,
+} from './weather-risk';
 import {
   compassPoint,
   windRelation,
@@ -41,6 +46,7 @@ import {
   localDateTime,
   nearestHour,
   passageTime,
+  refineSamples,
   sampleRoute,
   sampleRouteStops,
   weatherWindow,
@@ -139,6 +145,8 @@ export function setupWeather(
     sourceEndpoint = '',
     stale = false,
     controller: AbortController | undefined,
+    /** The request for samples where conditions change (#65). */
+    refinement: AbortController | undefined,
     requestVersion = 0,
     automaticTimer: ReturnType<typeof setTimeout> | undefined,
     attemptedRoute: Route | null = null,
@@ -182,6 +190,8 @@ export function setupWeather(
     requestVersion++;
     controller?.abort();
     controller = undefined;
+    refinement?.abort();
+    refinement = undefined;
     clearTimeout(automaticTimer);
     automaticTimer = undefined;
     attemptedRoute = null;
@@ -1008,6 +1018,7 @@ export function setupWeather(
         sourceEndpoint = base;
         stale = false;
         render();
+        refine(route!, data, samples, passage, base, valid);
       })
       .catch((error: unknown) => {
         if (!valid()) return;
@@ -1060,6 +1071,47 @@ export function setupWeather(
           retry.disabled = false;
           controller = undefined;
         }
+      });
+  }
+  /**
+   * One more request, of at most 20 samples, between neighbouring samples
+   * whose alerts differ (`refineSamples`), then the cards again with every
+   * sample. Its failure, a usage limit or no connection keep the samples
+   * shown, with no retry.
+   */
+  function refine(
+    route: Route,
+    data: WeatherForecast,
+    samples: WeatherPoint[],
+    passage: number[],
+    base: string,
+    valid: () => boolean,
+  ) {
+    const alerts = samples.map((_, i) =>
+      alertKey(weatherWindow(data.hours[i], passage[i])),
+    );
+    const added = refineSamples(
+      route,
+      samples,
+      (i) => alerts[i] !== alerts[i + 1],
+    );
+    if (!added.length) return;
+    const own = new AbortController();
+    refinement = own;
+    void weatherForecast(base, added, data.start, data.end, own.signal, valid)
+      .then((extra) => {
+        if (!valid() || refinement !== own) return;
+        const all = [
+          ...samples.map((point, i) => ({ point, hours: data.hours[i] })),
+          ...added.map((point, i) => ({ point, hours: extra.hours[i] })),
+        ].sort((a, b) => a.point.distance - b.point.distance);
+        points = all.map((s) => s.point);
+        forecast = { ...data, hours: all.map((s) => s.hours) };
+        render();
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (refinement === own) refinement = undefined;
       });
   }
   retry.onclick = requestForecast;

@@ -6,8 +6,13 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ## 2026-12-07
 
+### Changed
+
+- Weather samples where conditions change: where two neighbouring samples have different alerts, up to 20 more samples between them show where the change happens. Nothing more is asked where the alerts are the same all along.
+
 ### Fixed
 
+- Imported tracks are aligned to the roads in more of their length: where the map matching lost the track for a moment, the rest of it no longer keeps its GPS noise.
 - Travel the route and Play activity run more smoothly on very long tracks: the map no longer receives the whole track again as the replay moves.
 
 ## 2026-12-05

@@ -84,7 +84,10 @@ for (const page of pages) {
           '--output=json',
           '--output=html',
           `--output-path=${prefix}`,
-          '--chrome-flags=--headless=new --no-sandbox',
+          // Chrome no longer falls back to software WebGL on its own: without
+          // SwiftShader the app has no map and the audit measures the panel
+          // alone (#151). Playwright's tests enable it the same way.
+          '--chrome-flags=--headless=new --no-sandbox --enable-unsafe-swiftshader',
           // No IP region lookup from the audit machine; tiles stay real.
           '--blocked-url-patterns=*/api/region',
           ...(page.desktop ? ['--preset=desktop'] : []),
