@@ -339,13 +339,24 @@ let checkRevision = 0;
  * its directions or step refresh, its detour comparison): cancelled once
  * that route is no longer the one shown, at a new revision or when another
  * route shows, so a stuck request never holds the queue. Their own checks
- * still drop late answers. Finished work stays listed until then.
+ * still drop late answers. Each is listed only while it is under way.
  */
 const routeWork = new Map<AbortController, Route>();
-function routeController(route: Route): AbortController {
-  const controller = new AbortController();
+/**
+ * Runs `work` for `route` with a signal that `cancelRouteWork` aborts, and
+ * lists it until it settles (answered, failed or cancelled).
+ */
+async function routeTask<T>(
+  route: Route,
+  work: (signal: AbortSignal) => Promise<T>,
+  controller = new AbortController(),
+): Promise<T> {
   routeWork.set(controller, route);
-  return controller;
+  try {
+    return await work(controller.signal);
+  } finally {
+    routeWork.delete(controller);
+  }
 }
 /** Cancels the requests of every route but `shown`. */
 function cancelRouteWork(shown?: Route) {
@@ -356,15 +367,12 @@ function cancelRouteWork(shown?: Route) {
     }
 }
 /** The track check under way, cancelled by the next one or Keep the recorded track. */
-let checkAbort: AbortController | null = null;
-/** Starts a new track check, or ends the one under way: its token. */
-function newCheck(route?: Route): { token: number; signal?: AbortSignal } {
-  checkAbort?.abort();
-  checkAbort = route ? routeController(route) : null;
-  return {
-    token: ++checkRevision,
-    ...(checkAbort ? { signal: checkAbort.signal } : {}),
-  };
+let checkAbort = new AbortController();
+/** Starts a new track check, ending the one under way: its token and controller. */
+function newCheck(): { token: number; controller: AbortController } {
+  checkAbort.abort();
+  checkAbort = new AbortController();
+  return { token: ++checkRevision, controller: checkAbort };
 }
 const setOffTrack = map.overlay('rg-unfollowable', RANK.highlight, () =>
   highlightLayers('rg-unfollowable-line'),
@@ -1573,7 +1581,6 @@ async function addDirections(route: Route) {
   directionsTried.add(route);
   const version = revision;
   const shown = () => current === route && revision === version;
-  const { signal } = routeController(route);
   const show = (message: string) => {
     directionsStatus.set(route, message);
     const element = optionalById('directions-status');
@@ -1584,22 +1591,21 @@ async function addDirections(route: Route) {
   };
   show('Finding directions…');
   try {
-    let steps: Route['steps'] | null;
-    if (need === 'match')
-      // Traces restart at every route point, so after an edit only the legs
-      // next to the changed point are requested again; the rest is cached.
-      steps = await osrmMatch(
-        state.osrm,
-        route.segments,
-        legDistances(
+    const steps = await routeTask(route, async (signal) => {
+      if (need === 'match')
+        // Traces restart at every route point, so after an edit only the legs
+        // next to the changed point are requested again; the rest is cached.
+        return osrmMatch(
+          state.osrm,
           route.segments,
-          state.points.flatMap((p) => (p.coord ? [p.coord] : [])),
-        ),
-        shown,
-        (done, all) => show(`Finding directions… ${done}/${all}`),
-        signal,
-      );
-    else {
+          legDistances(
+            route.segments,
+            state.points.flatMap((p) => (p.coord ? [p.coord] : [])),
+          ),
+          shown,
+          (done, all) => show(`Finding directions… ${done}/${all}`),
+          signal,
+        );
       // The router that made the saved route is asked first, so the fresh
       // route can follow the same road.
       const fresh = await calculate(
@@ -1609,8 +1615,8 @@ async function addDirections(route: Route) {
         route.provider.startsWith('Valhalla') ? 'valhalla' : 'osrm',
         signal,
       );
-      steps = sameRoad(route, fresh) ? fresh.steps : null;
-    }
+      return sameRoad(route, fresh) ? fresh.steps : null;
+    });
     if (!shown()) return;
     if (steps) {
       route.steps = steps;
@@ -1902,7 +1908,7 @@ async function checkImported(
   autoStops: boolean,
   mark = statusCount,
 ) {
-  const { token, signal } = newCheck(raw);
+  const { token, controller } = newCheck();
   const fresh = () => token === checkRevision && current === raw;
   const report = (message: string) => {
     if (statusCount !== mark) return;
@@ -1925,14 +1931,19 @@ async function checkImported(
   const stops = autoStops
     ? []
     : state.points.flatMap((p) => (p.coord ? [p.coord] : []));
-  const outcome = await checkTrack(
+  const outcome = await routeTask(
     raw,
-    state.valhalla,
-    'repair',
-    stops,
-    recordedElevation.get(raw),
-    fresh,
-    signal,
+    (signal) =>
+      checkTrack(
+        raw,
+        state.valhalla,
+        'repair',
+        stops,
+        recordedElevation.get(raw),
+        fresh,
+        signal,
+      ),
+    controller,
   );
   if (!fresh()) return;
   // The check is an extra: when it cannot run, the import stands as it is.
@@ -1992,7 +2003,7 @@ function adoptAligned(
  * recorded and are flagged. Never a different road in place of the track.
  */
 async function followImported(base: Route) {
-  const { token, signal } = newCheck(base);
+  const { token, controller } = newCheck();
   const fresh = () => token === checkRevision && current === base;
   status('Calculating…');
   $<HTMLButtonElement>('calculate').disabled = true;
@@ -2000,14 +2011,19 @@ async function followImported(base: Route) {
   // pieces are cached: the same road, now with its directions.
   const raw = trackChecks.get(base)?.raw;
   const source = raw?.route ?? base;
-  const outcome = await checkTrack(
-    source,
-    state.valhalla,
-    'follow',
-    state.points.flatMap((p) => (p.coord ? [p.coord] : [])),
-    recordedElevation.get(source),
-    fresh,
-    signal,
+  const outcome = await routeTask(
+    base,
+    (signal) =>
+      checkTrack(
+        source,
+        state.valhalla,
+        'follow',
+        state.points.flatMap((p) => (p.coord ? [p.coord] : [])),
+        recordedElevation.get(source),
+        fresh,
+        signal,
+      ),
+    controller,
   );
   if (!fresh()) return;
   updateSelection();
@@ -2117,7 +2133,7 @@ function checkDetour(snapshot: State, route: Route, version: number) {
       cached = routingCache.get(plain);
     (cached
       ? Promise.resolve(cached)
-      : unpavedRoute(snapshot, isCurrent, routeController(route).signal)
+      : routeTask(route, (signal) => unpavedRoute(snapshot, isCurrent, signal))
     )
       .then((shorter) => {
         if (!isDetour(route.distance, shorter.distance)) return;
