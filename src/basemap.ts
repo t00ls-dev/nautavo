@@ -188,6 +188,9 @@ export function basemapStyle(
 ): StyleSpecification {
   const style = localNames(clone(base));
   readableLabels(style, layer);
+  for (const item of style.layers)
+    if (item.type === 'raster')
+      item.paint = { ...item.paint, 'raster-fade-duration': 0 };
   if (layer === 'standard') return style;
   if (layer === 'topographic') {
     if (!terrainSources) return style;

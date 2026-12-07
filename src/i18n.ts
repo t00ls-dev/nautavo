@@ -145,6 +145,8 @@ const pt: Record<string, string> = {
     'Sem mapa. A rota e sua posição continuam na tela.',
   'Navigation needs location, which this browser does not offer here.':
     'A navegação precisa da localização, que este navegador não oferece aqui.',
+  'This needs a connection. Try again when you are back online.':
+    'Isto precisa de conexão. Tente de novo quando a conexão voltar.',
   'No connection. The route on screen is kept; calculate it again when you are back online.':
     'Sem conexão. A rota na tela foi mantida; calcule de novo quando a conexão voltar.',
   'No connection. The route will be calculated when the connection returns.':

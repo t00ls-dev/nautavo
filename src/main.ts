@@ -185,7 +185,6 @@ import { setupRouteDrag } from './route-drag';
 import { createPointPopup, createTrash, pointRole } from './point-removal';
 import { activityOf, activityProfile, type Activity } from './activity';
 import { setupActivityView } from './activity-ui';
-import { setupPrint } from './print-ui';
 import {
   pointsRange,
   startAnalytics,
@@ -193,7 +192,6 @@ import {
   trackLanguage,
   trackPreference,
 } from './analytics';
-import { setupShareImage } from './share-image-ui';
 import { activityColorings } from './activity-colorings';
 import { icon, iconControl, type IconName } from './icons';
 import { coordText, FAVORITE_ICONS } from './favorite-dialog';
@@ -2893,48 +2891,80 @@ const titleText = () =>
   (state.points.some(generatedName)
     ? t('Route')
     : `${state.points[0].name} ${t('to')} ${state.points.at(-1)!.name}`);
-/** Route image and Share image (#45): the route as a boarding pass, or the activity. */
-const shareImage = setupShareImage({
-  state: () => state,
-  route: () => current,
-  speedKmh: () => speedKmh,
-  weather: () => weather.shared(),
-  profile: () => elevation.profile(),
-  activity: activityView.current,
-  title: titleText,
-  placeName: (i) =>
-    generatedName(state.points[i]) ? null : state.points[i].name,
-  link: routeLink,
-  fileName: (extension) => filename(state.points, state.name, extension),
-  locale: () => (state.language === 'pt' ? 'pt-BR' : 'en'),
-  status,
-});
-$('share-image').onclick = () => shareImage.open('route');
-/** Print route (#25): the summary, turn by turn and the weather on paper. */
-const printRoute = setupPrint({
-  state: () => state,
-  route: () => current,
-  speedKmh: () => speedKmh,
-  weather: () => weather.printed(),
-  samples: () => weather.shared(),
-  profile: () => elevation.profile(),
-  title: titleText,
-  pointName: (i) =>
-    generatedName(state.points[i])
-      ? (stopLabel(state.points[i]) ?? t(pointLabel(i)))
-      : state.points[i].name,
-  surface: surfaceOf,
-  shoulders: shouldersOf,
-  crossings: crossingsOf,
-  link: routeLink,
-  addDirections,
-  fileName: (extension) => filename(state.points, state.name, extension),
-  locale: () => (state.language === 'pt' ? 'pt-BR' : 'en'),
-  status,
-});
-$('print-route').onclick = () => printRoute.open();
-refreshPrint = () => printRoute.refresh();
-$('activity-share').onclick = () => shareImage.open('activity');
+/**
+ * A part of the page loaded on its first use: the import and its setup run
+ * once; an import that fails (no connection) says so and is tried again on
+ * the next use.
+ */
+function onDemand<T>(load: () => Promise<T>): () => Promise<T | null> {
+  let loading: Promise<T> | null = null;
+  return () =>
+    (loading ??= load()).catch(() => {
+      loading = null;
+      status('This needs a connection. Try again when you are back online.');
+      return null;
+    });
+}
+/**
+ * Route image and Share image (#45): the route as a boarding pass, or the
+ * activity, loaded on its first use.
+ */
+const shareImage = onDemand(() =>
+  import('./share-image-ui').then(({ setupShareImage }) =>
+    setupShareImage({
+      state: () => state,
+      route: () => current,
+      speedKmh: () => speedKmh,
+      weather: () => weather.shared(),
+      profile: () => elevation.profile(),
+      activity: activityView.current,
+      title: titleText,
+      placeName: (i) =>
+        generatedName(state.points[i]) ? null : state.points[i].name,
+      link: routeLink,
+      fileName: (extension) => filename(state.points, state.name, extension),
+      locale: () => (state.language === 'pt' ? 'pt-BR' : 'en'),
+      status,
+    }),
+  ),
+);
+$('share-image').onclick = () =>
+  void shareImage().then((sheet) => sheet?.open('route'));
+/**
+ * Print route (#25): the summary, turn by turn and the weather on paper,
+ * loaded on its first use; until then there is no sheet to refresh.
+ */
+let printing: ReturnType<typeof printRoute> | null = null;
+const printRoute = onDemand(() =>
+  import('./print-ui').then(({ setupPrint }) =>
+    setupPrint({
+      state: () => state,
+      route: () => current,
+      speedKmh: () => speedKmh,
+      weather: () => weather.printed(),
+      samples: () => weather.shared(),
+      profile: () => elevation.profile(),
+      title: titleText,
+      pointName: (i) =>
+        generatedName(state.points[i])
+          ? (stopLabel(state.points[i]) ?? t(pointLabel(i)))
+          : state.points[i].name,
+      surface: surfaceOf,
+      shoulders: shouldersOf,
+      crossings: crossingsOf,
+      link: routeLink,
+      addDirections,
+      fileName: (extension) => filename(state.points, state.name, extension),
+      locale: () => (state.language === 'pt' ? 'pt-BR' : 'en'),
+      status,
+    }),
+  ),
+);
+$('print-route').onclick = () =>
+  void (printing = printRoute()).then((sheet) => sheet?.open());
+refreshPrint = () => void printing?.then((sheet) => sheet?.refresh());
+$('activity-share').onclick = () =>
+  void shareImage().then((sheet) => sheet?.open('activity'));
 // Settings always open with the values in use; unapplied edits are dropped.
 $('open-settings').addEventListener('click', () => {
   settings();

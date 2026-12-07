@@ -41,6 +41,8 @@ async function openRoute(page: Page, lang: 'en' | 'pt' = 'en') {
 }
 /** The size of the image the sheet shows, once it is drawn. */
 async function previewSize(page: Page) {
+  // The sheet is loaded on its first use: open before its image is ready.
+  await expect(page.locator('#share-image-dialog')).toBeVisible();
   await expect(page.locator('#share-image-share')).toBeEnabled({
     timeout: 20000,
   });

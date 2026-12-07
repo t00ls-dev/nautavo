@@ -359,6 +359,7 @@ export class PlannerMap {
       maxPitch: 0,
       boxZoom: false,
       fadeDuration: 0,
+      validateStyle: false,
       // MapLibre's default 'same-origin' credentials send nothing cross-origin.
       transformRequest: countMapRequest,
       ...options,
