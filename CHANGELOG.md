@@ -8,6 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Added
 
+- Attention while navigating: a chip over the map names a steep or unpaved stretch within 1 km ahead, and what is left of it while on it, from the grades and surface the planner already loaded. It is not spoken and leaves the directions as they are.
 - Attention in the printed route: its stretches in route order, with where each starts, its length and passage time, from what is already loaded. The print sheet says when surface, crossings and shoulders are not loaded yet.
 - Attention in Map layers: steep grades, unpaved roads, the dark and stretches with no surface data in one route coloring, from the Grade, Surface and Daylight analyses, with each kind counted and framed on the map.
 

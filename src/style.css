@@ -5071,15 +5071,18 @@ dialog:modal:not(.nav-screen) {
   background: var(--color-soft);
   color: var(--color-primary-strong);
 }
-/* Sunset or sunrise ahead: a neutral chip on one line, not an alert. */
-.nav-chips #nav-sun {
+/* Sunset or sunrise ahead, and the steep or unpaved stretch ahead (#43):
+   neutral chips on one line, not alerts. */
+.nav-chips #nav-sun,
+.nav-chips #nav-attention {
   border-color: var(--color-border);
   background: var(--color-surface);
   color: var(--color-text);
   font-weight: 600;
   white-space: nowrap;
 }
-.nav-chips #nav-sun .button-icon {
+.nav-chips #nav-sun .button-icon,
+.nav-chips #nav-attention .button-icon {
   color: var(--color-warning);
 }
 /* Automatic recalculation at start, with a way to turn it off. */

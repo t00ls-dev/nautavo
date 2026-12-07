@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { attentionRanges, attentionStretches } from '../src/attention';
+import {
+  ATTENTION_AHEAD,
+  attentionAhead,
+  attentionRanges,
+  attentionStretches,
+} from '../src/attention';
 
 describe('the stretches worth a look before leaving (#43)', () => {
   it('reads each kind from the ranges of Grade, Surface and Daylight, joined in route order', () => {
@@ -68,5 +73,35 @@ describe('the stretches worth a look before leaving (#43)', () => {
       { from: 0, to: 300, kind: 'no-data' },
       { from: 300, to: 500, kind: 'night' },
     ]);
+  });
+});
+
+describe('the stretch navigation names ahead (#43)', () => {
+  const stretches = {
+    steep: [{ from: 2000, to: 2600 }],
+    unpaved: [{ from: 1500, to: 4000 }],
+    night: [{ from: 0, to: 9000 }],
+    'no-data': [{ from: 100, to: 300 }],
+  };
+  it('names the nearest steep or unpaved stretch within reach, never the dark or missing data', () => {
+    expect(attentionAhead(stretches, 0)).toBeNull();
+    expect(attentionAhead(stretches, 1500 - ATTENTION_AHEAD)).toEqual({
+      kind: 'unpaved',
+      inside: false,
+      distance: ATTENTION_AHEAD,
+    });
+  });
+  it('prefers the stretch the traveler is on, with what is left of it, steep first', () => {
+    expect(attentionAhead(stretches, 1800)).toEqual({
+      kind: 'unpaved',
+      inside: true,
+      distance: 2200,
+    });
+    expect(attentionAhead(stretches, 2100)).toEqual({
+      kind: 'steep',
+      inside: true,
+      distance: 500,
+    });
+    expect(attentionAhead(stretches, 4000)).toBeNull();
   });
 });
