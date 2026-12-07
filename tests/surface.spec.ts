@@ -102,7 +102,7 @@ async function mockTrace(
   return requests;
 }
 
-/** Chooses a route coloring in Map layers: the request's explicit choice. */
+/** Chooses a route coloring in Layers and analyses: the request's explicit choice. */
 async function chooseColoring(page: Page, id: string) {
   await page.locator('#layers-toggle').click();
   await page.locator(`[data-coloring="${id}"]`).click();
@@ -610,6 +610,11 @@ test('Attention gathers steep grades and unpaved roads from the requests their c
   await page.waitForTimeout(300);
   expect(requests).toHaveLength(0);
   expect(elevationAsked).toBe(0);
+  // The panel's Attention row says what it would check, and asks for nothing.
+  const row = page.locator('#attention-alert');
+  await expect(row).toContainText('Steep grades, unpaved roads and the dark');
+  // OSRM answered (the mock), which cannot avoid unpaved roads.
+  await expect(row).toContainText('This route may use unpaved roads.');
   await chooseColoring(page, 'attention');
   const kinds = legend(page).locator('.route-legend-focus');
   await expect(kinds).toHaveText([
@@ -618,6 +623,11 @@ test('Attention gathers steep grades and unpaved roads from the requests their c
   ]);
   await expect(legend(page)).toHaveAttribute('aria-label', 'Attention');
   expect(requests).toHaveLength(1);
+  // The row then counts what was found.
+  const facts = row.locator('.attention-facts > span');
+  await expect(facts).toHaveText(['1 steep grade', /^2\d\.\d\s?km unpaved$/]);
+  // With the surface known, the possibility gives way to what was found.
+  await expect(row).not.toContainText('may use unpaved roads');
   expect(elevationAsked).toBeGreaterThan(0);
   await expect
     .poll(() => coloringKinds(page))
@@ -641,6 +651,10 @@ test('Attention gathers steep grades and unpaved roads from the requests their c
   expect(requests).toHaveLength(1);
   expect(elevationAsked).toBe(asked);
   await setLanguage(page, 'pt');
+  await expect(facts).toHaveText([
+    '1 inclinação forte',
+    /^2\d,\d\s?km sem asfalto$/,
+  ]);
   await expect(kinds).toHaveText([
     /^Inclinação forte \(8%\+\)1 · \d(,\d)?\s?km$/,
     /^Sem asfalto1 · 2\d,\d\s?km$/,

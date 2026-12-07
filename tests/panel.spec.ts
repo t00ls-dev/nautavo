@@ -85,7 +85,14 @@ test('Avoid unpaved roads is on by default, asks Valhalla to exclude them, and o
     'Evitar sem asfalto',
   );
   await setLanguage(page, 'en');
-  await expect(page.locator('#unpaved-alert')).toBeHidden();
+  // Valhalla avoided them: the Attention row only says what it would check,
+  // without amber, until a tap loads it.
+  await expect(page.locator('#attention-alert')).toHaveText(
+    'AttentionSteep grades, unpaved roads and the dark',
+  );
+  await expect(page.locator('#attention-alert')).toHaveClass(
+    /route-alert-calm/,
+  );
   // Off, with Prefer main roads off too, OSRM routes again and the link
   // keeps the choice.
   await openTripOptions(page);
@@ -106,20 +113,21 @@ test('Avoid unpaved roads is on by default, asks Valhalla to exclude them, and o
   );
 });
 
-test('a route that could not avoid unpaved roads says so and shows the surface (#38)', async ({
+test('a route that could not avoid unpaved roads says so in the Attention row, which shows it on the map (#38)', async ({
   page,
 }) => {
   await mockRouting(page);
   // Valhalla fails: OSRM, which cannot exclude them, answers.
   await page.route(/\/route\?json=/, (r) => r.fulfill({ status: 503 }));
   await page.goto(roadOptionsLink({ prefer: true }));
-  const alert = page.locator('#unpaved-alert');
-  await expect(alert).toHaveText('This route may use unpaved roads.', {
+  const alert = page.locator('#attention-alert');
+  await expect(alert).toContainText('This route may use unpaved roads.', {
     timeout: 15000,
   });
+  await expect(alert).not.toHaveClass(/route-alert-calm/);
   await alert.click();
   await page.locator('#layers-toggle').click();
-  await expect(page.locator('[data-coloring="surface"]')).toHaveAttribute(
+  await expect(page.locator('[data-coloring="attention"]')).toHaveAttribute(
     'aria-checked',
     'true',
   );
@@ -1761,4 +1769,66 @@ for (const [width, height] of [
           return Math.min(text.left - button.left, button.right - text.right);
         }),
       ).toBeGreaterThanOrEqual(6);
+  });
+
+for (const language of ['en', 'pt'] as const)
+  test(`the Attention row keeps each of its longest findings on one line at 320px in ${language}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await mockRouting(page);
+    await page.goto(roadOptionsLink({ prefer: true }));
+    await setLanguage(page, language);
+    const row = page.locator('#attention-alert');
+    await expect(row).toBeVisible({ timeout: 15000 });
+    // Every kind found, in miles, with the longest advice: the row's own
+    // markup, filled as `renderAttentionRow` fills it.
+    const pt = language === 'pt';
+    await row.evaluate((element, pt) => {
+      const facts = pt
+        ? [
+            '12 inclinações fortes',
+            '123,4 mi sem asfalto',
+            '123,4 mi sem dados de pavimento',
+            '123,4 mi no escuro',
+          ]
+        : [
+            '12 steep grades',
+            '123.4 mi unpaved',
+            '123.4 mi without surface data',
+            '123.4 mi in the dark',
+          ];
+      const span = (value: string, className = '') => {
+        const node = document.createElement('span');
+        node.className = className;
+        node.textContent = value;
+        return node;
+      };
+      const list = span('', 'route-alert-detail attention-facts');
+      facts.forEach((fact, i) => list.append(...(i ? [' '] : []), span(fact)));
+      element
+        .querySelector('.route-alert-text')!
+        .replaceChildren(
+          span(pt ? 'Atenção' : 'Attention', 'route-alert-title'),
+          list,
+          span(
+            pt
+              ? 'Saia até 15 de dez., 06:45 para chegar antes do pôr do sol.'
+              : 'Leave by Dec 15, 06:45 AM to arrive before sunset.',
+            'route-alert-detail',
+          ),
+        );
+    }, pt);
+    expect(
+      await row.evaluate((element) => [
+        element.scrollWidth <= element.clientWidth,
+        ...[
+          ...element.querySelectorAll<HTMLElement>('.attention-facts > span'),
+        ].map(
+          (fact) =>
+            new Set([...fact.getClientRects()].map((r) => Math.round(r.top)))
+              .size === 1,
+        ),
+      ]),
+    ).toEqual([true, true, true, true, true]);
   });

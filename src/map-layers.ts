@@ -168,7 +168,7 @@ export function setupMapLayers(map: PlannerMap) {
     button.setAttribute('aria-expanded', 'false');
     if (focus) button.focus();
   };
-  // On a phone held upright Map layers is a sheet over the route panel
+  // On a phone held upright Layers and analyses is a sheet over the route panel
   // (#308), so it leaves the map's stacking context while it shows.
   const home = menu.parentElement!;
   button.onclick = () => {

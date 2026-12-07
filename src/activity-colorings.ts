@@ -15,7 +15,7 @@ import { withUnit } from './units';
 /**
  * Route colorings of a recorded activity (#156): speed, heart rate and
  * power in five zones relative to the activity itself (no rider profile is
- * kept), shown in Map layers only while an activity is open. Visual only and
+ * kept), shown in Layers and analyses only while an activity is open. Visual only and
  * from page memory.
  */
 
@@ -76,7 +76,7 @@ const SOURCES: ZoneSource[] = [
  * (#45), which draws the speed zones the map draws.
  */
 /**
- * Zones the share image (#45) also shows but Map layers does not color:
+ * Zones the share image (#45) also shows but Layers and analyses does not color:
  * cadence, averaged as power is (a stroke-by-stroke reading is too noisy).
  */
 const IMAGE_SOURCES: ZoneSource[] = [

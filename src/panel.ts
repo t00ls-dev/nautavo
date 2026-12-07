@@ -26,7 +26,7 @@ const SIDE_SHEET = '(orientation: landscape) and (max-height: 500px)';
 export const sheetCoversMap = (): boolean =>
   compactLayout() && !matchMedia(SIDE_SHEET).matches;
 /**
- * A phone held upright, where menus over the route panel (Map layers, #308,
+ * A phone held upright, where menus over the route panel (Layers and analyses, #308,
  * and Export) open as sheets from the bottom of the screen.
  */
 export const uprightPhone = (): boolean =>
@@ -413,7 +413,7 @@ export function setupPanel(map: PlannerMap): void {
     if (expanded) showExports(false);
   };
   // Export opens its menu above the action bar (#301); on a phone held
-  // upright it is a sheet from the bottom of the screen, as Map layers
+  // upright it is a sheet from the bottom of the screen, as Layers and analyses
   // (#308), so it leaves the panel's stacking context while it shows.
   const exportMenu = $('export-menu');
   const exportHome = exportMenu.parentElement!;

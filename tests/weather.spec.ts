@@ -175,7 +175,7 @@ for (const mobile of [false, true])
     await expect(page.locator('#trip-line')).toContainText('60 km/h, no stops');
     expect(calls).toBe(1);
   });
-test('the dark notice shows only when part of the trip is in the dark, says when to leave, shows it on the map and translates', async ({
+test('the Attention row says how far the trip is in the dark only when it is, says when to leave, shows it on the map and translates', async ({
   page,
 }) => {
   await setup(page, true);
@@ -183,15 +183,15 @@ test('the dark notice shows only when part of the trip is in the dark, says when
   page.on('request', (r) => {
     if (r.url().includes('/route/v1/driving/')) routes++;
   });
-  const notice = page.locator('#daylight-alert');
-  const title = notice.locator('.route-alert-title'),
-    detail = notice.locator('.route-alert-detail');
-  // No departure, no notice.
-  await expect(notice).toBeHidden();
+  const notice = page.locator('#attention-alert');
+  const title = notice.locator('.attention-facts > span'),
+    detail = notice.locator('.route-alert-detail').last();
+  // No departure, nothing in the dark.
+  await expect(notice).toBeVisible();
+  await expect(title).toHaveCount(0);
   // About 1 h 51 min at 60 km/h from 16:30 UTC; the equator gets dark near 18:06.
   await date(page, '2026-11-08T16:30');
-  await expect(notice).toBeVisible();
-  // The distance in the dark as its title, the advice below it.
+  // The distance in the dark, the advice below it.
   await expect(title).toHaveText(/^[\d.]+\skm in the dark$/);
   await expect(detail).toHaveText(
     /^Leave by \d\d:\d\d [AP]M to arrive before sunset\.$/,
@@ -199,9 +199,9 @@ test('the dark notice shows only when part of the trip is in the dark, says when
   await expect(page.locator('#summary dd').nth(2).locator('strong')).toHaveText(
     '06:21 PM',
   );
-  // A trip in daylight shows nothing.
+  // A trip in daylight shows nothing in the dark.
   await date(page, '2026-11-08T10:00');
-  await expect(notice).toBeHidden();
+  await expect(title).toHaveCount(0);
   // Leaving before sunrise waits for it.
   await date(page, '2026-11-08T03:00');
   await expect(detail).toHaveText(
@@ -224,11 +224,11 @@ test('the dark notice shows only when part of the trip is in the dark, says when
   );
   await setLanguage(page, 'en');
   await page.locator('#trip-options > summary').click();
-  // A tap shows the dark stretches with the Daylight coloring.
+  // A tap shows the dark stretches with the Attention coloring.
   await notice.click();
   await expect(page.locator('.route-legend')).toHaveAttribute(
     'aria-label',
-    'Daylight',
+    'Attention',
   );
   expect(routes).toBe(0);
 });
@@ -672,7 +672,7 @@ test('the Grade coloring requests elevation on its own choice and draws every cl
     'Climb (3–8%)',
     'Steep climb (8%+)',
   ]);
-  // The open Map layers menu stays above the legend where they meet.
+  // The open Layers and analyses menu stays above the legend where they meet.
   const menu = (await page.locator('#layers-menu').boundingBox())!;
   const legendBox = (await page.locator('.route-legend').boundingBox())!;
   const x = Math.max(menu.x, legendBox.x) + 5,
@@ -811,7 +811,7 @@ for (const width of [320, 360, 390, 430, 1280])
         ticks: true,
       });
       if (width < 760) {
-        // Opened over the legend, the Map layers menu stays on top of it.
+        // Opened over the legend, the Layers and analyses menu stays on top of it.
         await page.locator('#layers-toggle').click();
         const top = await page.evaluate(() => {
           const menu = document

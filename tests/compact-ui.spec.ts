@@ -42,12 +42,18 @@ for (const width of [320, 360, 390, 430]) {
         language === 'pt'
           ? [
               'Usar minha localização',
-              'Camadas do mapa',
+              'Camadas e análises',
               'Desfazer',
               'Refazer',
               'Mais ferramentas do mapa',
             ]
-          : ['Use my location', 'Map layers', 'Undo', 'Redo', 'More map tools'];
+          : [
+              'Use my location',
+              'Layers and analyses',
+              'Undo',
+              'Redo',
+              'More map tools',
+            ];
       const ids = ['locate', 'layers-toggle', 'undo', 'redo', 'map-more'];
       let lastBottom = 0;
       for (let i = 0; i < ids.length; i++) {
@@ -82,7 +88,7 @@ for (const width of [320, 360, 390, 430]) {
         'aria-expanded',
         'true',
       );
-      // Map layers is a sheet from the bottom of the screen (#308), whole
+      // Layers and analyses is a sheet from the bottom of the screen (#308), whole
       // without scrolling.
       const menu = (await page.locator('#layers-menu').boundingBox())!,
         column = (await page.locator('#map-more').boundingBox())!;

@@ -287,9 +287,13 @@ test('menu works by keyboard, closes outside and translates both ways', async ({
   await page.locator('#route-panel').click({ position: { x: 5, y: 5 } });
   await expect(page.locator('#layers-menu')).toBeHidden();
   await setLanguage(page, 'pt');
-  await expect(page.locator('#layers-toggle')).toContainText('Camadas do mapa');
+  await expect(page.locator('#layers-toggle')).toContainText(
+    'Camadas e análises',
+  );
   await setLanguage(page, 'en');
-  await expect(page.locator('#layers-toggle')).toContainText('Map layers');
+  await expect(page.locator('#layers-toggle')).toContainText(
+    'Layers and analyses',
+  );
 });
 test('blocked localStorage does not prevent layer switching', async ({
   page,

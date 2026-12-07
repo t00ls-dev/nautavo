@@ -204,7 +204,7 @@ export function routeDaylight(
 }
 /**
  * `routeDaylight` of a route at a departure and speed, made once and shared
- * by the dark notice, the Daylight and Attention colorings and the printed
+ * by the Attention row, the Daylight and Attention colorings and the printed
  * route: the last answer is kept for each route shown.
  */
 const daylights = new WeakMap<
