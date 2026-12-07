@@ -43,7 +43,9 @@ export function pageQuery(lang: Language): string {
  * Partida is the departure time, Saída a roundabout exit, Início / Destino /
  * Parada the route points, Clima the weather; "elevation" (the data, the
  * profile, gain and loss) is always Elevação and "altitude" (a value of a
- * recorded activity) Altitude, as in English.
+ * recorded activity) Altitude, as in English. Travessias are the Crossings
+ * coloring (bridges, tunnels, ferries), never Passagens, which is the passage
+ * of a time or a pass; Backup is the saved routes and favorites file.
  */
 const pt: Record<string, string> = {
   Navigate: 'Navegar',
@@ -109,7 +111,10 @@ const pt: Record<string, string> = {
   'Voice off': 'Voz desligada',
   'Upcoming turns': 'Próximas curvas',
   Now: 'Agora',
-  Backup: 'Cópia de segurança',
+  'Saved routes and favorite places in one file, to keep or to move to another browser.':
+    'Rotas salvas e lugares favoritos num só arquivo, para guardar ou levar a outro navegador.',
+  'What this page asked of each service and the last answer; the limits apply to your whole connection.':
+    'O que esta página pediu a cada serviço e a última resposta; os limites valem para toda a sua conexão.',
   'Place or coordinates': 'Lugar ou coordenadas',
   'Your location is not available.': 'Sua localização não está disponível.',
   'Search is unavailable right now.': 'A busca está indisponível agora.',
@@ -757,7 +762,7 @@ const pt: Record<string, string> = {
   Printed: 'Impresso em',
   'Making the PDF…': 'Gerando o PDF…',
   // Crossings (#39).
-  Crossings: 'Passagens',
+  Crossings: 'Travessias',
   Bridge: 'Ponte',
   Tunnel: 'Túnel',
   Ferry: 'Balsa',
@@ -776,11 +781,11 @@ const pt: Record<string, string> = {
   gates: 'portões',
   border: 'fronteira',
   borders: 'fronteiras',
-  'Loading crossings…': 'Buscando passagens…',
-  'Crossings unavailable.': 'Passagens indisponíveis.',
+  'Loading crossings…': 'Buscando travessias…',
+  'Crossings unavailable.': 'Travessias indisponíveis.',
   'No connection. The crossings will load when the connection returns.':
-    'Sem conexão. As passagens serão carregadas quando a conexão voltar.',
-  'No crossing mapped on this route.': 'Nenhuma passagem mapeada nesta rota.',
+    'Sem conexão. As travessias serão carregadas quando a conexão voltar.',
+  'No crossing mapped on this route.': 'Nenhuma travessia mapeada nesta rota.',
   Attention: 'Atenção',
   'Steep grade (8%+)': 'Inclinação forte (8%+)',
   'No surface data': 'Sem dados de pavimento',
@@ -801,7 +806,7 @@ const pt: Record<string, string> = {
   'Surface is not available for a route this long.':
     'Pavimento indisponível para uma rota tão longa.',
   'Crossings are not available for a route this long.':
-    'Passagens indisponíveis para uma rota tão longa.',
+    'Travessias indisponíveis para uma rota tão longa.',
   'No connection. The shoulders will load when the connection returns.':
     'Sem conexão. Os acostamentos serão carregados quando a conexão voltar.',
   'A booklet or pocket book, as a PDF': 'Livreto ou de bolso, em PDF',
@@ -832,7 +837,7 @@ const pt: Record<string, string> = {
   'Tap Attention in the panel to include it':
     'Toque em Atenção no painel para incluir',
   'Surface, crossings and shoulders are printed once loaded on the map.':
-    'Pavimento, passagens e acostamento entram na impressão depois de carregados no mapa.',
+    'Pavimento, travessias e acostamento entram na impressão depois de carregados no mapa.',
 };
 const patterns: [RegExp, (...args: string[]) => string][] = [
   [/^Edit favorite: (.+)$/, (name) => `Editar favorito: ${name}`],

@@ -435,13 +435,7 @@ for (const [width, language] of [
     // What applies at once comes first, in sections (#211).
     await expect(dialog.locator('.settings-section h3')).toHaveText(
       language === 'pt'
-        ? [
-            'Geral',
-            'Mapa e pontos',
-            'Navegação',
-            'Cópia de segurança',
-            'Serviços',
-          ]
+        ? ['Geral', 'Mapa e pontos', 'Navegação', 'Backup', 'Serviços']
         : ['General', 'Map and points', 'Navigation', 'Backup', 'Services'],
     );
     // The language lives here, not in the header (#304), and every

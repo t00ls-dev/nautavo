@@ -45,7 +45,28 @@ function apply() {
     '',
     location.pathname + pageQuery(lang) + location.hash,
   );
+  // The help's index: each link opens its section in this language, keeping
+  // the language and the route the hash holds; a click scrolls to it.
+  document
+    .querySelectorAll<HTMLAnchorElement>('a[data-section]')
+    .forEach((link) => {
+      const query = pageQuery(lang);
+      link.href = `${query ? `${query}&` : '?'}section=${link.dataset.section}${location.hash}`;
+    });
 }
+document.addEventListener('click', (event) => {
+  const link = (event.target as Element).closest<HTMLAnchorElement>(
+    'a[data-section]',
+  );
+  const target =
+    link &&
+    optionalById(
+      `${link.dataset.section}-${select.value === 'pt' ? 'pt' : 'en'}`,
+    );
+  if (!target) return;
+  event.preventDefault();
+  target.scrollIntoView();
+});
 const linked = new URLSearchParams(location.search).get('lang');
 select.value = isLanguage(linked) ? linked : preferredLanguage();
 select.onchange = () => {

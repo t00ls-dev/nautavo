@@ -164,6 +164,8 @@ describe('translation coverage', () => {
     'Auto (°C)',
     // The navigation notice's tag: the same word in both languages.
     'Experimental',
+    // The saved routes and favorites file: one term, the same in both.
+    'Backup',
     'km',
     'mi',
     'Celsius',
