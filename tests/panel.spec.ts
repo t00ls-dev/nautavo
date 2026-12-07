@@ -68,6 +68,9 @@ function valhallaCostings(page: Page) {
 test('Avoid unpaved roads is on by default, asks Valhalla to exclude them, and off stays in the link (#38)', async ({
   page,
 }) => {
+  // Midday in Rio, so the automatic departure is in daylight and the
+  // Attention row has nothing in the dark to show.
+  await page.clock.setFixedTime(new Date('2026-11-07T15:00:00Z'));
   // Too short to be a detour, so nothing is compared.
   await mockRouting(page, { distance: 2100 });
   const costings = valhallaCostings(page);
