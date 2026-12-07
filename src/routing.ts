@@ -251,6 +251,11 @@ export interface ValhallaResponse {
       }[];
     }[];
   };
+  /**
+   * `/trace_route`: the matched paths after the trip, in order, where the
+   * trace had a discontinuity (no path between two of its points).
+   */
+  alternates?: { trip?: ValhallaResponse['trip'] }[];
 }
 export async function valhallaRoute(
   state: State,
@@ -339,6 +344,35 @@ export function tripRoute(
       duration: t.summary.time,
       provider,
     };
+  });
+}
+/**
+ * Appends the steps of the next part of one matching (an OSRM match chunk,
+ * a Valhalla trace past a discontinuity): the previous part's arrival is
+ * dropped, and the next part's departure continues the previous road (merged
+ * when the name is the same, otherwise a plain continue without a direction).
+ * Edits `steps` and the steps of `part`.
+ */
+export function joinSteps(steps: Step[], part: Step[]) {
+  const previous = steps.at(-1);
+  if (previous?.kind === 'arrive') steps.pop();
+  part.forEach((step, i) => {
+    const last = steps.at(-1);
+    const continues = step.kind === 'depart' && (steps.length > 0 || i > 0);
+    if (continues && last && last.name === step.name && last.ref === step.ref) {
+      last.distance += step.distance;
+      last.duration += step.duration;
+      return;
+    }
+    if (continues) {
+      const { modifier: _modifier, ...rest } = step;
+      void _modifier;
+      steps.push({ ...rest, kind: 'continue' });
+      return;
+    }
+    // An arrival inside a part (between matchings) is not the end.
+    if (step.kind === 'arrive' && i < part.length - 1) return;
+    steps.push(step);
   });
 }
 /** The router asked first; the other one is the fallback. */

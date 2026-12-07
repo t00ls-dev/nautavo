@@ -6,6 +6,7 @@ import {
   ALIGNED,
   alignedPiece,
   compareTrack,
+  continuous,
   coveredShare,
   MATCH_THRESHOLDS,
   rebuildTrack,
@@ -53,6 +54,16 @@ const share = (answer: Route | null | 'failed' | undefined, piece: Piece) =>
     : 0;
 const covers = (answer: Route | null | 'failed', piece: Piece) =>
   answer === 'failed' || share(answer, piece) >= COVERED;
+/**
+ * Covers the piece in one path. The car profile can lose the track where a
+ * road is closed to cars and pick it up after (a discontinuity): that answer
+ * may cover the piece, but only in parts.
+ */
+const whole = (answer: Route | null | 'failed' | undefined, piece: Piece) =>
+  !!answer &&
+  answer !== 'failed' &&
+  covers(answer, piece) &&
+  continuous(answer.segments);
 
 export async function checkTrack(
   route: Route,
@@ -70,10 +81,13 @@ export async function checkTrack(
   let answers: Awaited<ReturnType<typeof valhallaTrace>>;
   try {
     answers = await valhallaTrace(server, pieces, isCurrent, 'auto', signal);
-    // The car profile stops where a road is closed to cars (a mountain road,
-    // a cycle path): those pieces are asked once more with the bicycle
-    // profile, and its answer is kept when it covers more of the track.
-    const short = pieces.filter((piece, n) => !covers(answers[n], piece));
+    // The car profile stops, or breaks off, where a road is closed to cars
+    // (a mountain road, a cycle path): those pieces are asked once more with
+    // the bicycle profile, and its answer is kept when it covers the piece in
+    // one path where the car's did not, or covers more of the track.
+    const short = pieces.filter(
+      (piece, n) => answers[n] !== 'failed' && !whole(answers[n], piece),
+    );
     if (short.length) {
       const again = await valhallaTrace(
         server,
@@ -85,11 +99,12 @@ export async function checkTrack(
       answers = answers.map((answer, n) => {
         const k = short.indexOf(pieces[n]);
         const other = k < 0 ? undefined : again[k];
-        return other &&
-          other !== 'failed' &&
-          share(other, pieces[n]) > share(answer, pieces[n])
-          ? other
-          : answer;
+        if (!other || other === 'failed') return answer;
+        const better =
+          whole(other, pieces[n]) !== whole(answer, pieces[n])
+            ? whole(other, pieces[n])
+            : share(other, pieces[n]) > share(answer, pieces[n]);
+        return better ? other : answer;
       });
     }
   } catch (e) {
