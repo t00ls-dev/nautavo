@@ -963,6 +963,24 @@ test.describe('on an iPhone', () => {
     expect(await touch('html')).toBe('manipulation');
     expect(await touch('body')).toBe('pan-x pan-y');
     expect(await touch('#map')).toBe('none');
+    // Safari's own pinch gesture is cancelled at the normal scale.
+    const gesture = () =>
+      page.evaluate(() => {
+        const event = new Event('gesturestart', {
+          bubbles: true,
+          cancelable: true,
+        });
+        document.body.dispatchEvent(event);
+        return event.defaultPrevented;
+      });
+    expect(await gesture()).toBe(true);
+    // A page Safari kept zoomed (as across a reload) can pinch back out.
+    await page.evaluate(() => {
+      Object.defineProperty(visualViewport, 'scale', { value: 1.6 });
+      visualViewport!.dispatchEvent(new Event('resize'));
+    });
+    expect(await touch('body')).toBe('auto');
+    expect(await gesture()).toBe(false);
     // The viewport stays zoomable for accessibility settings.
     expect(
       await page.locator('meta[name="viewport"]').getAttribute('content'),
