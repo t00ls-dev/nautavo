@@ -191,10 +191,52 @@ test('help switches language and metadata while preserving the route in its retu
   await expect(page).toHaveTitle(/Route Planning/);
   await expect(page.locator('#back')).toHaveAttribute('href', './' + hash);
   expect(new URL(page.url()).hash).toBe(hash);
-  expect(new URL(page.url()).searchParams.get('lang')).toBe('en');
+  // English chosen and remembered is the canonical bare URL.
+  expect(new URL(page.url()).search).toBe('');
   await setLanguage(page, 'pt');
   await expect(page.locator('#help-pt')).toBeVisible();
   await expect(page.locator('#back')).toHaveText('Voltar ao mapa');
+});
+
+test('English pages keep ?lang=en only where the device would open the bare URL in Portuguese', async ({
+  page,
+}) => {
+  await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
+  await mockBasemap(page);
+  // A route shared in English, opened on a device that prefers Portuguese.
+  await page.addInitScript(() => localStorage.setItem('language', 'pt'));
+  const hash = encodeState({ ...defaults(), language: 'en' });
+  await page.goto(base + hash);
+  await expect(page.locator('#language')).toHaveValue('en');
+  await expect(page.locator('#help')).toHaveAttribute(
+    'href',
+    /^\.\/help\?lang=en#v2=/,
+  );
+  await expect(page.locator('#changelog')).toHaveAttribute(
+    'href',
+    /^\.\/changelog\?lang=en#v2=/,
+  );
+  await page.goto(base + 'help?lang=en#v2=abc');
+  await expect(page.locator('#help-en')).toBeVisible();
+  expect(new URL(page.url()).search).toBe('?lang=en');
+  await expect(
+    page.locator('#help-en a[data-page-link][href^="./changelog"]'),
+  ).toHaveAttribute('href', './changelog?lang=en#v2=abc');
+  await expect(page.locator('#back')).toHaveAttribute('href', './#v2=abc');
+});
+
+test('an old ?lang=en link opens in English at its section and drops the redundant query', async ({
+  page,
+}) => {
+  await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
+  await page.goto(`${base}help?lang=en&section=elevation#v2=abc`);
+  await expect(page.locator('#elevation-en')).toBeInViewport();
+  expect(new URL(page.url()).search).toBe('');
+  expect(new URL(page.url()).hash).toBe('#v2=abc');
+  await expect(
+    page.locator('#help-en a[data-page-link][href^="./changelog"]'),
+  ).toHaveAttribute('href', './changelog#v2=abc');
+  await expect(page.locator('#back')).toHaveAttribute('href', './#v2=abc');
 });
 
 test('help opens at a linked section and keeps the route hash for Back to map', async ({
@@ -236,10 +278,10 @@ test("What's new switches language and metadata and keeps the route for Back to 
     'content',
     'https://nautavo.com/changelog',
   );
-  // The help link keeps the language and the route.
+  // The help link keeps the language and the route, with no redundant ?lang=en.
   await expect(page.locator('#changelog-en a[data-page-link]')).toHaveAttribute(
     'href',
-    './help?lang=en#v2=abc',
+    './help#v2=abc',
   );
 });
 
@@ -319,11 +361,13 @@ for (const [path, id, title] of [
       await setLanguage(page, language);
       const article = page.locator(`#${id}-${language}`);
       await expect(article).toBeVisible();
-      // Links between the pages keep the language and the route.
+      // Links between the pages keep the language and the route; English,
+      // just chosen and remembered, is the bare URL.
+      const query = language === 'pt' ? '\\?lang=pt' : '';
       for (const link of await article.locator('a[data-page-link]').all())
         await expect(link).toHaveAttribute(
           'href',
-          new RegExp(`\\?lang=${language}#v2=abc$`),
+          new RegExp(`^\\./[a-z-]*${query}#v2=abc$`),
         );
       // The page never scrolls sideways; a wide table scrolls in its own box.
       expect(

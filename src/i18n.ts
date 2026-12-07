@@ -30,6 +30,15 @@ export function preferredLanguage(): Language {
   return storedLanguage() ?? detectLanguage();
 }
 /**
+ * The query that keeps a page in `lang`: `?lang=pt` for Portuguese and, for
+ * English, nothing (the canonical bare URL) unless this device would open the
+ * bare URL in Portuguese.
+ */
+export function pageQuery(lang: Language): string {
+  if (lang === 'pt') return '?lang=pt';
+  return preferredLanguage() === 'en' ? '' : '?lang=en';
+}
+/**
  * Portuguese translations. Glossary (one term per concept, #212, #298):
  * Partida is the departure time, Saída a roundabout exit, Início / Destino /
  * Parada the route points, Clima the weather; "elevation" (the data, the

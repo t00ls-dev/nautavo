@@ -36,6 +36,7 @@ import {
   getLanguage,
   isLanguage,
   observeTranslations,
+  pageQuery,
   preferredLanguage,
   rememberLanguage,
   setLanguage,
@@ -848,8 +849,9 @@ const routeFit = createRouteFit(
 const fit = () => routeFit.fit();
 /** Help and What's new open in the chosen language and keep the route for Back to map. */
 function pageLinks(lang: Language, hash: string) {
-  $<HTMLAnchorElement>('help').href = `./help?lang=${lang}${hash}`;
-  $<HTMLAnchorElement>('changelog').href = `./changelog?lang=${lang}${hash}`;
+  $<HTMLAnchorElement>('help').href = `./help${pageQuery(lang)}${hash}`;
+  $<HTMLAnchorElement>('changelog').href =
+    `./changelog${pageQuery(lang)}${hash}`;
 }
 /** Typed text not yet resolved to a place is the change Undo takes back first. */
 function historyButtons() {
