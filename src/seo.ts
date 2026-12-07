@@ -6,7 +6,7 @@ const texts = {
     ],
     pt: [
       'Nautavo: Planejador de rotas e exportação GPX',
-      'Crie rotas pelas ruas, importe GPX, FIT ou TCX, reveja atividades, veja clima, elevação, pavimento e passagens, imprima e baixe em GPX. Sem cadastro.',
+      'Crie rotas pelas ruas, importe GPX, FIT ou TCX, reveja atividades, veja clima, elevação, pavimento e travessias, imprima e baixe em GPX. Sem cadastro.',
     ],
   },
   help: {
@@ -16,7 +16,7 @@ const texts = {
     ],
     pt: [
       'Nautavo: Ajuda para criar e exportar rotas',
-      'Aprenda a criar e editar rotas, importar GPX, FIT e TCX, rever atividades, ver clima, elevação, pavimento e passagens, imprimir, navegar e compartilhar.',
+      'Aprenda a criar e editar rotas, importar GPX, FIT e TCX, rever atividades, ver clima, elevação, pavimento e travessias, imprimir, navegar e compartilhar.',
     ],
   },
   changelog: {
@@ -66,7 +66,7 @@ const texts = {
     ],
     pt: [
       'Nautavo: Como planejar uma rota de ciclismo',
-      'Planeje uma rota de ciclismo pelas ruas, confira o clima na hora de passagem, as subidas, o pavimento e as passagens, e depois exporte, imprima ou compartilhe.',
+      'Planeje uma rota de ciclismo pelas ruas, confira o clima na hora de passagem, as subidas, o pavimento e as travessias, e depois exporte, imprima ou compartilhe.',
     ],
   },
   privacy: {

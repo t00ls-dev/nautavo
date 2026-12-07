@@ -248,6 +248,35 @@ test('help opens at a linked section and keeps the route hash for Back to map', 
   await expect(page.locator('#back')).toHaveAttribute('href', './#v2=abc');
 });
 
+for (const language of ['en', 'pt'] as const)
+  test(`the help's index opens each section below the header and keeps the route hash in ${language}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
+    await page.goto(`${base}help?lang=${language}#v2=abc`);
+    const article = page.locator(`#help-${language}`);
+    const links = article.locator('.help-index a');
+    // One link per section, in order.
+    expect(await links.count()).toBe(await article.locator('h2').count());
+    const link = links.filter({
+      hasText: language === 'pt' ? 'Atenção' : 'Attention',
+    });
+    await expect(link).toHaveAttribute(
+      'href',
+      `?${language === 'pt' ? 'lang=pt&' : ''}section=attention#v2=abc`,
+    );
+    await link.click();
+    const section = page.locator(`#attention-${language}`);
+    await expect(section).toBeInViewport();
+    // Below the sticky header, not under it.
+    const header = (await page.locator('header').boundingBox())!;
+    await expect
+      .poll(async () => (await section.boundingBox())!.y)
+      .toBeGreaterThanOrEqual(header.y + header.height);
+    expect(new URL(page.url()).hash).toBe('#v2=abc');
+  });
+
 test("What's new switches language and metadata and keeps the route for Back to map", async ({
   page,
 }) => {

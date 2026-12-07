@@ -8,6 +8,8 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Added
 
+- The help starts with an index of its sections.
+- Settings says what Backup and Services are for, in a line under each title.
 - Attention while navigating: a chip over the map names a steep or unpaved stretch within 1 km ahead, and what is left of it while on it, from the grades and surface the planner already loaded. It is not spoken and leaves the directions as they are.
 - Attention in the printed route: its stretches in route order, with where each starts, its length and passage time, from what is already loaded. The print sheet says when surface, crossings and shoulders are not loaded yet.
 - Attention in Map layers: steep grades, unpaved roads, the dark and stretches with no surface data in one route coloring, from the Grade, Surface and Daylight analyses, with each kind counted and framed on the map.
@@ -16,6 +18,8 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 - Attention has a row in the route panel, below the trip line, with what is known of the route's steep grades, unpaved roads and dark stretches; a tap shows them on the map. It takes the place of the dark and unpaved road notices.
 - Map layers is now Layers and analyses, since the route colorings live there too.
+- In Portuguese, the Crossings coloring is called Travessias (it was Passagens, also the word for passage times), and Backup keeps one name.
+- The help no longer says that the weather server can be changed in Settings, and names the Settings sections as they are.
 - Weather samples where conditions change: where two neighbouring samples have different alerts, up to 20 more samples between them show where the change happens. Nothing more is asked where the alerts are the same all along.
 
 ### Fixed

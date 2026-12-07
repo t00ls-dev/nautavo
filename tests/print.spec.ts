@@ -469,7 +469,7 @@ test('Print route lists the Attention stretches already loaded and says what is 
     /^\d+ trechos?; inclinações e pavimento depois de carregados$/,
   );
   await expect(page.locator('#print-loaded-hint')).toHaveText(
-    'Pavimento, passagens e acostamento entram na impressão depois de carregados no mapa.',
+    'Pavimento, travessias e acostamento entram na impressão depois de carregados no mapa.',
   );
   // The pocket book keeps the part, on one page.
   await choose(page, 'format', 'pocket');
