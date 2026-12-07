@@ -40,12 +40,14 @@ import {
 import { navigationCompass } from './navigation-compass';
 import {
   addNavigationLayers,
+  CHUNK_LENGTH,
   circleAround,
   lines,
   passLines,
   rejoinLine,
+  splitAtChunk,
 } from './navigation-layers';
-import { routePieces } from './route-marks';
+import { routeChunks, routePieces } from './route-marks';
 import { maneuverGlyph, upcomingList } from './navigation-list';
 import {
   navigationSwitches,
@@ -312,6 +314,10 @@ export function setupNavigation(deps: {
     /** A travelled-line redraw is under way; the latest progress waits. */
     travelledBusy = false,
     travelledNext: number | null = null,
+    /** The route whose stretches the travelled and ahead lines hold, and the
+        stretch under way, drawn on its own. */
+    chunked: Route | null = null,
+    chunkShown = -1,
     /** How long a travelled-line redraw takes to show, ms (smoothed). */
     travelledDelay = 50,
     /** The planned route and the traveler's progress on it, for the trip's
@@ -591,8 +597,11 @@ export function setupNavigation(deps: {
 
   function drawRoute(next: Route) {
     void source('route')?.setData(passLines(routePieces(next)));
-    void source('travelled')?.setData(lines([]));
-    void source('ahead')?.setData(lines([]));
+    for (const id of ['travelled', 'travelled-now', 'ahead', 'ahead-now'])
+      void source(id)?.setData(lines([]));
+    // Its stretches are sent again with the next travelled line, also to
+    // the new sources of a reloaded style.
+    chunked = null;
   }
 
   /**
@@ -1000,26 +1009,47 @@ export function setupNavigation(deps: {
   }
   /**
    * Redraws the travelled line up to `progress` and the way ahead from it.
-   * Each redraw goes through
-   * MapLibre's worker; while one is under way only the latest progress waits,
-   * so a playing replay keeps the line right behind the mark without a queue.
+   * The whole route goes to MapLibre once, in stretches shown by filter;
+   * each redraw sends only the stretch under way, through MapLibre's
+   * worker. While one is under way only the latest progress waits, so a
+   * playing replay keeps the line right behind the mark without a queue.
    */
   function drawTravelled(progress: number) {
     const travelled = source('travelled'),
-      ahead = source('ahead');
-    if (!travelled || !ahead || !route) return;
+      ahead = source('ahead'),
+      travelledNow = source('travelled-now'),
+      aheadNow = source('ahead-now');
+    if (!map || !travelled || !ahead || !travelledNow || !aheadNow || !route)
+      return;
     if (travelledBusy) {
       travelledNext = progress;
       return;
     }
     travelledBusy = true;
     const sent = performance.now();
+    const sending: Promise<unknown>[] = [];
+    if (chunked !== route) {
+      chunked = route;
+      chunkShown = -1;
+      const stretches = passLines(routeChunks(route, CHUNK_LENGTH));
+      sending.push(travelled.setData(stretches), ahead.setData(stretches));
+    }
+    const chunk = Math.floor(progress / CHUNK_LENGTH);
+    if (chunk !== chunkShown) {
+      chunkShown = chunk;
+      splitAtChunk(map, chunk);
+    }
     // The way ahead draws above the way travelled, so where the route uses
     // a road both ways the part still to come is never hidden.
-    void Promise.all([
-      travelled.setData(passLines(routePieces(route, 0, progress))),
-      ahead.setData(passLines(routePieces(route, progress))),
-    ])
+    sending.push(
+      travelledNow.setData(
+        passLines(routePieces(route, chunk * CHUNK_LENGTH, progress)),
+      ),
+      aheadNow.setData(
+        passLines(routePieces(route, progress, (chunk + 1) * CHUNK_LENGTH)),
+      ),
+    );
+    void Promise.all(sending)
       .catch(() => undefined)
       .finally(() => {
         travelledBusy = false;

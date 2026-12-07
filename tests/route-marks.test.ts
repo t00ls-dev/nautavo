@@ -3,6 +3,7 @@ import type { Coord, Route } from '../src/core';
 import {
   passOf,
   repeatedRanges,
+  routeChunks,
   routePieces,
   splitByRepeat,
 } from '../src/route-marks';
@@ -123,6 +124,25 @@ describe('route pieces between two distances', () => {
     const [half] = routePieces(once, 0, 1000);
     expect(half.repeated).toBe(false);
     expect(half.coords.at(-1)![1]).toBeCloseTo(1000 / 111195, 4);
+  });
+
+  it('cuts the whole route into stretches that draw the same as its pieces', () => {
+    // 2 km east and back, in 700 m stretches: six, the last one short.
+    const outAndBack = route([[...line(0, 0.018), ...line(0.018, 0).slice(1)]]);
+    const chunks = routeChunks(outAndBack, 700);
+    expect([...new Set(chunks.map((c) => c.chunk))]).toEqual([
+      0, 1, 2, 3, 4, 5,
+    ]);
+    // Each stretch is the route's pieces between its ends, flags included.
+    for (let k = 0; k < 6; k++)
+      expect(
+        chunks
+          .filter((c) => c.chunk === k)
+          .map(({ repeated, coords }) => ({ repeated, coords })),
+      ).toEqual(routePieces(outAndBack, k * 700, (k + 1) * 700));
+    const sum = (pieces: { coords: Coord[] }[]) =>
+      pieces.reduce((n, p) => n + length(p.coords), 0);
+    expect(sum(chunks)).toBeCloseTo(sum(routePieces(outAndBack)), 9);
   });
 });
 

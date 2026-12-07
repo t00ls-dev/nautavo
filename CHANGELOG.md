@@ -4,6 +4,12 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
+## 2026-12-07
+
+### Fixed
+
+- Travel the route and Play activity run more smoothly on very long tracks: the map no longer receives the whole track again as the replay moves.
+
 ## 2026-12-05
 
 ### Added

@@ -1,4 +1,8 @@
-import type { ExpressionSpecification, Map as VectorMap } from 'maplibre-gl';
+import type {
+  ExpressionSpecification,
+  LineLayerSpecification,
+  Map as VectorMap,
+} from 'maplibre-gl';
 import type { Coord } from './core';
 
 /**
@@ -7,6 +11,12 @@ import type { Coord } from './core';
  * ways never hides the way on), the accuracy ring of a weak fix and, off the
  * route, the dashed straight line back to it. All GeoJSON built from page
  * memory.
+ *
+ * The travelled and ahead lines hold the whole route once, cut into
+ * stretches of `CHUNK_LENGTH` (`routeChunks`): the stretches behind and
+ * ahead show by filter (`splitAtChunk`), and only the stretch under way is
+ * sent again as the traveler moves (`travelled-now`, `ahead-now`), since
+ * sending a long track to MapLibre on every frame slowed the replay (#363).
  */
 
 const lonLat = ([lat, lon]: Coord) => [lon, lat];
@@ -22,16 +32,17 @@ export const lines = (segments: Coord[][]) => ({
 });
 
 /**
- * Route pieces (`routePieces`) as features, each flagged where the route
- * uses the same road in the other direction too.
+ * Route pieces (`routePieces`, `routeChunks`) as features, each flagged
+ * where the route uses the same road in the other direction too, with its
+ * stretch's index when it has one.
  */
 export const passLines = (
-  pieces: { repeated: boolean; coords: Coord[] }[],
+  pieces: { repeated: boolean; coords: Coord[]; chunk?: number }[],
 ) => ({
   type: 'FeatureCollection' as const,
-  features: pieces.map(({ repeated, coords }) => ({
+  features: pieces.map(({ repeated, coords, chunk }) => ({
     type: 'Feature' as const,
-    properties: { repeated },
+    properties: chunk === undefined ? { repeated } : { repeated, chunk },
     geometry: {
       type: 'LineString' as const,
       coordinates: coords.map(lonLat),
@@ -75,6 +86,40 @@ const byZoom = (
 ];
 const ROUTE_COLOR = '#12796e';
 const ROUTE_WIDTH = byZoom(4, 5, 8);
+const LINE = { 'line-cap': 'round', 'line-join': 'round' } as const;
+const TRAVELLED_PAINT: NonNullable<LineLayerSpecification['paint']> = {
+  'line-color': [
+    'interpolate',
+    ['linear'],
+    ['zoom'],
+    ONE_LINE,
+    '#a9b4bd',
+    SIDE_BY_SIDE,
+    '#8795a1',
+  ],
+  'line-width': byZoom(3, 4, 8),
+  'line-offset': passShift,
+};
+const AHEAD_PAINT: NonNullable<LineLayerSpecification['paint']> = {
+  'line-color': ROUTE_COLOR,
+  'line-width': ROUTE_WIDTH,
+  'line-offset': passShift,
+};
+
+/**
+ * Meters of route per stretch: the most sent again as the traveler moves,
+ * and how often the filters change (every 0.4 s at the fastest replay).
+ */
+export const CHUNK_LENGTH = 1000;
+
+/**
+ * Shows the stretches before `chunk` as travelled and those after it as
+ * ahead; the stretch `chunk` itself draws from the `-now` sources.
+ */
+export function splitAtChunk(m: VectorMap, chunk: number) {
+  m.setFilter('nav-travelled', ['<', ['get', 'chunk'], chunk]);
+  m.setFilter('nav-ahead', ['>', ['get', 'chunk'], chunk]);
+}
 
 /** A circle of `radius` meters around `center`, for the accuracy ring. */
 export function circleAround(center: Coord, radius: number) {
@@ -115,16 +160,20 @@ export function rejoinLine(from: Coord, to: Coord) {
 }
 
 /**
- * The sources (`route`, `travelled`, `ahead`, `accuracy`, `rejoin`) and their
- * layers.
+ * The sources (`route`, `travelled`, `travelled-now`, `ahead`, `ahead-now`,
+ * `accuracy`, `rejoin`) and their layers.
  */
 export function addNavigationLayers(m: VectorMap) {
-  m.addSource('travelled', { type: 'geojson', data: lines([]) });
-  m.addSource('route', { type: 'geojson', data: lines([]) });
-  m.addSource('ahead', { type: 'geojson', data: lines([]) });
-  m.addSource('accuracy', { type: 'geojson', data: lines([]) });
-  m.addSource('rejoin', { type: 'geojson', data: lines([]) });
-  const line = { 'line-cap': 'round', 'line-join': 'round' } as const;
+  for (const id of [
+    'travelled',
+    'travelled-now',
+    'route',
+    'ahead',
+    'ahead-now',
+    'accuracy',
+    'rejoin',
+  ])
+    m.addSource(id, { type: 'geojson', data: lines([]) });
   m.addLayer({
     id: 'nav-accuracy',
     type: 'fill',
@@ -139,43 +188,18 @@ export function addNavigationLayers(m: VectorMap) {
     id: 'nav-route',
     type: 'line',
     source: 'route',
-    layout: line,
-    paint: {
-      'line-color': ROUTE_COLOR,
-      'line-width': ROUTE_WIDTH,
-      'line-offset': passShift,
-    },
+    layout: LINE,
+    paint: AHEAD_PAINT,
   });
-  m.addLayer({
-    id: 'nav-travelled',
-    type: 'line',
-    source: 'travelled',
-    layout: line,
-    paint: {
-      'line-color': [
-        'interpolate',
-        ['linear'],
-        ['zoom'],
-        ONE_LINE,
-        '#a9b4bd',
-        SIDE_BY_SIDE,
-        '#8795a1',
-      ],
-      'line-width': byZoom(3, 4, 8),
-      'line-offset': passShift,
-    },
-  });
-  m.addLayer({
-    id: 'nav-ahead',
-    type: 'line',
-    source: 'ahead',
-    layout: line,
-    paint: {
-      'line-color': ROUTE_COLOR,
-      'line-width': ROUTE_WIDTH,
-      'line-offset': passShift,
-    },
-  });
+  // The way travelled, then the way ahead above it, each its stretches
+  // behind or ahead and then the stretch under way.
+  for (const [id, source, paint] of [
+    ['nav-travelled', 'travelled', TRAVELLED_PAINT],
+    ['nav-travelled-now', 'travelled-now', TRAVELLED_PAINT],
+    ['nav-ahead', 'ahead', AHEAD_PAINT],
+    ['nav-ahead-now', 'ahead-now', AHEAD_PAINT],
+  ] as const)
+    m.addLayer({ id, type: 'line', source, layout: LINE, paint });
   // Off the route: a dashed straight line to the rejoin point, and a ring
   // there. Dashes say it is not a road.
   m.addLayer({
