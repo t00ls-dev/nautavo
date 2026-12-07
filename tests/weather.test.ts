@@ -16,6 +16,8 @@ import {
   localDateTime,
   nearestHour,
   passageTime,
+  refineSamples,
+  REFINE_THRESHOLDS,
   routeBends,
   sampleRoute,
   sampleRouteStops,
@@ -556,4 +558,55 @@ it('never samples right beside a route point, without gaps over the spacing', ()
         spacing + 0.01,
       );
   }
+});
+
+describe('weather samples where conditions change (#65)', () => {
+  // 0.9° of longitude at the equator: about 100 km.
+  const line: Route = {
+    segments: [
+      Array.from({ length: 901 }, (_, i): [number, number] => [0, i / 1000]),
+    ],
+    steps: [],
+    duration: null,
+    distance: 0,
+    provider: 'GPX',
+  };
+  const controls = [
+    { name: 'A', coord: [0, 0] as [number, number] },
+    { name: 'B', coord: [0, 0.9] as [number, number] },
+  ];
+  const samples = sampleRouteStops(line, controls, 20).samples;
+  it('adds nothing where the alerts are the same all along', () => {
+    expect(refineSamples(line, samples, () => false)).toEqual([]);
+  });
+  it('spreads at most 20 samples evenly between neighbours that differ', () => {
+    // Seven samples about 16.7 km apart; the alerts change between the 2nd
+    // and 3rd, where 2.5 km allows 5 more, evenly.
+    expect(samples).toHaveLength(7);
+    const [from, to] = [samples[1].distance, samples[2].distance];
+    const n = Math.floor((to - from) / REFINE_THRESHOLDS.gap) - 1;
+    expect(n).toBe(5);
+    const added = refineSamples(line, samples, (i) => i === 1);
+    expect(added.map((p) => p.distance)).toEqual(
+      Array.from(
+        { length: n },
+        (_, k) => from + ((k + 1) * (to - from)) / (n + 1),
+      ),
+    );
+    // Each takes the track's direction, as every sample does.
+    expect(
+      added.every((p) => p.bearing !== null && Math.abs(p.bearing! - 90) < 1),
+    ).toBe(true);
+    // Everywhere: the budget runs out first, shared among the gaps.
+    const all = refineSamples(line, samples, () => true);
+    expect(all).toHaveLength(REFINE_THRESHOLDS.points);
+    for (let i = 1; i < all.length; i++)
+      expect(all[i].distance - all[i - 1].distance).toBeGreaterThanOrEqual(
+        REFINE_THRESHOLDS.gap - 0.01,
+      );
+  });
+  it('never splits a gap closer than the finest model grid', () => {
+    const short = samples.map((p, i) => ({ ...p, distance: i * 4000 }));
+    expect(refineSamples(line, short, () => true)).toEqual([]);
+  });
 });
