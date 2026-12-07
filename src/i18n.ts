@@ -249,7 +249,7 @@ const pt: Record<string, string> = {
   'Thunderstorm with hail': 'Trovoada com granizo',
   'Weather unavailable': 'Clima indisponível',
 
-  'Map layers': 'Camadas do mapa',
+  'Layers and analyses': 'Camadas e análises',
   'Base map': 'Mapa base',
   Itinerary: 'Itinerário',
   Language: 'Idioma',
@@ -786,6 +786,8 @@ const pt: Record<string, string> = {
   'No surface data': 'Sem dados de pavimento',
   'Grades not checked: elevation unavailable.':
     'Inclinações não verificadas: elevação indisponível.',
+  'Steep grades, unpaved roads and the dark':
+    'Inclinações fortes, vias sem asfalto e escuro',
   'No steep, unpaved or dark stretch on this route.':
     'Nenhum trecho íngreme, sem asfalto ou no escuro nesta rota.',
   Shoulder: 'Acostamento',
@@ -901,6 +903,15 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
     (distance) => `Evitar vias sem asfalto acrescenta ${distance}.`,
   ],
   [/^(.+) in the dark$/, (distance) => `${distance} no escuro`],
+  [
+    /^(\d+) steep grades?$/,
+    (n) => `${n} ${n === '1' ? 'inclinação forte' : 'inclinações fortes'}`,
+  ],
+  [/^([\d.,].*) unpaved$/, (distance) => `${distance} sem asfalto`],
+  [
+    /^([\d.,].*) without surface data$/,
+    (distance) => `${distance} sem dados de pavimento`,
+  ],
   [/^([\d.,]+) requests$/, (n) => `${n} pedidos`],
   [
     /^The last route came from (.+), the fallback\.$/,

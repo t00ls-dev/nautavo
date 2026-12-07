@@ -175,19 +175,6 @@ export function tripLine(
   ].filter((line) => line.length);
 }
 
-/**
- * The notice that a route may use unpaved roads although Avoid unpaved roads
- * is on (#38): shown when OSRM, which cannot exclude them, answered after
- * Valhalla failed; a tap shows the Surface coloring (`show`).
- */
-export function setupUnpavedAlert(show: () => void): void {
-  setupAlert(
-    'unpaved-alert',
-    'surface',
-    'This route may use unpaved roads.',
-    show,
-  );
-}
 /** A notice of one line; a tap shows where (`show`). */
 function setupAlert(
   id: string,
@@ -210,15 +197,6 @@ export function setupFerryAlert(show: () => void): void {
 export function renderFerryAlert(route: Route | null): void {
   $('ferry-alert').hidden = !route?.steps.some((step) => step.kind === 'ferry');
 }
-export function renderUnpavedAlert(
-  roads: Pick<State, 'avoidUnpaved'>,
-  route: Route | null,
-): void {
-  $('unpaved-alert').hidden = !(
-    avoidsUnpaved(roads) && route?.provider.startsWith('OSRM')
-  );
-}
-
 /**
  * The notice that avoiding unpaved roads makes the route much longer: how
  * much, and what a tap does, `allow` (the route without the option).

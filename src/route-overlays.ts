@@ -14,7 +14,7 @@ import { PREFERENCE, readPreference, writePreference } from './preferences';
 
 /**
  * Route coloring: one active coloring of the route line at a time, chosen in
- * Map layers, with a legend. Visual only: the route, links and GPX are
+ * Layers and analyses, with a legend. Visual only: the route, links and GPX are
  * untouched. Each coloring provides along-track ranges with a kind.
  */
 
@@ -562,7 +562,7 @@ export function setupRouteOverlays(
     legendBox.replaceChildren(...(legendOpen ? items() : []), toggle);
   }
 
-  /** Chooses a planner coloring, as its Map layers option does. */
+  /** Chooses a planner coloring, as its Layers and analyses option does. */
   function choose(id: string) {
     active = id;
     writePreference(PREFERENCE.routeColoring, id);

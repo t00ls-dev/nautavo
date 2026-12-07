@@ -186,7 +186,7 @@ export function activityValues(locale: () => string, onChange: () => void) {
       }),
     );
     const hidden = hiddenFields();
-    // Checkboxes as in Map layers' Route marks.
+    // Checkboxes as in Layers and analyses' Route marks.
     menu.replaceChildren(
       ...kinds.map((k) => {
         const wrapper = document.createElement('label');

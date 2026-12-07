@@ -12,6 +12,8 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Changed
 
+- Attention has a row in the route panel, below the trip line, with what is known of the route's steep grades, unpaved roads and dark stretches; a tap shows them on the map. It takes the place of the dark and unpaved road notices.
+- Map layers is now Layers and analyses, since the route colorings live there too.
 - Weather samples where conditions change: where two neighbouring samples have different alerts, up to 20 more samples between them show where the change happens. Nothing more is asked where the alerts are the same all along.
 
 ### Fixed

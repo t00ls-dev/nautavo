@@ -958,11 +958,11 @@ header button.icon-control {
     display: none;
   }
 }
-/* Notices below the trip line, each shown only when it applies: its title,
-   its advice below in muted text, and an arrow, since a tap shows the
-   coloring that explains it: part of the trip in the dark (#305, Daylight)
-   or unpaved roads the route could not avoid (#38, Surface). The detour one
-   instead allows unpaved roads when avoiding them adds a long way. */
+/* Rows below the trip line: the Attention row (#43), with every route, whose
+   tap shows its coloring, then notices shown only when they apply, each with
+   its title, its advice below in muted text, and an arrow: a ferry (#39,
+   Crossings), or the detour that avoiding unpaved roads adds, whose tap
+   allows them. */
 .route-alert {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1003,6 +1003,21 @@ header button.icon-control {
 .route-alert-detail {
   color: var(--color-text-muted);
   font-size: 14px;
+}
+/* Attention with nothing to look at yet, or nothing found: no amber. */
+.route-alert.route-alert-calm {
+  background: transparent;
+}
+.route-alert.route-alert-calm > .button-icon:first-child {
+  color: var(--color-text-muted);
+}
+/* Each finding whole on its line, a dot after each but the last, so a line
+   breaks after the dot, between findings. */
+.attention-facts > span {
+  white-space: nowrap;
+}
+.attention-facts > span:not(:last-child)::after {
+  content: ' ·';
 }
 /* The label sits above the field, which takes the full width. */
 .departure-field {

@@ -1,7 +1,8 @@
 import { departureOf } from './departure';
 import { RoutingCache } from './routing-cache';
 import { setupWeather } from './weather-ui';
-import { renderDaylight, setupDaylightAlert } from './daylight-ui';
+import { darkTrip } from './daylight-ui';
+import { renderAttentionRow, setupAttentionRow } from './attention-ui';
 import {
   markDirectionsChecked,
   updateSavedSteps,
@@ -150,10 +151,8 @@ import {
   tripLine,
   renderDetourAlert,
   renderFerryAlert,
-  renderUnpavedAlert,
   setupDetourAlert,
   setupFerryAlert,
-  setupUnpavedAlert,
 } from './summary-ui';
 import { checkTrack, type TrackCheck } from './track-check';
 import { PASS_OFFSET } from './route-overlays';
@@ -560,6 +559,7 @@ const elevation = setupElevation(map, {
     (!!current && recordedElevation.has(current)),
   onProfile: () => {
     overlays.refresh();
+    refreshAttention();
     refreshAscent();
     refreshPrint();
     // A terrain profile is levelled across tunnels and bridges.
@@ -613,6 +613,7 @@ const attributes = setupRoadAttributes({
     elevation.refresh();
     refreshAscent();
     overlays.refresh();
+    refreshAttention();
   },
   // The printed route shows no status of theirs: only new attributes (its
   // surface) rebuild its sheet.
@@ -933,10 +934,25 @@ function showColoring(id: string) {
   if (!$('route-panel').hidden && sheetCoversMap()) $('panel-toggle').click();
   if (current) routeFit.fit();
 }
-// Each notice under the trip line shows where: the dark on the Daylight
-// coloring, unpaved roads the route could not avoid on the Surface one.
-setupDaylightAlert(() => showColoring('daylight'));
-setupUnpavedAlert(() => showColoring('surface'));
+// The Attention row under the trip line shows its coloring, the explicit
+// choice that loads what it reads; each notice below it shows where.
+setupAttentionRow(() => showColoring('attention'));
+/** The Attention row of the route shown, from what the page already has. */
+function refreshAttention() {
+  renderAttentionRow(
+    current
+      ? {
+          stretches: stretchesOf(current),
+          grades: !!gradesOf(),
+          surface: !!surfaceOf(),
+          dark: darkTrip(state, current, speedKmh),
+          mayBeUnpaved:
+            avoidsUnpaved(state) && current.provider.startsWith('OSRM'),
+        }
+      : null,
+    pageLocale(),
+  );
+}
 setupFerryAlert(() => showColoring('crossings'));
 setupDetourAlert(() => {
   if (!editBlocked()) setAvoidUnpaved(false);
@@ -951,7 +967,6 @@ $('departure').addEventListener('change', (event) => {
   // The automatic departure moving is a CustomEvent, not the user's choice.
   if (!(event instanceof CustomEvent)) trackPreference('departure');
   if (current) renderSummary(current);
-  else renderDaylight(state, null, speedKmh);
 });
 $('auto-departure').addEventListener('change', () =>
   trackPreference('departure'),
@@ -1653,14 +1668,13 @@ function clearSummary() {
   $('peek-main').textContent = '';
   for (const id of ['summary-content', 'summary-notes', 'itinerary'])
     $(id).replaceChildren();
-  renderDaylight(state, null, speedKmh);
-  renderUnpavedAlert(state, null);
   renderFerryAlert(null);
   renderDetourAlert(null, undefined, '');
   maneuverLayer.clearLayers();
   elevation.setRoute(null);
   attributes.setRoute(null);
   overlays.refresh();
+  renderAttentionRow(null, '');
   marks.refresh();
 }
 const ROAD_CHANGED =
@@ -1837,8 +1851,6 @@ function renderSummary(route: Route) {
   showTripLine(departure, locale);
   // The local roads to review are in the Itinerary (#305).
   summary.append(stats);
-  renderDaylight(state, route, speedKmh);
-  renderUnpavedAlert(state, route);
   renderFerryAlert(route);
   renderDetourAlert(
     route,
@@ -1849,6 +1861,7 @@ function renderSummary(route: Route) {
   refreshAscent();
   attributes.setRoute(route);
   overlays.refresh();
+  refreshAttention();
   marks.refresh();
   const chips = document.createElement('div');
   chips.className = 'chips';

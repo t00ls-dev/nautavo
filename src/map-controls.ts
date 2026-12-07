@@ -62,7 +62,7 @@ function compassControl(map: PlannerMap): HTMLElement {
 
 export function setupMapControls(map: PlannerMap) {
   iconControl($('locate'), 'locate', 'Use my location');
-  iconControl($('layers-toggle'), 'layers', 'Map layers');
+  iconControl($('layers-toggle'), 'layers', 'Layers and analyses');
   iconControl($('fullscreen'), 'maximize', 'Full screen');
   $('fullscreen').prepend(icon('minimize'));
   iconControl($('fit'), 'route', 'Fit route');
