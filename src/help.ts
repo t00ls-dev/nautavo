@@ -1,5 +1,6 @@
 import {
   isLanguage,
+  pageQuery,
   preferredLanguage,
   rememberLanguage,
   translate,
@@ -37,9 +38,13 @@ function apply() {
     .querySelectorAll<HTMLAnchorElement>('a[data-page-link]')
     .forEach((link) => {
       const path = new URL(link.href).pathname.split('/').pop();
-      link.href = `./${path}?lang=${lang}` + location.hash;
+      link.href = `./${path}${pageQuery(lang)}` + location.hash;
     });
-  history.replaceState(null, '', `?lang=${lang}` + location.hash);
+  history.replaceState(
+    null,
+    '',
+    location.pathname + pageQuery(lang) + location.hash,
+  );
 }
 const linked = new URLSearchParams(location.search).get('lang');
 select.value = isLanguage(linked) ? linked : preferredLanguage();

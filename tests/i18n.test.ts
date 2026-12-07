@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   detectLanguage,
+  pageQuery,
   preferredLanguage,
   rememberLanguage,
   setLanguage,
@@ -116,6 +117,15 @@ describe('language preference', () => {
     rememberLanguage('pt');
     expect(storedLanguage()).toBe('pt');
     expect(preferredLanguage()).toBe('pt');
+    vi.restoreAllMocks();
+  });
+  it('leaves ?lang=en out of page links only where the bare URL opens in English', () => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['pt-BR']);
+    expect(pageQuery('en')).toBe('?lang=en');
+    expect(pageQuery('pt')).toBe('?lang=pt');
+    rememberLanguage('en');
+    expect(pageQuery('en')).toBe('');
+    expect(pageQuery('pt')).toBe('?lang=pt');
     vi.restoreAllMocks();
   });
   it('ignores invalid stored values', () => {
