@@ -282,3 +282,25 @@ test('map tiles that failed without a connection are asked again, once, when it 
   expect(new Set(tiles.retried).size).toBe(tiles.retried.length);
   expect(tiles.retried.every((url) => tiles.failed.has(url))).toBe(true);
 });
+
+test('the navigation screen still opens without a connection, since it loads once the page is idle', async ({
+  page,
+  context,
+}) => {
+  await mockServices(context);
+  await page.goto(base);
+  await routedPair(page);
+  // Navigation is not in the first load: it arrives as a part of its own.
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        performance
+          .getEntriesByType('resource')
+          .some((entry) => /\/navigation-ui-[\w-]+\.js$/.test(entry.name)),
+      ),
+    )
+    .toBe(true);
+  await goOffline(context, true);
+  await page.locator('#travel-route').click();
+  await expect(page.locator('#nav-screen')).toBeVisible();
+});

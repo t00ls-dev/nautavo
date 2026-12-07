@@ -14,6 +14,7 @@ import type {
   PostHogConfig,
   Properties,
 } from 'posthog-js/dist/module.slim.no-external';
+import { whenIdle } from './dom';
 
 /** PostHog's EU cloud; the security headers allow it only with the key. */
 export const ANALYTICS_HOST = 'https://eu.i.posthog.com';
@@ -178,16 +179,6 @@ function initAnalytics(posthog: PostHog, key: string): void {
   capture('$pageview');
   for (const [event, properties] of waiting ?? []) capture(event, properties);
   waiting = undefined;
-}
-
-/** Runs `task` once the page has loaded and the browser is idle. */
-function whenIdle(task: () => void): void {
-  const idle = () =>
-    'requestIdleCallback' in window
-      ? requestIdleCallback(task, { timeout: 10_000 })
-      : setTimeout(task, 1_000);
-  if (document.readyState === 'complete') idle();
-  else addEventListener('load', idle, { once: true });
 }
 
 /**

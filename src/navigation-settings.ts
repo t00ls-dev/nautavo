@@ -6,7 +6,8 @@ import { PREFERENCE, readPreference, writePreference } from './preferences';
 /**
  * The navigation switches kept as device preferences: the start notice,
  * automatic recalculation and spoken directions, each with its checkboxes
- * in the start notice and Settings, plus the speech itself.
+ * in the start notice and Settings, plus the speech itself. They are set up
+ * with the page, since Settings shows them before navigation is loaded.
  */
 
 /** How long the "Automatic recalculation on" chip stays at start, ms. */
@@ -16,7 +17,7 @@ const AUTO_REROUTE_NOTICE = 10000;
 // traveler turns automatic recalculation off; absent means on.
 export const noticeWanted = () =>
   readPreference(PREFERENCE.navigationNotice) !== 'off';
-export const rememberNotice = (show: boolean) =>
+const rememberNotice = (show: boolean) =>
   writePreference(PREFERENCE.navigationNotice, show ? null : 'off');
 const voiceWanted = () => readPreference(PREFERENCE.navigationVoice) === 'on';
 const rememberVoice = (on: boolean) =>
@@ -30,6 +31,10 @@ export function navigationSwitches(deps: {
   locale: () => string;
   screen: HTMLDialogElement;
 }) {
+  // The start notice, turned back on in Settings.
+  const noticeSetting = $<HTMLInputElement>('nav-notice-setting');
+  noticeSetting.checked = noticeWanted();
+  noticeSetting.onchange = () => rememberNotice(noticeSetting.checked);
   // Automatic recalculation, on unless the traveler turns it off: in the
   // start notice, in Settings or from the chip shown at start when the notice
   // is hidden, so travelers on a fixed course can follow it exactly.
@@ -103,6 +108,15 @@ export function navigationSwitches(deps: {
     say,
     silence,
     hideAutoChip,
+    /** Settings opened: show the stored notice choice. */
+    syncSetting() {
+      noticeSetting.checked = noticeWanted();
+    },
+    /** Don't show this notice again. */
+    hideNotice() {
+      rememberNotice(false);
+      noticeSetting.checked = false;
+    },
     /** The start notice opens with the current choice. */
     syncNotice() {
       autoNotice.checked = autoReroute;
