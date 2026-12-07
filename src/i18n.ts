@@ -781,6 +781,13 @@ const pt: Record<string, string> = {
   'No connection. The crossings will load when the connection returns.':
     'Sem conexão. As passagens serão carregadas quando a conexão voltar.',
   'No crossing mapped on this route.': 'Nenhuma passagem mapeada nesta rota.',
+  Attention: 'Atenção',
+  'Steep grade (8%+)': 'Inclinação forte (8%+)',
+  'No surface data': 'Sem dados de pavimento',
+  'Grades not checked: elevation unavailable.':
+    'Inclinações não verificadas: elevação indisponível.',
+  'No steep, unpaved or dark stretch on this route.':
+    'Nenhum trecho íngreme, sem asfalto ou no escuro nesta rota.',
   Shoulder: 'Acostamento',
   'With shoulder': 'Com acostamento',
   'Not mapped': 'Não informado',

@@ -6,7 +6,7 @@ import { indexTrack, legDistances } from './track-position';
 
 /**
  * Road attributes along the route, for the colorings that need them
- * (Surface, #305, Crossings, #39, and Shoulder, #50; no tab) and for a terrain elevation
+ * (Surface, #305, Crossings, #39, Shoulder, #50, and Attention, #43; no tab) and for a terrain elevation
  * profile, levelled across tunnels and bridges: the matched edges as
  * along-track ranges. They are asked from Valhalla only on those explicit
  * choices (a coloring, or the profile loaded by opening Elevation), once for
@@ -17,7 +17,14 @@ import { indexTrack, legDistances } from './track-position';
 const SETTLE_MS = 2000;
 
 /** Who needs the attributes: a coloring, or the elevation profile. */
-export type AttributeUser = 'surface' | 'crossings' | 'shoulder' | 'elevation';
+export type AttributeUser =
+  'surface' | 'crossings' | 'shoulder' | 'attention' | 'elevation';
+const SURFACE_MESSAGES = {
+  loading: 'Loading surface…',
+  unavailable: 'Surface unavailable.',
+  offline: 'No connection. The surface will load when the connection returns.',
+  tooLong: 'Surface is not available for a route this long.',
+};
 /** What a coloring's legend says; the profile shows nothing of it. */
 const MESSAGES: Record<
   Exclude<AttributeUser, 'elevation'>,
@@ -28,13 +35,7 @@ const MESSAGES: Record<
     tooLong: string;
   }
 > = {
-  surface: {
-    loading: 'Loading surface…',
-    unavailable: 'Surface unavailable.',
-    offline:
-      'No connection. The surface will load when the connection returns.',
-    tooLong: 'Surface is not available for a route this long.',
-  },
+  surface: SURFACE_MESSAGES,
   crossings: {
     loading: 'Loading crossings…',
     unavailable: 'Crossings unavailable.',
@@ -42,6 +43,8 @@ const MESSAGES: Record<
       'No connection. The crossings will load when the connection returns.',
     tooLong: 'Crossings are not available for a route this long.',
   },
+  // Attention (#43) waits on the surface among its analyses.
+  attention: SURFACE_MESSAGES,
   shoulder: {
     loading: 'Loading shoulders…',
     unavailable: 'Shoulders unavailable.',

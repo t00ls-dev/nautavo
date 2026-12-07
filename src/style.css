@@ -3584,6 +3584,16 @@ input[type='range'].range-input:disabled {
   width: 18px;
   height: 18px;
 }
+/* Attention (#43): red steep grades, dashed gray where no surface data, over
+   the pale road of Crossings; unpaved and dark keep their Surface and
+   Daylight colors. */
+.route-coloring-steep {
+  --route-coloring: #b8261c;
+}
+.route-coloring-no-data {
+  --route-coloring: #5b6670;
+  --route-coloring-dash: 1 1;
+}
 /* Grade: blue descents, gray flat, orange and red climbs (route-overlays). */
 .route-coloring-zone-1 {
   --route-coloring: #2f6db5;
