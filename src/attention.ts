@@ -1,3 +1,4 @@
+import type { IconName } from './icons';
 import type { Range } from './route-overlays';
 
 /**
@@ -16,17 +17,22 @@ export type AttentionKind = 'steep' | 'unpaved' | 'night' | 'no-data';
  * a steep unpaved road in the dark is drawn steep, and still counted in all
  * three. English source labels, translated by the DOM.
  */
-export const ATTENTION_KINDS: { kind: AttentionKind; label: string }[] = [
-  { kind: 'steep', label: 'Steep grade (8%+)' },
-  { kind: 'unpaved', label: 'Unpaved' },
-  { kind: 'night', label: 'Dark' },
-  { kind: 'no-data', label: 'No surface data' },
+export const ATTENTION_KINDS: {
+  kind: AttentionKind;
+  label: string;
+  /** Its icon where the stretches are listed (the printed route). */
+  icon: IconName;
+}[] = [
+  { kind: 'steep', label: 'Steep grade (8%+)', icon: 'slope-up' },
+  { kind: 'unpaved', label: 'Unpaved', icon: 'surface' },
+  { kind: 'night', label: 'Dark', icon: 'sunset' },
+  { kind: 'no-data', label: 'No surface data', icon: 'help' },
 ];
 
 /** The rest of the route, drawn pale under the stretches. */
 const ROAD = 'road';
 
-type Stretch = { from: number; to: number };
+export type Stretch = { from: number; to: number };
 
 /** Ranges joined where they touch, in route order. */
 function joinStretches(ranges: Stretch[]): Stretch[] {

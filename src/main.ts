@@ -937,14 +937,20 @@ function showColoring(id: string) {
 // The Attention row under the trip line shows its coloring, the explicit
 // choice that loads what it reads; each notice below it shows where.
 setupAttentionRow(() => showColoring('attention'));
+/** A route's Attention stretches, and whether grades and surface are loaded. */
+function attentionOf(route: Route) {
+  return {
+    stretches: stretchesOf(route),
+    grades: !!gradesOf(),
+    surface: !!surfaceOf(),
+  };
+}
 /** The Attention row of the route shown, from what the page already has. */
 function refreshAttention() {
   renderAttentionRow(
     current
       ? {
-          stretches: stretchesOf(current),
-          grades: !!gradesOf(),
-          surface: !!surfaceOf(),
+          ...attentionOf(current),
           dark: darkTrip(state, current, speedKmh),
           mayBeUnpaved:
             avoidsUnpaved(state) && current.provider.startsWith('OSRM'),
@@ -3103,6 +3109,7 @@ const printRoute = onDemand(() =>
       surface: surfaceOf,
       shoulders: shouldersOf,
       crossings: crossingsOf,
+      attention: () => (current ? attentionOf(current) : null),
       link: routeLink,
       addDirections,
       fileName: (extension) => filename(state.points, state.name, extension),
