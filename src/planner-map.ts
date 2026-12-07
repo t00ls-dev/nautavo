@@ -359,6 +359,8 @@ export class PlannerMap {
       maxPitch: 0,
       boxZoom: false,
       fadeDuration: 0,
+      // The style is OpenFreeMap's, composed here (`basemapStyle`): its
+      // validation on the main thread only slowed the first load.
       validateStyle: false,
       // MapLibre's default 'same-origin' credentials send nothing cross-origin.
       transformRequest: countMapRequest,
