@@ -13,7 +13,7 @@ import { chromium } from '@playwright/test';
 
 // Pinned so runs are comparable; Dependabot does not see versions run through
 // npx, so the summary says when a newer release exists (see latestLighthouse).
-const VERSION = '13.6.0';
+const VERSION = '13.7.0';
 const LIGHTHOUSE = `lighthouse@${VERSION}`;
 const base = process.env.TARGET_URL || 'http://127.0.0.1:4173/';
 const runs = Math.max(1, Number.parseInt(process.env.RUNS ?? '1', 10) || 1);
