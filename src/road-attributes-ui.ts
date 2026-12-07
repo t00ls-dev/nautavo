@@ -69,7 +69,8 @@ export function setupRoadAttributes(deps: {
       error: boolean;
     } | null = null,
     revision = 0,
-    // The load under way: cancelled when replaced (a new load or route).
+    // The load under way, for the route shown: a second load adopts it, and
+    // a new route cancels it.
     abort: AbortController | null = null,
     settle: ReturnType<typeof setTimeout> | undefined;
 
@@ -87,10 +88,11 @@ export function setupRoadAttributes(deps: {
   }
 
   /**
-   * Cancels the load under way, so its request stops and the routing queue
-   * moves on, and no further piece is asked. A slow load is never cancelled
-   * for being slow, and closing a coloring does not cancel it: its answer
-   * still serves the others and a coloring chosen again.
+   * Cancels the load under way when its route is no longer shown, so its
+   * request stops and the routing queue moves on, and no further piece is
+   * asked. A slow load is never cancelled for being slow, and closing a
+   * coloring does not cancel it: its answer still serves the others and a
+   * coloring chosen again.
    */
   function cancel() {
     abort?.abort();
@@ -105,18 +107,23 @@ export function setupRoadAttributes(deps: {
     return legDistances(target.segments, points);
   }
 
+  /**
+   * Loads the attributes of the route shown. A load already under way is
+   * the same one (`setRoute` cancels it for any other route), so a second
+   * caller adopts it: its answer serves every coloring and the profile, and
+   * its status speaks in the words of the coloring asking now.
+   */
   async function load() {
-    if (!route || !deps.wanted() || loaded) return;
-    cancel();
+    if (!route || !deps.wanted() || loaded || abort) return;
     const target = route,
-      mine = ++revision,
-      controller = (abort = new AbortController());
+      mine = ++revision;
     const current = () => route === target && revision === mine;
     const plan = attributePlan(target.segments, legBounds(target));
     if (!plan) {
       message({ key: 'tooLong', error: false });
       return;
     }
+    const controller = (abort = new AbortController());
     message({ key: 'loading', error: false });
     try {
       const results = await valhallaAttributes(
@@ -145,6 +152,8 @@ export function setupRoadAttributes(deps: {
           ? { key: null, text: error.message, error: true }
           : { key: 'unavailable', error: true },
       );
+    } finally {
+      if (abort === controller) abort = null;
     }
   }
 

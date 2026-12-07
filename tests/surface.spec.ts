@@ -256,25 +256,24 @@ test('a new route cancels the surface under way, and its late answer changes not
   await expect(items(page)).toHaveText(['Paved60%', 'Unpaved40%']);
 });
 
-test('another coloring loading the attributes again cancels the load under way', async ({
+test('another coloring chosen while the attributes load adopts the load under way', async ({
   page,
 }) => {
   await setup(page);
   const trace = await holdTrace(page);
   await chooseColoring(page, 'surface');
   await expect.poll(() => trace.held.length, PROMPT).toBe(1);
-  trace.hold = false;
   await chooseColoring(page, 'crossings');
-  const kinds = legend(page).locator('.route-legend-focus');
-  await expect(kinds).toHaveCount(4, PROMPT);
-  await expect.poll(() => trace.cancelled).toBe(1);
-  // A late answer with no crossings at all changes nothing.
-  await answerLate(trace.held[0], {
-    edges: [{ length: 111 }],
-    matched_points: [],
-  });
+  // The same load, now in the words of the coloring asking.
+  await expect(legend(page)).toHaveText('Loading crossings…');
   await page.waitForTimeout(1500);
-  await expect(kinds).toHaveCount(4);
+  expect(trace.held).toHaveLength(1);
+  expect(trace.cancelled).toBe(0);
+  await trace.held[0].fulfill({
+    json: traceAnswer(trace.held[0].request().postData()!),
+  });
+  await expect(legend(page).locator('.route-legend-focus')).toHaveCount(4);
+  expect(trace.held).toHaveLength(1);
 });
 
 // Each kind keeps its swatch, name and share together; the two usual kinds

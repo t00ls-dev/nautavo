@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaults, meters, type Coord, type Route } from '../src/core';
 import { decodePolyline } from '../src/routing';
+import type { AttributeUser } from '../src/road-attributes-ui';
 import { silentServer, untilRequested } from './fetch-helpers';
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -43,7 +44,10 @@ function attributes(init: RequestInit) {
 
 describe('road attributes', () => {
   // Fresh modules, so the routing queue and the cache hold nothing.
-  async function setup(lon: number) {
+  async function setup(
+    lon: number,
+    wanted: () => AttributeUser = () => 'surface',
+  ) {
     vi.resetModules();
     const { setupRoadAttributes } = await import('../src/road-attributes-ui');
     const { valhallaAttributes } = await import('../src/valhalla-trace');
@@ -54,7 +58,7 @@ describe('road attributes', () => {
     ];
     const attrs = setupRoadAttributes({
       state: () => state,
-      wanted: () => 'surface',
+      wanted,
       onChange: () => undefined,
     });
     return { attrs, valhallaAttributes, route: road(lon) };
@@ -92,11 +96,48 @@ describe('road attributes', () => {
     expect(answer).not.toBe('failed');
   });
 
-  it('a new load cancels the one under way, and only its answer is used', async () => {
+  it('a second load for the same route adopts the one under way', async () => {
     vi.useFakeTimers();
     const fetch = vi
       .fn()
-      .mockImplementationOnce(silentServer)
+      .mockImplementation(
+        (_: string, init: RequestInit) =>
+          new Promise<Response>((resolve) =>
+            setTimeout(
+              () => resolve(new Response(JSON.stringify(attributes(init)))),
+              3000,
+            ),
+          ),
+      );
+    vi.stubGlobal('fetch', fetch);
+    let user: AttributeUser = 'surface';
+    const { attrs, route } = await setup(1, () => user);
+    attrs.setRoute(route);
+    attrs.want();
+    await untilRequested(fetch);
+    const [, held] = fetch.mock.calls[0] as [string, RequestInit];
+    // Crossings chosen while the surface loads: nothing cancelled or resent,
+    // and the status speaks in its words.
+    user = 'crossings';
+    attrs.want();
+    expect(held.signal!.aborted).toBe(false);
+    expect(attrs.status()?.text).toBe('Loading crossings…');
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(attrs.loaded()?.edges.length).toBeGreaterThan(0);
+    expect(attrs.status()).toBeNull();
+    // A new route still loads its own.
+    attrs.setRoute(road(0.5));
+    attrs.want();
+    await vi.advanceTimersByTimeAsync(4500);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('a load after a failure asks again', async () => {
+    vi.useFakeTimers();
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('', { status: 500 }))
       .mockImplementation((_: string, init: RequestInit) =>
         Promise.resolve(new Response(JSON.stringify(attributes(init)))),
       );
@@ -104,10 +145,10 @@ describe('road attributes', () => {
     const { attrs, route } = await setup(1);
     attrs.setRoute(route);
     attrs.want();
-    await untilRequested(fetch);
-    const [, held] = fetch.mock.calls[0] as [string, RequestInit];
-    attrs.want();
-    expect(held.signal!.aborted).toBe(true);
+    await vi.advanceTimersByTimeAsync(0);
+    const retry = attrs.status()?.retry;
+    expect(retry).toBeDefined();
+    retry!();
     await vi.advanceTimersByTimeAsync(1500);
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(attrs.loaded()?.edges.length).toBeGreaterThan(0);
