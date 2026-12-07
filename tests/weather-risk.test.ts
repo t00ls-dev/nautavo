@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  alertKey,
   classifyWeather,
   groupWeather,
   uvCategory,
@@ -206,4 +207,15 @@ describe('merging equivalent weather cards', () => {
       groupWeather([sample({ wind: null }), sample({ wind: null })]),
     ).toEqual([[0, 1]]);
   });
+});
+
+it('compares samples by their alerts only (#65)', () => {
+  const wet = { ...normal, precipitation: T.heavyRain };
+  expect(alertKey([normal])).toBe('');
+  expect(alertKey([wet, { ...normal, gusts: T.strongGusts }])).toBe(
+    alertKey([{ ...wet, gusts: T.strongGusts }]),
+  );
+  // Light rain likely is no alert, and missing data is no condition.
+  expect(alertKey([{ ...normal, probability: 90 }])).toBe('');
+  expect(alertKey([{ ...normal, visibility: null }])).toBe('');
 });

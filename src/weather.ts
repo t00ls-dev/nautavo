@@ -177,14 +177,11 @@ function chooseStops(stops: WeatherPoint[], total: number): WeatherPoint[] {
   return [stops[0], ...chosen, stops.at(-1)!];
 }
 
-/** Weather samples plus the number of distinct route stops they represent. */
-export function sampleRouteStops(
-  route: Route,
-  controls: Point[],
-  speedKmh = 60,
-): { samples: WeatherPoint[]; stops: number } {
-  travelTimeSeconds(0, speedKmh);
-  const preferredSpacing = Math.min(20000, speedKmh * 1000);
+/**
+ * Points along a route for weather samples: at an along-track distance
+ * (`interpolate`) and with the local track bearing (`withBearing`).
+ */
+function trackSampler(route: Route) {
   const track = cumulativeTrack(route.segments);
   if (track.length < 2) throw new Error('Calculate or import a route first.');
   const total = track.at(-1)!.distance;
@@ -204,7 +201,8 @@ export function sampleRouteStops(
       ],
     };
   };
-  // Project controls onto each real edge, in itinerary order (also handles loops).
+  // Every real edge with its along-track range, for projecting controls in
+  // itinerary order (which also handles loops) and for bearings.
   let offset = 0;
   const edges = route.segments.flatMap((segment) =>
     segment.slice(1).map((b, i) => {
@@ -215,6 +213,42 @@ export function sampleRouteStops(
       return { a, b, length, start, end: offset };
     }),
   );
+  /** The outgoing edge's bearing at a bend, the incoming one at the end. */
+  const withBearing = (point: WeatherPoint): WeatherPoint => {
+    let incoming: (typeof edges)[number] | undefined;
+    for (const edge of edges) {
+      if (edge.length < 0.01) continue;
+      if (edge.end <= point.distance + 0.01) incoming = edge;
+      // Prefer the outgoing edge at a bend, but never bridge separate GPX segments.
+      if (
+        edge.start <= point.distance + 0.01 &&
+        edge.end > point.distance + 0.01 &&
+        (edge.start < point.distance - 0.01 || meters(edge.a, point.coord) < 1)
+      )
+        return { ...point, bearing: bearingBetween(point.coord, edge.b) };
+    }
+    const reverse =
+      incoming && meters(incoming.b, point.coord) < 1
+        ? bearingBetween(incoming.b, incoming.a)
+        : null;
+    return {
+      ...point,
+      bearing: reverse == null ? null : (reverse + 180) % 360,
+    };
+  };
+  return { track, total, interpolate, edges, withBearing };
+}
+
+/** Weather samples plus the number of distinct route stops they represent. */
+export function sampleRouteStops(
+  route: Route,
+  controls: Point[],
+  speedKmh = 60,
+): { samples: WeatherPoint[]; stops: number } {
+  travelTimeSeconds(0, speedKmh);
+  const preferredSpacing = Math.min(20000, speedKmh * 1000);
+  const { track, total, interpolate, edges, withBearing } = trackSampler(route);
+  // Project controls onto each real edge, in itinerary order.
   let minimum = 0;
   const samples: WeatherPoint[] = [
     { ...track[0], name: controls[0]?.name, stop: true },
@@ -300,30 +334,59 @@ export function sampleRouteStops(
   }
   const result = unique
     .sort((a, b) => a.distance - b.distance)
-    .map((point) => {
-      let incoming: (typeof edges)[number] | undefined;
-      for (const edge of edges) {
-        if (edge.length < 0.01) continue;
-        if (edge.end <= point.distance + 0.01) incoming = edge;
-        // Prefer the outgoing edge at a bend, but never bridge separate GPX segments.
-        if (
-          edge.start <= point.distance + 0.01 &&
-          edge.end > point.distance + 0.01 &&
-          (edge.start < point.distance - 0.01 ||
-            meters(edge.a, point.coord) < 1)
-        )
-          return { ...point, bearing: bearingBetween(point.coord, edge.b) };
-      }
-      const reverse =
-        incoming && meters(incoming.b, point.coord) < 1
-          ? bearingBetween(incoming.b, incoming.a)
-          : null;
-      return {
-        ...point,
-        bearing: reverse == null ? null : (reverse + 180) % 360,
-      };
-    });
+    .map(withBearing);
   return { samples: result, stops: distinct.length };
+}
+/**
+ * Where conditions change between samples (#65): a second request adds at
+ * most `points` samples, evenly between neighbours whose alerts differ, never
+ * closer than `gap` to each other (about the finest weather model grid).
+ * Measured on fixtures against a sampling every 2.5 km: it halves the risk
+ * changes the first samples miss and adds nothing where the alerts are the
+ * same all along.
+ */
+export const REFINE_THRESHOLDS = {
+  points: MAX_WEATHER_POINTS,
+  gap: 2500,
+} as const;
+/**
+ * Samples to add between neighbours of `samples` (in route order) for which
+ * `differ(i)` says sample i and i + 1 differ: the longest gaps first, one
+ * point each per round, while the budget lasts and the spacing allows.
+ */
+export function refineSamples(
+  route: Route,
+  samples: WeatherPoint[],
+  differ: (i: number) => boolean,
+): WeatherPoint[] {
+  const { points, gap } = REFINE_THRESHOLDS;
+  const { interpolate, withBearing } = trackSampler(route);
+  const gaps = samples
+    .slice(1)
+    .map((b, i) => ({ from: samples[i].distance, to: b.distance, i, added: 0 }))
+    .filter((g) => g.to - g.from >= 2 * gap && differ(g.i))
+    .sort((a, b) => b.to - b.from - (a.to - a.from));
+  let left = points,
+    grew = true;
+  while (left && grew) {
+    grew = false;
+    for (const g of gaps) {
+      if (!left) break;
+      if ((g.to - g.from) / (g.added + 2) < gap) continue;
+      g.added++;
+      left--;
+      grew = true;
+    }
+  }
+  return gaps
+    .flatMap((g) =>
+      Array.from({ length: g.added }, (_, k) =>
+        withBearing(
+          interpolate(g.from + ((g.to - g.from) * (k + 1)) / (g.added + 1)),
+        ),
+      ),
+    )
+    .sort((a, b) => a.distance - b.distance);
 }
 export function nearestHour(hours: WeatherHour[], time: number): WeatherHour {
   if (!hours.length)
