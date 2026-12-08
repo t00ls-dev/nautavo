@@ -307,11 +307,13 @@ describe('saved directions', () => {
   it('stores only the steps, and only for the same geometry', () => {
     const saved: SavedRoute = {
       id: 'a',
+      key: 'a',
       name: 'A',
       state: defaults(),
       route: route({ provider: 'OSRM' }),
       createdAt: '2026-01-01T00:00:00Z',
       updatedAt: '2026-01-02T00:00:00Z',
+      changedAt: '2026-01-02T00:00:00Z',
     };
     const withSteps = route({
       provider: 'OSRM',

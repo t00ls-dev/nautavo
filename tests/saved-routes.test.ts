@@ -3,6 +3,7 @@ import { defaults, type Route } from '../src/core';
 import {
   canRestore,
   exportLibraryBackup,
+  fromVersion1,
   libraryKey,
   parseLibraryBackup,
   type Favorite,
@@ -13,6 +14,10 @@ interface EditableBackup {
   routes: { route: { steps: Record<string, unknown>[] } }[];
   favorites: Record<string, unknown>[];
 }
+/** A fixed id of the kind the library gives its entries. */
+const uuid = (n: number) =>
+  `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const route: Route = {
   segments: [
     [
@@ -33,24 +38,28 @@ function record(): SavedRoute {
     { name: 'End', coord: [-23, -43.2] },
   ];
   return {
-    id: 'weekend',
+    id: uuid(1),
+    key: 'weekend',
     name: 'Weekend',
     state,
     route,
     createdAt: '2026-01-01T00:00:00Z',
     updatedAt: '2026-01-01T00:00:00Z',
+    changedAt: '2026-01-01T00:00:00Z',
   };
 }
 /** Routes back from a backup holding `routes` and no favorites. */
 const roundtrip = (routes: SavedRoute[]) =>
   parseLibraryBackup(exportLibraryBackup({ routes, favorites: [] })).routes;
-const favorite = (name = 'Home'): Favorite => ({
-  id: libraryKey(name),
+const favorite = (name = 'Home', id = uuid(2)): Favorite => ({
+  id,
+  key: libraryKey(name),
   name,
   coord: [-22.93, -43.24],
   kind: 'place',
   createdAt: '2026-01-01T00:00:00Z',
   updatedAt: '2026-01-01T00:00:00Z',
+  changedAt: '2026-01-01T00:00:00Z',
 });
 it('roundtrips complete saved geometry, state and names in a portable backup', () => {
   expect(roundtrip([record()])).toEqual([record()]);
@@ -220,5 +229,48 @@ it("keeps a favorite's address, and rejects one too long", () => {
 it('restores a deleted entry only to a free name (#205)', () => {
   expect(canRestore(undefined)).toBe(true);
   // Saved again under that name meanwhile: Undo leaves it as it is.
-  expect(canRestore(record())).toBe(false);
+  expect(canRestore(record().id)).toBe(false);
+});
+it('keeps ids in a backup, but not the normalized name or the local change time', () => {
+  const backup = JSON.parse(
+    exportLibraryBackup({ routes: [record()], favorites: [favorite()] }),
+  ) as { routes: object[]; favorites: object[] };
+  for (const entry of [...backup.routes, ...backup.favorites]) {
+    expect(entry).toHaveProperty('id');
+    expect(entry).not.toHaveProperty('key');
+    expect(entry).not.toHaveProperty('changedAt');
+  }
+});
+it('gives the entries of a backup made before ids one each', () => {
+  const { routes, favorites } = parseLibraryBackup(
+    JSON.stringify({
+      format: 'nautavo-library',
+      version: 1,
+      routes: [{ ...record(), id: 'weekend' }],
+      favorites: [
+        { ...favorite('Home'), id: 'home' },
+        { ...favorite('Work'), id: 'work' },
+      ],
+    }),
+  );
+  const ids = [...routes, ...favorites].map((e) => e.id);
+  for (const id of ids) expect(id).toMatch(UUID);
+  expect(new Set(ids).size).toBe(3);
+  expect(routes[0]).toMatchObject({
+    key: 'weekend',
+    changedAt: '2026-01-01T00:00:00Z',
+  });
+  expect(favorites.map((f) => f.key)).toEqual(['home', 'work']);
+});
+it('gives each entry of database version 1 an id, keeping everything else', () => {
+  const old: Partial<SavedRoute> = { ...record(), id: 'weekend' };
+  delete old.key;
+  delete old.changedAt;
+  const upgraded = fromVersion1(old as { id: string });
+  // The key is the former id, and the last change the date it was saved.
+  expect(upgraded).toEqual({
+    ...record(),
+    id: expect.stringMatching(UUID) as unknown,
+  });
+  expect(fromVersion1(old as { id: string }).id).not.toBe(upgraded.id);
 });

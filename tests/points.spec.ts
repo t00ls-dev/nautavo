@@ -14,6 +14,7 @@ import {
   readTrackFile,
 } from '../src/core';
 import { readFile } from 'node:fs/promises';
+import { LIBRARY_DATABASE } from '../src/saved-routes';
 import { Fit, le, name, recordFields, semi } from './fit-fixture';
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { chooseUnits, setSpeed } from './unit-settings';
@@ -1263,7 +1264,9 @@ for (const language of ['en', 'pt'] as const)
     await fillPair(page);
     await saveRoute(page, 'Weekend route');
     await expect(page.locator('#status')).toHaveText(say.saved);
-    const saved = await libraryEntry(page, 'routes', 'weekend route');
+    const saved = (await libraryEntry(page, 'routes', 'weekend route')) as {
+      id: string;
+    };
     expect(saved).not.toBeNull();
     await openSavedRoutes(page);
     const message = page.locator('#library-status');
@@ -1272,13 +1275,27 @@ for (const language of ['en', 'pt'] as const)
     await page.getByRole('button', { name: say.delete, exact: true }).click();
     await expect(page.locator('#saved-count')).toHaveText('(0)');
     expect(await libraryEntry(page, 'routes', 'weekend route')).toBeNull();
+    // Only the mark of the deletion stays: no name, points or geometry.
+    const [mark] = (await libraryEntry(page, 'routes')) as {
+      changedAt: string;
+    }[];
+    expect(mark).toEqual({
+      id: saved.id,
+      deleted: true,
+      changedAt: expect.any(String) as unknown,
+    });
     // The route on screen is no longer said to be saved.
     await expect(page.locator('#status')).toHaveText(say.ready);
     await expect(message).toContainText(say.deleted);
     await message.getByRole('button', { name: say.undo }).click();
     await expect(message).toHaveText(say.restored);
     await expect(page.locator('#saved-count')).toHaveText('(1)');
-    expect(await libraryEntry(page, 'routes', 'weekend route')).toEqual(saved);
+    // Back with its id, changed after its deletion.
+    const restored = (await libraryEntry(page, 'routes', 'weekend route')) as {
+      changedAt: string;
+    };
+    expect(restored).toEqual({ ...saved, changedAt: restored.changedAt });
+    expect(restored.changedAt >= mark.changedAt).toBe(true);
     // Undo and the message go together after 8 s.
     await page.getByRole('button', { name: say.delete, exact: true }).click();
     const undo = message.getByRole('button', { name: say.undo });
@@ -1392,12 +1409,12 @@ test('Update saved route writes over the route on screen, renamed or not', async
   await name.fill('Weekend route');
   await confirm.click();
   await expect(page.locator('#saved-count')).toHaveText('(1)');
-  const { createdAt } = (await libraryEntry(
+  const { id, createdAt } = (await libraryEntry(
     page,
     'routes',
     'weekend route',
-  )) as { createdAt: string };
-  // A new name renames it: one entry, its creation date kept.
+  )) as { id: string; createdAt: string };
+  // A new name renames it: one entry, its id and creation date kept.
   await page.locator('#save-route').click();
   await name.fill('Sunday ride');
   await expect(confirm).toHaveText('Update saved route');
@@ -1405,6 +1422,8 @@ test('Update saved route writes over the route on screen, renamed or not', async
   await savedOk();
   expect(await saved()).toEqual(['Sunday ride']);
   expect(await libraryEntry(page, 'routes', 'sunday ride')).toMatchObject({
+    id,
+    key: 'sunday ride',
     name: 'Sunday ride',
     state: { name: 'Sunday ride' },
     createdAt,
@@ -1498,9 +1517,10 @@ test('route backups restore deleted routes and skip existing names', async ({
     page.locator('#backup-routes').click(),
   ]);
   const backup = await readFile(await download.path());
-  expect(
-    (JSON.parse(backup.toString()) as { routes: unknown[] }).routes,
-  ).toHaveLength(1);
+  const { routes } = JSON.parse(backup.toString()) as {
+    routes: { id: string }[];
+  };
+  expect(routes).toHaveLength(1);
   await page.locator('#close-settings').click();
   await openSavedRoutes(page);
   await page
@@ -1525,6 +1545,89 @@ test('route backups restore deleted routes and skip existing names', async ({
   );
   await page.locator('#close-settings').click();
   await expect(page.locator('#saved-list strong')).toHaveText('Backup test');
+  // It comes back with its id, in place of the mark its deletion left.
+  expect(await libraryEntry(page, 'routes')).toEqual([
+    expect.objectContaining({ id: routes[0].id, name: 'Backup test' }),
+  ]);
+});
+test('saved routes and favorites of database version 1 keep everything, each with an id', async ({
+  page,
+}) => {
+  await mockBasemap(page);
+  await mockRouting(page);
+  // Version 1 as the app wrote it, its entries named by their keys, made on
+  // a page of the site before the app opens it.
+  const state = { ...defaults(), name: 'Old ride' };
+  state.points = [
+    { name: 'Start', coord: [-22.9, -43.2] },
+    { name: 'End', coord: [-22.9, -43.1] },
+  ];
+  const route = {
+    id: 'old ride',
+    name: 'Old ride',
+    state,
+    route: {
+      segments: [
+        [
+          [-22.9, -43.2],
+          [-22.9, -43.1],
+        ],
+      ],
+      steps: [],
+      distance: 10200,
+      duration: 600,
+      provider: 'OSRM',
+    },
+    createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-01-02T00:00:00Z',
+    directionsChecked: true,
+  };
+  const favorite = {
+    id: 'home',
+    name: 'Home',
+    coord: [-22.93, -43.24],
+    kind: 'home',
+    createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-01-03T00:00:00Z',
+  };
+  await page.goto(`${base}robots.txt`);
+  await page.evaluate(
+    ([database, rows]) =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open(database, 1);
+        request.onupgradeneeded = () => {
+          for (const [name, row] of Object.entries(rows))
+            request.result.createObjectStore(name, { keyPath: 'id' }).put(row);
+        };
+        request.onsuccess = () => {
+          request.result.close();
+          resolve();
+        };
+        request.onerror = () =>
+          reject(request.error ?? new Error('IndexedDB request failed'));
+      }),
+    [LIBRARY_DATABASE, { routes: route, favorites: favorite }] as const,
+  );
+  await page.goto(base);
+  await setLanguage(page, 'en');
+  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  await expect(page.locator('#favorite-count')).toHaveText('(1)');
+  const id = expect.stringMatching(
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+  ) as unknown;
+  // The key is the former id, and the last change the date it was saved.
+  expect(await libraryEntry(page, 'routes')).toEqual([
+    { ...route, id, key: 'old ride', changedAt: route.updatedAt },
+  ]);
+  expect(await libraryEntry(page, 'favorites')).toEqual([
+    { ...favorite, id, key: 'home', changedAt: favorite.updatedAt },
+  ]);
+  // It opens as before.
+  await openSavedRoutes(page);
+  await page
+    .getByRole('button', { name: 'Open saved route: Old ride', exact: true })
+    .click();
+  await expect(page.locator('#route-name')).toHaveValue('Old ride');
 });
 test('a route saved before turn directions gets them once, keeping its geometry', async ({
   page,
