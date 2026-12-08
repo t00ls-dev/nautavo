@@ -27,8 +27,8 @@
     "traces": { "enabled": false },
   },
   "dev": { "ip": "127.0.0.1", "port": 8787 },
-  // The optional account (AGENTS.md, Accounts) on this machine: local D1 and
-  // R2 that `wrangler dev` and the tests keep, and the secrets in .dev.vars.
+  // The optional account (AGENTS.md, Accounts) on this machine: a local D1
+  // that `wrangler dev` and the tests keep, and the secrets in .dev.vars.
   // Bindings and vars are not inherited: each environment names its own, and
   // without ACCOUNTS on, the account routes answer 404.
   "d1_databases": [
@@ -39,7 +39,6 @@
       "migrations_dir": "migrations",
     },
   ],
-  "r2_buckets": [{ "binding": "CONTENT", "bucket_name": "nautavo-local" }],
   "vars": {
     "ACCOUNTS": "on",
     "AUTH_URL": "http://127.0.0.1:8787",

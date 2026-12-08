@@ -43,8 +43,9 @@ export function createAuth(
     user: {
       deleteUser: {
         enabled: true,
-        // Sessions go with the user; what Better Auth does not know of goes
-        // here: codes still waiting, limit rows, synced content.
+        // Sessions go with the user (and, with sync, its entries, by the
+        // foreign key); what Better Auth does not know of goes here: codes
+        // still waiting and limit rows.
         afterDelete: async (user) => {
           await env.DB.prepare(
             "DELETE FROM verification WHERE identifier LIKE '%-otp-' || ?1",
@@ -52,7 +53,6 @@ export function createAuth(
             .bind(user.email)
             .run();
           await forget(env.DB, env.RATE_LIMIT_KEY, emailKeys(user.email));
-          await deleteContent(env, user.id);
         },
       },
     },
@@ -101,19 +101,4 @@ export function createAuth(
       }),
     ],
   });
-}
-
-/** Deletes everything stored under the user's prefix in R2. */
-async function deleteContent(env: AccountEnv, userId: string): Promise<void> {
-  const prefix = `user/${userId}/`;
-  let cursor: string | undefined;
-  do {
-    const page = await env.CONTENT.list({
-      prefix,
-      ...(cursor ? { cursor } : {}),
-    });
-    if (page.objects.length)
-      await env.CONTENT.delete(page.objects.map((o) => o.key));
-    cursor = page.truncated ? page.cursor : undefined;
-  } while (cursor);
 }

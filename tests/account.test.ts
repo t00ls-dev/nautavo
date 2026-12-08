@@ -328,12 +328,6 @@ describe('account routes', () => {
 
   it('delete the account with everything it holds, after a recent sign-in', async () => {
     const cookie = await signedIn();
-    const userId = (await env.DB.prepare('SELECT id FROM user').first<{
-      id: string;
-    }>())!.id;
-    await env.CONTENT.put(`user/${userId}/route-1`, 'a');
-    await env.CONTENT.put(`user/${userId}/favorite-1`, 'b');
-    await env.CONTENT.put('user/someone-else/route-1', 'c');
     // A sign-in older than 15 minutes asks for a new code first.
     await env.DB.prepare('UPDATE session SET createdAt = ?1')
       .bind(new Date(Date.now() - 16 * 60_000).toISOString())
@@ -359,12 +353,6 @@ describe('account routes', () => {
         .bind(emailRow)
         .first(),
     ).toBeNull();
-    expect(
-      (await env.CONTENT.list({ prefix: `user/${userId}/` })).objects,
-    ).toHaveLength(0);
-    expect(
-      (await env.CONTENT.list({ prefix: 'user/someone-else/' })).objects,
-    ).toHaveLength(1);
   });
 });
 

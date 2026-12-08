@@ -3,16 +3,13 @@
 import type {
   D1Database,
   ExecutionContext,
-  R2Bucket,
 } from '@cloudflare/workers-types/index.ts';
 
 export interface AccountEnv {
   /** `on` where accounts are open (dev); prod keeps them off until launch. */
   ACCOUNTS?: string;
-  /** Accounts and the sync index. */
+  /** Accounts and, with sync, the synced entries, compressed. */
   DB: D1Database;
-  /** Synced content, under `user/{id}/`. */
-  CONTENT: R2Bucket;
   /** The site's origin in this environment, the only one trusted. */
   AUTH_URL: string;
   /** Sender of the sign-in codes, on the sending subdomain. */
