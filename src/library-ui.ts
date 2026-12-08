@@ -81,9 +81,9 @@ export function setupLibrary(deps: {
     $<HTMLButtonElement>('save-route').disabled =
       savingRoute || !deps.route() || deps.pending();
   }
-  /** A saved route already has this name: saving replaces it. */
+  /** The saved route with this name, which saving replaces. */
   const savedAs = (name: string) =>
-    savedEntries.some((r) => r.id === libraryKey(name));
+    savedEntries.find((r) => r.key === libraryKey(name));
   /**
    * The saved route last opened or saved, with the undo step it was on:
    * page memory only, forgotten for a route from elsewhere (import, link,
@@ -101,7 +101,7 @@ export function setupLibrary(deps: {
     if (opened && savedEntries.some((r) => r.id === opened!.id))
       return opened.id;
     const name = deps.state().name;
-    return name.trim() && savedAs(name) ? libraryKey(name) : undefined;
+    return name.trim() ? savedAs(name)?.id : undefined;
   }
   /** Favorite places (#52), kept on this device next to the saved routes. */
   let favoriteEntries: Favorite[] = [];
@@ -123,7 +123,7 @@ export function setupLibrary(deps: {
   function favoritesFor(typed: string, point: Point): Favorite[] {
     const query = libraryKey(typed);
     if (!query || typed === deps.pointValue(point)) return favoriteEntries;
-    return favoriteEntries.filter((f) => f.id.includes(query));
+    return favoriteEntries.filter((f) => f.key.includes(query));
   }
   /** Add favorite, in Favorite places: the same sheet, starting empty. */
   iconControl($('add-favorite'), 'plus', 'Add favorite');
@@ -452,7 +452,8 @@ export function setupLibrary(deps: {
     event.preventDefault();
     const name = saveName.value.trim();
     if (!name) return saveRefused('Name the route to save it.');
-    if (replaces && libraryKey(name) !== replaces && savedAs(name))
+    const named = savedAs(name);
+    if (replaces && named && named.id !== replaces)
       return saveRefused(ROUTE_NAME_TAKEN);
     saveSheet.close();
     deps.rename(name);

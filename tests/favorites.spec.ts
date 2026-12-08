@@ -87,7 +87,10 @@ test('a favorite is reused, renamed and deleted, never in the link', async ({
   // The link carries points, never the favorites list.
   expect(page.url()).not.toBe(link);
   expect(decodeURIComponent(page.url())).not.toContain('favorite');
-  // Rename and delete in the library.
+  // Rename and delete in the library; a rename keeps the favorite's id.
+  const { id } = (await libraryEntry(page, 'favorites', 'home')) as {
+    id: string;
+  };
   await openSavedRoutes(page);
   await page.locator('.favorites > summary').click();
   await page.getByRole('button', { name: 'Edit favorite: Home' }).click();
@@ -97,6 +100,10 @@ test('a favorite is reused, renamed and deleted, never in the link', async ({
   await expect(page.locator('#favorite-list .library-open strong')).toHaveText(
     'My home',
   );
+  expect(await libraryEntry(page, 'favorites', 'my home')).toMatchObject({
+    id,
+    name: 'My home',
+  });
   await page.getByRole('button', { name: 'Delete favorite: My home' }).click();
   await expect(page.locator('#favorite-count')).toHaveText('(0)');
   // Said in Favorite places, not in Saved routes (#205).
@@ -322,7 +329,9 @@ test('a deleted favorite comes back exactly with Undo, said in Favorite places',
   await page.setViewportSize({ width: 320, height: 640 });
   await routed(page);
   await saveFavorite(page, 1, 'Grumari beach');
-  const saved = await libraryEntry(page, 'favorites', 'grumari beach');
+  const saved = (await libraryEntry(page, 'favorites', 'grumari beach')) as {
+    id: string;
+  };
   expect(saved).toMatchObject({ name: 'Grumari beach', kind: 'place' });
   await page.locator('.favorites > summary').click();
   // Each row: the name as its main button, and 44 px icon actions.
@@ -340,10 +349,24 @@ test('a deleted favorite comes back exactly with Undo, said in Favorite places',
     .click();
   await expect(page.locator('#favorite-count')).toHaveText('(0)');
   expect(await libraryEntry(page, 'favorites', 'grumari beach')).toBeNull();
+  // Only the mark of the deletion stays: no name or place.
+  const [mark] = (await libraryEntry(page, 'favorites')) as {
+    changedAt: string;
+  }[];
+  expect(mark).toEqual({
+    id: saved.id,
+    deleted: true,
+    changedAt: expect.any(String) as unknown,
+  });
   const message = page.locator('#favorite-status');
   await expect(message).toContainText('Favorite deleted.');
   await message.getByRole('button', { name: 'Undo' }).click();
   await expect(message).toHaveText('Favorite restored.');
   await expect(page.locator('#favorite-count')).toHaveText('(1)');
-  expect(await libraryEntry(page, 'favorites', 'grumari beach')).toEqual(saved);
+  // Back with its id, changed after its deletion.
+  const restored = (await libraryEntry(page, 'favorites', 'grumari beach')) as {
+    changedAt: string;
+  };
+  expect(restored).toEqual({ ...saved, changedAt: restored.changedAt });
+  expect(restored.changedAt >= mark.changedAt).toBe(true);
 });

@@ -192,13 +192,13 @@ export async function boxSettled(page: Page, selector: string) {
 
 /**
  * A saved route or favorite as the app's IndexedDB holds it (store `routes`
- * or `favorites`), or null when there is none; without `id`, every entry of
- * the store.
+ * or `favorites`), found by its normalized name `key`, or null when there is
+ * none; without `key`, every record of the store, deletion marks included.
  */
 export function libraryEntry(
   page: Page,
   store: 'routes' | 'favorites',
-  id?: string,
+  key?: string,
 ): Promise<unknown> {
   return page.evaluate(
     ([database, name, key]) =>
@@ -209,7 +209,8 @@ export function libraryEntry(
         request.onsuccess = () => {
           const db = request.result;
           const objects = db.transaction(name).objectStore(name);
-          const read = key === null ? objects.getAll() : objects.get(key);
+          const read =
+            key === null ? objects.getAll() : objects.index('key').get(key);
           read.onerror = () =>
             reject(read.error ?? new Error('IndexedDB request failed'));
           read.onsuccess = () => {
@@ -218,7 +219,7 @@ export function libraryEntry(
           };
         };
       }),
-    [LIBRARY_DATABASE, store, id ?? null] as const,
+    [LIBRARY_DATABASE, store, key ?? null] as const,
   );
 }
 

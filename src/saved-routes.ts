@@ -6,8 +6,27 @@ import {
   type Route,
   type State,
 } from './core';
-export interface SavedRoute {
+/**
+ * What every saved route and favorite carries so it can be synced later:
+ * an `id` that stays through renames, its normalized name `key`, unique
+ * among the entries that exist, and `changedAt`, the time of its last
+ * write on this device of any kind (`updatedAt` is the date shown).
+ */
+interface LibraryEntry {
   id: string;
+  key: string;
+  changedAt: string;
+}
+/**
+ * What a deleted entry leaves: its id and when it was deleted, with no name,
+ * place or route. It has no `key`, so its name is free at once.
+ */
+interface Deleted {
+  id: string;
+  deleted: true;
+  changedAt: string;
+}
+export interface SavedRoute extends LibraryEntry {
   name: string;
   state: State;
   route: Route;
@@ -25,8 +44,7 @@ export type FavoriteKind = (typeof FAVORITE_KINDS)[number];
 const isKind = (value: unknown): value is FavoriteKind =>
   FAVORITE_KINDS.includes(value as FavoriteKind);
 /** A favorite place (#52): a named coordinate kept only on this device. */
-export interface Favorite {
-  id: string;
+export interface Favorite extends LibraryEntry {
   name: string;
   coord: Coord;
   /** Home and work come first; absent means a place. */
@@ -37,6 +55,15 @@ export interface Favorite {
   updatedAt: string;
 }
 type Store = 'routes' | 'favorites';
+const STORES = ['routes', 'favorites'] as const;
+/** The index of the entries by normalized name (`key`). */
+const BY_KEY = 'key';
+/** A new entry's id. */
+const newId = () => crypto.randomUUID();
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** The entry itself, or undefined for none or a deleted one. */
+const live = <T extends object>(row: T | Deleted | undefined): T | undefined =>
+  row && !('deleted' in row) ? row : undefined;
 /** Longest address kept for a favorite. */
 const PLACE_LIMIT = 240;
 /** A favorite's address field, absent when there is none. */
@@ -47,6 +74,22 @@ const NAME_LIMIT = 160;
 const validName = (value: unknown): value is string =>
   typeof value === 'string' && !!value.trim() && value.length <= NAME_LIMIT;
 
+/** An entry as version 1 of the database kept it: its key was its id. */
+interface Version1Entry {
+  id: string;
+  updatedAt?: string;
+}
+/** A version 1 entry with an id of its own, for database version 2. */
+export function fromVersion1<T extends Version1Entry>(
+  row: T,
+): T & LibraryEntry {
+  return {
+    ...row,
+    id: newId(),
+    key: row.id,
+    changedAt: row.updatedAt ?? new Date().toISOString(),
+  };
+}
 /** A failed storage step as an Error; IndexedDB may give no reason (null). */
 const storageError = (error: unknown): Error =>
   error instanceof Error
@@ -59,10 +102,25 @@ let connection: Promise<IDBDatabase> | undefined;
 function database(): Promise<IDBDatabase> {
   if (!connection)
     connection = new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open(LIBRARY_DATABASE, 1);
-      request.onupgradeneeded = () => {
-        for (const store of ['routes', 'favorites'] as const)
-          request.result.createObjectStore(store, { keyPath: 'id' });
+      const request = indexedDB.open(LIBRARY_DATABASE, 2);
+      request.onupgradeneeded = (event) => {
+        for (const name of STORES) {
+          const store =
+            event.oldVersion < 1
+              ? request.result.createObjectStore(name, { keyPath: 'id' })
+              : request.transaction!.objectStore(name);
+          if (event.oldVersion >= 2) continue;
+          store.createIndex(BY_KEY, BY_KEY, { unique: true });
+          if (event.oldVersion < 1) continue;
+          // Version 1 named its entries by their keys: every one gets an id
+          // in the same transaction, so a failure leaves version 1 intact.
+          const rows = store.getAll();
+          rows.onsuccess = () => {
+            store.clear();
+            for (const row of rows.result as Version1Entry[])
+              store.put(fromVersion1(row));
+          };
+        }
       };
       request.onsuccess = () => {
         request.result.onversionchange = () => {
@@ -80,16 +138,15 @@ function database(): Promise<IDBDatabase> {
     });
   return connection;
 }
-async function operation<T>(
-  name: Store,
-  mode: IDBTransactionMode,
-  run: (store: IDBObjectStore) => IDBRequest<T>,
-): Promise<T> {
+/** The entries of a store, deleted ones left out. */
+async function entries<T extends object>(name: Store): Promise<T[]> {
   const db = await database();
-  return new Promise<T>((resolve, reject) => {
-    const tx = db.transaction(name, mode);
-    const request = run(tx.objectStore(name));
-    tx.oncomplete = () => resolve(request.result);
+  return new Promise<T[]>((resolve, reject) => {
+    const tx = db.transaction(name, 'readonly');
+    const request = tx.objectStore(name).getAll() as IDBRequest<
+      (T | Deleted)[]
+    >;
+    tx.oncomplete = () => resolve(request.result.flatMap((r) => live(r) ?? []));
     tx.onabort = () => reject(storageError(tx.error ?? request.error));
     tx.onerror = () => reject(storageError(tx.error ?? request.error));
   });
@@ -119,9 +176,10 @@ async function readWrite<T>(
 }
 /**
  * Reads an entry and writes what `change` makes of it, in one transaction;
- * `change` returns undefined to write nothing. Resolves with what was written.
+ * `change` returns undefined to write nothing, and is never given a deleted
+ * entry. Resolves with what was written.
  */
-function update<T>(
+function update<T extends LibraryEntry>(
   name: Store,
   id: string,
   change: (old: T | undefined) => T | undefined,
@@ -132,8 +190,11 @@ function update<T>(
     const read = store.get(id);
     read.onsuccess = () => {
       try {
-        written = change(read.result as T | undefined);
-        if (written) store.put(written);
+        const next = change(live(read.result as T | Deleted | undefined));
+        if (next) {
+          written = { ...next, changedAt: new Date().toISOString() };
+          store.put(written);
+        }
       } catch (error) {
         fail(error);
       }
@@ -141,56 +202,72 @@ function update<T>(
     return () => written;
   });
 }
-/** Saved routes and favorites are identified by their normalized names. */
+/** Saved routes and favorites have unique normalized names. */
 export function libraryKey(name: string): string {
   return name.trim().normalize('NFKC').toLocaleLowerCase('en');
 }
-/** Deletes an entry and returns it as it was, in one transaction. */
-function take<T>(name: Store, id: string): Promise<T | undefined> {
+/** The entry of `store` named `key`, as a request. */
+const byKey = (store: IDBObjectStore, key: string) =>
+  store.index(BY_KEY).get(key);
+/**
+ * Deletes an entry and returns it as it was, in one transaction; only the
+ * mark of its deletion stays (`Deleted`).
+ */
+function take<T extends LibraryEntry>(
+  name: Store,
+  id: string,
+): Promise<T | undefined> {
   return readWrite(name, (tx) => {
     const store = tx.objectStore(name);
     let taken: T | undefined;
     const read = store.get(id);
     read.onsuccess = () => {
-      taken = read.result as T | undefined;
-      if (taken) store.delete(id);
+      taken = live(read.result as T | Deleted | undefined);
+      if (taken)
+        store.put({
+          id,
+          deleted: true,
+          changedAt: new Date().toISOString(),
+        } satisfies Deleted);
     };
     return () => taken;
   });
 }
 /**
  * A deleted entry can come back only to a free name: one saved again
- * meanwhile is never overwritten (#205).
+ * meanwhile is never overwritten (#205). `holder` is the id of the entry
+ * that has the name now, if any.
  */
-export const canRestore = (existing: unknown): boolean =>
-  existing === undefined;
+export const canRestore = (holder: unknown): boolean => holder === undefined;
 /**
- * Puts a deleted entry back exactly as it was (undo), unless its name was
- * taken meanwhile; says whether it did.
+ * Puts a deleted entry back as it was (undo), with its id, unless its name
+ * was taken meanwhile; says whether it did.
  */
-async function putBack(name: Store, record: { id: string }): Promise<boolean> {
-  let restored = false;
-  await update(name, record.id, (existing) => {
-    restored = canRestore(existing);
-    return restored ? record : undefined;
+function putBack(name: Store, record: LibraryEntry): Promise<boolean> {
+  return readWrite(name, (tx) => {
+    const store = tx.objectStore(name);
+    let restored = false;
+    const holder = store.index(BY_KEY).getKey(record.key);
+    holder.onsuccess = () => {
+      restored = canRestore(holder.result);
+      if (restored)
+        store.put({ ...record, changedAt: new Date().toISOString() });
+    };
+    return () => restored;
   });
-  return restored;
 }
 export async function listSavedRoutes(): Promise<SavedRoute[]> {
-  const rows = await operation(
-    'routes',
-    'readonly',
-    (s) => s.getAll() as IDBRequest<SavedRoute[]>,
-  );
+  const rows = await entries<SavedRoute>('routes');
   return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 /** Refused save: the name belongs to another saved route. */
 export const ROUTE_NAME_TAKEN = 'A saved route with this name already exists.';
 /**
  * Saves the route under `state.name`, in one transaction: over the entry
- * `replaces`, renamed when the name changed and keeping its creation date,
- * or without it over the entry with that name (or as a new one). A rename
- * to the name of another entry writes nothing and throws `ROUTE_NAME_TAKEN`.
+ * with the id `replaces`, renamed when the name changed and keeping its id
+ * and creation date, or without it over the entry with that name (or as a
+ * new one). A rename to the name of another entry writes nothing and throws
+ * `ROUTE_NAME_TAKEN`.
  */
 export async function saveNamedRoute(
   state: State,
@@ -199,30 +276,32 @@ export async function saveNamedRoute(
 ): Promise<SavedRoute> {
   const name = state.name.trim();
   if (!validName(name)) throw new Error('Name your route before saving.');
-  const id = libraryKey(name);
+  const key = libraryKey(name);
   const now = new Date().toISOString();
   return readWrite('routes', (tx, fail) => {
     const store = tx.objectStore('routes');
     let written: SavedRoute | undefined;
     const write = (old: SavedRoute | undefined) => {
-      if (replaces && replaces !== id) store.delete(replaces);
       written = {
-        id,
+        id: old?.id ?? newId(),
+        key,
         name,
         state: structuredClone({ ...state, name }),
         route: structuredClone(route),
         createdAt: old?.createdAt ?? now,
         updatedAt: now,
+        changedAt: now,
       };
       store.put(written);
     };
-    const named = store.get(id);
+    const named = byKey(store, key);
     named.onsuccess = () => {
       const existing = named.result as SavedRoute | undefined;
-      if (!replaces || replaces === id) return write(existing);
+      if (!replaces || existing?.id === replaces) return write(existing);
       if (existing) return fail(new Error(ROUTE_NAME_TAKEN));
       const old = store.get(replaces);
-      old.onsuccess = () => write(old.result as SavedRoute | undefined);
+      old.onsuccess = () =>
+        write(live(old.result as SavedRoute | Deleted | undefined));
     };
     return () => written!;
   });
@@ -265,15 +344,11 @@ export const deleteSavedRoute = (id: string) => take<SavedRoute>('routes', id);
 export const restoreSavedRoute = (record: SavedRoute) =>
   putBack('routes', record);
 export async function listFavorites(): Promise<Favorite[]> {
-  const rows = await operation(
-    'favorites',
-    'readonly',
-    (s) => s.getAll() as IDBRequest<Favorite[]>,
-  );
+  const rows = await entries<Favorite>('favorites');
   const rank = (f: Favorite) => FAVORITE_KINDS.indexOf(f.kind ?? 'place');
   return rows.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 }
-/** Saves a favorite; one with the same name is replaced. */
+/** Saves a favorite; one with the same name is replaced, keeping its id. */
 export async function saveFavorite(
   name: string,
   coord: Coord,
@@ -283,21 +358,33 @@ export async function saveFavorite(
   const clean = name.trim();
   if (!validName(clean)) throw new Error('Name the favorite before saving.');
   if (!validCoord(coord)) throw new Error('Invalid favorite place.');
-  const id = libraryKey(clean);
+  const key = libraryKey(clean);
   const now = new Date().toISOString();
-  return (await update<Favorite>('favorites', id, (old) => ({
-    id,
-    name: clean,
-    coord: [coord[0], coord[1]],
-    kind,
-    ...placeOf(place),
-    createdAt: old?.createdAt ?? now,
-    updatedAt: now,
-  })))!;
+  return readWrite('favorites', (tx) => {
+    const store = tx.objectStore('favorites');
+    let written: Favorite | undefined;
+    const named = byKey(store, key);
+    named.onsuccess = () => {
+      const old = named.result as Favorite | undefined;
+      written = {
+        id: old?.id ?? newId(),
+        key,
+        name: clean,
+        coord: [coord[0], coord[1]],
+        kind,
+        ...placeOf(place),
+        createdAt: old?.createdAt ?? now,
+        updatedAt: now,
+        changedAt: now,
+      };
+      store.put(written);
+    };
+    return () => written!;
+  });
 }
 /**
- * Changes a favorite's name, kind or place; refused when the name is taken
- * by another one.
+ * Changes a favorite's name, kind or place, keeping its id; refused when the
+ * name is taken by another one.
  */
 export async function editFavorite(
   id: string,
@@ -309,28 +396,30 @@ export async function editFavorite(
   const clean = name.trim();
   if (!validName(clean)) throw new Error('Name the favorite before saving.');
   if (!validCoord(coord)) throw new Error('Invalid favorite place.');
-  const next = libraryKey(clean);
+  const key = libraryKey(clean);
   await readWrite('favorites', (tx, fail) => {
     const store = tx.objectStore('favorites');
     const read = store.get(id);
     read.onsuccess = () => {
-      const old = read.result as Favorite | undefined;
+      const old = live(read.result as Favorite | Deleted | undefined);
       if (!old) return;
-      const taken = store.getKey(next);
-      taken.onsuccess = () => {
-        if (taken.result !== undefined && next !== id) {
+      const holder = store.index(BY_KEY).getKey(key);
+      holder.onsuccess = () => {
+        if (holder.result !== undefined && holder.result !== id) {
           fail(new Error('A favorite with this name already exists.'));
           return;
         }
-        store.delete(id);
+        const now = new Date().toISOString();
         store.put({
-          id: next,
+          id,
+          key,
           name: clean,
           coord: [coord[0], coord[1]],
           kind,
           ...placeOf(place),
           createdAt: old.createdAt,
-          updatedAt: new Date().toISOString(),
+          updatedAt: now,
+          changedAt: now,
         } satisfies Favorite);
       };
     };
@@ -347,20 +436,34 @@ export interface Library {
   routes: SavedRoute[];
   favorites: Favorite[];
 }
+/**
+ * An entry as a backup keeps it: the name gives its key again, and when it
+ * last changed on this device is not part of it.
+ */
+function portable<T extends LibraryEntry>(entry: T) {
+  const copy: Partial<T> = { ...entry };
+  delete copy.key;
+  delete copy.changedAt;
+  return copy;
+}
 export function exportLibraryBackup(library: Library): string {
   return JSON.stringify(
     {
       format: 'nautavo-library',
       version: 1,
       exportedAt: new Date().toISOString(),
-      routes: library.routes,
-      favorites: library.favorites,
+      routes: library.routes.map(portable),
+      favorites: library.favorites.map(portable),
     },
     null,
     2,
   );
 }
-/** Reads a backup and validates all of it before anything is written. */
+/**
+ * Reads a backup and validates all of it before anything is written. An
+ * entry keeps its id when it has one of this database's ids; one from a
+ * backup made before them gets a new one.
+ */
 export function parseLibraryBackup(text: string): Library {
   if (text.length > 50_000_000)
     throw new Error('Choose a backup smaller than 50 MB.');
@@ -382,6 +485,8 @@ export function parseLibraryBackup(text: string): Library {
     typeof value === 'string' && Number.isFinite(Date.parse(value))
       ? value
       : now;
+  const idOf = (value: unknown) =>
+    typeof value === 'string' && UUID.test(value) ? value : newId();
   const routes = backup.routes.map((item) => {
     if (!item || typeof item !== 'object')
       throw new Error('Invalid route backup.');
@@ -394,13 +499,16 @@ export function parseLibraryBackup(text: string): Library {
     if (!validRoute(route)) throw new Error('Invalid saved route geometry.');
     const name = row.name.trim();
     state.name = name;
+    const updatedAt = date(row.updatedAt);
     return {
-      id: libraryKey(name),
+      id: idOf(row.id),
+      key: libraryKey(name),
       name,
       state,
       route,
       createdAt: date(row.createdAt),
-      updatedAt: date(row.updatedAt),
+      updatedAt,
+      changedAt: updatedAt,
     };
   });
   const favorites = (backup.favorites ?? []).map((item) => {
@@ -414,40 +522,56 @@ export function parseLibraryBackup(text: string): Library {
     )
       throw new Error('Invalid favorite in the backup.');
     const name = row.name.trim();
+    const updatedAt = date(row.updatedAt);
     return {
-      id: libraryKey(name),
+      id: idOf(row.id),
+      key: libraryKey(name),
       name,
       coord: [row.coord[0], row.coord[1]] as Coord,
       kind: row.kind ?? 'place',
       ...placeOf(row.place),
       createdAt: date(row.createdAt),
-      updatedAt: date(row.updatedAt),
+      updatedAt,
+      changedAt: updatedAt,
     };
   });
   return { routes, favorites };
 }
 /**
  * Adds what the backup has and this device does not; entries whose names
- * already exist are kept as they are. Returns how many of each were added.
+ * already exist are kept as they are. An entry keeps its id unless this
+ * device has another entry with it; one deleted here comes back. Returns
+ * how many of each were added.
  */
 export async function importLibraryBackup(
   library: Library,
 ): Promise<{ routes: number; favorites: number }> {
   // Entries are added in one transaction: a name already taken, by this
   // device's library or by another tab meanwhile, keeps its entry.
+  const now = new Date().toISOString();
   return readWrite(['routes', 'favorites'], (tx) => {
     const added = { routes: 0, favorites: 0 };
-    for (const name of ['routes', 'favorites'] as const) {
+    for (const name of STORES) {
       const store = tx.objectStore(name);
       for (const record of library[name]) {
-        const request = store.add(record);
-        request.onsuccess = () => added[name]++;
-        request.onerror = (event) => {
-          // The name exists: skip it and keep the transaction. Any other
-          // error aborts the whole import, so nothing is lost silently.
-          if (request.error?.name !== 'ConstraintError') return;
-          event.preventDefault();
-          event.stopPropagation();
+        const here = store.get(record.id);
+        here.onsuccess = () => {
+          const row = here.result as LibraryEntry | Deleted | undefined;
+          const entry = {
+            ...record,
+            id: live(row) ? newId() : record.id,
+            changedAt: now,
+          };
+          const request =
+            row && !live(row) ? store.put(entry) : store.add(entry);
+          request.onsuccess = () => added[name]++;
+          request.onerror = (event) => {
+            // The name exists: skip it and keep the transaction. Any other
+            // error aborts the whole import, so nothing is lost silently.
+            if (request.error?.name !== 'ConstraintError') return;
+            event.preventDefault();
+            event.stopPropagation();
+          };
         };
       }
     }
