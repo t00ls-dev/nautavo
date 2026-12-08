@@ -6,6 +6,11 @@ import {
   type Route,
   type State,
 } from './core';
+import {
+  LIBRARY_FORMAT,
+  LIBRARY_VERSION,
+  libraryHeader,
+} from './library-format';
 /**
  * What every saved route and favorite carries so it can be synced later:
  * an `id` that stays through renames, its normalized name `key`, unique
@@ -449,9 +454,7 @@ function portable<T extends LibraryEntry>(entry: T) {
 export function exportLibraryBackup(library: Library): string {
   return JSON.stringify(
     {
-      format: 'nautavo-library',
-      version: 1,
-      exportedAt: new Date().toISOString(),
+      ...libraryHeader(),
       routes: library.routes.map(portable),
       favorites: library.favorites.map(portable),
     },
@@ -474,8 +477,8 @@ export function parseLibraryBackup(text: string): Library {
     favorites?: unknown[];
   };
   if (
-    backup?.format !== 'nautavo-library' ||
-    backup.version !== 1 ||
+    backup?.format !== LIBRARY_FORMAT ||
+    backup.version !== LIBRARY_VERSION ||
     !Array.isArray(backup.routes) ||
     (backup.favorites !== undefined && !Array.isArray(backup.favorites))
   )
