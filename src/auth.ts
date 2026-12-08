@@ -104,10 +104,7 @@ export function createAuth(
 }
 
 /** Deletes everything stored under the user's prefix in R2. */
-async function deleteContent(
-  env: AccountEnv,
-  userId: string,
-): Promise<void> {
+async function deleteContent(env: AccountEnv, userId: string): Promise<void> {
   const prefix = `user/${userId}/`;
   let cursor: string | undefined;
   do {
