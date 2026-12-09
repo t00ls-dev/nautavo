@@ -1,9 +1,9 @@
-// The optional account in Settings (AGENTS.md, Accounts), the first
-// section, in rows like the rest of Settings: signed out, one row that
-// opens the sign-in sheet (an email with Turnstile in view, then the code
-// sent to it) and says when a session ended; signed in, the address and its
-// last sync, the export, the sign-out and, in a card of its own, the
-// deletion, confirmed in two steps of its own sheet.
+// The optional account (AGENTS.md, Accounts), opened from its icon in the
+// header, apart from Settings: signed out, the sign-in sheet (an email with
+// Turnstile in view, then the code sent to it), whose title says when a
+// session ended; signed in, My account, in rows like Settings: the address,
+// its last sync and the sign-out, then under Privacy the download of its
+// data and the deletion, confirmed in two steps of its own sheet.
 // Loaded only by a build for an environment with accounts (vite.config.ts);
 // the requests are in src/account-client.ts.
 import {
@@ -43,21 +43,21 @@ const field = (id: string, label: string, attributes: string) =>
 const CODE_INPUT =
   'type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" class="code-input"';
 
-const SECTION = `<h3 id="account-title">Account</h3>
-<div id="account-out" class="settings-card">
-  <button id="account-open" class="settings-row account-head" type="button"><span id="account-open-badge" class="account-badge"></span><span class="account-row-text"><span id="account-open-title" class="account-head-title">Sign in</span><span id="account-open-sub" class="account-sub"></span></span></button>
-</div>
+const PANEL = `<div class="dialog-header"><h2 id="account-title">My account</h2><button id="close-account" type="button">Close</button></div>
+<div class="dialog-body"><section class="settings-section account-section" aria-labelledby="account-title">
 <div id="account-in" hidden>
   <div class="settings-card">
     <div class="settings-row account-who"><span id="account-initial" class="account-badge account-initial" aria-hidden="true"></span><span class="account-row-text"><span id="account-in-email" class="account-address"></span><span class="account-sub account-synced"><span id="account-synced"></span></span></span></div>
-    <button id="account-export" class="settings-row" type="button">Export account data</button>
     <button id="account-sign-out" class="settings-row" type="button"><span class="account-row-text"><span>Sign out</span><span class="account-sub">Routes stay on this device</span></span></button>
   </div>
-  <div class="settings-card account-danger-card">
+  <h4 id="account-privacy-title" class="settings-subtitle">Privacy</h4>
+  <div class="settings-card" role="group" aria-labelledby="account-privacy-title">
+    <button id="account-export" class="settings-row" type="button">Download my account data</button>
     <button id="account-delete" class="settings-row account-danger" type="button">Delete account</button>
   </div>
 </div>
-<p id="account-status" class="hint" role="status"></p>`;
+<p id="account-status" class="hint" role="status" tabindex="-1"></p>
+</section></div>`;
 
 /** A sheet's title, centered between a space and its close button. */
 const head = (id: string, title: string) =>
@@ -85,7 +85,10 @@ const SIGN_IN = `${head('account-sheet-title', 'Sign in')}
 
 const DELETE = `${head('account-delete-title', 'Delete account?')}
 <div id="account-delete-intro">
-  <p>The account and the saved routes and favorites kept in it are deleted for good. The copies on this device stay.</p>
+  <p class="account-delete-what"><strong>Removed from the account</strong><span>The account, its sessions and its synced saved routes and favorites. The server's recovery copies are erased within 7 days.</span></p>
+  <p class="account-delete-what"><strong>Kept on your devices</strong><span>The saved routes and favorites on this device and on your others, which stop syncing.</span></p>
+  <button id="account-delete-download" class="account-action account-secondary" type="button">Download my data first</button>
+  <p id="account-delete-intro-error" class="dialog-error" role="alert" hidden></p>
   <div class="account-pair">
     <button id="account-delete-keep" class="account-action" type="button">Cancel</button>
     <button id="account-delete-next" class="account-action" type="button">Next</button>
@@ -95,7 +98,7 @@ const DELETE = `${head('account-delete-title', 'Delete account?')}
   ${field('account-delete-word', 'Type DELETE to confirm', 'type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"')}
   <div id="account-delete-code" class="account-confirm" hidden>
     <p class="account-delete-why">For your safety, deleting the account needs a sign-in from the last 15 minutes. Confirm it is you with a code sent to your email.</p>
-    <div id="account-delete-entry" class="account-confirm" hidden>
+    <div id="account-delete-entry" class="account-confirm-entry" hidden>
       <p class="account-sent"><span>Code sent to</span><strong id="account-delete-email" class="account-address"></strong></p>
       ${field('account-delete-otp', 'Code', `${CODE_INPUT} enterkeyhint="done"`)}
     </div>
@@ -103,8 +106,10 @@ const DELETE = `${head('account-delete-title', 'Delete account?')}
     <button id="account-delete-send" class="account-action account-secondary" type="button">Send code</button>
   </div>
   <p id="account-delete-error" class="dialog-error" role="alert" hidden></p>
-  <button id="account-delete-confirm" class="danger account-action" type="button" disabled>Delete account</button>
-  <button id="account-delete-cancel" class="account-action" type="button">Cancel</button>
+  <div id="account-delete-actions" class="account-stack">
+    <button id="account-delete-confirm" class="danger account-action" type="button" disabled>Delete account</button>
+    <button id="account-delete-back" class="account-action" type="button">Back</button>
+  </div>
   <button id="account-delete-done" class="account-action" type="button" hidden>Close</button>
 </div>`;
 
@@ -172,13 +177,20 @@ function withIcon(button: HTMLElement, name: IconName) {
   button.replaceChildren(icon(name), label);
 }
 
-export function setupAccount(): void {
-  const section = document.createElement('section');
-  section.className = 'settings-section account-section';
-  section.setAttribute('aria-labelledby', 'account-title');
-  section.innerHTML = SECTION;
-  // First in Settings: who is signed in, before what the settings change.
-  document.querySelector('#settings-dialog .settings-section')!.before(section);
+/** The account, opened from its icon in the header: the sign-in sheet
+ * while signed out, else My account. Nothing opens it but that icon. */
+export function setupAccount(): { open: () => Promise<void> } {
+  const panel = document.createElement('dialog');
+  panel.id = 'account-dialog';
+  panel.className = 'settings';
+  panel.setAttribute('aria-labelledby', 'account-title');
+  panel.innerHTML = PANEL;
+  document.body.append(panel);
+  iconControl($('close-account'), 'close', 'Close', true);
+  $('close-account').onclick = () => panel.close();
+  panel.addEventListener('click', (event) => {
+    if (event.target === panel) panel.close();
+  });
   const signInSheet = sheet(
     'account-sign-in-dialog',
     'account-sheet-title',
@@ -206,8 +218,7 @@ export function setupAccount(): void {
   withIcon($('account-export'), 'download');
   withIcon($('account-sign-out'), 'logout');
   withIcon($('account-delete'), 'trash');
-  $('account-open').append(icon('chevron'));
-  section.querySelector('.account-synced')!.prepend(icon('check'));
+  panel.querySelector('.account-synced')!.prepend(icon('check'));
 
   /** What the device knows of the account, as last read. */
   let known: SyncAccount | undefined;
@@ -233,23 +244,8 @@ export function setupAccount(): void {
   async function render() {
     known = await syncAccount().catch(() => undefined);
     const active = known?.active === true;
-    // A session the Worker refused keeps the sign-in's time.
-    const ended = !active && Boolean(known?.signedInAt);
-    $('account-out').hidden = active;
     signedIn.hidden = !active;
     links();
-    $('account-open-title').textContent = t(
-      ended ? 'Session ended' : 'Sign in',
-    );
-    const sub = $('account-open-sub');
-    sub.textContent = ended
-      ? (known?.email ?? '')
-      : t('Saved routes and favorites on all your devices');
-    sub.title = ended ? sub.textContent : '';
-    sub.classList.toggle('account-address', ended);
-    const badge = $('account-open-badge');
-    badge.replaceChildren(icon(ended ? 'alert' : 'person'));
-    badge.classList.toggle('warn', ended);
     if (active) {
       const address = known?.email ?? '';
       $('account-initial').textContent = address.charAt(0).toUpperCase();
@@ -264,8 +260,10 @@ export function setupAccount(): void {
     const code = codeEmail !== null;
     emailStep.hidden = code;
     codeStep.hidden = !code;
+    // A session the Worker refused keeps the sign-in's time.
+    const ended = known?.active !== true && Boolean(known?.signedInAt);
     $('account-sheet-title').textContent = t(
-      code ? 'Enter the code' : 'Sign in',
+      code ? 'Enter the code' : ended ? 'Session ended' : 'Sign in',
     );
     if (code) {
       $('account-code-email').textContent = codeEmail;
@@ -277,8 +275,7 @@ export function setupAccount(): void {
 
   // The sheet opens with no field focused, so no keyboard comes up by
   // itself; Turnstile starts its check as it opens.
-  $('account-open').onclick = () => {
-    say('');
+  const openSignIn = () => {
     tell('');
     if (!codeEmail && !email.value && known?.email) email.value = known.email;
     links();
@@ -334,7 +331,10 @@ export function setupAccount(): void {
         email: user.email,
         signedInAt: new Date().toISOString(),
       });
+      // Signed in: My account shows the address and the first sync.
+      say('');
       await render();
+      panel.showModal();
       await syncNow();
       await render();
     }, fail);
@@ -365,19 +365,21 @@ export function setupAccount(): void {
     const end = () => void signOut().catch(() => undefined);
     if (!waitOnline(end)) end();
     track('account_used', { action: 'signed_out' });
-    void stopSync().then(() => {
+    void stopSync().then(async () => {
       say('Signed out. Your routes stay on this device.');
-      return render();
+      await render();
+      status.focus();
     });
   };
 
-  $('account-export').onclick = () => {
-    say('');
-    void busy(
-      $<HTMLButtonElement>('account-export'),
-      t('Exporting…'),
-      exportAccount,
-    ).then(
+  /** Downloads the account's data with `button` busy, telling `report`
+   * why it could not (an ended session also stops syncing). */
+  const downloadData = (
+    button: HTMLButtonElement,
+    report: (message: string) => void,
+  ) => {
+    report('');
+    void busy(button, t('Exporting…'), exportAccount).then(
       (text) => {
         track('account_used', { action: 'exported' });
         return exportFile(
@@ -391,39 +393,56 @@ export function setupAccount(): void {
         );
       },
       async (error: unknown) => {
-        // An ended session is said by the section itself.
         if (error instanceof AccountError && error.status === 401)
           await setSyncActive(false);
-        else say(reason(error));
+        report(reason(error));
       },
     );
   };
+  $('account-export').onclick = () =>
+    downloadData($<HTMLButtonElement>('account-export'), say);
 
-  setupDeletion(deleteSheet, render, say);
+  setupDeletion(deleteSheet, render, say, downloadData);
 
   libraryChanges.addEventListener('account', () => void render());
   libraryChanges.addEventListener('synced', () => void render());
-  $('settings-dialog').addEventListener('toggle', () => void render());
+  panel.addEventListener('toggle', () => void render());
   $('language').addEventListener('change', () => {
     step();
     void render();
   });
   void render();
+  return {
+    async open() {
+      await render();
+      if (known?.active !== true) {
+        openSignIn();
+        return;
+      }
+      say('');
+      panel.showModal();
+    },
+  };
 }
 
 /**
- * The deletion's sheet: two steps, then the word and, for a sign-in older
- * than 15 minutes, a code asked for only by Send code. Nothing but the
- * final button starts the deletion (Enter or Done in a field never does),
- * and nothing goes to the Worker before it. Once it starts, nothing offers
- * to close the sheet; an answer that never came says the result is not
- * known, without asking again, and only the Worker's word that the account
- * is gone closes the sheet as done.
+ * The deletion's sheet: what leaves the account and what stays (with the
+ * download of its data first), then the word and, for a sign-in older than
+ * 15 minutes, a code asked for only by Send code. Nothing goes to the Worker
+ * before the final button, and nothing but that button starts the deletion
+ * (Enter or Done in a field never does). Once it starts, nothing offers to
+ * cancel; an answer that never came says the result is not known, without
+ * asking again, and only the Worker's word that the account is gone closes
+ * the sheet as done.
  */
 function setupDeletion(
   dialog: HTMLDialogElement,
   render: () => Promise<void>,
   say: (message: string) => void,
+  downloadData: (
+    button: HTMLButtonElement,
+    report: (message: string) => void,
+  ) => void,
 ) {
   const intro = $('account-delete-intro'),
     form = $('account-delete-form'),
@@ -433,8 +452,9 @@ function setupDeletion(
     otp = $<HTMLInputElement>('account-delete-otp'),
     send = $<HTMLButtonElement>('account-delete-send'),
     error = $('account-delete-error'),
+    actions = $('account-delete-actions'),
+    back = $<HTMLButtonElement>('account-delete-back'),
     confirm = $<HTMLButtonElement>('account-delete-confirm'),
-    cancel = $<HTMLButtonElement>('account-delete-cancel'),
     done = $<HTMLButtonElement>('account-delete-done'),
     close = dialog.querySelector<HTMLButtonElement>('.account-sheet-close')!;
   let address = '';
@@ -456,8 +476,9 @@ function setupDeletion(
     entry.hidden = !codeSent;
     send.textContent = t(codeSent ? 'New code' : 'Send code');
     confirm.disabled = deleting || !ready();
-    for (const control of [close, send, word, otp]) control.disabled = deleting;
-    cancel.hidden = deleting;
+    for (const control of [back, close, send, word, otp])
+      control.disabled = deleting;
+    back.hidden = deleting;
   };
   /** Shows the code's block, explaining why; nothing is sent. */
   const askReauth = () => {
@@ -467,38 +488,57 @@ function setupDeletion(
     otp.value = '';
     update();
   };
+  /** The answer never came: say so, offer only to close, ask nothing. */
+  const unknown = () => {
+    showError(error, 'Could not confirm whether the account was deleted.');
+    actions.hidden = true;
+    word.disabled = true;
+    otp.disabled = true;
+    done.hidden = false;
+    done.focus();
+  };
 
   $('account-delete').onclick = async () => {
     const account = await syncAccount().catch(() => undefined);
     address = account?.email ?? '';
     const signedInAt = Date.parse(account?.signedInAt ?? '');
     word.value = '';
-    otp.value = '';
     showError(error, '');
+    showError($('account-delete-intro-error'), '');
     $('account-delete-email').textContent = address;
     $('account-delete-email').title = address;
     deleting = false;
+    actions.hidden = false;
+    done.hidden = true;
     reauth = !(Date.now() - signedInAt < FRESH_MS);
     verified = false;
     codeSent = false;
-    confirm.hidden = false;
-    done.hidden = true;
+    otp.value = '';
     update();
     intro.hidden = false;
     form.hidden = true;
     dialog.showModal();
     dialog.focus();
   };
+  $('account-delete-download').onclick = () =>
+    downloadData($<HTMLButtonElement>('account-delete-download'), (message) =>
+      showError($('account-delete-intro-error'), message),
+    );
   $('account-delete-keep').onclick = () => dialog.close();
-  cancel.onclick = () => dialog.close();
-  done.onclick = () => {
-    dialog.close();
-    void render();
-  };
   $('account-delete-next').onclick = () => {
     intro.hidden = true;
     form.hidden = false;
     dialog.focus();
+  };
+  back.onclick = () => {
+    showError(error, '');
+    form.hidden = true;
+    intro.hidden = false;
+    dialog.focus();
+  };
+  done.onclick = () => {
+    dialog.close();
+    void render();
   };
   // While the deletion is under way, Escape does not close the sheet.
   dialog.addEventListener('cancel', (event) => {
@@ -542,7 +582,7 @@ function setupDeletion(
     update();
     // Which request failed: a code is spent once the sign-in is accepted.
     let step: 'sign-in' | 'delete' = 'sign-in';
-    void busy(confirm, t('Deleting…'), async () => {
+    void busy(confirm, t('Deleting the account…'), async () => {
       if (reauth && !verified) {
         await signIn(address, code);
         verified = true;
@@ -557,24 +597,13 @@ function setupDeletion(
         dialog.close();
         say('Account deleted. Your routes stay on this device.');
         await render();
+        $('account-status').focus();
       },
       (problem: unknown) => {
         deleting = false;
         update();
         const code = problem instanceof AccountError ? problem.code : '';
-        if (step === 'delete' && code === NO_ANSWER) {
-          // Neither deleted nor kept can be said: only Close, no new try.
-          showError(
-            error,
-            'Could not confirm whether the account was deleted.',
-          );
-          confirm.hidden = true;
-          cancel.hidden = true;
-          word.disabled = true;
-          otp.disabled = true;
-          done.hidden = false;
-          done.focus();
-        }
+        if (step === 'delete' && code === NO_ANSWER) unknown();
         // Better Auth asks for a recent sign-in: explain, send nothing.
         else if (code === 'SESSION_EXPIRED') askReauth();
         else if (step === 'sign-in' && code === NO_ANSWER) {
