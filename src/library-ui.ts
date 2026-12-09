@@ -17,6 +17,7 @@ import {
   editFavorite,
   exportLibraryBackup,
   importLibraryBackup,
+  libraryChanges,
   libraryKey,
   listFavorites,
   listSavedRoutes,
@@ -525,6 +526,11 @@ export function setupLibrary(deps: {
       });
   };
 
+  // Changes from the account (src/sync.ts) show in both lists.
+  libraryChanges.addEventListener('synced', () => {
+    void refreshSavedRoutes();
+    void refreshFavorites();
+  });
   return {
     refreshSavedRoutes,
     refreshFavorites,

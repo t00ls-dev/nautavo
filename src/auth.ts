@@ -17,6 +17,8 @@ const CODE = { length: 6, seconds: 10 * 60, attempts: 3 } as const;
 
 /** The rate-limit keys of an address, deleted with its account. */
 export const emailKeys = (email: string) => [`code-email:${email}`];
+/** The rate-limit key of an account's sync, deleted with it. */
+export const syncKey = (account: string) => `sync:${account}`;
 
 /**
  * Better Auth for one request; a code to send is handed to `outbox`, so the
@@ -43,16 +45,19 @@ export function createAuth(
     user: {
       deleteUser: {
         enabled: true,
-        // Sessions go with the user (and, with sync, its entries, by the
-        // foreign key); what Better Auth does not know of goes here: codes
-        // still waiting and limit rows.
+        // Sessions and synced entries go with the user, by their foreign
+        // keys; what Better Auth does not know of goes here: codes still
+        // waiting and limit rows.
         afterDelete: async (user) => {
           await env.DB.prepare(
             "DELETE FROM verification WHERE identifier LIKE '%-otp-' || ?1",
           )
             .bind(user.email)
             .run();
-          await forget(env.DB, env.RATE_LIMIT_KEY, emailKeys(user.email));
+          await forget(env.DB, env.RATE_LIMIT_KEY, [
+            ...emailKeys(user.email),
+            syncKey(user.id),
+          ]);
         },
       },
     },

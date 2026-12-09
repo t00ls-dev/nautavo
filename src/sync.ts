@@ -1,0 +1,273 @@
+// The device's side of the sync of saved routes and favorites with the
+// optional account (AGENTS.md, Accounts; src/sync-format.ts): while a sign-in
+// is current, the account's changes are read and applied, then the entries
+// changed here are sent, the latest write of each entry winning. Entries are
+// compressed here and checked here when they arrive, like a backup; the
+// Worker never reads them. Phase 4 adds the sign-in that turns this on.
+import { deflateSync, Inflate, strFromU8, strToU8 } from 'fflate';
+import { fromBase64Url, toBase64Url } from './core';
+import { request, ServerError } from './http';
+import { onlineAttempt } from './offline';
+import {
+  applySynced,
+  bindSyncAccount,
+  confirmSent,
+  libraryChanges,
+  pendingEntries,
+  portable,
+  readFavorite,
+  readRoute,
+  setSyncActive,
+  syncAccount,
+  type LibraryRow,
+  type SyncedChange,
+} from './saved-routes';
+import {
+  base64Bytes,
+  ENTRY_BYTES,
+  PAGE_BYTES,
+  PUSH_CHANGES,
+  SYNC_PATH,
+  type SyncEntry,
+  type SyncKind,
+  type SyncPage,
+  type SyncResult,
+} from './sync-format';
+
+/** The longest an entry may be once decompressed, as for a backup: a body
+ * that inflates without end is dropped. */
+const ENTRY_JSON_BYTES = 50_000_000;
+/** How much of a body is inflated at a time, so a dropped one stops early. */
+const INFLATE_STEP = 64 * 1024;
+/** How long after a change made here the sync starts, so edits group. */
+const SETTLE_MS = 2_000;
+/** A page shown again after this long reads the account's changes. */
+const STALE_MS = 10 * 60_000;
+/** The deadline of a sync request. */
+const DEADLINE_MS = 30_000;
+
+/** An entry of this device as the account receives it. */
+export function syncEntry(kind: SyncKind, row: LibraryRow): SyncEntry {
+  if ('deleted' in row)
+    return { id: row.id, kind, changedAt: row.changedAt, deleted: true };
+  const json = JSON.stringify(portable(row));
+  return {
+    id: row.id,
+    kind,
+    changedAt: row.changedAt,
+    deleted: false,
+    body: toBase64Url(deflateSync(strToU8(json))),
+  };
+}
+
+/** A body's JSON text, or null when it does not inflate within the limit. */
+function inflated(body: string): string | null {
+  const bytes = fromBase64Url(body);
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const inflate = new Inflate((chunk) => {
+    size += chunk.length;
+    if (size <= ENTRY_JSON_BYTES) chunks.push(chunk);
+  });
+  for (let at = 0; at < bytes.length && size <= ENTRY_JSON_BYTES;) {
+    const next = Math.min(at + INFLATE_STEP, bytes.length);
+    inflate.push(bytes.subarray(at, next), next === bytes.length);
+    at = next;
+  }
+  if (size > ENTRY_JSON_BYTES) return null;
+  const all = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    all.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return strFromU8(all);
+}
+
+/**
+ * A change from the account, read and checked as a backup's entry is; one
+ * that does not read, or names another id, comes without its entry, so the
+ * device keeps its own copy.
+ */
+export function readSynced(entry: SyncEntry): SyncedChange {
+  const change = {
+    kind: entry.kind,
+    id: entry.id,
+    changedAt: entry.changedAt,
+    deleted: entry.deleted,
+  };
+  if (entry.deleted || !entry.body) return change;
+  try {
+    const text = inflated(entry.body);
+    if (text === null) return change;
+    const now = new Date().toISOString();
+    const read =
+      entry.kind === 'route'
+        ? readRoute(JSON.parse(text), now)
+        : readFavorite(JSON.parse(text), now);
+    return read.id === entry.id ? { ...change, entry: read } : change;
+  } catch {
+    return change;
+  }
+}
+
+/**
+ * Groups changes into requests: at most `PUSH_CHANGES` each and
+ * `PAGE_BYTES` of entries, besides one larger entry alone.
+ */
+export function batches<T extends { entry: SyncEntry }>(changes: T[]): T[][] {
+  const groups: T[][] = [];
+  let group: T[] = [];
+  let bytes = 0;
+  for (const change of changes) {
+    const size = change.entry.body ? base64Bytes(change.entry.body) : 0;
+    if (
+      group.length &&
+      (group.length >= PUSH_CHANGES || bytes + size > PAGE_BYTES)
+    ) {
+      groups.push(group);
+      group = [];
+      bytes = 0;
+    }
+    group.push(change);
+    bytes += size;
+  }
+  if (group.length) groups.push(group);
+  return groups;
+}
+
+/** Asks the account's sync route; an expired session turns syncing off. */
+async function call<T>(url: string, body?: string): Promise<T> {
+  const response = await request(url, DEADLINE_MS, {
+    session: true,
+    noStore: true,
+    ...(body !== undefined ? { body } : {}),
+  });
+  if (response.status === 401) await setSyncActive(false);
+  if (!response.ok) throw new ServerError(response.status);
+  return (await response.json()) as T;
+}
+
+/** Reads and applies the account's changes since the device's cursor. */
+async function pull(): Promise<void> {
+  let account = await syncAccount();
+  let cursor = account?.cursor ?? '';
+  for (;;) {
+    const page = await call<SyncPage>(
+      `${SYNC_PATH}?after=${encodeURIComponent(cursor)}`,
+    );
+    if (page.account !== account?.account) {
+      account = await bindSyncAccount(page.account);
+      // Another account than before: read it from the start.
+      if (cursor !== account.cursor) {
+        cursor = account.cursor;
+        continue;
+      }
+    }
+    await applySynced(page.entries.map(readSynced), page.cursor);
+    cursor = page.cursor;
+    if (!page.more) return;
+  }
+}
+
+/**
+ * Sends the entries changed here; says whether the account had a newer copy
+ * of any, which the next read brings.
+ */
+async function push(): Promise<boolean> {
+  const sending = (await pendingEntries())
+    .map(({ kind, row }) => ({ kind, row, entry: syncEntry(kind, row) }))
+    // An entry over the limit stays on this device only.
+    .filter(
+      ({ entry }) => !entry.body || base64Bytes(entry.body) <= ENTRY_BYTES,
+    );
+  let stale = false;
+  for (const batch of batches(sending)) {
+    const { results } = await call<{ results: SyncResult[] }>(
+      SYNC_PATH,
+      JSON.stringify({ changes: batch.map(({ entry }) => entry) }),
+    );
+    const kept = results.flatMap((result) => {
+      const sent = batch.find(({ entry }) => entry.id === result.id);
+      if (result.status === 'stale') stale = true;
+      return sent && result.status === 'accepted' && result.changedAt
+        ? [
+            {
+              kind: sent.kind,
+              id: result.id,
+              sent: sent.row.changedAt,
+              changedAt: result.changedAt,
+            },
+          ]
+        : [];
+    });
+    await confirmSent(kept);
+  }
+  return stale;
+}
+
+let running: Promise<void> | null = null;
+let again = false;
+let lastSync = 0;
+const waitOnline = onlineAttempt();
+
+/** One exchange with the account, while a sign-in is current. */
+async function syncOnce(): Promise<void> {
+  const account = await syncAccount().catch(() => undefined);
+  if (!account?.active) return;
+  // Offline: one attempt when the connection returns, never a retry loop.
+  if (waitOnline(() => void syncNow())) return;
+  const exchange = async () => {
+    await pull();
+    if (await push()) await pull();
+  };
+  // One tab at a time; another one already syncing does it for all.
+  await (
+    navigator.locks
+      ? navigator.locks.request(
+          'nautavo-sync',
+          { ifAvailable: true },
+          (lock) => (lock ? exchange() : undefined),
+        )
+      : exchange()
+  ).catch(() => undefined);
+  lastSync = Date.now();
+}
+
+/** Syncs now, or once more after the exchange under way. */
+function syncNow(): Promise<void> {
+  if (running) {
+    again = true;
+    return running;
+  }
+  running = (async () => {
+    do {
+      again = false;
+      await syncOnce();
+    } while (again);
+  })().finally(() => {
+    running = null;
+  });
+  return running;
+}
+
+/**
+ * Syncs when the page opens, a moment after each change made here, and when
+ * the page shows again after a while; nothing is asked without a current
+ * sign-in. Failures wait for the next of these, with no retry.
+ */
+export function setupSync(): void {
+  void syncNow();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  libraryChanges.addEventListener('local', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => void syncNow(), SETTLE_MS);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (
+      document.visibilityState === 'visible' &&
+      Date.now() - lastSync > STALE_MS
+    )
+      void syncNow();
+  });
+}

@@ -1,11 +1,14 @@
 // The account routes of the Worker (AGENTS.md, Accounts): Better Auth under
 // /api/auth for the paths the sign-in by email code uses, behind the limits
-// and Turnstile, and /api/account for the export of the account's data.
+// and Turnstile, and /api/account for the sync of saved routes and favorites
+// and the export of the account's data.
 import type { AccountEnv, ExecutionContext } from './account-env.ts';
-import { AUTH_PATH, createAuth, emailKeys } from './auth.ts';
-import { libraryHeader } from './library-format.ts';
+import { AUTH_PATH, createAuth, emailKeys, syncKey } from './auth.ts';
 import { emailLanguage, sendCode } from './account-email.ts';
 import { consume, LIMITS, type Rule } from './rate-limit.ts';
+import { SYNC_PATH } from './sync-format.ts';
+import { syncChanges, syncedEntries, syncPage } from './sync-server.ts';
+import { LIBRARY_FORMAT } from './library-format.ts';
 
 /** The account's own routes beside Better Auth's. */
 const ACCOUNT_PATH = '/api/account';
@@ -93,6 +96,25 @@ export async function handleAccount(
       'Content-Disposition': 'attachment; filename="nautavo-account.json"',
     });
   }
+  if (url.pathname === SYNC_PATH) {
+    const write = request.method === 'POST';
+    if (!write && request.method !== 'GET')
+      return new Response(null, {
+        status: 405,
+        headers: { Allow: 'GET, POST' },
+      });
+    // Changes come only from the site itself, as Better Auth asks of its own.
+    if (write && request.headers.get('Origin') !== new URL(env.AUTH_URL).origin)
+      return refused('Not allowed.', 403);
+    const session = await auth.api.getSession({ headers: request.headers });
+    if (!session) return refused('Sign in first.', 401);
+    const account = session.user.id;
+    const refusal = await limit(syncKey(account), LIMITS.sync);
+    if (refusal) return refusal;
+    return write
+      ? syncChanges(env.DB, account, request)
+      : syncPage(env.DB, account, url);
+  }
   const path = url.pathname.slice(AUTH_PATH.length);
   if (!url.pathname.startsWith(`${AUTH_PATH}/`) || !OPEN_PATHS.has(path))
     return refused('Not found.', 404);
@@ -130,7 +152,8 @@ export async function handleAccount(
 
 /**
  * Everything the account holds: the account, its sessions and the synced
- * saved routes and favorites as a backup the app imports (none before sync).
+ * saved routes and favorites as the device sent them (the Worker never
+ * decompresses them; the app makes a readable backup of its own copies).
  */
 async function accountData(
   env: AccountEnv,
@@ -145,6 +168,9 @@ async function accountData(
     exportedAt: new Date().toISOString(),
     account: { email: user.email, createdAt: user.createdAt.toISOString() },
     sessions: sessions.results,
-    library: { ...libraryHeader(), routes: [], favorites: [] },
+    synced: {
+      encoding: `${LIBRARY_FORMAT} entry as JSON, raw DEFLATE, base64url`,
+      entries: await syncedEntries(env.DB, user.id),
+    },
   };
 }

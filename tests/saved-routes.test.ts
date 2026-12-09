@@ -1,66 +1,25 @@
 import { expect, it } from 'vitest';
-import { defaults, type Route } from '../src/core';
 import {
   canRestore,
+  freeName,
+  isPending,
+  takesSynced,
   exportLibraryBackup,
   fromVersion1,
   libraryKey,
   parseLibraryBackup,
-  type Favorite,
   type SavedRoute,
 } from '../src/saved-routes';
+import { favorite, record, route } from './library-fixture';
 /** A backup as plain data, to break on purpose. */
 interface EditableBackup {
   routes: { route: { steps: Record<string, unknown>[] } }[];
   favorites: Record<string, unknown>[];
 }
-/** A fixed id of the kind the library gives its entries. */
-const uuid = (n: number) =>
-  `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const route: Route = {
-  segments: [
-    [
-      [-22.9, -43.1],
-      [-23, -43.2],
-    ],
-  ],
-  steps: [],
-  distance: 2000,
-  duration: 120,
-  provider: 'Test',
-};
-function record(): SavedRoute {
-  const state = defaults();
-  state.name = 'Weekend';
-  state.points = [
-    { name: 'Start', coord: [-22.9, -43.1] },
-    { name: 'End', coord: [-23, -43.2] },
-  ];
-  return {
-    id: uuid(1),
-    key: 'weekend',
-    name: 'Weekend',
-    state,
-    route,
-    createdAt: '2026-01-01T00:00:00Z',
-    updatedAt: '2026-01-01T00:00:00Z',
-    changedAt: '2026-01-01T00:00:00Z',
-  };
-}
 /** Routes back from a backup holding `routes` and no favorites. */
 const roundtrip = (routes: SavedRoute[]) =>
   parseLibraryBackup(exportLibraryBackup({ routes, favorites: [] })).routes;
-const favorite = (name = 'Home', id = uuid(2)): Favorite => ({
-  id,
-  key: libraryKey(name),
-  name,
-  coord: [-22.93, -43.24],
-  kind: 'place',
-  createdAt: '2026-01-01T00:00:00Z',
-  updatedAt: '2026-01-01T00:00:00Z',
-  changedAt: '2026-01-01T00:00:00Z',
-});
 it('roundtrips complete saved geometry, state and names in a portable backup', () => {
   expect(roundtrip([record()])).toEqual([record()]);
 });
@@ -273,4 +232,47 @@ it('gives each entry of database version 1 an id, keeping everything else', () =
     id: expect.stringMatching(UUID) as unknown,
   });
   expect(fromVersion1(old as { id: string }).id).not.toBe(upgraded.id);
+});
+
+it('keeps that directions were tried in a backup', () => {
+  const tried = { ...record(), directionsChecked: true };
+  expect(roundtrip([tried])).toEqual([tried]);
+});
+it('sends an entry or deletion mark until the account confirms its last change', () => {
+  const saved = record();
+  expect(isPending(saved)).toBe(true);
+  expect(isPending({ ...saved, syncedAt: saved.changedAt })).toBe(false);
+  expect(
+    isPending({
+      ...saved,
+      changedAt: '2026-02-01T00:00:00Z',
+      syncedAt: saved.changedAt,
+    }),
+  ).toBe(true);
+  expect(
+    isPending({ id: saved.id, deleted: true, changedAt: saved.changedAt }),
+  ).toBe(true);
+});
+it("takes the account's copy unless the device changed it later", () => {
+  const local = { ...record(), syncedAt: record().changedAt };
+  const at = (changedAt: string) => ({ changedAt });
+  expect(takesSynced(undefined, at('2026-01-01T00:00:00Z'))).toBe(true);
+  expect(takesSynced(local, at('2026-03-01T00:00:00Z'))).toBe(true);
+  // The same time, already confirmed: nothing to do.
+  expect(takesSynced(local, at(local.changedAt))).toBe(false);
+  // The same time, never confirmed: the answer to the device's send was lost.
+  const unconfirmed = record();
+  expect(takesSynced(unconfirmed, at(unconfirmed.changedAt))).toBe(true);
+  const later = { ...local, changedAt: '2026-04-01T00:00:00Z' };
+  expect(takesSynced(later, at('2026-03-01T00:00:00Z'))).toBe(false);
+});
+it('gives an entry arriving under a taken name the first free one', () => {
+  const taken = new Set(['lisbon', 'lisbon (2)']);
+  const isTaken = (key: string) => taken.has(key);
+  expect(freeName('Porto', isTaken)).toBe('Porto');
+  expect(freeName('Lisbon', isTaken)).toBe('Lisbon (3)');
+  const long = 'x'.repeat(160);
+  const free = freeName(long, (key) => key === long);
+  expect(free).toHaveLength(160);
+  expect(free.endsWith(' (2)')).toBe(true);
 });
