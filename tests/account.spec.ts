@@ -29,20 +29,19 @@ test.beforeEach(resetAccounts);
 const ADDRESS = 'ana@example.com';
 const LONG_ADDRESS = 'maria.fernanda.albuquerque@example.com';
 
-/** Opens Settings at the account's section. */
+/** Opens My account from its icon in the header, signed in. */
 async function openAccount(page: Page) {
-  await page.locator('#open-settings').click();
-  await expect(page.locator('.account-section')).toBeVisible();
-  await page.locator('.account-section').scrollIntoViewIfNeeded();
+  await page.locator('#open-account').click();
+  await expect(page.locator('#account-dialog')).toBeVisible();
 }
 
 /** The code of the last email sent. */
 const lastCode = () => /\b(\d{6})\b/.exec(sent.at(-1)!.text)![1];
 
-/** Opens the sign-in sheet from the account's row: no field takes the
- * focus, so no keyboard comes up by itself. */
+/** Opens the sign-in sheet from the account's icon, signed out: no field
+ * takes the focus, so no keyboard comes up by itself. */
 async function openSignIn(page: Page) {
-  await page.locator('#account-open').click();
+  await page.locator('#open-account').click();
   await expect(page.locator('#account-sign-in-dialog')).toBeVisible();
   await expect(page.locator('#account-email')).not.toBeFocused();
 }
@@ -66,6 +65,12 @@ function requests() {
   };
 }
 
+/** Makes the Worker count this sign-in as older than 15 minutes. */
+const ageSession = () =>
+  env.DB.prepare('UPDATE session SET createdAt = ?1')
+    .bind(new Date(Date.now() - 16 * 60_000).toISOString())
+    .run();
+
 /** Signs in through Settings with a code sent to `address`. */
 async function signIn(page: Page, address = ADDRESS) {
   await openSignIn(page);
@@ -86,8 +91,6 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
   });
   const turnstile = await mockTurnstile(page);
   await page.reload();
-  await openAccount(page);
-  await expect(page.locator('#account-out')).toBeVisible();
   // Turnstile loads with the sheet, never with the page, and its widget
   // shows and checks at once.
   expect(await page.evaluate(() => 'turnstile' in window)).toBe(false);
@@ -110,6 +113,9 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
   await page.locator('#account-otp').fill(lastCode());
   await page.locator('#account-sign-in').click();
   await expect(page.locator('#account-sign-in-dialog')).toBeHidden();
+  // Signed in, My account opens with the address and the first sync.
+  await expect(page.locator('#account-dialog')).toBeVisible();
+  await expect(page.locator('#account-title')).toHaveText('Minha conta');
   await expect(page.locator('#account-in-email')).toHaveText(ADDRESS);
   await expect(page.locator('#account-initial')).toHaveText('A');
   await expect(page.locator('#account-synced')).toContainText(
@@ -125,8 +131,13 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
   await expect(page.locator('#account-status')).toHaveText(
     'Você saiu. As rotas continuam neste aparelho.',
   );
-  await expect(page.locator('#account-open-title')).toHaveText('Entrar');
+  await expect(page.locator('#account-status')).toBeFocused();
+  await expect(page.locator('#account-in')).toBeHidden();
+  // Closed, the focus is back on the icon, which now opens the sign-in.
+  await page.locator('#close-account').click();
+  await expect(page.locator('#open-account')).toBeFocused();
   await openSignIn(page);
+  await expect(page.locator('#account-sheet-title')).toHaveText('Entrar');
   await expect(page.locator('#account-email')).toHaveValue(ADDRESS);
   await expect.poll(() => count('session')).toBe(0);
   const state = await syncState(page);
@@ -135,11 +146,87 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
   expect(await libraryEntry(page, 'routes')).toHaveLength(1);
 });
 
+for (const language of ['en', 'pt'])
+  test(`the account has its own icon beside Settings, opened only by a tap (${language})`, async ({
+    browser,
+  }) => {
+    const page = await device(browser, {
+      language,
+      viewport: { width: 320, height: 640 },
+    });
+    await mockTurnstile(page);
+    await page.reload();
+    const icon = page.locator('#open-account');
+    await expect(icon).toHaveAccessibleName(
+      language === 'pt' ? 'Conta' : 'Account',
+    );
+    // Nothing opens by itself on a first visit.
+    await page.waitForTimeout(1500);
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    for (const width of [320, 360, 390, 430, 1280]) {
+      await page.setViewportSize({ width, height: 640 });
+      const problems = await page.evaluate(() => {
+        const out: string[] = [];
+        const rect = (selector: string) =>
+          document.querySelector(selector)!.getBoundingClientRect();
+        const account = rect('#open-account'),
+          settings = rect('#open-settings'),
+          brand = rect('.brand-icon'),
+          header = rect('header');
+        const apart = (a: DOMRect, b: DOMRect) =>
+          a.right <= b.left + 0.5 ||
+          b.right <= a.left + 0.5 ||
+          a.bottom <= b.top + 0.5 ||
+          b.bottom <= a.top + 0.5;
+        for (const [name, target] of [
+          ['account', account],
+          ['settings', settings],
+        ] as const) {
+          if (target.width < 44 || target.height < 44)
+            out.push(`${name} under 44 px`);
+          if (target.right > header.right + 0.5) out.push(`${name} outside`);
+        }
+        if (!apart(account, settings)) out.push('icons overlap');
+        if (!apart(brand, account)) out.push('brand under the icon');
+        for (const control of document.querySelectorAll('.map-control'))
+          if (
+            control.getClientRects().length &&
+            !apart(control.getBoundingClientRect(), header)
+          )
+            out.push(`header over ${control.className}`);
+        return out;
+      });
+      expect(problems, `${width}px`).toEqual([]);
+    }
+    // Signed out, the icon opens the sign-in; closed, the focus is back on it.
+    await page.setViewportSize({ width: 390, height: 800 });
+    await openSignIn(page);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#account-sign-in-dialog')).toBeHidden();
+    await expect(icon).toBeFocused();
+    // Settings hold no account: preferences, the backup and services.
+    await page.locator('#open-settings').click();
+    await expect(
+      page.locator('#settings-dialog .settings-section h3'),
+    ).toHaveText(
+      language === 'pt'
+        ? ['Geral', 'Mapa e pontos', 'Navegação', 'Backup', 'Serviços']
+        : ['General', 'Map and points', 'Navigation', 'Backup', 'Services'],
+    );
+    await expect(page.locator('#settings-dialog #account-in')).toHaveCount(0);
+    // Signed in, it opens My account, and closing it returns there too.
+    await page.locator('#close-settings').click();
+    await signIn(page);
+    await page.locator('#close-account').click();
+    await expect(icon).toBeFocused();
+    await openAccount(page);
+    await expect(page.locator('#account-in-email')).toHaveText(ADDRESS);
+  });
+
 test('say why a code or a sign-in was refused', async ({ browser }) => {
   const page = await device(browser);
   await mockTurnstile(page, 'forged');
   await page.reload();
-  await openAccount(page);
   await openSignIn(page);
   await page.locator('#account-email').fill('not an address');
   await page.locator('#account-send').click();
@@ -156,7 +243,6 @@ test('say why a code or a sign-in was refused', async ({ browser }) => {
   const passing = await device(browser);
   await mockTurnstile(passing);
   await passing.reload();
-  await openAccount(passing);
   await openSignIn(passing);
   await passing.locator('#account-email').fill(ADDRESS);
   await passing.locator('#account-send').click();
@@ -184,9 +270,22 @@ test('export the account as a readable backup', async ({ browser }) => {
   const page = await device(browser, { rows: { routes: [record()] } });
   await mockTurnstile(page);
   await page.reload();
-  await openAccount(page);
   await signIn(page);
   await expect(page.locator('#account-synced')).toContainText('Synced at');
+  // One button, under Privacy in the account with Delete account, while
+  // signed in only; Sign out stays in the first card.
+  await expect(page.locator('#account-export')).toHaveCount(1);
+  await expect(page.locator('#account-privacy-title')).toHaveText('Privacy');
+  await expect(
+    page.locator(
+      '.account-section [aria-labelledby="account-privacy-title"] > button',
+    ),
+  ).toHaveText(['Download my account data', 'Delete account']);
+  await expect(
+    page.locator('.account-section .settings-card:has(.account-who) button'),
+  ).toHaveText([/^Sign out/]);
+  // Settings keeps no account action, only this browser's backup.
+  await expect(page.locator('#settings-dialog #account-export')).toHaveCount(0);
   const download = page.waitForEvent('download');
   await page.locator('#account-export').click();
   const file = await download;
@@ -216,17 +315,27 @@ test('delete the account in two steps, from its final button only', async ({
   });
   await mockTurnstile(page);
   await page.reload();
-  await openAccount(page);
   await signIn(page);
-  // Cancel, in either step, sends nothing; a wrong word keeps the button
-  // off.
+  // What leaves and what stays, with the download first; Cancel sends
+  // nothing.
   await page.locator('#account-delete').click();
+  await expect(page.locator('#account-delete-intro')).toContainText(
+    'Removed from the account',
+  );
+  await expect(page.locator('#account-delete-intro')).toContainText(
+    'Kept on your devices',
+  );
+  await expect(page.locator('#account-delete-intro')).toContainText(
+    'within 7 days',
+  );
+  await expect(page.locator('#account-delete-download')).toBeVisible();
   await page.locator('#account-delete-keep').click();
   await expect(page.locator('#account-delete-dialog')).toBeHidden();
+  // Back returns to the first step; a wrong word keeps the button off.
   await confirmDeletion(page, 'delet');
-  await page.locator('#account-delete-cancel').click();
-  await expect(page.locator('#account-delete-dialog')).toBeHidden();
-  await confirmDeletion(page, 'delet');
+  await page.locator('#account-delete-back').click();
+  await expect(page.locator('#account-delete-intro')).toBeVisible();
+  await page.locator('#account-delete-next').click();
   await expect(page.locator('#account-delete-confirm')).toBeDisabled();
   await page.locator('#account-delete-word').fill('delete');
   await expect(page.locator('#account-delete-code')).toBeHidden();
@@ -238,9 +347,11 @@ test('delete the account in two steps, from its final button only', async ({
   expect(await count('user')).toBe(1);
   await page.locator('#account-delete-confirm').click();
   await expect(page.locator('#account-delete-dialog')).toBeHidden();
-  await expect(page.locator('#account-status')).toHaveText(
+  const status = page.locator('#account-status');
+  await expect(status).toHaveText(
     'Account deleted. Your routes stay on this device.',
   );
+  await expect(status).toBeFocused();
   expect(asked.count('/delete-user')).toBe(1);
   expect(await count('user')).toBe(0);
   expect(await libraryEntry(page, 'routes')).toHaveLength(1);
@@ -254,13 +365,10 @@ test('an older sign-in asks for a code only on Send code, used once', async ({
   const page = await device(browser, { seen: asked.seen });
   await mockTurnstile(page);
   await page.reload();
-  await openAccount(page);
   await signIn(page);
   // The Worker asks for a recent sign-in the device did not expect: the
   // sheet says why and sends nothing by itself.
-  await env.DB.prepare('UPDATE session SET createdAt = ?1')
-    .bind(new Date(Date.now() - 16 * 60_000).toISOString())
-    .run();
+  await ageSession();
   const codes = sent.length;
   await confirmDeletion(page);
   await page.locator('#account-delete-confirm').click();
@@ -314,7 +422,6 @@ test('a sign-in the device knows is old shows the code at once, unsent', async (
   const page = await device(browser);
   await mockTurnstile(page);
   await page.reload();
-  await openAccount(page);
   await signIn(page);
   await patchSyncState(page, { signedInAt: '2026-01-01T00:00:00.000Z' });
   const codes = sent.length;
@@ -325,38 +432,32 @@ test('a sign-in the device knows is old shows the code at once, unsent', async (
   expect(sent.length).toBe(codes);
 });
 
-test('a slow deletion offers no way out, and a lost answer says it is not known', async ({
+test('a slow deletion offers no way back, and a lost answer says it is not known', async ({
   browser,
 }) => {
   const asked = requests();
   const page = await device(browser, { seen: asked.seen });
   await mockTurnstile(page);
   await page.reload();
-  await openAccount(page);
   await signIn(page);
   // The answer lost: neither deleted nor kept is said, nothing is asked
-  // again, and only Close is offered.
-  let tries = 0;
-  await page.route('**/delete-user', (route) => {
-    tries++;
-    return route.abort();
-  });
+  // again, and the sheet can be closed.
+  await page.route('**/delete-user', (route) => route.abort());
   await confirmDeletion(page);
   await page.locator('#account-delete-confirm').click();
   await expect(page.locator('#account-delete-error')).toHaveText(
     'Could not confirm whether the account was deleted.',
   );
-  await expect(page.locator('#account-delete-confirm')).toBeHidden();
-  await expect(page.locator('#account-delete-cancel')).toBeHidden();
+  await expect(page.locator('#account-delete-actions')).toBeHidden();
   await expect(page.locator('#account-delete-done')).toBeFocused();
   await page.waitForTimeout(500);
-  expect(tries).toBe(1);
+  expect(asked.count('/sign-in/email-otp')).toBe(1);
   await page.locator('#account-delete-done').click();
   await expect(page.locator('#account-delete-dialog')).toBeHidden();
   await expect(page.locator('#account-status')).toHaveText('');
   await page.unroute('**/delete-user');
 
-  // Slow: the button says so, and neither Cancel, the close button nor
+  // Slow: the button says so, and neither Back, the close button nor
   // Escape is offered meanwhile.
   await page.route('**/delete-user', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -364,14 +465,17 @@ test('a slow deletion offers no way out, and a lost answer says it is not known'
   });
   await confirmDeletion(page);
   await page.locator('#account-delete-confirm').click();
-  await expect(page.locator('#account-delete-confirm')).toHaveText('Deleting…');
-  await expect(page.locator('#account-delete-cancel')).toBeHidden();
+  await expect(page.locator('#account-delete-confirm')).toHaveText(
+    'Deleting the account…',
+  );
+  await expect(page.locator('#account-delete-back')).toBeHidden();
   await expect(
     page.locator('#account-delete-dialog .account-sheet-close'),
   ).toBeDisabled();
   await page.keyboard.press('Escape');
   await expect(page.locator('#account-delete-dialog')).toBeVisible();
   await expect(page.locator('#account-delete-dialog')).toBeHidden();
+  await expect(page.locator('#account-status')).toBeFocused();
   expect(await count('user')).toBe(0);
 });
 
@@ -386,37 +490,41 @@ test('an ended session says so and stops syncing', async ({ browser }) => {
     },
   });
   await expect.poll(async () => (await syncState(page))?.active).toBe(false);
-  await openAccount(page);
-  await expect(page.locator('#account-out')).toBeVisible();
-  await expect(page.locator('#account-open-title')).toHaveText('Session ended');
-  await expect(page.locator('#account-open-sub')).toHaveText(ADDRESS);
   await openSignIn(page);
+  await expect(page.locator('#account-sheet-title')).toHaveText(
+    'Session ended',
+  );
   await expect(page.locator('#account-email')).toHaveValue(ADDRESS);
 });
 
 /**
- * Layout problems in the account's section and its open sheet: anything
- * past an edge or below the screen, text meant for one line that wraps, and
- * an address shown cut that does not keep the whole as its title.
+ * Layout problems in My account and the account's open sheet: anything past an edge or below the screen,
+ * text meant for one line that wraps, and an address shown cut that does
+ * not keep the whole as its title.
  */
 const layoutProblems = (page: Page) =>
   page.evaluate(() => {
     const out: string[] = [];
     const sheet = document.querySelector<HTMLElement>('.account-dialog[open]');
-    const root =
-      sheet ?? document.querySelector<HTMLElement>('.account-section')!;
-    const box = root.getBoundingClientRect();
+    const roots = sheet
+      ? [sheet]
+      : [document.querySelector<HTMLElement>('#account-dialog[open]')!];
     const shown = (element: Element) =>
       element.getClientRects().length > 0 &&
       getComputedStyle(element).visibility !== 'hidden';
-    for (const element of root.querySelectorAll<HTMLElement>('*'))
-      if (
-        shown(element) &&
-        element.getBoundingClientRect().right > box.right + 1
-      )
-        out.push(`${element.id || element.className} overflows`);
-    if (sheet && box.bottom > innerHeight + 1)
-      out.push('sheet below the screen');
+    for (const root of roots) {
+      const box = root.getBoundingClientRect();
+      for (const element of root.querySelectorAll<HTMLElement>('*'))
+        if (
+          shown(element) &&
+          element.getBoundingClientRect().right > box.right + 1
+        )
+          out.push(`${element.id || element.className} overflows`);
+      if (sheet && box.bottom > innerHeight + 1)
+        out.push('sheet below the screen');
+    }
+    const inRoots = (element: Element | null) =>
+      Boolean(element) && roots.some((root) => root.contains(element));
     // In a sheet, the blocks of each step keep a gap between them and share
     // one width, Turnstile's widget included.
     for (const group of sheet?.querySelectorAll<HTMLElement>(
@@ -453,7 +561,7 @@ const layoutProblems = (page: Page) =>
       ).size;
     };
     for (const id of [
-      'account-open-title',
+      'account-title',
       'account-send',
       'account-sign-in',
       'account-resend',
@@ -464,18 +572,22 @@ const layoutProblems = (page: Page) =>
       'account-delete-title',
       'account-delete-keep',
       'account-delete-next',
+      'account-delete-download',
+      'account-delete-back',
       'account-delete-confirm',
-      'account-delete-cancel',
       'account-delete-send',
       'account-delete-done',
+      'account-privacy-title',
     ]) {
       const element = document.getElementById(id)!;
-      if (root.contains(element) && shown(element) && lines(element) > 1)
+      // A row's name, apart from its icon.
+      const text = element.querySelector('.button-label') ?? element;
+      if (inRoots(element) && shown(element) && lines(text) > 1)
         out.push(`${id} wraps`);
     }
-    for (const element of root.querySelectorAll<HTMLElement>(
-      '.account-address',
-    ))
+    for (const element of roots.flatMap((root) => [
+      ...root.querySelectorAll<HTMLElement>('.account-address'),
+    ]))
       if (shown(element) && element.textContent) {
         if (lines(element) > 1) out.push(`${element.id} wraps`);
         if (
@@ -498,8 +610,6 @@ for (const width of [320, 360, 390, 430])
       });
       await mockTurnstile(page);
       await page.reload();
-      await openAccount(page);
-      expect(await layoutProblems(page), `${language} signed out`).toEqual([]);
       await openSignIn(page);
       await page.locator('#account-email').fill(LONG_ADDRESS);
       expect(await layoutProblems(page), `${language} email`).toEqual([]);
@@ -514,7 +624,8 @@ for (const width of [320, 360, 390, 430])
       await expect(page.locator('#account-delete-dialog')).toBeVisible();
       expect(await layoutProblems(page), `${language} delete`).toEqual([]);
       await page.locator('#account-delete-next').click();
-      // The code box, as for a sign-in older than 15 minutes.
+      // The code box, as for a sign-in older than 15 minutes, with a code
+      // sent.
       await page.evaluate(() => {
         document.getElementById('account-delete-code')!.hidden = false;
         document.getElementById('account-delete-entry')!.hidden = false;
@@ -524,6 +635,16 @@ for (const width of [320, 360, 390, 430])
           'maria.fernanda.albuquerque@example.com';
       });
       expect(await layoutProblems(page), `${language} confirm`).toEqual([]);
+      // Under way: the final button alone, saying so.
+      await page.evaluate(
+        (label) => {
+          document.getElementById('account-delete-back')!.hidden = true;
+          document.getElementById('account-delete-confirm')!.textContent =
+            label;
+        },
+        language === 'pt' ? 'Excluindo a conta…' : 'Deleting the account…',
+      );
+      expect(await layoutProblems(page), `${language} deleting`).toEqual([]);
       await page.context().close();
     }
   });

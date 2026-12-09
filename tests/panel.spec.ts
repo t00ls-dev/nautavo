@@ -435,15 +435,8 @@ for (const [width, language] of [
     // What applies at once comes first, in sections (#211).
     await expect(dialog.locator('.settings-section h3')).toHaveText(
       language === 'pt'
-        ? ['Conta', 'Geral', 'Mapa e pontos', 'Navegação', 'Backup', 'Serviços']
-        : [
-            'Account',
-            'General',
-            'Map and points',
-            'Navigation',
-            'Backup',
-            'Services',
-          ],
+        ? ['Geral', 'Mapa e pontos', 'Navegação', 'Backup', 'Serviços']
+        : ['General', 'Map and points', 'Navigation', 'Backup', 'Services'],
     );
     // The language lives here, not in the header (#304), and every
     // row's name keeps to one line.
@@ -453,12 +446,7 @@ for (const [width, language] of [
       .locator('.settings-row > label, .settings-row > span > span')
       .evaluateAll((spans) =>
         spans
-          // The rows of a signed-in account are hidden here, and a row's
-          // explanation under its name may wrap.
-          .filter(
-            (e) =>
-              e.getClientRects().length && !e.classList.contains('account-sub'),
-          )
+          .filter((e) => e.getClientRects().length)
           .map((e) =>
             Math.round(
               e.getBoundingClientRect().height /
@@ -1037,7 +1025,7 @@ for (const path of ['', 'help'])
     if (!path) {
       // Modal cards stay below it and above the home indicator.
       await page.locator('#open-settings').click();
-      const card = (await page.locator('dialog.settings').boundingBox())!;
+      const card = (await page.locator('#settings-dialog').boundingBox())!;
       expect(card.y).toBeGreaterThanOrEqual(75);
       expect(card.y + card.height).toBeLessThanOrEqual(852 - 34);
     }

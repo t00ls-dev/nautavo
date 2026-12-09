@@ -1,13 +1,5 @@
 import { byId as $, text } from './dom';
-import {
-  type Coord,
-  type Point,
-  type Route,
-  type State,
-  filename,
-  generateGpx,
-  meters,
-} from './core';
+import { type Coord, type Point, type Route, type State, meters } from './core';
 import { FAVORITE_ICONS, coordText, favoriteDialog } from './favorite-dialog';
 import {
   type Favorite,
@@ -28,13 +20,7 @@ import {
   saveFavorite,
   saveNamedRoute,
 } from './saved-routes';
-import {
-  GPX_DOWNLOAD,
-  GPX_TYPES,
-  JSON_TYPES,
-  canShareFiles,
-  exportFile,
-} from './share-file';
+import { JSON_TYPES, canShareFiles, exportFile } from './share-file';
 import { type IconName, icon, iconControl } from './icons';
 import type { PlannerMap } from './planner-map';
 import { compactLayout } from './panel';
@@ -234,18 +220,6 @@ export function setupLibrary(deps: {
       const locale = deps.state().language === 'pt' ? 'pt-BR' : 'en';
       for (const record of rows) {
         const open = () => deps.open(record);
-        const download = () => {
-          const name = filename(record.state.points, record.name);
-          void exportFile(
-            generateGpx(record.route, record.state.points, record.name),
-            name,
-            {
-              share: deps.shareExports,
-              types: GPX_TYPES,
-              downloadType: GPX_DOWNLOAD,
-            },
-          );
-        };
         const remove = () =>
           void deleteSavedRoute(record.id)
             .then((deleted) => {
@@ -283,17 +257,8 @@ export function setupLibrary(deps: {
           detail: `${distanceLabel(record.route.distance, distanceUnits(), locale)} · ${new Date(record.updatedAt).toLocaleDateString(locale)}`,
           primary: `Open saved route: ${record.name}`,
           onPrimary: open,
+          // Its files come from Export once it is open.
           actions: [
-            {
-              icon: deps.shareExports ? 'share' : 'download',
-              // A saved route's file is always GPX, whatever Export last
-              // chose: the button says so.
-              caption: 'GPX',
-              label: deps.shareExports
-                ? `Share GPX of saved route: ${record.name}`
-                : `Download GPX of saved route: ${record.name}`,
-              run: download,
-            },
             {
               icon: 'trash',
               label: `Delete saved route: ${record.name}`,
@@ -372,8 +337,6 @@ export function setupLibrary(deps: {
     actions: {
       icon: IconName;
       label: string;
-      /** Words shown beside the icon, the label saying the rest. */
-      caption?: string;
       run: () => void;
     }[];
   }): HTMLElement {
@@ -392,11 +355,7 @@ export function setupLibrary(deps: {
     for (const action of row.actions) {
       const button = document.createElement('button');
       button.type = 'button';
-      iconControl(button, action.icon, action.label, !action.caption);
-      if (action.caption) {
-        button.querySelector('.button-label')!.textContent = action.caption;
-        button.classList.add('library-caption');
-      }
+      iconControl(button, action.icon, action.label, true);
       button.onclick = action.run;
       element.append(button);
     }
@@ -487,7 +446,8 @@ export function setupLibrary(deps: {
         updateSaveButton();
       });
   }
-  if (deps.shareExports) $('backup-routes').textContent = 'Share backup';
+  // One name for one intention: a share sheet first where the device
+  // offers one (iPhone), a download elsewhere.
   $('backup-routes').prepend(icon('download'));
   $('restore-label').before(icon('upload'));
   $('backup-routes').onclick = () => {

@@ -350,13 +350,11 @@ const pt: Record<string, string> = {
   Open: 'Abrir',
   'Download GPX': 'Baixar GPX',
   Delete: 'Excluir',
-  'Export backup': 'Exportar backup',
-  'Share backup': 'Compartilhar backup',
+  'Save backup': 'Salvar backup',
   'Import backup': 'Importar backup',
   // The optional account in Settings (src/account-ui.ts).
   Account: 'Conta',
-  'Saved routes and favorites on all your devices':
-    'Rotas salvas e favoritos em todos os seus aparelhos',
+  'My account': 'Minha conta',
   'Session ended': 'Sessão encerrada',
   'Enter the code': 'Digite o código',
   'Sent to': 'Enviado para',
@@ -375,24 +373,31 @@ const pt: Record<string, string> = {
   'Sign in': 'Entrar',
   'New code': 'Novo código',
   'We sent a new code.': 'Enviamos um novo código.',
-  'Export account data': 'Exportar dados da conta',
+  'Download my account data': 'Baixar meus dados da conta',
   'Sign out': 'Sair',
   'Routes stay on this device': 'As rotas continuam neste aparelho',
   'Delete account': 'Excluir conta',
   'Delete account?': 'Excluir a conta?',
-  'The account and the saved routes and favorites kept in it are deleted for good. The copies on this device stay.':
-    'A conta e as rotas salvas e favoritos guardados nela são excluídos de vez. As cópias neste aparelho continuam.',
-  'Syncing…': 'Sincronizando…',
-  'Sending code…': 'Enviando código…',
-  'Signing in…': 'Entrando…',
-  'Exporting…': 'Exportando…',
-  'Deleting…': 'Excluindo…',
+  'Removed from the account': 'Sai da conta',
+  "The account, its sessions and its synced saved routes and favorites. The server's recovery copies are erased within 7 days.":
+    'A conta, as sessões e as rotas salvas e favoritos sincronizados. As cópias de recuperação do servidor são apagadas em até 7 dias.',
+  'Kept on your devices': 'Fica nos aparelhos',
+  'The saved routes and favorites on this device and on your others, which stop syncing.':
+    'As rotas salvas e favoritos deste aparelho e dos outros, que deixam de sincronizar.',
+  'Download my data first': 'Baixar meus dados antes',
   'For your safety, deleting the account needs a sign-in from the last 15 minutes. Confirm it is you with a code sent to your email.':
     'Por segurança, excluir a conta exige um login dos últimos 15 minutos. Confirme que é você com um código enviado para o seu e-mail.',
+  Back: 'Voltar',
+  Privacy: 'Privacidade',
   'Could not confirm whether the account was deleted.':
     'Não foi possível confirmar se a conta foi excluída.',
   'Could not check the code. Send a new one.':
     'Não foi possível conferir o código. Envie um novo.',
+  'Syncing…': 'Sincronizando…',
+  'Sending code…': 'Enviando código…',
+  'Signing in…': 'Entrando…',
+  'Exporting…': 'Exportando…',
+  'Deleting the account…': 'Excluindo a conta…',
   'Enter a valid email address.': 'Digite um e-mail válido.',
   'Enter the 6-digit code.': 'Digite o código de 6 dígitos.',
   'Your session ended. Sign in again.': 'Sua sessão terminou. Entre de novo.',
@@ -954,14 +959,6 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
       `Contém dados Copernicus Sentinel modificados de ${year.replace('&', 'e')}`,
   ],
   [/^Open saved route: (.*?)$/, (n) => `Abrir rota salva: ${n}`],
-  [
-    /^Download GPX of saved route: (.*?)$/,
-    (n) => `Baixar GPX da rota salva: ${n}`,
-  ],
-  [
-    /^Share GPX of saved route: (.*?)$/,
-    (n) => `Compartilhar GPX da rota salva: ${n}`,
-  ],
   [/^Delete saved route: (.*?)$/, (n) => `Excluir rota salva: ${n}`],
 
   [

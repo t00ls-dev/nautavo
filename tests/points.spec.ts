@@ -1374,15 +1374,17 @@ test('only explicitly saved named routes persist, and reopening does not reroute
   await expect(page.locator('#route-name')).toHaveValue('Weekend route');
   await expect(page.locator('#summary')).toContainText('42 km');
   expect(requests).toBe(0);
-  // Its file is GPX whatever Export last chose, and the button says so.
-  const file = page.getByRole('button', {
-    name: 'Download GPX of saved route: Weekend route',
-    exact: true,
-  });
-  await expect(file).toHaveText('GPX');
+  // Its row only opens and deletes it; its files come from Export.
+  await expect(page.locator('#saved-list .library-row button')).toHaveCount(2);
+  await expect(
+    page.getByRole('button', {
+      name: 'Delete saved route: Weekend route',
+      exact: true,
+    }),
+  ).toBeVisible();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    file.click(),
+    exportAs(page, 'download'),
   ]);
   const xml = await readFile(await download.path(), 'utf8');
   expect((xml.match(/<trkpt /g) || []).length).toBe(2);

@@ -8,12 +8,13 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Added
 
-- An optional account, first in Settings, syncs your saved routes and favorite places between your devices. You sign in with a code sent to your email, with no password; preferences stay on each device.
-- Export account data downloads what the account keeps as a backup file, and Delete account removes it after two confirmations.
+- An optional account, behind a profile icon beside Settings, syncs your saved routes and favorite places between your devices. You sign in with a code sent to your email, with no password; preferences stay on each device.
+- Download my account data downloads what the account keeps as a backup file, and Delete account removes it after two confirmations.
 
 ### Changed
 
 - The privacy page says what the optional account keeps and how to ask about your data; the terms add the account's rules, for people 18 or older.
+- Saved routes keep only Open and Delete: an opened route's files come from Export. Export backup is now Save backup.
 
 ## 2026-12-07
 

@@ -15,7 +15,6 @@ import {
   exportAs,
   saveRoute,
   setLanguage,
-  openSavedRoutes,
 } from './app-helpers';
 const features = {
   features: [
@@ -646,26 +645,15 @@ for (const language of ['en', 'pt'] as const)
     await expect
       .poll(() => sharedFiles(page))
       .toEqual(['shared-ride.gpx application/gpx+xml']);
-    // Saved routes and the backup share too.
-    await openSavedRoutes(page);
-    await page
-      .getByRole('button', {
-        name:
-          language === 'pt'
-            ? 'Compartilhar GPX da rota salva: Shared ride'
-            : 'Share GPX of saved route: Shared ride',
-        exact: true,
-      })
-      .click();
+    // The backup shares too.
     await page.locator('#open-settings').click();
     await expect(page.locator('#backup-routes')).toHaveText(
-      language === 'pt' ? 'Compartilhar backup' : 'Share backup',
+      language === 'pt' ? 'Salvar backup' : 'Save backup',
     );
     await page.locator('#backup-routes').click();
     await expect
       .poll(async () => (await sharedFiles(page))?.slice(1))
       .toEqual([
-        'shared-ride.gpx application/gpx+xml',
         expect.stringMatching(
           /^nautavo-backup-\d{4}-\d\d-\d\d\.json application\/json$/,
         ),
@@ -686,7 +674,7 @@ test('a touch device without file sharing keeps Download GPX', async ({
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
   await mockBasemap(page);
   await page.goto(base);
-  await expect(page.locator('#backup-routes')).toHaveText('Export backup');
+  await expect(page.locator('#backup-routes')).toHaveText('Save backup');
   await page.locator('#import').setInputFiles({
     name: 'dense.gpx',
     mimeType: 'application/gpx+xml',

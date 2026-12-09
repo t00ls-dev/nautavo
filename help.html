@@ -379,15 +379,14 @@
         <p>
           On a phone or tablet whose browser can share files, Download GPX
           becomes Share GPX: it opens the system share sheet with the file named
-          after the route, from which you can send it or save it to Files. Saved
-          routes share their GPX the same way, and Export backup becomes Share
-          backup. This keeps the file name in browsers that would save a
-          download under a random name, such as Firefox on iPhone. On a computer
-          that can share files, Share is beside the download. Sharing uses the
-          same full track and filename as the download; cancelling is silent,
-          and if sharing fails the file is downloaded instead. Only the map
-          drawing is simplified at each zoom; exports and saved geometry retain
-          every point.
+          after the route, from which you can send it or save it to Files. Save
+          backup, in Settings, opens the share sheet the same way. This keeps
+          the file name in browsers that would save a download under a random
+          name, such as Firefox on iPhone. On a computer that can share files,
+          Share is beside the download. Sharing uses the same full track and
+          filename as the download; cancelling is silent, and if sharing fails
+          the file is downloaded instead. Only the map drawing is simplified at
+          each zoom; exports and saved geometry retain every point.
         </p>
         <h2 id="map-en">Map and location</h2>
         <p>
@@ -489,7 +488,7 @@
           that one, and the save sheet says so. Saved routes, below the route
           summary (right below the points while no point is set), lists each
           route with its distance and date: tap its name to open the original
-          geometry, GPX to download it as a GPX file and the bin to delete it,
+          geometry, whose files then come from Export, and the bin to delete it,
           with Undo for a few seconds; Backup, in Settings, exports your saved
           routes and favorite places in one file and restores them on this or
           another device. To keep a place you use often, use Add favorite in
@@ -520,18 +519,22 @@
         <h2 id="account-en">Account and sync</h2>
         <p>
           An account is optional and syncs your saved routes and favorite places
-          between your devices; preferences stay on each device. Tap Sign in in
-          Settings, enter your email and Send code, then type the 6-digit code
-          sent to you; there is no password. A short check by Cloudflare
-          Turnstile shows in the sheet. The account then shows your address and
-          when it last synced; changes sync on their own while you are online.
-          Export account data downloads what the account keeps as a backup file
-          that Import backup reads. Sign out stops syncing on that device and
-          keeps its routes. Session ended means the device must sign in again to
-          sync. Delete account asks twice: Next, then type DELETE and tap Delete
-          account (if you signed in more than 15 minutes ago, first tap Send
-          code and type the code); the routes on your devices stay. The account
-          is for people 18 or older; the
+          between your devices; preferences stay on each device. Tap the profile
+          icon beside Settings in the header, enter your email and Send code,
+          then type the 6-digit code sent to you; there is no password. A short
+          check by Cloudflare Turnstile shows in the sheet. My account, behind
+          the same icon, then shows your address and when it last synced;
+          changes sync on their own while you are online. Download my account
+          data, under Privacy in My account, downloads what the account keeps,
+          synced entries included, as a backup file that Import backup reads.
+          Sign out stops syncing on that device and keeps its routes. Session
+          ended means the device must sign in again to sync. Delete account,
+          also under Privacy, first says what leaves the account and what stays,
+          and offers to download your data; then type DELETE and tap Delete
+          account. If you signed in more than 15 minutes ago, tap Send code and
+          type the code first. The routes on your devices stay, and the server's
+          recovery copies are erased within 7 days. The account is for people 18
+          or older; the
           <a href="./privacy" data-page-link>privacy</a> page says what it
           keeps.
         </p>
@@ -1172,15 +1175,15 @@
         </p>
         <h2 id="settings-en">Settings</h2>
         <p>
-          Open Settings with the gear icon in the header. Account comes first
-          (above). General (language, distance and temperature), Map and points,
-          Navigation and Backup apply at once. Services shows, for each group of
-          services (routes, search, weather and map), the last result this page
-          got, the requests it sent and the limit each service publishes, with
-          Open-Meteo's budget of coordinates; nothing there is stored or sent,
-          and the counts are this page's only, while the limits apply to your
-          whole connection. The app chooses the servers; provider behavior and
-          usage limits are described in the
+          Open Settings with the gear icon in the header. General (language,
+          distance and temperature), Map and points, Navigation and Backup apply
+          at once; the account has its own icon beside it (above). Services
+          shows, for each group of services (routes, search, weather and map),
+          the last result this page got, the requests it sent and the limit each
+          service publishes, with Open-Meteo's budget of coordinates; nothing
+          there is stored or sent, and the counts are this page's only, while
+          the limits apply to your whole connection. The app chooses the
+          servers; provider behavior and usage limits are described in the
           <a
             href="https://github.com/t00ls-dev/nautavo/blob/main/docs/SERVICES.md"
             >services and privacy details</a
@@ -1565,8 +1568,8 @@
           Num celular ou tablet cujo navegador permite compartilhar arquivos,
           Baixar GPX vira Compartilhar GPX: abre a janela de compartilhamento do
           sistema com o arquivo nomeado pela rota, de onde você pode enviá-lo ou
-          salvá-lo em Arquivos. As rotas salvas compartilham o GPX do mesmo
-          jeito, e Exportar backup vira Compartilhar backup. Assim o nome do
+          salvá-lo em Arquivos. Do mesmo jeito, Salvar backup, nas
+          Configurações, abre a janela de compartilhamento. Assim o nome do
           arquivo se mantém em navegadores que salvariam o download com um nome
           aleatório, como o Firefox no iPhone. Num computador que permite
           compartilhar arquivos, Compartilhar fica ao lado do download. O
@@ -1678,24 +1681,24 @@
           a janela de salvar avisa isso. Rotas salvas, abaixo do resumo da rota
           (logo abaixo dos pontos enquanto nenhum ponto está definido), mostra
           cada rota com a distância e a data: toque no nome para reabrir a
-          geometria original, em GPX para baixá-la como arquivo GPX e na lixeira
-          para excluir, com Desfazer por alguns segundos; Backup, nas
-          Configurações, exporta suas rotas salvas e seus lugares favoritos em
-          um arquivo e os restaura neste ou em outro aparelho. Para guardar um
-          lugar que você usa sempre, use Adicionar favorito em Lugares favoritos
-          e busque o lugar; dê um nome e escolha o ícone (Casa, Trabalho ou
-          Favorito). Os favoritos passam a aparecer no menu de todos os pontos,
-          em uma seção própria abaixo de Minha localização e Escolher no mapa,
-          com o endereço e a distância, Casa e Trabalho primeiro (digitar filtra
-          pelo nome), definem o ponto com um toque e funcionam sem conexão.
-          Lugares favoritos, logo abaixo de Rotas salvas, mostra cada um com o
-          endereço; toque no nome para vê-lo no mapa, no lápis para mudar nome,
-          ícone ou lugar (busque, cole coordenadas ou use Minha localização) e
-          na lixeira para excluir, com Desfazer por alguns segundos. O backup
-          inclui os favoritos. Eles ficam neste perfil do navegador, a não ser
-          que você entre numa conta (abaixo). Limpar os dados do navegador pode
-          apagá-los; guarde um backup. Nomes iguais no backup mantêm a rota que
-          já está salva.
+          geometria original, cujos arquivos saem então de Exportar, e na
+          lixeira para excluir, com Desfazer por alguns segundos; Dados e
+          backup, nas Configurações, exporta suas rotas salvas e seus lugares
+          favoritos em um arquivo e os restaura neste ou em outro aparelho. Para
+          guardar um lugar que você usa sempre, use Adicionar favorito em
+          Lugares favoritos e busque o lugar; dê um nome e escolha o ícone
+          (Casa, Trabalho ou Favorito). Os favoritos passam a aparecer no menu
+          de todos os pontos, em uma seção própria abaixo de Minha localização e
+          Escolher no mapa, com o endereço e a distância, Casa e Trabalho
+          primeiro (digitar filtra pelo nome), definem o ponto com um toque e
+          funcionam sem conexão. Lugares favoritos, logo abaixo de Rotas salvas,
+          mostra cada um com o endereço; toque no nome para vê-lo no mapa, no
+          lápis para mudar nome, ícone ou lugar (busque, cole coordenadas ou use
+          Minha localização) e na lixeira para excluir, com Desfazer por alguns
+          segundos. O backup inclui os favoritos. Eles ficam neste perfil do
+          navegador, a não ser que você entre numa conta (abaixo). Limpar os
+          dados do navegador pode apagá-los; guarde um backup. Nomes iguais no
+          backup mantêm a rota que já está salva.
         </p>
         <p>
           O Nautavo precisa de conexão para abrir. Uma página já aberta continua
@@ -1713,19 +1716,23 @@
         <p>
           A conta é opcional e sincroniza as rotas salvas e os lugares favoritos
           entre os seus aparelhos; as preferências ficam em cada aparelho. Toque
-          em Entrar, nas Configurações, digite o seu e-mail e toque em Enviar
-          código, depois digite o código de 6 dígitos que você recebeu; não há
-          senha. Uma verificação rápida do Cloudflare Turnstile aparece na
-          folha. A conta passa a mostrar o seu e-mail e quando sincronizou pela
-          última vez; as mudanças sincronizam sozinhas enquanto você está
-          on-line. Exportar dados da conta baixa o que a conta guarda como um
-          arquivo de backup que Importar backup lê. Sair para a sincronização
-          naquele aparelho e mantém as rotas dele. Sessão encerrada quer dizer
-          que o aparelho precisa entrar de novo para sincronizar. Excluir conta
-          pede confirmação duas vezes: Continuar, depois digitar EXCLUIR e tocar
-          em Excluir conta (se você entrou há mais de 15 minutos, toque antes em
-          Enviar código e digite o código); as rotas nos seus aparelhos
-          continuam. A conta é para maiores de 18 anos; a página de
+          no ícone de perfil ao lado das Configurações, no cabeçalho, digite o
+          seu e-mail e toque em Enviar código, depois digite o código de 6
+          dígitos que você recebeu; não há senha. Uma verificação rápida do
+          Cloudflare Turnstile aparece na folha. Minha conta, no mesmo ícone,
+          passa a mostrar o seu e-mail e quando sincronizou pela última vez; as
+          mudanças sincronizam sozinhas enquanto você está on-line. Baixar meus
+          dados da conta, em Privacidade na Minha conta, baixa o que a conta
+          guarda, com o que já foi sincronizado, como um arquivo de backup que
+          Importar backup lê. Sair para a sincronização naquele aparelho e
+          mantém as rotas dele. Sessão encerrada quer dizer que o aparelho
+          precisa entrar de novo para sincronizar. Excluir conta, também em
+          Privacidade, primeiro diz o que sai da conta e o que fica, e oferece
+          baixar os seus dados; depois digite EXCLUIR e toque em Excluir conta.
+          Se você entrou há mais de 15 minutos, toque antes em Enviar código e
+          digite o código. As rotas nos seus aparelhos continuam, e as cópias de
+          recuperação do servidor são apagadas em até 7 dias. A conta é para
+          maiores de 18 anos; a página de
           <a href="./privacy" data-page-link>privacidade</a> diz o que ela
           guarda.
         </p>
@@ -2395,15 +2402,15 @@
         </p>
         <h2 id="settings-pt">Configurações</h2>
         <p>
-          Abra as Configurações pelo ícone de engrenagem no cabeçalho. A Conta
-          vem primeiro (acima). Geral (idioma, distância e temperatura), Mapa e
-          pontos, Navegação e Backup valem na hora. Serviços mostra, para cada
-          grupo de serviços (rotas, busca, clima e mapa), o último resultado que
-          esta página recebeu, os pedidos que ela fez e o limite que cada
-          serviço publica, com o orçamento de coordenadas do Open-Meteo; nada
-          ali é salvo nem enviado, e as contagens são só desta página, enquanto
-          os limites valem para toda a sua conexão. O app escolhe os servidores;
-          os
+          Abra as Configurações pelo ícone de engrenagem no cabeçalho. Geral
+          (idioma, distância e temperatura), Mapa e pontos, Navegação e Backup
+          valem na hora; a conta tem o seu próprio ícone ao lado (acima).
+          Serviços mostra, para cada grupo de serviços (rotas, busca, clima e
+          mapa), o último resultado que esta página recebeu, os pedidos que ela
+          fez e o limite que cada serviço publica, com o orçamento de
+          coordenadas do Open-Meteo; nada ali é salvo nem enviado, e as
+          contagens são só desta página, enquanto os limites valem para toda a
+          sua conexão. O app escolhe os servidores; os
           <a
             href="https://github.com/t00ls-dev/nautavo/blob/main/docs/SERVICES.md"
             >detalhes de serviços e privacidade</a

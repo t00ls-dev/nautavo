@@ -1542,13 +1542,6 @@ div.step-item {
   border-color: transparent;
   background: none;
 }
-/* The saved route's file action names its format beside the icon. */
-.library-row > button.library-caption {
-  gap: 4px;
-  width: auto;
-  padding: 0 8px;
-  font-size: 13px;
-}
 /* A deletion says so in its section, with Undo for a few seconds (#205). */
 #library-status,
 #favorite-status {
@@ -1864,10 +1857,33 @@ dialog.settings .dialog-body {
   padding: 4px 12px 20px;
   background: var(--color-subtle);
 }
+/* On the narrowest phones Settings takes the width less 8 px a side,
+   past the browser's own limit for a dialog (100% less 2em and 6 px), so
+   each row's name keeps to one line (Download my account data). */
+@media (max-width: 340px) {
+  dialog.settings {
+    width: calc(100vw - 16px);
+    max-width: none;
+  }
+}
 .settings-section h3 {
   margin: 16px 4px 8px;
   font-size: 14px;
   font-weight: 650;
+}
+/* A group within a section (Privacy in My account), quieter than its
+   title. */
+.settings-section .settings-subtitle {
+  margin: 0 4px 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+/* A group after a card (Privacy in Account). */
+.settings-section .settings-card + .settings-subtitle {
+  margin-top: 16px;
+}
+.settings-section .settings-subtitle + .settings-card {
+  margin-top: 6px;
 }
 /* What a section is for, in a line under its title (Backup, Services). */
 .settings-section .settings-hint {
@@ -1957,19 +1973,15 @@ dialog.settings .dialog-body {
 #account-status {
   margin: 8px 4px 0;
 }
-/* The optional account (src/account-ui.ts): rows like the rest of
-   Settings, a round badge before the first, and the sign-in and deletion
-   sheets with a field whose label sits above it. */
-.settings-card > .account-head,
+/* The optional account (src/account-ui.ts): My account in rows like
+   Settings, a round badge with the address's initial first, and the
+   sign-in and deletion sheets with a field whose label sits above it. */
+.account-section {
+  padding-top: 12px;
+}
 .settings-card > .account-who {
   min-height: 64px;
   padding-block: 10px;
-}
-.account-head > .icon-chevron {
-  flex: none;
-  margin-left: auto;
-  color: var(--color-text-muted);
-  transform: rotate(90deg);
 }
 .account-badge {
   display: flex;
@@ -1981,10 +1993,6 @@ dialog.settings .dialog-body {
   border-radius: 50%;
   background: var(--color-soft);
   color: var(--color-primary);
-}
-.account-badge.warn {
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
 }
 .account-initial {
   background: var(--color-primary);
@@ -2000,7 +2008,6 @@ dialog.settings .dialog-body {
   min-width: 0;
   text-align: left;
 }
-.account-head-title,
 .account-who .account-address {
   font-weight: 600;
 }
@@ -2016,9 +2023,6 @@ dialog.settings .dialog-body {
   font-weight: 400;
   line-height: 1.35;
 }
-.account-sub.warn {
-  color: var(--color-warning);
-}
 .account-synced {
   display: flex;
   align-items: center;
@@ -2033,10 +2037,8 @@ dialog.settings .dialog-body {
 .settings-card > #account-sign-out {
   padding-block: 8px;
 }
-.account-danger-card {
-  margin-top: 12px;
-}
-.settings-card > .account-danger {
+/* Only the deletion's name is red, on the card's neutral ground. */
+.settings-card > .account-danger .button-label {
   color: var(--color-danger);
 }
 .account-sheet-head {
@@ -2145,6 +2147,29 @@ dialog.settings .dialog-body {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
+/* The final action over the way back, each as wide as the sheet. */
+.account-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+/* What leaves the account and what stays: a name over its line. */
+.account-dialog .account-delete-what strong,
+.account-dialog .account-delete-what span {
+  display: block;
+}
+.account-dialog .account-delete-what span {
+  color: var(--color-text-muted);
+}
+.account-dialog .account-delete-why {
+  margin: 0;
+  font-size: 15px;
+}
+.account-confirm-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
 .account-pair .account-action {
   padding-inline: 8px;
   font-size: 15px;
@@ -2178,14 +2203,6 @@ dialog.nav-notice.account-dialog {
 }
 .account-dialog .dialog-error {
   margin: 0;
-}
-.account-dialog .account-delete-why {
-  margin: 0;
-  font-size: 15px;
-}
-/* The code sent, inside the deletion's code block: no box of its own. */
-.account-confirm .account-confirm {
-  padding: 0;
 }
 .account-dialog .account-sheet-status {
   margin: 4px 0 0;
@@ -2945,7 +2962,10 @@ dialog.nav-notice.account-dialog {
     bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   }
 }
-@media (max-width: 339px) {
+/* The mark alone where the name would crowd the map tools: the narrowest
+   phones upright, and the narrowest in landscape, where the tools stand in
+   one row beside the header (568 px). */
+@media (max-width: 339px), (max-width: 599px) and (max-height: 500px) {
   .planner .brand-name {
     display: none;
   }

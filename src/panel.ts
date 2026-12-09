@@ -128,6 +128,7 @@ export function setupPanel(map: PlannerMap): void {
   setupExportFormat();
   iconControl($('save-route'), 'bookmark', 'Save route');
   iconControl($('export'), exportIcon, 'Export');
+  iconControl($('open-account'), 'person', 'Account', true);
   iconControl($('open-settings'), 'settings', 'Settings', true);
   iconControl($('close-settings'), 'close', 'Close settings', true);
   // Import, always in the action bar (an icon; its input carries the name).
