@@ -57,13 +57,26 @@ jobs:
           cache: npm
       - run: npm ci
         if: steps.current.outputs.publish == 'true'
-      # The usage analytics' project key (src/analytics.ts), public by nature
-      # (the page carries it) but kept out of the repository; a build without
-      # it has no analytics.
+      # The usage analytics' project key (src/analytics.ts) and Turnstile's
+      # site key for the account's sign-in (src/turnstile.ts), public by
+      # nature (the page carries them) but kept out of the repository; a build
+      # without the first has no analytics, without the second no account.
       - run: npm run build
         if: steps.current.outputs.publish == 'true'
         env:
           VITE_PUBLIC_POSTHOG_KEY: ${{ secrets.VITE_PUBLIC_POSTHOG_KEY }}
+          VITE_PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.VITE_PUBLIC_TURNSTILE_SITE_KEY }}
+      # prod has ACCOUNTS on (wrangler.jsonc): a build without the account's
+      # section, as one without Turnstile's site key is, would publish a
+      # Worker with accounts behind a page without them. Only a build with
+      # the account allows Turnstile in its headers.
+      - name: Check the build has the account
+        if: steps.current.outputs.publish == 'true'
+        run: |
+          if ! grep -q 'https://challenges.cloudflare.com' dist/_headers; then
+            echo "::error::This build has no account section: is the prod secret VITE_PUBLIC_TURNSTILE_SITE_KEY set?"
+            exit 1
+          fi
       # wrangler.jsonc with the site's custom domain, AUTH_URL, the code
       # email's sender and prod's D1 database ID, written to the ignored
       # .deploy.local/wrangler.json that the next two steps use. A missing or
@@ -101,18 +114,21 @@ jobs:
           WRANGLER_SEND_METRICS: 'false'
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      # The published page must be the one just built; a failure here leaves a
+      # The published page must be the one just built, and the account's
+      # Worker must answer (200 without a session); a failure here leaves a
       # red run to act on (CONTRIBUTING.md, Publication).
       - name: Check the published site
         if: steps.current.outputs.publish == 'true'
         run: |
           for attempt in 1 2 3 4 5 6; do
             if curl -fsS --max-time 20 "$SITE_ORIGIN/" -o /tmp/live.html &&
-              cmp -s /tmp/live.html dist/index.html; then
-              echo "$SITE_ORIGIN serves $SHA."
+              cmp -s /tmp/live.html dist/index.html &&
+              curl -fsS --max-time 20 "$SITE_ORIGIN/api/auth/get-session" \
+                -o /dev/null; then
+              echo "$SITE_ORIGIN serves $SHA, with the account."
               exit 0
             fi
             sleep 10
           done
-          echo "::error::$SITE_ORIGIN does not serve the page built from $SHA."
+          echo "::error::$SITE_ORIGIN does not serve the page built from $SHA with the account."
           exit 1

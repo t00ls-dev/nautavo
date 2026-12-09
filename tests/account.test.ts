@@ -484,11 +484,11 @@ describe('the environments', () => {
   const read = (env?: string, config = 'wrangler.jsonc') =>
     unstable_readConfig({ config, ...(env && { env }) });
 
-  it('keep accounts off in prod, on its own D1 on Cloudflare', () => {
+  it('turn accounts on in prod, on its own D1 on Cloudflare', () => {
     const prod = read('prod');
     // The maintainer's infrastructure is not in the repository.
     expect(prod.vars).toEqual({
-      ACCOUNTS: 'off',
+      ACCOUNTS: 'on',
       AUTH_URL: '',
       EMAIL_FROM: '',
     });
@@ -526,7 +526,7 @@ describe('the environments', () => {
         { pattern: 'example.com', custom_domain: true },
       ]);
       expect(prod.vars).toEqual({
-        ACCOUNTS: 'off',
+        ACCOUNTS: 'on',
         AUTH_URL: 'https://example.com',
         EMAIL_FROM: 'Example <no-reply@example.com>',
       });

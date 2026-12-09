@@ -41,7 +41,7 @@ Repository documentation, templates, code comments, commit messages, pull reques
 
 ## Publication
 
-Every merge to `main` publishes https://nautavo.com/: CI runs the static checks, unit tests, build and the complete browser suite on the merge commit, and when they pass the Deploy workflow builds that commit, publishes it and checks that the site serves it. There are no releases or release branches.
+Every merge to `main` publishes https://nautavo.com/: CI runs the static checks, unit tests, build and the complete browser suite on the merge commit, and when they pass the Deploy workflow builds that commit, publishes it and checks that the site serves it and that its account answers. There are no releases or release branches.
 
 - **Order:** one deployment runs at a time, and only the current commit of `main` is published, so an older run never replaces a newer one. A commit whose CI fails is not published, and the site keeps the previous one.
 - **Which version is live:** the `prod` environment in GitHub lists each deployment with its commit, and each Worker version carries the commit as its tag.

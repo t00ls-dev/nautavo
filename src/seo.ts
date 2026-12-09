@@ -2,11 +2,11 @@ const texts = {
   app: {
     en: [
       'Nautavo: Route Planner & GPX Export',
-      'Plan routes on real roads, import GPX, FIT or TCX, replay activities, check weather, elevation, surface and crossings, print and download GPX. No account.',
+      'Plan routes on real roads, import GPX, FIT or TCX, replay activities, check weather, elevation, surface and crossings, print and download GPX. Optional account.',
     ],
     pt: [
       'Nautavo: Planejador de rotas e exportação GPX',
-      'Crie rotas pelas ruas, importe GPX, FIT ou TCX, reveja atividades, veja clima, elevação, pavimento e travessias, imprima e baixe em GPX. Sem cadastro.',
+      'Crie rotas pelas ruas, importe GPX, FIT ou TCX, reveja atividades, veja clima, elevação, pavimento e travessias, imprima e baixe em GPX. Conta opcional.',
     ],
   },
   help: {
@@ -72,21 +72,21 @@ const texts = {
   privacy: {
     en: [
       'Nautavo: Privacy',
-      'What Nautavo keeps on your device, what it sends to the routing, search, weather and map services, and how visits are counted without cookies.',
+      'What Nautavo keeps on your device and in the optional account, what it sends to routing, search, weather and map services, and how visits are counted.',
     ],
     pt: [
       'Nautavo: Privacidade',
-      'O que o Nautavo guarda no aparelho, o que envia aos serviços de rotas, busca, clima e mapa, e como as visitas são contadas sem cookies.',
+      'O que o Nautavo guarda no aparelho e na conta opcional, o que envia aos serviços de rotas, busca, clima e mapa, e como as visitas são contadas.',
     ],
   },
   terms: {
     en: [
       'Nautavo: Terms of Use',
-      'The terms for using Nautavo: open source under the MIT license, offered as it is and without warranty, with no account, and the traffic rules on the way.',
+      'The terms for using Nautavo: open source under the MIT license, offered as it is, an optional account for adults, and the traffic rules on the way.',
     ],
     pt: [
       'Nautavo: Termos de uso',
-      'Os termos de uso do Nautavo: código aberto sob a licença MIT, oferecido como está e sem garantia, sem conta, e as regras de trânsito no caminho.',
+      'Os termos de uso do Nautavo: código aberto sob a licença MIT, oferecido como está, uma conta opcional para adultos e as regras de trânsito no caminho.',
     ],
   },
 } as const;

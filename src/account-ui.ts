@@ -14,6 +14,7 @@ import {
   signIn,
   signOut,
 } from './account-client';
+import { track } from './analytics';
 import { byId as $ } from './dom';
 import { getLanguage, pageQuery, t } from './i18n';
 import { icon, iconControl, type IconName } from './icons';
@@ -322,6 +323,7 @@ export function setupAccount(): void {
     ).then(async (user) => {
       codeEmail = null;
       signInSheet.close();
+      track('account_used', { action: 'signed_in' });
       await bindSyncAccount(user.id, {
         active: true,
         email: user.email,
@@ -357,6 +359,7 @@ export function setupAccount(): void {
   $('account-sign-out').onclick = () => {
     const end = () => void signOut().catch(() => undefined);
     if (!waitOnline(end)) end();
+    track('account_used', { action: 'signed_out' });
     void stopSync().then(() => {
       say('Signed out. Your routes stay on this device.');
       return render();
@@ -370,8 +373,9 @@ export function setupAccount(): void {
       t('Exporting…'),
       exportAccount,
     ).then(
-      (text) =>
-        exportFile(
+      (text) => {
+        track('account_used', { action: 'exported' });
+        return exportFile(
           text,
           `nautavo-account-${new Date().toISOString().slice(0, 10)}.json`,
           {
@@ -379,7 +383,8 @@ export function setupAccount(): void {
             types: JSON_TYPES,
             downloadType: 'application/json',
           },
-        ),
+        );
+      },
       async (error: unknown) => {
         // An ended session is said by the section itself.
         if (error instanceof AccountError && error.status === 401)
@@ -481,6 +486,7 @@ function setupDeletion(
     })
       .then(
         async () => {
+          track('account_used', { action: 'deleted' });
           await stopSync(true);
           dialog.close();
           say('Account deleted. Your routes stay on this device.');

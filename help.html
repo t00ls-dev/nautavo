@@ -153,6 +153,11 @@
               <a href="?section=saved" data-section="saved">Saved routes</a>
             </li>
             <li>
+              <a href="?section=account" data-section="account"
+                >Account and sync</a
+              >
+            </li>
+            <li>
               <a href="?section=gpx" data-section="gpx"
                 >GPX, import and sharing</a
               >
@@ -497,9 +502,9 @@
           name to see it on the map, the pencil to change its name, icon or
           place (search it, paste coordinates or use My location) and the bin to
           delete it, with Undo for a few seconds. Backups include favorites.
-          These files stay in this browser profile, without cloud sync. Clearing
-          browser data can remove them; keep a backup. Matching names in a
-          backup keep your existing saved route.
+          They stay in this browser profile unless you sign in to an account
+          (below). Clearing browser data can remove them; keep a backup.
+          Matching names in a backup keep your existing saved route.
         </p>
         <p>
           Nautavo needs a connection to open. A page already open keeps working
@@ -511,6 +516,23 @@
           could not load meanwhile loads once on its own: a route changed
           offline is calculated, and the map, weather, elevation, surface and
           directions asked for without a connection are fetched.
+        </p>
+        <h2 id="account-en">Account and sync</h2>
+        <p>
+          An account is optional and syncs your saved routes and favorite places
+          between your devices; preferences stay on each device. Tap Sign in in
+          Settings, enter your email and Send code, then type the 6-digit code
+          sent to you; there is no password. A short check by Cloudflare
+          Turnstile shows in the sheet. The account then shows your address and
+          when it last synced; changes sync on their own while you are online.
+          Export account data downloads what the account keeps as a backup file
+          that Import backup reads. Sign out stops syncing on that device and
+          keeps its routes. Session ended means the device must sign in again to
+          sync. Delete account asks twice: Next, then type DELETE (and a new
+          code if you signed in more than 15 minutes ago); the routes on your
+          devices stay. The account is for people 18 or older; the
+          <a href="./privacy" data-page-link>privacy</a> page says what it
+          keeps.
         </p>
         <h2 id="gpx-en">GPX, import and sharing</h2>
         <p>
@@ -1149,15 +1171,15 @@
         </p>
         <h2 id="settings-en">Settings</h2>
         <p>
-          Open Settings with the gear icon in the header. General (language,
-          distance and temperature), Map and points, Navigation and Backup apply
-          at once. Services shows, for each group of services (routes, search,
-          weather and map), the last result this page got, the requests it sent
-          and the limit each service publishes, with Open-Meteo's budget of
-          coordinates; nothing there is stored or sent, and the counts are this
-          page's only, while the limits apply to your whole connection. The app
-          chooses the servers; provider behavior and usage limits are described
-          in the
+          Open Settings with the gear icon in the header. Account comes first
+          (above). General (language, distance and temperature), Map and points,
+          Navigation and Backup apply at once. Services shows, for each group of
+          services (routes, search, weather and map), the last result this page
+          got, the requests it sent and the limit each service publishes, with
+          Open-Meteo's budget of coordinates; nothing there is stored or sent,
+          and the counts are this page's only, while the limits apply to your
+          whole connection. The app chooses the servers; provider behavior and
+          usage limits are described in the
           <a
             href="https://github.com/t00ls-dev/nautavo/blob/main/docs/SERVICES.md"
             >services and privacy details</a
@@ -1176,19 +1198,21 @@
           fallback, and without them the other way round.
         </p>
         <p>
-          No cookies or accounts. Visits and how often each feature is used are
-          counted without cookies and without identifying you, never with places
-          or routes (<a href="./privacy" data-page-link>privacy</a>).
-          Coordinates, searches and visible map tiles are sent to the selected
-          services. Links include your locations. The browser stores a search
-          timestamp to coordinate tabs, and the named routes and favorite places
-          you explicitly save in local IndexedDB. It also remembers your
-          preferences and the panel state; the only location among them is the
-          map view you last left (center and zoom), and while navigating this
-          tab keeps the route and the distance travelled, never your position,
-          until navigation ends. A recorded activity's times, heart rate and
-          other sensor values are read on this device and kept only while the
-          page is open. Do not enter confidential addresses.
+          Without an account there are no cookies; the optional account uses one
+          session cookie of this site, and keeps your email and synced routes on
+          its server. Visits and how often each feature is used are counted
+          without cookies and without identifying you, never with places or
+          routes (<a href="./privacy" data-page-link>privacy</a>). Coordinates,
+          searches and visible map tiles are sent to the selected services.
+          Links include your locations. The browser stores a search timestamp to
+          coordinate tabs, and the named routes and favorite places you
+          explicitly save in local IndexedDB. It also remembers your preferences
+          and the panel state; the only location among them is the map view you
+          last left (center and zoom), and while navigating this tab keeps the
+          route and the distance travelled, never your position, until
+          navigation ends. A recorded activity's times, heart rate and other
+          sensor values are read on this device and kept only while the page is
+          open. Do not enter confidential addresses.
         </p>
         <p>
           <a href="https://operations.osmfoundation.org/policies/nominatim/"
@@ -1301,6 +1325,11 @@
             </li>
             <li>
               <a href="?section=saved" data-section="saved">Rotas salvas</a>
+            </li>
+            <li>
+              <a href="?section=account" data-section="account"
+                >Conta e sincronização</a
+              >
             </li>
             <li>
               <a href="?section=gpx" data-section="gpx"
@@ -1662,9 +1691,10 @@
           endereço; toque no nome para vê-lo no mapa, no lápis para mudar nome,
           ícone ou lugar (busque, cole coordenadas ou use Minha localização) e
           na lixeira para excluir, com Desfazer por alguns segundos. O backup
-          inclui os favoritos. Os arquivos ficam neste perfil do navegador, sem
-          nuvem. Limpar os dados do navegador pode apagá-los; guarde um backup.
-          Nomes iguais no backup mantêm a rota que já está salva.
+          inclui os favoritos. Eles ficam neste perfil do navegador, a não ser
+          que você entre numa conta (abaixo). Limpar os dados do navegador pode
+          apagá-los; guarde um backup. Nomes iguais no backup mantêm a rota que
+          já está salva.
         </p>
         <p>
           O Nautavo precisa de conexão para abrir. Uma página já aberta continua
@@ -1677,6 +1707,25 @@
           carrega uma vez sozinho: uma rota alterada sem conexão é calculada, e
           o mapa, o clima, a elevação, o pavimento e as direções pedidos sem
           conexão são buscados.
+        </p>
+        <h2 id="account-pt">Conta e sincronização</h2>
+        <p>
+          A conta é opcional e sincroniza as rotas salvas e os lugares favoritos
+          entre os seus aparelhos; as preferências ficam em cada aparelho. Toque
+          em Entrar, nas Configurações, digite o seu e-mail e toque em Enviar
+          código, depois digite o código de 6 dígitos que você recebeu; não há
+          senha. Uma verificação rápida do Cloudflare Turnstile aparece na
+          folha. A conta passa a mostrar o seu e-mail e quando sincronizou pela
+          última vez; as mudanças sincronizam sozinhas enquanto você está
+          on-line. Exportar dados da conta baixa o que a conta guarda como um
+          arquivo de backup que Importar backup lê. Sair para a sincronização
+          naquele aparelho e mantém as rotas dele. Sessão encerrada quer dizer
+          que o aparelho precisa entrar de novo para sincronizar. Excluir conta
+          pede confirmação duas vezes: Continuar, depois digitar EXCLUIR (e um
+          novo código se você entrou há mais de 15 minutos); as rotas nos seus
+          aparelhos continuam. A conta é para maiores de 18 anos; a página de
+          <a href="./privacy" data-page-link>privacidade</a> diz o que ela
+          guarda.
         </p>
         <h2 id="gpx-pt">GPX, importação e links</h2>
         <p>
@@ -2344,14 +2393,15 @@
         </p>
         <h2 id="settings-pt">Configurações</h2>
         <p>
-          Abra as Configurações pelo ícone de engrenagem no cabeçalho. Geral
-          (idioma, distância e temperatura), Mapa e pontos, Navegação e Backup
-          valem na hora. Serviços mostra, para cada grupo de serviços (rotas,
-          busca, clima e mapa), o último resultado que esta página recebeu, os
-          pedidos que ela fez e o limite que cada serviço publica, com o
-          orçamento de coordenadas do Open-Meteo; nada ali é salvo nem enviado,
-          e as contagens são só desta página, enquanto os limites valem para
-          toda a sua conexão. O app escolhe os servidores; os
+          Abra as Configurações pelo ícone de engrenagem no cabeçalho. A Conta
+          vem primeiro (acima). Geral (idioma, distância e temperatura), Mapa e
+          pontos, Navegação e Backup valem na hora. Serviços mostra, para cada
+          grupo de serviços (rotas, busca, clima e mapa), o último resultado que
+          esta página recebeu, os pedidos que ela fez e o limite que cada
+          serviço publica, com o orçamento de coordenadas do Open-Meteo; nada
+          ali é salvo nem enviado, e as contagens são só desta página, enquanto
+          os limites valem para toda a sua conexão. O app escolhe os servidores;
+          os
           <a
             href="https://github.com/t00ls-dev/nautavo/blob/main/docs/SERVICES.md"
             >detalhes de serviços e privacidade</a
@@ -2372,12 +2422,16 @@
           Valhalla calcula e o OSRM é a alternativa, e sem elas o contrário.
         </p>
         <p>
-          Sem cookies nem cadastro. As visitas e o uso de cada recurso são
-          contados sem cookies e sem identificar você, nunca com lugares ou
-          rotas (<a href="./privacy" data-page-link>privacidade</a>).
-          Coordenadas, buscas e área visível do mapa são enviados aos serviços
-          escolhidos. Links incluem seus locais. O navegador guarda um horário
-          de busca para coordenar abas e as rotas nomeadas e os lugares
+          Sem conta, não há cookies; a conta opcional usa um cookie de sessão
+          deste site e guarda o seu e-mail e as rotas sincronizadas no servidor
+          dela. As visitas e o uso de cada recurso são contados sem cookies e
+          sem identificar você, nunca com lugares ou rotas (<a
+            href="./privacy"
+            data-page-link
+            >privacidade</a
+          >). Coordenadas, buscas e área visível do mapa são enviados aos
+          serviços escolhidos. Links incluem seus locais. O navegador guarda um
+          horário de busca para coordenar abas e as rotas nomeadas e os lugares
           favoritos que você salvar explicitamente no IndexedDB local. Também
           lembra suas preferências e o estado do painel; o único local entre
           eles é a vista do mapa onde você parou (centro e zoom), e durante a

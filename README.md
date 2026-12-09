@@ -2,7 +2,7 @@
 
 Plan routes and export the complete track as GPX.
 
-A static web tool that turns addresses, coordinates and map points into a GPX 1.1 file with the complete track and named waypoints, with no account or API key.
+A static web tool that turns addresses, coordinates and map points into a GPX 1.1 file with the complete track and named waypoints, with no API key and no account needed (an optional account syncs saved routes and favorite places).
 
 ## Features
 
@@ -16,7 +16,7 @@ A static web tool that turns addresses, coordinates and map points into a GPX 1.
 - **Layers and analyses:** standard, topographic and satellite, with route coloring by daylight, grade, surface, crossings (bridges, tunnels, ferries, tolls, gates and borders), mapped shoulders or attention (steep, unpaved and dark stretches in one view).
 - **Share an image** of a route as a boarding pass (departure, arrival, weather on the way and climbs) or of a recorded activity with its zones, for messages and social media.
 - **Print a route** as a PDF made on the device: an A5 booklet from A4 sheets folded in half, or an 8-page pocket book from one sheet, with the map, numbers, profile, turn by turn, weather on the way and a QR code of the route's link.
-- **Save and share:** route links, saved routes and favorite places in this browser, and backups.
+- **Save and share:** route links, saved routes and favorite places in this browser, synced between devices with an optional account, and backups.
 - Available in English and Portuguese.
 
 ## Quick start
@@ -40,11 +40,12 @@ Every control, gesture and limit is explained on the [Help page](https://nautavo
 
 ## Privacy
 
-- No cookies or account. The site's own server stores nothing; besides the files, it only answers the approximate region by IP, which can be turned off.
-- Visits and how often each feature is used are counted with PostHog (EU cloud) without cookies or browser storage and without identifying anyone: a fixed list of events, page addresses without the route, never places, routes or typed text. Builds without the project key (local and self-hosted ones) send nothing. The [privacy page](https://nautavo.com/privacy) lists what is counted.
+- Without an account, no cookies and nothing stored on the site's own server; besides the files, it only answers the approximate region by IP, which can be turned off.
+- The optional account (18 or older, sign-in by email code) keeps the email address and the synced saved routes and favorite places on the site's server (Cloudflare D1, not end-to-end encrypted), with one session cookie; Resend sends the code and Cloudflare Turnstile checks the browser when the sign-in opens. Settings exports or deletes the account at any time; privacy requests go to privacy@nautavo.com.
+- Visits and how often each feature is used are counted with PostHog (EU cloud) without cookies or browser storage and without identifying anyone: a fixed list of events, page addresses without the route, never places, routes, typed text or the account's email. Builds without the project key (local and self-hosted ones) send nothing. The [privacy page](https://nautavo.com/privacy) lists what is counted.
 - Routing, search, map, weather, elevation and surface providers receive the locations each request needs and your IP address. Moving a point that has a place's name asks Nominatim for the name of its new place. Weather is asked for the route's departure (by default the next half hour, which can be turned off); elevation only when you open it or choose its route coloring or Attention, and surface, crossings and shoulders only when you choose their route colorings or Attention, or open Elevation (to level its profile through tunnels and over bridges). A track imported as a route goes to the Valhalla server once, to align it to the roads; a recorded activity is opened on the device only.
 - Your location is used only after the browser allows it and stays on the device, except when you add it as a route point or a navigation recalculation sends the current position.
-- Saved routes, favorite places and preferences stay in this browser; the Services section in **Settings** shows each service's last result and the requests this page sent, kept in page memory only.
+- Saved routes, favorite places and preferences stay in this browser, unless an account syncs the routes and places; the Services section in **Settings** shows each service's last result and the requests this page sent, kept in page memory only.
 - A recorded activity's times, heart rate and other sensor values are read on the device, kept only while the page is open and never saved or sent.
 
 The [Help page](https://nautavo.com/help) and [services and privacy](docs/SERVICES.md) detail each request, provider, limit and term.

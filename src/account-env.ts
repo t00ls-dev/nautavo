@@ -6,7 +6,7 @@ import type {
 } from '@cloudflare/workers-types/index.ts';
 
 export interface AccountEnv {
-  /** `on` where accounts are open (dev); prod keeps them off until launch. */
+  /** `on` where accounts are open (prod since the launch, the preview, dev). */
   ACCOUNTS?: string;
   /** Accounts and, with sync, the synced entries, compressed. */
   DB: D1Database;
