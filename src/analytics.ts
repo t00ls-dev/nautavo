@@ -44,6 +44,10 @@ const EVENTS = {
     ],
   },
   language_changed: { language: LANGUAGES },
+  // The optional account: what was done, never who or with what address.
+  account_used: {
+    action: ['signed_in', 'signed_out', 'exported', 'deleted'],
+  },
 } as const satisfies Record<string, Record<string, readonly string[]>>;
 
 type Events = typeof EVENTS;

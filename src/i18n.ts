@@ -387,6 +387,12 @@ const pt: Record<string, string> = {
   'Signing in…': 'Entrando…',
   'Exporting…': 'Exportando…',
   'Deleting…': 'Excluindo…',
+  'For your safety, deleting the account needs a sign-in from the last 15 minutes. Confirm it is you with a code sent to your email.':
+    'Por segurança, excluir a conta exige um login dos últimos 15 minutos. Confirme que é você com um código enviado para o seu e-mail.',
+  'Could not confirm whether the account was deleted.':
+    'Não foi possível confirmar se a conta foi excluída.',
+  'Could not check the code. Send a new one.':
+    'Não foi possível conferir o código. Envie um novo.',
   'Enter a valid email address.': 'Digite um e-mail válido.',
   'Enter the 6-digit code.': 'Digite o código de 6 dígitos.',
   'Your session ended. Sign in again.': 'Sua sessão terminou. Entre de novo.',

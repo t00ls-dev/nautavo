@@ -4,6 +4,17 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
+## 2026-12-09
+
+### Added
+
+- An optional account, first in Settings, syncs your saved routes and favorite places between your devices. You sign in with a code sent to your email, with no password; preferences stay on each device.
+- Export account data downloads what the account keeps as a backup file, and Delete account removes it after two confirmations.
+
+### Changed
+
+- The privacy page says what the optional account keeps and how to ask about your data; the terms add the account's rules, for people 18 or older.
+
 ## 2026-12-07
 
 ### Added

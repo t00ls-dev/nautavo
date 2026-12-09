@@ -135,6 +135,19 @@ describe('the events that may leave the page', () => {
     expect(beforeSend(result('route_planned', { points: '4' }))).toBeNull();
     expect(beforeSend(result('route_planned', {}))).toBeNull();
     expect(beforeSend(result('track_imported', { format: 'kml' }))).toBeNull();
+    // The account's event carries what was done, never who.
+    expect(
+      beforeSend(result('account_used', { action: 'renamed' })),
+    ).toBeNull();
+    const account = beforeSend(
+      result('account_used', {
+        action: 'signed_in',
+        email: 'ana@example.com',
+        $set: { email: 'ana@example.com' },
+      }),
+    );
+    expect(account?.properties.action).toBe('signed_in');
+    expect(JSON.stringify(account)).not.toContain('example.com');
     const kept = beforeSend(
       result('file_exported', {
         format: 'fit',

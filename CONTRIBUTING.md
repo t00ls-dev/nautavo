@@ -6,7 +6,7 @@ Thanks for your interest in improving Nautavo, a static route planner with GPX e
 
 These limits are fixed. Proposals that break them will not be accepted:
 
-- It is a static site: no application backend, accounts, service API keys or remote AI. The only analytics are nautavo.com's cookieless usage counts (`src/analytics.ts`): a fixed list of events, never locations, routes or typed text; a new event or property needs the maintainer's decision.
+- It is a static site with a small Worker of its own (`src/worker.ts`): the approximate region of the connection and the optional account, which signs in with an email code and syncs only saved routes and favorite places, while preferences stay on the device (AGENTS.md, Accounts). The app works without an account. Private service credentials stay out of the browser and the repository, and there is no remote AI. The only analytics are nautavo.com's cookieless usage counts (`src/analytics.ts`): a fixed list of events, never locations, routes, typed text or the account's email; a new event or property needs the maintainer's decision.
 - It relies on public services (OSRM, Valhalla, Nominatim, Photon, Open-Meteo and the map tile providers). Changes must respect their usage policies and the existing request spacing, debouncing and caching. Do not add bulk downloads, prefetching or retry loops.
 - Routing currently uses a car profile only.
 
@@ -41,7 +41,7 @@ Repository documentation, templates, code comments, commit messages, pull reques
 
 ## Publication
 
-Every merge to `main` publishes https://nautavo.com/: CI runs the static checks, unit tests, build and the complete browser suite on the merge commit, and when they pass the Deploy workflow builds that commit, publishes it and checks that the site serves it. There are no releases or release branches.
+Every merge to `main` publishes https://nautavo.com/: CI runs the static checks, unit tests, build and the complete browser suite on the merge commit, and when they pass the Deploy workflow builds that commit, publishes it and checks that the site serves it and that its account answers. There are no releases or release branches.
 
 - **Order:** one deployment runs at a time, and only the current commit of `main` is published, so an older run never replaces a newer one. A commit whose CI fails is not published, and the site keeps the previous one.
 - **Which version is live:** the `prod` environment in GitHub lists each deployment with its commit, and each Worker version carries the commit as its tag.

@@ -30,8 +30,8 @@ const SITE = siteUrl(process.env.SITE_URL);
 const POSTHOG_KEY = process.env.VITE_PUBLIC_POSTHOG_KEY ?? '';
 // The public site key of the maintainer's Turnstile widget (src/turnstile.ts),
 // kept out of the repository so a copy of the project never carries it: the
-// preview server's environment and, from the launch, the Deploy workflow
-// pass it, and the browser tests pass Cloudflare's test key.
+// preview server's environment and the Deploy workflow pass it, and the
+// browser tests pass Cloudflare's test key.
 const TURNSTILE_KEY = process.env.VITE_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 // A build for the preview (the maintainer's server), named by the Wrangler
 // environment that serves it (wrangler.jsonc): its pages are never indexed.

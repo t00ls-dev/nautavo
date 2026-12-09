@@ -51,10 +51,11 @@
   "env": {
     // The published site: every commit to main after CI. Its D1 is the only
     // one on Cloudflare; Deploy applies the migrations to it before
-    // publishing. Accounts stay off until their launch. Its custom domain,
-    // the D1 database's ID, AUTH_URL and EMAIL_FROM belong to the
-    // maintainer's infrastructure and are not kept here: Deploy fills them in
-    // from its GitHub environment (scripts/worker-config.mjs).
+    // publishing. Accounts are on (launched 2026-12); Deploy checks that its
+    // build has the account's section. Its custom domain, the D1 database's
+    // ID, AUTH_URL and EMAIL_FROM belong to the maintainer's infrastructure
+    // and are not kept here: Deploy fills them in from its GitHub environment
+    // (scripts/worker-config.mjs).
     "prod": {
       "name": "nautavo-prod",
       "workers_dev": false,
@@ -68,7 +69,7 @@
       ],
       // Empty here; Deploy fills them in.
       "vars": {
-        "ACCOUNTS": "off",
+        "ACCOUNTS": "on",
         "AUTH_URL": "",
         "EMAIL_FROM": "",
       },

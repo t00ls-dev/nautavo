@@ -14,7 +14,7 @@
     <title>Nautavo: Privacy</title>
     <meta
       name="description"
-      content="What Nautavo keeps on your device, what it sends to the routing, search, weather and map services, and how visits are counted without cookies."
+      content="What Nautavo keeps on your device and in the optional account, what it sends to routing, search, weather and map services, and how visits are counted."
     />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="application-name" content="Nautavo" />
@@ -48,7 +48,7 @@
     <meta property="og:title" content="Nautavo: Privacy" />
     <meta
       property="og:description"
-      content="What Nautavo keeps on your device, what it sends to the routing, search, weather and map services, and how visits are counted without cookies."
+      content="What Nautavo keeps on your device and in the optional account, what it sends to routing, search, weather and map services, and how visits are counted."
     />
     <meta property="og:url" content="https://nautavo.com/privacy" />
     <meta property="og:locale" content="en_US" />
@@ -66,7 +66,7 @@
     <meta name="twitter:title" content="Nautavo: Privacy" />
     <meta
       name="twitter:description"
-      content="What Nautavo keeps on your device, what it sends to the routing, search, weather and map services, and how visits are counted without cookies."
+      content="What Nautavo keeps on your device and in the optional account, what it sends to routing, search, weather and map services, and how visits are counted."
     />
     <meta
       name="twitter:image"
@@ -84,7 +84,7 @@
             "@type": "Article",
             "inLanguage": "en",
             "headline": "Privacy",
-            "description": "What Nautavo keeps on your device, what it sends to the routing, search, weather and map services, and how visits are counted without cookies.",
+            "description": "What Nautavo keeps on your device and in the optional account, what it sends to routing, search, weather and map services, and how visits are counted.",
             "url": "https://nautavo.com/privacy",
             "datePublished": "2026-12-05",
             "dateModified": "2026-12-05",
@@ -104,7 +104,7 @@
             "@type": "Article",
             "inLanguage": "pt-BR",
             "headline": "Privacidade",
-            "description": "O que o Nautavo guarda no aparelho, o que envia aos serviços de rotas, busca, clima e mapa, e como as visitas são contadas sem cookies.",
+            "description": "O que o Nautavo guarda no aparelho e na conta opcional, o que envia aos serviços de rotas, busca, clima e mapa, e como as visitas são contadas.",
             "url": "https://nautavo.com/privacy?lang=pt",
             "datePublished": "2026-12-05",
             "dateModified": "2026-12-05",
@@ -153,9 +153,10 @@
       <article lang="en" id="privacy-en">
         <h1>Privacy</h1>
         <p>
-          Nautavo is a route planner that runs in your browser, with no account.
-          This page says what stays on your device, what the app sends to the
-          services it needs to work, and what the count of visits sees.
+          Nautavo is a route planner that runs in your browser. An account is
+          optional. This page says what stays on your device, what the optional
+          account keeps, what the app sends to the services it needs to work,
+          and what the count of visits sees.
         </p>
         <h2>What stays on your device</h2>
         <ul>
@@ -177,11 +178,63 @@
           </li>
         </ul>
         <p>
-          Nautavo has no server that keeps your routes. Its own server only
-          tells the app the approximate region of your connection, to open the
-          map near you, and keeps no record of it; Open near me in Settings
-          turns this off. A route link carries the route's points, so whoever
-          receives the link sees them.
+          Without an account, Nautavo keeps none of your routes on a server. Its
+          own server tells the app the approximate region of your connection, to
+          open the map near you, and keeps no record of it; Open near me in
+          Settings turns this off. A route link carries the route's points, so
+          whoever receives the link sees them.
+        </p>
+        <h2 id="account-en">The optional account</h2>
+        <p>
+          Signing in, in Settings, keeps your saved routes and favorite places
+          on Nautavo's server, to sync them between your devices. The account is
+          for people 18 or older, and it has no password: you sign in with a
+          code sent to your email.
+        </p>
+        <ul>
+          <li>
+            What the account keeps: your email address, when the account was
+            made, your saved routes and favorite places as your devices send
+            them, and, for a route or place you deleted, a mark with its date so
+            your other devices delete it too.
+          </li>
+          <li>
+            Where: in a Cloudflare D1 database, run by Nautavo's server on
+            Cloudflare. The routes are not end-to-end encrypted: the server
+            stores them as your device sends them and could read them.
+          </li>
+          <li>
+            Signing in: a code lasts 10 minutes. A session lasts 30 days and is
+            kept in a cookie of this site, sent only to its account addresses;
+            it is needed for the account to work and tracks nothing. The session
+            does not keep your IP address or browser.
+          </li>
+          <li>
+            The code email: Resend sends it, from the United States, under its
+            data processing terms; it receives your address and the code.
+          </li>
+          <li>
+            The check against abuse: Cloudflare Turnstile checks the browser
+            when the sign-in sheet opens, and receives your IP address and
+            signals from the browser for that check. The server limits how many
+            codes and requests come from one address or connection, in records
+            named by a key, never by the address or IP in clear.
+          </li>
+          <li>
+            Your control: Export account data, in Settings, downloads everything
+            the account keeps. Sign out stops the sync on that device. Delete
+            account removes the account and everything it keeps at once; the
+            database's recovery copies, kept for up to 7 days, then expire. The
+            routes on your devices stay.
+          </li>
+          <li>
+            The account is used only to sync your data. It is never sold, shared
+            for advertising or used to identify you in the count of visits.
+          </li>
+        </ul>
+        <p>
+          For any request about your data, write to
+          <a href="mailto:privacy@nautavo.com">privacy@nautavo.com</a>.
         </p>
         <h2>What the app sends to work</h2>
         <p>
@@ -240,13 +293,14 @@
             range; a file imported or exported, with its format; a route printed
             or shared by link; an activity replayed; navigation started; a
             preference changed, by its name and not its value; the language
-            changed.
+            changed; an account signed in, signed out, exported or deleted,
+            without who.
           </li>
           <li>
             It never receives coordinates, place names, addresses, what you type
-            in a search, the route's line, the departure date or time, or your
-            saved routes and favorite places. It records no sessions, clicks or
-            typing.
+            in a search, the route's line, the departure date or time, your
+            saved routes and favorite places, or your email address. It records
+            no sessions, clicks or typing.
           </li>
         </ul>
         <h2>Changes</h2>
@@ -261,10 +315,10 @@
       <article lang="pt-BR" id="privacy-pt" hidden>
         <h1>Privacidade</h1>
         <p>
-          O Nautavo é um planejador de rotas que funciona no navegador, sem
-          cadastro. Esta página diz o que fica no seu aparelho, o que o app
-          envia aos serviços de que precisa para funcionar e o que a contagem de
-          visitas vê.
+          O Nautavo é um planejador de rotas que funciona no navegador. A conta
+          é opcional. Esta página diz o que fica no seu aparelho, o que a conta
+          opcional guarda, o que o app envia aos serviços de que precisa para
+          funcionar e o que a contagem de visitas vê.
         </p>
         <h2>O que fica no seu aparelho</h2>
         <ul>
@@ -287,11 +341,66 @@
           </li>
         </ul>
         <p>
-          O Nautavo não tem um servidor que guarde as suas rotas. O próprio
-          servidor dele só informa ao app a região aproximada da sua conexão,
-          para abrir o mapa perto de você, e não guarda registro disso; Abrir
-          perto de mim, em Configurações, desliga isso. O link de uma rota leva
-          os pontos dela, então quem recebe o link vê esses pontos.
+          Sem conta, o Nautavo não guarda nenhuma rota sua num servidor. O
+          próprio servidor dele informa ao app a região aproximada da sua
+          conexão, para abrir o mapa perto de você, e não guarda registro disso;
+          Abrir perto de mim, em Configurações, desliga isso. O link de uma rota
+          leva os pontos dela, então quem recebe o link vê esses pontos.
+        </p>
+        <h2 id="account-pt">A conta opcional</h2>
+        <p>
+          Ao entrar, em Configurações, as suas rotas salvas e lugares favoritos
+          ficam guardados no servidor do Nautavo, para sincronizar entre os seus
+          aparelhos. A conta é para maiores de 18 anos e não tem senha: você
+          entra com um código enviado para o seu e-mail.
+        </p>
+        <ul>
+          <li>
+            O que a conta guarda: o seu e-mail, quando a conta foi criada, as
+            rotas salvas e os lugares favoritos como os seus aparelhos enviam e,
+            de uma rota ou lugar que você excluiu, uma marca com a data, para os
+            seus outros aparelhos excluírem também.
+          </li>
+          <li>
+            Onde: num banco de dados Cloudflare D1, usado pelo servidor do
+            Nautavo na Cloudflare. As rotas não têm criptografia de ponta a
+            ponta: o servidor guarda as rotas como o seu aparelho envia e
+            poderia lê-las.
+          </li>
+          <li>
+            Entrar: um código vale 10 minutos. A sessão dura 30 dias e fica num
+            cookie deste site, enviado só aos endereços da conta; ele é
+            necessário para a conta funcionar e não rastreia nada. A sessão não
+            guarda o seu endereço IP nem o navegador.
+          </li>
+          <li>
+            O e-mail do código: a Resend envia, a partir dos Estados Unidos, sob
+            os termos de tratamento de dados dela; ela recebe o seu e-mail e o
+            código.
+          </li>
+          <li>
+            A proteção contra abuso: o Cloudflare Turnstile confere o navegador
+            quando a folha de entrar abre e recebe o seu endereço IP e sinais do
+            navegador para isso. O servidor limita quantos códigos e pedidos vêm
+            de um e-mail ou de uma conexão, em registros nomeados por uma chave,
+            nunca pelo e-mail ou pelo IP às claras.
+          </li>
+          <li>
+            O seu controle: Exportar dados da conta, em Configurações, baixa
+            tudo o que a conta guarda. Sair para a sincronização naquele
+            aparelho. Excluir conta apaga a conta e tudo o que ela guarda na
+            hora; as cópias de recuperação do banco, guardadas por até 7 dias,
+            expiram depois disso. As rotas nos seus aparelhos continuam.
+          </li>
+          <li>
+            A conta serve só para sincronizar os seus dados. Ela nunca é
+            vendida, compartilhada para publicidade nem usada para identificar
+            você na contagem de visitas.
+          </li>
+        </ul>
+        <p>
+          Para qualquer pedido sobre os seus dados, escreva para
+          <a href="mailto:privacy@nautavo.com">privacy@nautavo.com</a>.
         </p>
         <h2>O que o app envia para funcionar</h2>
         <p>
@@ -350,13 +459,14 @@
             arquivo importado ou exportado, com o formato; uma rota impressa ou
             compartilhada por link; uma atividade reproduzida; a navegação
             iniciada; uma preferência mudada, pelo nome e não pelo valor; o
-            idioma trocado.
+            idioma trocado; uma conta que entrou, saiu, exportou ou foi
+            excluída, sem dizer de quem.
           </li>
           <li>
             Ele nunca recebe coordenadas, nomes de lugares, endereços, o que
             você digita numa busca, a linha da rota, a data ou a hora de
-            partida, nem as suas rotas salvas e lugares favoritos. Ele não grava
-            sessões, cliques nem digitação.
+            partida, as suas rotas salvas e lugares favoritos, nem o seu e-mail.
+            Ele não grava sessões, cliques nem digitação.
           </li>
         </ul>
         <h2>Mudanças</h2>

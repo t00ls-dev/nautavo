@@ -2179,6 +2179,14 @@ dialog.nav-notice.account-dialog {
 .account-dialog .dialog-error {
   margin: 0;
 }
+.account-dialog .account-delete-why {
+  margin: 0;
+  font-size: 15px;
+}
+/* The code sent, inside the deletion's code block: no box of its own. */
+.account-confirm .account-confirm {
+  padding: 0;
+}
 .account-dialog .account-sheet-status {
   margin: 4px 0 0;
   text-align: center;

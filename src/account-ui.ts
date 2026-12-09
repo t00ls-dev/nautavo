@@ -11,9 +11,11 @@ import {
   askCode,
   deleteAccount,
   exportAccount,
+  NO_ANSWER,
   signIn,
   signOut,
 } from './account-client';
+import { track } from './analytics';
 import { byId as $ } from './dom';
 import { getLanguage, pageQuery, t } from './i18n';
 import { icon, iconControl, type IconName } from './icons';
@@ -89,18 +91,22 @@ const DELETE = `${head('account-delete-title', 'Delete account?')}
     <button id="account-delete-next" class="account-action" type="button">Next</button>
   </div>
 </div>
-<form id="account-delete-form" novalidate hidden>
+<div id="account-delete-form" hidden>
   ${field('account-delete-word', 'Type DELETE to confirm', 'type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"')}
   <div id="account-delete-code" class="account-confirm" hidden>
-    <p class="account-sent"><span>Code sent to</span><strong id="account-delete-email" class="account-address"></strong></p>
-    ${field('account-delete-otp', 'Code', CODE_INPUT)}
+    <p class="account-delete-why">For your safety, deleting the account needs a sign-in from the last 15 minutes. Confirm it is you with a code sent to your email.</p>
+    <div id="account-delete-entry" class="account-confirm" hidden>
+      <p class="account-sent"><span>Code sent to</span><strong id="account-delete-email" class="account-address"></strong></p>
+      ${field('account-delete-otp', 'Code', `${CODE_INPUT} enterkeyhint="done"`)}
+    </div>
     <div id="account-delete-check" class="account-check"></div>
-    <button id="account-delete-resend" class="account-action account-secondary" type="button">New code</button>
+    <button id="account-delete-send" class="account-action account-secondary" type="button">Send code</button>
   </div>
   <p id="account-delete-error" class="dialog-error" role="alert" hidden></p>
-  <button id="account-delete-confirm" class="danger account-action" type="submit" disabled>Delete account</button>
+  <button id="account-delete-confirm" class="danger account-action" type="button" disabled>Delete account</button>
   <button id="account-delete-cancel" class="account-action" type="button">Cancel</button>
-</form>`;
+  <button id="account-delete-done" class="account-action" type="button" hidden>Close</button>
+</div>`;
 
 /** A sheet from the bottom, like the app's others, holding `html`. */
 function sheet(id: string, title: string, html: string): HTMLDialogElement {
@@ -322,6 +328,7 @@ export function setupAccount(): void {
     ).then(async (user) => {
       codeEmail = null;
       signInSheet.close();
+      track('account_used', { action: 'signed_in' });
       await bindSyncAccount(user.id, {
         active: true,
         email: user.email,
@@ -357,6 +364,7 @@ export function setupAccount(): void {
   $('account-sign-out').onclick = () => {
     const end = () => void signOut().catch(() => undefined);
     if (!waitOnline(end)) end();
+    track('account_used', { action: 'signed_out' });
     void stopSync().then(() => {
       say('Signed out. Your routes stay on this device.');
       return render();
@@ -370,8 +378,9 @@ export function setupAccount(): void {
       t('Exporting…'),
       exportAccount,
     ).then(
-      (text) =>
-        exportFile(
+      (text) => {
+        track('account_used', { action: 'exported' });
+        return exportFile(
           text,
           `nautavo-account-${new Date().toISOString().slice(0, 10)}.json`,
           {
@@ -379,7 +388,8 @@ export function setupAccount(): void {
             types: JSON_TYPES,
             downloadType: 'application/json',
           },
-        ),
+        );
+      },
       async (error: unknown) => {
         // An ended session is said by the section itself.
         if (error instanceof AccountError && error.status === 401)
@@ -402,9 +412,13 @@ export function setupAccount(): void {
 }
 
 /**
- * Delete account, in two steps of its own sheet: what goes and what stays,
- * with Cancel beside Continue; then the word DELETE typed, and a new code
- * when the sign-in is not recent, before the red button can be pressed.
+ * The deletion's sheet: two steps, then the word and, for a sign-in older
+ * than 15 minutes, a code asked for only by Send code. Nothing but the
+ * final button starts the deletion (Enter or Done in a field never does),
+ * and nothing goes to the Worker before it. Once it starts, nothing offers
+ * to close the sheet; an answer that never came says the result is not
+ * known, without asking again, and only the Worker's word that the account
+ * is gone closes the sheet as done.
  */
 function setupDeletion(
   dialog: HTMLDialogElement,
@@ -412,94 +426,165 @@ function setupDeletion(
   say: (message: string) => void,
 ) {
   const intro = $('account-delete-intro'),
-    form = $<HTMLFormElement>('account-delete-form'),
+    form = $('account-delete-form'),
     word = $<HTMLInputElement>('account-delete-word'),
     codeBlock = $('account-delete-code'),
+    entry = $('account-delete-entry'),
     otp = $<HTMLInputElement>('account-delete-otp'),
+    send = $<HTMLButtonElement>('account-delete-send'),
     error = $('account-delete-error'),
-    confirm = $<HTMLButtonElement>('account-delete-confirm');
+    confirm = $<HTMLButtonElement>('account-delete-confirm'),
+    cancel = $<HTMLButtonElement>('account-delete-cancel'),
+    done = $<HTMLButtonElement>('account-delete-done'),
+    close = dialog.querySelector<HTMLButtonElement>('.account-sheet-close')!;
   let address = '';
-  let signedInAt = Number.NaN;
+  /** A new code is needed: the sign-in is older than 15 minutes. */
+  let reauth = false;
+  /** A code went out (the Worker said so) and none was used since. */
+  let codeSent = false;
+  /** The code was accepted: the sign-in is fresh, the deletion may go. */
+  let verified = false;
+  /** The final button was pressed and its answer is awaited. */
   let deleting = false;
   const failed = (problem: unknown) => showError(error, reason(problem));
-  /** The red button waits for the word, and for the code when asked. */
+  /** The final button waits for the word and, when asked, the code. */
   const ready = () =>
     word.value.trim().toUpperCase() === t('DELETE') &&
-    (codeBlock.hidden || CODE.test(otp.value.trim()));
+    (!reauth || verified || (codeSent && CODE.test(otp.value.trim())));
   const update = () => {
+    codeBlock.hidden = !reauth || verified;
+    entry.hidden = !codeSent;
+    send.textContent = t(codeSent ? 'New code' : 'Send code');
     confirm.disabled = deleting || !ready();
+    for (const control of [close, send, word, otp]) control.disabled = deleting;
+    cancel.hidden = deleting;
   };
-  const sendCode = () => {
-    codeBlock.hidden = false;
-    $('account-delete-email').textContent = address;
-    $('account-delete-email').title = address;
-    showError(error, '');
+  /** Shows the code's block, explaining why; nothing is sent. */
+  const askReauth = () => {
+    reauth = true;
+    verified = false;
+    codeSent = false;
+    otp.value = '';
     update();
-    void busy(
-      $<HTMLButtonElement>('account-delete-resend'),
-      t('Sending code…'),
-      () => askCode(address, $('account-delete-check')),
-    ).then(() => undefined, failed);
   };
 
   $('account-delete').onclick = async () => {
     const account = await syncAccount().catch(() => undefined);
     address = account?.email ?? '';
-    signedInAt = Date.parse(account?.signedInAt ?? '');
+    const signedInAt = Date.parse(account?.signedInAt ?? '');
     word.value = '';
     otp.value = '';
     showError(error, '');
-    codeBlock.hidden = true;
+    $('account-delete-email').textContent = address;
+    $('account-delete-email').title = address;
+    deleting = false;
+    reauth = !(Date.now() - signedInAt < FRESH_MS);
+    verified = false;
+    codeSent = false;
+    confirm.hidden = false;
+    done.hidden = true;
+    update();
     intro.hidden = false;
     form.hidden = true;
-    update();
     dialog.showModal();
     dialog.focus();
   };
   $('account-delete-keep').onclick = () => dialog.close();
-  $('account-delete-cancel').onclick = () => dialog.close();
+  cancel.onclick = () => dialog.close();
+  done.onclick = () => {
+    dialog.close();
+    void render();
+  };
   $('account-delete-next').onclick = () => {
     intro.hidden = true;
     form.hidden = false;
     dialog.focus();
-    if (!(Date.now() - signedInAt < FRESH_MS)) sendCode();
   };
-  $('account-delete-resend').onclick = sendCode;
+  // While the deletion is under way, Escape does not close the sheet.
+  dialog.addEventListener('cancel', (event) => {
+    if (deleting) event.preventDefault();
+  });
+  // Enter or Done only ends the typing: the deletion starts from its button.
+  for (const input of [word, otp])
+    input.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      input.blur();
+    });
   word.addEventListener('input', update);
   otp.addEventListener('input', update);
   $('language').addEventListener('change', update);
 
-  form.onsubmit = (event) => {
-    event.preventDefault();
-    if (!ready()) return;
+  send.onclick = () => {
+    showError(error, '');
+    void busy(send, t('Sending code…'), () =>
+      askCode(address, $('account-delete-check')),
+    ).then(
+      () => {
+        // Said only once the Worker took it.
+        codeSent = true;
+        otp.value = '';
+        update();
+        otp.focus();
+      },
+      (problem: unknown) => {
+        update();
+        failed(problem);
+      },
+    );
+  };
+
+  confirm.onclick = () => {
+    if (deleting || !ready()) return;
     const code = otp.value.trim();
     showError(error, '');
     deleting = true;
+    update();
+    // Which request failed: a code is spent once the sign-in is accepted.
+    let step: 'sign-in' | 'delete' = 'sign-in';
     void busy(confirm, t('Deleting…'), async () => {
-      if (!codeBlock.hidden) await signIn(address, code);
+      if (reauth && !verified) {
+        await signIn(address, code);
+        verified = true;
+      }
+      step = 'delete';
       await deleteAccount();
-    })
-      .then(
-        async () => {
-          await stopSync(true);
-          dialog.close();
-          say('Account deleted. Your routes stay on this device.');
-          await render();
-        },
-        (problem: unknown) => {
-          // Better Auth asks for a recent sign-in: a new code, then again.
-          if (
-            problem instanceof AccountError &&
-            problem.code === 'SESSION_EXPIRED'
-          ) {
-            otp.value = '';
-            sendCode();
-          } else failed(problem);
-        },
-      )
-      .finally(() => {
+    }).then(
+      async () => {
+        deleting = false;
+        track('account_used', { action: 'deleted' });
+        await stopSync(true);
+        dialog.close();
+        say('Account deleted. Your routes stay on this device.');
+        await render();
+      },
+      (problem: unknown) => {
         deleting = false;
         update();
-      });
+        const code = problem instanceof AccountError ? problem.code : '';
+        if (step === 'delete' && code === NO_ANSWER) {
+          // Neither deleted nor kept can be said: only Close, no new try.
+          showError(
+            error,
+            'Could not confirm whether the account was deleted.',
+          );
+          confirm.hidden = true;
+          cancel.hidden = true;
+          word.disabled = true;
+          otp.disabled = true;
+          done.hidden = false;
+          done.focus();
+        }
+        // Better Auth asks for a recent sign-in: explain, send nothing.
+        else if (code === 'SESSION_EXPIRED') askReauth();
+        else if (step === 'sign-in' && code === NO_ANSWER) {
+          // The code may have been spent: a new one is needed.
+          codeSent = false;
+          otp.value = '';
+          update();
+          showError(error, 'Could not check the code. Send a new one.');
+        } else failed(problem);
+      },
+    );
   };
 }

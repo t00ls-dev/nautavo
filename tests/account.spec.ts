@@ -1,6 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { CookieJar, device, mockTurnstile, syncState } from './account-browser';
+import {
+  CookieJar,
+  device,
+  mockTurnstile,
+  patchSyncState,
+  syncState,
+} from './account-browser';
 import {
   count,
   env,
@@ -49,6 +55,15 @@ async function confirmDeletion(page: Page, word = 'DELETE') {
   await page.locator('#account-delete-next').click();
   await expect(page.locator('#account-delete-confirm')).toBeDisabled();
   await page.locator('#account-delete-word').fill(word);
+}
+
+/** Counts the account's requests by path, as the Worker gets them. */
+function requests() {
+  const paths: string[] = [];
+  return {
+    seen: (path: string) => paths.push(path),
+    count: (end: string) => paths.filter((path) => path.endsWith(end)).length,
+  };
 }
 
 /** Signs in through Settings with a code sent to `address`. */
@@ -191,45 +206,171 @@ test('export the account as a readable backup', async ({ browser }) => {
   expect(data.favorites).toEqual([]);
 });
 
-test('delete the account at once after a sign-in, else with a new code', async ({
+test('delete the account in two steps, from its final button only', async ({
   browser,
 }) => {
-  const page = await device(browser, { rows: { routes: [record()] } });
+  const asked = requests();
+  const page = await device(browser, {
+    rows: { routes: [record()] },
+    seen: asked.seen,
+  });
   await mockTurnstile(page);
   await page.reload();
   await openAccount(page);
   await signIn(page);
-  // Cancel leaves the account; a wrong word keeps the button off.
+  // Cancel, in either step, sends nothing; a wrong word keeps the button
+  // off.
   await page.locator('#account-delete').click();
   await page.locator('#account-delete-keep').click();
+  await expect(page.locator('#account-delete-dialog')).toBeHidden();
+  await confirmDeletion(page, 'delet');
+  await page.locator('#account-delete-cancel').click();
   await expect(page.locator('#account-delete-dialog')).toBeHidden();
   await confirmDeletion(page, 'delet');
   await expect(page.locator('#account-delete-confirm')).toBeDisabled();
   await page.locator('#account-delete-word').fill('delete');
   await expect(page.locator('#account-delete-code')).toBeHidden();
+  // Enter (Done on a phone) only ends the typing.
+  await page.locator('#account-delete-word').press('Enter');
+  await page.waitForTimeout(500);
+  await expect(page.locator('#account-delete-dialog')).toBeVisible();
+  expect(asked.count('/delete-user')).toBe(0);
+  expect(await count('user')).toBe(1);
   await page.locator('#account-delete-confirm').click();
   await expect(page.locator('#account-delete-dialog')).toBeHidden();
   await expect(page.locator('#account-status')).toHaveText(
     'Account deleted. Your routes stay on this device.',
   );
+  expect(asked.count('/delete-user')).toBe(1);
   expect(await count('user')).toBe(0);
   expect(await libraryEntry(page, 'routes')).toHaveLength(1);
   expect((await syncState(page))?.email).toBeUndefined();
+});
 
-  // A sign-in older than 15 minutes, as the Worker counts it: a new code
-  // first, then the deletion.
+test('an older sign-in asks for a code only on Send code, used once', async ({
+  browser,
+}) => {
+  const asked = requests();
+  const page = await device(browser, { seen: asked.seen });
+  await mockTurnstile(page);
+  await page.reload();
+  await openAccount(page);
   await signIn(page);
+  // The Worker asks for a recent sign-in the device did not expect: the
+  // sheet says why and sends nothing by itself.
   await env.DB.prepare('UPDATE session SET createdAt = ?1')
     .bind(new Date(Date.now() - 16 * 60_000).toISOString())
     .run();
   const codes = sent.length;
   await confirmDeletion(page);
   await page.locator('#account-delete-confirm').click();
-  await expect(page.locator('#account-delete-code')).toBeVisible();
-  await expect.poll(() => sent.length).toBe(codes + 1);
+  await expect(page.locator('#account-delete-code')).toContainText(
+    'needs a sign-in from the last 15 minutes',
+  );
+  await expect(page.locator('#account-delete-entry')).toBeHidden();
   await expect(page.locator('#account-delete-confirm')).toBeDisabled();
+  await page.waitForTimeout(500);
+  expect(sent.length).toBe(codes);
+  // A code that could not be sent is never said to be sent.
+  await page.route('**/send-verification-otp', (route) =>
+    route.fulfill({ status: 503, json: {} }),
+  );
+  await page.locator('#account-delete-send').click();
+  await expect(page.locator('#account-delete-error')).toHaveText(
+    'The code could not be sent. Try again later.',
+  );
+  await expect(page.locator('#account-delete-entry')).toBeHidden();
+  await page.unroute('**/send-verification-otp');
+  await page.locator('#account-delete-send').click();
+  await expect(page.locator('#account-delete-email')).toHaveText(ADDRESS);
+  await expect(page.locator('#account-delete-otp')).toBeFocused();
+  await expect(page.locator('#account-delete-send')).toHaveText('New code');
+  expect(sent.length).toBe(codes + 1);
   await page.locator('#account-delete-otp').fill(lastCode());
+  await page.locator('#account-delete-otp').press('Enter');
+  await page.waitForTimeout(500);
+  expect(asked.count('/sign-in/email-otp')).toBe(1);
+  // The code is accepted, then the deletion fails: the code, spent, is
+  // never asked again.
+  await page.route('**/delete-user', (route) =>
+    route.fulfill({ status: 500, json: {} }),
+  );
   await page.locator('#account-delete-confirm').click();
+  await expect(page.locator('#account-delete-error')).toHaveText(
+    'Something went wrong. Try again.',
+  );
+  await expect(page.locator('#account-delete-code')).toBeHidden();
+  await expect(page.locator('#account-delete-confirm')).toBeEnabled();
+  await page.unroute('**/delete-user');
+  await page.locator('#account-delete-confirm').click();
+  await expect(page.locator('#account-delete-dialog')).toBeHidden();
+  expect(asked.count('/sign-in/email-otp')).toBe(2);
+  expect(await count('user')).toBe(0);
+});
+
+test('a sign-in the device knows is old shows the code at once, unsent', async ({
+  browser,
+}) => {
+  const page = await device(browser);
+  await mockTurnstile(page);
+  await page.reload();
+  await openAccount(page);
+  await signIn(page);
+  await patchSyncState(page, { signedInAt: '2026-01-01T00:00:00.000Z' });
+  const codes = sent.length;
+  await confirmDeletion(page);
+  await expect(page.locator('#account-delete-code')).toBeVisible();
+  await expect(page.locator('#account-delete-entry')).toBeHidden();
+  await page.waitForTimeout(500);
+  expect(sent.length).toBe(codes);
+});
+
+test('a slow deletion offers no way out, and a lost answer says it is not known', async ({
+  browser,
+}) => {
+  const asked = requests();
+  const page = await device(browser, { seen: asked.seen });
+  await mockTurnstile(page);
+  await page.reload();
+  await openAccount(page);
+  await signIn(page);
+  // The answer lost: neither deleted nor kept is said, nothing is asked
+  // again, and only Close is offered.
+  let tries = 0;
+  await page.route('**/delete-user', (route) => {
+    tries++;
+    return route.abort();
+  });
+  await confirmDeletion(page);
+  await page.locator('#account-delete-confirm').click();
+  await expect(page.locator('#account-delete-error')).toHaveText(
+    'Could not confirm whether the account was deleted.',
+  );
+  await expect(page.locator('#account-delete-confirm')).toBeHidden();
+  await expect(page.locator('#account-delete-cancel')).toBeHidden();
+  await expect(page.locator('#account-delete-done')).toBeFocused();
+  await page.waitForTimeout(500);
+  expect(tries).toBe(1);
+  await page.locator('#account-delete-done').click();
+  await expect(page.locator('#account-delete-dialog')).toBeHidden();
+  await expect(page.locator('#account-status')).toHaveText('');
+  await page.unroute('**/delete-user');
+
+  // Slow: the button says so, and neither Cancel, the close button nor
+  // Escape is offered meanwhile.
+  await page.route('**/delete-user', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.fallback();
+  });
+  await confirmDeletion(page);
+  await page.locator('#account-delete-confirm').click();
+  await expect(page.locator('#account-delete-confirm')).toHaveText('Deleting…');
+  await expect(page.locator('#account-delete-cancel')).toBeHidden();
+  await expect(
+    page.locator('#account-delete-dialog .account-sheet-close'),
+  ).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#account-delete-dialog')).toBeVisible();
   await expect(page.locator('#account-delete-dialog')).toBeHidden();
   expect(await count('user')).toBe(0);
 });
@@ -325,7 +466,8 @@ const layoutProblems = (page: Page) =>
       'account-delete-next',
       'account-delete-confirm',
       'account-delete-cancel',
-      'account-delete-resend',
+      'account-delete-send',
+      'account-delete-done',
     ]) {
       const element = document.getElementById(id)!;
       if (root.contains(element) && shown(element) && lines(element) > 1)
@@ -375,6 +517,7 @@ for (const width of [320, 360, 390, 430])
       // The code box, as for a sign-in older than 15 minutes.
       await page.evaluate(() => {
         document.getElementById('account-delete-code')!.hidden = false;
+        document.getElementById('account-delete-entry')!.hidden = false;
         document.getElementById('account-delete-email')!.textContent =
           'maria.fernanda.albuquerque@example.com';
         document.getElementById('account-delete-email')!.title =

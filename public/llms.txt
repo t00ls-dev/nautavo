@@ -9,8 +9,8 @@ Along a route, Nautavo shows the weather at the time you pass each place, the el
 - [Nautavo](https://nautavo.com/): the route planner
 - [Help](https://nautavo.com/help): how to plan, edit, import, export, print, navigate and share routes
 - [What's new](https://nautavo.com/changelog): changes to Nautavo, newest first
-- [Privacy](https://nautavo.com/privacy): what stays on the device, what the app sends to its services and how visits are counted without cookies
-- [Terms of use](https://nautavo.com/terms): open source under the MIT license, offered as it is, with no account
+- [Privacy](https://nautavo.com/privacy): what stays on the device, what the optional account keeps, what the app sends to its services and how visits are counted without cookies
+- [Terms of use](https://nautavo.com/terms): open source under the MIT license, offered as it is, with an optional account for adults
 
 ## Comparisons
 
