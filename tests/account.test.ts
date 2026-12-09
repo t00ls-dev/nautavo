@@ -1,4 +1,9 @@
 // @vitest-environment node
+import { execFile } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { getMigrations } from 'better-auth/db/migration';
 import { unstable_readConfig } from 'wrangler';
@@ -29,7 +34,6 @@ import {
   sent,
   signedIn,
   signIn,
-  SITE,
   startAccounts,
   stopAccounts,
   turnstileForms,
@@ -477,32 +481,90 @@ describe('the migration', () => {
 });
 
 describe('the environments', () => {
-  const read = (env?: string) =>
-    unstable_readConfig({ config: 'wrangler.jsonc', ...(env && { env }) });
+  const read = (env?: string, config = 'wrangler.jsonc') =>
+    unstable_readConfig({ config, ...(env && { env }) });
 
   it('keep accounts off in prod, on its own D1 on Cloudflare', () => {
     const prod = read('prod');
-    expect(prod.vars).toMatchObject({
+    // The maintainer's infrastructure is not in the repository.
+    expect(prod.vars).toEqual({
       ACCOUNTS: 'off',
-      AUTH_URL: new URL(SITE).origin,
+      AUTH_URL: '',
+      EMAIL_FROM: '',
     });
+    expect(prod.routes).toBeUndefined();
     expect(prod.d1_databases).toEqual([
-      expect.objectContaining({
+      {
         binding: 'DB',
         database_name: 'nautavo-prod',
         migrations_dir: 'migrations',
-      }),
+      },
     ]);
+  });
+
+  it("get prod's domain, sender and D1 from Deploy's environment", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'worker-config-'));
+    const out = path.join(dir, 'wrangler.json');
+    const values = {
+      CLOUDFLARE_ENV: 'prod',
+      SITE_ORIGIN: 'https://example.com',
+      EMAIL_FROM: 'Example <no-reply@example.com>',
+      D1_DATABASE_ID: '00000000-0000-4000-8000-000000000000',
+    };
+    const write = (env: Record<string, string>) =>
+      promisify(execFile)(
+        process.execPath,
+        ['scripts/worker-config.mjs', out],
+        {
+          env: { ...process.env, ...env },
+        },
+      );
+    try {
+      await write(values);
+      const prod = read('prod', out);
+      expect(prod.routes).toEqual([
+        { pattern: 'example.com', custom_domain: true },
+      ]);
+      expect(prod.vars).toEqual({
+        ACCOUNTS: 'off',
+        AUTH_URL: 'https://example.com',
+        EMAIL_FROM: 'Example <no-reply@example.com>',
+      });
+      expect(prod.d1_databases[0]).toMatchObject({
+        database_name: 'nautavo-prod',
+        database_id: values.D1_DATABASE_ID,
+      });
+      // Its paths still lead to the repository's files.
+      expect(path.resolve(dir, prod.d1_databases[0].migrations_dir!)).toBe(
+        path.resolve('migrations'),
+      );
+      expect(path.resolve(dir, prod.assets!.directory!)).toBe(
+        path.resolve('dist'),
+      );
+      expect(prod.main).toBe(path.resolve('src/worker.ts'));
+      // A missing or malformed value writes nothing.
+      for (const wrong of [
+        { SITE_ORIGIN: '' },
+        { SITE_ORIGIN: 'http://example.com' },
+        { EMAIL_FROM: 'no-reply@example.com' },
+        { D1_DATABASE_ID: 'prod' },
+      ])
+        await expect(write({ ...values, ...wrong })).rejects.toThrow();
+    } finally {
+      await rm(dir, { recursive: true });
+    }
   });
 
   it('run the preview on a local D1 of its own, never published', () => {
     const preview = read('preview');
-    expect(preview.vars).toMatchObject({
+    // Its address and sender come from .dev.vars.preview on its server.
+    expect(preview.vars).toEqual({
       ACCOUNTS: 'on',
-      AUTH_URL: 'https://preview.nautavo.com',
+      AUTH_URL: '',
+      EMAIL_FROM: '',
     });
     expect(preview.routes).toBeUndefined();
-    const ids = [undefined, 'prod', 'preview'].map(
+    const ids = [undefined, 'preview'].map(
       (env) => read(env).d1_databases[0].database_id,
     );
     expect(new Set(ids).size).toBe(ids.length);
