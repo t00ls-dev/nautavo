@@ -39,37 +39,44 @@
       "migrations_dir": "migrations",
     },
   ],
+  // ACCOUNTS is read by the build too (vite.config.ts): a page built for an
+  // environment without accounts has no account section. Turnstile's site key
+  // is not here: the build takes it from VITE_PUBLIC_TURNSTILE_SITE_KEY, out
+  // of the repository, and without it shows no account section either.
   "vars": {
     "ACCOUNTS": "on",
     "AUTH_URL": "http://127.0.0.1:8787",
     "EMAIL_FROM": "Nautavo <no-reply@localhost>",
   },
   "env": {
-    // nautavo.com: every commit to main after CI. Its D1 is the only one on
-    // Cloudflare; Deploy applies the migrations to it before publishing.
-    // Accounts stay off until their launch.
+    // The published site: every commit to main after CI. Its D1 is the only
+    // one on Cloudflare; Deploy applies the migrations to it before
+    // publishing. Accounts stay off until their launch. Its custom domain,
+    // the D1 database's ID, AUTH_URL and EMAIL_FROM belong to the
+    // maintainer's infrastructure and are not kept here: Deploy fills them in
+    // from its GitHub environment (scripts/worker-config.mjs).
     "prod": {
       "name": "nautavo-prod",
       "workers_dev": false,
       "preview_urls": false,
-      "routes": [{ "pattern": "nautavo.com", "custom_domain": true }],
       "d1_databases": [
         {
           "binding": "DB",
           "database_name": "nautavo-prod",
-          "database_id": "e2af7d95-9207-446c-bebc-f438edb83444",
           "migrations_dir": "migrations",
         },
       ],
+      // Empty here; Deploy fills them in.
       "vars": {
         "ACCOUNTS": "off",
-        "AUTH_URL": "https://nautavo.com",
-        "EMAIL_FROM": "Nautavo <no-reply@send.nautavo.com>",
+        "AUTH_URL": "",
+        "EMAIL_FROM": "",
       },
     },
-    // preview.nautavo.com: the maintainer's server runs `wrangler dev` on the
-    // working tree's build, with a local D1 kept on that machine and the
-    // secrets in .dev.vars.preview; it has no route and is never published.
+    // The preview: the maintainer's server runs `wrangler dev` on the working
+    // tree's build, with a local D1 kept on that machine; it has no route and
+    // is never published. Its AUTH_URL and EMAIL_FROM come with the secrets
+    // from .dev.vars.preview on that server.
     "preview": {
       "name": "nautavo-preview",
       "workers_dev": false,
@@ -82,10 +89,11 @@
           "migrations_dir": "migrations",
         },
       ],
+      // Empty here; .dev.vars.preview sets them.
       "vars": {
         "ACCOUNTS": "on",
-        "AUTH_URL": "https://preview.nautavo.com",
-        "EMAIL_FROM": "Nautavo <no-reply@send.nautavo.com>",
+        "AUTH_URL": "",
+        "EMAIL_FROM": "",
       },
     },
   },

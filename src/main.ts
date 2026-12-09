@@ -3070,8 +3070,17 @@ travel.onclick = () => void navigation().then((screen) => screen?.travel());
 if (resumable)
   void navigation().then((screen) => screen?.offerResume(resumable.progress));
 else whenIdle(() => void navigation());
-// The account's sync, which asks nothing without a current sign-in.
+// The account's sync, which asks nothing without a current sign-in, and in
+// a build for an environment with accounts (wrangler.jsonc), its section in
+// Settings, loaded once the page is idle or when Settings opens first.
 whenIdle(setupSync);
+if (import.meta.env.ACCOUNTS) {
+  const account = onDemand(() =>
+    import('./account-ui').then(({ setupAccount }) => setupAccount()),
+  );
+  $('open-settings').addEventListener('click', () => void account());
+  whenIdle(() => void account());
+}
 const activityView = setupActivityView({
   map,
   overlays,

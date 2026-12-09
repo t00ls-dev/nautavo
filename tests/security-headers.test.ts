@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SATELLITE_URL, STYLE_URL, TERRAIN_URL } from '../src/basemap';
 import { defaults } from '../src/core';
 import { defaultPhotonUrl } from '../src/search';
+import { TURNSTILE_SCRIPT } from '../src/account-format';
 import { ANALYTICS_HOST } from '../src/analytics';
 import {
   devSecurityHeaders,
@@ -90,32 +91,48 @@ describe('security headers', () => {
       directives(headers[CSP])['connect-src'];
     const without = connect(SECURITY_HEADERS);
     expect(without.join(' ')).not.toContain('posthog');
-    expect(connect(securityHeaders(false))).toEqual(without);
+    expect(connect(securityHeaders({ analytics: false }))).toEqual(without);
     // The key adds the EU cloud's address, and only that.
-    expect(connect(securityHeaders(true))).toEqual([
+    expect(connect(securityHeaders({ analytics: true }))).toEqual([
       ...without,
       ANALYTICS_HOST,
     ]);
-    expect(connect(devSecurityHeaders(true))).toEqual([
+    expect(connect(devSecurityHeaders({ analytics: true }))).toEqual([
       ...connect(devSecurityHeaders()),
       ANALYTICS_HOST,
     ]);
-    expect({ ...securityHeaders(true), [CSP]: '' }).toEqual({
+    expect({ ...securityHeaders({ analytics: true }), [CSP]: '' }).toEqual({
       ...SECURITY_HEADERS,
       [CSP]: '',
     });
     const rules = readRepoFile('public/_headers');
     expect(headersFile(rules)).not.toContain(ANALYTICS_HOST);
-    expect(headersFile(rules, undefined, true)).toContain(
-      `connect-src ${connect(securityHeaders(true)).join(' ')};`,
+    expect(headersFile(rules, undefined, { analytics: true })).toContain(
+      `connect-src ${connect(securityHeaders({ analytics: true })).join(' ')};`,
     );
+  });
+
+  it("allow Turnstile's script and frame only in a build with accounts", () => {
+    const without = directives(SECURITY_HEADERS[CSP]);
+    expect(without['frame-src']).toBeUndefined();
+    const turnstile = new URL(TURNSTILE_SCRIPT).origin;
+    const accounts = directives(securityHeaders({ accounts: true })[CSP]);
+    expect(accounts['script-src']).toEqual([
+      ...without['script-src'],
+      turnstile,
+    ]);
+    expect(accounts['frame-src']).toEqual([turnstile]);
+    expect(accounts['connect-src']).toEqual(without['connect-src']);
+    expect(
+      directives(devSecurityHeaders({ accounts: true })[CSP])['frame-src'],
+    ).toEqual([turnstile]);
   });
 
   it('stamp the pages anew when the analytics are added', async () => {
     const page = readRepoFile('index.html');
-    expect(await withHeadersStamp(page, undefined, true)).not.toBe(
-      await withHeadersStamp(page),
-    );
+    expect(
+      await withHeadersStamp(page, undefined, { analytics: true }),
+    ).not.toBe(await withHeadersStamp(page));
   });
 
   it('differ on the development server only by its styles and local servers', () => {
@@ -163,12 +180,12 @@ describe('security headers', () => {
   it('keep only the preview out of search engines', async () => {
     const rules = readRepoFile('public/_headers');
     expect(headersFile(rules)).not.toContain('X-Robots-Tag');
-    const preview = headersFile(rules, undefined, false, true);
+    const preview = headersFile(rules, undefined, {}, true);
     expect(preview.slice(preview.lastIndexOf('/*\n'))).toContain(
       '\n  X-Robots-Tag: noindex\n',
     );
     const page = readRepoFile('index.html');
-    expect(await withHeadersStamp(page, undefined, false, true)).not.toBe(
+    expect(await withHeadersStamp(page, undefined, {}, true)).not.toBe(
       await withHeadersStamp(page),
     );
   });

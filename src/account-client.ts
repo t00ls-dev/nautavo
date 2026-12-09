@@ -1,0 +1,192 @@
+// The account's requests from the page (AGENTS.md, Accounts): a code by
+// email, the sign-in, the sign-out, the export and the deletion, each to the
+// site's own routes with the session cookie, and what their answers mean,
+// as English source text (src/i18n.ts). Settings shows them
+// (src/account-ui.ts).
+import { AUTH_PATH, EXPORT_PATH, TURNSTILE_HEADER } from './account-format';
+import { request } from './http';
+import { getLanguage } from './i18n';
+import { libraryHeader } from './library-format';
+import { retryIn } from './open-meteo';
+import { portable } from './saved-routes';
+import type { SyncEntry } from './sync-format';
+import { readSynced } from './sync';
+import { turnstilePass, type VisibleCheck } from './turnstile';
+
+/** The deadline of an account request. */
+const DEADLINE_MS = 30_000;
+/** What an account request without a connection says, as elsewhere. */
+const OFFLINE = 'This needs a connection. Try again when you are back online.';
+/** Without a Retry-After, a refused request waits this long. */
+const DEFAULT_WAIT_MS = 60_000;
+
+/** An account request that failed, with what to tell the person. */
+export class AccountError extends Error {
+  constructor(
+    message: string,
+    /** Better Auth's error code, when it gave one. */
+    readonly code?: string,
+    /** The answer's status, when there was one. */
+    readonly status?: number,
+  ) {
+    super(message);
+    this.name = 'AccountError';
+  }
+}
+
+/** What a refused answer means, as source text. */
+export function refusal(
+  status: number,
+  code: string | undefined,
+  retryAfter: string | null,
+): string {
+  if (code === 'INVALID_OTP') return 'Wrong code. Check it and try again.';
+  if (code === 'OTP_EXPIRED')
+    return 'This code has expired. Ask for a new one.';
+  if (code === 'TOO_MANY_ATTEMPTS')
+    return 'Too many tries. Ask for a new code.';
+  if (status === 429) {
+    const seconds = Number(retryAfter);
+    const wait =
+      Number.isFinite(seconds) && seconds > 0
+        ? seconds * 1000
+        : DEFAULT_WAIT_MS;
+    return `Too many attempts. ${retryIn(wait)}`;
+  }
+  if (status === 401) return 'Your session ended. Sign in again.';
+  if (status === 403) return 'The check did not pass. Try again.';
+  if (status === 503) return 'The code could not be sent. Try again later.';
+  return 'Something went wrong. Try again.';
+}
+
+/** Asks one of the account's routes; a failure throws an `AccountError`. */
+async function call(
+  path: string,
+  body?: object,
+  headers: Record<string, string> = {},
+): Promise<Response> {
+  if (!navigator.onLine) throw new AccountError(OFFLINE);
+  let response: Response;
+  try {
+    response = await request(path, DEADLINE_MS, {
+      session: true,
+      noStore: true,
+      ...(body !== undefined
+        ? {
+            body: JSON.stringify(body),
+            headers: { 'Content-Type': 'application/json', ...headers },
+          }
+        : {}),
+    });
+  } catch {
+    throw new AccountError(
+      navigator.onLine ? 'Something went wrong. Try again.' : OFFLINE,
+    );
+  }
+  if (response.ok) return response;
+  const answer = (await response.json().catch(() => undefined)) as
+    { code?: unknown } | undefined;
+  const code = typeof answer?.code === 'string' ? answer.code : undefined;
+  throw new AccountError(
+    refusal(response.status, code, response.headers.get('Retry-After')),
+    code,
+    response.status,
+  );
+}
+
+/**
+ * Sends a sign-in code to `email`, in the page's language, with a
+ * Turnstile pass: from `check`, the sheet's widget in view, or else from a
+ * widget in `check` that shows only when Cloudflare asks something.
+ */
+export async function askCode(
+  email: string,
+  check: HTMLElement | VisibleCheck,
+): Promise<void> {
+  if (!navigator.onLine) throw new AccountError(OFFLINE);
+  let token: string;
+  try {
+    token = await (check instanceof HTMLElement
+      ? turnstilePass(check)
+      : check.pass());
+  } catch {
+    throw new AccountError('The check did not pass. Try again.');
+  }
+  await call(
+    `${AUTH_PATH}/email-otp/send-verification-otp`,
+    { email, type: 'sign-in' },
+    {
+      [TURNSTILE_HEADER]: token,
+      'Accept-Language': getLanguage() === 'pt' ? 'pt-BR' : 'en',
+    },
+  );
+}
+
+/** Signs in with the code sent to `email`; the account's id and address. */
+export async function signIn(
+  email: string,
+  otp: string,
+): Promise<{ id: string; email: string }> {
+  const response = await call(`${AUTH_PATH}/sign-in/email-otp`, { email, otp });
+  const { user } = (await response.json()) as {
+    user: { id: string; email: string };
+  };
+  return { id: user.id, email: user.email };
+}
+
+/** Ends the session on the Worker. */
+export const signOut = () => call(`${AUTH_PATH}/sign-out`, {});
+
+/** Deletes the account; Better Auth says SESSION_EXPIRED for a sign-in
+ * older than 15 minutes. */
+export const deleteAccount = () => call(`${AUTH_PATH}/delete-user`, {});
+
+/** What the Worker's export holds (src/account.ts). */
+interface AccountExport {
+  exportedAt: string;
+  account: { email: string; createdAt: string };
+  sessions: { createdAt: string; expiresAt: string }[];
+  synced: { encoding: string; entries: SyncEntry[] };
+}
+
+/**
+ * The account's export made readable: the account and its sessions, then
+ * its saved routes and favorites decompressed here, as a backup holds them
+ * (so the file imports as one), and its deletion marks.
+ */
+export function readableExport(data: AccountExport): string {
+  const routes: unknown[] = [];
+  const favorites: unknown[] = [];
+  const deleted: { id: string; kind: string; changedAt: string }[] = [];
+  for (const entry of data.synced.entries) {
+    if (entry.deleted) {
+      deleted.push({
+        id: entry.id,
+        kind: entry.kind,
+        changedAt: entry.changedAt,
+      });
+      continue;
+    }
+    const read = readSynced(entry).entry;
+    if (!read) continue;
+    (entry.kind === 'route' ? routes : favorites).push(portable(read));
+  }
+  return JSON.stringify(
+    {
+      ...libraryHeader(),
+      account: data.account,
+      sessions: data.sessions,
+      routes,
+      favorites,
+      deleted,
+    },
+    null,
+    2,
+  );
+}
+
+/** The account's data, readable. */
+export async function exportAccount(): Promise<string> {
+  const response = await call(EXPORT_PATH);
+  return readableExport((await response.json()) as AccountExport);
+}

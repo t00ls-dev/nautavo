@@ -6,7 +6,8 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { getPlatformProxy } from 'wrangler';
 import type { AccountEnv, ExecutionContext } from '../src/account-env';
-import { TURNSTILE_HEADER, TURNSTILE_URL } from '../src/account';
+import { TURNSTILE_URL } from '../src/account';
+import { TURNSTILE_HEADER } from '../src/account-format';
 import { RESEND_URL } from '../src/account-email';
 import worker from '../src/worker';
 

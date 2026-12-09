@@ -175,7 +175,9 @@ async function entries<T extends object>(name: Store): Promise<T[]> {
 }
 /**
  * Tells when the library changed: `local` after a write made on this device,
- * `synced` after changes from the account were applied (src/sync.ts).
+ * `synced` after changes from the account were applied (src/sync.ts), and
+ * `account` when only what the device knows of the account changed (a
+ * sign-in, a sign-out, an ended session or a sync done).
  */
 export const libraryChanges = new EventTarget();
 /**
@@ -187,7 +189,7 @@ export const libraryChanges = new EventTarget();
 async function readWrite<T>(
   names: Store | (Store | typeof SYNC_STORE)[],
   work: (tx: IDBTransaction, fail: (error: unknown) => void) => () => T,
-  source: 'local' | 'synced' = 'local',
+  source: 'local' | 'synced' | 'account' = 'local',
 ): Promise<T> {
   const db = await database();
   return new Promise<T>((resolve, reject) => {
@@ -628,6 +630,14 @@ export interface SyncAccount {
   account?: string;
   /** Where the account's next changes start (src/sync-format.ts). */
   cursor: string;
+  /** The account's address, shown in Settings and offered again after a
+   * sign-out. */
+  email?: string;
+  /** When the device signed in, until it signs out: a recent one may delete
+   * the account without a new code, and one the Worker refuses is told. */
+  signedInAt?: string;
+  /** When the device last synced with the account. */
+  lastSync?: string;
 }
 /** A change from the account, read by the device (src/sync.ts). */
 export interface SyncedChange {
@@ -682,11 +692,10 @@ export async function syncAccount(): Promise<SyncAccount | undefined> {
       .get('account') as IDBRequest<SyncAccount | undefined>,
   );
 }
-/**
- * Keeps whether syncing runs (a sign-in, a sign-out or an expired session);
- * the entries and their confirmations stay as they are.
- */
-export function setSyncActive(active: boolean): Promise<void> {
+/** Changes what the device knows of the account; entries stay as they are. */
+function changeSyncAccount(
+  change: (old: SyncAccount) => SyncAccount,
+): Promise<void> {
   return readWrite(
     [SYNC_STORE],
     (tx) => {
@@ -694,20 +703,44 @@ export function setSyncActive(active: boolean): Promise<void> {
       const read = store.get('account');
       read.onsuccess = () => {
         const old = read.result as SyncAccount | undefined;
-        store.put({ id: 'account', cursor: '', ...old, active });
+        store.put(change({ id: 'account', active: false, cursor: '', ...old }));
       };
       return () => undefined;
     },
-    'synced',
+    'account',
   );
 }
 /**
- * Binds the device to `account`. When it synced with another one before,
- * every entry waits to be sent again and the account's changes are read
- * from the start: the local entries join the new account (mixed in, as at
- * any sign-in).
+ * Keeps whether syncing runs: off when the Worker refuses the session, which
+ * keeps the sign-in's time, so Settings can say the session ended.
  */
-export function bindSyncAccount(account: string): Promise<SyncAccount> {
+export const setSyncActive = (active: boolean): Promise<void> =>
+  changeSyncAccount((old) => ({ ...old, active }));
+/**
+ * Stops syncing after a sign-out, or after the account's deletion, which
+ * also forgets its address; the entries and their confirmations stay.
+ */
+export const stopSync = (deleted = false): Promise<void> =>
+  changeSyncAccount((old) => {
+    const next: SyncAccount = { ...old, active: false };
+    delete next.signedInAt;
+    delete next.lastSync;
+    if (deleted) delete next.email;
+    return next;
+  });
+/** Records a sync done with the account. */
+export const markSynced = (at: string): Promise<void> =>
+  changeSyncAccount((old) => ({ ...old, lastSync: at }));
+/**
+ * Binds the device to `account`, with `fields` (a sign-in's address and
+ * time). When it synced with another one before, every entry waits to be
+ * sent again and the account's changes are read from the start: the local
+ * entries join the new account (mixed in, as at any sign-in).
+ */
+export function bindSyncAccount(
+  account: string,
+  fields: Partial<SyncAccount> = {},
+): Promise<SyncAccount> {
   return readWrite(
     [...STORES, SYNC_STORE],
     (tx) => {
@@ -717,10 +750,17 @@ export function bindSyncAccount(account: string): Promise<SyncAccount> {
       read.onsuccess = () => {
         const old = read.result as SyncAccount | undefined;
         if (old?.account === account) {
-          bound = old;
+          bound = { ...old, ...fields };
+          if (Object.keys(fields).length) sync.put(bound);
           return;
         }
-        bound = { id: 'account', active: true, account, cursor: '' };
+        bound = {
+          id: 'account',
+          active: true,
+          account,
+          cursor: '',
+          ...fields,
+        };
         sync.put(bound);
         for (const name of STORES) {
           const store = tx.objectStore(name);

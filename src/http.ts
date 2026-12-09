@@ -59,6 +59,8 @@ export function request(
     answers?: readonly number[];
     /** Sends the account's session cookie: the site's own /api only. */
     session?: boolean;
+    /** Headers of the site's own /api only, such as the account's JSON. */
+    headers?: Record<string, string>;
   } = {},
 ): Promise<Response> {
   const deadline = AbortSignal.timeout(timeoutMs);
@@ -70,9 +72,14 @@ export function request(
       ? {
           method: 'POST',
           body: options.body,
-          headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+          headers: {
+            'Content-Type': 'text/plain;charset=UTF-8',
+            ...options.headers,
+          },
         }
-      : {}),
+      : options.headers
+        ? { headers: options.headers }
+        : {}),
     referrerPolicy: options.sendOrigin
       ? 'strict-origin-when-cross-origin'
       : 'no-referrer',

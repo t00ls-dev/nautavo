@@ -1,0 +1,228 @@
+// The browser's side of the account tests: a page whose account requests
+// reach the site's Worker on the local D1 (tests/account-harness.ts), with
+// its session cookie kept here as the browser would keep it, and Turnstile's
+// script answered with a stub that passes. Shared by the specs of the sync
+// and of the account's section in Settings, with a device to test them on.
+import { expect, type Browser, type Page } from '@playwright/test';
+import {
+  ACCOUNT_PATH,
+  AUTH_PATH,
+  TURNSTILE_SCRIPT,
+} from '../src/account-format';
+import {
+  LIBRARY_DATABASE,
+  type LibraryRow,
+  type SyncAccount,
+} from '../src/saved-routes';
+import { ask, PASS } from './account-harness';
+import { base, setLanguage } from './app-helpers';
+import { mockBasemap } from './map-helpers';
+
+/** A device's session cookies, set and cleared by the Worker's answers. */
+export class CookieJar {
+  private readonly cookies = new Map<string, string>();
+  /** A jar holding `cookie` ("name=value"), such as `signedIn()` gives. */
+  constructor(cookie?: string | null) {
+    if (cookie) this.set(cookie);
+  }
+  private set(pair: string) {
+    const at = pair.indexOf('=');
+    this.cookies.set(pair.slice(0, at), pair.slice(at + 1));
+  }
+  header(): string | undefined {
+    return this.cookies.size
+      ? [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; ')
+      : undefined;
+  }
+  take(response: Response) {
+    for (const line of response.headers.getSetCookie()) {
+      const [pair, ...attributes] = line.split(';').map((s) => s.trim());
+      const expired = attributes.some((a) => /^max-age=0$/i.test(a));
+      if (expired) this.cookies.delete(pair.slice(0, pair.indexOf('=')));
+      else this.set(pair);
+    }
+  }
+}
+
+/**
+ * Sends `page`'s account requests to the Worker with the cookies of `jar`;
+ * `seen` hears each one's path and query.
+ */
+async function routeAccount(
+  page: Page,
+  jar: CookieJar,
+  seen: (path: string) => void = () => undefined,
+): Promise<void> {
+  for (const prefix of [AUTH_PATH, ACCOUNT_PATH])
+    await page.route(`**${prefix}/**`, async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      seen(url.pathname + url.search);
+      const body = request.postData();
+      const headers = await request.allHeaders();
+      const cookie = jar.header();
+      const response = await ask(url.pathname + url.search, {
+        method: request.method(),
+        headers: Object.fromEntries(
+          ['x-captcha-response', 'accept-language'].flatMap((name) =>
+            headers[name] ? [[name, headers[name]]] : [],
+          ),
+        ),
+        ...(cookie ? { cookie } : {}),
+        ...(body !== null ? { body } : {}),
+      });
+      jar.take(response);
+      const answer = new Headers(response.headers);
+      answer.delete('Set-Cookie');
+      await route.fulfill({
+        status: response.status,
+        headers: Object.fromEntries(answer),
+        body: Buffer.from(await response.arrayBuffer()),
+      });
+    });
+}
+
+/**
+ * Turnstile's script as a stub: each widget draws a box of the real one's
+ * size (`flexible` as wide as its room, 300 px at least) and passes at once
+ * with `token` (the harness accepts only `PASS`) when rendered in view,
+ * executed or reset; `asked` counts the passes given.
+ */
+export async function mockTurnstile(
+  page: Page,
+  token = PASS,
+): Promise<{ asked: number }> {
+  const passes = { asked: 0 };
+  await page.exposeFunction('turnstilePassGiven', () => void passes.asked++);
+  await page.route(`${TURNSTILE_SCRIPT.split('?')[0]}*`, (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `window.turnstile = {
+        widgets: {},
+        count: 0,
+        render(container, options) {
+          const id = 'w' + this.count++;
+          const box = document.createElement('div');
+          box.className = 'turnstile-stub';
+          const compact = options.size === 'compact';
+          const width = compact ? '150px'
+            : options.size === 'flexible' ? '100%' : '300px';
+          box.style.cssText = 'width:' + width + ';min-width:' +
+            (compact ? 150 : 300) + 'px;height:' + (compact ? 140 : 65) +
+            'px;box-sizing:border-box';
+          if (options.appearance !== 'always') box.style.display = 'none';
+          container.append(box);
+          this.widgets[id] = { options, box };
+          if (options.execution === 'render') this.execute(id);
+          return id;
+        },
+        execute(id) {
+          setTimeout(() => {
+            const widget = this.widgets[id];
+            if (!widget) return;
+            window.turnstilePassGiven();
+            widget.options.callback(${JSON.stringify(token)});
+          });
+        },
+        reset(id) { this.execute(id); },
+        remove(id) {
+          this.widgets[id]?.box.remove();
+          delete this.widgets[id];
+        },
+      };`,
+    }),
+  );
+  return passes;
+}
+
+/** Waits until the app has made its library database (version 3). */
+async function libraryReady(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async (database) =>
+          (await indexedDB.databases()).find((db) => db.name === database)
+            ?.version,
+        LIBRARY_DATABASE,
+      ),
+    )
+    .toBe(3);
+}
+
+/** What the device knows of the account (the `sync` store). */
+export const syncState = (page: Page) =>
+  page.evaluate(
+    (database) =>
+      new Promise<SyncAccount | undefined>((resolve) => {
+        const open = indexedDB.open(database);
+        open.onsuccess = () => {
+          const read = open.result
+            .transaction('sync')
+            .objectStore('sync')
+            .get('account');
+          read.onsuccess = () => resolve(read.result as SyncAccount);
+        };
+      }),
+    LIBRARY_DATABASE,
+  );
+
+/**
+ * A device: a new browser context on the planner, in `language`, whose
+ * account requests reach the Worker with the cookies of `jar` (none: no
+ * sign-in), holding `rows` in its library and, with `sync`, that record of
+ * the account (`{ active: true }` is a current sign-in).
+ */
+export async function device(
+  browser: Browser,
+  options: {
+    jar?: CookieJar;
+    rows?: { routes?: LibraryRow[]; favorites?: LibraryRow[] };
+    sync?: Partial<SyncAccount>;
+    seen?: (path: string) => void;
+    language?: string;
+    viewport?: { width: number; height: number };
+  } = {},
+): Promise<Page> {
+  const context = await browser.newContext(
+    options.viewport ? { viewport: options.viewport } : {},
+  );
+  await context.route('https://**/*', (r) => r.fulfill({ status: 204 }));
+  await mockBasemap(context);
+  const page = await context.newPage();
+  await routeAccount(page, options.jar ?? new CookieJar(), options.seen);
+  await page.goto(base);
+  await setLanguage(page, options.language ?? 'en');
+  await libraryReady(page);
+  await page.evaluate(
+    ([database, rows, sync]) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open(database);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction(
+            ['routes', 'favorites', 'sync'],
+            'readwrite',
+          );
+          for (const row of rows.routes ?? [])
+            tx.objectStore('routes').put(row);
+          for (const row of rows.favorites ?? [])
+            tx.objectStore('favorites').put(row);
+          if (sync)
+            tx.objectStore('sync').put({
+              id: 'account',
+              active: false,
+              cursor: '',
+              ...sync,
+            });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error ?? new Error('IndexedDB failed'));
+        };
+      }),
+    [LIBRARY_DATABASE, options.rows ?? {}, options.sync] as const,
+  );
+  await page.reload();
+  return page;
+}

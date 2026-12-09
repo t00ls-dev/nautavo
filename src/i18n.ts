@@ -353,6 +353,58 @@ const pt: Record<string, string> = {
   'Export backup': 'Exportar backup',
   'Share backup': 'Compartilhar backup',
   'Import backup': 'Importar backup',
+  // The optional account in Settings (src/account-ui.ts).
+  Account: 'Conta',
+  'Saved routes and favorites on all your devices':
+    'Rotas salvas e favoritos em todos os seus aparelhos',
+  'Session ended': 'Sessão encerrada',
+  'Enter the code': 'Digite o código',
+  'Sent to': 'Enviado para',
+  'Change email': 'Trocar e-mail',
+  Code: 'Código',
+  'Code sent to': 'Código enviado para',
+  Next: 'Continuar',
+  'Type DELETE to confirm': 'Digite EXCLUIR para confirmar',
+  DELETE: 'EXCLUIR',
+  Email: 'E-mail',
+  'Send code': 'Enviar código',
+  'By signing in you accept the': 'Ao entrar, você aceita os',
+  Terms: 'Termos',
+  'and the': 'e a',
+  'Privacy notice': 'Privacidade',
+  'Sign in': 'Entrar',
+  'New code': 'Novo código',
+  'We sent a new code.': 'Enviamos um novo código.',
+  'Export account data': 'Exportar dados da conta',
+  'Sign out': 'Sair',
+  'Routes stay on this device': 'As rotas continuam neste aparelho',
+  'Delete account': 'Excluir conta',
+  'Delete account?': 'Excluir a conta?',
+  'The account and the saved routes and favorites kept in it are deleted for good. The copies on this device stay.':
+    'A conta e as rotas salvas e favoritos guardados nela são excluídos de vez. As cópias neste aparelho continuam.',
+  'Syncing…': 'Sincronizando…',
+  'Sending code…': 'Enviando código…',
+  'Signing in…': 'Entrando…',
+  'Exporting…': 'Exportando…',
+  'Deleting…': 'Excluindo…',
+  'Enter a valid email address.': 'Digite um e-mail válido.',
+  'Enter the 6-digit code.': 'Digite o código de 6 dígitos.',
+  'Your session ended. Sign in again.': 'Sua sessão terminou. Entre de novo.',
+  'Signed out. Your routes stay on this device.':
+    'Você saiu. As rotas continuam neste aparelho.',
+  'Account deleted. Your routes stay on this device.':
+    'Conta excluída. As rotas continuam neste aparelho.',
+  'Wrong code. Check it and try again.':
+    'Código incorreto. Confira e tente de novo.',
+  'This code has expired. Ask for a new one.':
+    'Este código expirou. Peça um novo.',
+  'Too many tries. Ask for a new code.':
+    'Tentativas demais. Peça um novo código.',
+  'The check did not pass. Try again.':
+    'A verificação não passou. Tente de novo.',
+  'The code could not be sent. Try again later.':
+    'Não foi possível enviar o código. Tente mais tarde.',
+  'Something went wrong. Try again.': 'Algo deu errado. Tente de novo.',
   'Saved route opened.': 'Rota salva aberta.',
   'Saved route deleted.': 'Rota salva excluída.',
   'Could not access saved routes.': 'Não foi possível acessar as rotas salvas.',
@@ -1015,6 +1067,16 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
       `Limite de uso ${kind === 'Weather' ? 'do clima' : 'da elevação'} atingido. Tente em ${n}${unit}.`,
   ],
   [/^Recalculate in (\d+) s$/, (n) => `Recalcular em ${n} s`],
+  // The account's last sync and its request limits (src/account-ui.ts).
+  [/^Synced at (.+)$/, (time) => `Sincronizado às ${time}`],
+  [
+    /^Synced on (.+) at (.+)$/,
+    (date, time) => `Sincronizado em ${date} às ${time}`,
+  ],
+  [
+    /^Too many attempts\. Try again in (\d+)(s| min| h)\.$/,
+    (n, unit) => `Pedidos demais. Tente em ${n}${unit}.`,
+  ],
   [/^Step (\d+) of (\d+)$/, (a, b) => `Etapa ${a} de ${b}`],
   [/^Climbs \((\d+)\)$/, (n) => `Subidas (${n})`],
   [/^Roundabout, exit (\d+)$/, (n) => `Rotatória, ${n}ª saída`],

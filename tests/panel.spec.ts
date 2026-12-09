@@ -435,8 +435,15 @@ for (const [width, language] of [
     // What applies at once comes first, in sections (#211).
     await expect(dialog.locator('.settings-section h3')).toHaveText(
       language === 'pt'
-        ? ['Geral', 'Mapa e pontos', 'Navegação', 'Backup', 'Serviços']
-        : ['General', 'Map and points', 'Navigation', 'Backup', 'Services'],
+        ? ['Conta', 'Geral', 'Mapa e pontos', 'Navegação', 'Backup', 'Serviços']
+        : [
+            'Account',
+            'General',
+            'Map and points',
+            'Navigation',
+            'Backup',
+            'Services',
+          ],
     );
     // The language lives here, not in the header (#304), and every
     // row's name keeps to one line.
@@ -445,12 +452,19 @@ for (const [width, language] of [
     const lines = await dialog
       .locator('.settings-row > label, .settings-row > span > span')
       .evaluateAll((spans) =>
-        spans.map((e) =>
-          Math.round(
-            e.getBoundingClientRect().height /
-              parseFloat(getComputedStyle(e).lineHeight),
+        spans
+          // The rows of a signed-in account are hidden here, and a row's
+          // explanation under its name may wrap.
+          .filter(
+            (e) =>
+              e.getClientRects().length && !e.classList.contains('account-sub'),
+          )
+          .map((e) =>
+            Math.round(
+              e.getBoundingClientRect().height /
+                parseFloat(getComputedStyle(e).lineHeight),
+            ),
           ),
-        ),
       );
     expect(lines).toEqual(Array(lines.length).fill(1));
     expect(lines.length).toBeGreaterThan(7);

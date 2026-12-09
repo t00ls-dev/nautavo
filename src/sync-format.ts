@@ -2,9 +2,10 @@
 // Accounts), shared by the device (src/sync.ts) and the Worker
 // (src/sync-server.ts): the route, the limits and what goes each way. The
 // Worker never reads an entry: it keeps the bytes the device compressed.
+import { ACCOUNT_PATH } from './account-format.ts';
 
 /** Where a device sends its changes and asks for the account's. */
-export const SYNC_PATH = '/api/account/sync';
+export const SYNC_PATH = `${ACCOUNT_PATH}/sync`;
 /** The kinds of entry, one per IndexedDB store. */
 export const SYNC_KINDS = ['route', 'favorite'] as const;
 export type SyncKind = (typeof SYNC_KINDS)[number];
