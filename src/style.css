@@ -1886,10 +1886,6 @@ dialog.settings .dialog-body {
 .settings-section .settings-subtitle + .settings-card {
   margin-top: 6px;
 }
-/* What a section is for, in a line under its title (Backup, Services). */
-.settings-section .settings-hint {
-  margin: -4px 4px 8px;
-}
 .settings-card {
   overflow: hidden;
   border: 1px solid var(--color-border);
