@@ -166,6 +166,28 @@ export const syncState = (page: Page) =>
     LIBRARY_DATABASE,
   );
 
+/** Changes what the device knows of the account (the `sync` store). */
+export const patchSyncState = (page: Page, patch: Partial<SyncAccount>) =>
+  page.evaluate(
+    ([database, change]) =>
+      new Promise<void>((resolve) => {
+        const open = indexedDB.open(database);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction('sync', 'readwrite');
+          const store = tx.objectStore('sync');
+          const read = store.get('account');
+          read.onsuccess = () =>
+            store.put({ ...(read.result as SyncAccount), ...change });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+        };
+      }),
+    [LIBRARY_DATABASE, patch] as const,
+  );
+
 /**
  * A device: a new browser context on the planner, in `language`, whose
  * account requests reach the Worker with the cookies of `jar` (none: no

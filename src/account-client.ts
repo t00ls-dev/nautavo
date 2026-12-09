@@ -20,6 +20,10 @@ const OFFLINE = 'This needs a connection. Try again when you are back online.';
 /** Without a Retry-After, a refused request waits this long. */
 const DEFAULT_WAIT_MS = 60_000;
 
+/** The request left but no answer came back (a lost connection, the
+ * deadline): what it did on the Worker is not known. */
+export const NO_ANSWER = 'NO_ANSWER';
+
 /** An account request that failed, with what to tell the person. */
 export class AccountError extends Error {
   constructor(
@@ -81,6 +85,7 @@ async function call(
   } catch {
     throw new AccountError(
       navigator.onLine ? 'Something went wrong. Try again.' : OFFLINE,
+      NO_ANSWER,
     );
   }
   if (response.ok) return response;
@@ -138,8 +143,15 @@ export async function signIn(
 export const signOut = () => call(`${AUTH_PATH}/sign-out`, {});
 
 /** Deletes the account; Better Auth says SESSION_EXPIRED for a sign-in
- * older than 15 minutes. */
-export const deleteAccount = () => call(`${AUTH_PATH}/delete-user`, {});
+ * older than 15 minutes. Resolves only on the Worker's word that it is
+ * gone; an answer that does not say so counts as no answer. */
+export async function deleteAccount(): Promise<void> {
+  const response = await call(`${AUTH_PATH}/delete-user`, {});
+  const answer = (await response.json().catch(() => undefined)) as
+    { success?: unknown } | undefined;
+  if (answer?.success !== true)
+    throw new AccountError('Something went wrong. Try again.', NO_ANSWER);
+}
 
 /** What the Worker's export holds (src/account.ts). */
 interface AccountExport {
