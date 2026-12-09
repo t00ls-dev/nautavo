@@ -16,7 +16,8 @@
     "knip": "knip",
     "test:browser": "playwright test",
     "lighthouse": "node scripts/lighthouse.mjs",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "migrate": "wrangler d1 migrations apply DB"
   },
   "dependencies": {
     "better-auth": "^1.7.30",

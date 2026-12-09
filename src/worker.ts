@@ -5,13 +5,13 @@
 // Runtime imports keep their extension: vite.config.ts loads this file.
 import type { AccountEnv, ExecutionContext } from './account-env.ts';
 import { REGION_PATH, regionAnswer, type RegionFields } from './region.ts';
-import { SECURITY_HEADERS } from './security-headers.ts';
+import { NOINDEX, SECURITY_HEADERS } from './security-headers.ts';
 
 /** Answers carry a location or nothing; none may be kept by any cache. */
 const NO_STORE = { 'Cache-Control': 'no-store' };
 /** What the Worker serves is never a page to index (only prod pages are);
  * _headers does not reach it, so it sends the security headers itself. */
-const HEADERS = { ...SECURITY_HEADERS, ...NO_STORE, 'X-Robots-Tag': 'noindex' };
+const HEADERS = { ...SECURITY_HEADERS, ...NO_STORE, ...NOINDEX };
 /** Where the account routes live: Better Auth's and the account's own. */
 const ACCOUNT_PREFIXES = ['/api/auth/', '/api/account/'];
 

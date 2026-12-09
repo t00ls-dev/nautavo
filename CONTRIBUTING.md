@@ -46,7 +46,8 @@ Every merge to `main` publishes https://nautavo.com/: CI runs the static checks,
 - **Order:** one deployment runs at a time, and only the current commit of `main` is published, so an older run never replaces a newer one. A commit whose CI fails is not published, and the site keeps the previous one.
 - **Which version is live:** the `prod` environment in GitHub lists each deployment with its commit, and each Worker version carries the commit as its tag.
 - **Rollback:** revert the commit in a pull request. When that cannot wait, the maintainer runs `npx wrangler rollback <version id> --env prod` (or Deployments in the Cloudflare dashboard) and then reverts it, since the next merge publishes `main` again.
-- **Failure:** a failed deployment leaves the published version in place; a failed check of the published page leaves a red run to look into at once.
+- **Database:** before publishing, Deploy applies the new D1 migrations of the commit to prod. Migrations only go forward and only add, so the version still published keeps working on the new schema, and a rollback of the code leaves the database as it is.
+- **Failure:** a failed migration or deployment leaves the published version in place; a failed check of the published page leaves a red run to look into at once.
 
 Changelog entries are listed by the date of their merge, newest first; they are live once merged. There are no versions.
 

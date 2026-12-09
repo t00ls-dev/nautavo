@@ -90,6 +90,10 @@ const policy = (directives: Record<string, string[]>) =>
     .map(([name, sources]) => `${name} ${sources.join(' ')}`)
     .join('; ');
 
+/** Keeps a page out of search engines: the preview's answers and the
+ * Worker's own carry it, since only prod pages are indexed. */
+export const NOINDEX = { 'X-Robots-Tag': 'noindex' };
+
 /** HTTP Strict Transport Security, as the published site sends it. */
 export const HSTS = 'max-age=31536000; includeSubDomains; preload';
 
@@ -152,13 +156,16 @@ export const devSecurityHeaders = (analytics = false): Record<string, string> =>
  * built for another address (`SITE_URL`, src/site.ts) leaves HSTS out: with
  * `includeSubDomains` and `preload` it would bind every subdomain of that
  * host to https for a year, a choice for its owner (docs/SELF-HOSTING.md).
+ * A build for the preview (`noindex`) adds `X-Robots-Tag: noindex`: only prod
+ * is indexed.
  */
 export function headersFile(
   rules: string,
   site = DEFAULT_SITE_URL,
   analytics = false,
+  noindex = false,
 ): string {
-  const lines = publishedHeaders(site, analytics).map(
+  const lines = publishedHeaders(site, analytics, noindex).map(
     ([name, value]) => `  ${name}: ${value}`,
   );
   return `${rules.trimEnd()}\n\n# Security headers (src/security-headers.ts).\n/*\n${lines.join('\n')}\n`;
@@ -168,11 +175,14 @@ export function headersFile(
 const publishedHeaders = (
   site: string,
   analytics: boolean,
-): [string, string][] =>
-  Object.entries(securityHeaders(analytics)).filter(
+  noindex: boolean,
+): [string, string][] => [
+  ...Object.entries(securityHeaders(analytics)).filter(
     ([name]) =>
       site === DEFAULT_SITE_URL || name !== 'Strict-Transport-Security',
-  );
+  ),
+  ...(noindex ? Object.entries(NOINDEX) : []),
+];
 
 /**
  * A page with a stamp of the security headers its build publishes, as an
@@ -184,10 +194,13 @@ export async function withHeadersStamp(
   html: string,
   site = DEFAULT_SITE_URL,
   analytics = false,
+  noindex = false,
 ): Promise<string> {
   const digest = await crypto.subtle.digest(
     'SHA-256',
-    new TextEncoder().encode(JSON.stringify(publishedHeaders(site, analytics))),
+    new TextEncoder().encode(
+      JSON.stringify(publishedHeaders(site, analytics, noindex)),
+    ),
   );
   const stamp = [...new Uint8Array(digest).slice(0, 8)]
     .map((byte) => byte.toString(16).padStart(2, '0'))
