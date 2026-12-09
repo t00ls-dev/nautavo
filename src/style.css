@@ -1857,11 +1857,12 @@ dialog.settings .dialog-body {
   padding: 4px 12px 20px;
   background: var(--color-subtle);
 }
-/* On the narrowest phones Settings takes the width less 8 px a side,
+/* On the narrowest phones My account takes the width less 8 px a side,
    past the browser's own limit for a dialog (100% less 2em and 6 px), so
-   each row's name keeps to one line (Download my account data). */
+   Download my account data keeps to one line at its usual size; Settings
+   keep the browser's width. */
 @media (max-width: 340px) {
-  dialog.settings {
+  #account-dialog {
     width: calc(100vw - 16px);
     max-width: none;
   }
