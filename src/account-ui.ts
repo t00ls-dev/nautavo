@@ -1,0 +1,505 @@
+// The optional account in Settings (AGENTS.md, Accounts), the first
+// section, in rows like the rest of Settings: signed out, one row that
+// opens the sign-in sheet (an email with Turnstile in view, then the code
+// sent to it) and says when a session ended; signed in, the address and its
+// last sync, the export, the sign-out and, in a card of its own, the
+// deletion, confirmed in two steps of its own sheet.
+// Loaded only by a build for an environment with accounts (vite.config.ts);
+// the requests are in src/account-client.ts.
+import {
+  AccountError,
+  askCode,
+  deleteAccount,
+  exportAccount,
+  signIn,
+  signOut,
+} from './account-client';
+import { byId as $ } from './dom';
+import { getLanguage, pageQuery, t } from './i18n';
+import { icon, iconControl, type IconName } from './icons';
+import { onlineAttempt } from './offline';
+import {
+  bindSyncAccount,
+  libraryChanges,
+  setSyncActive,
+  stopSync,
+  syncAccount,
+  type SyncAccount,
+} from './saved-routes';
+import { exportFile, JSON_TYPES, sharesFirst } from './share-file';
+import { syncNow } from './sync';
+import { visibleCheck, type VisibleCheck } from './turnstile';
+
+/** A sign-in this recent deletes the account without a new code; the
+ * Worker allows 15 minutes, and a minute is left for the clocks. */
+const FRESH_MS = 14 * 60_000;
+const CODE = /^\d{6}$/;
+
+/** A field in a card: its label above, the input below. */
+const field = (id: string, label: string, attributes: string) =>
+  `<div class="settings-card"><div class="settings-field"><label for="${id}">${label}</label><input id="${id}" ${attributes} /></div></div>`;
+const CODE_INPUT =
+  'type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" class="code-input"';
+
+const SECTION = `<h3 id="account-title">Account</h3>
+<div id="account-out" class="settings-card">
+  <button id="account-open" class="settings-row account-head" type="button"><span id="account-open-badge" class="account-badge"></span><span class="account-row-text"><span id="account-open-title" class="account-head-title">Sign in</span><span id="account-open-sub" class="account-sub"></span></span></button>
+</div>
+<div id="account-in" hidden>
+  <div class="settings-card">
+    <div class="settings-row account-who"><span id="account-initial" class="account-badge account-initial" aria-hidden="true"></span><span class="account-row-text"><span id="account-in-email" class="account-address"></span><span class="account-sub account-synced"><span id="account-synced"></span></span></span></div>
+    <button id="account-export" class="settings-row" type="button">Export account data</button>
+    <button id="account-sign-out" class="settings-row" type="button"><span class="account-row-text"><span>Sign out</span><span class="account-sub">Routes stay on this device</span></span></button>
+  </div>
+  <div class="settings-card account-danger-card">
+    <button id="account-delete" class="settings-row account-danger" type="button">Delete account</button>
+  </div>
+</div>
+<p id="account-status" class="hint" role="status"></p>`;
+
+/** A sheet's title, centered between a space and its close button. */
+const head = (id: string, title: string) =>
+  `<div class="account-sheet-head"><span></span><h2 id="${id}">${title}</h2><button class="account-sheet-close" type="button">Close</button></div>`;
+
+const SIGN_IN = `${head('account-sheet-title', 'Sign in')}
+<form id="account-email-step" novalidate>
+  ${field('account-email', 'Email', 'type="email" autocomplete="email" maxlength="254" enterkeyhint="send"')}
+  <div id="account-out-check" class="account-check account-check-shown"></div>
+  <button id="account-send" class="primary account-action" type="submit">Send code</button>
+  <p class="hint account-terms"><span>By signing in you accept the</span> <a id="account-terms" target="_blank" rel="noopener">Terms</a> <span>and the</span> <a id="account-privacy" target="_blank" rel="noopener">Privacy notice</a><span>.</span></p>
+</form>
+<form id="account-code-step" novalidate hidden>
+  <p class="account-sent"><span>Sent to</span><strong id="account-code-email" class="account-address"></strong></p>
+  ${field('account-otp', 'Code', `${CODE_INPUT} enterkeyhint="go"`)}
+  <div id="account-code-check" class="account-check"></div>
+  <button id="account-sign-in" class="primary account-action" type="submit">Sign in</button>
+  <div class="account-pair">
+    <button id="account-change" class="account-action account-secondary" type="button">Change email</button>
+    <button id="account-resend" class="account-action account-secondary" type="button">New code</button>
+  </div>
+  <p id="account-sheet-status" class="hint account-sheet-status" role="status"></p>
+</form>
+<p id="account-sheet-error" class="dialog-error" role="alert" hidden></p>`;
+
+const DELETE = `${head('account-delete-title', 'Delete account?')}
+<div id="account-delete-intro">
+  <p>The account and the saved routes and favorites kept in it are deleted for good. The copies on this device stay.</p>
+  <div class="account-pair">
+    <button id="account-delete-keep" class="account-action" type="button">Cancel</button>
+    <button id="account-delete-next" class="account-action" type="button">Next</button>
+  </div>
+</div>
+<form id="account-delete-form" novalidate hidden>
+  ${field('account-delete-word', 'Type DELETE to confirm', 'type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"')}
+  <div id="account-delete-code" class="account-confirm" hidden>
+    <p class="account-sent"><span>Code sent to</span><strong id="account-delete-email" class="account-address"></strong></p>
+    ${field('account-delete-otp', 'Code', CODE_INPUT)}
+    <div id="account-delete-check" class="account-check"></div>
+    <button id="account-delete-resend" class="account-action account-secondary" type="button">New code</button>
+  </div>
+  <p id="account-delete-error" class="dialog-error" role="alert" hidden></p>
+  <button id="account-delete-confirm" class="danger account-action" type="submit" disabled>Delete account</button>
+  <button id="account-delete-cancel" class="account-action" type="button">Cancel</button>
+</form>`;
+
+/** A sheet from the bottom, like the app's others, holding `html`. */
+function sheet(id: string, title: string, html: string): HTMLDialogElement {
+  const dialog = document.createElement('dialog');
+  dialog.id = id;
+  dialog.className = 'nav-notice account-dialog';
+  dialog.setAttribute('aria-labelledby', title);
+  dialog.tabIndex = -1;
+  dialog.innerHTML = html;
+  document.body.append(dialog);
+  return dialog;
+}
+
+/** The message of a refusal, or the general one. */
+const reason = (error: unknown) =>
+  error instanceof AccountError
+    ? error.message
+    : 'Something went wrong. Try again.';
+
+/** Shows `message` in an error line, or hides it. */
+function showError(line: HTMLElement, message: string) {
+  line.textContent = message ? t(message) : '';
+  line.hidden = !message;
+}
+
+/** "Synced at 14:05", with the date when it was not today. */
+function syncedText(account: SyncAccount): string {
+  if (!account.lastSync) return 'Syncing…';
+  const at = new Date(account.lastSync);
+  const locale = getLanguage() === 'pt' ? 'pt-BR' : 'en';
+  const time = at.toLocaleTimeString(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return at.toDateString() === new Date().toDateString()
+    ? `Synced at ${time}`
+    : `Synced on ${at.toLocaleDateString(locale, { day: 'numeric', month: 'short' })} at ${time}`;
+}
+
+/** Runs `task` with `button` showing `busy` meanwhile. */
+async function busy<T>(
+  button: HTMLButtonElement,
+  label: string,
+  task: () => Promise<T>,
+): Promise<T> {
+  const text = button.querySelector('.button-label') ?? button;
+  const idle = text.textContent;
+  button.disabled = true;
+  text.textContent = label;
+  try {
+    return await task();
+  } finally {
+    button.disabled = false;
+    text.textContent = idle;
+  }
+}
+
+/** A button's text in a span, after its icon. */
+function withIcon(button: HTMLElement, name: IconName) {
+  const label = document.createElement('span');
+  label.className = 'button-label';
+  label.append(...button.childNodes);
+  button.replaceChildren(icon(name), label);
+}
+
+export function setupAccount(): void {
+  const section = document.createElement('section');
+  section.className = 'settings-section account-section';
+  section.setAttribute('aria-labelledby', 'account-title');
+  section.innerHTML = SECTION;
+  // First in Settings: who is signed in, before what the settings change.
+  document.querySelector('#settings-dialog .settings-section')!.before(section);
+  const signInSheet = sheet(
+    'account-sign-in-dialog',
+    'account-sheet-title',
+    SIGN_IN,
+  );
+  const deleteSheet = sheet(
+    'account-delete-dialog',
+    'account-delete-title',
+    DELETE,
+  );
+  for (const dialog of [signInSheet, deleteSheet]) {
+    const close = dialog.querySelector<HTMLElement>('.account-sheet-close')!;
+    iconControl(close, 'close', 'Close', true);
+    close.onclick = () => dialog.close();
+  }
+
+  const signedIn = $('account-in'),
+    emailStep = $<HTMLFormElement>('account-email-step'),
+    codeStep = $<HTMLFormElement>('account-code-step'),
+    email = $<HTMLInputElement>('account-email'),
+    otp = $<HTMLInputElement>('account-otp'),
+    sheetError = $('account-sheet-error'),
+    sheetStatus = $('account-sheet-status'),
+    status = $('account-status');
+  withIcon($('account-export'), 'download');
+  withIcon($('account-sign-out'), 'logout');
+  withIcon($('account-delete'), 'trash');
+  $('account-open').append(icon('chevron'));
+  section.querySelector('.account-synced')!.prepend(icon('check'));
+
+  /** What the device knows of the account, as last read. */
+  let known: SyncAccount | undefined;
+  /** The address a code was sent to, while the sheet asks for it. */
+  let codeEmail: string | null = null;
+  /** Turnstile in the open sheet, ready with the first code's pass. */
+  let check: VisibleCheck | null = null;
+  const say = (message: string) => {
+    status.textContent = message ? t(message) : '';
+  };
+  /** The sheet's lines: why a request failed, or that a code went out. */
+  const tell = (error: string, note = '') => {
+    showError(sheetError, error);
+    sheetStatus.textContent = note ? t(note) : '';
+  };
+  const fail = (error: unknown) => tell(reason(error));
+  const links = () => {
+    const query = pageQuery(getLanguage());
+    $<HTMLAnchorElement>('account-terms').href = `./terms${query}`;
+    $<HTMLAnchorElement>('account-privacy').href = `./privacy${query}`;
+  };
+
+  async function render() {
+    known = await syncAccount().catch(() => undefined);
+    const active = known?.active === true;
+    // A session the Worker refused keeps the sign-in's time.
+    const ended = !active && Boolean(known?.signedInAt);
+    $('account-out').hidden = active;
+    signedIn.hidden = !active;
+    links();
+    $('account-open-title').textContent = t(
+      ended ? 'Session ended' : 'Sign in',
+    );
+    const sub = $('account-open-sub');
+    sub.textContent = ended
+      ? (known?.email ?? '')
+      : t('Saved routes and favorites on all your devices');
+    sub.title = ended ? sub.textContent : '';
+    sub.classList.toggle('account-address', ended);
+    const badge = $('account-open-badge');
+    badge.replaceChildren(icon(ended ? 'alert' : 'person'));
+    badge.classList.toggle('warn', ended);
+    if (active) {
+      const address = known?.email ?? '';
+      $('account-initial').textContent = address.charAt(0).toUpperCase();
+      $('account-in-email').textContent = address;
+      $('account-in-email').title = address;
+      $('account-synced').textContent = t(syncedText(known!));
+    }
+  }
+
+  /** Shows the sheet's step: the email, or the code sent to `codeEmail`. */
+  function step() {
+    const code = codeEmail !== null;
+    emailStep.hidden = code;
+    codeStep.hidden = !code;
+    $('account-sheet-title').textContent = t(
+      code ? 'Enter the code' : 'Sign in',
+    );
+    if (code) {
+      $('account-code-email').textContent = codeEmail;
+      $('account-code-email').title = codeEmail ?? '';
+    }
+    // The error line sits above the step's main button.
+    $(code ? 'account-sign-in' : 'account-send').before(sheetError);
+  }
+
+  // The sheet opens with no field focused, so no keyboard comes up by
+  // itself; Turnstile starts its check as it opens.
+  $('account-open').onclick = () => {
+    say('');
+    tell('');
+    if (!codeEmail && !email.value && known?.email) email.value = known.email;
+    links();
+    step();
+    signInSheet.showModal();
+    signInSheet.focus();
+    check ??= visibleCheck($('account-out-check'));
+  };
+  signInSheet.addEventListener('close', () => {
+    check?.remove();
+    check = null;
+  });
+
+  emailStep.onsubmit = (event) => {
+    event.preventDefault();
+    const address = email.value.trim().toLowerCase();
+    if (!email.checkValidity() || !address.includes('@')) {
+      tell('Enter a valid email address.');
+      email.focus();
+      return;
+    }
+    tell('');
+    check ??= visibleCheck($('account-out-check'));
+    const pass = check;
+    void busy($<HTMLButtonElement>('account-send'), t('Sending code…'), () =>
+      askCode(address, pass),
+    ).then(() => {
+      codeEmail = address;
+      otp.value = '';
+      step();
+      otp.focus();
+    }, fail);
+  };
+
+  codeStep.onsubmit = (event) => {
+    event.preventDefault();
+    const code = otp.value.trim();
+    if (!CODE.test(code) || !codeEmail) {
+      tell('Enter the 6-digit code.');
+      otp.focus();
+      return;
+    }
+    const address = codeEmail;
+    tell('');
+    void busy($<HTMLButtonElement>('account-sign-in'), t('Signing in…'), () =>
+      signIn(address, code),
+    ).then(async (user) => {
+      codeEmail = null;
+      signInSheet.close();
+      await bindSyncAccount(user.id, {
+        active: true,
+        email: user.email,
+        signedInAt: new Date().toISOString(),
+      });
+      await render();
+      await syncNow();
+      await render();
+    }, fail);
+  };
+
+  $('account-resend').onclick = () => {
+    if (!codeEmail) return;
+    const address = codeEmail;
+    tell('');
+    void busy($<HTMLButtonElement>('account-resend'), t('Sending code…'), () =>
+      askCode(address, $('account-code-check')),
+    ).then(() => {
+      tell('', 'We sent a new code.');
+      otp.value = '';
+    }, fail);
+  };
+  $('account-change').onclick = () => {
+    if (codeEmail) email.value = codeEmail;
+    codeEmail = null;
+    tell('');
+    step();
+  };
+
+  // Offline, the session ends on the Worker once the connection returns;
+  // syncing stops here at once either way.
+  const waitOnline = onlineAttempt();
+  $('account-sign-out').onclick = () => {
+    const end = () => void signOut().catch(() => undefined);
+    if (!waitOnline(end)) end();
+    void stopSync().then(() => {
+      say('Signed out. Your routes stay on this device.');
+      return render();
+    });
+  };
+
+  $('account-export').onclick = () => {
+    say('');
+    void busy(
+      $<HTMLButtonElement>('account-export'),
+      t('Exporting…'),
+      exportAccount,
+    ).then(
+      (text) =>
+        exportFile(
+          text,
+          `nautavo-account-${new Date().toISOString().slice(0, 10)}.json`,
+          {
+            share: sharesFirst(),
+            types: JSON_TYPES,
+            downloadType: 'application/json',
+          },
+        ),
+      async (error: unknown) => {
+        // An ended session is said by the section itself.
+        if (error instanceof AccountError && error.status === 401)
+          await setSyncActive(false);
+        else say(reason(error));
+      },
+    );
+  };
+
+  setupDeletion(deleteSheet, render, say);
+
+  libraryChanges.addEventListener('account', () => void render());
+  libraryChanges.addEventListener('synced', () => void render());
+  $('settings-dialog').addEventListener('toggle', () => void render());
+  $('language').addEventListener('change', () => {
+    step();
+    void render();
+  });
+  void render();
+}
+
+/**
+ * Delete account, in two steps of its own sheet: what goes and what stays,
+ * with Cancel beside Continue; then the word DELETE typed, and a new code
+ * when the sign-in is not recent, before the red button can be pressed.
+ */
+function setupDeletion(
+  dialog: HTMLDialogElement,
+  render: () => Promise<void>,
+  say: (message: string) => void,
+) {
+  const intro = $('account-delete-intro'),
+    form = $<HTMLFormElement>('account-delete-form'),
+    word = $<HTMLInputElement>('account-delete-word'),
+    codeBlock = $('account-delete-code'),
+    otp = $<HTMLInputElement>('account-delete-otp'),
+    error = $('account-delete-error'),
+    confirm = $<HTMLButtonElement>('account-delete-confirm');
+  let address = '';
+  let signedInAt = Number.NaN;
+  let deleting = false;
+  const failed = (problem: unknown) => showError(error, reason(problem));
+  /** The red button waits for the word, and for the code when asked. */
+  const ready = () =>
+    word.value.trim().toUpperCase() === t('DELETE') &&
+    (codeBlock.hidden || CODE.test(otp.value.trim()));
+  const update = () => {
+    confirm.disabled = deleting || !ready();
+  };
+  const sendCode = () => {
+    codeBlock.hidden = false;
+    $('account-delete-email').textContent = address;
+    $('account-delete-email').title = address;
+    showError(error, '');
+    update();
+    void busy(
+      $<HTMLButtonElement>('account-delete-resend'),
+      t('Sending code…'),
+      () => askCode(address, $('account-delete-check')),
+    ).then(() => undefined, failed);
+  };
+
+  $('account-delete').onclick = async () => {
+    const account = await syncAccount().catch(() => undefined);
+    address = account?.email ?? '';
+    signedInAt = Date.parse(account?.signedInAt ?? '');
+    word.value = '';
+    otp.value = '';
+    showError(error, '');
+    codeBlock.hidden = true;
+    intro.hidden = false;
+    form.hidden = true;
+    update();
+    dialog.showModal();
+    dialog.focus();
+  };
+  $('account-delete-keep').onclick = () => dialog.close();
+  $('account-delete-cancel').onclick = () => dialog.close();
+  $('account-delete-next').onclick = () => {
+    intro.hidden = true;
+    form.hidden = false;
+    dialog.focus();
+    if (!(Date.now() - signedInAt < FRESH_MS)) sendCode();
+  };
+  $('account-delete-resend').onclick = sendCode;
+  word.addEventListener('input', update);
+  otp.addEventListener('input', update);
+  $('language').addEventListener('change', update);
+
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    if (!ready()) return;
+    const code = otp.value.trim();
+    showError(error, '');
+    deleting = true;
+    void busy(confirm, t('Deleting…'), async () => {
+      if (!codeBlock.hidden) await signIn(address, code);
+      await deleteAccount();
+    })
+      .then(
+        async () => {
+          await stopSync(true);
+          dialog.close();
+          say('Account deleted. Your routes stay on this device.');
+          await render();
+        },
+        (problem: unknown) => {
+          // Better Auth asks for a recent sign-in: a new code, then again.
+          if (
+            problem instanceof AccountError &&
+            problem.code === 'SESSION_EXPIRED'
+          ) {
+            otp.value = '';
+            sendCode();
+          } else failed(problem);
+        },
+      )
+      .finally(() => {
+        deleting = false;
+        update();
+      });
+  };
+}

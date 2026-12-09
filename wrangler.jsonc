@@ -39,6 +39,10 @@
       "migrations_dir": "migrations",
     },
   ],
+  // ACCOUNTS is read by the build too (vite.config.ts): a page built for an
+  // environment without accounts has no account section. Turnstile's site key
+  // is not here: the build takes it from VITE_PUBLIC_TURNSTILE_SITE_KEY, out
+  // of the repository, and without it shows no account section either.
   "vars": {
     "ACCOUNTS": "on",
     "AUTH_URL": "http://127.0.0.1:8787",

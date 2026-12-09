@@ -72,18 +72,34 @@ const PERMISSIONS: Record<string, string> = {
  * never connects there, so the policy does not allow it.
  */
 const ANALYTICS_SOURCES = ['https://eu.i.posthog.com'];
+/**
+ * Cloudflare Turnstile (src/turnstile.ts), whose script and frame the
+ * account's sign-in loads, allowed only by a build for an environment with
+ * accounts (wrangler.jsonc).
+ */
+const TURNSTILE_SOURCES = ['https://challenges.cloudflare.com'];
 
-/** `directives` with the analytics' address when the build has the key. */
-const withAnalytics = (
+/** What a build adds to the app (vite.config.ts): the analytics, with their
+ * key, and the account, where its environment has accounts. */
+export interface BuildSources {
+  analytics?: boolean;
+  accounts?: boolean;
+}
+
+/** `directives` with what the build adds. */
+function withSources(
   directives: Record<string, string[]>,
-  analytics: boolean,
-): Record<string, string[]> =>
-  analytics
-    ? {
-        ...directives,
-        'connect-src': [...directives['connect-src'], ...ANALYTICS_SOURCES],
-      }
-    : directives;
+  sources: BuildSources,
+): Record<string, string[]> {
+  const added = { ...directives };
+  if (sources.analytics)
+    added['connect-src'] = [...added['connect-src'], ...ANALYTICS_SOURCES];
+  if (sources.accounts) {
+    added['script-src'] = [...added['script-src'], ...TURNSTILE_SOURCES];
+    added['frame-src'] = TURNSTILE_SOURCES;
+  }
+  return added;
+}
 
 const policy = (directives: Record<string, string[]>) =>
   Object.entries(directives)
@@ -116,15 +132,13 @@ const headers = (csp: string): Record<string, string> => ({
     .join(', '),
 });
 
-/**
- * The published security headers; `analytics` (a build with the PostHog key,
- * vite.config.ts) adds the analytics' address to `connect-src`.
- */
-export const securityHeaders = (analytics = false): Record<string, string> =>
-  headers(policy(withAnalytics(CSP, analytics)));
+/** The published security headers, with what the build adds. */
+export const securityHeaders = (
+  sources: BuildSources = {},
+): Record<string, string> => headers(policy(withSources(CSP, sources)));
 
-/** The headers without analytics, as the Worker's own answers send them: its
- * 404 and /api/region run no script. */
+/** The headers without what a build adds, as the Worker's own answers send
+ * them: its 404 and JSON answers run no script. */
 export const SECURITY_HEADERS = securityHeaders();
 
 /**
@@ -132,10 +146,12 @@ export const SECURITY_HEADERS = securityHeaders();
  * running the app locally is how a service on this machine is used over http
  * (browsers reject IPv6 sources, so `[::1]` is not listed).
  */
-export const devSecurityHeaders = (analytics = false): Record<string, string> =>
+export const devSecurityHeaders = (
+  sources: BuildSources = {},
+): Record<string, string> =>
   headers(
     policy(
-      withAnalytics(
+      withSources(
         {
           ...CSP,
           'style-src': [...CSP['style-src'], "'unsafe-inline'"],
@@ -145,14 +161,14 @@ export const devSecurityHeaders = (analytics = false): Record<string, string> =>
             'http://127.0.0.1:*',
           ],
         },
-        analytics,
+        sources,
       ),
     ),
   );
 
 /**
- * public/_headers with every security header added for all paths (`analytics`
- * as in `securityHeaders`). A copy
+ * public/_headers with every security header added for all paths, with what
+ * the build adds (`securityHeaders`). A copy
  * built for another address (`SITE_URL`, src/site.ts) leaves HSTS out: with
  * `includeSubDomains` and `preload` it would bind every subdomain of that
  * host to https for a year, a choice for its owner (docs/SELF-HOSTING.md).
@@ -162,10 +178,10 @@ export const devSecurityHeaders = (analytics = false): Record<string, string> =>
 export function headersFile(
   rules: string,
   site = DEFAULT_SITE_URL,
-  analytics = false,
+  sources: BuildSources = {},
   noindex = false,
 ): string {
-  const lines = publishedHeaders(site, analytics, noindex).map(
+  const lines = publishedHeaders(site, sources, noindex).map(
     ([name, value]) => `  ${name}: ${value}`,
   );
   return `${rules.trimEnd()}\n\n# Security headers (src/security-headers.ts).\n/*\n${lines.join('\n')}\n`;
@@ -174,10 +190,10 @@ export function headersFile(
 /** The security headers a build for `site` publishes, in order. */
 const publishedHeaders = (
   site: string,
-  analytics: boolean,
+  sources: BuildSources,
   noindex: boolean,
 ): [string, string][] => [
-  ...Object.entries(securityHeaders(analytics)).filter(
+  ...Object.entries(securityHeaders(sources)).filter(
     ([name]) =>
       site === DEFAULT_SITE_URL || name !== 'Strict-Transport-Security',
   ),
@@ -193,13 +209,13 @@ const publishedHeaders = (
 export async function withHeadersStamp(
   html: string,
   site = DEFAULT_SITE_URL,
-  analytics = false,
+  sources: BuildSources = {},
   noindex = false,
 ): Promise<string> {
   const digest = await crypto.subtle.digest(
     'SHA-256',
     new TextEncoder().encode(
-      JSON.stringify(publishedHeaders(site, analytics, noindex)),
+      JSON.stringify(publishedHeaders(site, sources, noindex)),
     ),
   );
   const stamp = [...new Uint8Array(digest).slice(0, 8)]

@@ -24,6 +24,7 @@
   --color-primary-strong: #0b5e52;
   --color-focus: #0b72c6;
   --color-danger: #a3262b;
+  --color-danger-strong: #831e22;
   --color-danger-bg: #fdecec;
   --color-warning: #74420b;
   --color-warning-bg: #fff5e1;
@@ -153,6 +154,17 @@ button:disabled {
    disabled primary button must not look enabled. */
 .primary:hover:not(:disabled) {
   background: var(--color-primary-strong);
+  color: #fff;
+}
+/* An action that deletes for good, such as Delete account. */
+.danger {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: #fff;
+  font-weight: 650;
+}
+.danger:hover:not(:disabled) {
+  background: var(--color-danger-strong);
   color: #fff;
 }
 .ghost {
@@ -1930,7 +1942,8 @@ dialog.settings .dialog-body {
   border-width: 0;
   border-radius: 0;
 }
-.settings-card > .file-button {
+.settings-card > .file-button,
+.settings-card > * + button.settings-row {
   border-top-width: 1px;
   border-color: var(--color-border);
 }
@@ -1940,8 +1953,238 @@ dialog.settings .dialog-body {
 .service-group > summary:focus-visible {
   outline-offset: -3px;
 }
-#backup-status {
+#backup-status,
+#account-status {
   margin: 8px 4px 0;
+}
+/* The optional account (src/account-ui.ts): rows like the rest of
+   Settings, a round badge before the first, and the sign-in and deletion
+   sheets with a field whose label sits above it. */
+.settings-card > .account-head,
+.settings-card > .account-who {
+  min-height: 64px;
+  padding-block: 10px;
+}
+.account-head > .icon-chevron {
+  flex: none;
+  margin-left: auto;
+  color: var(--color-text-muted);
+  transform: rotate(90deg);
+}
+.account-badge {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-soft);
+  color: var(--color-primary);
+}
+.account-badge.warn {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+.account-initial {
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+.account-row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  text-align: left;
+}
+.account-head-title,
+.account-who .account-address {
+  font-weight: 600;
+}
+/* An address keeps to one line, cut at its end; the whole is its title. */
+.account-address {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-sub {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+.account-sub.warn {
+  color: var(--color-warning);
+}
+.account-synced {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.account-synced > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--color-primary);
+}
+.settings-card > #account-sign-out {
+  padding-block: 8px;
+}
+.account-danger-card {
+  margin-top: 12px;
+}
+.settings-card > .account-danger {
+  color: var(--color-danger);
+}
+.account-sheet-head {
+  display: grid;
+  grid-template-columns: var(--control) minmax(0, 1fr) var(--control);
+  align-items: center;
+  gap: 8px;
+  margin: -8px 0 12px;
+}
+.account-dialog .account-sheet-head h2 {
+  margin: 0;
+  font-size: 20px;
+  text-align: center;
+}
+.account-sheet-close {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.account-dialog > div:not(.account-sheet-head) > * + *,
+.account-dialog form > * + * {
+  margin-top: 12px;
+}
+.account-dialog form > p,
+.account-dialog > div > p {
+  margin-bottom: 0;
+}
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px 6px;
+}
+.settings-field label {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.settings-field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font-size: 16px;
+  text-overflow: ellipsis;
+}
+.settings-field input:focus-visible {
+  outline: none;
+}
+.settings-card:has(.settings-field input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.settings-field .code-input {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.4em;
+  text-align: center;
+}
+.account-action {
+  width: 100%;
+  min-height: 52px;
+  border-radius: var(--radius-large);
+  font-size: 16px;
+}
+.account-secondary {
+  min-height: 48px;
+  color: var(--color-primary);
+  font-weight: 600;
+}
+/* Turnstile's widget, shown only when Cloudflare asks something. */
+.account-check:empty:not(.account-check-shown) {
+  display: none;
+}
+.account-check {
+  display: flex;
+  justify-content: center;
+}
+.account-dialog .account-terms {
+  font-size: 13px;
+  text-align: center;
+}
+/* "Sent to" and the address on one centered line, the address cut. */
+.account-dialog .account-sent {
+  display: flex;
+  justify-content: center;
+  gap: 0.3em;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 15px;
+}
+.account-sent span {
+  flex: none;
+}
+.account-sent strong {
+  min-width: 0;
+  color: var(--color-text);
+}
+/* Two actions of equal weight, side by side. */
+.account-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.account-pair .account-action {
+  padding-inline: 8px;
+  font-size: 15px;
+}
+/* Turnstile in view: room kept for the widget (65 px high), as wide as the
+   field and the button. */
+.account-check-shown {
+  min-height: 65px;
+}
+.account-check-shown > * {
+  flex: 1;
+}
+/* At 320 px the sheet's sides narrow to 10 px, so the field, Turnstile
+   (300 px at least) and the button share one width. */
+dialog.nav-notice.account-dialog {
+  padding-inline: clamp(10px, calc((100vw - 300px) / 2), 16px);
+}
+/* The terms keep the sheet's gap under the button. */
+.account-dialog .account-terms {
+  margin: 12px 0 0;
+}
+.account-confirm {
+  padding: 12px;
+  border-radius: var(--radius-large);
+  background: var(--color-subtle);
+}
+.account-confirm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.account-dialog .dialog-error {
+  margin: 0;
+}
+.account-dialog .account-sheet-status {
+  margin: 4px 0 0;
+  text-align: center;
+}
+.account-sheet-status:empty {
+  display: none;
 }
 /* Services in Settings (#51): each group a row, with a mark
    whose shape and color both say its worst status (a circle answered, a
@@ -4414,7 +4657,9 @@ dialog.nav-notice::backdrop {
 #favorite-save,
 #favorite-cancel,
 #save-confirm,
-#save-cancel {
+#save-cancel,
+#account-delete-confirm,
+#account-delete-cancel {
   width: 100%;
   min-height: 52px;
   border-radius: var(--radius-large);
@@ -4433,7 +4678,8 @@ dialog.nav-notice::backdrop {
 }
 #nav-resume-dismiss,
 #favorite-cancel,
-#save-cancel {
+#save-cancel,
+#account-delete-cancel {
   margin-top: 8px;
 }
 /* Save route sheet (#301): the name the route is saved under. */

@@ -24,6 +24,9 @@ export default defineConfig({
     {
       command: 'npm run dev -- --host 127.0.0.1',
       url: 'http://127.0.0.1:5173/',
+      // Cloudflare's test widget, which always passes, so the account's
+      // section is there (account.spec.ts answers its script with a stub).
+      env: { VITE_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA' },
       reuseExistingServer: !process.env.CI,
       timeout: 30000,
     },

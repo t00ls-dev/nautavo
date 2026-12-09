@@ -8,7 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { getMigrations } from 'better-auth/db/migration';
 import { unstable_readConfig } from 'wrangler';
 import { createAuth, syncKey } from '../src/auth';
-import { EXPORT_PATH, TURNSTILE_HEADER } from '../src/account';
+import { EXPORT_PATH, TURNSTILE_HEADER } from '../src/account-format';
 import { consume, limitKey, LIMITS } from '../src/rate-limit';
 import {
   ACCOUNT_BYTES,

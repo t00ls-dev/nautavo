@@ -3,17 +3,14 @@
 // and Turnstile, and /api/account for the sync of saved routes and favorites
 // and the export of the account's data.
 import type { AccountEnv, ExecutionContext } from './account-env.ts';
-import { AUTH_PATH, createAuth, emailKeys, syncKey } from './auth.ts';
+import { AUTH_PATH, EXPORT_PATH, TURNSTILE_HEADER } from './account-format.ts';
+import { createAuth, emailKeys, syncKey } from './auth.ts';
 import { emailLanguage, sendCode } from './account-email.ts';
 import { consume, LIMITS, type Rule } from './rate-limit.ts';
 import { SYNC_PATH } from './sync-format.ts';
 import { syncChanges, syncedEntries, syncPage } from './sync-server.ts';
 import { LIBRARY_FORMAT } from './library-format.ts';
 
-/** The account's own routes beside Better Auth's. */
-const ACCOUNT_PATH = '/api/account';
-/** The export of everything the account holds. */
-export const EXPORT_PATH = `${ACCOUNT_PATH}/export`;
 /** Better Auth's paths that are open: sign-in by code, session, sign-out, deletion. */
 const OPEN_PATHS = new Set([
   '/email-otp/send-verification-otp',
@@ -25,8 +22,6 @@ const OPEN_PATHS = new Set([
 /** Cloudflare's Turnstile check (docs/SERVICES.md). */
 export const TURNSTILE_URL =
   'https://challenges.cloudflare.com/turnstile/v0/siteverify';
-/** The header that carries the Turnstile token, as Better Auth names it. */
-export const TURNSTILE_HEADER = 'x-captcha-response';
 
 const json = (body: unknown, status = 200, headers: HeadersInit = {}) =>
   Response.json(body, { status, headers });

@@ -57,6 +57,7 @@ const paths = {
   alert: '<path d="m12 3 10 18H2Z M12 9v5m0 3v.1"/>',
   play: '<path d="m8 5 11 7-11 7Z"/>',
   chevron: '<path d="m6 15 6-6 6 6"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
   external:
     '<path d="M14 3h7v7m0-7L10 14M10 3H4a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-6"/>',
@@ -112,6 +113,11 @@ const paths = {
     '<path d="M4 12a8 8 0 0 1 14-5l2 2m0-4v4h-4m4 3a8 8 0 0 1-14 5l-2-2m0 4v-4h4"/>',
   refresh: '<path d="M20 12a8 8 0 1 1-3-6.2M20 4v4h-4"/>',
   download: '<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/>',
+  // The optional account in Settings: its address, and Sign out.
+  person:
+    '<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  logout:
+    '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 16l-4-4 4-4M5 12h11"/>',
   upload: '<path d="M12 20V9m0 0-4 4m4-4 4 4M5 4h14"/>',
   // Moving time on the share image (#45).
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',

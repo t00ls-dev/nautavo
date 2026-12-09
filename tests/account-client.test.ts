@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import { readableExport, refusal } from '../src/account-client';
+import { setLanguage, translate } from '../src/i18n';
+import { parseLibraryBackup } from '../src/saved-routes';
+import { syncEntry } from '../src/sync';
+import { widgetSize } from '../src/turnstile';
+import { favorite, record, uuid } from './library-fixture';
+
+describe("the account's answers", () => {
+  it('say what each refusal means, in both languages', () => {
+    const said = [
+      refusal(400, 'INVALID_OTP', null),
+      refusal(400, 'OTP_EXPIRED', null),
+      refusal(403, 'TOO_MANY_ATTEMPTS', null),
+      refusal(429, undefined, '900'),
+      refusal(429, undefined, null),
+      refusal(401, undefined, null),
+      refusal(403, undefined, null),
+      refusal(503, undefined, null),
+      refusal(500, undefined, null),
+    ];
+    expect(said).toEqual([
+      'Wrong code. Check it and try again.',
+      'This code has expired. Ask for a new one.',
+      'Too many tries. Ask for a new code.',
+      // The Worker's Retry-After, else a minute.
+      'Too many attempts. Try again in 15 min.',
+      'Too many attempts. Try again in 60s.',
+      'Your session ended. Sign in again.',
+      'The check did not pass. Try again.',
+      'The code could not be sent. Try again later.',
+      'Something went wrong. Try again.',
+    ]);
+    setLanguage('pt');
+    for (const message of said)
+      expect(translate(message, 'pt'), message).not.toBe(message);
+    setLanguage('en');
+  });
+
+  it('make the export a backup that imports, with the account and its deletion marks', () => {
+    const route = record();
+    const place = favorite();
+    const text = readableExport({
+      exportedAt: '2026-12-09T08:00:00.000Z',
+      account: {
+        email: 'ana@example.com',
+        createdAt: '2026-12-01T08:00:00.000Z',
+      },
+      sessions: [
+        {
+          createdAt: '2026-12-09T07:00:00.000Z',
+          expiresAt: '2027-01-08T07:00:00.000Z',
+        },
+      ],
+      synced: {
+        encoding: 'nautavo-library entry as JSON, raw DEFLATE, base64url',
+        entries: [
+          syncEntry('route', route),
+          syncEntry('favorite', place),
+          syncEntry('route', {
+            id: uuid(9),
+            deleted: true,
+            changedAt: '2026-12-08T08:00:00.000Z',
+          }),
+        ],
+      },
+    });
+    const data = JSON.parse(text) as Record<string, unknown>;
+    expect(data).toMatchObject({
+      format: 'nautavo-library',
+      account: { email: 'ana@example.com' },
+      sessions: [{ createdAt: '2026-12-09T07:00:00.000Z' }],
+      deleted: [
+        { id: uuid(9), kind: 'route', changedAt: '2026-12-08T08:00:00.000Z' },
+      ],
+    });
+    const library = parseLibraryBackup(text);
+    expect(library.routes.map((r) => [r.id, r.name])).toEqual([
+      [route.id, route.name],
+    ]);
+    expect(library.favorites.map((f) => [f.id, f.name])).toEqual([
+      [place.id, place.name],
+    ]);
+  });
+});
+
+it("chooses Turnstile's compact widget where the full one does not fit", () => {
+  expect(widgetSize(300)).toBe('normal');
+  expect(widgetSize(264)).toBe('compact');
+});

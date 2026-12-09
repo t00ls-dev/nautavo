@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import ts from 'typescript';
 import type { Connect, Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import {
@@ -14,6 +16,7 @@ import {
   NOINDEX,
   securityHeaders,
   withHeadersStamp,
+  type BuildSources,
 } from './src/security-headers.ts';
 import { siteUrl, withSite } from './src/site.ts';
 import worker from './src/worker.ts';
@@ -25,10 +28,42 @@ const SITE = siteUrl(process.env.SITE_URL);
 // Deploy workflow only: without it the analytics are a no-op, and the
 // security headers do not allow their address.
 const POSTHOG_KEY = process.env.VITE_PUBLIC_POSTHOG_KEY ?? '';
-const ANALYTICS = POSTHOG_KEY !== '';
+// The public site key of the maintainer's Turnstile widget (src/turnstile.ts),
+// kept out of the repository so a copy of the project never carries it: the
+// preview server's environment and, from the launch, the Deploy workflow
+// pass it, and the browser tests pass Cloudflare's test key.
+const TURNSTILE_KEY = process.env.VITE_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 // A build for the preview (the maintainer's server), named by the Wrangler
 // environment that serves it (wrangler.jsonc): its pages are never indexed.
 const PREVIEW = process.env.CLOUDFLARE_ENV === 'preview';
+
+/**
+ * The variables of the Wrangler environment a page is made for
+ * (wrangler.jsonc, whose environments do not inherit them): the one
+ * CLOUDFLARE_ENV names, else prod for a build and its preview, as Deploy
+ * builds, and the top level for the development server and the tests.
+ * TypeScript reads the file's comments and trailing commas; Wrangler itself
+ * does not load in the tools that read this configuration.
+ */
+function workerVars(built: boolean): Record<string, unknown> {
+  const env = process.env.CLOUDFLARE_ENV ?? (built ? 'prod' : undefined);
+  const { config, error } = ts.parseConfigFileTextToJson(
+    'wrangler.jsonc',
+    readFileSync('wrangler.jsonc', 'utf8'),
+  ) as {
+    config?: {
+      vars?: Record<string, unknown>;
+      env?: Record<string, { vars?: Record<string, unknown> }>;
+    };
+    error?: unknown;
+  };
+  const vars = env ? config?.env?.[env]?.vars : config?.vars;
+  if (error || !vars)
+    throw new Error(
+      `wrangler.jsonc has no variables for ${env ?? 'the top level'}.`,
+    );
+  return vars;
+}
 
 /**
  * A page's public URL, as Cloudflare's `html_handling: auto-trailing-slash`
@@ -112,29 +147,31 @@ function siteAddress(site: string): Plugin {
 /** Stamps the pages with their security headers (`withHeadersStamp`). */
 function headersStamp(
   site: string,
-  analytics: boolean,
+  sources: BuildSources,
   noindex: boolean,
 ): Plugin {
   return {
     name: 'headers-stamp',
     transformIndexHtml: (html) =>
-      withHeadersStamp(html, site, analytics, noindex),
+      withHeadersStamp(html, site, sources, noindex),
   };
 }
 
 /** Files in public/ that the build rewrites: the site address and the security headers. */
-const PUBLIC_REWRITES: Record<string, (text: string) => string> = {
+const publicFiles = (
+  sources: BuildSources,
+): Record<string, (text: string) => string> => ({
   'sitemap.xml': (text) => withSite(text, SITE),
   'robots.txt': (text) => withSite(text, SITE),
   'llms.txt': (text) => withSite(text, SITE),
-  _headers: (text) => headersFile(text, SITE, ANALYTICS, PREVIEW),
-};
+  _headers: (text) => headersFile(text, SITE, sources, PREVIEW),
+});
 
 /**
- * Emits the rewritten copies of `PUBLIC_REWRITES`, which replace their
- * sources from public/ in the output, as the manifest's copy does.
+ * Emits the rewritten copies of `publicFiles`, which replace their sources
+ * from public/ in the output, as the manifest's copy does.
  */
-function publicRewrites(): Plugin {
+function publicRewrites(sources: BuildSources): Plugin {
   let root = '';
   return {
     name: 'public-rewrites',
@@ -143,7 +180,7 @@ function publicRewrites(): Plugin {
       root = config.root;
     },
     async generateBundle() {
-      for (const [file, rewrite] of Object.entries(PUBLIC_REWRITES))
+      for (const [file, rewrite] of Object.entries(publicFiles(sources)))
         this.emitFile({
           type: 'asset',
           fileName: file,
@@ -196,56 +233,70 @@ function workersParity(): Plugin {
   };
 }
 
-export default defineConfig({
-  base: '/',
-  plugins: [
-    siteAddress(SITE),
-    headersStamp(SITE, ANALYTICS, PREVIEW),
-    publicRewrites(),
-    brandAssets(),
-    workersParity(),
-  ],
-  // Both are constants in the bundle: without the key, the analytics return
-  // at once and the SDK's chunk is left out of the build.
-  define: {
-    'import.meta.env.SITE_URL': JSON.stringify(SITE),
-    'import.meta.env.VITE_PUBLIC_POSTHOG_KEY': JSON.stringify(POSTHOG_KEY),
-  },
-  // The local servers send the published security headers (the development
-  // one allowing the <style> elements it injects), so the browser tests run
-  // under the same policy. A local preview is never indexed; only prod is.
-  server: { headers: devSecurityHeaders(ANALYTICS) },
-  preview: { headers: { ...securityHeaders(ANALYTICS), ...NOINDEX } },
-  build: {
-    // Brand files keep their own hashed URLs instead of being inlined.
-    assetsInlineLimit: (file) =>
-      file.includes(BRAND_PATH) ? false : undefined,
-    // MapLibre GL JS (about 1,105 kB minified, 300 kB gzipped) is one lazy
-    // chunk (src/maplibre-loader.ts), loaded after the page's first painted
-    // frame for the planner map and shared by navigation; the default 500 kB
-    // limit warned about it on every build. The app's own entry stays far
-    // below this, so a new warning still means a chunk worth reviewing.
-    chunkSizeWarningLimit: 1200,
-    rollupOptions: {
-      input: {
-        main: 'index.html',
-        help: 'help.html',
-        changelog: 'changelog.html',
-        komoot: 'komoot-alternative.html',
-        compare: 'compare-route-planners.html',
-        gpx: 'create-a-gpx-file.html',
-        cycling: 'plan-a-cycling-route.html',
-        privacy: 'privacy.html',
-        terms: 'terms.html',
-        // The retired service worker (src/sw.ts) stays at the URL browsers
-        // installed it from, unhashed, so their update check finds it.
-        [SW_ENTRY]: 'src/sw.ts',
-      },
-      output: {
-        entryFileNames: (chunk) =>
-          chunk.name === SW_ENTRY ? 'sw.js' : 'assets/[name]-[hash].js',
+/** The build's entries: every page, and the retired service worker. */
+export const BUILD_INPUT: Record<string, string> = {
+  main: 'index.html',
+  help: 'help.html',
+  changelog: 'changelog.html',
+  komoot: 'komoot-alternative.html',
+  compare: 'compare-route-planners.html',
+  gpx: 'create-a-gpx-file.html',
+  cycling: 'plan-a-cycling-route.html',
+  privacy: 'privacy.html',
+  terms: 'terms.html',
+  // The retired service worker (src/sw.ts) stays at the URL browsers
+  // installed it from, unhashed, so their update check finds it.
+  [SW_ENTRY]: 'src/sw.ts',
+};
+
+export default defineConfig(({ command, isPreview }) => {
+  const vars = workerVars(command === 'build' || isPreview === true);
+  // The account's section and Turnstile come only with a page made for an
+  // environment with accounts and a build with the site key; both are
+  // constants in the bundle, so the account's chunk is left out of a build
+  // without them, as the analytics' SDK is without its key.
+  const accounts = vars.ACCOUNTS === 'on' && TURNSTILE_KEY !== '';
+  const sources: BuildSources = { analytics: POSTHOG_KEY !== '', accounts };
+  return {
+    base: '/',
+    plugins: [
+      siteAddress(SITE),
+      headersStamp(SITE, sources, PREVIEW),
+      publicRewrites(sources),
+      brandAssets(),
+      workersParity(),
+    ],
+    define: {
+      'import.meta.env.SITE_URL': JSON.stringify(SITE),
+      'import.meta.env.VITE_PUBLIC_POSTHOG_KEY': JSON.stringify(POSTHOG_KEY),
+      'import.meta.env.ACCOUNTS': JSON.stringify(accounts),
+      'import.meta.env.VITE_PUBLIC_TURNSTILE_SITE_KEY': JSON.stringify(
+        accounts ? TURNSTILE_KEY : '',
+      ),
+    },
+    // The local servers send the published security headers (the development
+    // one allowing the <style> elements it injects), so the browser tests run
+    // under the same policy. A local preview is never indexed; only prod is.
+    server: { headers: devSecurityHeaders(sources) },
+    preview: { headers: { ...securityHeaders(sources), ...NOINDEX } },
+    build: {
+      // Brand files keep their own hashed URLs instead of being inlined.
+      assetsInlineLimit: (file) =>
+        file.includes(BRAND_PATH) ? false : undefined,
+      // MapLibre GL JS (about 1,105 kB minified, 300 kB gzipped) is one lazy
+      // chunk (src/maplibre-loader.ts), loaded after the page's first painted
+      // frame for the planner map and shared by navigation; the default 500 kB
+      // limit warned about it on every build. The app's own entry stays far
+      // below this, so a new warning still means a chunk worth reviewing.
+      chunkSizeWarningLimit: 1200,
+      rollupOptions: {
+        input: BUILD_INPUT,
+        output: {
+          entryFileNames: (chunk) =>
+            chunk.name === SW_ENTRY ? 'sw.js' : 'assets/[name]-[hash].js',
+        },
       },
     },
-  },
-  test: { environment: 'jsdom', include: ['tests/**/*.test.ts'] },
+    test: { environment: 'jsdom', include: ['tests/**/*.test.ts'] },
+  };
 });

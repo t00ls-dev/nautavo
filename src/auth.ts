@@ -4,10 +4,9 @@
 import { betterAuth } from 'better-auth';
 import { emailOTP } from 'better-auth/plugins';
 import type { AccountEnv, ExecutionContext } from './account-env.ts';
+import { AUTH_PATH } from './account-format.ts';
 import { consume, forget, LIMITS } from './rate-limit.ts';
 
-/** Where Better Auth answers; the Worker routes every path under it here. */
-export const AUTH_PATH = '/api/auth';
 /** A session lasts 30 days, renewed once a day while used. */
 const SESSION_DAYS = 30;
 /** Deleting the account needs a sign-in of the last 15 minutes. */

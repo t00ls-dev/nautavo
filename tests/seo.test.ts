@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canonicalUrl, updateSeo } from '../src/seo';
-import config from '../vite.config';
+import { BUILD_INPUT } from '../vite.config';
 import { readRepoFile as read } from './repo-files';
 
 const pages = [
@@ -37,7 +37,7 @@ describe('SEO metadata', () => {
   it('every built page is covered here, and so in the sitemap and Lighthouse', () => {
     // scripts/lighthouse.mjs audits the sitemap, which the last test below
     // compares with these pages: a new Vite entry must be added to `pages`.
-    const input = config.build?.rollupOptions?.input as Record<string, string>;
+    const input = BUILD_INPUT;
     // The retired service worker entry (src/sw.ts) is not a page.
     const htmlInputs = Object.values(input).filter((file) =>
       file.endsWith('.html'),

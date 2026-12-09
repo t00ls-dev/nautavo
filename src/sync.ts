@@ -3,7 +3,7 @@
 // is current, the account's changes are read and applied, then the entries
 // changed here are sent, the latest write of each entry winning. Entries are
 // compressed here and checked here when they arrive, like a backup; the
-// Worker never reads them. Phase 4 adds the sign-in that turns this on.
+// Worker never reads them. A sign-in in Settings turns it on (src/account-ui.ts).
 import { deflateSync, Inflate, strFromU8, strToU8 } from 'fflate';
 import { fromBase64Url, toBase64Url } from './core';
 import { request, ServerError } from './http';
@@ -13,6 +13,7 @@ import {
   bindSyncAccount,
   confirmSent,
   libraryChanges,
+  markSynced,
   pendingEntries,
   portable,
   readFavorite,
@@ -222,20 +223,22 @@ async function syncOnce(): Promise<void> {
     if (await push()) await pull();
   };
   // One tab at a time; another one already syncing does it for all.
-  await (
+  const done = await (
     navigator.locks
       ? navigator.locks.request(
           'nautavo-sync',
           { ifAvailable: true },
-          (lock) => (lock ? exchange() : undefined),
+          (lock) => (lock ? exchange().then(() => true) : false),
         )
-      : exchange()
-  ).catch(() => undefined);
+      : exchange().then(() => true)
+  ).catch(() => false);
   lastSync = Date.now();
+  if (done)
+    await markSynced(new Date(lastSync).toISOString()).catch(() => undefined);
 }
 
 /** Syncs now, or once more after the exchange under way. */
-function syncNow(): Promise<void> {
+export function syncNow(): Promise<void> {
   if (running) {
     again = true;
     return running;
