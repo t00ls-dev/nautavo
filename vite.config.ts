@@ -26,7 +26,7 @@ const SITE = siteUrl(process.env.SITE_URL);
 // security headers do not allow their address.
 const POSTHOG_KEY = process.env.VITE_PUBLIC_POSTHOG_KEY ?? '';
 const ANALYTICS = POSTHOG_KEY !== '';
-// A build for the preview (preview.nautavo.com), named by the Wrangler
+// A build for the preview (the maintainer's server), named by the Wrangler
 // environment that serves it (wrangler.jsonc): its pages are never indexed.
 const PREVIEW = process.env.CLOUDFLARE_ENV === 'preview';
 

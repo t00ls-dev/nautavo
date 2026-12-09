@@ -1,7 +1,10 @@
 name: Deploy
 # nautavo.com after every green CI run of a push to main. The GitHub
-# environment `prod` (branch main only) holds the Cloudflare secrets, and the
-# Wrangler environment of the same name (wrangler.jsonc) is the target.
+# environment `prod` (branch main only) holds the Cloudflare secrets and the
+# values of the maintainer's infrastructure that the repository does not keep
+# (scripts/worker-config.mjs), and the Wrangler environment of the same name
+# (wrangler.jsonc) is the target. SITE_ORIGIN is a repository variable, which
+# Lighthouse reads too.
 on:
   workflow_run:
     workflows: [CI]
@@ -22,9 +25,10 @@ jobs:
     timeout-minutes: 15
     environment:
       name: prod
-      url: https://nautavo.com/
+      url: ${{ vars.SITE_ORIGIN }}/
     env:
       SHA: ${{ github.event.workflow_run.head_sha }}
+      SITE_ORIGIN: ${{ vars.SITE_ORIGIN }}
     steps:
       # Only the current main commit is published, so an older run cannot
       # publish over a newer one.
@@ -60,12 +64,24 @@ jobs:
         if: steps.current.outputs.publish == 'true'
         env:
           VITE_PUBLIC_POSTHOG_KEY: ${{ secrets.VITE_PUBLIC_POSTHOG_KEY }}
+      # wrangler.jsonc with the site's custom domain, AUTH_URL, the code
+      # email's sender and prod's D1 database ID, written to the ignored
+      # .deploy.local/wrangler.json that the next two steps use. A missing or
+      # malformed value stops the deployment here, with the site unchanged.
+      # The database ID is a secret only so the public logs never show it.
+      - name: Write the Worker's configuration
+        if: steps.current.outputs.publish == 'true'
+        run: node scripts/worker-config.mjs
+        env:
+          CLOUDFLARE_ENV: prod
+          EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
       # Brings prod's D1 to the migrations of this commit before its code
       # goes live. Migrations only add (migrations/), so the code still
       # published keeps working on the new schema, and a failure here stops
       # the deployment with the site unchanged. The token reaches only this
       # step and the next.
-      - run: npm run migrate -- --remote
+      - run: npm run migrate -- --remote --config .deploy.local/wrangler.json
         if: steps.current.outputs.publish == 'true'
         env:
           CLOUDFLARE_ENV: prod
@@ -75,7 +91,9 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       # Publishes dist/ as Workers static assets, tagged with its commit (the
       # version Cloudflare lists, and the one to roll back to).
-      - run: npm run deploy -- --tag "${SHA:0:12}" --message "main $SHA"
+      - run: >-
+          npm run deploy -- --config .deploy.local/wrangler.json
+          --tag "${SHA:0:12}" --message "main $SHA"
         if: steps.current.outputs.publish == 'true'
         env:
           CLOUDFLARE_ENV: prod
@@ -89,12 +107,12 @@ jobs:
         if: steps.current.outputs.publish == 'true'
         run: |
           for attempt in 1 2 3 4 5 6; do
-            if curl -fsS --max-time 20 https://nautavo.com/ -o /tmp/live.html &&
+            if curl -fsS --max-time 20 "$SITE_ORIGIN/" -o /tmp/live.html &&
               cmp -s /tmp/live.html dist/index.html; then
-              echo "nautavo.com serves $SHA."
+              echo "$SITE_ORIGIN serves $SHA."
               exit 0
             fi
             sleep 10
           done
-          echo "::error::nautavo.com does not serve the page built from $SHA."
+          echo "::error::$SITE_ORIGIN does not serve the page built from $SHA."
           exit 1

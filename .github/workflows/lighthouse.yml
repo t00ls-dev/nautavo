@@ -23,9 +23,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install chromium
-      - run: npm run lighthouse
+      # The published site's origin, a repository variable (Deploy reads it
+      # too); without it the audit would target a local server.
+      - run: |
+          if [ -z "$SITE_ORIGIN" ]; then
+            echo "::error::The repository variable SITE_ORIGIN is not set."
+            exit 1
+          fi
+          TARGET_URL="$SITE_ORIGIN/" npm run lighthouse
         env:
-          TARGET_URL: https://nautavo.com/
+          SITE_ORIGIN: ${{ vars.SITE_ORIGIN }}
           RUNS: 3
       - name: Summary
         if: ${{ !cancelled() }}

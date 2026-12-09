@@ -10,7 +10,7 @@ import { TURNSTILE_HEADER, TURNSTILE_URL } from '../src/account';
 import { RESEND_URL } from '../src/account-email';
 import worker from '../src/worker';
 
-export const SITE = 'https://nautavo.com';
+const SITE = 'https://nautavo.com';
 /** The Turnstile token the mock accepts. */
 export const PASS = 'turnstile-pass';
 /** Emails Resend was asked to send, in order (emptied by `resetAccounts`). */
@@ -53,7 +53,7 @@ export async function startAccounts(): Promise<void> {
     ...proxy.env,
     ACCOUNTS: 'on',
     AUTH_URL: SITE,
-    EMAIL_FROM: 'Nautavo <no-reply@send.nautavo.com>',
+    EMAIL_FROM: 'Nautavo <no-reply@example.com>',
     BETTER_AUTH_SECRET: 'b7d9c1f04e6a2385d0c4f1a9e7b3265c8d1f0a4e9b6c3d2a',
     RESEND_API_KEY: 're_test',
     TURNSTILE_SECRET_KEY: 'turnstile-secret',
