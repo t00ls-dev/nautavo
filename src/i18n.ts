@@ -111,10 +111,6 @@ const pt: Record<string, string> = {
   'Voice off': 'Voz desligada',
   'Upcoming turns': 'Próximas curvas',
   Now: 'Agora',
-  'Saved routes and favorite places in one file, to keep or to move to another browser.':
-    'Rotas salvas e lugares favoritos num só arquivo, para guardar ou levar a outro navegador.',
-  'What this page asked of each service and the last answer; the limits apply to your whole connection.':
-    'O que esta página pediu a cada serviço e a última resposta; os limites valem para toda a sua conexão.',
   'Place or coordinates': 'Lugar ou coordenadas',
   'Your location is not available.': 'Sua localização não está disponível.',
   'Search is unavailable right now.': 'A busca está indisponível agora.',
