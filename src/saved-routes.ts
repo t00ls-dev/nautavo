@@ -795,7 +795,7 @@ export function applySynced(
 ): Promise<boolean> {
   return readWrite(
     [...STORES, SYNC_STORE],
-    (tx, fail) => {
+    (tx) => {
       let changed = false;
       const all = STORES.map((name) => tx.objectStore(name).getAll());
       let ready = 0;
@@ -848,11 +848,11 @@ export function applySynced(
           here.set(change.id, entry);
           changed = true;
         }
-        tx.objectStore(SYNC_STORE).get('account').onsuccess = (event) => {
+        const sync = tx.objectStore(SYNC_STORE);
+        sync.get('account').onsuccess = (event) => {
           const account = (event.target as IDBRequest<SyncAccount | undefined>)
             .result;
-          if (!account) return fail(new Error('Sync has no account.'));
-          tx.objectStore(SYNC_STORE).put({ ...account, cursor });
+          sync.put({ id: 'account', active: true, ...account, cursor });
         };
       };
       for (const request of all)
