@@ -89,6 +89,18 @@ jobs:
           CLOUDFLARE_ENV: prod
           EMAIL_FROM: ${{ vars.EMAIL_FROM }}
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+      # The Worker's secrets live in this environment and go up with its
+      # version below. A missing one stops the deployment here, before the
+      # migrations, naming only what is missing; this step learns whether
+      # each is set, never its value.
+      - name: Check the Worker's secrets
+        if: steps.current.outputs.publish == 'true'
+        run: node scripts/worker-secrets.mjs
+        env:
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET != '' && 'set' || '' }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY != '' && 'set' || '' }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY != '' && 'set' || '' }}
+          RATE_LIMIT_KEY: ${{ secrets.RATE_LIMIT_KEY != '' && 'set' || '' }}
       # Brings prod's D1 to the migrations of this commit before its code
       # goes live. Migrations only add (migrations/), so the code still
       # published keeps working on the new schema, and a failure here stops
@@ -103,17 +115,30 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       # Publishes dist/ as Workers static assets, tagged with its commit (the
-      # version Cloudflare lists, and the one to roll back to).
-      - run: >-
-          npm run deploy -- --config .deploy.local/wrangler.json
-          --tag "${SHA:0:12}" --message "main $SHA"
+      # version Cloudflare lists, and the one to roll back to), with the
+      # Worker's secrets in that same version (--secrets-file, which adds to
+      # the version's secrets and deletes none). They pass through a JSON
+      # file in a folder only this job's user reads, under the runner's
+      # temporary folder, removed when the step ends, even on a failure.
+      - name: Publish the Worker
         if: steps.current.outputs.publish == 'true'
+        run: |
+          secrets_dir="$(mktemp -d "$RUNNER_TEMP/worker-secrets.XXXXXX")"
+          trap 'rm -rf "$secrets_dir"' EXIT
+          node scripts/worker-secrets.mjs "$secrets_dir/secrets.json"
+          npm run deploy -- --config .deploy.local/wrangler.json \
+            --secrets-file "$secrets_dir/secrets.json" \
+            --tag "${SHA:0:12}" --message "main $SHA"
         env:
           CLOUDFLARE_ENV: prod
           # No Wrangler usage telemetry from deploys.
           WRANGLER_SEND_METRICS: 'false'
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          RATE_LIMIT_KEY: ${{ secrets.RATE_LIMIT_KEY }}
       # The published page must be the one just built, and the account's
       # Worker must answer (200 without a session); a failure here leaves a
       # red run to act on (CONTRIBUTING.md, Publication).

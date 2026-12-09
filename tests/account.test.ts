@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { execFile } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -480,6 +480,31 @@ describe('the migration', () => {
   });
 });
 
+/** The Worker's secrets, as `scripts/worker-secrets.mjs` names them. */
+const WORKER_SECRETS = [
+  'BETTER_AUTH_SECRET',
+  'RESEND_API_KEY',
+  'TURNSTILE_SECRET_KEY',
+  'RATE_LIMIT_KEY',
+];
+
+/** Runs a Deploy script of `scripts/` with `env` over an environment that
+ * holds none of the Worker's secrets. */
+function runScript(
+  script: string,
+  args: string[],
+  env: Record<string, string>,
+) {
+  const base = Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([name]) => !WORKER_SECRETS.includes(name),
+    ),
+  );
+  return promisify(execFile)(process.execPath, [`scripts/${script}`, ...args], {
+    env: { ...base, ...env },
+  });
+}
+
 describe('the environments', () => {
   const read = (env?: string, config = 'wrangler.jsonc') =>
     unstable_readConfig({ config, ...(env && { env }) });
@@ -512,13 +537,7 @@ describe('the environments', () => {
       D1_DATABASE_ID: '00000000-0000-4000-8000-000000000000',
     };
     const write = (env: Record<string, string>) =>
-      promisify(execFile)(
-        process.execPath,
-        ['scripts/worker-config.mjs', out],
-        {
-          env: { ...process.env, ...env },
-        },
-      );
+      runScript('worker-config.mjs', [out], env);
     try {
       await write(values);
       const prod = read('prod', out);
@@ -550,6 +569,59 @@ describe('the environments', () => {
         { D1_DATABASE_ID: 'prod' },
       ])
         await expect(write({ ...values, ...wrong })).rejects.toThrow();
+    } finally {
+      await rm(dir, { recursive: true });
+    }
+  });
+
+  it("check the Worker's secrets and write them for its version, never printing them", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'worker-secrets-'));
+    const out = path.join(dir, 'secrets.json');
+    // Made-up values, each one easy to find in any output.
+    const values = Object.fromEntries(
+      WORKER_SECRETS.map((name) => [name, `made-up-${name.toLowerCase()}`]),
+    );
+    const printed = ({ stdout, stderr }: { stdout: string; stderr: string }) =>
+      Object.values(values).filter((value) =>
+        `${stdout}${stderr}`.includes(value),
+      );
+    try {
+      // Checked only: nothing written.
+      expect(
+        printed(await runScript('worker-secrets.mjs', [], values)),
+      ).toEqual([]);
+      await expect(stat(out)).rejects.toThrow();
+
+      // Written: exactly the four, readable by its owner only.
+      expect(
+        printed(await runScript('worker-secrets.mjs', [out], values)),
+      ).toEqual([]);
+      expect(JSON.parse(await readFile(out, 'utf8'))).toEqual(values);
+      expect((await stat(out)).mode & 0o777).toBe(0o600);
+      // Never over a file already there.
+      await expect(
+        runScript('worker-secrets.mjs', [out], values),
+      ).rejects.toThrow();
+      await rm(out);
+
+      // A missing or empty one stops it, naming only the missing ones and
+      // writing nothing.
+      // RESEND_API_KEY not in the environment at all, RATE_LIMIT_KEY empty.
+      const withoutResend = Object.fromEntries(
+        Object.entries(values).filter(([name]) => name !== 'RESEND_API_KEY'),
+      );
+      const refused = (await runScript('worker-secrets.mjs', [out], {
+        ...withoutResend,
+        RATE_LIMIT_KEY: '',
+      }).then(
+        () => null,
+        (error: unknown) => error,
+      )) as { stdout: string; stderr: string } | null;
+      expect(refused?.stderr).toContain(
+        "Set these secrets in Deploy's environment: RESEND_API_KEY, RATE_LIMIT_KEY.",
+      );
+      expect(printed(refused!)).toEqual([]);
+      await expect(stat(out)).rejects.toThrow();
     } finally {
       await rm(dir, { recursive: true });
     }
