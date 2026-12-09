@@ -11,6 +11,7 @@ import { REGION_PATH } from './src/region.ts';
 import {
   devSecurityHeaders,
   headersFile,
+  NOINDEX,
   securityHeaders,
   withHeadersStamp,
 } from './src/security-headers.ts';
@@ -25,6 +26,9 @@ const SITE = siteUrl(process.env.SITE_URL);
 // security headers do not allow their address.
 const POSTHOG_KEY = process.env.VITE_PUBLIC_POSTHOG_KEY ?? '';
 const ANALYTICS = POSTHOG_KEY !== '';
+// A build for the preview (preview.nautavo.com), named by the Wrangler
+// environment that serves it (wrangler.jsonc): its pages are never indexed.
+const PREVIEW = process.env.CLOUDFLARE_ENV === 'preview';
 
 /**
  * A page's public URL, as Cloudflare's `html_handling: auto-trailing-slash`
@@ -106,10 +110,15 @@ function siteAddress(site: string): Plugin {
 }
 
 /** Stamps the pages with their security headers (`withHeadersStamp`). */
-function headersStamp(site: string, analytics: boolean): Plugin {
+function headersStamp(
+  site: string,
+  analytics: boolean,
+  noindex: boolean,
+): Plugin {
   return {
     name: 'headers-stamp',
-    transformIndexHtml: (html) => withHeadersStamp(html, site, analytics),
+    transformIndexHtml: (html) =>
+      withHeadersStamp(html, site, analytics, noindex),
   };
 }
 
@@ -118,7 +127,7 @@ const PUBLIC_REWRITES: Record<string, (text: string) => string> = {
   'sitemap.xml': (text) => withSite(text, SITE),
   'robots.txt': (text) => withSite(text, SITE),
   'llms.txt': (text) => withSite(text, SITE),
-  _headers: (text) => headersFile(text, SITE, ANALYTICS),
+  _headers: (text) => headersFile(text, SITE, ANALYTICS, PREVIEW),
 };
 
 /**
@@ -191,7 +200,7 @@ export default defineConfig({
   base: '/',
   plugins: [
     siteAddress(SITE),
-    headersStamp(SITE, ANALYTICS),
+    headersStamp(SITE, ANALYTICS, PREVIEW),
     publicRewrites(),
     brandAssets(),
     workersParity(),
@@ -204,12 +213,9 @@ export default defineConfig({
   },
   // The local servers send the published security headers (the development
   // one allowing the <style> elements it injects), so the browser tests run
-  // under the same policy. The preview (preview.nautavo.com) is never
-  // indexed; only prod is.
+  // under the same policy. A local preview is never indexed; only prod is.
   server: { headers: devSecurityHeaders(ANALYTICS) },
-  preview: {
-    headers: { ...securityHeaders(ANALYTICS), 'X-Robots-Tag': 'noindex' },
-  },
+  preview: { headers: { ...securityHeaders(ANALYTICS), ...NOINDEX } },
   build: {
     // Brand files keep their own hashed URLs instead of being inlined.
     assetsInlineLimit: (file) =>

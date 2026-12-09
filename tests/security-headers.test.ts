@@ -160,6 +160,19 @@ describe('security headers', () => {
         expect(file).toContain(`\n  ${name}: ${value}`);
   });
 
+  it('keep only the preview out of search engines', async () => {
+    const rules = readRepoFile('public/_headers');
+    expect(headersFile(rules)).not.toContain('X-Robots-Tag');
+    const preview = headersFile(rules, undefined, false, true);
+    expect(preview.slice(preview.lastIndexOf('/*\n'))).toContain(
+      '\n  X-Robots-Tag: noindex\n',
+    );
+    const page = readRepoFile('index.html');
+    expect(await withHeadersStamp(page, undefined, false, true)).not.toBe(
+      await withHeadersStamp(page),
+    );
+  });
+
   it('leave out COOP, which Chrome on iOS reads as not secure', () => {
     // With it and headers this long, a page opened from a new tab or another
     // site is called not secure there (tested on a device in 2026-11).

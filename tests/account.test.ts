@@ -10,7 +10,7 @@ import {
   vi,
 } from 'vitest';
 import { getMigrations } from 'better-auth/db/migration';
-import { getPlatformProxy } from 'wrangler';
+import { getPlatformProxy, unstable_readConfig } from 'wrangler';
 import type { AccountEnv, ExecutionContext } from '../src/account-env';
 import { createAuth } from '../src/auth';
 import { EXPORT_PATH, TURNSTILE_HEADER, TURNSTILE_URL } from '../src/account';
@@ -362,6 +362,40 @@ describe('the migration', () => {
       createAuth(env, ctx).options,
     );
     expect([...toBeCreated, ...toBeAdded]).toEqual([]);
+  });
+});
+
+describe('the environments', () => {
+  const read = (env?: string) =>
+    unstable_readConfig({ config: 'wrangler.jsonc', ...(env && { env }) });
+
+  it('keep accounts off in prod, on its own D1 on Cloudflare', () => {
+    const prod = read('prod');
+    expect(prod.vars).toMatchObject({
+      ACCOUNTS: 'off',
+      AUTH_URL: new URL(SITE).origin,
+    });
+    expect(prod.d1_databases).toEqual([
+      expect.objectContaining({
+        binding: 'DB',
+        database_name: 'nautavo-prod',
+        migrations_dir: 'migrations',
+      }),
+    ]);
+  });
+
+  it('run the preview on a local D1 of its own, never published', () => {
+    const preview = read('preview');
+    expect(preview.vars).toMatchObject({
+      ACCOUNTS: 'on',
+      AUTH_URL: 'https://preview.nautavo.com',
+    });
+    expect(preview.routes).toBeUndefined();
+    const ids = [undefined, 'prod', 'preview'].map(
+      (env) => read(env).d1_databases[0].database_id,
+    );
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(preview.d1_databases[0].migrations_dir).toBe('migrations');
   });
 });
 
