@@ -11,26 +11,33 @@ import {
   LIBRARY_VERSION,
   libraryHeader,
 } from './library-format';
+import { isEntryId, type SyncKind } from './sync-format';
 /**
- * What every saved route and favorite carries so it can be synced later:
- * an `id` that stays through renames, its normalized name `key`, unique
- * among the entries that exist, and `changedAt`, the time of its last
- * write on this device of any kind (`updatedAt` is the date shown).
+ * What every saved route and favorite carries so it can be synced: an `id`
+ * that stays through renames, its normalized name `key`, unique among the
+ * entries that exist, and `changedAt`, the time of its last write on this
+ * device of any kind (`updatedAt` is the date shown). `syncedAt` is the
+ * `changedAt` the account last confirmed: an entry whose two times differ
+ * waits to be sent (src/sync.ts).
  */
 interface LibraryEntry {
   id: string;
   key: string;
   changedAt: string;
+  syncedAt?: string;
 }
 /**
  * What a deleted entry leaves: its id and when it was deleted, with no name,
- * place or route. It has no `key`, so its name is free at once.
+ * place or route. It has no `key`, so its name is free at once. It stays
+ * until the account confirms it, or for good on a device with no account.
  */
 interface Deleted {
   id: string;
   deleted: true;
   changedAt: string;
 }
+/** An entry of a store as it is kept, deleted or not. */
+export type LibraryRow = SavedRoute | Favorite | Deleted;
 export interface SavedRoute extends LibraryEntry {
   name: string;
   state: State;
@@ -61,11 +68,17 @@ export interface Favorite extends LibraryEntry {
 }
 type Store = 'routes' | 'favorites';
 const STORES = ['routes', 'favorites'] as const;
+/** The store of each kind of entry the account syncs. */
+const STORE_OF: Record<SyncKind, Store> = {
+  route: 'routes',
+  favorite: 'favorites',
+};
+/** What the device knows of the account it syncs with, in the `sync` store. */
+const SYNC_STORE = 'sync';
 /** The index of the entries by normalized name (`key`). */
 const BY_KEY = 'key';
 /** A new entry's id. */
 const newId = () => crypto.randomUUID();
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** The entry itself, or undefined for none or a deleted one. */
 const live = <T extends object>(row: T | Deleted | undefined): T | undefined =>
   row && !('deleted' in row) ? row : undefined;
@@ -107,8 +120,12 @@ let connection: Promise<IDBDatabase> | undefined;
 function database(): Promise<IDBDatabase> {
   if (!connection)
     connection = new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open(LIBRARY_DATABASE, 2);
+      const request = indexedDB.open(LIBRARY_DATABASE, 3);
       request.onupgradeneeded = (event) => {
+        // Version 3 adds what the device knows of the account it syncs with;
+        // entries need no change (`syncedAt` is optional).
+        if (event.oldVersion < 3)
+          request.result.createObjectStore(SYNC_STORE, { keyPath: 'id' });
         for (const name of STORES) {
           const store =
             event.oldVersion < 1
@@ -157,13 +174,20 @@ async function entries<T extends object>(name: Store): Promise<T[]> {
   });
 }
 /**
+ * Tells when the library changed: `local` after a write made on this device,
+ * `synced` after changes from the account were applied (src/sync.ts).
+ */
+export const libraryChanges = new EventTarget();
+/**
  * Runs `work` in one readwrite transaction: what it reads and what it writes
  * cannot be split by another tab's write (#205). An error thrown by `work`
- * aborts the transaction and is the one reported.
+ * aborts the transaction and is the one reported. `source` says who wrote,
+ * for `libraryChanges`.
  */
 async function readWrite<T>(
-  names: Store | Store[],
+  names: Store | (Store | typeof SYNC_STORE)[],
   work: (tx: IDBTransaction, fail: (error: unknown) => void) => () => T,
+  source: 'local' | 'synced' = 'local',
 ): Promise<T> {
   const db = await database();
   return new Promise<T>((resolve, reject) => {
@@ -174,7 +198,10 @@ async function readWrite<T>(
       tx.abort();
     };
     const result = work(tx, fail);
-    tx.oncomplete = () => resolve(result());
+    tx.oncomplete = () => {
+      resolve(result());
+      libraryChanges.dispatchEvent(new Event(source));
+    };
     tx.onabort = () => reject(storageError(failure ?? tx.error));
     tx.onerror = () => reject(storageError(failure ?? tx.error));
   });
@@ -442,13 +469,15 @@ export interface Library {
   favorites: Favorite[];
 }
 /**
- * An entry as a backup keeps it: the name gives its key again, and when it
- * last changed on this device is not part of it.
+ * An entry as a backup keeps it, and as the account receives it: the name
+ * gives its key again, and when it last changed on this device and was last
+ * confirmed are not part of it.
  */
-function portable<T extends LibraryEntry>(entry: T) {
+export function portable<T extends LibraryEntry>(entry: T) {
   const copy: Partial<T> = { ...entry };
   delete copy.key;
   delete copy.changedAt;
+  delete copy.syncedAt;
   return copy;
 }
 export function exportLibraryBackup(library: Library): string {
@@ -461,6 +490,65 @@ export function exportLibraryBackup(library: Library): string {
     null,
     2,
   );
+}
+/** A date kept as given when it is one, or `now`. */
+const dateOr = (value: unknown, now: string) =>
+  typeof value === 'string' && Number.isFinite(Date.parse(value)) ? value : now;
+/** An entry's id when it has one of this database's ids, or a new one. */
+const idOf = (value: unknown) => (isEntryId(value) ? value : newId());
+/**
+ * A saved route as a backup or the account holds it, checked; throws when
+ * anything is invalid. Its last change is its `updatedAt`.
+ */
+export function readRoute(item: unknown, now: string): SavedRoute {
+  if (!item || typeof item !== 'object')
+    throw new Error('Invalid route backup.');
+  const row = item as SavedRoute;
+  if (!validName(row.name)) throw new Error('Invalid saved route name.');
+  const state = validateState(row.state);
+  if (state.points.some((p) => !p.coord))
+    throw new Error('Invalid saved route points.');
+  const route = row.route;
+  if (!validRoute(route)) throw new Error('Invalid saved route geometry.');
+  const name = row.name.trim();
+  state.name = name;
+  const updatedAt = dateOr(row.updatedAt, now);
+  return {
+    id: idOf(row.id),
+    key: libraryKey(name),
+    name,
+    state,
+    route,
+    createdAt: dateOr(row.createdAt, now),
+    updatedAt,
+    changedAt: updatedAt,
+    ...(row.directionsChecked === true ? { directionsChecked: true } : {}),
+  };
+}
+/** A favorite as a backup or the account holds it, checked; throws when invalid. */
+export function readFavorite(item: unknown, now: string): Favorite {
+  const row = (item ?? {}) as Favorite;
+  if (
+    !validName(row.name) ||
+    !validCoord(row.coord) ||
+    (row.kind !== undefined && !isKind(row.kind)) ||
+    (row.place !== undefined &&
+      (typeof row.place !== 'string' || row.place.length > PLACE_LIMIT))
+  )
+    throw new Error('Invalid favorite in the backup.');
+  const name = row.name.trim();
+  const updatedAt = dateOr(row.updatedAt, now);
+  return {
+    id: idOf(row.id),
+    key: libraryKey(name),
+    name,
+    coord: [row.coord[0], row.coord[1]],
+    kind: row.kind ?? 'place',
+    ...placeOf(row.place),
+    createdAt: dateOr(row.createdAt, now),
+    updatedAt,
+    changedAt: updatedAt,
+  };
 }
 /**
  * Reads a backup and validates all of it before anything is written. An
@@ -484,61 +572,10 @@ export function parseLibraryBackup(text: string): Library {
   )
     throw new Error('Invalid route backup.');
   const now = new Date().toISOString();
-  const date = (value: unknown) =>
-    typeof value === 'string' && Number.isFinite(Date.parse(value))
-      ? value
-      : now;
-  const idOf = (value: unknown) =>
-    typeof value === 'string' && UUID.test(value) ? value : newId();
-  const routes = backup.routes.map((item) => {
-    if (!item || typeof item !== 'object')
-      throw new Error('Invalid route backup.');
-    const row = item as SavedRoute;
-    if (!validName(row.name)) throw new Error('Invalid saved route name.');
-    const state = validateState(row.state);
-    if (state.points.some((p) => !p.coord))
-      throw new Error('Invalid saved route points.');
-    const route = row.route;
-    if (!validRoute(route)) throw new Error('Invalid saved route geometry.');
-    const name = row.name.trim();
-    state.name = name;
-    const updatedAt = date(row.updatedAt);
-    return {
-      id: idOf(row.id),
-      key: libraryKey(name),
-      name,
-      state,
-      route,
-      createdAt: date(row.createdAt),
-      updatedAt,
-      changedAt: updatedAt,
-    };
-  });
-  const favorites = (backup.favorites ?? []).map((item) => {
-    const row = (item ?? {}) as Favorite;
-    if (
-      !validName(row.name) ||
-      !validCoord(row.coord) ||
-      (row.kind !== undefined && !isKind(row.kind)) ||
-      (row.place !== undefined &&
-        (typeof row.place !== 'string' || row.place.length > PLACE_LIMIT))
-    )
-      throw new Error('Invalid favorite in the backup.');
-    const name = row.name.trim();
-    const updatedAt = date(row.updatedAt);
-    return {
-      id: idOf(row.id),
-      key: libraryKey(name),
-      name,
-      coord: [row.coord[0], row.coord[1]] as Coord,
-      kind: row.kind ?? 'place',
-      ...placeOf(row.place),
-      createdAt: date(row.createdAt),
-      updatedAt,
-      changedAt: updatedAt,
-    };
-  });
-  return { routes, favorites };
+  return {
+    routes: backup.routes.map((item) => readRoute(item, now)),
+    favorites: (backup.favorites ?? []).map((item) => readFavorite(item, now)),
+  };
 }
 /**
  * Adds what the backup has and this device does not; entries whose names
@@ -580,4 +617,250 @@ export async function importLibraryBackup(
     }
     return () => added;
   });
+}
+
+/** What the device knows of the account it syncs with (the `sync` store). */
+export interface SyncAccount {
+  id: 'account';
+  /** Whether a sign-in is current: syncing runs only then. */
+  active: boolean;
+  /** The account the entries' `syncedAt` belong to. */
+  account?: string;
+  /** Where the account's next changes start (src/sync-format.ts). */
+  cursor: string;
+}
+/** A change from the account, read by the device (src/sync.ts). */
+export interface SyncedChange {
+  kind: SyncKind;
+  id: string;
+  changedAt: string;
+  /** The entry, checked; absent for a deletion or one that did not read. */
+  entry?: SavedRoute | Favorite;
+  deleted: boolean;
+}
+/** Whether an entry or deletion mark waits to be sent to the account. */
+export const isPending = (row: LibraryRow): boolean =>
+  !('syncedAt' in row) || row.syncedAt !== row.changedAt;
+/**
+ * Whether the device takes the account's copy of an entry: it has none, or
+ * the account's is newer, or the same time it never confirmed (the answer
+ * to its own send was lost). A local change made later wins and is sent.
+ */
+export function takesSynced(
+  local: LibraryRow | undefined,
+  synced: { changedAt: string },
+): boolean {
+  if (!local || synced.changedAt > local.changedAt) return true;
+  return synced.changedAt === local.changedAt && isPending(local);
+}
+/**
+ * `name`, or when its key is taken, the first of "name (2)", "name (3)"...
+ * that is free, cut to fit the name limit: two devices saved entries under
+ * one name, and both stay (the maintainer's decision, 2026-12).
+ */
+export function freeName(name: string, taken: (key: string) => boolean) {
+  if (!taken(libraryKey(name))) return name;
+  for (let n = 2; ; n++) {
+    const suffix = ` (${n})`;
+    const next = name.slice(0, NAME_LIMIT - suffix.length).trimEnd() + suffix;
+    if (!taken(libraryKey(next))) return next;
+  }
+}
+/** Reads what a request gives, as a promise. */
+const result = <T>(request: IDBRequest<T>) =>
+  new Promise<T>((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(storageError(request.error));
+  });
+/** The account the device syncs with, if any. */
+export async function syncAccount(): Promise<SyncAccount | undefined> {
+  const db = await database();
+  return result(
+    db
+      .transaction(SYNC_STORE)
+      .objectStore(SYNC_STORE)
+      .get('account') as IDBRequest<SyncAccount | undefined>,
+  );
+}
+/**
+ * Keeps whether syncing runs (a sign-in, a sign-out or an expired session);
+ * the entries and their confirmations stay as they are.
+ */
+export function setSyncActive(active: boolean): Promise<void> {
+  return readWrite(
+    [SYNC_STORE],
+    (tx) => {
+      const store = tx.objectStore(SYNC_STORE);
+      const read = store.get('account');
+      read.onsuccess = () => {
+        const old = read.result as SyncAccount | undefined;
+        store.put({ id: 'account', cursor: '', ...old, active });
+      };
+      return () => undefined;
+    },
+    'synced',
+  );
+}
+/**
+ * Binds the device to `account`. When it synced with another one before,
+ * every entry waits to be sent again and the account's changes are read
+ * from the start: the local entries join the new account (mixed in, as at
+ * any sign-in).
+ */
+export function bindSyncAccount(account: string): Promise<SyncAccount> {
+  return readWrite(
+    [...STORES, SYNC_STORE],
+    (tx) => {
+      const sync = tx.objectStore(SYNC_STORE);
+      let bound: SyncAccount | undefined;
+      const read = sync.get('account');
+      read.onsuccess = () => {
+        const old = read.result as SyncAccount | undefined;
+        if (old?.account === account) {
+          bound = old;
+          return;
+        }
+        bound = { id: 'account', active: true, account, cursor: '' };
+        sync.put(bound);
+        for (const name of STORES) {
+          const store = tx.objectStore(name);
+          const rows = store.getAll();
+          rows.onsuccess = () => {
+            for (const row of rows.result as LibraryRow[])
+              if ('syncedAt' in row) {
+                const copy = { ...row };
+                delete copy.syncedAt;
+                store.put(copy);
+              }
+          };
+        }
+      };
+      return () => bound!;
+    },
+    'synced',
+  );
+}
+/** The entries and deletion marks waiting to be sent, by kind. */
+export async function pendingEntries(): Promise<
+  { kind: SyncKind; row: LibraryRow }[]
+> {
+  const db = await database();
+  const tx = db.transaction(STORES);
+  const [routes, favorites] = await Promise.all(
+    STORES.map((name) =>
+      result(tx.objectStore(name).getAll() as IDBRequest<LibraryRow[]>),
+    ),
+  );
+  return [
+    ...routes.map((row) => ({ kind: 'route' as const, row })),
+    ...favorites.map((row) => ({ kind: 'favorite' as const, row })),
+  ].filter(({ row }) => isPending(row));
+}
+/**
+ * Records what the account kept of what was sent: an entry not changed
+ * since takes the time the account kept as both its times; a deletion mark
+ * is no longer needed.
+ */
+export function confirmSent(
+  kept: { kind: SyncKind; id: string; sent: string; changedAt: string }[],
+): Promise<void> {
+  return readWrite(
+    [...STORES],
+    (tx) => {
+      for (const { kind, id, sent, changedAt } of kept) {
+        const store = tx.objectStore(STORE_OF[kind]);
+        const read = store.get(id);
+        read.onsuccess = () => {
+          const row = read.result as LibraryRow | undefined;
+          if (row?.changedAt !== sent) return;
+          if ('deleted' in row) store.delete(id);
+          else store.put({ ...row, changedAt, syncedAt: changedAt });
+        };
+      }
+      return () => undefined;
+    },
+    'synced',
+  );
+}
+/**
+ * Applies a page of the account's changes and keeps its cursor, in one
+ * transaction: each change the device takes (`takesSynced`) replaces its
+ * copy, or deletes it; an entry arriving under a name another entry here
+ * has gets a free one (`freeName`) and is sent back with it. Says whether
+ * anything changed.
+ */
+export function applySynced(
+  changes: SyncedChange[],
+  cursor: string,
+): Promise<boolean> {
+  return readWrite(
+    [...STORES, SYNC_STORE],
+    (tx) => {
+      let changed = false;
+      const all = STORES.map((name) => tx.objectStore(name).getAll());
+      let ready = 0;
+      const apply = () => {
+        const rows = STORES.map(
+          (_, index) =>
+            new Map(
+              (all[index].result as LibraryRow[]).map((row) => [row.id, row]),
+            ),
+        );
+        for (const change of changes) {
+          const index = STORES.indexOf(STORE_OF[change.kind]);
+          const store = tx.objectStore(STORES[index]);
+          const here = rows[index];
+          const local = here.get(change.id);
+          if (!takesSynced(local, change)) continue;
+          if (change.deleted) {
+            if (local) store.delete(change.id);
+            here.delete(change.id);
+            changed = true;
+            continue;
+          }
+          // An entry that did not read keeps the device's copy.
+          if (!change.entry) continue;
+          const owner = new Map(
+            [...here.values()].flatMap((row) =>
+              'key' in row ? [[row.key, row.id] as const] : [],
+            ),
+          );
+          const taken = (key: string) =>
+            (owner.get(key) ?? change.id) !== change.id;
+          const name = freeName(change.entry.name, taken);
+          const entry =
+            name === change.entry.name
+              ? {
+                  ...change.entry,
+                  changedAt: change.changedAt,
+                  syncedAt: change.changedAt,
+                }
+              : {
+                  ...change.entry,
+                  name,
+                  key: libraryKey(name),
+                  ...('state' in change.entry
+                    ? { state: { ...change.entry.state, name } }
+                    : {}),
+                  changedAt: new Date().toISOString(),
+                };
+          store.put(entry);
+          here.set(change.id, entry);
+          changed = true;
+        }
+        const sync = tx.objectStore(SYNC_STORE);
+        sync.get('account').onsuccess = (event) => {
+          const account = (event.target as IDBRequest<SyncAccount | undefined>)
+            .result;
+          sync.put({ id: 'account', active: true, ...account, cursor });
+        };
+      };
+      for (const request of all)
+        request.onsuccess = () => {
+          if (++ready === all.length) apply();
+        };
+      return () => changed;
+    },
+    'synced',
+  );
 }

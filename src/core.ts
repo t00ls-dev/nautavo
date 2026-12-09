@@ -181,12 +181,13 @@ export function serverUrl(text: string): string {
     throw new Error('Use HTTPS for a server accessed from this site.');
   return u.href.replace(/\/$/, '');
 }
-const toBase64Url = (bytes: Uint8Array) =>
+/** Bytes as unpadded base64url text (links and synced entries). */
+export const toBase64Url = (bytes: Uint8Array) =>
   btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''))
     .replaceAll('+', '-')
     .replaceAll('/', '_')
     .replace(/=+$/, '');
-const fromBase64Url = (text: string) =>
+export const fromBase64Url = (text: string) =>
   Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (c) =>
     c.charCodeAt(0),
   );

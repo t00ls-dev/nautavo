@@ -105,6 +105,7 @@ import {
   TCX_DOWNLOAD,
   TCX_TYPES,
 } from './share-file';
+import { setupSync } from './sync';
 import { courseCues, generateFit, generateTcx } from './course-export';
 import { setupPointMenu } from './point-menu';
 import { navigationSwitches } from './navigation-settings';
@@ -3069,6 +3070,8 @@ travel.onclick = () => void navigation().then((screen) => screen?.travel());
 if (resumable)
   void navigation().then((screen) => screen?.offerResume(resumable.progress));
 else whenIdle(() => void navigation());
+// The account's sync, which asks nothing without a current sign-in.
+whenIdle(setupSync);
 const activityView = setupActivityView({
   map,
   overlays,

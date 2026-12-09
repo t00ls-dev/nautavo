@@ -8,7 +8,7 @@ export interface Rule {
   window: number;
   max: number;
 }
-/** The limits of the sign-in code (the maintainer's decision, 2026-12). */
+/** The limits of the sign-in code and the sync (the maintainer's decision, 2026-12). */
 export const LIMITS = {
   /** Codes sent to one address. */
   codeEmail: { window: 15 * 60, max: 3 },
@@ -17,6 +17,8 @@ export const LIMITS = {
   /** Requests to each path of the code sign-in from one connection, sign-in
    * attempts included (3 per code besides); Better Auth counts these. */
   signInIp: { window: 60 * 60, max: 20 },
+  /** Sync requests of one account (src/sync-server.ts). */
+  sync: { window: 60 * 60, max: 120 },
 } satisfies Record<string, Rule>;
 /** Rows older than this are deleted as limits are counted. */
 const LONGEST = Math.max(...Object.values(LIMITS).map((rule) => rule.window));

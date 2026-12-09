@@ -1,156 +1,86 @@
 // @vitest-environment node
-import { readFile } from 'node:fs/promises';
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { getMigrations } from 'better-auth/db/migration';
-import { getPlatformProxy, unstable_readConfig } from 'wrangler';
-import type { AccountEnv, ExecutionContext } from '../src/account-env';
-import { createAuth } from '../src/auth';
-import { EXPORT_PATH, TURNSTILE_HEADER, TURNSTILE_URL } from '../src/account';
-import { RESEND_URL } from '../src/account-email';
-import { consume, limitKey } from '../src/rate-limit';
-import worker from '../src/worker';
+import { unstable_readConfig } from 'wrangler';
+import { createAuth, syncKey } from '../src/auth';
+import { EXPORT_PATH, TURNSTILE_HEADER } from '../src/account';
+import { consume, limitKey, LIMITS } from '../src/rate-limit';
+import {
+  ACCOUNT_BYTES,
+  ACCOUNT_ROWS,
+  CLOCK_SLACK_MS,
+  ENTRY_BYTES,
+  SYNC_PATH,
+  type SyncEntry,
+  type SyncPage,
+  type SyncResult,
+} from '../src/sync-format';
+import { RESERVE_BYTES } from '../src/sync-server';
+import {
+  ask,
+  askCode,
+  count,
+  ctx,
+  env,
+  lastCode,
+  mocks,
+  PASS,
+  resetAccounts,
+  sent,
+  signedIn,
+  signIn,
+  SITE,
+  startAccounts,
+  stopAccounts,
+  turnstileForms,
+} from './account-harness';
 
-const SITE = 'https://nautavo.com';
-/** The Turnstile token the mock accepts. */
-const PASS = 'turnstile-pass';
-let proxy: Awaited<ReturnType<typeof getPlatformProxy<AccountEnv>>>;
-let env: AccountEnv;
-/** Emails Resend was asked to send, in order. */
-let sent: { to: string[]; subject: string; text: string; html: string }[];
-let turnstileChecks: number;
-/** Resend's answer status; 429 is its daily quota spent. */
-let resendStatus: number;
-let background: Promise<unknown>[];
-/** The request context: background tasks are awaited after each answer. */
-const ctx = {
-  waitUntil: (task: Promise<unknown>) => void background.push(task),
-} as unknown as ExecutionContext;
+beforeAll(startAccounts, 60_000);
+afterAll(stopAccounts);
+beforeEach(resetAccounts);
 
-beforeAll(async () => {
-  proxy = await getPlatformProxy<AccountEnv>({
-    persist: false,
-    remoteBindings: false,
-    envFiles: [],
-  });
-  const sql = await readFile('migrations/0001_accounts.sql', 'utf8');
-  for (const statement of sql
-    .replace(/--.*$/gm, '')
-    .split(';')
-    .map((s) => s.trim())
-    .filter(Boolean))
-    await proxy.env.DB.prepare(statement).run();
-  env = {
-    ...proxy.env,
-    ACCOUNTS: 'on',
-    AUTH_URL: SITE,
-    EMAIL_FROM: 'Nautavo <no-reply@send.nautavo.com>',
-    BETTER_AUTH_SECRET: 'b7d9c1f04e6a2385d0c4f1a9e7b3265c8d1f0a4e9b6c3d2a',
-    RESEND_API_KEY: 're_test',
-    TURNSTILE_SECRET_KEY: 'turnstile-secret',
-    RATE_LIMIT_KEY: 'rate-limit-secret',
-  };
-  const realFetch = globalThis.fetch;
-  vi.stubGlobal(
-    'fetch',
-    async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = input instanceof Request ? input.url : String(input);
-      if (url === RESEND_URL) {
-        if (resendStatus !== 200)
-          return Response.json(
-            { name: 'daily_quota_exceeded' },
-            { status: resendStatus },
-          );
-        sent.push(JSON.parse(init?.body as string) as (typeof sent)[number]);
-        return Response.json({ id: 'email' });
-      }
-      if (url === TURNSTILE_URL) {
-        turnstileChecks++;
-        const form = new URLSearchParams(init?.body as URLSearchParams);
-        expect(form.has('remoteip')).toBe(false);
-        return Response.json({ success: form.get('response') === PASS });
-      }
-      return realFetch(input, init);
-    },
-  );
-}, 60_000);
-afterAll(async () => {
-  vi.unstubAllGlobals();
-  await proxy?.dispose();
+const ROUTE = '0b6f1a52-7c1e-4f6a-9a3e-2d5b8c4e1f70';
+const FAVORITE = '5e2d9c41-3b7a-4c8e-8f1d-6a0b2e9c7d35';
+const GONE = '9a4c7e13-1d2b-4e5f-a6b7-c8d9e0f1a2b3';
+/** A time a few seconds into 2026-12-01, before every test's clock. */
+const at = (second: number) =>
+  new Date(Date.UTC(2026, 11, 1, 12, 0, second)).toISOString();
+/** A body that holds `bytes` bytes (base64url text of zeros). */
+const bodyOf = (bytes: number) => 'A'.repeat(Math.ceil((bytes * 4) / 3));
+/** A change as a device sends it, a route's by default. */
+const entry = (id: string, change: Partial<SyncEntry> = {}): SyncEntry => ({
+  id,
+  kind: 'route',
+  changedAt: at(1),
+  deleted: false,
+  body: 'AAAA',
+  ...change,
 });
-beforeEach(async () => {
-  sent = [];
-  turnstileChecks = 0;
-  resendStatus = 200;
-  background = [];
-  for (const table of [
-    'session',
-    'account',
-    'verification',
-    'user',
-    'rate_limit',
-  ])
-    await env.DB.prepare(`DELETE FROM "${table}"`).run();
+/** A deletion mark as a device sends it. */
+const mark = (id: string, changedAt = at(1)): SyncEntry => ({
+  id,
+  kind: 'route',
+  changedAt,
+  deleted: true,
 });
-
-/** A request to the site's Worker, from `ip`, as the browser sends it. */
-async function ask(
-  path: string,
-  options: {
-    body?: object;
-    headers?: Record<string, string>;
-    method?: string;
-    ip?: string;
-    cookie?: string;
-    on?: AccountEnv | Partial<AccountEnv>;
-  } = {},
-) {
-  const response = await worker.fetch(
-    new Request(`${SITE}${path}`, {
-      method: options.method ?? (options.body ? 'POST' : 'GET'),
-      headers: {
-        Origin: SITE,
-        'cf-connecting-ip': options.ip ?? '203.0.113.7',
-        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-        ...(options.cookie ? { Cookie: options.cookie } : {}),
-        ...options.headers,
-      },
-      ...(options.body ? { body: JSON.stringify(options.body) } : {}),
-    }),
-    options.on ?? env,
-    ctx,
-  );
-  await Promise.all(background);
-  return response;
-}
-const askCode = (email: string, token: string | null = PASS, ip?: string) =>
-  ask('/api/auth/email-otp/send-verification-otp', {
-    body: { email, type: 'sign-in' },
-    headers: token ? { [TURNSTILE_HEADER]: token } : {},
-    ...(ip ? { ip } : {}),
+const push = (cookie: string, changes: SyncEntry[]) =>
+  ask(SYNC_PATH, { body: { changes }, cookie });
+const pull = (after: string, cookie?: string) =>
+  ask(`${SYNC_PATH}?after=${encodeURIComponent(after)}`, {
+    ...(cookie ? { cookie } : {}),
   });
-/** The code of the last email sent. */
-const lastCode = () => /\b(\d{6})\b/.exec(sent.at(-1)!.text)![1];
-const signIn = (email: string, otp: string) =>
-  ask('/api/auth/sign-in/email-otp', { body: { email, otp } });
-/** Signs in with a fresh code; the session cookie. */
-async function signedIn(email = 'ana@example.com') {
-  expect((await askCode(email)).status).toBe(200);
-  const response = await signIn(email, lastCode());
-  expect(response.status).toBe(200);
-  return response.headers.get('Set-Cookie')!.split(';')[0];
-}
-const count = async (table: string) =>
-  (await env.DB.prepare(`SELECT count(*) AS n FROM "${table}"`).first<{
-    n: number;
-  }>())!.n;
+const page = async (cookie: string, after = '') =>
+  (await (await pull(after, cookie)).json()) as SyncPage;
+const results = async (cookie: string, changes: SyncEntry[]) =>
+  ((await (await push(cookie, changes)).json()) as { results: SyncResult[] })
+    .results;
+const statuses = async (cookie: string, changes: SyncEntry[]) =>
+  (await results(cookie, changes)).map((result) => result.status);
+/** The id of the account last signed in. */
+const userId = async () =>
+  (await env.DB.prepare(
+    'SELECT id FROM "user" ORDER BY createdAt DESC LIMIT 1',
+  ).first<{ id: string }>())!.id;
 
 describe('account routes', () => {
   it('answer 404 where accounts are off, as in prod until launch', async () => {
@@ -255,10 +185,13 @@ describe('account routes', () => {
     expect(refused.status).toBe(429);
     expect(Number(refused.headers.get('Retry-After'))).toBeGreaterThan(14 * 60);
     expect(sent).toHaveLength(3);
+    // Turnstile is asked without the IP address.
+    expect(turnstileForms.length).toBeGreaterThan(0);
+    for (const form of turnstileForms) expect(form.has('remoteip')).toBe(false);
   });
 
   it('say when the email could not be sent', async () => {
-    resendStatus = 429;
+    mocks.resendStatus = 429;
     const response = await askCode('ana@example.com');
     expect(response.status).toBe(503);
     expect(sent).toHaveLength(0);
@@ -267,10 +200,10 @@ describe('account routes', () => {
   it('send at most 10 codes an hour to one connection, before asking Turnstile', async () => {
     for (let i = 0; i < 10; i++)
       expect((await askCode(`rider${i}@example.com`)).status).toBe(200);
-    expect(turnstileChecks).toBe(10);
+    expect(turnstileForms).toHaveLength(10);
     const refused = await askCode('rider10@example.com');
     expect(refused.status).toBe(429);
-    expect(turnstileChecks).toBe(10);
+    expect(turnstileForms).toHaveLength(10);
     expect(
       (await askCode('rider10@example.com', PASS, '198.51.100.2')).status,
     ).toBe(200);
@@ -301,9 +234,10 @@ describe('account routes', () => {
     expect(other.status).toBe(400);
   });
 
-  it('export the account, its sessions and an empty library', async () => {
+  it('export the account, its sessions and its synced entries as sent', async () => {
     expect((await ask(EXPORT_PATH)).status).toBe(401);
     const cookie = await signedIn();
+    await push(cookie, [entry(ROUTE, { body: bodyOf(30) })]);
     const response = await ask(EXPORT_PATH, { cookie });
     expect(response.status).toBe(200);
     expect(response.headers.get('Content-Disposition')).toContain('attachment');
@@ -317,11 +251,9 @@ describe('account routes', () => {
           expiresAt: expect.any(String) as unknown,
         },
       ],
-      library: {
-        format: 'nautavo-library',
-        version: 1,
-        routes: [],
-        favorites: [],
+      synced: {
+        encoding: expect.stringContaining('nautavo-library') as unknown,
+        entries: [{ id: ROUTE, kind: 'route', body: bodyOf(30) }],
       },
     });
   });
@@ -337,13 +269,28 @@ describe('account routes', () => {
     ).toBe(400);
     expect(await count('user')).toBe(1);
     const fresh = await signedIn();
+    const accountId = await userId();
+    await push(fresh, [entry(ROUTE, { body: bodyOf(900_000) })]);
     const deleted = await ask('/api/auth/delete-user', {
       body: {},
       cookie: fresh,
     });
     expect(deleted.status).toBe(200);
-    for (const table of ['user', 'session', 'verification'])
+    for (const table of [
+      'user',
+      'session',
+      'verification',
+      'sync_entry',
+      'sync_part',
+      'sync_state',
+    ])
       expect(await count(table)).toBe(0);
+    const syncRow = await limitKey(env.RATE_LIMIT_KEY, syncKey(accountId));
+    expect(
+      await env.DB.prepare('SELECT key FROM rate_limit WHERE key = ?1')
+        .bind(syncRow)
+        .first(),
+    ).toBeNull();
     const emailRow = await limitKey(
       env.RATE_LIMIT_KEY,
       'code-email:ana@example.com',
@@ -354,6 +301,170 @@ describe('account routes', () => {
         .first(),
     ).toBeNull();
   });
+});
+
+describe('the sync', () => {
+  it('asks for a sign-in, and takes changes only from the site', async () => {
+    expect((await pull('')).status).toBe(401);
+    const cookie = await signedIn();
+    expect(
+      (
+        await ask(SYNC_PATH, {
+          body: { changes: [entry(ROUTE)] },
+          cookie,
+          headers: { Origin: 'https://example.org' },
+        })
+      ).status,
+    ).toBe(403);
+    expect((await ask(SYNC_PATH, { method: 'PUT', cookie })).status).toBe(405);
+  });
+
+  it('keeps the latest write of each entry and gives the changes since a cursor', async () => {
+    const cookie = await signedIn();
+    expect(
+      await statuses(cookie, [entry(ROUTE, { changedAt: at(1) })]),
+    ).toEqual(['accepted']);
+    const first = await page(cookie);
+    expect(first.account).toBe(await userId());
+    expect(first.entries).toEqual([entry(ROUTE, { changedAt: at(1) })]);
+    expect(first.more).toBe(false);
+    // An older write loses; a newer one wins and comes after the cursor.
+    expect(
+      await statuses(cookie, [
+        entry(ROUTE, { changedAt: at(0), body: 'BBBB' }),
+      ]),
+    ).toEqual(['stale']);
+    expect(
+      await statuses(cookie, [
+        entry(ROUTE, { changedAt: at(2), body: 'CCCC' }),
+      ]),
+    ).toEqual(['accepted']);
+    const next = await page(cookie, first.cursor);
+    expect(next.entries).toEqual([
+      entry(ROUTE, { changedAt: at(2), body: 'CCCC' }),
+    ]);
+    expect((await page(cookie, next.cursor)).entries).toEqual([]);
+  });
+
+  it("cuts a change's time to the server's clock and 5 minutes", async () => {
+    const cookie = await signedIn();
+    const ahead = new Date(Date.now() + 60 * 60_000).toISOString();
+    const [result] = await results(cookie, [
+      entry(ROUTE, { changedAt: ahead }),
+    ]);
+    expect(result.status).toBe('accepted');
+    expect(Date.parse(result.changedAt!)).toBeLessThanOrEqual(
+      Date.now() + CLOCK_SLACK_MS,
+    );
+  });
+
+  it('keeps each account apart, even under the same entry id', async () => {
+    const ana = await signedIn();
+    await push(ana, [entry(ROUTE, { body: 'AAAA' })]);
+    const bob = await signedIn('bob@example.com');
+    expect(await statuses(bob, [entry(ROUTE, { body: 'BBBB' })])).toEqual([
+      'accepted',
+    ]);
+    expect((await page(ana)).entries[0].body).toBe('AAAA');
+    expect((await page(bob)).entries[0].body).toBe('BBBB');
+  });
+
+  it('keeps an entry of 1.5 MB in parts, and gives the changes in pages', async () => {
+    const cookie = await signedIn();
+    const big = bodyOf(ENTRY_BYTES);
+    expect(await statuses(cookie, [entry(ROUTE, { body: big })])).toEqual([
+      'accepted',
+    ]);
+    expect(await count('sync_part')).toBeGreaterThan(1);
+    expect(
+      await statuses(cookie, [
+        entry(FAVORITE, { kind: 'favorite', body: 'AAAA' }),
+        mark(GONE),
+      ]),
+    ).toEqual(['accepted', 'accepted']);
+    const first = await page(cookie);
+    expect(first.entries.map((e) => e.id)).toEqual([ROUTE]);
+    expect(first.entries[0].body).toBe(big);
+    expect(first.more).toBe(true);
+    const rest = await page(cookie, first.cursor);
+    expect(rest.entries).toEqual([
+      entry(FAVORITE, { kind: 'favorite', body: 'AAAA' }),
+      mark(GONE),
+    ]);
+    expect(rest.more).toBe(false);
+  });
+
+  it('keeps a deletion mark without its entry', async () => {
+    const cookie = await signedIn();
+    await push(cookie, [entry(ROUTE, { body: bodyOf(600_000) })]);
+    expect(await statuses(cookie, [mark(ROUTE, at(5))])).toEqual(['accepted']);
+    expect(await count('sync_part')).toBe(0);
+    expect((await page(cookie)).entries).toEqual([mark(ROUTE, at(5))]);
+  });
+
+  it('refuses entries over 1.5 MB, accounts over 2 MB and new data near the database limit', async () => {
+    const cookie = await signedIn();
+    expect(
+      await statuses(cookie, [entry(ROUTE, { body: bodyOf(ENTRY_BYTES + 3) })]),
+    ).toEqual(['too-large']);
+    expect(
+      await statuses(cookie, [entry(ROUTE, { body: bodyOf(ENTRY_BYTES) })]),
+    ).toEqual(['accepted']);
+    expect(
+      await statuses(cookie, [
+        entry(FAVORITE, { body: bodyOf(ACCOUNT_BYTES - ENTRY_BYTES + 3) }),
+      ]),
+    ).toEqual(['quota']);
+    // Near D1's free limit, a deletion still passes and new data does not.
+    await env.DB.prepare(
+      `INSERT INTO "sync_meta" ("name", "value") VALUES ('size', ?1)
+       ON CONFLICT ("name") DO UPDATE SET "value" = excluded."value"`,
+    )
+      .bind(RESERVE_BYTES + 1)
+      .run();
+    expect(await statuses(cookie, [entry(FAVORITE, { body: 'AAAA' })])).toEqual(
+      ['full'],
+    );
+    expect(await statuses(cookie, [mark(ROUTE, at(9))])).toEqual(['accepted']);
+  });
+
+  it('keeps at most 10,000 rows an account', async () => {
+    const cookie = await signedIn();
+    await env.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?2)
+       INSERT INTO "sync_entry" SELECT ?1, printf('row-%d', i), 'route', ?3, 1, 0, 1 FROM n`,
+    )
+      .bind(await userId(), ACCOUNT_ROWS, at(0))
+      .run();
+    expect(await statuses(cookie, [entry(ROUTE)])).toEqual(['limit']);
+  });
+
+  it('refuses what it cannot read', async () => {
+    const cookie = await signedIn();
+    expect((await pull('nope', cookie)).status).toBe(400);
+    expect((await push(cookie, [entry(ROUTE), entry(ROUTE)])).status).toBe(400);
+    expect((await push(cookie, [])).status).toBe(400);
+    expect((await ask(SYNC_PATH, { body: 'not json', cookie })).status).toBe(
+      400,
+    );
+    await push(cookie, [entry(ROUTE)]);
+    expect(
+      await statuses(cookie, [
+        entry(ROUTE, { kind: 'favorite', changedAt: at(3) }),
+        entry(FAVORITE, { body: 'not base64url!' }),
+        entry(GONE, { deleted: true }),
+      ]),
+    ).toEqual(['invalid', 'invalid', 'invalid']);
+  });
+
+  it('answers at most 120 requests an account an hour', async () => {
+    const cookie = await signedIn();
+    for (let i = 0; i < LIMITS.sync.max; i++)
+      expect((await pull('', cookie)).status).toBe(200);
+    const refused = await pull('', cookie);
+    expect(refused.status).toBe(429);
+    expect(Number(refused.headers.get('Retry-After'))).toBeGreaterThan(0);
+  }, 60_000);
 });
 
 describe('the migration', () => {
