@@ -599,6 +599,49 @@ const layoutProblems = (page: Page) =>
     return out;
   });
 
+test('Sign in is a card in the middle on a computer, a sheet from the bottom on a touch screen', async ({
+  browser,
+}) => {
+  const viewport = { width: 1024, height: 700 };
+  /** Where the sheet sits in the window, after its first paint. */
+  const place = async (page: Page) => {
+    await openSignIn(page);
+    return page.evaluate(() => {
+      const box = document
+        .getElementById('account-sign-in-dialog')!
+        .getBoundingClientRect();
+      return {
+        width: box.width,
+        above: box.top,
+        below: innerHeight - box.bottom,
+        left: box.left,
+        right: innerWidth - box.right,
+      };
+    });
+  };
+  // A mouse, which can hover: a 440 px card, as far from each edge as its
+  // opposite.
+  const computer = await device(browser, { viewport });
+  await mockTurnstile(computer);
+  await computer.reload();
+  const card = await place(computer);
+  expect(card.width).toBe(440);
+  expect(card.above).toBeGreaterThan(0);
+  expect(Math.abs(card.above - card.below)).toBeLessThanOrEqual(1);
+  expect(Math.abs(card.left - card.right)).toBeLessThanOrEqual(1);
+  await computer.context().close();
+  // A touch screen as wide, a tablet or a phone held sideways: the sheet
+  // from the bottom.
+  const touch = await device(browser, { viewport, touch: true });
+  await mockTurnstile(touch);
+  await touch.reload();
+  const sheet = await place(touch);
+  expect(sheet.below).toBe(0);
+  expect(sheet.above).toBeGreaterThan(0);
+  expect(sheet.width).toBe(560);
+  await touch.context().close();
+});
+
 for (const width of [320, 360, 390, 430])
   test(`the account's section and sheets fit at ${width}px in both languages`, async ({
     browser,

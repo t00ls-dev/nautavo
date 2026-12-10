@@ -2184,6 +2184,18 @@ dialog.settings .dialog-body {
 dialog.nav-notice.account-dialog {
   padding-inline: clamp(10px, calc((100vw - 300px) / 2), 16px);
 }
+/* On wide screens with a mouse Sign in is a card in the middle of the
+   screen; touch screens, a phone held sideways included, keep the sheet
+   from the bottom. */
+@media (min-width: 760px) and (pointer: fine) and (hover: hover) {
+  #account-sign-in-dialog {
+    max-width: 440px;
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+    padding-bottom: 16px;
+    border-radius: 16px;
+  }
+}
 /* The terms keep the sheet's gap under the button. */
 .account-dialog .account-terms {
   margin: 12px 0 0;

@@ -203,11 +203,14 @@ export async function device(
     seen?: (path: string) => void;
     language?: string;
     viewport?: { width: number; height: number };
+    /** A touch screen: a coarse pointer with no hover. */
+    touch?: boolean;
   } = {},
 ): Promise<Page> {
-  const context = await browser.newContext(
-    options.viewport ? { viewport: options.viewport } : {},
-  );
+  const context = await browser.newContext({
+    ...(options.viewport ? { viewport: options.viewport } : {}),
+    hasTouch: options.touch ?? false,
+  });
   await context.route('https://**/*', (r) => r.fulfill({ status: 204 }));
   await mockBasemap(context);
   const page = await context.newPage();
