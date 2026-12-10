@@ -10,6 +10,10 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 - On a computer, Sign in opens as a window in the middle of the screen. Phones and tablets keep it at the bottom.
 
+### Fixed
+
+- On a computer, choosing a saved email from a password manager such as Bitwarden in Sign in no longer makes it turn its suggestions off until the page reloads.
+
 ## 2026-12-09
 
 ### Added
