@@ -599,10 +599,75 @@ const layoutProblems = (page: Page) =>
     return out;
   });
 
+test('Sign in acts as a modal: the page inert, the focus kept, Escape and Close give it back', async ({
+  browser,
+}) => {
+  const page = await device(browser, {
+    viewport: { width: 1024, height: 700 },
+  });
+  await mockTurnstile(page);
+  await page.reload();
+  const sheet = page.locator('#account-sign-in-dialog');
+  const icon = page.locator('#open-account');
+  /** Whether everything but the sheet is inert. */
+  const pageInert = () =>
+    page.evaluate(() =>
+      [...document.body.children]
+        .filter((element) => element.id !== 'account-sign-in-dialog')
+        .every((element) => (element as HTMLElement).inert),
+    );
+  for (const close of ['Escape', 'Close'] as const) {
+    await openSignIn(page);
+    await expect(sheet).toHaveAttribute('aria-modal', 'true');
+    expect(await pageInert()).toBe(true);
+    // Tab and Shift+Tab never leave the sheet.
+    for (const key of ['Tab', 'Shift+Tab']) {
+      await page.locator('#account-email').focus();
+      for (let step = 0; step < 8; step++) {
+        await page.keyboard.press(key);
+        const inside = await page.evaluate(() => {
+          const focused = document.activeElement;
+          return (
+            focused === document.body ||
+            focused?.closest('#account-sign-in-dialog') !== null
+          );
+        });
+        expect(inside, `${key} ${step}`).toBe(true);
+      }
+    }
+    if (close === 'Escape') await page.keyboard.press('Escape');
+    else await sheet.locator('.account-sheet-close').click();
+    await expect(sheet).toBeHidden();
+    await expect(icon).toBeFocused();
+    expect(
+      await page.evaluate(() =>
+        [...document.body.children].some(
+          (element) => (element as HTMLElement).inert,
+        ),
+      ),
+    ).toBe(false);
+  }
+  // The page works again: Settings opens.
+  await page.locator('#open-settings').click();
+  await expect(page.locator('#settings-dialog')).toBeVisible();
+  await page.context().close();
+});
+
 test('Sign in is a card in the middle on a computer, a sheet from the bottom on a touch screen', async ({
   browser,
 }) => {
   const viewport = { width: 1024, height: 700 };
+  /** Whether the sheet is the browser's modal, and whether the page behind
+   * it was made inert by hand. */
+  const modal = (page: Page) =>
+    page.evaluate(() => ({
+      modal: document
+        .getElementById('account-sign-in-dialog')!
+        .matches(':modal'),
+      inert: [...document.body.children].some(
+        (element) => (element as HTMLElement).inert,
+      ),
+    }));
   /** Where the sheet sits in the window, after its first paint. */
   const place = async (page: Page) => {
     await openSignIn(page);
@@ -625,10 +690,21 @@ test('Sign in is a card in the middle on a computer, a sheet from the bottom on 
   await mockTurnstile(computer);
   await computer.reload();
   const card = await place(computer);
+  // With a mouse it opens with show(), so a password manager's fill does
+  // not count the page's dialogs (showAsModal).
+  expect(await modal(computer)).toEqual({ modal: false, inert: true });
   expect(card.width).toBe(440);
   expect(card.above).toBeGreaterThan(0);
   expect(Math.abs(card.above - card.below)).toBeLessThanOrEqual(1);
   expect(Math.abs(card.left - card.right)).toBeLessThanOrEqual(1);
+  // A narrow window with a mouse: the sheet from the bottom, still opened
+  // with show().
+  await computer.keyboard.press('Escape');
+  await computer.setViewportSize({ width: 700, height: 700 });
+  const narrow = await place(computer);
+  expect(await modal(computer)).toEqual({ modal: false, inert: true });
+  expect(narrow.below).toBe(0);
+  expect(narrow.width).toBe(560);
   await computer.context().close();
   // A touch screen as wide, a tablet or a phone held sideways: the sheet
   // from the bottom.
@@ -636,6 +712,8 @@ test('Sign in is a card in the middle on a computer, a sheet from the bottom on 
   await mockTurnstile(touch);
   await touch.reload();
   const sheet = await place(touch);
+  // A touch screen keeps the browser's modal, a phone held sideways too.
+  expect(await modal(touch)).toEqual({ modal: true, inert: false });
   expect(sheet.below).toBe(0);
   expect(sheet.above).toBeGreaterThan(0);
   expect(sheet.width).toBe(560);

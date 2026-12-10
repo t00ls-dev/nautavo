@@ -2184,11 +2184,20 @@ dialog.settings .dialog-body {
 dialog.nav-notice.account-dialog {
   padding-inline: clamp(10px, calc((100vw - 300px) / 2), 16px);
 }
+/* Sign in opened with show() where the main pointer is a mouse
+   (showAsModal in src/account-ui.ts): fixed over everything as a modal
+   would be, its shadow dimming the page as the other sheets' backdrop
+   does. */
+#account-sign-in-dialog:not(:modal) {
+  position: fixed;
+  z-index: 5001;
+  box-shadow: 0 0 0 100vmax #1b293480;
+}
 /* On wide screens with a mouse Sign in is a card in the middle of the
    screen; touch screens, a phone held sideways included, keep the sheet
    from the bottom. */
 @media (min-width: 760px) and (pointer: fine) and (hover: hover) {
-  #account-sign-in-dialog {
+  dialog#account-sign-in-dialog {
     max-width: 440px;
     max-height: calc(100dvh - 48px);
     margin: auto;
@@ -4970,8 +4979,10 @@ html.ios-web-app {
   height: var(--safe-top);
   background: #fff;
 }
-/* Modal cards stay between that strip and the home indicator. */
-dialog:modal:not(.nav-screen) {
+/* Modal cards, and Sign in, which acts as one, stay between that strip and
+   the home indicator. */
+dialog:modal:not(.nav-screen),
+#account-sign-in-dialog {
   inset: var(--safe-top) 0 env(safe-area-inset-bottom, 0px);
   max-height: calc(
     100dvh - var(--safe-top) - env(safe-area-inset-bottom, 0px) - 24px

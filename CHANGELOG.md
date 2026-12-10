@@ -10,6 +10,10 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 - On a computer, Sign in opens as a window in the middle of the screen. Phones and tablets keep it at the bottom.
 
+### Fixed
+
+- Fixed an alert that disabled Bitwarden suggestions when filling the email field in Sign in on Chromium with a mouse or trackpad.
+
 ## 2026-12-09
 
 ### Added
