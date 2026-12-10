@@ -36,6 +36,10 @@ import { visibleCheck, type VisibleCheck } from './turnstile';
  * Worker allows 15 minutes, and a minute is left for the clocks. */
 const FRESH_MS = 14 * 60_000;
 const CODE = /^\d{6}$/;
+/** A main pointer that is precise and can hover (a mouse or trackpad):
+ * there Sign in opens with `show()` (showAsModal), at any width; touch
+ * screens keep the browser's modal. Its look is the CSS's alone. */
+const MOUSE = '(pointer: fine) and (hover: hover)';
 
 /** A field in a card: its label above, the input below. */
 const field = (id: string, label: string, attributes: string) =>
@@ -123,6 +127,49 @@ function sheet(id: string, title: string, html: string): HTMLDialogElement {
   dialog.innerHTML = html;
   document.body.append(dialog);
   return dialog;
+}
+
+/**
+ * Opens a sheet with `show()` and keeps a modal's ways: the rest of the page
+ * inert, Escape closing it (as a close request where the browser knows
+ * `closedby`, else by its key) and, once closed by any means, the
+ * page usable again and the focus back where it was. A modal dialog would
+ * do all this itself, but a password manager filling a field in one counts
+ * each dialog of the page as a layer to stay above, and with eight or more
+ * it turns its suggestions off for the page.
+ */
+function showAsModal(dialog: HTMLDialogElement) {
+  if (dialog.open) return;
+  const opener = document.activeElement;
+  const held = [...document.body.children].filter(
+    (element): element is HTMLElement =>
+      element instanceof HTMLElement && element !== dialog && !element.inert,
+  );
+  for (const element of held) element.inert = true;
+  dialog.setAttribute('closedby', 'closerequest');
+  const escape = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.isComposing) return;
+    event.preventDefault();
+    dialog.close();
+  };
+  const closeRequests = 'closedBy' in HTMLDialogElement.prototype;
+  if (!closeRequests) document.addEventListener('keydown', escape);
+  dialog.addEventListener(
+    'close',
+    () => {
+      document.removeEventListener('keydown', escape);
+      for (const element of held) element.inert = false;
+      const focused = document.activeElement;
+      if (
+        opener instanceof HTMLElement &&
+        (!focused || focused === document.body || dialog.contains(focused))
+      )
+        opener.focus();
+    },
+    { once: true },
+  );
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.show();
 }
 
 /** The message of a refusal, or the general one. */
@@ -280,7 +327,8 @@ export function setupAccount(): { open: () => Promise<void> } {
     if (!codeEmail && !email.value && known?.email) email.value = known.email;
     links();
     step();
-    signInSheet.showModal();
+    if (matchMedia(MOUSE).matches) showAsModal(signInSheet);
+    else signInSheet.showModal();
     signInSheet.focus();
     check ??= visibleCheck($('account-out-check'));
   };
