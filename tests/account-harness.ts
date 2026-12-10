@@ -31,6 +31,14 @@ export let env: AccountEnv;
 let proxy: Awaited<ReturnType<typeof getPlatformProxy<AccountEnv>>>;
 let realFetch: typeof fetch;
 const background: Promise<unknown>[] = [];
+/** Requests under way: a page closed at the end of a test can leave one its
+ * route handler still waits on. */
+const underway = new Set<Promise<Response>>();
+/** Waits for every request under way, so none meets an emptied or disposed
+ * D1. */
+async function settled(): Promise<void> {
+  while (underway.size) await Promise.allSettled([...underway]);
+}
 /** The request context: background tasks are awaited after each answer. */
 export const ctx = {
   waitUntil: (task: Promise<unknown>) => void background.push(task),
@@ -82,12 +90,14 @@ export async function startAccounts(): Promise<void> {
 }
 
 export async function stopAccounts(): Promise<void> {
+  await settled();
   if (realFetch) globalThis.fetch = realFetch;
   await proxy?.dispose();
 }
 
 /** Empties every table and the mocks' records between tests. */
 export async function resetAccounts(): Promise<void> {
+  await settled();
   sent.length = 0;
   turnstileForms.length = 0;
   mocks.resendStatus = 200;
@@ -117,6 +127,18 @@ export async function ask(
     cookie?: string;
     on?: AccountEnv | Partial<AccountEnv>;
   } = {},
+): Promise<Response> {
+  const answer = answerOf(path, options);
+  underway.add(answer);
+  try {
+    return await answer;
+  } finally {
+    underway.delete(answer);
+  }
+}
+async function answerOf(
+  path: string,
+  options: Parameters<typeof ask>[1] = {},
 ): Promise<Response> {
   const body =
     typeof options.body === 'string'
