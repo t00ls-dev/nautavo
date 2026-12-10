@@ -12,7 +12,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
-- On a computer, choosing a saved email from a password manager such as Bitwarden in Sign in no longer makes it turn its suggestions off until the page reloads.
+- Fixed an alert that disabled Bitwarden suggestions when filling the email field in Sign in on Chromium with a mouse or trackpad.
 
 ## 2026-12-09
 
