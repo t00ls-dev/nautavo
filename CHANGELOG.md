@@ -4,6 +4,12 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
+## 2026-12-11
+
+### Changed
+
+- Address searches and the names of moved points now go through Nautavo's server, which asks Nominatim without your IP address and keeps each answer up to 7 days, with nothing about who asked, so the same search is not asked again. If that server fails, the app asks Nominatim directly once.
+
 ## 2026-12-10
 
 ### Changed

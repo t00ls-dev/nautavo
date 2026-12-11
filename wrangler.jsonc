@@ -39,6 +39,22 @@
       "migrations_dir": "migrations",
     },
   ],
+  // The Nominatim proxy (src/geocode.ts, AGENTS.md, Network behavior and
+  // privacy): one Durable Object paces its requests worldwide, with SQLite
+  // storage, the only kind on the Workers Free plan, and the Rate Limiting
+  // binding counts each connection's searches (30 a minute, under an HMAC of
+  // its address). Bindings are not inherited: each environment repeats them.
+  "durable_objects": {
+    "bindings": [{ "name": "GEOCODE_PACE", "class_name": "GeocodePace" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GeocodePace"] }],
+  "ratelimits": [
+    {
+      "name": "GEOCODE_LIMIT",
+      "namespace_id": "1001",
+      "simple": { "limit": 30, "period": 60 },
+    },
+  ],
   // ACCOUNTS is read by the build too (vite.config.ts): a page built for an
   // environment without accounts has no account section. Turnstile's site key
   // is not here: the build takes it from VITE_PUBLIC_TURNSTILE_SITE_KEY, out
@@ -67,6 +83,17 @@
           "migrations_dir": "migrations",
         },
       ],
+      "durable_objects": {
+        "bindings": [{ "name": "GEOCODE_PACE", "class_name": "GeocodePace" }],
+      },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GeocodePace"] }],
+      "ratelimits": [
+        {
+          "name": "GEOCODE_LIMIT",
+          "namespace_id": "1001",
+          "simple": { "limit": 30, "period": 60 },
+        },
+      ],
       // Empty here; Deploy fills them in.
       "vars": {
         "ACCOUNTS": "on",
@@ -88,6 +115,17 @@
           "database_name": "nautavo-preview",
           "database_id": "preview",
           "migrations_dir": "migrations",
+        },
+      ],
+      "durable_objects": {
+        "bindings": [{ "name": "GEOCODE_PACE", "class_name": "GeocodePace" }],
+      },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GeocodePace"] }],
+      "ratelimits": [
+        {
+          "name": "GEOCODE_LIMIT",
+          "namespace_id": "1001",
+          "simple": { "limit": 30, "period": 60 },
         },
       ],
       // Empty here; .dev.vars.preview sets them.

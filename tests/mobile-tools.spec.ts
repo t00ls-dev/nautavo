@@ -15,6 +15,7 @@ import {
   exportAs,
   saveRoute,
   setLanguage,
+  geocodeRoute,
 } from './app-helpers';
 const features = {
   features: [
@@ -155,7 +156,7 @@ test('autocomplete selects by keyboard and explicitly falls back to Nominatim af
   page,
 }) => {
   let nominatim = 0;
-  await page.route('**/search?**', (r) => {
+  await page.route(geocodeRoute('search'), (r) => {
     nominatim++;
     return r.fulfill({
       json: [{ display_name: 'Fallback city', lat: '41', lon: '-8' }],

@@ -8,6 +8,7 @@ import {
   openSavedRoutes,
   saveRoute,
   setLanguage,
+  geocodeRoute,
 } from './app-helpers';
 import { mapReady, mockBasemap } from './map-helpers';
 
@@ -36,21 +37,18 @@ async function names(
   answer: (n: number, r: Route) => Promise<string | null> | string | null,
 ) {
   const asked: string[] = [];
-  await page.route(
-    'https://nominatim.openstreetmap.org/reverse?**',
-    async (r) => {
-      const q = new URL(r.request().url()).searchParams;
-      asked.push(`${q.get('lat')},${q.get('lon')}`);
-      const name = await answer(asked.length, r);
-      if (name === null) await r.fulfill({ status: 503 });
-      else
-        await r.fulfill({
-          json: name
-            ? { display_name: name, lat: q.get('lat'), lon: q.get('lon') }
-            : { error: 'Unable to geocode' },
-        });
-    },
-  );
+  await page.route(geocodeRoute('reverse'), async (r) => {
+    const q = new URL(r.request().url()).searchParams;
+    asked.push(`${q.get('lat')},${q.get('lon')}`);
+    const name = await answer(asked.length, r);
+    if (name === null) await r.fulfill({ status: 503 });
+    else
+      await r.fulfill({
+        json: name
+          ? { display_name: name, lat: q.get('lat'), lon: q.get('lon') }
+          : { error: 'Unable to geocode' },
+      });
+  });
   return asked;
 }
 async function dragStop(page: Page, dx: number, dy: number) {
@@ -158,7 +156,7 @@ test('a tiny move drops a place name too, and a distant answer is refused', asyn
   page,
 }) => {
   await setup(page);
-  await page.route('https://nominatim.openstreetmap.org/reverse?**', (r) =>
+  await page.route(geocodeRoute('reverse'), (r) =>
     r.fulfill({
       json: { display_name: 'Far Town, Elsewhere', lat: '-20', lon: '-40' },
     }),

@@ -5,6 +5,7 @@ import {
   type Route,
 } from '@playwright/test';
 import { defaults, encodeState, type State } from '../src/core';
+import { GEOCODE_PATH, type GeocodeKind } from '../src/geocode-format';
 import { encodePolyline } from '../src/road-attributes';
 import { REGION_PATH } from '../src/region';
 import { LIBRARY_DATABASE } from '../src/saved-routes';
@@ -30,6 +31,10 @@ export const pagePaths = ['', ...separatePages] as const;
 /** The site's approximate-region endpoint (src/worker.ts) as a route pattern. */
 export const regionRoute = `**${REGION_PATH}`;
 /** An answer of that endpoint: Paris, as Cloudflare would place a visitor. */
+/** The site's Nominatim proxy (src/geocode.ts), which the page asks first:
+ * `/api/geocode/search` or `/reverse`, with its query. */
+export const geocodeRoute = (kind: GeocodeKind) =>
+  `**${GEOCODE_PATH}/${kind}?**`;
 export const parisRegion = { city: 'Paris', latitude: 48.85, longitude: 2.35 };
 /** Answers the region endpoint with `answer`, or as unavailable without one. */
 export async function mockRegion(page: Page, answer?: object) {

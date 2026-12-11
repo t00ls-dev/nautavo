@@ -1194,12 +1194,14 @@
           The default servers are public and shared, with limited capacity.
           Photon suggests addresses while typing; Nominatim is only used by
           Enter without a selected suggestion, including if suggestions fail,
-          and to name the new place of a point you moved. Nominatim requests are
-          spaced at least 1.1 seconds apart; its one-request-per-second limit
-          applies across all users. Use your own service before scaling. Routing
-          changes are debounced and serialized; with Prefer main roads (the
-          default) or Avoid unpaved roads Valhalla routes and OSRM is the
-          fallback, and without them the other way round.
+          and to name the new place of a point you moved. Those requests go
+          through this site's server, which asks Nominatim at most once every
+          1.1 seconds for all users together, as its one-request-per-second
+          limit requires, and answers a repeated search from its cache; when it
+          is busy, the search asks you to try again later. Use your own service
+          before scaling. Routing changes are debounced and serialized; with
+          Prefer main roads (the default) or Avoid unpaved roads Valhalla routes
+          and OSRM is the fallback, and without them the other way round.
         </p>
         <p>
           Without an account there are no cookies; the optional account uses one
@@ -1238,9 +1240,12 @@
           Valhalla numeric quota was not verified; when the Surface coloring is
           chosen, the route's geometry goes to the Valhalla server in pieces of
           up to 190 km. Address text goes to https://photon.komoot.io while
-          typing or https://nominatim.openstreetmap.org on Enter, and a moved
-          point's coordinates go to Nominatim for the name of its new place;
-          both use OSM/ODbL data.
+          typing or, on Enter, to this site's server, which asks
+          https://nominatim.openstreetmap.org without your IP address, and a
+          moved point's coordinates go the same way for the name of its new
+          place; that server keeps each search and its answer up to 7 days in
+          Cloudflare's cache, with nothing about who asked, and if it fails the
+          page asks Nominatim directly once. Both use OSM/ODbL data.
         </p>
         <p>
           The approximate region comes from the site's own server (Cloudflare),
@@ -2423,12 +2428,15 @@
           Os servidores padrão são públicos, compartilhados e têm capacidade
           limitada. Photon sugere endereços ao digitar; Nominatim só é usado por
           Enter sem sugestão selecionada, inclusive se as sugestões falharem, e
-          para dar nome ao novo lugar de um ponto que você moveu. As consultas
-          Nominatim têm ao menos 1,1 s entre requisições; o limite de uma
-          requisição por segundo vale para todos os usuários. Use uma instância
-          própria antes de ampliar o uso. O roteamento tem debounce e fila; com
-          Preferir vias principais (o padrão) ou Evitar vias sem asfalto o
-          Valhalla calcula e o OSRM é a alternativa, e sem elas o contrário.
+          para dar nome ao novo lugar de um ponto que você moveu. Essas
+          consultas passam pelo servidor deste site, que consulta o Nominatim no
+          máximo uma vez a cada 1,1 s para todos os usuários juntos, como pede o
+          limite de uma requisição por segundo, e responde uma busca repetida
+          pelo cache; quando ele está ocupado, a busca pede para tentar mais
+          tarde. Use uma instância própria antes de ampliar o uso. O roteamento
+          tem debounce e fila; com Preferir vias principais (o padrão) ou Evitar
+          vias sem asfalto o Valhalla calcula e o OSRM é a alternativa, e sem
+          elas o contrário.
         </p>
         <p>
           Sem conta, não há cookies; a conta opcional usa um cookie de sessão
@@ -2470,10 +2478,13 @@
           segundo. Não foi verificada uma cota numérica separada para o
           Valhalla; quando a coloração Pavimento é escolhida, a geometria da
           rota vai ao servidor Valhalla em partes de até 190 km. O texto de
-          endereço vai a https://photon.komoot.io ao digitar ou a
-          https://nominatim.openstreetmap.org por Enter, e as coordenadas de um
-          ponto movido vão ao Nominatim para saber o nome do novo lugar; ambos
-          usam dados OSM/ODbL.
+          endereço vai a https://photon.komoot.io ao digitar ou, por Enter, ao
+          servidor deste site, que consulta https://nominatim.openstreetmap.org
+          sem o seu endereço IP, e as coordenadas de um ponto movido seguem o
+          mesmo caminho para saber o nome do novo lugar; esse servidor guarda
+          cada busca e a resposta por até 7 dias no cache da Cloudflare, sem
+          nada de quem buscou, e se ele falhar a página consulta o Nominatim
+          diretamente uma vez. Ambos usam dados OSM/ODbL.
         </p>
         <p>
           A região aproximada vem do próprio servidor do site (Cloudflare), que

@@ -78,7 +78,7 @@ test('a favorite is reused, renamed and deleted, never in the link', async ({
   // Used for the destination: its place and name, with no search.
   let searches = 0;
   page.on('request', (r) => {
-    if (/photon|nominatim/.test(r.url())) searches++;
+    if (/photon|nominatim|\/api\/geocode\//.test(r.url())) searches++;
   });
   await page.locator('#location-1').focus();
   await menu(page, 1).filter({ hasText: 'Home' }).click();

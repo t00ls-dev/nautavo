@@ -34,6 +34,7 @@ import {
   openSavedRoutes,
   osrmFirstState,
   pressMapTool,
+  geocodeRoute,
 } from './app-helpers';
 const start = '-22.930929, -43.238286',
   end = '-23.050160, -43.535240';
@@ -276,10 +277,11 @@ test('address searches belong to their own point and do not fire while typing', 
   page,
 }) => {
   let searches = 0;
-  await page.route('**/search?**', async (r) => {
+  await page.route(geocodeRoute('search'), async (r) => {
     searches++;
+    // The proxy's query is normalized: single-spaced, in lower case.
     const q = new URL(r.request().url()).searchParams.get('q')!;
-    const isStart = q.includes('Uruguai');
+    const isStart = q.includes('uruguai');
     await r.fulfill({
       json: [
         {
@@ -318,6 +320,40 @@ test('address searches belong to their own point and do not fire while typing', 
   await result.click();
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
   expect(searches).toBe(2);
+});
+test('a search asks Nominatim directly once only when the proxy itself fails', async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  let proxy = { status: 503, json: { message: 'Search is unavailable here.' } };
+  await page.route(geocodeRoute('search'), (r) => {
+    asked.push('proxy');
+    return r.fulfill(proxy);
+  });
+  await page.route('https://nominatim.openstreetmap.org/search?**', (r) => {
+    asked.push('direct');
+    return r.fulfill({
+      json: [
+        {
+          display_name: 'Grumari, Rio de Janeiro',
+          lat: '-23.05',
+          lon: '-43.53',
+        },
+      ],
+    });
+  });
+  await setup(page);
+  await page.locator('#location-1').fill('Grumari');
+  await page.locator('#location-1').press('Enter');
+  await expect(page.locator('#point-results-1 button')).toHaveCount(1);
+  expect(asked).toEqual(['proxy', 'direct']);
+  // The proxy's own limit is an answer: Nominatim is never asked around it.
+  proxy = { status: 429, json: { message: 'Search is busy.' } };
+  await page.locator('#location-1').fill('Prainha');
+  await page.locator('#location-1').press('Enter');
+  await expect.poll(() => asked.length).toBe(3);
+  await page.waitForTimeout(1500);
+  expect(asked).toEqual(['proxy', 'direct', 'proxy']);
 });
 test('a failed route says so in plain words and offers Try again', async ({
   page,
