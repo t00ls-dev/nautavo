@@ -121,7 +121,7 @@ describe('map matching', () => {
         const body =
           replies.shift() ??
           match(step('Rua D', 'depart', 10), step('Rua D', 'arrive', 0));
-        return new Response(JSON.stringify(body), {
+        return Response.json(body, {
           status: body.code === 'Ok' ? 200 : 400,
         });
       }),

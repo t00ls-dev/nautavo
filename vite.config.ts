@@ -11,6 +11,7 @@ import {
 } from './src/brand-assets.ts';
 import { REGION_PATH } from './src/region.ts';
 import { GEOCODE_PATH } from './src/geocode-format.ts';
+import { OSRM_PATH, VALHALLA_PATH } from './src/routing-proxy-format.ts';
 import {
   devSecurityHeaders,
   headersFile,
@@ -196,9 +197,10 @@ function publicRewrites(sources: BuildSources): Plugin {
 /**
  * Local servers behave like Cloudflare Workers (wrangler.jsonc) where the app
  * depends on it: /api/region is answered by the Worker's own code (204
- * without a Cloudflare location, as in production), and so is
- * /api/geocode/* (503 without the proxy's bindings, so the page asks
- * Nominatim directly, as it does when the proxy fails), and the preview, a
+ * without a Cloudflare location, as in production), and so are the proxies,
+ * /api/geocode/*, /api/osrm/* and /api/valhalla/* (503 without their
+ * bindings, so the page asks the service directly, as it does when a proxy
+ * fails), and the preview, a
  * production build, redirects `.html` page addresses to their public URL as
  * `html_handling: auto-trailing-slash` does, so the preview tests see the
  * same redirects as the published site.
@@ -208,7 +210,9 @@ function workersParity(): Plugin {
     const url = new URL(req.url ?? '/', 'http://localhost');
     if (
       url.pathname !== REGION_PATH &&
-      !url.pathname.startsWith(`${GEOCODE_PATH}/`)
+      ![GEOCODE_PATH, OSRM_PATH, VALHALLA_PATH].some((path) =>
+        url.pathname.startsWith(`${path}/`),
+      )
     )
       return next();
     void worker

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaults, meters, type Coord, type Route } from '../src/core';
 import { decodePolyline } from '../src/routing';
 import type { AttributeUser } from '../src/road-attributes-ui';
-import { silentServer, untilRequested } from './fetch-helpers';
+import { serverFailed, silentServer, untilRequested } from './fetch-helpers';
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -140,7 +140,7 @@ describe('road attributes', () => {
     vi.useFakeTimers();
     const fetch = vi
       .fn()
-      .mockResolvedValueOnce(new Response('', { status: 500 }))
+      .mockResolvedValueOnce(serverFailed())
       .mockImplementation((_: string, init: RequestInit) =>
         Promise.resolve(new Response(JSON.stringify(attributes(init)))),
       );
@@ -161,7 +161,7 @@ describe('road attributes', () => {
     vi.useFakeTimers();
     const fetch = vi
       .fn()
-      .mockResolvedValueOnce(new Response('', { status: 500 }))
+      .mockResolvedValueOnce(serverFailed())
       .mockImplementation((_: string, init: RequestInit) =>
         Promise.resolve(new Response(JSON.stringify(attributes(init)))),
       );

@@ -68,16 +68,23 @@ export function osrmUrl(state: State, startHeading?: number | null): string {
       : '';
   return `${serverUrl(state.osrm)}/route/v1/driving/${pts}?overview=full&geometries=geojson&steps=true&continue_straight=true${bearings}`;
 }
+/**
+ * An OSRM route, through the site's proxy (src/routing-proxy.ts).
+ * `fromPosition` marks a navigation recalculation, whose first point is the
+ * traveler's position: the proxy does not keep it (`UNKEPT`).
+ */
 export async function osrmRoute(
   state: State,
   startHeading?: number | null,
   provider = 'OSRM',
   signal?: AbortSignal,
+  fromPosition = false,
 ): Promise<Route> {
   const d = (await json(
     osrmUrl(state, startHeading),
     'osrm',
     signal,
+    fromPosition,
   )) as OsrmResponse;
   if (d.code !== 'Ok' || !d.routes?.length)
     throw new Error(
@@ -257,11 +264,13 @@ export interface ValhallaResponse {
    */
   alternates?: { trip?: ValhallaResponse['trip'] }[];
 }
+/** A Valhalla route, through the site's proxy, as `osrmRoute`. */
 export async function valhallaRoute(
   state: State,
   startHeading?: number | null,
   provider = 'Valhalla',
   signal?: AbortSignal,
+  fromPosition = false,
 ): Promise<Route> {
   const heading =
     typeof startHeading === 'number' && Number.isFinite(startHeading)
@@ -293,6 +302,7 @@ export async function valhallaRoute(
     `${serverUrl(state.valhalla)}/route?json=${encodeURIComponent(JSON.stringify(body))}`,
     'valhalla',
     signal,
+    fromPosition,
   )) as ValhallaResponse;
   if (!d.trip || d.trip.status !== 0)
     throw new Error(d.error || 'Valhalla could not find a route.');
@@ -398,6 +408,8 @@ export async function calculate(
   startHeading?: number | null,
   primary: Router = state.prefer || avoidsUnpaved(state) ? 'valhalla' : 'osrm',
   signal?: AbortSignal,
+  /** A navigation recalculation from the traveler's position (`osrmRoute`). */
+  fromPosition = false,
 ): Promise<Route> {
   const [first, firstName] = ROUTERS[primary],
     [second, secondName] = ROUTERS[primary === 'osrm' ? 'valhalla' : 'osrm'];
@@ -405,7 +417,13 @@ export async function calculate(
   return routingQueue.run(async () => {
     if (!live()) throw new Error('Superseded route');
     try {
-      const route = await first(state, startHeading, firstName, signal);
+      const route = await first(
+        state,
+        startHeading,
+        firstName,
+        signal,
+        fromPosition,
+      );
       reportRoute({ router: primary, fallback: false });
       return route;
     } catch (e) {
@@ -418,6 +436,7 @@ export async function calculate(
           startHeading,
           `${secondName} (fallback)`,
           signal,
+          fromPosition,
         );
         reportRoute({
           router: primary === 'osrm' ? 'valhalla' : 'osrm',
@@ -506,7 +525,8 @@ export function osrmStep(
  * (from `gpsPoint`) to a point on the planned route,
  * with the route's servers and options, on the routing queue with the
  * OSRM → Valhalla fallback and no retries, whatever Prefer main roads says:
- * the way back is short and needed fast. The caller limits how often.
+ * the way back is short and needed fast. The caller limits how often. The
+ * position goes through the site's proxy, which does not keep it.
  */
 export function navigationRoute(
   state: State,
@@ -528,5 +548,6 @@ export function navigationRoute(
     heading,
     'osrm',
     signal,
+    true,
   );
 }

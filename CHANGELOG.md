@@ -8,6 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Changed
 
+- Routes, the check of imported tracks against the roads, road data and the way back while navigating now go through Nautavo's server too, which asks OSRM and Valhalla without your IP address, at most once a second for everyone together, and keeps each route request and its answer up to 6 hours, with nothing about who asked; the way back from your position is never kept. If that server fails, the app asks the routing server directly once.
 - Address searches and the names of moved points now go through Nautavo's server, which asks Nominatim without your IP address and keeps each answer up to 7 days, with nothing about who asked, so the same search is not asked again. If that server fails, the app asks Nominatim directly once.
 
 ## 2026-12-10

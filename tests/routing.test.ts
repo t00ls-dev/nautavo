@@ -2,7 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaults } from '../src/core';
 import { ServerError, RequestQueue } from '../src/http';
 import { lastRouteSource } from '../src/service-status';
-import { silentServer, slowServer, untilRequested } from './fetch-helpers';
+import {
+  serverFailed,
+  silentServer,
+  slowServer,
+  untilRequested,
+} from './fetch-helpers';
 import {
   calculate,
   decodePolyline,
@@ -369,7 +374,7 @@ describe('routing adapters', () => {
     const fetch = vi
       .fn()
       .mockResolvedValueOnce(response(valhalla()))
-      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(serverFailed())
       .mockResolvedValueOnce(response(osrm));
     vi.stubGlobal('fetch', fetch);
     /** One calculation, with the routing queue's spacing let pass. */
@@ -424,9 +429,7 @@ describe('routing adapters', () => {
   });
   it('cancels a route during the pause before the fallback, which is not asked', async () => {
     vi.useFakeTimers();
-    const fetch = vi
-      .fn()
-      .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const fetch = vi.fn().mockResolvedValueOnce(serverFailed());
     vi.stubGlobal('fetch', fetch);
     const controller = new AbortController();
     const old = calculate(
@@ -636,12 +639,8 @@ describe('navigation recalculation', () => {
     vi.useFakeTimers();
     const fetch = vi
       .fn()
-      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      .mockResolvedValueOnce({
-        ok: false,
-        status: 503,
-        json: async () => ({}),
-      });
+      .mockResolvedValueOnce(serverFailed())
+      .mockResolvedValueOnce(serverFailed());
     vi.stubGlobal('fetch', fetch);
     const done = navigationRoute(
       state(),

@@ -9,6 +9,7 @@ import {
   holdRequests,
   openTab,
   setLanguage,
+  serverFailure,
 } from './app-helpers';
 
 /**
@@ -169,7 +170,7 @@ test('a failed surface says so in the legend, and Try again asks once more', asy
   let fail = true;
   const requests = await mockTrace(page, (r) =>
     fail
-      ? r.fulfill({ status: 503 })
+      ? r.fulfill(serverFailure)
       : r.fulfill({ json: traceAnswer(r.request().postData()!) }),
   );
   await chooseColoring(page, 'surface');
@@ -189,7 +190,7 @@ test('a long route is asked in spaced pieces and a failed piece shows as unknown
   await setup(page, 4);
   const requests = await mockTrace(page, (r, i) =>
     i === 1
-      ? r.fulfill({ status: 503 })
+      ? r.fulfill(serverFailure)
       : r.fulfill({ json: traceAnswer(r.request().postData()!) }),
   );
   await chooseColoring(page, 'surface');
@@ -413,7 +414,7 @@ for (const width of [320, 360, 390, 430])
     // A failed piece: paved, unpaved and unknown on the map.
     await mockTrace(page, (r, i) =>
       i === 1
-        ? r.fulfill({ status: 503 })
+        ? r.fulfill(serverFailure)
         : r.fulfill({ json: traceAnswer(r.request().postData()!) }),
     );
     // The legend shows on the map once the sheet is lowered.

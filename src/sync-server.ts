@@ -4,6 +4,7 @@
 // the device compressed them, in base64url text parts, never read: D1 returns
 // a BLOB as an array of numbers, which would cost the Worker's CPU time.
 import type { D1Database } from '@cloudflare/workers-types/index.ts';
+import { cappedText } from './request-body.ts';
 import {
   ACCOUNT_BYTES,
   ACCOUNT_ROWS,
@@ -128,39 +129,6 @@ export async function syncPage(
     more: listed.length < (listed[0]?.left ?? 0),
   };
   return json(page);
-}
-
-/**
- * The request's body as text, or null once it passes `limit` bytes: a
- * declared length over it is refused before reading, and the rest is read
- * only up to it, so an oversized body never fills the Worker's memory.
- */
-async function cappedText(
-  request: Request,
-  limit: number,
-): Promise<string | null> {
-  if (Number(request.headers.get('Content-Length') ?? 0) > limit) return null;
-  if (!request.body) return '';
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > limit) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return new TextDecoder().decode(bytes);
 }
 
 /** A change as the device sent it, checked, with its time cut to `limit`. */

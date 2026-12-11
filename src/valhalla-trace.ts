@@ -7,7 +7,7 @@ import {
   type AttributePiece,
   type TraceAttributes,
 } from './road-attributes';
-import { request } from './http';
+import { viaProxy } from './http';
 import {
   joinSteps,
   routingQueue,
@@ -17,12 +17,13 @@ import {
 /**
  * Valhalla requests over the pieces of `attributePlan` (at most 190 km and
  * about 4,000 points): one POST per piece, serialized on the routing queue,
- * without retries. A piece the server cannot match (HTTP 400) is null; a
- * failed piece is 'failed' and does not stop the others; a usage limit
- * (HTTP 429) stops the rest. Answers stay in a bounded page-memory cache per
- * endpoint; failures are not cached, so asking again can work. `signal`
- * cancels the pieces: the request under way stops, so the queue moves on,
- * and the rest are not asked.
+ * without retries, through the site's proxy (src/routing-proxy.ts, with one
+ * direct request when the proxy itself fails). A piece the server cannot
+ * match (HTTP 400) is null; a failed piece is 'failed' and does not stop the
+ * others; a usage limit (HTTP 429) stops the rest. Answers stay in a bounded
+ * page-memory cache per endpoint; failures are not cached, so asking again
+ * can work. `signal` cancels the pieces: the request under way stops, so the
+ * queue moves on, and the rest are not asked.
  */
 const PIECE_CACHE = 100,
   PIECE_FRESH = 15 * 60_000;
@@ -68,7 +69,7 @@ async function valhallaPieces<T>(
     const value = await routingQueue.run(async () => {
       let r: Response;
       try {
-        r = await request(`${serverUrl(base)}/${endpoint}`, 30000, {
+        r = await viaProxy(`${serverUrl(base)}/${endpoint}`, 30000, {
           sendOrigin: true,
           body,
           service: 'valhalla',

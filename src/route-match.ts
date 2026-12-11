@@ -7,7 +7,7 @@ import {
   validRoute,
 } from './core';
 import { indexTrack, pointAtDistance } from './track-position';
-import { request } from './http';
+import { viaProxy } from './http';
 import {
   joinSteps,
   routingQueue,
@@ -83,8 +83,9 @@ interface OsrmMatchResponse {
 
 /**
  * Turn directions along an imported track through OSRM map matching, without
- * changing its geometry. Chunks are serialized on the routing queue, with no
- * retries; a chunk the router cannot match (off-road, no road nearby) simply
+ * changing its geometry. Chunks are serialized on the routing queue, through
+ * the site's proxy (src/routing-proxy.ts, with one direct request when the
+ * proxy itself fails), with no retries; a chunk the router cannot match (off-road, no road nearby) simply
  * has no steps. Router values are untrusted: steps are validated. `signal`
  * cancels the directions: the request under way stops, so the queue moves
  * on, and the other chunks are not asked.
@@ -118,7 +119,7 @@ export async function osrmMatch(
       const data = await routingQueue.run(
         async () => {
           // A track the matcher cannot place answers 400 (NoMatch, NoSegment).
-          const r = await request(url, 30000, {
+          const r = await viaProxy(url, 30000, {
             sendOrigin: true,
             service: 'osrm',
             answers: [400],

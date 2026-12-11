@@ -1,3 +1,11 @@
+import { GEOCODE_PATH, NOMINATIM_URL } from './geocode-format';
+import {
+  OSRM_PATH,
+  OSRM_URL,
+  UNKEPT,
+  VALHALLA_PATH,
+  VALHALLA_URL,
+} from './routing-proxy-format';
 import {
   countRequest,
   reportFailure,
@@ -106,12 +114,52 @@ export function request(
  * 503, or an error that is not the Worker's JSON, such as Cloudflare's page
  * for error 1027 (the plan's daily requests spent) or a route it lacks.
  */
-export function workerFailed(response: Response): boolean {
+function workerFailed(response: Response): boolean {
   if (response.status === 500 || response.status === 503) return true;
   return (
     !response.ok &&
     !(response.headers.get('Content-Type') ?? '').includes('application/json')
   );
+}
+/** The site's proxies (src/geocode.ts, src/routing-proxy.ts): a request to
+ * one of these servers goes to the site's path beside it. */
+const PROXIES: readonly (readonly [server: string, path: string])[] = [
+  [NOMINATIM_URL, GEOCODE_PATH],
+  [OSRM_URL, OSRM_PATH],
+  [VALHALLA_URL, VALHALLA_PATH],
+];
+/** The site's address for a request to `url`, or null when no proxy asks
+ * its server (another server than the default ones is asked directly). */
+function proxyOf(url: string): string | null {
+  for (const [server, path] of PROXIES)
+    if (url.startsWith(`${server}/`)) return path + url.slice(server.length);
+  return null;
+}
+/**
+ * `request` through the site's proxy for `url`'s server, when it has one.
+ * When the proxy itself fails (`workerFailed`, or no answer from the
+ * network), the server is asked once directly: a fallback, not a retry. A
+ * cancellation or the deadline is not a failure of the proxy, and its other
+ * answers (a limit, the server's failure) are never gone around.
+ */
+export async function viaProxy(
+  url: string,
+  timeoutMs: number,
+  options: Parameters<typeof request>[2] = {},
+): Promise<Response> {
+  // Headers go to the site's own proxy only, never to the server.
+  const { headers: _headers, ...direct } = options;
+  void _headers;
+  const proxy = proxyOf(url);
+  if (!proxy) return request(url, timeoutMs, direct);
+  let response: Response;
+  try {
+    response = await request(proxy, timeoutMs, options);
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    return request(url, timeoutMs, direct);
+  }
+  return workerFailed(response) ? request(url, timeoutMs, direct) : response;
 }
 /** A server answer that was not a success, said in plain words (#210). */
 export class ServerError extends Error {
@@ -133,15 +181,20 @@ async function refusal(response: Response): Promise<string | undefined> {
     { error_code?: unknown; code?: unknown } | null | undefined;
   return REFUSALS[String(body?.error_code ?? body?.code)];
 }
+/** A service's JSON answer, through the site's proxy when it has one
+ * (`viaProxy`); a refusal or failure is a `ServerError`. `unkept` keeps it
+ * out of the proxy's cache. */
 export async function json(
   url: string,
   service: ServiceId,
   signal?: AbortSignal,
+  unkept = false,
 ): Promise<unknown> {
-  const r = await request(url, 30000, {
+  const r = await viaProxy(url, 30000, {
     sendOrigin: true,
     service,
     ...(signal ? { signal } : {}),
+    ...(unkept ? { headers: UNKEPT } : {}),
   });
   if (!r.ok) {
     const reason = r.status === 400 ? await refusal(r) : undefined;
