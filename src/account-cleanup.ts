@@ -1,4 +1,4 @@
-// The account's daily cleanup (AGENTS.md, Accounts), run by the Worker's
+// The account's daily cleanup (docs/ACCOUNTS.md), run by the Worker's
 // Cron Trigger in prod (wrangler.jsonc) and loaded on demand by
 // src/worker.ts where ACCOUNTS is on: what D1 would otherwise keep until
 // someone used the account again. Better Auth deletes an expired code or

@@ -1,4 +1,4 @@
-// The optional account (AGENTS.md, Accounts), opened from its icon in the
+// The optional account (docs/ACCOUNTS.md), opened from its icon in the
 // header, apart from Settings: signed out, the sign-in sheet (an email with
 // Turnstile in view, then the code sent to it), whose title says when a
 // session ended; signed in, My account, in rows like Settings: the address,

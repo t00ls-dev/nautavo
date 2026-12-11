@@ -1,4 +1,4 @@
-// The Worker's secrets for a deployment (AGENTS.md, Hosting and publication),
+// The Worker's secrets for a deployment (docs/HOSTING.md),
 // kept in Deploy's GitHub environment and uploaded with the Worker's version
 // itself (`wrangler deploy --secrets-file`), never by a separate command that
 // would publish another version.

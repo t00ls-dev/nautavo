@@ -118,7 +118,8 @@ export const HSTS = 'max-age=31536000; includeSubDomains; preload';
 const headers = (csp: string): Record<string, string> => ({
   'Content-Security-Policy': csp,
   // The value Cloudflare's HSTS setting sends for the zone, which overrides
-  // this header on every response there: change both together (AGENTS.md).
+  // this header on every response there: change both together
+  // (docs/HOSTING.md).
   // One year, subdomains included (all of them are https) and preload, which
   // allows a submission to the browsers' list (not made).
   'Strict-Transport-Security': HSTS,

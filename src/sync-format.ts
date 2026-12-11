@@ -1,5 +1,5 @@
-// The sync of saved routes and favorites with the optional account (AGENTS.md,
-// Accounts), shared by the device (src/sync.ts) and the Worker
+// The sync of saved routes and favorites with the optional account
+// (docs/ACCOUNTS.md), shared by the device (src/sync.ts) and the Worker
 // (src/sync-server.ts): the route, the limits and what goes each way. The
 // Worker never reads an entry: it keeps the bytes the device compressed.
 import { ACCOUNT_PATH } from './account-format.ts';

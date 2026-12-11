@@ -1,5 +1,5 @@
-// The worldwide pace of the site's proxies (AGENTS.md, Network behavior and
-// privacy): one Durable Object instance per service (`PACES`), with SQLite
+// The worldwide pace of the site's proxies (docs/NETWORK.md):
+// one Durable Object instance per service (`PACES`), with SQLite
 // storage (the only kind on the Workers Free plan), hands out start times at
 // least PACE_MS apart to every Worker in the world. It keeps only the next
 // free start.

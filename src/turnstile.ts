@@ -1,4 +1,4 @@
-// Cloudflare Turnstile for the account's sign-in (AGENTS.md, Accounts): the
+// Cloudflare Turnstile for the account's sign-in (docs/ACCOUNTS.md): the
 // Worker sends a code only with a pass. Its script never loads with the
 // page: the sign-in sheet shows its widget from the moment it opens, with a
 // pass ready for its first code (`visibleCheck`); a new code and the

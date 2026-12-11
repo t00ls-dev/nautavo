@@ -1,4 +1,4 @@
-// The account routes of the Worker (AGENTS.md, Accounts): Better Auth under
+// The account routes of the Worker (docs/ACCOUNTS.md): Better Auth under
 // /api/auth for the paths the sign-in by email code uses, behind the limits
 // and Turnstile, and /api/account for the sync of saved routes and favorites
 // and the export of the account's data.

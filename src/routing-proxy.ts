@@ -1,4 +1,4 @@
-// The routing proxy on the Worker (AGENTS.md, Network behavior and privacy),
+// The routing proxy on the Worker (docs/NETWORK.md),
 // loaded on demand by src/worker.ts: /api/osrm/* and /api/valhalla/* pass the
 // listed paths and parameters on to the one public OSRM and the one Valhalla
 // server (src/routing-proxy-format.ts), keep each answer in Cloudflare's

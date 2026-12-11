@@ -1,9 +1,9 @@
-// A daily ceiling for what the Worker serves, counted cheaply (AGENTS.md,
-// Network behavior and privacy): each isolate adds its own count to D1's
-// `daily_count` once every FLUSH_EVERY requests, in the background, and
-// reads the day's total from that same write, so a request costs no query of
-// its own. An isolate that stops with a few requests not yet written leaves
-// them out; the ceiling keeps room for that. Nothing of who asked is counted.
+// A daily ceiling for what the Worker serves, counted cheaply
+// (docs/NETWORK.md): each isolate adds its own count to D1's
+// `daily_count` once every FLUSH_EVERY requests, in the background, and reads
+// the day's total from that same write, so a request costs no query of its own.
+// An isolate that stops with a few requests not yet written leaves them out;
+// the ceiling keeps room for that. Nothing of who asked is counted.
 // Runtime imports keep their extension: the Worker loads this file.
 import type { D1Database } from '@cloudflare/workers-types/index.ts';
 
