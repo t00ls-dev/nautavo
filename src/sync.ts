@@ -1,9 +1,9 @@
-// The device's side of the sync of saved routes and favorites with the
-// optional account (AGENTS.md, Accounts; src/sync-format.ts): while a sign-in
-// is current, the account's changes are read and applied, then the entries
-// changed here are sent, the latest write of each entry winning. Entries are
-// compressed here and checked here when they arrive, like a backup; the
-// Worker never reads them. A sign-in in Settings turns it on (src/account-ui.ts).
+// The device's side of the sync of saved routes and favorites with the optional
+// account (docs/agents/ACCOUNTS.md; src/sync-format.ts): while a sign-in is
+// current, the account's changes are read and applied, then the entries changed
+// here are sent, the latest write of each entry winning. Entries are compressed
+// here and checked here when they arrive, like a backup; the Worker never reads
+// them. A sign-in in Settings turns it on (src/account-ui.ts).
 import { deflateSync, Inflate, strFromU8, strToU8 } from 'fflate';
 import { fromBase64Url, toBase64Url } from './core';
 import { request, ServerError } from './http';

@@ -1,4 +1,4 @@
-// The sign-in code email (AGENTS.md, Accounts), sent through Resend. The
+// The sign-in code email (docs/agents/ACCOUNTS.md), sent through Resend. The
 // Worker cannot load src/i18n.ts (it reads Vite's import.meta.env), so the
 // email's two languages live here, English first.
 

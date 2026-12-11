@@ -1,4 +1,4 @@
-# Cloudflare Workers static assets (AGENTS.md, Hosting and publication).
+# Cloudflare Workers static assets (docs/agents/HOSTING.md).
 # sw.js, the manifest and other fixed-URL files keep Cloudflare's default,
 # revalidated on every request (max-age=0, must-revalidate).
 # Every file in /assets/ is named by a hash of its contents, so it never changes.

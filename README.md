@@ -62,16 +62,16 @@ npm run preview   # preview the production build
 ## Validation
 
 ```sh
-npx playwright install chromium   # once, for browser tests
-npm run lint                      # ESLint
-npm run format:check              # Prettier
-npm run knip                      # unused files, exports and dependencies
-npm test                          # Vitest unit tests (public services mocked)
-npm run test:browser              # Playwright browser workflows
-npm run build                     # TypeScript check and production build
+npx playwright install chromium            # once, for browser tests
+npm run lint                               # ESLint
+npm run format:check                       # Prettier
+npm run knip                               # unused files, exports and dependencies
+npx vitest run tests/<name>.test.ts        # each unit test file the change affects (public services mocked)
+npx playwright test tests/<name>.spec.ts   # each browser spec the change affects
+npm run build                              # TypeScript check and production build
 ```
 
-While working on a change, run the browser specs that cover it (`npx playwright test tests/<name>.spec.ts`); the complete suite runs in every pull request's CI. Opt-in checks that use real services or local files (`npm run test:integration`, `npm run test:tracks`, `npm run lighthouse`, `node scripts/browser-check.mjs`) are described in [AGENTS.md](AGENTS.md#local-validation).
+Locally, run only the test files the change affects, named on the command line. The complete unit and browser suites (`npm test`, `npm run test:browser`) run only in GitHub Actions, in every pull request's CI. Opt-in checks that use real services or local files (`npm run test:integration`, `npm run test:tracks`, `npm run lighthouse`, `node scripts/browser-check.mjs`) are described in [docs/agents/TESTING.md](docs/agents/TESTING.md#local-validation).
 
 ## Deployment
 

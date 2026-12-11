@@ -6,7 +6,7 @@ Thanks for your interest in improving Nautavo, a static route planner with GPX e
 
 These limits are fixed. Proposals that break them will not be accepted:
 
-- It is a static site with a small Worker of its own (`src/worker.ts`): the approximate region of the connection and the optional account, which signs in with an email code and syncs only saved routes and favorite places, while preferences stay on the device (AGENTS.md, Accounts). The app works without an account. Private service credentials stay out of the browser and the repository, and there is no remote AI. The only analytics are nautavo.com's cookieless usage counts (`src/analytics.ts`): a fixed list of events, never locations, routes, typed text or the account's email; a new event or property needs the maintainer's decision.
+- It is a static site with a small Worker of its own (`src/worker.ts`): the approximate region of the connection and the optional account, which signs in with an email code and syncs only saved routes and favorite places, while preferences stay on the device (`docs/agents/ACCOUNTS.md`). The app works without an account. Private service credentials stay out of the browser and the repository, and there is no remote AI. The only analytics are nautavo.com's cookieless usage counts (`src/analytics.ts`): a fixed list of events, never locations, routes, typed text or the account's email; a new event or property needs the maintainer's decision.
 - It relies on public services (OSRM, Valhalla, Nominatim, Photon, Open-Meteo and the map tile providers). Changes must respect their usage policies and the existing request spacing, debouncing and caching. Do not add bulk downloads, prefetching or retry loops.
 - Routing currently uses a car profile only.
 
@@ -53,7 +53,7 @@ Changelog entries are listed by the date of their merge, newest first; they are 
 
 ## AI-assisted contributions
 
-Contributions made with AI tools are welcome when the author has reviewed, understood and tested the change. [`AGENTS.md`](AGENTS.md) holds the detailed instructions used by coding agents and is a useful reference for anyone working on the code.
+Contributions made with AI tools are welcome when the author has reviewed, understood and tested the change. [`AGENTS.md`](AGENTS.md) holds the instructions used by coding agents, with the details in the documents of [`docs/agents/`](docs/agents/) it sends to, and is a useful reference for anyone working on the code.
 
 ## Community
 

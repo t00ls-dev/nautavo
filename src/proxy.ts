@@ -1,5 +1,5 @@
-// What the site's proxies on the Worker share (AGENTS.md, Network behavior
-// and privacy): the Nominatim proxy (src/geocode.ts) and the routing proxy
+// What the site's proxies on the Worker share (docs/agents/NETWORK.md):
+// the Nominatim proxy (src/geocode.ts) and the routing proxy
 // (src/routing-proxy.ts) count each connection under an HMAC of its address,
 // take their start from the worldwide pace of their service
 // (src/service-pace.ts), name the site and nothing of the visitor's to the

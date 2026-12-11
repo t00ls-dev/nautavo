@@ -1,4 +1,4 @@
-// The terrain proxy on the Worker (AGENTS.md, Network behavior and privacy),
+// The terrain proxy on the Worker (docs/agents/NETWORK.md),
 // loaded on demand by src/worker.ts: /api/terrain/{z}/{x}/{y}.png passes one
 // Terrain Tile on from the fixed S3 host (src/terrain-format.ts), as the
 // Tilezen documentation suggests (a cache in front of S3), and keeps it in

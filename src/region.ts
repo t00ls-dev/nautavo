@@ -1,5 +1,5 @@
-// The approximate region for the first map view (AGENTS.md, Network behavior
-// and privacy): the site's own Worker answers it from the location Cloudflare
+// The approximate region for the first map view (docs/agents/NETWORK.md):
+// the site's own Worker answers it from the location Cloudflare
 // derives from the request's IP address, so no third party sees the visitor.
 import type { Coord } from './core';
 import type { View } from './default-view';

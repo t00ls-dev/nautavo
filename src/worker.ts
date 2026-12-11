@@ -1,12 +1,12 @@
-// The Cloudflare Worker behind nautavo.com (wrangler.jsonc), routed with
-// Hono. Static files are served without it: it runs for /api/*
+// The Cloudflare Worker behind nautavo.com (wrangler.jsonc), routed with Hono.
+// Static files are served without it: it runs for /api/*
 // (assets.run_worker_first) and for paths no file matches, which get its 404.
-// The account routes answer only where ACCOUNTS is on (AGENTS.md, Accounts),
-// /api/geocode/* is the Nominatim proxy (src/geocode.ts) and /api/osrm/* and
-// /api/valhalla/* the routing proxy (src/routing-proxy.ts) and /api/terrain/*
-// the terrain proxy (src/terrain-proxy.ts); the code of each loads on
-// demand, as does the daily cleanup of its Cron Trigger
-// (src/account-cleanup.ts).
+// The account routes answer only where ACCOUNTS is on
+// (docs/agents/ACCOUNTS.md), /api/geocode/* is the Nominatim proxy
+// (src/geocode.ts) and /api/osrm/* and /api/valhalla/* the routing proxy
+// (src/routing-proxy.ts) and /api/terrain/* the terrain proxy
+// (src/terrain-proxy.ts); the code of each loads on demand, as does the daily
+// cleanup of its Cron Trigger (src/account-cleanup.ts).
 // Runtime imports keep their extension: vite.config.ts loads this file.
 import { Hono } from 'hono';
 import type { AccountEnv, ExecutionContext } from './account-env.ts';

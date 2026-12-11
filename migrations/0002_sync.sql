@@ -1,4 +1,4 @@
--- The sync of saved routes and favorites (AGENTS.md, Accounts): one row per
+-- The sync of saved routes and favorites (docs/agents/ACCOUNTS.md): one row per
 -- entry with its index, which never holds a name, place or coordinate, and
 -- the entry as the device compressed it, kept as opaque text (base64url) in
 -- parts, since a D1 row holds at most 2 MB. Deletion marks stay until the

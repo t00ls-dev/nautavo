@@ -447,7 +447,8 @@ interface TileId {
  * Asks again, when the connection returns, for the tiles of `map` that
  * failed meanwhile (a map moved while offline stays blank otherwise): one
  * request per failed tile on each `online` event, only for tiles still in
- * view, never in a loop (AGENTS.md); loaded tiles are not asked again.
+ * view, never in a loop (docs/agents/NETWORK.md); loaded tiles are not asked
+ * again.
  * Returns the cleanup for a map that is removed.
  */
 export function refetchTilesOnline(map: GLMap): () => void {

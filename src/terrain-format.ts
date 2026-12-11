@@ -1,4 +1,4 @@
-// The site's terrain proxy (AGENTS.md, Network behavior and privacy): the
+// The site's terrain proxy (docs/agents/NETWORK.md): the
 // Terrain Tiles it asks and where the Worker answers for them, shared by the
 // page (src/basemap.ts) and the Worker (src/terrain-proxy.ts). Runtime
 // imports keep their extension: the Worker's code loads this file.

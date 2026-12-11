@@ -1,4 +1,4 @@
-// Retired service worker (AGENTS.md, Guided navigation). Nautavo no longer
+// Retired service worker (docs/agents/NAVIGATION.md). Nautavo no longer
 // keeps an offline copy of itself: browsers that installed the former
 // app-shell worker fetch this one at the same URL on their next visit, and it
 // deletes the origin's caches (the app shell was its only one) and removes
