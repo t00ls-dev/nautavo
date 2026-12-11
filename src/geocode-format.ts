@@ -1,4 +1,4 @@
-// The site's Nominatim proxy (docs/agents/NETWORK.md): its
+// The site's Nominatim proxy (docs/NETWORK.md): its
 // paths, the one host it asks and the parameters it passes on, shared by the
 // page (src/search.ts) and the Worker (src/geocode.ts). Runtime imports keep
 // their extension: the Worker's code loads this file.

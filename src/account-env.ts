@@ -1,5 +1,5 @@
 // What the Worker's account routes need (wrangler.jsonc,
-// docs/agents/HOSTING.md): bindings, variables and secrets of each environment.
+// docs/HOSTING.md): bindings, variables and secrets of each environment.
 import type {
   D1Database,
   ExecutionContext,

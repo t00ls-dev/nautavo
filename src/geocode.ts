@@ -1,4 +1,4 @@
-// The Nominatim proxy on the Worker (docs/agents/NETWORK.md),
+// The Nominatim proxy on the Worker (docs/NETWORK.md),
 // loaded on demand by src/worker.ts: GET /api/geocode/search and
 // /api/geocode/reverse pass the listed parameters on to the one Nominatim
 // host, keep each answer in Cloudflare's cache for 7 days under its

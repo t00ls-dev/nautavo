@@ -1,4 +1,4 @@
-// Better Auth for the optional account (docs/agents/ACCOUNTS.md): sign-in with
+// Better Auth for the optional account (docs/ACCOUNTS.md): sign-in with
 // a 6-digit email code only, on the environment's D1, made per request with
 // that request's bindings.
 import { betterAuth } from 'better-auth';

@@ -1,6 +1,6 @@
 # Agent rules: Architecture and where changes belong
 
-Part of the instructions for coding agents. [`AGENTS.md`](../../AGENTS.md) holds the rules that always apply and says when to read this document; what this document says is as binding as `AGENTS.md` itself when a task touches its subject.
+Part of the instructions for coding agents. [`AGENTS.md`](../AGENTS.md) holds the rules that always apply and says when to read this document; what this document says is as binding as `AGENTS.md` itself when a task touches its subject.
 
 ## Purpose and scope
 
@@ -83,4 +83,4 @@ Each file or group and what it is responsible for:
 - `public/`: Files served at fixed URLs: manifest (its icons are rewritten by the build), sitemap, robots, `llms.txt` and notices; the build puts the site address in the sitemap, robots and `llms.txt` (`PUBLIC_REWRITES`).
 - `src/brand/`, `src/brand-assets.ts`: Brand SVG sources and generated images (icons, wordmark, social card); the build names each by a hash of its contents and `brandAssets` in `vite.config.ts` points the manifest and the sharing metadata at those names.
 
-Repository governance lives outside the application code: `CONTRIBUTING.md` (contributor workflow and rules), `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `SECURITY.md` (private vulnerability reporting and scope), `.github/ISSUE_TEMPLATE/` (bug and feature forms, contact links), `.github/pull_request_template.md` (PR checklist) and `.github/dependabot.yml` (weekly npm and GitHub Actions updates). Keep them in English and consistent with the agent instructions (`AGENTS.md` and `docs/agents/`).
+Repository governance lives outside the application code: `CONTRIBUTING.md` (contributor workflow and rules), `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `SECURITY.md` (private vulnerability reporting and scope), `.github/ISSUE_TEMPLATE/` (bug and feature forms, contact links), `.github/pull_request_template.md` (PR checklist) and `.github/dependabot.yml` (weekly npm and GitHub Actions updates). Keep them in English and consistent with the agent instructions (`AGENTS.md` and the topic documents of `docs/` it sends to).

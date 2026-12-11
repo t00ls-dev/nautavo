@@ -2,7 +2,7 @@
 // Static files are served without it: it runs for /api/*
 // (assets.run_worker_first) and for paths no file matches, which get its 404.
 // The account routes answer only where ACCOUNTS is on
-// (docs/agents/ACCOUNTS.md), /api/geocode/* is the Nominatim proxy
+// (docs/ACCOUNTS.md), /api/geocode/* is the Nominatim proxy
 // (src/geocode.ts) and /api/osrm/* and /api/valhalla/* the routing proxy
 // (src/routing-proxy.ts) and /api/terrain/* the terrain proxy
 // (src/terrain-proxy.ts); the code of each loads on demand, as does the daily

@@ -1,5 +1,5 @@
 // Request limits of the account routes and the proxies, kept in D1
-// (docs/agents/ACCOUNTS.md): one row per key and fixed window, named by an HMAC
+// (docs/ACCOUNTS.md): one row per key and fixed window, named by an HMAC
 // so no row holds an IP or an email address, counted by a single atomic
 // statement.
 import type { D1Database } from '@cloudflare/workers-types/index.ts';

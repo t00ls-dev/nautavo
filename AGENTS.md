@@ -1,6 +1,6 @@
 # Working on Nautavo
 
-This file is the entry point of the agent instructions. `CLAUDE.md` only imports it for Claude Code (`@AGENTS.md`); keep every instruction here or in the documents under `docs/agents/` that it sends to, none in tool-specific files. Agent tools' own settings and permissions are not versioned: they stay in each user's tool settings, and the `.claude/` directory is ignored.
+This file is the entry point of the agent instructions. `CLAUDE.md` only imports it for Claude Code (`@AGENTS.md`); keep every instruction here or in the topic documents of `docs/` that it sends to, none in tool-specific files. Agent tools' own settings and permissions are not versioned: they stay in each user's tool settings, and the `.claude/` directory is ignored.
 
 Keep this file at most 24,576 bytes of UTF-8 (24 KiB), below the 32 KiB some agent tools read of it (Codex by default), so every rule here is always read in full; `tests/agents.test.ts` checks the size and that every document it links exists. This file holds the rules that apply to every task; the detail of a subject lives in its document, with the short rule and a pointer here. When a change would pass the limit, move detail (request counts, thresholds, measured results, history) to the document that covers the subject; never drop a rule to make room. Before changing anything, read the documents that Required reading names for every subject the task touches.
 
@@ -20,7 +20,7 @@ The required check is the CI gate job `Lint, test and build`, which depends on t
 
 - When publication is part of the task, deliver the change through an authorized pull request as described above; the push to `main` comes from its squash merge and publishes nautavo.com, so a merge authorization is a publication authorization. Then follow the CI run for the merge commit on `main` and the Deploy run it triggers with `gh run watch <id> --exit-status`, and distinguish successful checks from successful deployment. Confirm the requested behavior on nautavo.com; do not infer it from a green build alone.
 - Deploy publishes to prod only after a CI run triggered by a push to `main` succeeds. Preserve Deploy's `contents: read`, its non-cancelling `deploy-prod` concurrency group, the current-main guard (an older commit cannot publish over a newer one) and the check of the published page. Do not add a manual trigger to Deploy. Never rerun old workflow executions to publish; watch only the runs belonging to the authorized new commit. There are no releases; rollback is described in `CONTRIBUTING.md` (Publication).
-- Changing the domain, DNS, certificates or the Worker's settings in the Cloudflare dashboard is a separate authorized infrastructure task. A D1 migration only adds and keeps the code still published working (never a rename or drop in the same change); Deploy applies it to prod before publishing the code (see `docs/agents/ACCOUNTS.md`).
+- Changing the domain, DNS, certificates or the Worker's settings in the Cloudflare dashboard is a separate authorized infrastructure task. A D1 migration only adds and keeps the code still published working (never a rename or drop in the same change); Deploy applies it to prod before publishing the code (see `docs/ACCOUNTS.md`).
 - The preview (the Wrangler environment `preview`) is `wrangler dev` on the maintainer's server, with a local D1 kept on that machine, never published and with no Cloudflare credential there; it is never indexed (`X-Robots-Tag: noindex`).
 
 ## Secrets and infrastructure values
@@ -31,20 +31,20 @@ The required check is the CI gate job `Lint, test and build`, which depends on t
 
 ## Privacy and network
 
-These are the rules every change keeps; [`docs/agents/NETWORK.md`](docs/agents/NETWORK.md) holds each request pattern's exact triggers, limits, spacing, caches and fallbacks, and none of them may be generalized, loosened or removed without a new decision.
+These are the rules every change keeps; [`docs/NETWORK.md`](docs/NETWORK.md) holds each request pattern's exact triggers, limits, spacing, caches and fallbacks, and none of them may be generalized, loosened or removed without a new decision.
 
 - Use every external service within its published terms: rate limits, no heavy or bulk use, a valid User-Agent and Referer (the browser's own) and the required attribution. `docs/SERVICES.md` records each policy with the date it was checked; recheck it when changing how a service is used, and state the worst-case request rate of any new automatic request pattern against those terms.
-- Use the adapters in `src/routing.ts` and `src/search.ts` for routing and search, and `request` in `src/http.ts` for every external request of the page, naming the service (`service`) so Services in Settings counts it. The usage analytics are the exception: they use PostHog's own SDK rather than `request`, and Services in Settings does not list them. Do not introduce retry loops. What fails offline gets the single new attempt on the browser's `online` event that `docs/agents/NETWORK.md` describes (`onlineAttempt`), which is not a retry loop; the one exception is the Open-Meteo usage limit, where weather and elevation show a live countdown with no retry button, then retry once on their own, and refused again count down once more and only then show the button. The fallbacks that document names (such as OSRM to Valhalla) are not retries.
+- Use the adapters in `src/routing.ts` and `src/search.ts` for routing and search, and `request` in `src/http.ts` for every external request of the page, naming the service (`service`) so Services in Settings counts it. The usage analytics are the exception: they use PostHog's own SDK rather than `request`, and Services in Settings does not list them. Do not introduce retry loops. What fails offline gets the single new attempt on the browser's `online` event that `docs/NETWORK.md` describes (`onlineAttempt`), which is not a retry loop; the one exception is the Open-Meteo usage limit, where weather and elevation show a live countdown with no retry button, then retry once on their own, and refused again count down once more and only then show the button. The fallbacks that document names (such as OSRM to Valhalla) are not retries.
 - Keep fetch credentials omitted and service URL validation intact; only the account's own routes on the site send its session cookie (`session` in `request`). Retain visible OpenStreetMap attribution. Do not add tile prefetching, bulk downloads or offline tile caching.
-- Locations belong only in the existing explicit route, link and storage flows and the exceptions `docs/agents/NETWORK.md` names (the `last-view` preference and the proxies' caches, which hold nothing about who asked). Navigation positions stay in page memory only: they never enter links, saved routes, backups, storage or requests, except the reroute request, which sends the current position at that moment only, through the routing proxy with `Cache-Control: no-store` (neither read from nor kept in its cache) or once directly when the proxy itself fails; that position is never stored. Recorded times and sensor values stay in page memory only; canonical URLs, social metadata and sitemap entries never contain user route state. Servers carried by a link, a saved route or a backup are never asked.
-- Weather, elevation, road attributes, directions for imported tracks and the track check are requested only on the triggers `docs/agents/NETWORK.md` lists; weather is optional (no departure means no Open-Meteo request), and the share image and the printed route request only what that document allows them.
-- A Worker function is added only to replace an external service or with an explicit architecture decision, never to store locations outside the account's sync and the proxies' caches as `docs/agents/ARCHITECTURE.md` describes them. The Worker logs nothing.
+- Locations belong only in the existing explicit route, link and storage flows and the exceptions `docs/NETWORK.md` names (the `last-view` preference and the proxies' caches, which hold nothing about who asked). Navigation positions stay in page memory only: they never enter links, saved routes, backups, storage or requests, except the reroute request, which sends the current position at that moment only, through the routing proxy with `Cache-Control: no-store` (neither read from nor kept in its cache) or once directly when the proxy itself fails; that position is never stored. Recorded times and sensor values stay in page memory only; canonical URLs, social metadata and sitemap entries never contain user route state. Servers carried by a link, a saved route or a backup are never asked.
+- Weather, elevation, road attributes, directions for imported tracks and the track check are requested only on the triggers `docs/NETWORK.md` lists; weather is optional (no departure means no Open-Meteo request), and the share image and the printed route request only what that document allows them.
+- A Worker function is added only to replace an external service or with an explicit architecture decision, never to store locations outside the account's sync and the proxies' caches as `docs/ARCHITECTURE.md` describes them. The Worker logs nothing.
 - Usage analytics send only the events and values in `EVENTS` (`src/analytics.ts`), cookieless, with every address cut to origin, path and `?lang=`; a new event or property is a new decision of the maintainer. Keep the privacy page, the help and the README in step with `EVENTS`.
 - Anything new the app loads (a new service host, which joins the `connect-src` list beside its address in the code, a worker, frame, font or inline code) must fit the Content-Security-Policy of `src/security-headers.ts` or change it there, never with `unsafe-inline` or `unsafe-eval` in `script-src`. Adding or changing an external service requires updating the README, help, privacy disclosures and required source/license credits.
 
 ## Data and storage
 
-[`docs/agents/CONTRACTS.md`](docs/agents/CONTRACTS.md) holds the complete contracts; these always apply:
+[`docs/CONTRACTS.md`](docs/CONTRACTS.md) holds the complete contracts; these always apply:
 
 - `Coord` is `[latitude, longitude]`; OSRM URLs and GeoJSON use longitude first, converted at the adapter boundary. Preserve every full-resolution track point and separate GPX track segments. Escape user-provided XML text.
 - `State` uses version 1; links are written as `#v2=` and `#v1=` links remain readable. Keep existing links compatible; validate links and backups with `validateState` rather than trusting parsed JSON. Router responses are untrusted and go through `validRoute`.
@@ -68,7 +68,7 @@ npx playwright test tests/<name>.spec.ts   # each spec that covers the change; -
 - Locally, run only the test files that cover the change, named on the command line as above: the unit test files and the browser specs that exercise it. The complete unit and browser suites run only in GitHub Actions, in the pull request's CI (`npm test` in the static-check job, `npm run test:browser` in its 8 shards), which must pass before merging; never run `npm test` or `npm run test:browser` without the files that cover the change, also when CI is unavailable (say so instead).
 - For documentation-only edits, run `npm run format:check` and check the documented commands and paths against the repository.
 - Regular tests mock every external HTTP service, including tiles and IP lookup; date-sensitive tests fix the clock; tests stay independent of order, shared files and persistent state. Shared mocks and helpers live in `tests/app-helpers.ts` and `tests/map-helpers.ts`, never copied between spec files.
-- The opt-in checks (`npm run test:integration`, `npm run test:tracks`, `node scripts/browser-check.mjs`, `npm run lighthouse`) use real services or local files; run them only when `docs/agents/TESTING.md` says they apply (`test:tracks` after any change to the track matching, `lighthouse` for a new public page) and report whether they actually ran. Recorded tracks hold personal locations and are never committed.
+- The opt-in checks (`npm run test:integration`, `npm run test:tracks`, `node scripts/browser-check.mjs`, `npm run lighthouse`) use real services or local files; run them only when `docs/TESTING.md` says they apply (`test:tracks` after any change to the track matching, `lighthouse` for a new public page) and report whether they actually ran. Recorded tracks hold personal locations and are never committed.
 - Before reporting a task as finished, run this validation and report the real results; report the pull request's CI result before asking to merge. Report commands actually executed, failures and skipped/live checks accurately. Do not create tests that merely duplicate prose or implementation details.
 
 ## Required reading
@@ -77,23 +77,23 @@ Nautavo is a static route planner with GPX import/export, built with HTML, stric
 
 Before changing anything, read the documents of every subject the task touches; their rules are as binding as this file. If this file and a document seem to disagree, follow the stricter reading and point the conflict out.
 
-- Any code change: [`docs/agents/ARCHITECTURE.md`](docs/agents/ARCHITECTURE.md) (purpose, scope, public presentation and the file or module responsible for each part).
-- Route state, links, saved routes, favorites, backups, Web Storage keys, imported tracks, units, departure and undo: [`docs/agents/CONTRACTS.md`](docs/agents/CONTRACTS.md).
-- Any external request (routing, search, weather, elevation, road attributes, map style and tiles), the Worker's proxies, caches, location, offline behavior and analytics: [`docs/agents/NETWORK.md`](docs/agents/NETWORK.md) and [`docs/SERVICES.md`](docs/SERVICES.md).
-- Guided navigation, live location, compass, voice and the retired service worker: [`docs/agents/NAVIGATION.md`](docs/agents/NAVIGATION.md).
-- The optional account, its sync, D1 and migrations: [`docs/agents/ACCOUNTS.md`](docs/agents/ACCOUNTS.md) and [`docs/agents/HOSTING.md`](docs/agents/HOSTING.md).
-- Interface, text, translations, icons, assets, README, help, What's new, SEO and the GitHub About section: [`docs/agents/INTERFACE.md`](docs/agents/INTERFACE.md) and [`docs/BRAND.md`](docs/BRAND.md).
-- Tests, CI, Lighthouse and the opt-in scripts: [`docs/agents/TESTING.md`](docs/agents/TESTING.md).
-- Deployment, Wrangler, security headers, workflows, Cloudflare and the preview: [`docs/agents/HOSTING.md`](docs/agents/HOSTING.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md) (Publication); self-hosted copies: [`docs/SELF-HOSTING.md`](docs/SELF-HOSTING.md).
+- Any code change: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (purpose, scope, public presentation and the file or module responsible for each part).
+- Route state, links, saved routes, favorites, backups, Web Storage keys, imported tracks, units, departure and undo: [`docs/CONTRACTS.md`](docs/CONTRACTS.md).
+- Any external request (routing, search, weather, elevation, road attributes, map style and tiles), the Worker's proxies, caches, location, offline behavior and analytics: [`docs/NETWORK.md`](docs/NETWORK.md) and [`docs/SERVICES.md`](docs/SERVICES.md).
+- Guided navigation, live location, compass, voice and the retired service worker: [`docs/NAVIGATION.md`](docs/NAVIGATION.md).
+- The optional account, its sync, D1 and migrations: [`docs/ACCOUNTS.md`](docs/ACCOUNTS.md) and [`docs/HOSTING.md`](docs/HOSTING.md).
+- Interface, text, translations, icons, assets, README, help, What's new, SEO and the GitHub About section: [`docs/INTERFACE.md`](docs/INTERFACE.md) and [`docs/BRAND.md`](docs/BRAND.md).
+- Tests, CI, Lighthouse and the opt-in scripts: [`docs/TESTING.md`](docs/TESTING.md).
+- Deployment, Wrangler, security headers, workflows, Cloudflare and the preview: [`docs/HOSTING.md`](docs/HOSTING.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md) (Publication); self-hosted copies: [`docs/SELF-HOSTING.md`](docs/SELF-HOSTING.md).
 
 ## Decisions that stay
 
 These were decided by the maintainer; changing one needs a new decision, and the document named holds its detail.
 
-- Planning is Nautavo's purpose; guided navigation is experimental and never promoted over planning ([`docs/agents/NAVIGATION.md`](docs/agents/NAVIGATION.md)). Public introductions, SEO and sharing assets stay neutral about transport mode and languages ([`docs/agents/ARCHITECTURE.md`](docs/agents/ARCHITECTURE.md)).
+- Planning is Nautavo's purpose; guided navigation is experimental and never promoted over planning ([`docs/NAVIGATION.md`](docs/NAVIGATION.md)). Public introductions, SEO and sharing assets stay neutral about transport mode and languages ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)).
 - No service worker beyond the retired one, no offline page cache, no install prompt and no offline tile caching; the manifest keeps `display: browser`.
 - The app chooses its servers: Settings has no server fields; do not restore the route-description interpreter, the search buttons, the planned-stop field, the forecast button or map-wide weather overlays such as rain radar.
-- The account is optional and syncs only saved routes and favorites; no paid service and nothing that asks for a card ([`docs/agents/ACCOUNTS.md`](docs/agents/ACCOUNTS.md)).
+- The account is optional and syncs only saved routes and favorites; no paid service and nothing that asks for a card ([`docs/ACCOUNTS.md`](docs/ACCOUNTS.md)).
 
 ## Changes, consistency and review
 
@@ -107,7 +107,7 @@ Before a change is reported as done or its PR is opened, review its own diff for
 
 ## Text, interface and documentation
 
-[`docs/agents/INTERFACE.md`](docs/agents/INTERFACE.md) and [`docs/BRAND.md`](docs/BRAND.md) hold the detail; these always apply:
+[`docs/INTERFACE.md`](docs/INTERFACE.md) and [`docs/BRAND.md`](docs/BRAND.md) hold the detail; these always apply:
 
 - All repository documentation, templates, code comments, commit messages, pull request titles and bodies and GitHub repository text are in English only; Portuguese is supported only in the website interface (`src/i18n.ts`, help and localized metadata). Keep English source keys and Portuguese translations together in `src/i18n.ts` and check both language directions.
 - Write the name as Nautavo and follow `docs/BRAND.md` (Name and writing) in everything the project ships or keeps: no em dash, straight quotes, page titles as `Nautavo: <subject>`, no filler or hype. Never use emoji as interface icons or decoration; use the inline SVG system in `src/icons.ts`. Do not add project UI screenshots to the repository or the README.

@@ -1,5 +1,5 @@
 // What the browser and the Worker share of the optional account
-// (docs/agents/ACCOUNTS.md): where its routes answer, Turnstile's script and
+// (docs/ACCOUNTS.md): where its routes answer, Turnstile's script and
 // the header of its token, so the page's code never loads the Worker's.
 
 /** Where Better Auth answers; the Worker routes every path under it there. */

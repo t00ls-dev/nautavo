@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // The site: the Vite build served as static assets (docs/agents/HOSTING.md).
+  // The site: the Vite build served as static assets (docs/HOSTING.md).
   // The Worker script (src/worker.ts) runs for /api/* and for paths no file
   // matches (its 404); every other request is a file. Deploys always name an
   // environment through CLOUDFLARE_ENV, the GitHub environment of the Deploy
@@ -30,7 +30,7 @@
     "traces": { "enabled": false },
   },
   "dev": { "ip": "127.0.0.1", "port": 8787 },
-  // The optional account (docs/agents/ACCOUNTS.md) on this machine: a local D1
+  // The optional account (docs/ACCOUNTS.md) on this machine: a local D1
   // that `wrangler dev` and the tests keep, and the secrets in .dev.vars.
   // Bindings and vars are not inherited: each environment names its own, and
   // without ACCOUNTS on, the account routes answer 404.
@@ -43,7 +43,7 @@
     },
   ],
   // The Nominatim proxy (src/geocode.ts) and the routing proxy
-  // (src/routing-proxy.ts, docs/agents/NETWORK.md): one
+  // (src/routing-proxy.ts, docs/NETWORK.md): one
   // Durable Object class paces their requests worldwide, an instance per
   // service, with SQLite storage, the only kind on the Workers Free plan
   // (named GeocodePace until the routing proxy, renamed by migration v2), and

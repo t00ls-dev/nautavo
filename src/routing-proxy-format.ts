@@ -1,4 +1,4 @@
-// The site's routing proxy (docs/agents/NETWORK.md): the one
+// The site's routing proxy (docs/NETWORK.md): the one
 // OSRM and the one Valhalla server it asks and where the Worker answers for
 // each, shared by the page (src/http.ts) and the Worker
 // (src/routing-proxy.ts). Runtime imports keep their extension: the Worker's

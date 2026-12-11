@@ -1,5 +1,5 @@
 // The device's side of the sync of saved routes and favorites with the optional
-// account (docs/agents/ACCOUNTS.md; src/sync-format.ts): while a sign-in is
+// account (docs/ACCOUNTS.md; src/sync-format.ts): while a sign-in is
 // current, the account's changes are read and applied, then the entries changed
 // here are sent, the latest write of each entry winning. Entries are compressed
 // here and checked here when they arrive, like a backup; the Worker never reads

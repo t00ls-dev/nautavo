@@ -36,7 +36,7 @@ export function removeServiceWorker(): void {
 
 /**
  * Work that failed because the device is offline is attempted once more when
- * the connection returns (docs/agents/NETWORK.md: a single attempt on the
+ * the connection returns (docs/NETWORK.md: a single attempt on the
  * browser's `online` event, never a retry loop). Each user makes one of these: a new
  * attempt replaces the one still waiting, so one `online` event runs at most
  * one attempt per user. `wait` schedules `attempt` and returns true only

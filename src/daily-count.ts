@@ -1,5 +1,5 @@
 // A daily ceiling for what the Worker serves, counted cheaply
-// (docs/agents/NETWORK.md): each isolate adds its own count to D1's
+// (docs/NETWORK.md): each isolate adds its own count to D1's
 // `daily_count` once every FLUSH_EVERY requests, in the background, and reads
 // the day's total from that same write, so a request costs no query of its own.
 // An isolate that stops with a few requests not yet written leaves them out;

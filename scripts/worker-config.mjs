@@ -1,6 +1,6 @@
 // The Worker's configuration for a deployment: wrangler.jsonc with the values
 // of the maintainer's own infrastructure, which the repository does not keep
-// (docs/agents/HOSTING.md), filled in from the environment.
+// (docs/HOSTING.md), filled in from the environment.
 // Deploy runs it before applying the migrations and publishing; a copy of the
 // project runs it with its own values.
 //   CLOUDFLARE_ENV  the Wrangler environment to fill (Deploy: prod)

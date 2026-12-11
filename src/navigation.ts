@@ -48,7 +48,7 @@ export const OFF_ROUTE_DELAY = 5000;
 const ON_ROUTE_MIN = 25;
 const OFF_ROUTE_MAX_ACCURACY = 100;
 /**
- * Recalculation (#31, rules in docs/agents/NAVIGATION.md): automatic once off
+ * Recalculation (#31, rules in docs/NAVIGATION.md): automatic once off
  * the route for `REROUTE_AFTER` and online, then at most once every `REROUTE_INTERVAL`
  * (the Recalculate button too), at most `REROUTE_SESSION_CAP` automatic
  * requests per navigation; the new route rejoins the planned one

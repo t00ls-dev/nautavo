@@ -4,13 +4,13 @@ import { expect, it } from 'vitest';
 import { readRepoFile, repoPath, trackedTextFiles } from './repo-files';
 
 // The agent instructions (AGENTS.md): a root every agent tool reads in full,
-// and the documents of docs/agents/ it sends to.
+// and the topic documents of docs/ it sends to.
 
 /** The root's limit, below the 32 KiB some agent tools read of it. */
 const ROOT_BYTES = 24 * 1024;
-const DOCS = readdirSync(repoPath('docs/agents'))
+const DOCS = readdirSync(repoPath('docs'))
   .filter((file) => file.endsWith('.md'))
-  .map((file) => `docs/agents/${file}`);
+  .map((file) => `docs/${file}`);
 
 /** The relative Markdown links of a file, resolved from the repository root. */
 const links = (file: string): string[] =>
@@ -29,7 +29,7 @@ it('keeps CLAUDE.md an import of AGENTS.md only', () => {
   expect(readRepoFile('CLAUDE.md').trim()).toBe('@AGENTS.md');
 });
 
-it('links every document of docs/agents/ from AGENTS.md', () => {
+it('links every document of docs/ from AGENTS.md', () => {
   const linked = new Set(links('AGENTS.md'));
   expect(DOCS.filter((doc) => !linked.has(doc))).toEqual([]);
 });
@@ -41,7 +41,7 @@ it('points only at files that exist', () => {
       .map((target) => `${file}: ${target}`),
   );
   const cited = trackedTextFiles().flatMap((file) =>
-    [...readRepoFile(file).matchAll(/docs\/agents\/[A-Z]+\.md/g)]
+    [...readRepoFile(file).matchAll(/docs\/(?:agents\/)?[A-Z-]+\.md/g)]
       .map((match) => match[0])
       .filter((target) => !existsSync(repoPath(target)))
       .map((target) => `${file}: ${target}`),
@@ -49,7 +49,7 @@ it('points only at files that exist', () => {
   expect([...broken, ...cited]).toEqual([]);
 });
 
-/** The sections that moved from AGENTS.md to docs/agents/ (2026-12). */
+/** The sections that moved from AGENTS.md to docs/ (2026-12). */
 const MOVED = [
   'Purpose and scope',
   'Where changes belong',
@@ -83,13 +83,13 @@ it('cites no section that moved out of AGENTS.md', () => {
   expect(cited).toEqual([]);
 });
 
-it('links only to headings that docs/agents/ has', () => {
+it('links only to headings that the documents of docs/ have', () => {
   const missing = trackedTextFiles()
     .filter((file) => file.endsWith('.md'))
     .flatMap((file) =>
       [
         ...readRepoFile(file).matchAll(
-          /\]\(([^)\s]*docs\/agents\/[A-Z]+\.md)#([^)\s]+)\)/g,
+          /\]\(([^)\s]*docs\/[A-Z-]+\.md)#([^)\s]+)\)/g,
         ),
       ].map(([, target, hash]) => ({
         link: `${file}: ${target}#${hash}`,

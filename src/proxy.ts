@@ -1,4 +1,4 @@
-// What the site's proxies on the Worker share (docs/agents/NETWORK.md):
+// What the site's proxies on the Worker share (docs/NETWORK.md):
 // the Nominatim proxy (src/geocode.ts) and the routing proxy
 // (src/routing-proxy.ts) count each connection under an HMAC of its address,
 // take their start from the worldwide pace of their service

@@ -41,7 +41,7 @@ describe('security headers', () => {
 
   it('require https as the Cloudflare zone does, preload-ready', () => {
     // The zone's HSTS setting replaces this header at the edge; both stay
-    // the same value (docs/agents/HOSTING.md).
+    // the same value (docs/HOSTING.md).
     expect(SECURITY_HEADERS['Strict-Transport-Security']).toBe(HSTS);
     expect(HSTS).toBe('max-age=31536000; includeSubDomains; preload');
     // hstspreload.org's requirements: at least a year, subdomains, preload.

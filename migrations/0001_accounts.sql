@@ -1,4 +1,4 @@
--- The optional account (docs/agents/ACCOUNTS.md): Better Auth's tables as its
+-- The optional account (docs/ACCOUNTS.md): Better Auth's tables as its
 -- CLI generates them for this configuration (src/auth.ts, Better Auth 1.7),
 -- and the request limits (src/rate-limit.ts). Migrations only go forward.
 

@@ -1,4 +1,4 @@
-// The Worker's side of the sync (docs/agents/ACCOUNTS.md; src/sync-format.ts):
+// The Worker's side of the sync (docs/ACCOUNTS.md; src/sync-format.ts):
 // the changes of a signed-in account since a cursor, and the changes a
 // device sends, the latest write of each entry winning. Entries are kept as
 // the device compressed them, in base64url text parts, never read: D1 returns

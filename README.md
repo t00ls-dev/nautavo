@@ -71,7 +71,7 @@ npx playwright test tests/<name>.spec.ts   # each browser spec the change affect
 npm run build                              # TypeScript check and production build
 ```
 
-Locally, run only the test files the change affects, named on the command line. The complete unit and browser suites (`npm test`, `npm run test:browser`) run only in GitHub Actions, in every pull request's CI. Opt-in checks that use real services or local files (`npm run test:integration`, `npm run test:tracks`, `npm run lighthouse`, `node scripts/browser-check.mjs`) are described in [docs/agents/TESTING.md](docs/agents/TESTING.md#local-validation).
+Locally, run only the test files the change affects, named on the command line. The complete unit and browser suites (`npm test`, `npm run test:browser`) run only in GitHub Actions, in every pull request's CI. Opt-in checks that use real services or local files (`npm run test:integration`, `npm run test:tracks`, `npm run lighthouse`, `node scripts/browser-check.mjs`) are described in [docs/TESTING.md](docs/TESTING.md#local-validation).
 
 ## Deployment
 

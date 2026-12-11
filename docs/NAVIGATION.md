@@ -1,6 +1,6 @@
 # Agent rules: Guided navigation
 
-Part of the instructions for coding agents. [`AGENTS.md`](../../AGENTS.md) holds the rules that always apply and says when to read this document; what this document says is as binding as `AGENTS.md` itself when a task touches its subject.
+Part of the instructions for coding agents. [`AGENTS.md`](../AGENTS.md) holds the rules that always apply and says when to read this document; what this document says is as binding as `AGENTS.md` itself when a task touches its subject.
 
 ## Guided navigation (#31)
 

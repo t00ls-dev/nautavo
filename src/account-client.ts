@@ -1,4 +1,4 @@
-// The account's requests from the page (docs/agents/ACCOUNTS.md): a code by
+// The account's requests from the page (docs/ACCOUNTS.md): a code by
 // email, the sign-in, the sign-out, the export and the deletion, each to the
 // site's own routes with the session cookie, and what their answers mean,
 // as English source text (src/i18n.ts). Settings shows them
