@@ -250,9 +250,13 @@
             position at that moment.
           </li>
           <li>
-            Search: Photon receives what you type in a point's field, and
-            Nominatim the address you search with Enter and the place of a point
-            you moved.
+            Search: Photon receives what you type in a point's field. The
+            address you search with Enter and the place of a point you moved go
+            to Nautavo's own server, which asks Nominatim for them in its own
+            name, without your IP address. That server keeps each search and its
+            answer in Cloudflare's cache for up to 7 days, with nothing about
+            who asked, so the same search is not asked again, and logs nothing.
+            If it fails, the app asks Nominatim directly once.
           </li>
           <li>
             Weather and elevation: Open-Meteo receives places along the route
@@ -416,9 +420,14 @@
             posição naquele momento.
           </li>
           <li>
-            Busca: o Photon recebe o que você digita no campo de um ponto, e o
-            Nominatim o endereço que você busca com Enter e o lugar de um ponto
-            que você moveu.
+            Busca: o Photon recebe o que você digita no campo de um ponto. O
+            endereço que você busca com Enter e o lugar de um ponto que você
+            moveu vão ao próprio servidor do Nautavo, que os consulta no
+            Nominatim em nome do site, sem o seu endereço IP. Esse servidor
+            guarda cada busca e a resposta no cache da Cloudflare por até 7
+            dias, sem nada de quem buscou, para não repetir a mesma consulta, e
+            não registra nada. Se ele falhar, o app consulta o Nominatim
+            diretamente uma vez.
           </li>
           <li>
             Clima e elevação: o Open-Meteo recebe lugares ao longo da rota e a

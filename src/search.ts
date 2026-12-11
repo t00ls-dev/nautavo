@@ -9,7 +9,21 @@ import {
   writePreference,
   writeSession,
 } from './preferences';
-import { pause, RequestQueue, request, json } from './http';
+import {
+  GEOCODE_PATH,
+  geocodeQuery,
+  NOMINATIM_URL,
+  searchText,
+  type GeocodeKind,
+} from './geocode-format';
+import {
+  json,
+  pause,
+  RequestQueue,
+  request,
+  ServerError,
+  workerFailed,
+} from './http';
 const searching = new RequestQueue(1100);
 export interface SearchResult {
   display_name: string;
@@ -23,7 +37,8 @@ function keep<T>(answers: Map<string, T>, key: string, answer: T) {
   answers.set(key, answer);
   if (answers.size > 100) answers.delete(answers.keys().next().value!);
 }
-/** Runs a Nominatim request in its queue, spaced across this browser's tabs. */
+/** Runs a Nominatim request in its queue, spaced across this browser's tabs
+ * (the proxy also spaces them across every browser). */
 function nominatim<T>(
   run: () => Promise<T>,
   isCurrent?: () => boolean,
@@ -43,22 +58,51 @@ function nominatim<T>(
       : spaced();
   }, isCurrent);
 }
+/**
+ * Nominatim's answer for `kind`, asked through the site's proxy
+ * (src/geocode.ts), which spaces requests worldwide and caches answers. When
+ * the proxy itself fails (`workerFailed`, or no answer from the network),
+ * Nominatim is asked once directly: a fallback, not a retry. Another server
+ * than the default one is asked directly.
+ */
+async function geocode(
+  kind: GeocodeKind,
+  params: URLSearchParams,
+  base: string,
+): Promise<unknown> {
+  const server = serverUrl(base);
+  const query = geocodeQuery(kind, params) ?? params;
+  const direct = () => json(`${server}/${kind}?${query}`, 'nominatim');
+  if (server !== NOMINATIM_URL) return direct();
+  let response: Response;
+  try {
+    response = await request(`${GEOCODE_PATH}/${kind}?${query}`, 30000, {
+      service: 'nominatim',
+    });
+  } catch (error) {
+    // A network failure; a cancellation or the deadline is not one.
+    if (!(error instanceof TypeError)) throw error;
+    return direct();
+  }
+  if (workerFailed(response)) return direct();
+  if (!response.ok) throw new ServerError(response.status);
+  return response.json();
+}
 export async function searchAddress(
   query: string,
   base: string,
 ): Promise<SearchResult[]> {
-  const key = `${base}:${query.toLowerCase().trim()}`;
+  const key = `${base}:${searchText(query)}`;
   if (cache.has(key)) return cache.get(key)!;
   return nominatim(async () => {
     if (cache.has(key)) return cache.get(key)!;
-    const u = new URL(`${serverUrl(base)}/search`);
-    u.search = new URLSearchParams({
+    const params = new URLSearchParams({
       q: query,
       format: 'jsonv2',
       limit: '5',
       'accept-language': 'en',
-    }).toString();
-    const d = (await json(u.href, 'nominatim')) as SearchResult[];
+    });
+    const d = (await geocode('search', params, base)) as SearchResult[];
     if (!Array.isArray(d))
       throw new Error('The search server returned an invalid response.');
     keep(cache, key, d);
@@ -85,16 +129,19 @@ export async function placeName(
   const known = placeNames.get(key);
   if (known !== undefined) return known;
   return nominatim(async () => {
-    const u = new URL(`${serverUrl(base)}/reverse`);
-    u.search = new URLSearchParams({
+    const params = new URLSearchParams({
       lat,
       lon,
       format: 'jsonv2',
       // Streets, without house numbers or the shop that happens to be there.
       zoom: '17',
       'accept-language': 'en',
-    }).toString();
-    const d = (await json(u.href, 'nominatim')) as Partial<SearchResult> | null;
+    });
+    const d = (await geocode(
+      'reverse',
+      params,
+      base,
+    )) as Partial<SearchResult> | null;
     const at: unknown = [Number(d?.lat), Number(d?.lon)];
     const name =
       typeof d?.display_name === 'string' &&

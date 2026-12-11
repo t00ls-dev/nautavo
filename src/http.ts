@@ -100,6 +100,19 @@ export function request(
     },
   );
 }
+/**
+ * Whether an answer of the site's own Worker is a failure of the Worker or
+ * of Cloudflare's platform rather than of the service behind it: its 500 or
+ * 503, or an error that is not the Worker's JSON, such as Cloudflare's page
+ * for error 1027 (the plan's daily requests spent) or a route it lacks.
+ */
+export function workerFailed(response: Response): boolean {
+  if (response.status === 500 || response.status === 503) return true;
+  return (
+    !response.ok &&
+    !(response.headers.get('Content-Type') ?? '').includes('application/json')
+  );
+}
 /** A server answer that was not a success, said in plain words (#210). */
 export class ServerError extends Error {
   constructor(readonly status: number) {
