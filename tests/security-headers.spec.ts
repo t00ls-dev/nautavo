@@ -49,7 +49,7 @@ test('the app, its map layers and the help pages run under the policy', async ({
     .toBe(true);
   // Topographic draws contours in maplibre-contour's blob: worker.
   for (const [layer, tiles] of [
-    ['Topographic', 'elevation-tiles-prod/terrarium'],
+    ['Topographic', '/api/terrain/'],
     ['Satellite', 'tiles.maps.eox.at'],
   ]) {
     await page.locator('#layers-toggle').click();

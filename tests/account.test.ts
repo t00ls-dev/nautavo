@@ -22,6 +22,7 @@ import {
 } from '../src/sync-format';
 import { RESERVE_BYTES } from '../src/sync-server';
 import { CLEANUP, cleanUp } from '../src/account-cleanup';
+import { DailyCount, FLUSH_EVERY, untilNextDay } from '../src/daily-count';
 import worker from '../src/worker';
 import {
   ask,
@@ -595,6 +596,74 @@ describe('the daily cleanup', () => {
     await worker.scheduled({}, env, later);
     await Promise.all(tasks);
     expect(await count('verification')).toBe(0);
+  });
+});
+
+describe("the terrain proxy's daily count", () => {
+  const noon = Date.UTC(2026, 11, 11, 12);
+  const rows = async () =>
+    (
+      await env.DB.prepare(
+        'SELECT name, day, count FROM daily_count ORDER BY day',
+      ).all()
+    ).results;
+  /** `n` requests to `count` at `now`, each write awaited as the Worker's
+   * background task; how many were allowed. */
+  const take = async (count: DailyCount, n: number, now = noon) => {
+    let allowed = 0;
+    for (let i = 0; i < n; i++) {
+      const taken = count.take(env.DB, now);
+      await taken.write;
+      if (taken.allowed) allowed++;
+    }
+    return allowed;
+  };
+
+  it("writes an isolate's first request, then one write every FLUSH_EVERY", async () => {
+    const count = new DailyCount('terrain', 1000);
+    await take(count, 1);
+    expect(await rows()).toEqual([
+      { name: 'terrain', day: '2026-12-11', count: 1 },
+    ]);
+    await take(count, FLUSH_EVERY - 1);
+    expect((await rows())[0]).toMatchObject({ count: 1 });
+    await take(count, 1);
+    expect((await rows())[0]).toMatchObject({ count: 1 + FLUSH_EVERY });
+  });
+
+  it('adds every isolate to one count of the day and refuses past the cap', async () => {
+    const cap = 3 * FLUSH_EVERY;
+    const [a, b] = [
+      new DailyCount('terrain', cap),
+      new DailyCount('terrain', cap),
+    ];
+    await take(a, 1 + FLUSH_EVERY);
+    await take(b, 1 + FLUSH_EVERY);
+    expect((await rows())[0]).toMatchObject({ count: 2 + 2 * FLUSH_EVERY });
+    // Each isolate refuses once its own count and the total it read reach
+    // the cap; what it served before writing again is the room kept.
+    const served = (await take(a, cap)) + (await take(b, cap));
+    expect(served).toBeLessThanOrEqual(cap);
+    expect(served).toBeGreaterThan(FLUSH_EVERY);
+    expect(a.take(env.DB, noon).allowed).toBe(false);
+    expect(b.take(env.DB, noon).allowed).toBe(false);
+  });
+
+  it('starts again at the next UTC day and deletes the days before', async () => {
+    const count = new DailyCount('terrain', FLUSH_EVERY);
+    await take(count, 2 * FLUSH_EVERY);
+    expect(count.take(env.DB, noon).allowed).toBe(false);
+    const tomorrow = Date.UTC(2026, 11, 12, 0, 0, 1);
+    expect(untilNextDay(Date.UTC(2026, 11, 11, 23, 59, 59))).toBe(1);
+    expect(await take(count, 1, tomorrow)).toBe(1);
+    expect(await rows()).toEqual([
+      { name: 'terrain', day: '2026-12-12', count: 1 },
+    ]);
+  });
+
+  it('counts nothing and refuses nothing without a database', () => {
+    const count = new DailyCount('terrain', 0);
+    expect(count.take(undefined, noon)).toEqual({ allowed: true });
   });
 });
 

@@ -52,7 +52,7 @@ export function executionOf(c: Context): ExecutionContext | undefined {
  * Cloudflare's own error pages, which call for the direct request. */
 export const proxyAnswer = (
   c: Context,
-  status: 400 | 405 | 413 | 429 | 502 | 503,
+  status: 400 | 404 | 405 | 413 | 429 | 502 | 503,
   message: string,
   retryAfter?: number,
 ) =>
@@ -109,6 +109,24 @@ export async function paceStart(
   if ('retryAfter' in slot) return slot.retryAfter;
   if (slot.wait > 0) await deps.sleep(slot.wait);
   return null;
+}
+
+/**
+ * `response`, kept in `cache` under `key` while it streams to the page; a
+ * body cut short is not stored. Without an execution context (tests), it is
+ * stored before answering.
+ */
+export async function keepAnswer(
+  c: Context,
+  cache: Cache,
+  key: Request,
+  response: Response,
+): Promise<Response> {
+  const stored = cache.put(key, response.clone()).catch(() => undefined);
+  const ctx = executionOf(c);
+  if (ctx) ctx.waitUntil(stored);
+  else await stored;
+  return response;
 }
 
 /** The headers that name the site to a service: nothing of the visitor's. */

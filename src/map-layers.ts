@@ -4,15 +4,16 @@ import { setupMapCredits } from './map-credits';
 import {
   NEUTRAL_STYLE,
   STYLE_URL,
-  TERRAIN_MAXZOOM,
-  TERRAIN_URL,
   basemapStyle,
   fetchStyle,
   mapPixelRatio,
+  terrainProxyUrl,
   webglSupported,
+  withTerrainFallback,
   type BaseLayer,
   type TerrainSources,
 } from './basemap';
+import { TERRAIN_MAXZOOM, TERRAIN_URL } from './terrain-format';
 import { loadMapLibre } from './maplibre-loader';
 import { byId as $ } from './dom';
 import { uprightPhone } from './panel';
@@ -61,19 +62,25 @@ export function setupMapLayers(map: PlannerMap) {
     terrain: TerrainSources | null = null,
     terrainLoading: Promise<TerrainSources | null> | null = null,
     revision = 0;
-  /** Contours are generated on the device from the same terrain tiles. */
+  /** Contours are generated on the device from the same terrain tiles,
+   * asked of the site's proxy, and of S3 for a tile the proxy failed. Both
+   * sources share maplibre-contour's one worker. */
   const loadTerrain = () =>
     (terrainLoading ??= Promise.all([
       loadMapLibre(),
       import('maplibre-contour'),
     ])
       .then(([ml, { default: contour }]) => {
-        const dem = new contour.DemSource({
-          url: TERRAIN_URL,
-          encoding: 'terrarium',
-          maxzoom: TERRAIN_MAXZOOM,
-          worker: true,
-        });
+        const source = (url: string, id: string) =>
+          new contour.DemSource({
+            url,
+            id,
+            encoding: 'terrarium',
+            maxzoom: TERRAIN_MAXZOOM,
+            worker: true,
+          });
+        const dem = source(terrainProxyUrl(location.origin), 'dem');
+        withTerrainFallback(dem.manager, source(TERRAIN_URL, 'dem-s3').manager);
         dem.setupMaplibre(ml);
         return (terrain = {
           dem: dem.sharedDemProtocolUrl,

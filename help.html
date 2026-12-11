@@ -1264,15 +1264,18 @@
           use https://api.open-meteo.com. The planner and navigation maps
           request their style, fonts, icons and the vector data of the area
           shown from https://tiles.openfreemap.org; Topographic adds terrain
-          images from https://s3.amazonaws.com/elevation-tiles-prod and
-          Satellite imagery from https://tiles.maps.eox.at. Only the active
-          layer requests images. Cloudflare receives requests for the site
-          files. External providers receive the request IP and normal browser
-          metadata and may keep their own logs. URL fragments are not sent in
-          HTTP requests. Browser HTTP caching of ordinary map tiles follows
-          provider headers; there is no added offline storage. A share image and
-          a printed route's PDF are made on this device and leave it only when
-          you share or download them.
+          images, asked through Nautavo's server, which fetches them from
+          https://s3.amazonaws.com/elevation-tiles-prod without your IP address
+          and keeps them in Cloudflare's cache (if it fails, or has served its
+          share of tiles for the day, the app asks that address directly for the
+          rest of the visit), and Satellite imagery from
+          https://tiles.maps.eox.at. Only the active layer requests images.
+          Cloudflare receives requests for the site files. External providers
+          receive the request IP and normal browser metadata and may keep their
+          own logs. URL fragments are not sent in HTTP requests. Browser HTTP
+          caching of ordinary map tiles follows provider headers; there is no
+          added offline storage. A share image and a printed route's PDF are
+          made on this device and leave it only when you share or download them.
         </p>
         <h2 id="open-source-en">Open source</h2>
         <p>
@@ -2511,15 +2514,19 @@
           elevação usam https://api.open-meteo.com. Os mapas do planejador e da
           navegação pedem o estilo, as fontes, os ícones e os dados vetoriais da
           área exibida a https://tiles.openfreemap.org; o Topográfico acrescenta
-          imagens de relevo de https://s3.amazonaws.com/elevation-tiles-prod e o
-          Satélite, imagens de https://tiles.maps.eox.at. Só a camada ativa
-          solicita imagens. A Cloudflare recebe pedidos dos arquivos do site.
-          Provedores externos recebem o IP da requisição e metadados normais do
-          navegador e podem manter logs próprios. Fragmentos de URL não são
-          enviados nas requisições HTTP. O cache HTTP comum dos tiles segue os
-          cabeçalhos dos provedores; não há armazenamento offline adicional. A
-          imagem para compartilhar e o PDF de uma rota impressa são feitos neste
-          aparelho e só saem dele quando você os compartilha ou baixa.
+          imagens de relevo, pedidas ao servidor do Nautavo, que as busca em
+          https://s3.amazonaws.com/elevation-tiles-prod sem o seu endereço IP e
+          as guarda no cache da Cloudflare (se ele falhar, ou já tiver servido a
+          sua cota de tiles do dia, o app pede os tiles diretamente a esse
+          endereço pelo resto da visita), e o Satélite, imagens de
+          https://tiles.maps.eox.at. Só a camada ativa solicita imagens. A
+          Cloudflare recebe pedidos dos arquivos do site. Provedores externos
+          recebem o IP da requisição e metadados normais do navegador e podem
+          manter logs próprios. Fragmentos de URL não são enviados nas
+          requisições HTTP. O cache HTTP comum dos tiles segue os cabeçalhos dos
+          provedores; não há armazenamento offline adicional. A imagem para
+          compartilhar e o PDF de uma rota impressa são feitos neste aparelho e
+          só saem dele quando você os compartilha ou baixa.
         </p>
         <h2 id="open-source-pt">Código aberto</h2>
         <p>

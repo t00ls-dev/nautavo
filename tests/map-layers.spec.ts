@@ -1,5 +1,12 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
-import { BASEMAP_STYLE, mockBasemap, mapCanvas } from './map-helpers';
+import {
+  BASEMAP_STYLE,
+  TERRAIN_S3,
+  TERRAIN_TILES,
+  mapIdle,
+  mockBasemap,
+  mapCanvas,
+} from './map-helpers';
 import { readFile } from 'node:fs/promises';
 import {
   base,
@@ -17,7 +24,7 @@ test.beforeEach(async ({ page }) => {
 function watchBasemap(page: Page) {
   const requests: string[] = [];
   page.on('request', (r) => {
-    if (/openfreemap|maps\.eox|elevation-tiles/.test(r.url()))
+    if (/openfreemap|maps\.eox|elevation-tiles|\/api\/terrain\//.test(r.url()))
       requests.push(r.url());
   });
   return {
@@ -34,7 +41,11 @@ test('draws one vector map, loads only the selected layer, updates credits and k
   await page.goto(base);
   await expect(canvas(page)).toBeVisible();
   await expect.poll(() => watch.has('/planet/')).toBe(true);
-  expect(watch.has('eox.at') || watch.has('elevation-tiles')).toBe(false);
+  expect(
+    watch.has('eox.at') ||
+      watch.has('elevation-tiles') ||
+      watch.has('/api/terrain/'),
+  ).toBe(false);
   await expect(page.locator('#map-no-style')).toBeHidden();
   await expect(page.locator('.map-credits-dialog')).toContainText(
     'OpenFreeMap',
@@ -48,10 +59,9 @@ test('draws one vector map, loads only the selected layer, updates credits and k
   await expect(page.locator('.map-credits-dialog')).toContainText(
     'Terrain Tiles',
   );
-  await expect
-    .poll(() => watch.has('elevation-tiles-prod/terrarium'))
-    .toBe(true);
-  expect(watch.has('eox.at')).toBe(false);
+  // Through the site's proxy, which answers: S3 is never asked.
+  await expect.poll(() => watch.has('/api/terrain/')).toBe(true);
+  expect(watch.has('eox.at') || watch.has('elevation-tiles')).toBe(false);
   // Terrain may still be loading here on a busy machine (it is still the
   // layer shown); that terrain stops after a switch is checked
   // deterministically by the "leaving Topographic" tests below.
@@ -105,15 +115,12 @@ for (const [layer, attribute] of [
     let started = 0,
       finished = 0;
     const held: Route[] = [];
-    await page.route(
-      'https://s3.amazonaws.com/elevation-tiles-prod/**',
-      async (r) => {
-        if (++started <= 6) return r.fallback();
-        held.push(r);
-      },
-    );
+    await page.route(TERRAIN_TILES, async (r) => {
+      if (++started <= 6) return r.fallback();
+      held.push(r);
+    });
     page.on('requestfinished', (r) => {
-      if (r.url().includes('elevation-tiles')) finished++;
+      if (r.url().includes('/api/terrain/')) finished++;
     });
     await page.goto(base);
     await expect(canvas(page)).toBeVisible();
@@ -143,6 +150,133 @@ for (const [layer, attribute] of [
     expect(started).toBe(asked);
     expect(finished).toBe(6);
   });
+/** The tile a terrain address names, `z/x/y`. */
+const terrainTile = (url: string) => /(\d+\/\d+\/\d+)\.png/.exec(url)?.[1];
+
+/** Opens Topographic and waits for its tiles to settle. */
+async function showTopographic(page: Page) {
+  await page.goto(base);
+  await expect(canvas(page)).toBeVisible();
+  await page.locator('#layers-toggle').click();
+  await page
+    .getByRole('menuitemradio', { name: 'Topographic', exact: true })
+    .click();
+}
+
+for (const [failure, answer] of [
+  ['is not set up', { status: 503, json: { message: 'Unavailable.' } }],
+  // The proxy's own daily ceiling for terrain tiles.
+  [
+    'reached its daily ceiling',
+    {
+      status: 503,
+      json: {
+        message: "Today's terrain tiles are spent here.",
+        limit: 'daily',
+      },
+      headers: { 'Retry-After': '3600' },
+    },
+  ],
+  // Cloudflare's page for error 1027: the plan's daily requests spent.
+  [
+    "spent the plan's daily requests",
+    { status: 429, contentType: 'text/html', body: '<h1>Error 1027</h1>' },
+  ],
+  ['does not answer', null],
+] as const)
+  test(`when the terrain proxy ${failure}, the tiles come from S3 for the rest of the visit`, async ({
+    page,
+  }) => {
+    let viaProxy = 0;
+    const direct: string[] = [];
+    await page.route(TERRAIN_TILES, (r) => {
+      viaProxy++;
+      return answer ? r.fulfill(answer) : r.abort('connectionrefused');
+    });
+    page.on('request', (r) => {
+      if (r.url().includes('elevation-tiles-prod/terrarium/'))
+        direct.push(terrainTile(r.url())!);
+    });
+    await showTopographic(page);
+    await expect.poll(() => direct.length).toBeGreaterThan(3);
+    await mapIdle(page);
+    // The visit's first tile alone went to the proxy; each tile once from
+    // S3, and the map keeps drawing.
+    expect(viaProxy).toBe(1);
+    expect(new Set(direct).size).toBe(direct.length);
+    await expect(page.locator('#map-no-style')).toBeHidden();
+    // A new area asks S3 only: the proxy is not asked again.
+    const asked = viaProxy,
+      before = direct.length;
+    await page.evaluate(() =>
+      (
+        window as unknown as {
+          plannerMap: {
+            gl(): { panBy(by: [number, number], o: object): void };
+          };
+        }
+      ).plannerMap
+        .gl()
+        .panBy([1200, 0], { animate: false }),
+    );
+    await expect.poll(() => direct.length).toBeGreaterThan(before);
+    await mapIdle(page);
+    expect(viaProxy).toBe(asked);
+  });
+
+test('Services in Settings count the terrain requests of the contour worker, proxy and S3', async ({
+  page,
+}) => {
+  let sent = 0;
+  page.on('request', (r) => {
+    if (/\/api\/terrain\/|elevation-tiles-prod\/terrarium\//.test(r.url()))
+      sent++;
+  });
+  // The proxy fails for the first tile, then S3 answers every one.
+  await page.route(TERRAIN_TILES, (r) => r.fulfill({ status: 503 }));
+  await showTopographic(page);
+  await expect.poll(() => sent).toBeGreaterThan(3);
+  await mapIdle(page);
+  await page.waitForTimeout(500);
+  await page.locator('#open-settings').click();
+  const map = page.locator('.service-group').nth(3);
+  await map.locator('summary').click();
+  const terrain = map.locator('.service').filter({ hasText: 'Terrain Tiles' });
+  await expect(terrain.locator('.service-usage')).toContainText(
+    `${sent} requests`,
+  );
+  await expect(terrain.locator('.service-detail').first()).toContainText(
+    's3.amazonaws.com',
+  );
+  await expect(terrain.locator('.service-status')).not.toHaveText('Not used');
+});
+
+test('a tile the terrain proxy lacks or S3 failed is not asked of S3', async ({
+  page,
+}) => {
+  let asked = 0;
+  const direct: string[] = [];
+  await page.route(TERRAIN_TILES, (r) =>
+    r.fulfill({
+      status: ++asked % 2 ? 404 : 502,
+      json: { message: 'No such tile.' },
+    }),
+  );
+  await page.route(TERRAIN_S3, (r) => {
+    direct.push(r.request().url());
+    return r.fulfill({ status: 404 });
+  });
+  await page.goto(base);
+  await expect(canvas(page)).toBeVisible();
+  await page.locator('#layers-toggle').click();
+  await page
+    .getByRole('menuitemradio', { name: 'Topographic', exact: true })
+    .click();
+  await expect.poll(() => asked).toBeGreaterThan(3);
+  await page.waitForTimeout(1500);
+  expect(direct).toEqual([]);
+});
+
 for (const [renderer, final] of [
   // A GPU's name, as browsers report it: the screen's resolution.
   ['ANGLE (Apple, ANGLE Metal Renderer: Apple M1)', 2],

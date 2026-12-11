@@ -118,6 +118,7 @@ export async function resetAccounts(): Promise<void> {
     'verification',
     'user',
     'rate_limit',
+    'daily_count',
   ])
     await env.DB.prepare(`DELETE FROM "${table}"`).run();
 }
