@@ -19,6 +19,8 @@ export const LIMITS = {
   signInIp: { window: 60 * 60, max: 20 },
   /** Sync requests of one account (src/sync-server.ts). */
   sync: { window: 60 * 60, max: 120 },
+  /** Exports of one account's data (src/account.ts). */
+  export: { window: 60 * 60, max: 10 },
 } satisfies Record<string, Rule>;
 /** Rows older than this are deleted as limits are counted. */
 const LONGEST = Math.max(...Object.values(LIMITS).map((rule) => rule.window));

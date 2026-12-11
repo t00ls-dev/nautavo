@@ -18,6 +18,8 @@ const CODE = { length: 6, seconds: 10 * 60, attempts: 3 } as const;
 export const emailKeys = (email: string) => [`code-email:${email}`];
 /** The rate-limit key of an account's sync, deleted with it. */
 export const syncKey = (account: string) => `sync:${account}`;
+/** The rate-limit key of an account's export, deleted with it. */
+export const exportKey = (account: string) => `export:${account}`;
 
 /**
  * Better Auth for one request; a code to send is handed to `outbox`, so the
@@ -48,14 +50,18 @@ export function createAuth(
         // keys; what Better Auth does not know of goes here: codes still
         // waiting and limit rows.
         afterDelete: async (user) => {
+          // The plugin names a code `<type>-otp-<address>`; the address is
+          // compared exactly, since LIKE would read its `_` and `%` as
+          // wildcards and could match another address's code.
           await env.DB.prepare(
-            "DELETE FROM verification WHERE identifier LIKE '%-otp-' || ?1",
+            "DELETE FROM verification WHERE substr(identifier, -length('-otp-' || ?1)) = '-otp-' || ?1",
           )
             .bind(user.email)
             .run();
           await forget(env.DB, env.RATE_LIMIT_KEY, [
             ...emailKeys(user.email),
             syncKey(user.id),
+            exportKey(user.id),
           ]);
         },
       },

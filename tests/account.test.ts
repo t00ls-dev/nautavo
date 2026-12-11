@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { getMigrations } from 'better-auth/db/migration';
 import { unstable_readConfig } from 'wrangler';
-import { createAuth, syncKey } from '../src/auth';
+import { createAuth, exportKey, syncKey } from '../src/auth';
 import { EXPORT_PATH, TURNSTILE_HEADER } from '../src/account-format';
 import { consume, limitKey, LIMITS } from '../src/rate-limit';
 import {
@@ -194,6 +194,12 @@ describe('account routes', () => {
     for (const form of turnstileForms) expect(form.has('remoteip')).toBe(false);
   });
 
+  it('take a Turnstile pass only from the site itself', async () => {
+    mocks.turnstileHostname = 'elsewhere.example';
+    expect((await askCode('ana@example.com')).status).toBe(403);
+    expect(sent).toHaveLength(0);
+  });
+
   it('say when the email could not be sent', async () => {
     mocks.resendStatus = 429;
     const response = await askCode('ana@example.com');
@@ -262,6 +268,30 @@ describe('account routes', () => {
     });
   });
 
+  it('export an account at most 10 times an hour', async () => {
+    const cookie = await signedIn();
+    for (let i = 0; i < LIMITS.export.max; i++)
+      expect((await ask(EXPORT_PATH, { cookie })).status).toBe(200);
+    const refused = await ask(EXPORT_PATH, { cookie });
+    expect(refused.status).toBe(429);
+    expect(Number(refused.headers.get('Retry-After'))).toBeGreaterThan(0);
+  });
+
+  it("keep another address's code when an account is deleted", async () => {
+    const cookie = await signedIn('a_b@example.com');
+    // An address the deleted one would match if `_` were a wildcard.
+    await askCode('axb@example.com');
+    expect(
+      (await ask('/api/auth/delete-user', { body: {}, cookie })).status,
+    ).toBe(200);
+    const left = await env.DB.prepare(
+      'SELECT identifier FROM verification',
+    ).all<{ identifier: string }>();
+    expect(left.results.map((row) => row.identifier)).toEqual([
+      'sign-in-otp-axb@example.com',
+    ]);
+  });
+
   it('delete the account with everything it holds, after a recent sign-in', async () => {
     const cookie = await signedIn();
     // A sign-in older than 15 minutes asks for a new code first.
@@ -275,6 +305,7 @@ describe('account routes', () => {
     const fresh = await signedIn();
     const accountId = await userId();
     await push(fresh, [entry(ROUTE, { body: bodyOf(900_000) })]);
+    expect((await ask(EXPORT_PATH, { cookie: fresh })).status).toBe(200);
     const deleted = await ask('/api/auth/delete-user', {
       body: {},
       cookie: fresh,
@@ -289,12 +320,14 @@ describe('account routes', () => {
       'sync_state',
     ])
       expect(await count(table)).toBe(0);
-    const syncRow = await limitKey(env.RATE_LIMIT_KEY, syncKey(accountId));
-    expect(
-      await env.DB.prepare('SELECT key FROM rate_limit WHERE key = ?1')
-        .bind(syncRow)
-        .first(),
-    ).toBeNull();
+    for (const key of [syncKey(accountId), exportKey(accountId)]) {
+      const row = await limitKey(env.RATE_LIMIT_KEY, key);
+      expect(
+        await env.DB.prepare('SELECT key FROM rate_limit WHERE key = ?1')
+          .bind(row)
+          .first(),
+      ).toBeNull();
+    }
     const emailRow = await limitKey(
       env.RATE_LIMIT_KEY,
       'code-email:ana@example.com',
@@ -459,6 +492,25 @@ describe('the sync', () => {
         entry(GONE, { deleted: true }),
       ]),
     ).toEqual(['invalid', 'invalid', 'invalid']);
+  });
+
+  it('refuses a body over the longest request before reading it all', async () => {
+    const cookie = await signedIn();
+    const body = JSON.stringify({
+      changes: [entry(ROUTE, { body: bodyOf(ENTRY_BYTES + 100_000) })],
+    });
+    expect((await ask(SYNC_PATH, { body, cookie })).status).toBe(413);
+    // A length declared over the limit is refused without the body.
+    expect(
+      (
+        await ask(SYNC_PATH, {
+          body: JSON.stringify({ changes: [entry(ROUTE)] }),
+          headers: { 'Content-Length': String(3_000_000) },
+          cookie,
+        })
+      ).status,
+    ).toBe(413);
+    expect(await count('sync_entry')).toBe(0);
   });
 
   it('answers at most 120 requests an account an hour', async () => {

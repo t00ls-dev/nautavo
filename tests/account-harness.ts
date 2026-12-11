@@ -26,6 +26,8 @@ export const turnstileForms: URLSearchParams[] = [];
 export const mocks = {
   /** Resend's answer status; 429 is its daily quota spent. */
   resendStatus: 200,
+  /** The host Turnstile says a token was passed on. */
+  turnstileHostname: new URL(SITE).hostname,
 };
 export let env: AccountEnv;
 let proxy: Awaited<ReturnType<typeof getPlatformProxy<AccountEnv>>>;
@@ -83,7 +85,10 @@ export async function startAccounts(): Promise<void> {
     if (url === TURNSTILE_URL) {
       const form = new URLSearchParams(init?.body as URLSearchParams);
       turnstileForms.push(form);
-      return Response.json({ success: form.get('response') === PASS });
+      return Response.json({
+        success: form.get('response') === PASS,
+        hostname: mocks.turnstileHostname,
+      });
     }
     return realFetch(input, init);
   };
@@ -101,6 +106,7 @@ export async function resetAccounts(): Promise<void> {
   sent.length = 0;
   turnstileForms.length = 0;
   mocks.resendStatus = 200;
+  mocks.turnstileHostname = new URL(SITE).hostname;
   background.length = 0;
   for (const table of [
     'sync_part',

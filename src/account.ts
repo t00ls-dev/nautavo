@@ -4,7 +4,7 @@
 // and the export of the account's data.
 import type { AccountEnv, ExecutionContext } from './account-env.ts';
 import { AUTH_PATH, EXPORT_PATH, TURNSTILE_HEADER } from './account-format.ts';
-import { createAuth, emailKeys, syncKey } from './auth.ts';
+import { createAuth, emailKeys, exportKey, syncKey } from './auth.ts';
 import { emailLanguage, sendCode } from './account-email.ts';
 import { consume, LIMITS, type Rule } from './rate-limit.ts';
 import { SYNC_PATH } from './sync-format.ts';
@@ -32,8 +32,17 @@ const refused = (message: string, status: number, retryAfter?: number) =>
     retryAfter ? { 'Retry-After': String(retryAfter) } : {},
   );
 
-/** Whether Turnstile accepts `token`; the IP address is not sent. */
-async function turnstile(secret: string, token: string | null) {
+/** Cloudflare's test secret keys, which always answer for `example.com`
+ * (docs/SERVICES.md); only local machines use them. */
+const TEST_SECRET = /^[0-9]x0+AA$/;
+const TEST_HOSTNAME = 'example.com';
+
+/**
+ * Whether Turnstile accepts `token` for the site's own host (`AUTH_URL`), so
+ * a token passed on another site with the same key is refused; the IP
+ * address is not sent.
+ */
+async function turnstile(secret: string, token: string | null, site: string) {
   if (!token) return false;
   const response = await fetch(TURNSTILE_URL, {
     method: 'POST',
@@ -41,8 +50,14 @@ async function turnstile(secret: string, token: string | null) {
     signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) return false;
-  const answer = (await response.json()) as { success?: unknown };
-  return answer.success === true;
+  const answer = (await response.json()) as {
+    success?: unknown;
+    hostname?: unknown;
+  };
+  const host = TEST_SECRET.test(secret)
+    ? TEST_HOSTNAME
+    : new URL(site).hostname;
+  return answer.success === true && answer.hostname === host;
 }
 
 /** The email address of a code request, normalized, or null. */
@@ -87,6 +102,8 @@ export async function handleAccount(
       return new Response(null, { status: 405, headers: { Allow: 'GET' } });
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) return refused('Sign in first.', 401);
+    const refusal = await limit(exportKey(session.user.id), LIMITS.export);
+    if (refusal) return refusal;
     return json(await accountData(env, session.user), 200, {
       'Content-Disposition': 'attachment; filename="nautavo-account.json"',
     });
@@ -121,6 +138,7 @@ export async function handleAccount(
       ((await turnstile(
         env.TURNSTILE_SECRET_KEY,
         request.headers.get(TURNSTILE_HEADER),
+        env.AUTH_URL,
       ))
         ? null
         : refused('Turnstile did not pass.', 403)) ??
