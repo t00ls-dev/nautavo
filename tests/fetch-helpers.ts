@@ -27,3 +27,9 @@ export async function untilRequested(
   for (let ms = 0; fetch.mock.calls.length < count && ms < 60_000; ms += 100)
     await vi.advanceTimersByTimeAsync(100);
 }
+/**
+ * A service that failed behind the site's proxy (src/proxy.ts): the proxy's
+ * own JSON 502, which the page never goes around with a direct request.
+ */
+export const serverFailed = () =>
+  Response.json({ message: 'The server did not answer.' }, { status: 502 });

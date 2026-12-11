@@ -239,15 +239,21 @@
         <h2>What the app sends to work</h2>
         <p>
           To calculate routes, find places, show the weather and draw the map,
-          the app sends requests to these services. Each one receives the
-          request with your IP address, as any service on the internet does.
+          the app sends requests to these services. Each one it asks directly
+          receives the request with your IP address, as any service on the
+          internet does.
         </p>
         <ul>
           <li>
-            Routes: OSRM and Valhalla receive the route's points and options,
-            and Valhalla an imported track, to check it against the roads. While
-            you navigate, a new route back to the planned one sends your
-            position at that moment.
+            Routes: the route's points and options, an imported track (to check
+            it against the roads) and, while you navigate, your position at the
+            moment a new route back to the planned one is needed go to Nautavo's
+            own server, which asks OSRM and Valhalla for them in its own name,
+            without your IP address. That server keeps each route request and
+            its answer in Cloudflare's cache for up to 6 hours, with nothing
+            about who asked, so the same route is not asked again, and logs
+            nothing; the route back from your position is never kept. If it
+            fails, the app asks OSRM or Valhalla directly once.
           </li>
           <li>
             Search: Photon receives what you type in a point's field. The
@@ -409,15 +415,22 @@
         <h2>O que o app envia para funcionar</h2>
         <p>
           Para calcular rotas, achar lugares, mostrar o clima e desenhar o mapa,
-          o app envia requisições a estes serviços. Cada um recebe a requisição
-          com o seu endereço IP, como qualquer serviço na internet.
+          o app envia requisições a estes serviços. Cada um que ele consulta
+          diretamente recebe a requisição com o seu endereço IP, como qualquer
+          serviço na internet.
         </p>
         <ul>
           <li>
-            Rotas: o OSRM e o Valhalla recebem os pontos e as opções da rota, e
-            o Valhalla uma trilha importada, para conferi-la com as vias.
-            Durante a navegação, uma nova rota de volta à planejada envia a sua
-            posição naquele momento.
+            Rotas: os pontos e as opções da rota, uma trilha importada (para
+            conferi-la com as vias) e, durante a navegação, a sua posição no
+            momento em que uma nova rota de volta à planejada é necessária vão
+            ao próprio servidor do Nautavo, que os consulta no OSRM e no
+            Valhalla em nome do site, sem o seu endereço IP. Esse servidor
+            guarda cada pedido de rota e a resposta no cache da Cloudflare por
+            até 6 horas, sem nada de quem pediu, para não repetir a mesma rota,
+            e não registra nada; a rota de volta a partir da sua posição nunca é
+            guardada. Se ele falhar, o app consulta o OSRM ou o Valhalla
+            diretamente uma vez.
           </li>
           <li>
             Busca: o Photon recebe o que você digita no campo de um ponto. O

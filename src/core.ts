@@ -9,6 +9,7 @@ import {
 } from 'fflate';
 import { decodeFit, isFit } from './fit';
 import { NOMINATIM_URL } from './geocode-format';
+import { OSRM_URL, VALHALLA_URL } from './routing-proxy-format';
 import { indexTrack, passesNear, PASS_SLACK } from './track-position';
 export type Coord = [number, number]; // latitude, longitude
 export interface Point {
@@ -100,8 +101,8 @@ export const defaults = (): State => ({
   ],
   prefer: true,
   name: '',
-  osrm: 'https://router.project-osrm.org',
-  valhalla: 'https://valhalla1.openstreetmap.de',
+  osrm: OSRM_URL,
+  valhalla: VALHALLA_URL,
   nominatim: NOMINATIM_URL,
 });
 export function validCoord(v: unknown): v is Coord {

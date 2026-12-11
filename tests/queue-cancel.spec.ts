@@ -16,6 +16,7 @@ import {
   openTab,
   setLanguage,
   valhallaAnswer,
+  serverFailure,
 } from './app-helpers';
 import { road } from './local-frame';
 import { mapReady, mockBasemap } from './map-helpers';
@@ -181,7 +182,7 @@ test('an edit cancels the step refresh of an older saved route under way', async
   const refresh = await holdRequests(
     page,
     (url) => url.includes('/route/v1/driving/-43.2,-22.9;'),
-    (r) => r.fulfill({ status: 503, body: '' }),
+    (r) => r.fulfill(serverFailure),
   );
   const fallback = { count: 0 };
   page.on('request', (r) => {

@@ -10,6 +10,7 @@ import {
   openTripOptions,
   osrmFirstState,
   setLanguage,
+  serverFailure,
 } from './app-helpers';
 import { mapReady, mockBasemap } from './map-helpers';
 import { weatherResponse } from './weather-fixture';
@@ -218,7 +219,7 @@ test('a road attributes status that changes after the sheet is ready does not bu
   const answered = page.waitForEvent('requestfinished', (r) =>
     r.url().endsWith('/trace_attributes'),
   );
-  await trace.held[0].fulfill({ status: 500 });
+  await trace.held[0].fulfill(serverFailure);
   await answered;
   await page.waitForTimeout(1500);
   expect(

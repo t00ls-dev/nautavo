@@ -2,13 +2,17 @@
 // Hono. Static files are served without it: it runs for /api/*
 // (assets.run_worker_first) and for paths no file matches, which get its 404.
 // The account routes answer only where ACCOUNTS is on (AGENTS.md, Accounts),
-// and /api/geocode/* is the Nominatim proxy (src/geocode.ts); the code of
-// both loads on demand.
+// /api/geocode/* is the Nominatim proxy (src/geocode.ts) and /api/osrm/* and
+// /api/valhalla/* the routing proxy (src/routing-proxy.ts); the code of each
+// loads on demand.
 // Runtime imports keep their extension: vite.config.ts loads this file.
-import { Hono, type Context } from 'hono';
+import { Hono } from 'hono';
 import type { AccountEnv, ExecutionContext } from './account-env.ts';
 import type { GeocodeEnv } from './geocode.ts';
 import { GEOCODE_KINDS, GEOCODE_PATH } from './geocode-format.ts';
+import { executionOf } from './proxy.ts';
+import type { RoutingEnv } from './routing-proxy.ts';
+import { OSRM_PATH, VALHALLA_PATH } from './routing-proxy-format.ts';
 import { REGION_PATH, regionAnswer, type RegionFields } from './region.ts';
 import { NOINDEX, SECURITY_HEADERS } from './security-headers.ts';
 
@@ -20,8 +24,7 @@ const HEADERS = { ...SECURITY_HEADERS, ...NO_STORE, ...NOINDEX };
 /** Where the account routes live: Better Auth's and the account's own. */
 const ACCOUNT_PREFIXES = ['/api/auth/', '/api/account/'];
 
-type Bindings = Partial<AccountEnv> & GeocodeEnv;
-type WorkerContext = Context<{ Bindings: Bindings }>;
+type Bindings = Partial<AccountEnv> & GeocodeEnv & RoutingEnv;
 
 /** `response` with the Worker's headers, its own cookies and type kept. */
 function withHeaders(response: Response): Response {
@@ -32,15 +35,6 @@ function withHeaders(response: Response): Response {
     statusText: response.statusText,
     headers,
   });
-}
-
-/** The request's execution context, which tests and the dev server omit. */
-function executionOf(c: WorkerContext): ExecutionContext | undefined {
-  try {
-    return c.executionCtx as ExecutionContext;
-  } catch {
-    return undefined;
-  }
 }
 
 const app = new Hono<{ Bindings: Bindings }>();
@@ -71,6 +65,12 @@ for (const kind of GEOCODE_KINDS)
     return geocode.fetch(c.req.raw, c.env);
   });
 
+for (const path of [OSRM_PATH, VALHALLA_PATH])
+  app.all(`${path}/*`, async (c) => {
+    const { routing } = await import('./routing-proxy.ts');
+    return routing.fetch(c.req.raw, c.env, executionOf(c));
+  });
+
 app.notFound((c) =>
   c.text('Not found', 404, { 'Content-Type': 'text/plain; charset=utf-8' }),
 );
@@ -91,6 +91,6 @@ export default {
     return withHeaders(await app.fetch(request, env, ctx));
   },
 };
-// The Durable Object of the proxy's worldwide pace lives in this module, as
+// The Durable Object of the proxies' worldwide pace lives in this module, as
 // Workers require.
-export { GeocodePace } from './geocode-pace.ts';
+export { ServicePace } from './service-pace.ts';

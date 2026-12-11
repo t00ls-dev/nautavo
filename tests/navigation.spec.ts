@@ -13,6 +13,7 @@ import {
   setLanguage,
   openTab,
   travelRoute,
+  serverFailure,
 } from './app-helpers';
 import { BASEMAP_STYLE, chooseColoring, scriptedTouches } from './map-helpers';
 import { encodeState } from '../src/core';
@@ -947,7 +948,7 @@ test.describe('phone navigation', () => {
     await page.route('**/route/v1/driving/**', (r) => {
       if (!reroute(r.request().url())) return r.fallback();
       asked.push(r.request().url());
-      if (!ok) return r.fulfill({ status: 503, body: '' });
+      if (!ok) return r.fulfill(serverFailure);
       const [from, to] = decodeURIComponent(
         r.request().url().split('/driving/')[1].split('?')[0],
       )
@@ -996,9 +997,9 @@ test.describe('phone navigation', () => {
         },
       });
     });
-    await page.route('**/valhalla1.openstreetmap.de/**', (r) => {
+    await page.route(/\/route\?json=/, (r) => {
       asked.push(r.request().url());
-      return r.fulfill({ status: 503, body: '' });
+      return r.fulfill(serverFailure);
     });
     return asked;
   }

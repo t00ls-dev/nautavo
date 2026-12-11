@@ -13,6 +13,7 @@ import {
   valhallaAnswer,
   pressMapTool,
   pagePaths,
+  serverFailure,
 } from './app-helpers';
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (route) => route.fulfill({ status: 204 }));
@@ -121,7 +122,7 @@ test('a route that could not avoid unpaved roads says so in the Attention row, w
 }) => {
   await mockRouting(page);
   // Valhalla fails: OSRM, which cannot exclude them, answers.
-  await page.route(/\/route\?json=/, (r) => r.fulfill({ status: 503 }));
+  await page.route(/\/route\?json=/, (r) => r.fulfill(serverFailure));
   await page.goto(roadOptionsLink({ prefer: true }));
   const alert = page.locator('#attention-alert');
   await expect(alert).toContainText('This route may use unpaved roads.', {
@@ -158,7 +159,7 @@ for (const language of ['en', 'pt'] as const)
         ],
       });
       await page.route(/\/route\?json=/, (r) => {
-        if (router === 'OSRM') return r.fulfill({ status: 503 });
+        if (router === 'OSRM') return r.fulfill(serverFailure);
         const answer = valhallaAnswer(r.request().url(), { distance: 2100 });
         answer.trip.legs[0].maneuvers[0].type = 28;
         return r.fulfill({ json: answer });
@@ -347,7 +348,7 @@ for (const width of [320, 390])
       await page.setViewportSize({ width, height: 800 });
       await mockRouting(page);
       // Valhalla fails: OSRM, the fallback, answers.
-      await page.route(/\/route\?json=/, (r) => r.fulfill({ status: 503 }));
+      await page.route(/\/route\?json=/, (r) => r.fulfill(serverFailure));
       const state = decodeState(
         new URL(roadOptionsLink({ prefer: true })).hash,
       );
@@ -364,8 +365,9 @@ for (const width of [320, 390])
         'data-state',
         'error',
       );
+      // The server's failure, as the site's proxy answers it.
       await expect(routes.locator('.service-problem').first()).toHaveText(
-        'HTTP 503',
+        'HTTP 502',
       );
       await expect(routes.locator('.service-note')).toHaveText(
         language === 'pt'

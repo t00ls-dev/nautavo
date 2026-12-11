@@ -35,7 +35,9 @@ import {
   osrmFirstState,
   pressMapTool,
   geocodeRoute,
+  serverFailure,
 } from './app-helpers';
+import { OSRM_PATH } from '../src/routing-proxy-format';
 const start = '-22.930929, -43.238286',
   end = '-23.050160, -43.535240';
 test.beforeEach(async ({ page }) => {
@@ -361,7 +363,7 @@ test('a failed route says so in plain words and offers Try again', async ({
   await setup(page);
   let fail = true;
   const answer = (r: Route, json: unknown) =>
-    fail ? r.fulfill({ status: 503 }) : r.fulfill({ json });
+    fail ? r.fulfill(serverFailure) : r.fulfill({ json });
   await page.route('**/route/v1/driving/**', (r) =>
     answer(r, osrmAnswer(r.request().url())),
   );
@@ -1180,11 +1182,15 @@ test.describe('servers suggested by a link', () => {
     if (osrm) state.osrm = osrm;
     return base + encodeState(state);
   };
+  /** Where each OSRM route request went: the site's proxy or a server. */
   const track = (page: Page) => {
     const hosts: string[] = [];
     page.on('request', (r) => {
-      if (r.url().includes('/route/v1/driving/'))
-        hosts.push(new URL(r.url()).host);
+      const url = new URL(r.url());
+      if (url.pathname.includes('/route/v1/driving/'))
+        hosts.push(
+          url.pathname.startsWith(`${OSRM_PATH}/`) ? 'proxy' : url.host,
+        );
     });
     return hosts;
   };
@@ -1195,7 +1201,8 @@ test.describe('servers suggested by a link', () => {
     const hosts = track(page);
     await page.goto(linkWith('https://example.org/osrm'));
     await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
-    expect(hosts).toEqual(['router.project-osrm.org']);
+    // The default server, through the site's proxy (src/routing-proxy.ts).
+    expect(hosts).toEqual(['proxy']);
     expect(decodeState(new URL(page.url()).hash).osrm).toBe(defaults().osrm);
   });
   test('servers kept by a former version of Settings are not used', async ({

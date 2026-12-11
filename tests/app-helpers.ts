@@ -35,6 +35,16 @@ export const regionRoute = `**${REGION_PATH}`;
  * `/api/geocode/search` or `/reverse`, with its query. */
 export const geocodeRoute = (kind: GeocodeKind) =>
   `**${GEOCODE_PATH}/${kind}?**`;
+/**
+ * A routing server that failed, as the site's routing proxy answers it
+ * (src/routing-proxy.ts): its own JSON 502, which the page never goes
+ * around. A bare 500 or 503 would be the proxy itself failing, which the
+ * page answers with one direct request.
+ */
+export const serverFailure = {
+  status: 502,
+  json: { message: 'The routing server did not answer correctly.' },
+};
 export const parisRegion = { city: 'Paris', latitude: 48.85, longitude: 2.35 };
 /** Answers the region endpoint with `answer`, or as unavailable without one. */
 export async function mockRegion(page: Page, answer?: object) {

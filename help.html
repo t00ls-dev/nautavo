@@ -1201,7 +1201,10 @@
           is busy, the search asks you to try again later. Use your own service
           before scaling. Routing changes are debounced and serialized; with
           Prefer main roads (the default) or Avoid unpaved roads Valhalla routes
-          and OSRM is the fallback, and without them the other way round.
+          and OSRM is the fallback, and without them the other way round. Route
+          requests also go through this site's server, which asks each routing
+          server at most once every 1.1 seconds for all users together and
+          answers a repeated route from its cache.
         </p>
         <p>
           Without an account there are no cookies; the optional account uses one
@@ -1231,7 +1234,12 @@
           Routing sends control coordinates and options to
           https://valhalla1.openstreetmap.de (with Prefer main roads or Avoid
           unpaved roads) or https://router.project-osrm.org, and to the other
-          one if the first fails. The route data uses OpenStreetMap/ODbL. The
+          one if the first fails, through this site's server, which asks them
+          without your IP address and keeps each route request and its answer up
+          to 6 hours in Cloudflare's cache, with nothing about who asked; a
+          route back from your position while navigating is never kept. If that
+          server fails, the page asks the routing server directly once. The
+          route data uses OpenStreetMap/ODbL. The
           <a href="https://routing.openstreetmap.de/about.html"
             >OSRM operator</a
           >
@@ -2436,7 +2444,10 @@
           tarde. Use uma instância própria antes de ampliar o uso. O roteamento
           tem debounce e fila; com Preferir vias principais (o padrão) ou Evitar
           vias sem asfalto o Valhalla calcula e o OSRM é a alternativa, e sem
-          elas o contrário.
+          elas o contrário. Os pedidos de rota também passam pelo servidor deste
+          site, que consulta cada servidor de rotas no máximo uma vez a cada 1,1
+          s para todos os usuários juntos e responde uma rota repetida pelo
+          cache.
         </p>
         <p>
           Sem conta, não há cookies; a conta opcional usa um cookie de sessão
@@ -2469,7 +2480,12 @@
           O roteamento envia coordenadas de controle e opções a
           https://valhalla1.openstreetmap.de (com Preferir vias principais ou
           Evitar vias sem asfalto) ou https://router.project-osrm.org, e ao
-          outro se o primeiro falhar. Os dados usam OpenStreetMap/ODbL. O
+          outro se o primeiro falhar, pelo servidor deste site, que os consulta
+          sem o seu endereço IP e guarda cada pedido de rota e a resposta por
+          até 6 horas no cache da Cloudflare, sem nada de quem pediu; uma rota
+          de volta a partir da sua posição durante a navegação nunca é guardada.
+          Se esse servidor falhar, a página consulta o servidor de rotas
+          diretamente uma vez. Os dados usam OpenStreetMap/ODbL. O
           <a href="https://routing.openstreetmap.de/about.html"
             >operador OSRM</a
           >

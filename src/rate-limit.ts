@@ -1,4 +1,4 @@
-// Request limits of the account routes and the search proxy, kept in D1 (AGENTS.md, Accounts):
+// Request limits of the account routes and the proxies, kept in D1 (AGENTS.md, Accounts):
 // one row per key and fixed window, named by an HMAC so no row holds an IP
 // or an email address, counted by a single atomic statement.
 import type { D1Database } from '@cloudflare/workers-types/index.ts';
@@ -8,7 +8,7 @@ export interface Rule {
   window: number;
   max: number;
 }
-/** The limits of the sign-in code, the sync and the search proxy (the
+/** The limits of the sign-in code, the sync and the proxies (the
  * maintainer's decisions, 2026-12). */
 export const LIMITS = {
   /** Codes sent to one address. */
@@ -25,6 +25,10 @@ export const LIMITS = {
   /** Searches of one connection through the Nominatim proxy, where the
    * environment has no Rate Limiting binding (src/geocode.ts). */
   geocode: { window: 60, max: 30 },
+  /** Requests of one connection through the routing proxy, where the
+   * environment has no Rate Limiting binding (src/routing-proxy.ts): the
+   * page starts at most one every 1.5 s (40 a minute) per tab. */
+  routing: { window: 60, max: 60 },
 } satisfies Record<string, Rule>;
 /** Rows older than this are deleted as limits are counted. */
 const LONGEST = Math.max(...Object.values(LIMITS).map((rule) => rule.window));

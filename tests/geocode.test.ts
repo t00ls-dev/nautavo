@@ -4,23 +4,13 @@ import {
   geocodeQuery,
   NOMINATIM_URL,
 } from '../src/geocode-format';
-import {
-  CACHE_SECONDS,
-  geocodeApp,
-  type GeocodeDeps,
-  type GeocodeEnv,
-} from '../src/geocode';
-import {
-  GeocodePace,
-  PACE_MS,
-  PACE_WAIT_MS,
-  reserve,
-} from '../src/geocode-pace';
+import { CACHE_SECONDS, geocodeApp, type GeocodeEnv } from '../src/geocode';
+import { PACE_MS, PACE_WAIT_MS, reserve } from '../src/service-pace';
 import { placeName, searchAddress } from '../src/search';
 import worker from '../src/worker';
 import { untilRequested } from './fetch-helpers';
+import { fakePlatform, SITE } from './proxy-helpers';
 
-const SITE = 'https://nautavo.example';
 const PLACE = [{ display_name: 'Lisboa, Portugal', lat: '38.7', lon: '-9.1' }];
 
 describe('the proxy query', () => {
@@ -97,51 +87,12 @@ describe('the worldwide pace', () => {
 
 /** The proxy on fake platform parts: a cache, Nominatim and the pace. */
 function proxy(options: { limited?: boolean; paceFails?: boolean } = {}) {
-  const stored = new Map<string, Response>();
-  const cache = {
-    match: async (key: Request) => stored.get(key.url)?.clone(),
-    put: async (key: Request, response: Response) => {
-      stored.set(key.url, response);
-    },
-  } as unknown as Cache;
-  const nominatim = vi.fn<typeof fetch>(async () => Response.json(PLACE));
-  const sleeps: number[] = [];
-  const kept = new Map<string, unknown>();
-  const pace = new GeocodePace({
-    blockConcurrencyWhile: async (run: () => Promise<void>) => run(),
-    storage: {
-      get: async (key: string) => kept.get(key),
-      put: async (key: string, value: unknown) => void kept.set(key, value),
-    },
-  } as never);
-  const paceCalls = vi.fn(() => {
-    if (options.paceFails) throw new Error('unreachable');
-    return pace.fetch();
-  });
-  const limitKeys: string[] = [];
-  const env: GeocodeEnv = {
-    AUTH_URL: SITE,
-    RATE_LIMIT_KEY: 'test-key',
-    GEOCODE_PACE: {
-      idFromName: (name: string) => name,
-      get: () => ({ fetch: async () => paceCalls() }),
-    } as never,
-    GEOCODE_LIMIT: {
-      limit: async ({ key }: { key: string }) => {
-        limitKeys.push(key);
-        return { success: !options.limited };
-      },
-    },
-  };
-  const deps: GeocodeDeps = {
-    cache: () => cache,
-    fetch: nominatim,
-    sleep: async (ms) => void sleeps.push(ms),
-  };
-  const app = geocodeApp(deps);
+  const platform = fakePlatform(() => Response.json(PLACE), options);
+  const env: GeocodeEnv = { ...platform.env, GEOCODE_LIMIT: platform.limit };
+  const app = geocodeApp(platform.deps);
   const ask = (path: string, headers: Record<string, string> = {}) =>
     app.fetch(new Request(`${SITE}${path}`, { headers }), env);
-  return { ask, env, cache, nominatim, sleeps, paceCalls, stored, limitKeys };
+  return { ...platform, ask, env, nominatim: platform.upstream };
 }
 
 describe('the proxy', () => {

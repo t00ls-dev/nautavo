@@ -9,21 +9,8 @@ import {
   writePreference,
   writeSession,
 } from './preferences';
-import {
-  GEOCODE_PATH,
-  geocodeQuery,
-  NOMINATIM_URL,
-  searchText,
-  type GeocodeKind,
-} from './geocode-format';
-import {
-  json,
-  pause,
-  RequestQueue,
-  request,
-  ServerError,
-  workerFailed,
-} from './http';
+import { geocodeQuery, searchText, type GeocodeKind } from './geocode-format';
+import { json, pause, RequestQueue, request } from './http';
 const searching = new RequestQueue(1100);
 export interface SearchResult {
   display_name: string;
@@ -60,33 +47,17 @@ function nominatim<T>(
 }
 /**
  * Nominatim's answer for `kind`, asked through the site's proxy
- * (src/geocode.ts), which spaces requests worldwide and caches answers. When
- * the proxy itself fails (`workerFailed`, or no answer from the network),
- * Nominatim is asked once directly: a fallback, not a retry. Another server
- * than the default one is asked directly.
+ * (src/geocode.ts, by `json`), which spaces requests worldwide and caches
+ * answers, with one direct request when the proxy itself fails. Another
+ * server than the default one is asked directly.
  */
-async function geocode(
+function geocode(
   kind: GeocodeKind,
   params: URLSearchParams,
   base: string,
 ): Promise<unknown> {
-  const server = serverUrl(base);
   const query = geocodeQuery(kind, params) ?? params;
-  const direct = () => json(`${server}/${kind}?${query}`, 'nominatim');
-  if (server !== NOMINATIM_URL) return direct();
-  let response: Response;
-  try {
-    response = await request(`${GEOCODE_PATH}/${kind}?${query}`, 30000, {
-      service: 'nominatim',
-    });
-  } catch (error) {
-    // A network failure; a cancellation or the deadline is not one.
-    if (!(error instanceof TypeError)) throw error;
-    return direct();
-  }
-  if (workerFailed(response)) return direct();
-  if (!response.ok) throw new ServerError(response.status);
-  return response.json();
+  return json(`${serverUrl(base)}/${kind}?${query}`, 'nominatim');
 }
 export async function searchAddress(
   query: string,
