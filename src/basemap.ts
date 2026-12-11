@@ -133,22 +133,33 @@ export function terrainIndex(layers: LayerSpecification[]): number {
 export const terrainProxyUrl = (origin: string) =>
   `${origin}${TERRAIN_PATH}/{z}/{x}/{y}.png`;
 
+/** The HTTP status of a terrain tile that failed, as maplibre-contour
+ * passes the error from its worker, as text: `Bad response: <status> for
+ * <url>`; undefined when there was no answer. */
+const terrainStatus = (error: unknown) => {
+  const status = /Bad response: (\d{3})\b/.exec(String(error))?.[1];
+  return status ? Number(status) : undefined;
+};
+
 /**
  * Whether a terrain tile that failed through the proxy is asked of S3: when
- * the proxy itself failed (no answer, its 503, a 500 or Cloudflare's own
- * error page such as 1027, the plan's daily requests spent), not for a tile
- * that does not exist (404), a refused address (400), S3's own failure
- * (the proxy's 502), a cancellation or the 10 s deadline. maplibre-contour
- * passes the error from its worker as text: `Bad response: <status> for
- * <url>`.
+ * the proxy itself failed (no answer, its 503, its daily ceiling among them,
+ * a 500 or Cloudflare's own error page such as 1027, the plan's daily
+ * requests spent), not for a tile that does not exist (404), a refused
+ * address (400), S3's own failure (the proxy's 502), a cancellation or the
+ * 10 s deadline.
  */
 export function terrainProxyFailed(error: unknown, aborted: boolean): boolean {
-  if (aborted) return false;
-  const text = String(error);
-  if (/\b(timed out|aborted)\b/.test(text)) return false;
-  const status = /Bad response: (\d{3})\b/.exec(text)?.[1];
-  return !status || !['400', '404', '502'].includes(status);
+  if (aborted || /\b(timed out|aborted)\b/.test(String(error))) return false;
+  const status = terrainStatus(error);
+  return status === undefined || ![400, 404, 502].includes(status);
 }
+
+/** maplibre-contour's timer of a tile, passed after its abort controller:
+ * its worker adds a `fetch` mark for each tile it actually requested. */
+type TileTimer = { marks?: { fetch?: unknown[] } } | undefined;
+const fetchMarks = (timer: unknown) =>
+  (timer as TileTimer)?.marks?.fetch?.length ?? 0;
 
 /** What `withTerrainFallback` changes of maplibre-contour's tile source. */
 interface DemTiles {
@@ -170,35 +181,86 @@ interface DemTiles {
 }
 
 /**
- * Makes `proxy`, the terrain tiles through the site's proxy, ask `direct`
- * (the same tiles on S3) for a tile, once, when the proxy itself failed for
- * it (`terrainProxyFailed`): a fallback, not a retry, so the map keeps its
- * relief and contours while the Worker is down or its daily requests are
- * spent.
+ * Makes `proxy`, the terrain tiles through the site's proxy, take them from
+ * `direct` (the same tiles on S3) for the rest of the visit once the proxy
+ * itself fails (`terrainProxyFailed`, its daily ceiling included): the tile
+ * that failed is asked of S3 once, a fallback and not a retry, and no later
+ * tile spends a request on the proxy. The visit's first tile goes alone,
+ * the others after its answer. Every request either source sends,
+ * in maplibre-contour's worker too, is counted for Services in Settings
+ * (#51) under Terrain Tiles, as the other proxies' are under their service,
+ * with its last result.
  */
 export function withTerrainFallback(proxy: DemTiles, direct: DemTiles) {
   const viaProxy = {
     fetchTile: proxy.fetchTile.bind(proxy),
     fetchContourTile: proxy.fetchContourTile.bind(proxy),
   };
-  const fallBack =
-    <T>(abort: AbortController, ask: () => Promise<T>) =>
-    (error: Error) =>
-      terrainProxyFailed(error, abort.signal.aborted)
-        ? ask()
-        : Promise.reject(error);
+  let onS3 = false;
+  /** `ask`, with the requests its worker sent counted and its result. */
+  const counted = async <T>(timer: unknown, ask: () => Promise<T>) => {
+    const before = fetchMarks(timer);
+    const report = () => {
+      for (let i = fetchMarks(timer); i > before; i--) countRequest('terrain');
+    };
+    try {
+      const result = await ask();
+      if (fetchMarks(timer) > before) reportResult('terrain', 'ok');
+      report();
+      return result;
+    } catch (error) {
+      if (fetchMarks(timer) > before)
+        reportMapFailure('terrain', terrainStatus(error));
+      report();
+      throw error;
+    }
+  };
+  /** A tile from the proxy, else from S3 from now on. */
+  const attempt = <T>(
+    abort: AbortController,
+    timer: unknown,
+    fromProxy: () => Promise<T>,
+    fromS3: () => Promise<T>,
+  ): Promise<T> =>
+    onS3
+      ? counted(timer, fromS3)
+      : counted(timer, fromProxy).catch((error: unknown) => {
+          if (!terrainProxyFailed(error, abort.signal.aborted)) throw error;
+          onS3 = true;
+          return counted(timer, fromS3);
+        });
+  /** The visit's first tile, alone: the others wait for its answer, so a
+   * proxy that fails (its daily ceiling, 1027) costs the visit one request,
+   * not a screen of them. */
+  let first: Promise<unknown> | undefined;
+  const tile = async <T>(
+    abort: AbortController,
+    timer: unknown,
+    fromProxy: () => Promise<T>,
+    fromS3: () => Promise<T>,
+  ): Promise<T> => {
+    if (first) await first;
+    else {
+      const answer = attempt(abort, timer, fromProxy, fromS3);
+      first = answer.catch(() => undefined);
+      return answer;
+    }
+    return attempt(abort, timer, fromProxy, fromS3);
+  };
   proxy.fetchTile = (z, x, y, abort, ...rest) =>
-    viaProxy
-      .fetchTile(z, x, y, abort, ...rest)
-      .catch(fallBack(abort, () => direct.fetchTile(z, x, y, abort, ...rest)));
+    tile(
+      abort,
+      rest[0],
+      () => viaProxy.fetchTile(z, x, y, abort, ...rest),
+      () => direct.fetchTile(z, x, y, abort, ...rest),
+    );
   proxy.fetchContourTile = (z, x, y, options, abort, ...rest) =>
-    viaProxy
-      .fetchContourTile(z, x, y, options, abort, ...rest)
-      .catch(
-        fallBack(abort, () =>
-          direct.fetchContourTile(z, x, y, options, abort, ...rest),
-        ),
-      );
+    tile(
+      abort,
+      rest[0],
+      () => viaProxy.fetchContourTile(z, x, y, options, abort, ...rest),
+      () => direct.fetchContourTile(z, x, y, options, abort, ...rest),
+    );
 }
 
 export interface TerrainSources {
@@ -420,6 +482,12 @@ export function refetchTilesOnline(map: GLMap): () => void {
   };
 }
 
+/** A map request that failed, with its HTTP status when it had an answer. */
+function reportMapFailure(service: ServiceId, status: number | undefined) {
+  if (!navigator.onLine || !status) reportFailure(service);
+  else reportResult(service, status === 429 ? 'limit' : 'error', { status });
+}
+
 /** The map services and their addresses, for the service diagnostics (#51). */
 const MAP_SERVICES: readonly [ServiceId, string][] = [
   ['openfreemap', STYLE_URL],
@@ -459,12 +527,7 @@ export function reportMapResults(map: GLMap): () => void {
   const onError = (event: object) => {
     const { error } = event as { error?: { status?: number; url?: string } };
     const service = mapService(error?.url);
-    if (!service) return;
-    if (!navigator.onLine || !error?.status) reportFailure(service);
-    else
-      reportResult(service, error.status === 429 ? 'limit' : 'error', {
-        status: error.status,
-      });
+    if (service) reportMapFailure(service, error?.status);
   };
   const onData = (event: object) => {
     const { dataType, sourceId, tile } = event as {

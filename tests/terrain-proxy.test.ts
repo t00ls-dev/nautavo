@@ -6,6 +6,7 @@ import {
 } from '../src/basemap';
 import { TERRAIN_PATH, TERRAIN_URL } from '../src/terrain-format';
 import { CACHE_SECONDS, terrainApp, terrainTile } from '../src/terrain-proxy';
+import { serviceRecord } from '../src/service-status';
 import worker from '../src/worker';
 import { fakePlatform, SITE } from './proxy-helpers';
 
@@ -99,6 +100,27 @@ describe('the terrain proxy', () => {
     }
   });
 
+  it('answers its own 503 past the daily ceiling, without asking S3', async () => {
+    const platform = fakePlatform(tile);
+    const app = terrainApp(platform.deps, {
+      take: () => ({ allowed: false }),
+    } as never);
+    const response = await app.fetch(
+      new Request(`${SITE}${TERRAIN_PATH}/3/1/2.png`),
+      { ...platform.env, DB: {} as never },
+    );
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      message: "Today's terrain tiles are spent here.",
+      limit: 'daily',
+    });
+    // Until the next UTC midnight.
+    const wait = Number(response.headers.get('Retry-After'));
+    expect(wait).toBeGreaterThan(0);
+    expect(wait).toBeLessThanOrEqual(24 * 60 * 60);
+    expect(platform.upstream).not.toHaveBeenCalled();
+  });
+
   it('is not set up without the site, behind the Worker headers', async () => {
     const response = await worker.fetch(
       new Request(`${SITE}${TERRAIN_PATH}/3/1/2.png`),
@@ -167,49 +189,160 @@ describe('the page', () => {
     expect(terrainProxyFailed(new Error('Failed to fetch'), true)).toBe(false);
   });
 
-  it('asks S3 once for a tile the proxy failed, and never again for it', async () => {
-    const failing = (status: number): Promise<unknown> =>
-      Promise.reject(new Error(`Error: Bad response: ${status} for x`));
-    /** A tile source whose tiles and contour tiles answer as given. */
-    const tiles = (
-      tile: () => Promise<unknown>,
-      contours: () => Promise<unknown>,
-    ) => ({
-      fetchTile: vi.fn<(...args: unknown[]) => Promise<unknown>>(tile),
-      fetchContourTile:
-        vi.fn<(...args: unknown[]) => Promise<unknown>>(contours),
-    });
-    const proxyTiles = tiles(
-      () => failing(503),
-      () => failing(503),
-    );
+  /** A failure as maplibre-contour's worker passes it. */
+  const failing = (status: number): Promise<unknown> =>
+    Promise.reject(new Error(`Error: Bad response: ${status} for x`));
+  /** A tile source whose tiles and contour tiles answer as given, adding a
+   * fetch mark to the tile's timer as maplibre-contour's worker does. */
+  const tiles = (
+    tile: () => Promise<unknown>,
+    contours: () => Promise<unknown> = tile,
+  ) => {
+    const marked =
+      (answer: () => Promise<unknown>) =>
+      (...args: unknown[]) => {
+        const timer = args.at(-1) as { marks: { fetch: unknown[] } };
+        timer.marks.fetch.push([0, 1]);
+        return answer();
+      };
+    const spies = {
+      fetchTile: vi.fn<(...args: unknown[]) => Promise<unknown>>(marked(tile)),
+      fetchContourTile: vi.fn<(...args: unknown[]) => Promise<unknown>>(
+        marked(contours),
+      ),
+    };
+    // The source withTerrainFallback changes, and the calls it received.
+    return { ...spies, spies };
+  };
+  /** An answer whose worker sent `requests` requests for the tile. */
+  const sent =
+    (requests: number, answer: () => Promise<unknown>) =>
+    (...args: unknown[]) => {
+      const { marks } = args.at(-1) as ReturnType<typeof timer>;
+      for (let i = 0; i < requests; i++) marks.fetch.push([0, 1]);
+      return answer();
+    };
+  const timer = () => ({ marks: { fetch: [] as unknown[] } });
+  const abort = new AbortController();
+
+  it('takes the tiles from S3 for the rest of the visit once the proxy fails', async () => {
+    const proxyTiles = tiles(() => failing(503));
     const direct = tiles(
       () => Promise.resolve('s3 tile'),
       () => Promise.resolve('s3 contours'),
     );
     withTerrainFallback(proxyTiles, direct);
-    const abort = new AbortController();
-    await expect(proxyTiles.fetchTile(3, 1, 2, abort)).resolves.toBe('s3 tile');
-    expect(direct.fetchTile).toHaveBeenCalledExactlyOnceWith(3, 1, 2, abort);
-    await expect(proxyTiles.fetchContourTile(3, 1, 2, {}, abort)).resolves.toBe(
-      's3 contours',
+    await expect(proxyTiles.fetchTile(3, 1, 2, abort, timer())).resolves.toBe(
+      's3 tile',
     );
+    expect(direct.fetchTile).toHaveBeenCalledOnce();
+    // No later tile spends a request on the proxy.
+    await expect(
+      proxyTiles.fetchContourTile(3, 1, 2, {}, abort, timer()),
+    ).resolves.toBe('s3 contours');
+    await expect(proxyTiles.fetchTile(4, 1, 2, abort, timer())).resolves.toBe(
+      's3 tile',
+    );
+    expect(direct.fetchTile).toHaveBeenCalledTimes(2);
     expect(direct.fetchContourTile).toHaveBeenCalledOnce();
     // S3 failing too ends there, with its error: no retry.
-    direct.fetchTile.mockImplementationOnce(() => failing(500));
-    await expect(proxyTiles.fetchTile(4, 1, 2, abort)).rejects.toThrow('500');
-    expect(direct.fetchTile).toHaveBeenCalledTimes(2);
-    // A tile S3 lacks is not asked again there.
-    const missing = tiles(
+    direct.fetchTile.mockImplementationOnce(sent(1, () => failing(500)));
+    await expect(proxyTiles.fetchTile(5, 1, 2, abort, timer())).rejects.toThrow(
+      '500',
+    );
+    expect(direct.fetchTile).toHaveBeenCalledTimes(3);
+  });
+
+  it("sends the visit's first tile alone, the others after its answer", async () => {
+    let fail = () => {};
+    const proxyTiles = tiles(
+      () =>
+        new Promise((_, reject) => {
+          fail = () => reject(new Error('Error: Bad response: 503 for x'));
+        }),
+    );
+    const direct = tiles(() => Promise.resolve('s3 tile'));
+    withTerrainFallback(proxyTiles, direct);
+    const answers = [1, 2, 3].map((x) =>
+      proxyTiles.fetchTile(3, x, 2, abort, timer()),
+    );
+    await Promise.resolve();
+    expect(proxyTiles.spies.fetchTile).toHaveBeenCalledOnce();
+    fail();
+    await expect(Promise.all(answers)).resolves.toEqual([
+      's3 tile',
+      's3 tile',
+      's3 tile',
+    ]);
+    expect(proxyTiles.spies.fetchTile).toHaveBeenCalledOnce();
+    expect(direct.fetchTile).toHaveBeenCalledTimes(3);
+  });
+
+  it("goes to S3 at the proxy's daily ceiling as on any failure of the proxy", async () => {
+    const proxyTiles = tiles(() => failing(503));
+    const direct = tiles(() => Promise.resolve('s3 tile'));
+    withTerrainFallback(proxyTiles, direct);
+    await proxyTiles.fetchTile(3, 1, 2, abort, timer());
+    await proxyTiles.fetchTile(3, 2, 2, abort, timer());
+    expect(proxyTiles.spies.fetchTile).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the proxy for a tile it lacks or S3 failed, asking S3 nothing', async () => {
+    const proxyTiles = tiles(
       () => failing(404),
       () => failing(502),
     );
-    withTerrainFallback(missing, direct);
-    await expect(missing.fetchTile(5, 1, 2, abort)).rejects.toThrow('404');
-    await expect(missing.fetchContourTile(5, 1, 2, {}, abort)).rejects.toThrow(
-      '502',
+    const direct = tiles(() => Promise.resolve('s3 tile'));
+    withTerrainFallback(proxyTiles, direct);
+    await expect(proxyTiles.fetchTile(5, 1, 2, abort, timer())).rejects.toThrow(
+      '404',
     );
-    expect(direct.fetchTile).toHaveBeenCalledTimes(2);
-    expect(direct.fetchContourTile).toHaveBeenCalledOnce();
+    await expect(
+      proxyTiles.fetchContourTile(5, 1, 2, {}, abort, timer()),
+    ).rejects.toThrow('502');
+    await expect(proxyTiles.fetchTile(6, 1, 2, abort, timer())).rejects.toThrow(
+      '404',
+    );
+    expect(proxyTiles.spies.fetchTile).toHaveBeenCalledTimes(2);
+    expect(direct.fetchTile).not.toHaveBeenCalled();
+  });
+
+  it('counts every request either source sent for Services in Settings', async () => {
+    const start = serviceRecord('terrain').requests;
+    const proxyTiles = tiles(() => Promise.resolve('tile'));
+    const direct = tiles(() => Promise.resolve('s3 tile'));
+    const { spies } = proxyTiles;
+    withTerrainFallback(proxyTiles, direct);
+    // A contour tile whose worker requested three tiles, then one from its
+    // cache, which requested none.
+    spies.fetchContourTile.mockImplementationOnce(
+      sent(3, () => Promise.resolve('contours')),
+    );
+    await proxyTiles.fetchContourTile(11, 1, 2, {}, abort, timer());
+    expect(serviceRecord('terrain')).toMatchObject({
+      requests: start + 3,
+      outcome: 'ok',
+    });
+    spies.fetchTile.mockImplementationOnce(
+      sent(0, () => Promise.resolve('tile')),
+    );
+    await proxyTiles.fetchTile(11, 1, 2, abort, timer());
+    expect(serviceRecord('terrain').requests).toBe(start + 3);
+    // The proxy failing, then S3: both counted, S3's result last.
+    spies.fetchTile.mockImplementationOnce(sent(1, () => failing(503)));
+    await proxyTiles.fetchTile(12, 1, 2, abort, timer());
+    expect(serviceRecord('terrain')).toMatchObject({
+      requests: start + 5,
+      outcome: 'ok',
+    });
+    direct.fetchTile.mockImplementationOnce(sent(1, () => failing(403)));
+    await expect(
+      proxyTiles.fetchTile(13, 1, 2, abort, timer()),
+    ).rejects.toThrow();
+    expect(serviceRecord('terrain')).toMatchObject({
+      requests: start + 6,
+      outcome: 'error',
+      status: 403,
+    });
   });
 });

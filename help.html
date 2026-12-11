@@ -1266,8 +1266,9 @@
           shown from https://tiles.openfreemap.org; Topographic adds terrain
           images, asked through Nautavo's server, which fetches them from
           https://s3.amazonaws.com/elevation-tiles-prod without your IP address
-          and keeps them in Cloudflare's cache (if it fails, the app asks that
-          address directly for the tile), and Satellite imagery from
+          and keeps them in Cloudflare's cache (if it fails, or has served its
+          share of tiles for the day, the app asks that address directly for the
+          rest of the visit), and Satellite imagery from
           https://tiles.maps.eox.at. Only the active layer requests images.
           Cloudflare receives requests for the site files. External providers
           receive the request IP and normal browser metadata and may keep their
@@ -2515,8 +2516,9 @@
           área exibida a https://tiles.openfreemap.org; o Topográfico acrescenta
           imagens de relevo, pedidas ao servidor do Nautavo, que as busca em
           https://s3.amazonaws.com/elevation-tiles-prod sem o seu endereço IP e
-          as guarda no cache da Cloudflare (se ele falhar, o app pede o tile
-          diretamente a esse endereço), e o Satélite, imagens de
+          as guarda no cache da Cloudflare (se ele falhar, ou já tiver servido a
+          sua cota de tiles do dia, o app pede os tiles diretamente a esse
+          endereço pelo resto da visita), e o Satélite, imagens de
           https://tiles.maps.eox.at. Só a camada ativa solicita imagens. A
           Cloudflare recebe pedidos dos arquivos do site. Provedores externos
           recebem o IP da requisição e metadados normais do navegador e podem

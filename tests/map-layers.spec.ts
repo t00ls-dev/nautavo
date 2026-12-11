@@ -3,6 +3,7 @@ import {
   BASEMAP_STYLE,
   TERRAIN_S3,
   TERRAIN_TILES,
+  mapIdle,
   mockBasemap,
   mapCanvas,
 } from './map-helpers';
@@ -152,8 +153,30 @@ for (const [layer, attribute] of [
 /** The tile a terrain address names, `z/x/y`. */
 const terrainTile = (url: string) => /(\d+\/\d+\/\d+)\.png/.exec(url)?.[1];
 
+/** Opens Topographic and waits for its tiles to settle. */
+async function showTopographic(page: Page) {
+  await page.goto(base);
+  await expect(canvas(page)).toBeVisible();
+  await page.locator('#layers-toggle').click();
+  await page
+    .getByRole('menuitemradio', { name: 'Topographic', exact: true })
+    .click();
+}
+
 for (const [failure, answer] of [
   ['is not set up', { status: 503, json: { message: 'Unavailable.' } }],
+  // The proxy's own daily ceiling for terrain tiles.
+  [
+    'reached its daily ceiling',
+    {
+      status: 503,
+      json: {
+        message: "Today's terrain tiles are spent here.",
+        limit: 'daily',
+      },
+      headers: { 'Retry-After': '3600' },
+    },
+  ],
   // Cloudflare's page for error 1027: the plan's daily requests spent.
   [
     "spent the plan's daily requests",
@@ -161,32 +184,72 @@ for (const [failure, answer] of [
   ],
   ['does not answer', null],
 ] as const)
-  test(`when the terrain proxy ${failure}, each tile comes from S3 once`, async ({
+  test(`when the terrain proxy ${failure}, the tiles come from S3 for the rest of the visit`, async ({
     page,
   }) => {
-    const failed = new Set<string>();
+    let viaProxy = 0;
     const direct: string[] = [];
     await page.route(TERRAIN_TILES, (r) => {
-      failed.add(terrainTile(r.request().url())!);
+      viaProxy++;
       return answer ? r.fulfill(answer) : r.abort('connectionrefused');
     });
     page.on('request', (r) => {
       if (r.url().includes('elevation-tiles-prod/terrarium/'))
         direct.push(terrainTile(r.url())!);
     });
-    await page.goto(base);
-    await expect(canvas(page)).toBeVisible();
-    await page.locator('#layers-toggle').click();
-    await page
-      .getByRole('menuitemradio', { name: 'Topographic', exact: true })
-      .click();
+    await showTopographic(page);
     await expect.poll(() => direct.length).toBeGreaterThan(3);
-    await page.waitForTimeout(1500);
-    // Only tiles the proxy failed for, each asked of S3 once.
-    expect(direct.every((tile) => failed.has(tile))).toBe(true);
+    await mapIdle(page);
+    // The visit's first tile alone went to the proxy; each tile once from
+    // S3, and the map keeps drawing.
+    expect(viaProxy).toBe(1);
     expect(new Set(direct).size).toBe(direct.length);
     await expect(page.locator('#map-no-style')).toBeHidden();
+    // A new area asks S3 only: the proxy is not asked again.
+    const asked = viaProxy,
+      before = direct.length;
+    await page.evaluate(() =>
+      (
+        window as unknown as {
+          plannerMap: {
+            gl(): { panBy(by: [number, number], o: object): void };
+          };
+        }
+      ).plannerMap
+        .gl()
+        .panBy([1200, 0], { animate: false }),
+    );
+    await expect.poll(() => direct.length).toBeGreaterThan(before);
+    await mapIdle(page);
+    expect(viaProxy).toBe(asked);
   });
+
+test('Services in Settings count the terrain requests of the contour worker, proxy and S3', async ({
+  page,
+}) => {
+  let sent = 0;
+  page.on('request', (r) => {
+    if (/\/api\/terrain\/|elevation-tiles-prod\/terrarium\//.test(r.url()))
+      sent++;
+  });
+  // The proxy fails for the first tile, then S3 answers every one.
+  await page.route(TERRAIN_TILES, (r) => r.fulfill({ status: 503 }));
+  await showTopographic(page);
+  await expect.poll(() => sent).toBeGreaterThan(3);
+  await mapIdle(page);
+  await page.waitForTimeout(500);
+  await page.locator('#open-settings').click();
+  const map = page.locator('.service-group').nth(3);
+  await map.locator('summary').click();
+  const terrain = map.locator('.service').filter({ hasText: 'Terrain Tiles' });
+  await expect(terrain.locator('.service-usage')).toContainText(
+    `${sent} requests`,
+  );
+  await expect(terrain.locator('.service-detail').first()).toContainText(
+    's3.amazonaws.com',
+  );
+  await expect(terrain.locator('.service-status')).not.toHaveText('Not used');
+});
 
 test('a tile the terrain proxy lacks or S3 failed is not asked of S3', async ({
   page,

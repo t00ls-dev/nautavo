@@ -273,8 +273,9 @@
             for the area in view. The elevation tiles of the Topographic map are
             asked through Nautavo's own server, which fetches them from Amazon
             S3 in its own name, without your IP address, and keeps them in
-            Cloudflare's cache, with nothing about who asked; if it fails, the
-            app asks Amazon S3 directly for that tile.
+            Cloudflare's cache, with nothing about who asked; if it fails, or
+            has served its share of tiles for the day, the app asks Amazon S3
+            directly for the tiles for the rest of the visit.
           </li>
         </ul>
         <p>
@@ -455,8 +456,9 @@
             requisições da área visível. Os tiles de elevação do mapa
             Topográfico são pedidos ao próprio servidor do Nautavo, que os busca
             no Amazon S3 em nome do site, sem o seu endereço IP, e os guarda no
-            cache da Cloudflare, sem nada de quem pediu; se ele falhar, o app
-            pede aquele tile diretamente ao Amazon S3.
+            cache da Cloudflare, sem nada de quem pediu; se ele falhar, ou já
+            tiver servido a sua cota de tiles do dia, o app pede os tiles
+            diretamente ao Amazon S3 pelo resto da visita.
           </li>
         </ul>
         <p>

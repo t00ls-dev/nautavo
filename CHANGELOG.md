@@ -8,7 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Changed
 
-- The Topographic map's relief and contour tiles now come through Nautavo's server too, which asks Amazon S3 for them without your IP address and keeps them in Cloudflare's cache, with nothing about who asked. If that server fails, the app asks Amazon S3 directly for that tile.
+- The Topographic map's relief and contour tiles now come through Nautavo's server too, which asks Amazon S3 for them without your IP address and keeps them in Cloudflare's cache, with nothing about who asked. If that server fails, or has served its share of tiles for the day, the app asks Amazon S3 directly for the rest of the visit.
 - Routes, the check of imported tracks against the roads, road data and the way back while navigating now go through Nautavo's server too, which asks OSRM and Valhalla without your IP address, at most once a second for everyone together, and keeps each route request and its answer up to 6 hours, with nothing about who asked; the way back from your position is never kept. If that server fails, the app asks the routing server directly once.
 - Address searches and the names of moved points now go through Nautavo's server, which asks Nominatim without your IP address and keeps each answer up to 7 days, with nothing about who asked, so the same search is not asked again. If that server fails, the app asks Nominatim directly once.
 
