@@ -1,8 +1,10 @@
-// The Cloudflare Worker behind nautavo.com (wrangler.jsonc). Static files are
-// served without it: it runs for /api/* (assets.run_worker_first) and for
-// paths no file matches, which get its 404. The account routes answer only
-// where ACCOUNTS is on (AGENTS.md, Accounts); their code loads on demand.
+// The Cloudflare Worker behind nautavo.com (wrangler.jsonc), routed with
+// Hono. Static files are served without it: it runs for /api/*
+// (assets.run_worker_first) and for paths no file matches, which get its 404.
+// The account routes answer only where ACCOUNTS is on (AGENTS.md, Accounts);
+// their code loads on demand.
 // Runtime imports keep their extension: vite.config.ts loads this file.
+import { Hono, type Context } from 'hono';
 import type { AccountEnv, ExecutionContext } from './account-env.ts';
 import { REGION_PATH, regionAnswer, type RegionFields } from './region.ts';
 import { NOINDEX, SECURITY_HEADERS } from './security-headers.ts';
@@ -15,6 +17,9 @@ const HEADERS = { ...SECURITY_HEADERS, ...NO_STORE, ...NOINDEX };
 /** Where the account routes live: Better Auth's and the account's own. */
 const ACCOUNT_PREFIXES = ['/api/auth/', '/api/account/'];
 
+type Bindings = Partial<AccountEnv>;
+type WorkerContext = Context<{ Bindings: Bindings }>;
+
 /** `response` with the Worker's headers, its own cookies and type kept. */
 function withHeaders(response: Response): Response {
   const headers = new Headers(response.headers);
@@ -26,38 +31,54 @@ function withHeaders(response: Response): Response {
   });
 }
 
+/** The request's execution context, which tests and the dev server omit. */
+function executionOf(c: WorkerContext): ExecutionContext | undefined {
+  try {
+    return c.executionCtx as ExecutionContext;
+  } catch {
+    return undefined;
+  }
+}
+
+const app = new Hono<{ Bindings: Bindings }>();
+
+app.all('/api/*', async (c, next) => {
+  const ctx = executionOf(c);
+  if (
+    c.env?.ACCOUNTS !== 'on' ||
+    !ctx ||
+    !ACCOUNT_PREFIXES.some((prefix) => c.req.path.startsWith(prefix))
+  )
+    return next();
+  const { handleAccount } = await import('./account.ts');
+  return handleAccount(c.req.raw, c.env as AccountEnv, ctx);
+});
+
+// Hono answers HEAD with the GET route, without a body, as static files do.
+app.get(REGION_PATH, (c) => {
+  const answer = regionAnswer((c.req.raw as { cf?: RegionFields }).cf);
+  if (!answer) return c.body(null, 204);
+  return c.json(answer);
+});
+app.all(REGION_PATH, (c) => c.body(null, 405, { Allow: 'GET, HEAD' }));
+
+app.notFound((c) =>
+  c.text('Not found', 404, { 'Content-Type': 'text/plain; charset=utf-8' }),
+);
+// An error is the runtime's to answer, as before Hono: nothing is logged.
+app.onError((error) => {
+  throw error;
+});
+
 export default {
+  /** Every answer, the 404 included, carries the Worker's headers, set on
+   * the finished response: replacing a Hono response in a middleware would
+   * keep the handler's own values of the same headers. */
   async fetch(
     request: Request,
-    env?: Partial<AccountEnv>,
+    env?: Bindings,
     ctx?: ExecutionContext,
   ): Promise<Response> {
-    const url = new URL(request.url);
-    if (
-      env?.ACCOUNTS === 'on' &&
-      ctx &&
-      ACCOUNT_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))
-    ) {
-      const { handleAccount } = await import('./account.ts');
-      return withHeaders(await handleAccount(request, env as AccountEnv, ctx));
-    }
-    if (url.pathname === REGION_PATH) {
-      // HEAD answers like GET without a body, as static files do.
-      if (request.method !== 'GET' && request.method !== 'HEAD')
-        return new Response(null, {
-          status: 405,
-          headers: { ...HEADERS, Allow: 'GET, HEAD' },
-        });
-      const answer = regionAnswer((request as { cf?: RegionFields }).cf);
-      if (!answer) return new Response(null, { status: 204, headers: HEADERS });
-      const response = Response.json(answer, { headers: HEADERS });
-      return request.method === 'HEAD'
-        ? new Response(null, response)
-        : response;
-    }
-    return new Response('Not found', {
-      status: 404,
-      headers: { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' },
-    });
+    return withHeaders(await app.fetch(request, env, ctx));
   },
 };
