@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SATELLITE_URL, STYLE_URL, TERRAIN_URL } from '../src/basemap';
+import { SATELLITE_URL, STYLE_URL } from '../src/basemap';
+import { TERRAIN_URL } from '../src/terrain-format';
 import { defaults } from '../src/core';
 import { defaultPhotonUrl } from '../src/search';
 import { TURNSTILE_SCRIPT } from '../src/account-format';

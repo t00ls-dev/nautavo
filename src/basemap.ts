@@ -11,6 +11,7 @@ import {
   reportResult,
   type ServiceId,
 } from './service-status';
+import { TERRAIN_MAXZOOM, TERRAIN_PATH, TERRAIN_URL } from './terrain-format';
 
 /**
  * One vector base map for the planner and the navigation map: OpenFreeMap's
@@ -26,11 +27,6 @@ export interface MapCredit {
 
 /** OpenFreeMap's public vector style (#140). */
 export const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
-/** Terrain Tiles on the Registry of Open Data on AWS (Terrarium encoding). */
-export const TERRAIN_URL =
-  'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
-/** Highest zoom the terrain tiles hold; beyond it they are enlarged. */
-export const TERRAIN_MAXZOOM = 15;
 /** EOxCloudless imagery is published up to zoom 14 (about 10 m). */
 const SATELLITE_MAXZOOM = 14;
 const eox = 'https://tiles.maps.eox.at/wmts/1.0.0/';
@@ -127,6 +123,82 @@ export function terrainIndex(layers: LayerSpecification[]): number {
       ),
   );
   return index < 0 ? layers.length : index;
+}
+
+/**
+ * The terrain tiles through the site's proxy (src/terrain-proxy.ts), as an
+ * absolute address: maplibre-contour fetches them in a blob: worker, where a
+ * path has no base to resolve against.
+ */
+export const terrainProxyUrl = (origin: string) =>
+  `${origin}${TERRAIN_PATH}/{z}/{x}/{y}.png`;
+
+/**
+ * Whether a terrain tile that failed through the proxy is asked of S3: when
+ * the proxy itself failed (no answer, its 503, a 500 or Cloudflare's own
+ * error page such as 1027, the plan's daily requests spent), not for a tile
+ * that does not exist (404), a refused address (400), S3's own failure
+ * (the proxy's 502), a cancellation or the 10 s deadline. maplibre-contour
+ * passes the error from its worker as text: `Bad response: <status> for
+ * <url>`.
+ */
+export function terrainProxyFailed(error: unknown, aborted: boolean): boolean {
+  if (aborted) return false;
+  const text = String(error);
+  if (/\b(timed out|aborted)\b/.test(text)) return false;
+  const status = /Bad response: (\d{3})\b/.exec(text)?.[1];
+  return !status || !['400', '404', '502'].includes(status);
+}
+
+/** What `withTerrainFallback` changes of maplibre-contour's tile source. */
+interface DemTiles {
+  fetchTile(
+    z: number,
+    x: number,
+    y: number,
+    abort: AbortController,
+    ...rest: never[]
+  ): Promise<unknown>;
+  fetchContourTile(
+    z: number,
+    x: number,
+    y: number,
+    options: never,
+    abort: AbortController,
+    ...rest: never[]
+  ): Promise<unknown>;
+}
+
+/**
+ * Makes `proxy`, the terrain tiles through the site's proxy, ask `direct`
+ * (the same tiles on S3) for a tile, once, when the proxy itself failed for
+ * it (`terrainProxyFailed`): a fallback, not a retry, so the map keeps its
+ * relief and contours while the Worker is down or its daily requests are
+ * spent.
+ */
+export function withTerrainFallback(proxy: DemTiles, direct: DemTiles) {
+  const viaProxy = {
+    fetchTile: proxy.fetchTile.bind(proxy),
+    fetchContourTile: proxy.fetchContourTile.bind(proxy),
+  };
+  const fallBack =
+    <T>(abort: AbortController, ask: () => Promise<T>) =>
+    (error: Error) =>
+      terrainProxyFailed(error, abort.signal.aborted)
+        ? ask()
+        : Promise.reject(error);
+  proxy.fetchTile = (z, x, y, abort, ...rest) =>
+    viaProxy
+      .fetchTile(z, x, y, abort, ...rest)
+      .catch(fallBack(abort, () => direct.fetchTile(z, x, y, abort, ...rest)));
+  proxy.fetchContourTile = (z, x, y, options, abort, ...rest) =>
+    viaProxy
+      .fetchContourTile(z, x, y, options, abort, ...rest)
+      .catch(
+        fallBack(abort, () =>
+          direct.fetchContourTile(z, x, y, options, abort, ...rest),
+        ),
+      );
 }
 
 export interface TerrainSources {

@@ -54,15 +54,18 @@ export async function mockBasemap(target: Page | BrowserContext) {
       body: Buffer.from(IMAGERY_PNG, 'base64'),
     }),
   );
-  await target.route(
-    'https://s3.amazonaws.com/elevation-tiles-prod/**',
-    (route) =>
+  // Terrain through the site's proxy, and on S3 for its fallback.
+  for (const tiles of [TERRAIN_TILES, TERRAIN_S3])
+    await target.route(tiles, (route) =>
       route.fulfill({
         contentType: 'image/png',
         body: Buffer.from(TERRAIN_PNG, 'base64'),
       }),
-  );
+    );
 }
+/** The terrain tiles through the site's proxy, and directly on S3. */
+export const TERRAIN_TILES = '**/api/terrain/**';
+export const TERRAIN_S3 = 'https://s3.amazonaws.com/elevation-tiles-prod/**';
 export async function holdMap(page: Page, x = 205, y = 245) {
   await mapReady(page);
   const box = (await page.locator('#map').boundingBox())!;

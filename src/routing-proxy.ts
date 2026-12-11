@@ -12,7 +12,7 @@
 import { Hono, type Context } from 'hono';
 import type { RateLimit } from '@cloudflare/workers-types/index.ts';
 import {
-  executionOf,
+  keepAnswer,
   paceStart,
   perConnection,
   platform,
@@ -277,14 +277,7 @@ async function forward(
   const response = new Response(upstream.body, {
     headers: { ...json, 'Cache-Control': `public, max-age=${CACHE_SECONDS}` },
   });
-  if (!kept) return response;
-  // Stored while the answer streams to the page; a body cut short is not
-  // stored. Without an execution context (tests), stored before answering.
-  const stored = cache.put(key, response.clone()).catch(() => undefined);
-  const ctx = executionOf(c);
-  if (ctx) ctx.waitUntil(stored);
-  else await stored;
-  return response;
+  return kept ? keepAnswer(c, cache, key, response) : response;
 }
 
 /** The proxy, on the platform's cache, fetch and timers or a test's. */

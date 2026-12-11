@@ -269,8 +269,12 @@
             and the time you pass them.
           </li>
           <li>
-            Map: OpenFreeMap, EOX (satellite imagery) and the elevation tiles of
-            the Topographic map receive the requests for the area in view.
+            Map: OpenFreeMap and EOX (satellite imagery) receive the requests
+            for the area in view. The elevation tiles of the Topographic map are
+            asked through Nautavo's own server, which fetches them from Amazon
+            S3 in its own name, without your IP address, and keeps them in
+            Cloudflare's cache, with nothing about who asked; if it fails, the
+            app asks Amazon S3 directly for that tile.
           </li>
         </ul>
         <p>
@@ -447,8 +451,12 @@
             hora em que você passa por eles.
           </li>
           <li>
-            Mapa: o OpenFreeMap, a EOX (imagens de satélite) e os tiles de
-            elevação do mapa Topográfico recebem as requisições da área visível.
+            Mapa: o OpenFreeMap e a EOX (imagens de satélite) recebem as
+            requisições da área visível. Os tiles de elevação do mapa
+            Topográfico são pedidos ao próprio servidor do Nautavo, que os busca
+            no Amazon S3 em nome do site, sem o seu endereço IP, e os guarda no
+            cache da Cloudflare, sem nada de quem pediu; se ele falhar, o app
+            pede aquele tile diretamente ao Amazon S3.
           </li>
         </ul>
         <p>

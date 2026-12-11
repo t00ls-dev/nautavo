@@ -17,10 +17,12 @@ const CSP: Record<string, string[]> = {
   'manifest-src': ["'self'"],
   // MapLibre's worker is a same-origin file; maplibre-contour's is a blob:.
   'worker-src': ["'self'", 'blob:'],
-  // The site's own /api/region and each service the app asks, by its
-  // address in the code (routing and search defaults in src/core.ts and
-  // src/search.ts, weather and elevation in src/weather.ts, the map's style,
-  // tiles and imagery in src/basemap.ts; tests/security-headers.test.ts
+  // The site's own /api/region and proxies, and each service the app asks,
+  // by its address in the code (routing and search defaults in src/core.ts
+  // and src/search.ts, weather and elevation in src/weather.ts, the map's
+  // style, tiles and imagery in src/basemap.ts, the terrain tiles in
+  // src/terrain-format.ts, which the proxies' fallbacks ask directly when the
+  // Worker fails; tests/security-headers.test.ts
   // checks each one is here). A copy that changes those defaults changes
   // this list too (docs/SELF-HOSTING.md).
   'connect-src': [

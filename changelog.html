@@ -115,6 +115,13 @@
           <h3 data-kind="Changed">Changed</h3>
           <ul>
             <li>
+              The Topographic map's relief and contour tiles now come through
+              Nautavo's server too, which asks Amazon S3 for them without your
+              IP address and keeps them in Cloudflare's cache, with nothing
+              about who asked. If that server fails, the app asks Amazon S3
+              directly for that tile.
+            </li>
+            <li>
               Routes, the check of imported tracks against the roads, road data
               and the way back while navigating now go through Nautavo's server
               too, which asks OSRM and Valhalla without your IP address, at most
@@ -1668,6 +1675,13 @@
           <h2><time datetime="2026-12-11">11 de dezembro de 2026</time></h2>
           <h3 data-kind="Changed">Alterado</h3>
           <ul>
+            <li>
+              Os tiles de relevo e curvas de nível do mapa Topográfico agora
+              também vêm pelo servidor do Nautavo, que os pede ao Amazon S3 sem
+              o seu endereço IP e os guarda no cache da Cloudflare, sem nada de
+              quem pediu. Se esse servidor falhar, o app pede aquele tile
+              diretamente ao Amazon S3.
+            </li>
             <li>
               As rotas, a conferência de trilhas importadas com as vias, os
               dados das vias e o caminho de volta durante a navegação agora
