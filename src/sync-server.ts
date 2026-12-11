@@ -307,13 +307,19 @@ export async function syncChanges(
     else result.status = 'stale';
   });
   const after = outcome.at(-1)?.meta.size_after;
-  if (after)
-    await db
-      .prepare(
-        `INSERT INTO "sync_meta" ("name", "value") VALUES ('size', ?1)
-         ON CONFLICT ("name") DO UPDATE SET "value" = excluded."value"`,
-      )
-      .bind(after)
-      .run();
+  if (after) await recordSize(db, after);
   return json({ results });
+}
+
+/** Keeps the database's size as D1 last gave it, for the reserve
+ * (`RESERVE_BYTES`): after a sync write and after the daily cleanup
+ * (src/account-cleanup.ts). */
+export async function recordSize(db: D1Database, size: number): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO "sync_meta" ("name", "value") VALUES ('size', ?1)
+       ON CONFLICT ("name") DO UPDATE SET "value" = excluded."value"`,
+    )
+    .bind(size)
+    .run();
 }

@@ -4,7 +4,8 @@
 // The account routes answer only where ACCOUNTS is on (AGENTS.md, Accounts),
 // /api/geocode/* is the Nominatim proxy (src/geocode.ts) and /api/osrm/* and
 // /api/valhalla/* the routing proxy (src/routing-proxy.ts); the code of each
-// loads on demand.
+// loads on demand, as does the daily cleanup of its Cron Trigger
+// (src/account-cleanup.ts).
 // Runtime imports keep their extension: vite.config.ts loads this file.
 import { Hono } from 'hono';
 import type { AccountEnv, ExecutionContext } from './account-env.ts';
@@ -89,6 +90,20 @@ export default {
     ctx?: ExecutionContext,
   ): Promise<Response> {
     return withHeaders(await app.fetch(request, env, ctx));
+  },
+  /** The daily Cron Trigger, prod only (wrangler.jsonc): the account's
+   * cleanup (src/account-cleanup.ts), loaded only where ACCOUNTS is on.
+   * Nothing is logged. */
+  async scheduled(
+    _controller: unknown,
+    env?: Bindings,
+    ctx?: ExecutionContext,
+  ): Promise<void> {
+    if (env?.ACCOUNTS !== 'on' || !env.DB) return;
+    const { cleanUp } = await import('./account-cleanup.ts');
+    const done = cleanUp(env.DB, Date.now()).then(() => undefined);
+    if (ctx) ctx.waitUntil(done);
+    else await done;
   },
 };
 // The Durable Object of the proxies' worldwide pace lives in this module, as

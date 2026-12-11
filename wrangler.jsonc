@@ -93,6 +93,11 @@
       "name": "nautavo-prod",
       "workers_dev": false,
       "preview_urls": false,
+      // The account's daily cleanup (src/account-cleanup.ts) at 03:00 UTC:
+      // expired codes and sessions, and the database's size for the sync's
+      // reserve. Prod only: the preview and the top level run no trigger, and
+      // the Workers Free plan allows 5 Cron Triggers per account.
+      "triggers": { "crons": ["0 3 * * *"] },
       "d1_databases": [
         {
           "binding": "DB",

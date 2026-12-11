@@ -21,6 +21,8 @@ import {
   type SyncResult,
 } from '../src/sync-format';
 import { RESERVE_BYTES } from '../src/sync-server';
+import { CLEANUP, cleanUp } from '../src/account-cleanup';
+import worker from '../src/worker';
 import {
   ask,
   askCode,
@@ -523,6 +525,79 @@ describe('the sync', () => {
   }, 60_000);
 });
 
+describe('the daily cleanup', () => {
+  const past = new Date(Date.now() - 60_000).toISOString();
+  /** `n` expired codes of addresses nobody asked again, in one statement. */
+  const expiredCodes = (n: number) =>
+    env.DB.prepare(
+      `WITH RECURSIVE i(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM i WHERE n < ?1)
+       INSERT INTO verification (id, identifier, value, expiresAt, createdAt, updatedAt)
+       SELECT 'old-' || n, 'sign-in-otp-' || n || '@example.com', 'x', ?2, ?2, ?2 FROM i`,
+    )
+      .bind(n, past)
+      .run();
+
+  it('deletes expired codes and sessions only, and records the database size', async () => {
+    await signedIn();
+    await askCode('bia@example.com');
+    const [{ userId }] = (
+      await env.DB.prepare('SELECT userId FROM session').all<{
+        userId: string;
+      }>()
+    ).results;
+    await env.DB.prepare(
+      `INSERT INTO session (id, expiresAt, token, createdAt, updatedAt, userId)
+       VALUES ('gone', ?1, 'gone-token', ?1, ?1, ?2)`,
+    )
+      .bind(past, userId)
+      .run();
+    await expiredCodes(3);
+    const done = await cleanUp(env.DB, Date.now());
+    expect(done).toMatchObject({ verification: 3, session: 1 });
+    expect(done.size).toBeGreaterThan(0);
+    // The live session and the code just sent stay.
+    expect(await count('session')).toBe(1);
+    expect(await count('verification')).toBe(1);
+    expect(
+      await env.DB.prepare(
+        `SELECT value FROM sync_meta WHERE name = 'size'`,
+      ).first('value'),
+    ).toBe(done.size);
+  });
+
+  it('deletes in batches and leaves past its rounds for the next day', async () => {
+    await expiredCodes(CLEANUP.batch * CLEANUP.rounds + 1);
+    const statements: string[] = [];
+    const db = new Proxy(env.DB, {
+      get: (target, name) =>
+        name === 'prepare'
+          ? (sql: string) => (statements.push(sql), target.prepare(sql))
+          : (Reflect.get(target, name) as unknown),
+    });
+    expect((await cleanUp(db, Date.now())).verification).toBe(
+      CLEANUP.batch * CLEANUP.rounds,
+    );
+    expect(await count('verification')).toBe(1);
+    // Within the 50 queries of one invocation: the rounds of both tables
+    // and the size.
+    expect(statements.length).toBeLessThanOrEqual(2 * CLEANUP.rounds + 1);
+    expect((await cleanUp(env.DB, Date.now())).verification).toBe(1);
+  });
+
+  it('runs from the Cron Trigger only where accounts are on', async () => {
+    await expiredCodes(2);
+    const tasks: Promise<unknown>[] = [];
+    const later = {
+      waitUntil: (task: Promise<unknown>) => void tasks.push(task),
+    } as unknown as typeof ctx;
+    await worker.scheduled({}, { ...env, ACCOUNTS: 'off' }, later);
+    expect(tasks).toHaveLength(0);
+    await worker.scheduled({}, env, later);
+    await Promise.all(tasks);
+    expect(await count('verification')).toBe(0);
+  });
+});
+
 describe('the migration', () => {
   it("holds every table and column Better Auth's configuration needs", async () => {
     const { toBeCreated, toBeAdded } = await getMigrations(
@@ -579,6 +654,12 @@ describe('the environments', () => {
     ]);
   });
 
+  it('run the daily cleanup in prod only (5 Cron Triggers per account)', () => {
+    expect(read('prod').triggers).toEqual({ crons: ['0 3 * * *'] });
+    for (const env of [undefined, 'preview'])
+      expect(read(env).triggers.crons ?? []).toEqual([]);
+  });
+
   it("get prod's domain, sender and D1 from Deploy's environment", async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'worker-config-'));
     const out = path.join(dir, 'wrangler.json');
@@ -613,6 +694,8 @@ describe('the environments', () => {
         path.resolve('dist'),
       );
       expect(prod.main).toBe(path.resolve('src/worker.ts'));
+      // The daily cleanup's trigger is published with it.
+      expect(prod.triggers).toEqual({ crons: ['0 3 * * *'] });
       // A missing or malformed value writes nothing.
       for (const wrong of [
         { SITE_ORIGIN: '' },
