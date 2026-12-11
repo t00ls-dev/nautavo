@@ -26,7 +26,7 @@ export const RESERVE_BYTES = 450_000_000;
 /** A part of an entry's base64url text, well within a D1 row's 2 MB. */
 const PART_CHARS = 500_000;
 /** The longest request: one entry at its limit, in base64url, and the rest. */
-const REQUEST_CHARS = Math.ceil((ENTRY_BYTES * 4) / 3) + 100_000;
+const REQUEST_BYTES = Math.ceil((ENTRY_BYTES * 4) / 3) + 100_000;
 /** The most rows one answer lists (deletion marks weigh nothing). */
 const PAGE_ROWS = 500;
 const BASE64URL = /^[A-Za-z0-9_-]*$/;
@@ -130,6 +130,39 @@ export async function syncPage(
   return json(page);
 }
 
+/**
+ * The request's body as text, or null once it passes `limit` bytes: a
+ * declared length over it is refused before reading, and the rest is read
+ * only up to it, so an oversized body never fills the Worker's memory.
+ */
+async function cappedText(
+  request: Request,
+  limit: number,
+): Promise<string | null> {
+  if (Number(request.headers.get('Content-Length') ?? 0) > limit) return null;
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 /** A change as the device sent it, checked, with its time cut to `limit`. */
 function readChange(value: unknown, limit: number): SyncEntry | null {
   const change = (value ?? {}) as Partial<SyncEntry>;
@@ -172,9 +205,9 @@ export async function syncChanges(
   request: Request,
   now = Date.now(),
 ): Promise<Response> {
-  const text = await request.text();
-  if (text.length > REQUEST_CHARS)
-    return json({ message: 'Too much at once.' }, 413);
+  // The body is JSON around base64url text, one byte a character.
+  const text = await cappedText(request, REQUEST_BYTES);
+  if (text === null) return json({ message: 'Too much at once.' }, 413);
   let sent: unknown;
   try {
     sent = (JSON.parse(text) as { changes?: unknown }).changes;
