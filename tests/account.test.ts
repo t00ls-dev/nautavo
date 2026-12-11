@@ -655,7 +655,7 @@ describe('the environments', () => {
   });
 
   it('run the daily cleanup in prod only (5 Cron Triggers per account)', () => {
-    expect(read('prod').triggers).toEqual({ crons: ['0 3 * * *'] });
+    expect(read('prod').triggers).toEqual({ crons: ['0 0 * * *'] });
     for (const env of [undefined, 'preview'])
       expect(read(env).triggers.crons ?? []).toEqual([]);
   });
@@ -695,7 +695,7 @@ describe('the environments', () => {
       );
       expect(prod.main).toBe(path.resolve('src/worker.ts'));
       // The daily cleanup's trigger is published with it.
-      expect(prod.triggers).toEqual({ crons: ['0 3 * * *'] });
+      expect(prod.triggers).toEqual({ crons: ['0 0 * * *'] });
       // A missing or malformed value writes nothing.
       for (const wrong of [
         { SITE_ORIGIN: '' },
