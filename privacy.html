@@ -87,7 +87,7 @@
             "description": "What Nautavo keeps on your device and in the optional account, what it sends to routing, search, weather and map services, and how visits are counted.",
             "url": "https://nautavo.com/privacy",
             "datePublished": "2026-12-05",
-            "dateModified": "2026-12-05",
+            "dateModified": "2026-12-12",
             "author": {
               "@type": "Organization",
               "name": "Nautavo",
@@ -107,7 +107,7 @@
             "description": "O que o Nautavo guarda no aparelho e na conta opcional, o que envia aos serviços de rotas, busca, clima e mapa, e como as visitas são contadas.",
             "url": "https://nautavo.com/privacy?lang=pt",
             "datePublished": "2026-12-05",
-            "dateModified": "2026-12-05",
+            "dateModified": "2026-12-12",
             "author": {
               "@type": "Organization",
               "name": "Nautavo",
@@ -251,9 +251,9 @@
             own server, which asks OSRM and Valhalla for them in its own name,
             without your IP address. That server keeps each route request and
             its answer in Cloudflare's cache for up to 6 hours, with nothing
-            about who asked, so the same route is not asked again, and logs
-            nothing; the route back from your position is never kept. If it
-            fails, the app asks OSRM or Valhalla directly once.
+            about who asked, so the same route is not asked again, and keeps no
+            log of requests; the route back from your position is never kept. If
+            it fails, the app asks OSRM or Valhalla directly once.
           </li>
           <li>
             Search: Photon receives what you type in a point's field. The
@@ -261,8 +261,8 @@
             to Nautavo's own server, which asks Nominatim for them in its own
             name, without your IP address. That server keeps each search and its
             answer in Cloudflare's cache for up to 7 days, with nothing about
-            who asked, so the same search is not asked again, and logs nothing.
-            If it fails, the app asks Nominatim directly once.
+            who asked, so the same search is not asked again, and keeps no log
+            of requests. If it fails, the app asks Nominatim directly once.
           </li>
           <li>
             Weather and elevation: Open-Meteo receives places along the route
@@ -278,6 +278,17 @@
             directly for the tiles for the rest of the visit.
           </li>
         </ul>
+        <p>
+          Nautavo's own server does not log the contents of requests. For each
+          answer about routes, searches and elevation tiles, it sends one data
+          point to Cloudflare Workers Analytics Engine with only the service,
+          the path's fixed name (without its parameters), the result (such as
+          answered from the cache, by the service or refused), whether it had to
+          wait its turn and how long it took. The point holds no IP address,
+          nothing that identifies you or the route, no search and no
+          coordinates. Nautavo reads these points grouped by UTC day and
+          service.
+        </p>
         <p>
           The <a href="./help" data-page-link>help</a> explains when each
           request is made and links to the terms and policies of Nominatim,
@@ -433,8 +444,8 @@
             Valhalla em nome do site, sem o seu endereço IP. Esse servidor
             guarda cada pedido de rota e a resposta no cache da Cloudflare por
             até 6 horas, sem nada de quem pediu, para não repetir a mesma rota,
-            e não registra nada; a rota de volta a partir da sua posição nunca é
-            guardada. Se ele falhar, o app consulta o OSRM ou o Valhalla
+            e não registra os pedidos; a rota de volta a partir da sua posição
+            nunca é guardada. Se ele falhar, o app consulta o OSRM ou o Valhalla
             diretamente uma vez.
           </li>
           <li>
@@ -444,7 +455,7 @@
             Nominatim em nome do site, sem o seu endereço IP. Esse servidor
             guarda cada busca e a resposta no cache da Cloudflare por até 7
             dias, sem nada de quem buscou, para não repetir a mesma consulta, e
-            não registra nada. Se ele falhar, o app consulta o Nominatim
+            não registra os pedidos. Se ele falhar, o app consulta o Nominatim
             diretamente uma vez.
           </li>
           <li>
@@ -461,6 +472,16 @@
             diretamente ao Amazon S3 pelo resto da visita.
           </li>
         </ul>
+        <p>
+          O próprio servidor do Nautavo não registra o conteúdo dos pedidos. A
+          cada resposta sobre rotas, buscas e tiles de elevação, ele envia ao
+          Cloudflare Workers Analytics Engine um registro com apenas o serviço,
+          o nome fixo do caminho (sem os parâmetros), o resultado (como
+          respondida pelo cache, pelo serviço ou recusada), se precisou esperar
+          a vez e quanto tempo levou. O registro não tem endereço IP, nada que
+          identifique você ou a rota, nenhuma busca e nenhuma coordenada. O
+          Nautavo lê esses registros agrupados por dia UTC e serviço.
+        </p>
         <p>
           A <a href="./help" data-page-link>ajuda</a> explica quando cada
           requisição é feita e linka os termos e políticas do Nominatim, do

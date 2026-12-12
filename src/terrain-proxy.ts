@@ -10,15 +10,20 @@
 // (DAILY_TILES, src/daily-count.ts) keeps most of the Worker's requests of a
 // day for the account, routes and search: past it the proxy answers 503 with
 // `limit: 'daily'`, and the page takes the tiles from S3 for the rest of its
-// visit. Nothing of who asked is sent, kept or logged.
+// visit. Nothing of who asked is sent, kept or logged; each answer adds one
+// count of its result (`proxyUsage` in src/proxy.ts).
 // Runtime imports keep their extension: the Worker loads this file.
 import { Hono } from 'hono';
 import { DailyCount, untilNextDay } from './daily-count.ts';
 import {
   executionOf,
+  failedOutcome,
   keepAnswer,
+  mark,
+  notAllowed,
   platform,
   proxyAnswer as answer,
+  proxyUsage,
   siteHeaders,
   type ProxyDeps,
   type ProxyEnv,
@@ -66,16 +71,30 @@ export function terrainApp(
   const app = new Hono<{ Bindings: ProxyEnv }>();
   // A failure of the Worker itself (the cache, for instance) is a 503 the
   // page answers with the tile from S3; nothing is logged.
-  app.onError((_error, c) => answer(c, 503, 'Terrain is unavailable here.'));
+  app.onError((_error, c) => {
+    mark(c, 'worker_error');
+    return answer(c, 503, 'Terrain is unavailable here.');
+  });
+  // Every tile is counted under one name: never its zoom, column or row.
+  app.use(
+    '*',
+    proxyUsage<ProxyEnv>(() => ({ service: 'terrain_tiles', route: 'tile' })),
+  );
   const route = `${TERRAIN_PATH}/:z/:x/:file{[0-9]+\\.png}`;
   app.get(route, async (c) => {
-    if (!c.env?.AUTH_URL) return answer(c, 503, 'Terrain is not set up here.');
+    if (!c.env?.AUTH_URL) {
+      mark(c, 'not_configured');
+      return answer(c, 503, 'Terrain is not set up here.');
+    }
     const tile = terrainTile(
       c.req.param('z'),
       c.req.param('x'),
       c.req.param('file').slice(0, -'.png'.length),
     );
-    if (!tile) return answer(c, 400, 'Not a terrain tile.');
+    if (!tile) {
+      mark(c, 'invalid');
+      return answer(c, 400, 'Not a terrain tile.');
+    }
     // Every tile counts, from the cache or not: each is a Worker request.
     const now = Date.now();
     const taken = served.take(c.env.DB, now);
@@ -84,17 +103,22 @@ export function terrainApp(
       if (ctx) ctx.waitUntil(taken.write);
       else await taken.write;
     }
-    if (!taken.allowed)
+    if (!taken.allowed) {
+      mark(c, 'daily_limit');
       return c.json(
         { message: "Today's terrain tiles are spent here.", limit: 'daily' },
         503,
         { 'Retry-After': String(untilNextDay(now)) },
       );
+    }
     const site = new URL(c.env.AUTH_URL).origin;
     const cache = await deps.cache();
     const key = new Request(`${site}${TERRAIN_PATH}${tile}`);
     const cached = await cache.match(key);
-    if (cached) return cached;
+    if (cached) {
+      mark(c, 'cached');
+      return cached;
+    }
     let upstream: Response;
     try {
       // A request of its own: nothing of the visitor's, only the site's name.
@@ -108,13 +132,20 @@ export function terrainApp(
           ]),
         },
       );
-    } catch {
+    } catch (error) {
+      mark(c, failedOutcome(c, error));
       return answer(c, 502, 'The terrain server did not answer.');
     }
     // A tile S3 does not hold is missing there too: the page asks no more.
-    if (upstream.status === 404) return answer(c, 404, 'No such tile.');
-    if (!upstream.ok)
+    if (upstream.status === 404) {
+      mark(c, 'upstream_missing');
+      return answer(c, 404, 'No such tile.');
+    }
+    if (!upstream.ok) {
+      mark(c, upstream.status === 429 ? 'upstream_busy' : 'upstream_failed');
       return answer(c, 502, 'The terrain server did not answer correctly.');
+    }
+    mark(c, 'ok');
     return keepAnswer(
       c,
       cache,
@@ -127,10 +158,11 @@ export function terrainApp(
       }),
     );
   });
-  app.all(route, (c) =>
-    c.json({ message: 'Method not allowed.' }, 405, { Allow: 'GET, HEAD' }),
-  );
-  app.notFound((c) => answer(c, 400, 'Not a terrain tile.'));
+  app.all(route, (c) => notAllowed(c, 'GET, HEAD'));
+  app.notFound((c) => {
+    mark(c, 'invalid');
+    return answer(c, 400, 'Not a terrain tile.');
+  });
   return app;
 }
 

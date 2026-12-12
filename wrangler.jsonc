@@ -72,6 +72,15 @@
       "simple": { "limit": 60, "period": 60 },
     },
   ],
+  // The proxies' result counts (src/proxy.ts, `proxyUsage`): one data point
+  // per final answer of the search, routing and terrain proxies, in fixed
+  // labels only, in Workers Analytics Engine. Each environment names its own
+  // dataset, never another's: `wrangler dev` (here and on the preview server)
+  // binds a local simulator, which without `remote` discards the points, so
+  // nothing reaches the production dataset; only prod writes to Cloudflare.
+  "analytics_engine_datasets": [
+    { "binding": "PROXY_USAGE", "dataset": "nautavo_proxy_usage_local" },
+  ],
   // ACCOUNTS is read by the build too (vite.config.ts): a page built for an
   // environment without accounts has no account section. Turnstile's site key
   // is not here: the build takes it from VITE_PUBLIC_TURNSTILE_SITE_KEY, out
@@ -114,6 +123,9 @@
           "tag": "v2",
           "renamed_classes": [{ "from": "GeocodePace", "to": "ServicePace" }],
         },
+      ],
+      "analytics_engine_datasets": [
+        { "binding": "PROXY_USAGE", "dataset": "nautavo_proxy_usage_prod" },
       ],
       "ratelimits": [
         {
@@ -159,6 +171,9 @@
           "tag": "v2",
           "renamed_classes": [{ "from": "GeocodePace", "to": "ServicePace" }],
         },
+      ],
+      "analytics_engine_datasets": [
+        { "binding": "PROXY_USAGE", "dataset": "nautavo_proxy_usage_preview" },
       ],
       "ratelimits": [
         {
