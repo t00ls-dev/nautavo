@@ -39,6 +39,7 @@ export default ts.config(
         Buffer: 'readonly',
         Image: 'readonly',
         console: 'readonly',
+        fetch: 'readonly',
         document: 'readonly',
         window: 'readonly',
         getComputedStyle: 'readonly',

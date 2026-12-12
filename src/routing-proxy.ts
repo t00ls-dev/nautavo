@@ -7,19 +7,25 @@
 // `no-store`) and start at most one request every 1.1 s per
 // server worldwide (src/service-pace.ts). Answers pass through as a stream,
 // never parsed, so the Worker stays within the Free plan's CPU time. Nothing
-// of who asked is sent, kept or logged.
+// of who asked is sent, kept or logged; each answer adds one count of its
+// result (`proxyUsage` in src/proxy.ts).
 // Runtime imports keep their extension: the Worker loads this file.
 import { Hono, type Context } from 'hono';
 import type { RateLimit } from '@cloudflare/workers-types/index.ts';
 import {
+  failedOutcome,
   keepAnswer,
+  mark,
+  notAllowed,
   paceStart,
   perConnection,
   platform,
   proxyAnswer as answer,
+  proxyUsage,
   siteHeaders,
   type ProxyDeps,
   type ProxyEnv,
+  type ProxyRoute,
 } from './proxy.ts';
 import { LIMITS } from './rate-limit.ts';
 import { cappedText } from './request-body.ts';
@@ -231,9 +237,12 @@ async function forward(
   const cache = await deps.cache();
   const key = new Request(`${site}${target.key}`);
   const cached = kept ? await cache.match(key) : undefined;
-  if (cached) return cached;
+  if (cached) {
+    mark(c, 'cached');
+    return cached;
+  }
 
-  const busy = await paceStart(c.env.SERVICE_PACE!, target.service, deps);
+  const busy = await paceStart(c, c.env.SERVICE_PACE!, target.service, deps);
   if (busy !== null) return answer(c, 429, 'Routing is busy.', busy);
   const server = target.service === 'osrm' ? OSRM_URL : VALHALLA_URL;
   let upstream: Response;
@@ -257,13 +266,17 @@ async function forward(
         AbortSignal.timeout(UPSTREAM_MS),
       ]),
     });
-  } catch {
+  } catch (error) {
+    mark(c, failedOutcome(c, error));
     return answer(c, 502, 'The routing server did not answer.');
   }
   const json = { 'Content-Type': 'application/json' };
-  if (upstream.status === 400)
+  if (upstream.status === 400) {
+    mark(c, 'upstream_refused');
     return new Response(upstream.body, { status: 400, headers: json });
+  }
   if (upstream.status === 429) {
+    mark(c, 'upstream_busy');
     const wait = Number(upstream.headers.get('Retry-After'));
     return answer(
       c,
@@ -272,12 +285,38 @@ async function forward(
       Number.isInteger(wait) && wait > 0 ? wait : 60,
     );
   }
-  if (!upstream.ok)
+  if (!upstream.ok) {
+    mark(c, 'upstream_failed');
     return answer(c, 502, 'The routing server did not answer correctly.');
+  }
+  mark(c, 'ok');
   const response = new Response(upstream.body, {
     headers: { ...json, 'Cache-Control': `public, max-age=${CACHE_SECONDS}` },
   });
   return kept ? keepAnswer(c, cache, key, response) : response;
+}
+
+/** The fixed names of the paths the proxy lists, by their address. */
+const ROUTING_ROUTES: [RegExp, ProxyRoute][] = [
+  [new RegExp(`^${OSRM_PATH}/route/`), 'osrm_route'],
+  [new RegExp(`^${OSRM_PATH}/match/`), 'osrm_match'],
+  [new RegExp(`^${VALHALLA_PATH}/route$`), 'valhalla_route'],
+  [new RegExp(`^${VALHALLA_PATH}/trace_route$`), 'valhalla_trace_route'],
+  [
+    new RegExp(`^${VALHALLA_PATH}/trace_attributes$`),
+    'valhalla_trace_attributes',
+  ],
+];
+
+/** The service and fixed path name a routing request is counted under. */
+function routingUsage(path: string) {
+  return {
+    service: path.startsWith(`${OSRM_PATH}/`)
+      ? ('osrm' as const)
+      : ('valhalla' as const),
+    route:
+      ROUTING_ROUTES.find(([pattern]) => pattern.test(path))?.[1] ?? 'other',
+  };
 }
 
 /** The proxy, on the platform's cache, fetch and timers or a test's. */
@@ -285,9 +324,13 @@ export function routingApp(deps: ProxyDeps = platform) {
   const app = new Hono<{ Bindings: RoutingEnv }>();
   // A failure of the Worker itself (the pace, the cache, the limit) is a
   // 503 the page answers with one direct request; nothing is logged.
-  app.onError((_error, c) => answer(c, 503, 'Routing is unavailable here.'));
+  app.onError((_error, c) => {
+    mark(c, 'worker_error');
+    return answer(c, 503, 'Routing is unavailable here.');
+  });
   app.use(
     '*',
+    proxyUsage<RoutingEnv>(routingUsage),
     perConnection<RoutingEnv>(
       'routing',
       LIMITS.routing,
@@ -297,14 +340,17 @@ export function routingApp(deps: ProxyDeps = platform) {
         tooMany: 'Too many routes.',
       },
     ),
-    async (c, next) =>
-      c.env?.AUTH_URL && c.env.SERVICE_PACE
-        ? next()
-        : answer(c, 503, 'Routing is not set up here.'),
+    async (c, next) => {
+      if (c.env?.AUTH_URL && c.env.SERVICE_PACE) return next();
+      mark(c, 'not_configured');
+      return answer(c, 503, 'Routing is not set up here.');
+    },
   );
   const site = (c: RoutingContext) => new URL(c.env.AUTH_URL!).origin;
-  const invalid = (c: RoutingContext) =>
-    answer(c, 400, 'Not a valid route request.');
+  const invalid = (c: RoutingContext) => {
+    mark(c, 'invalid');
+    return answer(c, 400, 'Not a valid route request.');
+  };
 
   const osrm = `${OSRM_PATH}/:service{route|match}/v1/driving/:coords`;
   app.get(osrm, async (c) => {
@@ -320,9 +366,7 @@ export function routingApp(deps: ProxyDeps = platform) {
       key: `${OSRM_PATH}${path}`,
     });
   });
-  app.all(osrm, (c) =>
-    c.json({ message: 'Method not allowed.' }, 405, { Allow: 'GET, HEAD' }),
-  );
+  app.all(osrm, (c) => notAllowed(c, 'GET, HEAD'));
 
   app.get(`${VALHALLA_PATH}/route`, async (c) => {
     const path = valhallaRouteTarget(new URL(c.req.url).searchParams);
@@ -333,15 +377,16 @@ export function routingApp(deps: ProxyDeps = platform) {
       key: `${VALHALLA_PATH}${path}`,
     });
   });
-  app.all(`${VALHALLA_PATH}/route`, (c) =>
-    c.json({ message: 'Method not allowed.' }, 405, { Allow: 'GET, HEAD' }),
-  );
+  app.all(`${VALHALLA_PATH}/route`, (c) => notAllowed(c, 'GET, HEAD'));
 
   const trace = `${VALHALLA_PATH}/:endpoint{${TRACE_ENDPOINTS.join('|')}}`;
   app.post(trace, async (c) => {
     // A declared length past the limit is refused before the body is read.
     const text = await cappedText(c.req.raw, BODY_BYTES);
-    if (text === null) return answer(c, 413, 'Too large a trace.');
+    if (text === null) {
+      mark(c, 'too_large');
+      return answer(c, 413, 'Too large a trace.');
+    }
     const body = traceBody(text);
     if (!body) return invalid(c);
     const path = `/${c.req.param('endpoint')}`;
@@ -353,9 +398,7 @@ export function routingApp(deps: ProxyDeps = platform) {
       key: `${VALHALLA_PATH}${path}?body=${await sha256(body)}`,
     });
   });
-  app.all(trace, (c) =>
-    c.json({ message: 'Method not allowed.' }, 405, { Allow: 'POST' }),
-  );
+  app.all(trace, (c) => notAllowed(c, 'POST'));
   return app;
 }
 
