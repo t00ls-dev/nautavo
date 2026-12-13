@@ -137,6 +137,15 @@ export function osrmFirstState(): State {
 }
 /** The app with no points and OSRM routing first (`osrmFirstState`). */
 export const osrmFirst = () => base + encodeState(osrmFirstState());
+/** The app with a route of two points, in English or with `?lang=pt`. */
+export function twoPointLink(language: 'en' | 'pt' = 'en') {
+  const state = defaults();
+  state.points = [
+    { name: 'Start', coord: [-22.93, -43.24] },
+    { name: 'Destination', coord: [-22.97, -43.19] },
+  ];
+  return `${base}${language === 'pt' ? '?lang=pt' : ''}${encodeState(state)}`;
+}
 /** The number of points of an OSRM or Valhalla route request, else null. */
 export function routedPoints(url: string): number | null {
   if (url.includes('/route/v1/driving/')) return osrmPoints(url).length;

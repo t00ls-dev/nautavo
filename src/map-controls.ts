@@ -98,6 +98,16 @@ export function setupMapControls(map: PlannerMap) {
     group($('undo'), $('redo')),
     more,
   );
+  // Short screens stand the tools in one row, which wraps beside the open
+  // panel where the map is too narrow for it (style.css); the notices and
+  // Map layers below the row then make room for its second line.
+  new ResizeObserver(() => {
+    const row = getComputedStyle(container).display === 'flex';
+    const tops = new Set(
+      [...container.children].map((item) => (item as HTMLElement).offsetTop),
+    );
+    document.body.classList.toggle('map-tools-wrapped', row && tops.size > 1);
+  }).observe(container);
   document.querySelector('.map-tools')?.remove();
   const zoom = zoomControl(map);
   const compass = compassControl(map);

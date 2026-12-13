@@ -14,6 +14,7 @@ import {
   pressMapTool,
   pagePaths,
   serverFailure,
+  twoPointLink,
 } from './app-helpers';
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (route) => route.fulfill({ status: 204 }));
@@ -690,6 +691,34 @@ const PLANNER_OVERLAYS = [
   '.map-notice',
   '.map-credits-toggle',
 ];
+/**
+ * The map tools by row, as they stand beside the panel on short screens,
+ * with the left edge and bottom of the whole; the options of Layers and
+ * analyses, inside the same control, left out.
+ */
+async function mapToolRows(page: Page) {
+  const tools = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.map-action-control button')]
+      .filter((b) => !b.closest('#layers-menu') && b.checkVisibility())
+      .map((b) => {
+        const r = b.getBoundingClientRect();
+        return {
+          id: b.id,
+          left: r.left,
+          top: Math.round(r.top),
+          bottom: r.bottom,
+          width: r.width,
+          height: r.height,
+        };
+      }),
+  );
+  const tops = [...new Set(tools.map((t) => t.top))].sort((a, b) => a - b);
+  return {
+    rows: tops.map((top) => tools.filter((t) => t.top === top)),
+    left: Math.min(...tools.map((t) => t.left)),
+    bottom: Math.max(...tools.map((t) => t.bottom)),
+  };
+}
 test.describe('phones in landscape (#252)', () => {
   test.use({ hasTouch: true, isMobile: true });
   for (const [width, height] of [
@@ -759,6 +788,132 @@ test.describe('phones in landscape (#252)', () => {
         expect(await overlapping(page, PLANNER_OVERLAYS)).toEqual([]);
         expect(await coveredControls(page, '#action-bar')).toEqual([]);
       });
+  // The rows of map tools beside the open panel, 8 px from it at least: one
+  // row where it fits, else the last group below the first two (568 px, the
+  // map just narrower than the row, a notch's safe areas), never Use my
+  // location alone, and every tool keeps its 44 px.
+  for (const [width, height, notch, rows] of [
+    [568, 320, 0, 2],
+    [844, 390, 0, 1],
+    [630, 320, 0, 2],
+    [812, 375, 50, 2],
+  ] as const)
+    test(`the map tools keep 8 px from the open panel in ${rows} row${rows > 1 ? 's' : ''} at ${width}x${height}${notch ? ' with a notch' : ''}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      if (notch) {
+        const session = await page.context().newCDPSession(page);
+        await session.send('Emulation.setSafeAreaInsetsOverride', {
+          insets: { left: notch, right: notch, top: 0, bottom: 21 },
+        });
+      }
+      await mockRouting(page);
+      await page.goto(twoPointLink());
+      await expect(page.locator('#navigate')).toBeEnabled({ timeout: 15000 });
+      const tools = async () => {
+        const { rows, left } = await mapToolRows(page);
+        const panel = (await page.locator('#sheet').boundingBox())!;
+        return {
+          gap: left >= panel.x + panel.width + 8,
+          rows: rows.map((row) => row.map(({ id }) => id)),
+          small: rows
+            .flat()
+            .filter(({ width, height }) => width < 44 || height < 44)
+            .map(({ id }) => id),
+        };
+      };
+      const all = [
+        'locate',
+        'layers-toggle',
+        'undo',
+        'redo',
+        'fullscreen',
+        'fit',
+        'lock',
+      ];
+      await expect.poll(tools).toEqual({
+        gap: true,
+        rows: rows === 1 ? [all] : [all.slice(0, 4), all.slice(4)],
+        small: [],
+      });
+      expect(await overlapping(page, PLANNER_OVERLAYS)).toEqual([]);
+    });
+  test('the notices and Layers and analyses follow the map tools from one row to two and back', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 700, height: 320 });
+    // The base map's style fails, so its notice shows beside the panel.
+    await page.route('https://tiles.openfreemap.org/**', (r) => r.abort());
+    await mockRouting(page);
+    await page.goto(twoPointLink());
+    await expect(page.locator('#navigate')).toBeEnabled({ timeout: 15000 });
+    await expect(page.locator('#map-no-style')).toBeVisible();
+    // Locked, the route's hint shows too.
+    await page.locator('#lock').tap();
+    await expect(page.locator('#map-note')).toBeVisible();
+    const layout = async () => {
+      const { rows, bottom } = await mapToolRows(page);
+      const note = (await page.locator('#map-note').boundingBox())!,
+        notice = (await page.locator('#map-no-style').boundingBox())!;
+      return {
+        rows: rows.length,
+        noteBelow: note.y >= bottom,
+        noticeBelow: notice.y >= bottom,
+        noteTop: Math.round(note.y),
+      };
+    };
+    /** Opens Layers and analyses below the tools, inside the screen and
+     * clear of the panel, turns its last option with a touch and closes. */
+    const layersBelowTools = async () => {
+      await page.locator('#layers-toggle').tap();
+      const menu = page.locator('#layers-menu');
+      await expect(menu).toBeVisible();
+      const box = (await menu.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual((await mapToolRows(page)).bottom);
+      expect(box.y + box.height).toBeLessThanOrEqual(320);
+      expect(await overlapping(page, ['#layers-menu', '#sheet'])).toEqual([]);
+      const last = menu.locator('[role=menuitemcheckbox]:visible').last();
+      const checked = await last.isChecked();
+      await last.scrollIntoViewIfNeeded();
+      await last.tap();
+      await expect(last).toBeChecked({ checked: !checked });
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
+    };
+    const oneRow = await layout();
+    expect(oneRow).toMatchObject({
+      rows: 1,
+      noteBelow: true,
+      noticeBelow: true,
+    });
+    await layersBelowTools();
+    // Narrower, the row wraps, and the notices step down below both rows.
+    await page.setViewportSize({ width: 630, height: 320 });
+    await expect.poll(layout).toMatchObject({
+      rows: 2,
+      noteBelow: true,
+      noticeBelow: true,
+    });
+    expect(await overlapping(page, PLANNER_OVERLAYS)).toEqual([]);
+    await layersBelowTools();
+    // Closing the panel brings the tools back to one row, opening it wraps
+    // them again; the notices follow both ways.
+    await page.locator('#panel-toggle').tap();
+    await expect.poll(async () => (await layout()).rows).toBe(1);
+    await page.locator('#panel-toggle').tap();
+    await expect.poll(layout).toMatchObject({
+      rows: 2,
+      noteBelow: true,
+      noticeBelow: true,
+    });
+    await layersBelowTools();
+    // Wider again, one row, with the notices back up where they were.
+    await page.setViewportSize({ width: 700, height: 320 });
+    await expect.poll(layout).toEqual(oneRow);
+    expect(await overlapping(page, PLANNER_OVERLAYS)).toEqual([]);
+    await layersBelowTools();
+  });
 });
 
 test.describe('phone summary', () => {

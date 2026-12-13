@@ -14,7 +14,6 @@ import {
   mapCanvas,
 } from './map-helpers';
 import { readFile } from 'node:fs/promises';
-import { defaults, encodeState } from '../src/core';
 import {
   base,
   boxSettled,
@@ -24,6 +23,7 @@ import {
   exportAs,
   saveRoute,
   setLanguage,
+  twoPointLink,
 } from './app-helpers';
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (route) => route.fulfill({ status: 204 }));
@@ -513,14 +513,7 @@ test.describe('phones in landscape (#252)', () => {
         }) => {
           await page.setViewportSize({ width, height });
           await mockRouting(page);
-          const state = defaults();
-          state.points = [
-            { name: 'Start', coord: [-22.93, -43.24] },
-            { name: 'Destination', coord: [-22.97, -43.19] },
-          ];
-          await page.goto(
-            `${base}${language === 'pt' ? '?lang=pt' : ''}${encodeState(state)}`,
-          );
+          await page.goto(twoPointLink(language));
           await expect(page.locator('.route-marker').first()).toBeVisible();
           if (panel === 'closed') {
             await page.locator('#panel-toggle').tap();
