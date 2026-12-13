@@ -11,7 +11,7 @@ import type { Coord } from './core';
 
 /**
  * Meters travelled per second at 1× (10× covers 2.5 km per second), as the
- * earlier Travel the route moved.
+ * replay moved before.
  */
 export const METERS_PER_SECOND = 250;
 /**

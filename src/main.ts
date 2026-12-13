@@ -3082,7 +3082,7 @@ const navigation = onDemand(() =>
   ),
 );
 // Navigation is offered exactly when the route can be downloaded: a route
-// is on screen and no edit has made it stale. Travel the route (#154)
+// is on screen and no edit has made it stale. Simulate route (#154)
 // replays the same route on the navigation screen.
 const navigate = $<HTMLButtonElement>('navigate'),
   travel = $<HTMLButtonElement>('travel-route'),

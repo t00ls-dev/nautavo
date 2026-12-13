@@ -195,7 +195,7 @@ test.describe('activity replay on a phone', () => {
     await expect(toggle).toHaveAttribute('aria-label', 'Pause');
     await expect(toggle).toHaveAttribute('title', 'Pause');
     await page.clock.runFor(2000);
-    const notices = page.locator('#nav-activity-notices > .nav-chip');
+    const notices = page.locator('#nav-replay-notices > .nav-chip');
     // Records passed together stack: the heart rate reached its highest
     // right after the pause.
     await expect(notices).toHaveText([
@@ -552,7 +552,7 @@ test.describe('activity replay notices', () => {
     await page.locator('#nav-replay-rate').selectOption('300');
     await page.locator('#nav-replay-toggle').click();
     await page.clock.runFor(1000);
-    const notices = page.locator('#nav-activity-notices > .nav-chip');
+    const notices = page.locator('#nav-replay-notices > .nav-chip');
     await expect(notices.locator('span')).toHaveText([
       'Max. speed',
       'Max. HR',
@@ -564,7 +564,7 @@ test.describe('activity replay notices', () => {
     // Each in its value's color, apart from the others.
     await expect(notices.nth(1)).toHaveClass(/activity-peak-hr/);
     expect(
-      await overlapping(page, ['#nav-activity-notices > .nav-chip']),
+      await overlapping(page, ['#nav-replay-notices > .nav-chip']),
     ).toEqual([]);
     await page.clock.runFor(5000);
     await expect(notices).toHaveCount(0);
