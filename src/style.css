@@ -1464,11 +1464,6 @@ div.step-item {
   font-weight: 450;
   color: var(--color-text-muted);
 }
-.library-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 /* Favorite places (#52), listed like the saved routes. */
 .favorites #favorite-count {
   font-weight: 450;
@@ -3946,16 +3941,6 @@ input[type='range'].range-input:disabled {
   height: 12px;
   flex: 0 0 12px;
 }
-.external-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.external-link .button-icon {
-  width: 14px;
-  height: 14px;
-  flex: 0 0 14px;
-}
 
 /* Readable controls avoid focus zoom on iOS without disabling pinch zoom. */
 @media (max-width: 759px), (max-height: 500px), (pointer: coarse) {
@@ -4768,8 +4753,7 @@ dialog.nav-notice::backdrop {
 #favorite-cancel,
 #save-confirm,
 #save-cancel,
-#account-delete-confirm,
-#account-delete-cancel {
+#account-delete-confirm {
   width: 100%;
   min-height: 52px;
   border-radius: var(--radius-large);
@@ -4788,8 +4772,7 @@ dialog.nav-notice::backdrop {
 }
 #nav-resume-dismiss,
 #favorite-cancel,
-#save-cancel,
-#account-delete-cancel {
+#save-cancel {
   margin-top: 8px;
 }
 /* Save route sheet (#301): the name the route is saved under. */
@@ -4923,12 +4906,6 @@ dialog.nav-notice::backdrop {
 .favorite-dialog h2 {
   margin: 0 0 4px;
   font-size: 22px;
-}
-.favorite-place {
-  margin: 0 0 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .favorite-kinds {
   display: grid;
