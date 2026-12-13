@@ -3129,8 +3129,30 @@ dialog.nav-notice.account-dialog {
   .planner:not(.panel-closed):not(.map-fullscreen) .route-legend {
     visibility: visible;
   }
+  /* Map layers drops below the whole row of tools, at the map's right edge,
+     no wider than the map beside the panel (open or closed), and scrolls
+     when the screen is too short for it. */
+  .planner .map-action-control {
+    position: relative;
+  }
+  .planner .layer-control {
+    position: static;
+  }
   #layers-menu {
+    width: min(
+      360px,
+      calc(100vw - var(--side-panel) - 18px - env(safe-area-inset-right, 0px))
+    );
     max-height: calc(100dvh - 76px);
+  }
+  .planner.map-fullscreen #layers-menu {
+    width: min(
+      360px,
+      calc(
+        100vw - 20px - env(safe-area-inset-left, 0px) -
+          env(safe-area-inset-right, 0px)
+      )
+    );
   }
 }
 /* The narrowest of them (568 px) leaves the map too little width for the
@@ -3147,6 +3169,29 @@ dialog.nav-notice.account-dialog {
   }
   .planner:not(.panel-closed):not(.map-fullscreen) .map-notice {
     top: calc(154px + var(--safe-top));
+  }
+  .planner:not(.panel-closed):not(.map-fullscreen) #layers-menu {
+    max-height: calc(100dvh - 126px);
+  }
+  /* Beside the panel, open or closed, Map layers is too narrow for three
+     base maps in a row with their names whole: each takes a row, its
+     preview before its name. */
+  .planner:not(.map-fullscreen) .layer-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .planner:not(.map-fullscreen) #layers-menu .layer-options button {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 44px;
+    padding: 4px 12px 4px 4px;
+    font-size: 14px;
+  }
+  .planner:not(.map-fullscreen) .layer-thumb {
+    flex: none;
+    width: 56px;
+    height: 34px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
