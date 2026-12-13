@@ -59,8 +59,6 @@ const paths = {
   chevron: '<path d="m6 15 6-6 6 6"/>',
   check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
-  external:
-    '<path d="M14 3h7v7m0-7L10 14M10 3H4a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-6"/>',
   thermometer: '<path d="M10 4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0Z M12 9v7"/>',
   droplet: '<path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11Z"/>',
   wind: '<path d="M3 8h12a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M4 17h5a2 2 0 1 1-2 2"/>',

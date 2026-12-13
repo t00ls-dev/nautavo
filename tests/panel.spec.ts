@@ -1026,7 +1026,6 @@ for (const [width, language] of [
       ['github', 'github'],
     ])
       await expect(footer.locator(`#${id} .icon-${name}`)).toHaveCount(1);
-    await expect(footer.locator('.icon-external')).toHaveCount(0);
     const box = (await footer.boundingBox())!;
     const links = await footer
       .locator('a')
