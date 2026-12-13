@@ -1,6 +1,13 @@
 import { test, expect } from '@playwright/test';
-import { mapReady, mockBasemap, turnMap } from './map-helpers';
-import { base, setLanguage } from './app-helpers';
+import {
+  chooseColoring,
+  coloringKinds,
+  mapReady,
+  mockBasemap,
+  turnMap,
+} from './map-helpers';
+import { base, mockRouting, setLanguage } from './app-helpers';
+import { defaults, encodeState } from '../src/core';
 test.use({ isMobile: true, hasTouch: true });
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (route) => route.fulfill({ status: 204 }));
@@ -225,7 +232,7 @@ type Box = [number, number, number, number];
  * Taps the sheet's handle, then records the credits on every frame until the
  * sheet and the credits stop moving: their box, how many of the five points
  * of their 44 px target (corners and center) reach them, the tool column's
- * buttons, the sheet's top and whether it is closed.
+ * buttons, the route legend, the sheet's top and whether it is closed.
  */
 function moveSheet() {
   const box = (e: Element): Box => {
@@ -233,7 +240,8 @@ function moveSheet() {
     return [r.left, r.top, r.right, r.bottom];
   };
   const credits = document.querySelector('.map-credits')!,
-    sheet = document.querySelector('#sheet')!;
+    sheet = document.querySelector('#sheet')!,
+    legend = document.querySelector<HTMLElement>('.route-legend')!;
   const column = [
     '#locate',
     '#layers-toggle',
@@ -247,6 +255,8 @@ function moveSheet() {
     shown: boolean;
     reached: number;
     column: Box[];
+    legend: Box;
+    legendShown: boolean;
     sheetTop: number;
     closed: boolean;
   };
@@ -267,14 +277,17 @@ function moveSheet() {
         ].filter(([x, y]) => credits.contains(document.elementFromPoint(x, y)))
           .length,
         column: column.map(box),
+        legend: box(legend),
+        legendShown:
+          !legend.hidden && getComputedStyle(legend).visibility !== 'hidden',
         sheetTop: box(sheet)[1],
         closed: document.body.classList.contains('panel-closed'),
       };
       const last = frames.at(-1);
       still =
         last &&
-        JSON.stringify([last.credits, last.sheetTop]) ===
-          JSON.stringify([frame.credits, frame.sheetTop])
+        JSON.stringify([last.credits, last.legendShown, last.sheetTop]) ===
+          JSON.stringify([frame.credits, frame.legendShown, frame.sheetTop])
           ? still + 1
           : 0;
       frames.push(frame);
@@ -288,6 +301,29 @@ function moveSheet() {
 }
 const meets = (a: Box, b: Box) =>
   a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+type Frames = Awaited<ReturnType<typeof moveSheet>>;
+/** Where the credits rest above the closed sheet: the map's corner. */
+const CORNER = 320 - 10;
+/**
+ * On every frame the credits show with their whole target theirs to tap,
+ * clear of the tool column and of a shown legend; they are in the corner, and
+ * the legend shows, only over the closed sheet's final height.
+ */
+function expectClear(frames: Frames) {
+  const end = frames.at(-1)!;
+  for (const [i, frame] of frames.entries()) {
+    expect(frame.shown, `frame ${i}`).toBe(true);
+    expect(frame.reached, `frame ${i}`).toBe(5);
+    for (const tool of frame.column)
+      expect(meets(frame.credits, tool), `frame ${i}`).toBe(false);
+    if (Math.round(frame.credits[2]) === CORNER)
+      expect(frame.sheetTop, `frame ${i}`).toBe(end.sheetTop);
+    if (frame.legendShown) {
+      expect(meets(frame.credits, frame.legend), `frame ${i}`).toBe(false);
+      expect(frame.sheetTop, `frame ${i}`).toBe(end.sheetTop);
+    }
+  }
+}
 // Short phones with the compass shown, where the corner above the open sheet
 // is the tool column's: closing, the credits come down with the sheet before
 // going back to the corner; opening, they rise with it beside the column.
@@ -300,25 +336,54 @@ for (const height of [540, 568])
     await mapReady(page);
     await turnMap(page, 45);
     await expect(page.locator('#compass')).toBeVisible();
-    const corner = 320 - 10;
     for (const closing of [true, false]) {
       const frames = await page.evaluate(moveSheet);
       const end = frames.at(-1)!;
       expect(end.closed).toBe(closing);
-      for (const [i, frame] of frames.entries()) {
-        expect(frame.shown, `frame ${i}`).toBe(true);
-        expect(frame.reached, `frame ${i}`).toBe(5);
-        for (const tool of frame.column)
-          expect(meets(frame.credits, tool), `frame ${i}`).toBe(false);
-        // Back in the corner only over the closed sheet's final height.
-        if (Math.round(frame.credits[2]) === corner)
-          expect(frame.sheetTop, `frame ${i}`).toBe(end.sheetTop);
-      }
+      expectClear(frames);
       // At rest: 10 px above the sheet, in the corner when it is closed and
       // beside the tool column when it is open.
       expect(Math.round(end.sheetTop - end.credits[3])).toBe(10);
       expect(Math.round(end.credits[2])).toBe(
-        closing ? corner : Math.round(end.column[4][0] - 10),
+        closing ? CORNER : Math.round(end.column[4][0] - 10),
       );
     }
+  });
+// A route colored by grade: closed, its legend shares the row above the
+// sheet with the credits, so closing it shows again only once the sheet is
+// measured closed and the credits are back in the corner, never under them.
+for (const language of ['en', 'pt'] as const)
+  test(`the grade legend shows again clear of the credits as the sheet closes at 320×568 in ${language}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await mockRouting(page);
+    await page.route('**/v1/elevation?**', (r) => {
+      const lons = new URL(r.request().url()).searchParams
+        .get('longitude')!
+        .split(',');
+      // Up and down every other point: every grade class has a stretch.
+      return r.fulfill({
+        json: { elevation: lons.map((_, i) => (i % 2 ? 600 : 400)) },
+      });
+    });
+    const state = defaults();
+    state.points = [
+      { name: 'Start', coord: [-22.97, -43.18] },
+      { name: 'End', coord: [-23.02, -43.48] },
+    ];
+    await page.goto(base + encodeState(state));
+    await setLanguage(page, language);
+    await expect(page.locator('#download')).toBeEnabled();
+    await mapReady(page);
+    await turnMap(page, 45);
+    await expect(page.locator('#compass')).toBeVisible();
+    await chooseColoring(page, 'grade');
+    await expect.poll(() => coloringKinds(page)).toContain('steep-up');
+    const frames = await page.evaluate(moveSheet);
+    const end = frames.at(-1)!;
+    expect(end.closed).toBe(true);
+    expectClear(frames);
+    expect(end.legendShown).toBe(true);
+    expect(Math.round(end.credits[2])).toBe(CORNER);
   });
