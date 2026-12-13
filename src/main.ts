@@ -2532,8 +2532,12 @@ function historyStep(id: 'undo' | 'redo', step: () => void) {
     const focused = document.activeElement === button;
     step();
     if (!focused || !button.disabled) return;
+    // Shown as route-fit.ts tells it, which every browser supports (Safari
+    // has checkVisibility only from 17.4): laid out and not made invisible.
     const usable = (element: HTMLElement) =>
-      !(element as HTMLButtonElement).disabled && element.checkVisibility();
+      !(element as HTMLButtonElement).disabled &&
+      element.getClientRects().length > 0 &&
+      getComputedStyle(element).visibility !== 'hidden';
     [
       $(id === 'undo' ? 'redo' : 'undo'),
       $('lock'),
