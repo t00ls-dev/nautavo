@@ -376,12 +376,17 @@ export function edgeKindRanges<K extends string>(
 export const kindLength = (ranges: KindRange[], kind: string): number =>
   ranges.reduce((sum, r) => sum + (r.kind === kind ? r.to - r.from : 0), 0);
 
-/** A kind's share of the route, as a legend shows it ("<1%", "92%"). */
+/**
+ * A kind's share of the route, as a legend shows it ("<1%", "92%", ">99%"):
+ * 0% and 100% only for a kind absent from the route or covering all of it.
+ */
 export function kindShare(ranges: KindRange[], kind: string): string | null {
   const total = ranges.reduce((sum, r) => sum + r.to - r.from, 0);
   if (!total) return null;
-  const percent = Math.round((kindLength(ranges, kind) / total) * 100);
-  return `${percent < 1 ? '<1' : percent}%`;
+  const length = kindLength(ranges, kind);
+  if (length <= 0 || length >= total) return length > 0 ? '100%' : '0%';
+  const percent = Math.round((length / total) * 100);
+  return percent < 1 ? '<1%' : percent > 99 ? '>99%' : `${percent}%`;
 }
 
 /** True when every sent coordinate is valid (guards the request). */

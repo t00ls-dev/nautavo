@@ -825,7 +825,7 @@ export function setupPrint(deps: {
     if (surface?.length) {
       const parts = surfaceTotals(surface).map(
         (k) =>
-          `${t(k.label).toLocaleLowerCase(locale())} ${Math.round((k.length / route.distance) * 100)}%`,
+          `${t(k.label).toLocaleLowerCase(locale())} ${kindShare(surface, k.kind)}`,
       );
       lines.push(`${t('Surface')}: ${parts.join(', ')}.`);
     }

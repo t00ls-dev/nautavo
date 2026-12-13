@@ -51,7 +51,7 @@ const PANEL = `<div class="dialog-header"><h2 id="account-title">My account</h2>
 <div class="dialog-body"><section class="settings-section account-section" aria-labelledby="account-title">
 <div id="account-in" hidden>
   <div class="settings-card">
-    <div class="settings-row account-who"><span id="account-initial" class="account-badge account-initial" aria-hidden="true"></span><span class="account-row-text"><span id="account-in-email" class="account-address"></span><span class="account-sub account-synced"><span id="account-synced"></span></span></span></div>
+    <div class="settings-row account-who"><span id="account-badge" class="account-badge" aria-hidden="true"></span><span class="account-row-text"><span id="account-in-email" class="account-address"></span><span class="account-sub account-synced"><span id="account-synced"></span></span></span></div>
     <button id="account-sign-out" class="settings-row" type="button"><span class="account-row-text"><span>Sign out</span><span class="account-sub">Routes stay on this device</span></span></button>
   </div>
   <h4 id="account-privacy-title" class="settings-subtitle">Privacy</h4>
@@ -265,6 +265,7 @@ export function setupAccount(): { open: () => Promise<void> } {
   withIcon($('account-export'), 'download');
   withIcon($('account-sign-out'), 'logout');
   withIcon($('account-delete'), 'trash');
+  $('account-badge').append(icon('person'));
   panel.querySelector('.account-synced')!.prepend(icon('check'));
 
   /** What the device knows of the account, as last read. */
@@ -295,7 +296,6 @@ export function setupAccount(): { open: () => Promise<void> } {
     links();
     if (active) {
       const address = known?.email ?? '';
-      $('account-initial').textContent = address.charAt(0).toUpperCase();
       $('account-in-email').textContent = address;
       $('account-in-email').title = address;
       $('account-synced').textContent = t(syncedText(known!));
