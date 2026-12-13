@@ -60,9 +60,10 @@ for (const [width, height] of [
       await expect(toggle).toHaveAttribute('aria-haspopup', 'dialog');
       const button = (await toggle.boundingBox())!;
       const map = (await page.locator('#map').boundingBox())!;
-      // Phones hide the zoom buttons; the credits sit below the map tools instead.
+      // Phones hide the zoom buttons; the credits sit below the map tools
+      // instead, under More map tools, last in the row or the column.
       const zoom = (await page
-        .locator(phone ? (sideways ? '#lock' : '#map-more') : '.map-zoom-out')
+        .locator(phone ? '#map-more' : '.map-zoom-out')
         .boundingBox())!;
       expect(button.width).toBeGreaterThanOrEqual(44);
       expect(button.height).toBeGreaterThanOrEqual(44);

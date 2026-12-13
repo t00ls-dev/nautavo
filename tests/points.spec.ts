@@ -495,14 +495,14 @@ for (const [width, height, language] of [
   [568, 320, 'pt'],
   [1366, 800, 'en'],
 ] as const)
-  test(`map tools are whole at ${width}x${height}, in More map tools on upright phones`, async ({
+  test(`map tools are whole at ${width}x${height}, in More map tools on phones`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
     await setup(page);
     await setLanguage(page, language);
     const more = page.locator('#map-more'),
-      upright = width < 760 && height > 500;
+      phone = width < 760 || height <= 500;
     const reachable = (id: string) =>
       page.locator(`#${id}`).evaluate((e) => {
         const box = e.getBoundingClientRect(),
@@ -518,14 +518,22 @@ for (const [width, height, language] of [
         );
       });
     const held = ['fullscreen', 'fit', 'lock'];
-    if (upright) {
-      for (const id of held) await expect(page.locator(`#${id}`)).toBeHidden();
+    // Phones show Undo and Redo only once they can act; wider screens always.
+    const history = ['undo', 'redo'];
+    if (phone) {
+      for (const id of [...held, ...history])
+        await expect(page.locator(`#${id}`)).toBeHidden();
       await more.click();
       await expect(page.locator('#fullscreen')).toBeFocused();
     } else await expect(more).toBeHidden();
-    for (const id of ['locate', 'layers-toggle', 'undo', 'redo', ...held])
+    for (const id of [
+      'locate',
+      'layers-toggle',
+      ...(phone ? [] : history),
+      ...held,
+    ])
       expect(await reachable(id), id).toBe(true);
-    if (!upright) return;
+    if (!phone) return;
     await page.keyboard.press('Escape');
     await expect(page.locator('#fit')).toBeHidden();
     await expect(more).toBeFocused();
@@ -778,15 +786,19 @@ test('imports FIT and TCX files by content and reports damaged files', async ({
 // Undo and Redo keep keyboard focus: the focused button a step leaves
 // unavailable hands it to the other, else to Lock editing, else to a point
 // field when there is no map; focus elsewhere stays where it is.
-// Browsers without Element.checkVisibility (Safari before 17.4) too.
-for (const [map, older] of [
-  [true, false],
-  [false, false],
-  [true, true],
+// Browsers without Element.checkVisibility (Safari before 17.4) too, and a
+// phone held sideways, whose Undo and Redo hide while they cannot act and
+// whose Lock editing waits in the closed More map tools.
+for (const [map, older, sideways] of [
+  [true, false, false],
+  [false, false, false],
+  [true, true, false],
+  [true, false, true],
 ] as const)
-  test(`Undo and Redo keep keyboard focus ${map ? 'with' : 'without'} a map${older ? ', without checkVisibility' : ''}`, async ({
+  test(`Undo and Redo keep keyboard focus ${map ? 'with' : 'without'} a map${older ? ', without checkVisibility' : ''}${sideways ? ' on a phone held sideways' : ''}`, async ({
     page,
   }) => {
+    if (sideways) await page.setViewportSize({ width: 568, height: 320 });
     if (older)
       await page.addInitScript(() => {
         Reflect.deleteProperty(Element.prototype, 'checkVisibility');
@@ -809,7 +821,9 @@ for (const [map, older] of [
     await page.keyboard.press('Enter');
     await expect(undo).toBeDisabled();
     await expect(redo).toBeDisabled();
-    await expect(page.locator(map ? '#lock' : '#location-0')).toBeFocused();
+    await expect(
+      page.locator(map && !sideways ? '#lock' : '#location-0'),
+    ).toBeFocused();
     const original = await first.inputValue();
     await page.locator('#reverse').click();
     await expect(page.locator('#download')).toBeEnabled();

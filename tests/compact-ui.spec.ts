@@ -1,6 +1,14 @@
 import { test, expect } from '@playwright/test';
 import { mockBasemap } from './map-helpers';
-import { base, boxSettled, mockRegion, setLanguage } from './app-helpers';
+import {
+  base,
+  boxSettled,
+  mockRegion,
+  mockRouting,
+  pressMapTool,
+  setLanguage,
+  twoPointLink,
+} from './app-helpers';
 test.use({ isMobile: true, hasTouch: true });
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (route) => route.fulfill({ status: 204 }));
@@ -43,22 +51,24 @@ for (const width of [320, 360, 390, 430]) {
           ? [
               'Usar minha localização',
               'Camadas e análises',
+              'Mais ferramentas do mapa',
               'Desfazer',
               'Refazer',
-              'Mais ferramentas do mapa',
             ]
           : [
               'Use my location',
               'Layers and analyses',
+              'More map tools',
               'Undo',
               'Redo',
-              'More map tools',
             ];
-      const ids = ['locate', 'layers-toggle', 'undo', 'redo', 'map-more'];
+      // Undo and Redo, last, keep their places hidden until they can act.
+      const ids = ['locate', 'layers-toggle', 'map-more', 'undo', 'redo'];
       let lastBottom = 0;
       for (let i = 0; i < ids.length; i++) {
         const locator = page.locator(`#${ids[i]}`);
-        await expect(locator).toHaveAccessibleName(labels[i]);
+        if (i < 3) await expect(locator).toHaveAccessibleName(labels[i]);
+        else await expect(locator).toBeHidden();
         await expect(locator).toHaveAttribute('title', labels[i]);
         const box = (await locator.boundingBox())!;
         expect(box.width).toBe(44);
@@ -222,3 +232,146 @@ for (const width of [320, 360, 390, 430]) {
     });
   }
 }
+
+// Phones keep the map tools short: More map tools holds Full screen, Fit
+// route and Lock editing in landscape too, and Undo and Redo show only when
+// they can act, at the free end of the tools, whose slots they keep, so no
+// other tool moves and the row never wraps as the history changes.
+for (const [width, height] of [
+  [320, 568],
+  [390, 844],
+  [568, 320],
+  [844, 390],
+] as const)
+  for (const closed of [false, true])
+    test(`map tools at ${width}x${height} with the panel ${closed ? 'closed' : 'open'}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await mockRouting(page);
+      await page.goto(twoPointLink());
+      await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+      if (closed) {
+        await page.locator('#panel-toggle').tap();
+        await expect(page.locator('.planner')).toHaveClass(/panel-closed/);
+      }
+      const sideways = width > height;
+      const tools = ['locate', 'layers-toggle', 'map-more'];
+      const shown = (id: string) =>
+        page
+          .locator(`#${id}`)
+          .evaluate(
+            (e) =>
+              e.getClientRects().length > 0 &&
+              getComputedStyle(e).visibility !== 'hidden',
+          );
+      const places = async () => {
+        const all: Record<string, string> = {};
+        for (const id of [...tools, 'undo'])
+          all[id] = JSON.stringify(await page.locator(`#${id}`).boundingBox());
+        all.top = String(
+          (await page.locator('.map-action-control').boundingBox())!.height,
+        );
+        return all;
+      };
+      // The tools, in the page's order as they are seen: Undo and Redo
+      // first in the row held to the right, last in the upright column.
+      expect(
+        await page
+          .locator('.map-action-control button')
+          .evaluateAll((buttons) =>
+            buttons.filter((b) => b.getClientRects().length).map((b) => b.id),
+          ),
+      ).toEqual(
+        sideways
+          ? ['undo', 'redo', 'locate', 'layers-toggle', 'map-more']
+          : ['locate', 'layers-toggle', 'map-more', 'undo', 'redo'],
+      );
+      const first = await places();
+      // In one row in landscape, beside the open panel too.
+      if (sideways) expect(first.top).toBe('44');
+      const reverse = async () => {
+        await page
+          .locator('#reverse')
+          .evaluate((b) => (b as HTMLElement).click());
+        await expect(page.locator('#download')).toBeEnabled();
+      };
+      const states: [string, boolean, boolean][] = [];
+      const check = async (name: string) => {
+        states.push([name, await shown('undo'), await shown('redo')]);
+        expect(await places()).toEqual(first);
+      };
+      await check('none');
+      await reverse();
+      await check('undo');
+      await reverse();
+      await page.locator('#undo').tap();
+      await expect(page.locator('#download')).toBeEnabled();
+      await check('both');
+      await page.locator('#undo').tap();
+      await expect(page.locator('#download')).toBeEnabled();
+      await check('redo');
+      await pressMapTool(page, 'lock');
+      await check('locked');
+      expect(states).toEqual([
+        ['none', false, false],
+        ['undo', true, false],
+        ['both', true, true],
+        ['redo', false, true],
+        ['locked', false, false],
+      ]);
+      await pressMapTool(page, 'lock');
+      // More map tools: each option whole, reached where it is tapped and
+      // clear of the header and the panel, then by the keyboard.
+      await page.locator('#map-more').tap();
+      const menu = page.locator('#map-more-menu');
+      await expect(menu).toBeVisible();
+      const clear = await page.evaluate(() => {
+        const box = (e: Element) => e.getBoundingClientRect();
+        const over = (a: DOMRect, b: DOMRect) =>
+          a.left < b.right &&
+          b.left < a.right &&
+          a.top < b.bottom &&
+          b.top < a.bottom;
+        const m = box(document.getElementById('map-more-menu')!);
+        return {
+          header: over(m, box(document.querySelector('header')!)),
+          sheet: over(m, box(document.getElementById('sheet')!)),
+          inView:
+            m.top >= 0 &&
+            m.left >= 0 &&
+            m.bottom <= innerHeight &&
+            m.right <= innerWidth,
+          reached: ['fullscreen', 'fit', 'lock'].map((id) => {
+            const button = document.getElementById(id)!,
+              b = box(button),
+              hit = document.elementFromPoint(
+                b.left + b.width / 2,
+                b.top + b.height / 2,
+              );
+            return !!hit && button.contains(hit);
+          }),
+        };
+      });
+      expect(clear).toEqual({
+        header: false,
+        sheet: false,
+        inView: true,
+        reached: [true, true, true],
+      });
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
+      await expect(page.locator('#map-more')).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#fullscreen')).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(page.locator('#fit')).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(page.locator('#lock')).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(menu).toBeHidden();
+      await expect(page.locator('#lock')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    });
