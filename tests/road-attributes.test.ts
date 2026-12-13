@@ -5,6 +5,7 @@ import {
   edgeRanges,
   encodePolyline,
   kindShare,
+  type KindRange,
   MAX_PIECE,
   parseTraceAttributes,
 } from '../src/road-attributes';
@@ -310,5 +311,26 @@ describe('shoulders along the route (#50)', () => {
       ),
     ).toBe('<1%');
     expect(kindShare([], 'shoulder')).toBeNull();
+  });
+
+  it('keeps 0% and 100% for a kind absent from the route or covering it all', () => {
+    const almostAll: KindRange[] = [
+      { from: 0, to: 999, kind: 'paved' },
+      { from: 999, to: 1000, kind: 'unpaved' },
+    ];
+    expect(kindShare(almostAll, 'paved')).toBe('>99%');
+    expect(kindShare(almostAll, 'unpaved')).toBe('<1%');
+    const all: KindRange[] = [{ from: 0, to: 1000, kind: 'paved' }];
+    expect(kindShare(all, 'paved')).toBe('100%');
+    expect(kindShare(all, 'unpaved')).toBe('0%');
+    expect(
+      kindShare(
+        [
+          { from: 0, to: 994, kind: 'paved' },
+          { from: 994, to: 1000, kind: 'unpaved' },
+        ],
+        'paved',
+      ),
+    ).toBe('99%');
   });
 });
