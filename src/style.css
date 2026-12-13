@@ -3154,25 +3154,31 @@ dialog.nav-notice.account-dialog {
       )
     );
   }
-}
-/* The narrowest of them (568 px) leaves the map too little width for the
-   tools in one row beside the open panel: the second group goes below the
-   first, and the notices below both. */
-@media (orientation: landscape) and (max-height: 500px) and (max-width: 619px) {
+  /* Beside the open panel the row of tools keeps 8 px from it: where the
+     map is too narrow for the whole row (568 px, or a notch's safe areas),
+     its last group goes below the first two, and the notices and Map layers
+     below both (map-tools-wrapped, src/map-controls.ts). */
   .planner:not(.panel-closed):not(.map-fullscreen) .map-action-control {
     flex-wrap: wrap;
     justify-content: flex-end;
-    width: 226px;
+    max-width: calc(
+      100vw - var(--side-panel) - 18px - env(safe-area-inset-right, 0px)
+    );
   }
-  .planner:not(.panel-closed):not(.map-fullscreen) .map-note {
+  .planner.map-tools-wrapped:not(.panel-closed):not(.map-fullscreen) .map-note {
     top: calc(110px + var(--safe-top));
   }
-  .planner:not(.panel-closed):not(.map-fullscreen) .map-notice {
+  .planner.map-tools-wrapped:not(.panel-closed):not(.map-fullscreen)
+    .map-notice {
     top: calc(154px + var(--safe-top));
   }
-  .planner:not(.panel-closed):not(.map-fullscreen) #layers-menu {
+  .planner.map-tools-wrapped:not(.panel-closed):not(.map-fullscreen)
+    #layers-menu {
     max-height: calc(100dvh - 126px);
   }
+}
+/* The narrowest of them, under 620 px wide. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 619px) {
   /* Beside the panel, open or closed, Map layers is too narrow for three
      base maps in a row with their names whole: each takes a row, its
      preview before its name. */
