@@ -31,6 +31,12 @@ export const sheetCoversMap = (): boolean =>
  */
 export const uprightPhone = (): boolean =>
   matchMedia('(max-width: 759px) and (min-height: 501px)').matches;
+/**
+ * Export over a dimmed page: a sheet from the bottom on a phone held
+ * upright, a card over the route panel on one held sideways.
+ */
+const exportOverPage = (): boolean =>
+  uprightPhone() || matchMedia(SIDE_SHEET).matches;
 /** Height of the map left in view above the bottom sheet, in pixels. */
 export function visibleMapHeight(container: HTMLElement): number {
   const box = container.getBoundingClientRect();
@@ -369,6 +375,14 @@ export function setupPanel(map: PlannerMap): void {
   // moment later when it just goes (a tap on the menu that blurred the field
   // first, as on iOS), so that tap still lands where it was aimed.
   const fields = $('points');
+  /** Scrolls the panel to put a field at its top. */
+  const reveal = (field: HTMLElement) => {
+    const top =
+      field.getBoundingClientRect().top -
+      panel.getBoundingClientRect().top +
+      panel.scrollTop;
+    panel.scrollTo({ top: top - 8 });
+  };
   const inField = (element: Element | null) =>
     !!element && fields.contains(element) && element.matches('input');
   const lower = () => {
@@ -396,11 +410,23 @@ export function setupPanel(map: PlannerMap): void {
         document.body.classList.remove('sheet-raising'),
       );
     }
-    const top =
-      field.getBoundingClientRect().top -
-      panel.getBoundingClientRect().top +
-      panel.scrollTop;
-    panel.scrollTo({ top: top - 8 });
+    reveal(field);
+  });
+  // In the side panel of a phone held sideways, what is above a field can
+  // change as it is edited (the summary leaves once the route is out of
+  // date, at once for a pasted or filled-in address) and take the field
+  // out of the short panel's view: once that is laid out, the field is
+  // brought back into view, and left where it is while it still shows
+  // whole. The upright sheet keeps the field in view on its own.
+  fields.addEventListener('input', (event) => {
+    const field = event.target as HTMLElement;
+    if (!matchMedia(SIDE_SHEET).matches || !inField(field)) return;
+    requestAnimationFrame(() => {
+      if (document.activeElement !== field) return;
+      const box = field.getBoundingClientRect(),
+        view = panel.getBoundingClientRect();
+      if (box.top < view.top || box.bottom > view.bottom) reveal(field);
+    });
   });
   fields.addEventListener('focusout', (event) => {
     if (raisedFrom === null) return;
@@ -412,17 +438,23 @@ export function setupPanel(map: PlannerMap): void {
 
   // Export opens its menu above the action bar (#301); on a phone held
   // upright it is a sheet from the bottom of the screen, as Layers and analyses
-  // (#308), so it leaves the panel's stacking context while it shows.
+  // (#308), and on one held sideways a card over the route panel, so it
+  // leaves the panel's stacking context while it shows.
   const exportMenu = $('export-menu');
   const exportHome = exportMenu.parentElement!;
   const showExports = popupMenu($('export'), exportMenu, () => {
-    (uprightPhone() ? document.body : exportHome).append(exportMenu);
+    (exportOverPage() ? document.body : exportHome).append(exportMenu);
   });
-  // A tap on the dimmed page above the sheet lands on the menu's backdrop.
+  // A tap on the dimmed page around the sheet or card lands on the menu's
+  // backdrop.
   exportMenu.addEventListener('click', (event) => {
+    const box = exportMenu.getBoundingClientRect();
     if (
       event.target === exportMenu &&
-      event.clientY < exportMenu.getBoundingClientRect().top
+      (event.clientY < box.top ||
+        event.clientY > box.bottom ||
+        event.clientX < box.left ||
+        event.clientX > box.right)
     )
       showExports(false);
   });

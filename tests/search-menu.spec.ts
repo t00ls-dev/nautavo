@@ -312,3 +312,67 @@ test.describe('phone', () => {
       ]);
     });
 });
+
+// A place's name takes the menu's whole width, wrapping if need be, and
+// its distance moves to the address line: names stay whole in a field as
+// narrow as a 320 px phone's or one beside the panel of a phone held
+// sideways.
+for (const [width, height] of [
+  [320, 568],
+  [568, 320],
+] as const)
+  for (const lang of ['en', 'pt'] as const)
+    test(`place names stay whole in the field's menu at ${width}x${height} in ${lang}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await setup(page, lang);
+      const place = (name: string, coordinates: number[], extra: object) => ({
+        geometry: { type: 'Point', coordinates },
+        properties: {
+          name,
+          city: 'Rio de Janeiro',
+          country: 'Brasil',
+          ...extra,
+        },
+      });
+      await page.route('https://photon.komoot.io/**', (r) =>
+        r.fulfill({
+          json: {
+            features: [
+              place('Praia de Grumari', [-43.53, -23.05], {
+                state: 'Rio de Janeiro',
+              }),
+              place('Grumari', [-43.52, -23.04], {}),
+              place('Restaurante Point de Grumari', [-43.51, -23.04], {
+                street: 'Estrada do Grumari',
+              }),
+            ],
+          },
+        }),
+      );
+      await page.locator('#location-1').focus();
+      await page.locator('#location-1').pressSequentially('grumari');
+      const places = page.locator('#suggestions-1 .suggestion-place');
+      await expect(places).toHaveCount(3);
+      const rows = await places.evaluateAll((buttons) =>
+        buttons.map((button) => {
+          const name = button.querySelector('b')!,
+            distance = button.querySelector('em')!,
+            box = button.getBoundingClientRect(),
+            away = distance.getBoundingClientRect();
+          return {
+            name: name.textContent,
+            whole:
+              name.scrollWidth <= name.clientWidth &&
+              name.scrollHeight <= name.clientHeight + 1,
+            distance: away.width > 0 && away.right <= box.right,
+          };
+        }),
+      );
+      expect(rows).toEqual(
+        ['Praia de Grumari', 'Grumari', 'Restaurante Point de Grumari'].map(
+          (name) => ({ name, whole: true, distance: true }),
+        ),
+      );
+    });
