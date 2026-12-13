@@ -8,6 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- With the keyboard, Undo or Redo pressed for the last time hands focus to the other one, or to Lock editing or a point field when neither is left, instead of losing it.
 - On phones held sideways, Export opens as a card over the route panel with its title and Close, so Download is in view on the shortest screens; the other exports scroll below it.
 - On phones held sideways, a point's field stays in view while you type or paste into it, instead of moving up under the top of the panel when the route summary steps aside.
 - Place suggestions in a point's menu show the whole name, on the full width of the menu, with the distance beside the address below it; long names were cut to a few letters on narrow phones and beside the route panel of a phone held sideways.

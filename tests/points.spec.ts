@@ -36,6 +36,7 @@ import {
   pressMapTool,
   geocodeRoute,
   serverFailure,
+  twoPointLink,
 } from './app-helpers';
 import { OSRM_PATH } from '../src/routing-proxy-format';
 const start = '-22.930929, -43.238286',
@@ -774,6 +775,48 @@ test('imports FIT and TCX files by content and reports damaged files', async ({
   await expect(page.locator('#route-name')).toHaveValue('Costa');
   await expect(page.locator('#download')).toBeEnabled();
 });
+// Undo and Redo keep keyboard focus: the focused button a step leaves
+// unavailable hands it to the other, else to Lock editing, else to a point
+// field when there is no map; focus elsewhere stays where it is.
+for (const map of [true, false])
+  test(`Undo and Redo keep keyboard focus ${map ? 'with' : 'without'} a map`, async ({
+    page,
+  }) => {
+    if (map) await mockBasemap(page);
+    else
+      await page.addInitScript(() => {
+        HTMLCanvasElement.prototype.getContext = () => null;
+      });
+    // A link opens with no history: one change, then undone, empties it.
+    await mockRouting(page);
+    await page.goto(twoPointLink());
+    await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+    const undo = page.locator('#undo'),
+      redo = page.locator('#redo'),
+      first = page.locator('#location-0');
+    // Typed text undone with no history: neither stays available.
+    await page.locator('#location-1').fill('Rua sem nome');
+    await undo.focus();
+    await page.keyboard.press('Enter');
+    await expect(undo).toBeDisabled();
+    await expect(redo).toBeDisabled();
+    await expect(page.locator(map ? '#lock' : '#location-0')).toBeFocused();
+    const original = await first.inputValue();
+    await page.locator('#reverse').click();
+    await expect(page.locator('#download')).toBeEnabled();
+    await undo.focus();
+    await page.keyboard.press('Enter');
+    await expect(first).toHaveValue(original);
+    await expect(redo).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(first).not.toHaveValue(original);
+    await expect(undo).toBeFocused();
+    // A shortcut pressed elsewhere leaves focus there.
+    await page.locator('#reverse').focus();
+    await page.keyboard.press('Control+Z');
+    await expect(first).toHaveValue(original);
+    await expect(page.locator('#reverse')).toBeFocused();
+  });
 test('undo restores the geometry of each GPX import, even with equal points', async ({
   page,
 }) => {

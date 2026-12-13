@@ -2520,7 +2520,30 @@ function restore(step: State, message: string) {
   }
   status(message);
 }
-$('undo').onclick = () => {
+/**
+ * Undo or Redo, keeping keyboard focus on the page's controls: a focused
+ * button the step leaves unavailable hands focus to the other one, else to
+ * Lock editing, else to a point field (no map, or Lock in a closed menu),
+ * rather than losing it to the page. Focus elsewhere stays where it is.
+ */
+function historyStep(id: 'undo' | 'redo', step: () => void) {
+  const button = $<HTMLButtonElement>(id);
+  button.onclick = () => {
+    const focused = document.activeElement === button;
+    step();
+    if (!focused || !button.disabled) return;
+    const usable = (element: HTMLElement) =>
+      !(element as HTMLButtonElement).disabled && element.checkVisibility();
+    [
+      $(id === 'undo' ? 'redo' : 'undo'),
+      $('lock'),
+      ...$('points').querySelectorAll<HTMLElement>('input'),
+    ]
+      .find(usable)
+      ?.focus();
+  };
+}
+historyStep('undo', () => {
   if (editBlocked()) return;
   if (dirty.size) {
     dirty.clear();
@@ -2532,13 +2555,13 @@ $('undo').onclick = () => {
   if (!undoHistory.canUndo) return;
   library.undoing(undoHistory.mark);
   restore(undoHistory.undo()!, 'Change undone.');
-};
-$('redo').onclick = () => {
+});
+historyStep('redo', () => {
   if (editBlocked() || dirty.size || !undoHistory.canRedo) return;
   const next = undoHistory.redo()!;
   library.redone(undoHistory.mark);
   restore(next, 'Change redone.');
-};
+});
 window.addEventListener('keydown', (e) => {
   const key = e.key.toLowerCase();
   if (
