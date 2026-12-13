@@ -914,6 +914,89 @@ test.describe('phones in landscape (#252)', () => {
     expect(await overlapping(page, PLANNER_OVERLAYS)).toEqual([]);
     await layersBelowTools();
   });
+  // Export over the panel (#301): Download whole and in view on the
+  // shortest screens, the choices below it scrolling, and a tap on the
+  // dimmed map beside it closes it without touching the map.
+  for (const [width, height] of [
+    [568, 320],
+    [844, 390],
+  ] as const)
+    for (const language of ['en', 'pt'] as const)
+      test(`Export shows Download in view beside the panel at ${width}x${height} in ${language}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height });
+        await mockRouting(page);
+        await page.goto(twoPointLink(language));
+        const download = page.locator('#download');
+        await expect(download).toBeEnabled({ timeout: 15000 });
+        const link = page.url();
+        await page.locator('#export').tap();
+        const menu = page.locator('#export-menu');
+        await expect(menu).toBeVisible();
+        await expect(download).toBeInViewport({ ratio: 1 });
+        const shown = await download.evaluate((button) => {
+          const box = button.getBoundingClientRect(),
+            menu = button.closest('#export-menu')!.getBoundingClientRect(),
+            hit = document.elementFromPoint(
+              box.left + box.width / 2,
+              box.top + box.height / 2,
+            );
+          return {
+            inMenu: box.top >= menu.top && box.bottom <= menu.bottom,
+            reached: !!hit && button.contains(hit),
+          };
+        });
+        expect(shown).toEqual({ inMenu: true, reached: true });
+        // The last choice is reached by scrolling the menu.
+        await page.locator('#print-route').scrollIntoViewIfNeeded();
+        await expect(page.locator('#print-route')).toBeInViewport({
+          ratio: 1,
+        });
+        await page.touchscreen.tap(width - 60, height / 2);
+        await expect(menu).toBeHidden();
+        expect(page.url()).toBe(link);
+        // Close closes it too.
+        await page.locator('#export').tap();
+        await expect(menu).toBeVisible();
+        await page.locator('#close-export').tap();
+        await expect(menu).toBeHidden();
+      });
+  // A point field edited in the panel stays in view while what is above it
+  // changes: the summary leaves once the route is out of date, at once for
+  // a pasted address.
+  for (const [width, height] of [
+    [568, 320],
+    [844, 390],
+  ] as const)
+    test(`a point field stays in view while it is typed in or pasted into at ${width}x${height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await mockRouting(page);
+      await page.goto(twoPointLink());
+      await expect(page.locator('#navigate')).toBeEnabled({ timeout: 15000 });
+      const field = page.locator('#location-1');
+      const inView = () =>
+        field.evaluate((input) => {
+          const box = input.getBoundingClientRect(),
+            panel = document
+              .getElementById('route-panel')!
+              .getBoundingClientRect();
+          return box.top >= panel.top && box.bottom <= panel.bottom;
+        });
+      await field.tap();
+      await expect.poll(inView).toBe(true);
+      await page.keyboard.press('End');
+      await page.keyboard.type('a');
+      await expect.poll(inView).toBe(true);
+      await page.reload();
+      await expect(page.locator('#navigate')).toBeEnabled({ timeout: 15000 });
+      await field.tap();
+      await field.fill('Rua Jardim Botanico 1000');
+      await expect(field).toBeFocused();
+      await expect.poll(inView).toBe(true);
+    });
 });
 
 test.describe('phone summary', () => {

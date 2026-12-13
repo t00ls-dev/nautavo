@@ -721,8 +721,9 @@ header button.icon-control {
   overflow-y: auto;
 }
 /* The field's menu: My location and Choose on map, then the places, each
-   with its name, the rest of its address and the distance from the route.
-   As wide as the field, right below it. */
+   with its name whole on the menu's width, wrapping, the rest of its
+   address below it and the distance from the route at the end of that
+   line. As wide as the field, right below it. */
 .point-fields > .suggestions {
   position: relative;
   z-index: 3;
@@ -771,24 +772,34 @@ header button.icon-control {
 .suggestion-place .button-icon {
   color: #56636c;
 }
-.suggestion-place > span {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-width: 0;
+.suggestions > .suggestion-place {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-content: center;
+  gap: 0 12px;
 }
-.suggestion-place b,
+.suggestion-place > .button-icon {
+  grid-row: span 2;
+}
+.suggestion-place > span {
+  display: contents;
+}
+.suggestion-place b {
+  grid-column: 2 / 4;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
 .suggestion-place small {
+  grid-column: 2;
   overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.suggestion-place b {
-  font-weight: 600;
-}
-.suggestion-place small {
-  color: var(--color-text-muted);
-  font-size: 13px;
+.suggestion-place em {
+  grid-column: 3;
+  grid-row: 2;
 }
 .suggestion-place em,
 .suggestion-action em {
@@ -1762,8 +1773,32 @@ button:disabled .export-note {
       0 0 0 100vmax rgb(27 41 52 / 40%),
       var(--shadow-raised);
   }
-  /* The dimmed page above the sheet takes the tap that closes it, so
-     nothing under it is pressed (panel.ts). */
+}
+/* On a phone held sideways it is a card over the route panel from the top
+   of the screen, over a dimmed page, so Download is in view on a screen
+   320 px tall; the choices below it scroll. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .export-menu {
+    position: fixed;
+    z-index: 1200;
+    top: calc(8px + var(--safe-top));
+    right: auto;
+    bottom: auto;
+    left: calc(8px + env(safe-area-inset-left, 0px));
+    width: calc(var(--side-panel) - 16px - env(safe-area-inset-left, 0px));
+    max-height: calc(
+      100dvh - 16px - var(--safe-top) - env(safe-area-inset-bottom, 0px)
+    );
+    box-shadow:
+      0 0 0 100vmax rgb(27 41 52 / 40%),
+      var(--shadow-raised);
+  }
+}
+/* As a sheet or a card over a dimmed page, Export has its title and Close,
+   and the dimmed page takes the tap that closes it, so nothing under it is
+   pressed (panel.ts). */
+@media (max-width: 759px) and (min-height: 501px),
+  (orientation: landscape) and (max-height: 500px) {
   .export-menu::before {
     content: '';
     position: fixed;
