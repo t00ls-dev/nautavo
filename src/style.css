@@ -1971,7 +1971,7 @@ dialog.settings .dialog-body {
   margin: 8px 4px 0;
 }
 /* The optional account (src/account-ui.ts): My account in rows like
-   Settings, a round badge with the address's initial first, and the
+   Settings, a round badge with the profile icon first, and the
    sign-in and deletion sheets with a field whose label sits above it. */
 .account-section {
   padding-top: 12px;
@@ -1990,12 +1990,6 @@ dialog.settings .dialog-body {
   border-radius: 50%;
   background: var(--color-soft);
   color: var(--color-primary);
-}
-.account-initial {
-  background: var(--color-primary);
-  color: #fff;
-  font-size: 15px;
-  font-weight: 700;
 }
 .account-row-text {
   display: flex;

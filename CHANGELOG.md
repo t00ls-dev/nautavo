@@ -8,6 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- My account shows the profile icon of the Account button beside your address instead of its first letter.
 - On phones held sideways, the map tools keep clear of the open route panel: where the map beside it is too narrow for one row, they take two, and the map's notices and Layers and analyses move below them.
 - On phones held sideways, Layers and analyses opens whole beside the route panel, open or closed, instead of partly behind it or off the screen, and scrolls to its last option on short screens.
 - On phones, the map credits button no longer crosses the map tools or hides behind the route panel for an instant while the panel opens or closes.
