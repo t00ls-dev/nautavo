@@ -1,4 +1,10 @@
-import { test, expect, type Page, type Route } from '@playwright/test';
+import {
+  test,
+  expect,
+  type Locator,
+  type Page,
+  type Route,
+} from '@playwright/test';
 import {
   BASEMAP_STYLE,
   TERRAIN_S3,
@@ -8,9 +14,13 @@ import {
   mapCanvas,
 } from './map-helpers';
 import { readFile } from 'node:fs/promises';
+import { defaults, encodeState } from '../src/core';
 import {
   base,
+  boxSettled,
   mockRegion,
+  mockRouting,
+  overlapping,
   exportAs,
   saveRoute,
   setLanguage,
@@ -489,6 +499,105 @@ test('mobile layers stay accessible without overlapping other map controls or th
   await page.locator('#layers-toggle').click();
   await expect(page.locator('#map-labels')).toHaveCount(0);
   await expect(page.locator('#layers-menu')).not.toContainText('2025 imagery');
+});
+test.describe('phones in landscape (#252)', () => {
+  test.use({ hasTouch: true, isMobile: true });
+  for (const [width, height] of [
+    [568, 320],
+    [844, 390],
+  ] as const)
+    for (const language of ['en', 'pt'] as const)
+      for (const panel of ['open', 'closed'] as const)
+        test(`Layers and analyses opens whole beside the ${panel} panel at ${width}x${height} in ${language}`, async ({
+          page,
+        }) => {
+          await page.setViewportSize({ width, height });
+          await mockRouting(page);
+          const state = defaults();
+          state.points = [
+            { name: 'Start', coord: [-22.93, -43.24] },
+            { name: 'Destination', coord: [-22.97, -43.19] },
+          ];
+          await page.goto(
+            `${base}${language === 'pt' ? '?lang=pt' : ''}${encodeState(state)}`,
+          );
+          await expect(page.locator('.route-marker').first()).toBeVisible();
+          if (panel === 'closed') {
+            await page.locator('#panel-toggle').tap();
+            await expect(page.locator('#route-panel')).toBeHidden();
+            await boxSettled(page, '#sheet');
+          }
+          await page.locator('#layers-toggle').tap();
+          const menu = page.locator('#layers-menu');
+          await expect(menu).toBeVisible();
+          // Inside the screen and clear of the panel, open or closed.
+          expect(
+            await menu.evaluate((m) => {
+              const r = m.getBoundingClientRect();
+              return (
+                r.left >= 0 &&
+                r.top >= 0 &&
+                r.right <= innerWidth &&
+                r.bottom <= innerHeight
+              );
+            }),
+          ).toBe(true);
+          expect(await overlapping(page, ['#layers-menu', '#sheet'])).toEqual(
+            [],
+          );
+          // Every option, scrolled into the menu's view when it is short,
+          // is the element a touch at its center reaches, its name whole.
+          const options = menu.locator(
+            '[role=menuitemradio]:visible, [role=menuitemcheckbox]:visible',
+          );
+          const problem = async (option: Locator) => {
+            await option.scrollIntoViewIfNeeded();
+            return option.evaluate((o) => {
+              const r = o.getBoundingClientRect(),
+                name =
+                  o.textContent.trim() ||
+                  (o as HTMLInputElement).labels?.[0]?.textContent!.trim();
+              if (
+                !o.contains(
+                  document.elementFromPoint(
+                    r.left + r.width / 2,
+                    r.top + r.height / 2,
+                  ),
+                )
+              )
+                return `${name} covered`;
+              const range = document.createRange();
+              range.selectNodeContents(o);
+              const text = range.getBoundingClientRect();
+              if (text.width && (text.left < r.left || text.right > r.right))
+                return `${name} cut`;
+              return null;
+            });
+          };
+          const count = await options.count();
+          expect(count).toBeGreaterThan(10);
+          const problems: string[] = [];
+          for (let i = 0; i < count; i++) {
+            const found = await problem(options.nth(i));
+            if (found) problems.push(found);
+          }
+          expect(problems).toEqual([]);
+          // The last option, a route mark's switch, turns with a touch.
+          const last = options.last();
+          const checked = await last.isChecked();
+          await last.scrollIntoViewIfNeeded();
+          await last.tap();
+          await expect(last).toBeChecked({ checked: !checked });
+          // The first, the Standard base map, is chosen and closes the menu.
+          const first = options.first();
+          await first.scrollIntoViewIfNeeded();
+          await first.tap();
+          await expect(menu).toBeHidden();
+          await expect(menu.locator('[data-layer=standard]')).toHaveAttribute(
+            'aria-checked',
+            'true',
+          );
+        });
 });
 for (const width of [320, 430])
   for (const language of ['en', 'pt'] as const)
