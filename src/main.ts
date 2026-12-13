@@ -1859,9 +1859,11 @@ function renderSummary(route: Route) {
   // Shown on the handle of the closed bottom sheet.
   $('peek-main').textContent = peek;
   $('summary-title').replaceChildren(...routeTitle());
-  // On wide screens the name field is the title: unnamed, it shows the ends.
+  // On wide screens the name field is the title: unnamed, it shows the ends,
+  // translated as the title's own spans are (Start, Return to start), since
+  // the page's translation knows the placeholder only as a whole.
   $<HTMLTextAreaElement>('route-name').placeholder =
-    `${titleName(state.points[0])} → ${titleName(state.points.at(-1)!)}`;
+    `${t(titleName(state.points[0]))} → ${t(titleName(state.points.at(-1)!))}`;
   fitRouteName();
   showTripLine(departure, locale);
   // The local roads to review are in the Itinerary (#305).
