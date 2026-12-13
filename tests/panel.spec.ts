@@ -1923,16 +1923,15 @@ function namedRouteLink(language: 'en' | 'pt', long: boolean) {
 }
 /**
  * The route's band on a phone as it is, as the main branch laid it out
- * (Simulate's icon and Navigate's icon and word, both icons below 360 px)
- * and with both icons: the part of the title in view (the letters above the
+ * (Simulate's icon and Navigate's icon and word, the fit `navigate-word`,
+ * both icons below 360 px) and with both icons: the part of the title in view (the letters above the
  * bottom of its box, so the lines its three-line limit cuts away do not
  * count), the band's height, the points' top and the two buttons.
  */
 function routeBand(page: Page) {
   return page.evaluate(() => {
     const band = document.querySelector<HTMLElement>('.summary-head')!,
-      title = document.getElementById('summary-title')!,
-      icon = document.querySelector<SVGElement>('#navigate .button-icon')!;
+      title = document.getElementById('summary-title')!;
     const inView = () => {
       const bottom = title.getBoundingClientRect().bottom + 0.5,
         range = document.createRange(),
@@ -1961,9 +1960,7 @@ function routeBand(page: Page) {
     const fit = band.dataset.fit!,
       now = read();
     band.dataset.fit = innerWidth < 360 ? 'icons' : 'navigate-word';
-    icon.style.display = 'inline';
     const main = read();
-    icon.style.display = '';
     band.dataset.fit = 'icons';
     const icons = read();
     band.dataset.fit = fit;
@@ -2034,7 +2031,7 @@ for (const [width, height] of [
 test('Simulate and Navigate get their words back when the band widens', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 430, height: 932 });
+  await page.setViewportSize({ width: 480, height: 950 });
   await openRouteBand(page, namedRouteLink('en', false));
   const band = page.locator('.summary-head'),
     travel = page.locator('#travel-route'),
@@ -2045,21 +2042,25 @@ test('Simulate and Navigate get their words back when the band widens', async ({
       language === 'pt' ? 'Simular' : 'Simulate',
     );
     await expect(navigate.locator('.button-label')).toBeVisible();
+    // Never words alone: each keeps its icon.
     for (const icon of await band.locator('button .button-icon').all())
-      await expect(icon).toBeHidden();
+      await expect(icon).toBeVisible();
   };
   for (const language of ['en', 'pt'] as const) {
     if (language === 'pt') await setLanguage(page, 'pt');
     const names = routeActionNames(language);
     for (const [width, height] of [
-      [430, 932],
+      [480, 950],
       [320, 568],
       [390, 844],
-      [430, 932],
+      [480, 950],
     ]) {
       await page.setViewportSize({ width, height });
-      if (width === 430) await words(language);
+      if (width === 480) await words(language);
       else await expect(band).not.toHaveAttribute('data-fit', 'words');
+      // Never a word without its icon.
+      for (const icon of await band.locator('button .button-icon').all())
+        await expect(icon).toBeVisible();
       // Named the same in every fit, and the title as readable as with the
       // icons alone.
       await expect(travel).toHaveAccessibleName(names.travel);
@@ -2068,10 +2069,10 @@ test('Simulate and Navigate get their words back when the band widens', async ({
       expect(now.title).toBe(icons.title);
     }
   }
-  // At 320 px Simulate keeps only its icon, and Navigate its word while the
-  // title keeps its line.
-  await page.setViewportSize({ width: 320, height: 568 });
-  await expect(travel.locator('.button-icon')).toBeVisible();
+  // At 390 px only Navigate keeps its word, beside Simulate's icon.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(band).toHaveAttribute('data-fit', 'navigate-word');
+  await expect(navigate.locator('.button-label')).toBeVisible();
   await expect(travel.locator('.button-label-short')).toBeHidden();
 });
 

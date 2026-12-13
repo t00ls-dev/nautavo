@@ -2943,11 +2943,9 @@ dialog.nav-notice.account-dialog {
     flex: none;
   }
   /* Simulate and Navigate as the band's room allows (fitRouteActions in
-     src/panel.ts): both words, Navigate's word with Simulate's icon, or both
-     icons; words without their icons. */
-  .summary-head #travel-route .button-label,
-  .summary-head[data-fit='words'] .button-icon,
-  .summary-head[data-fit='navigate-word'] #navigate .button-icon {
+     src/panel.ts): both icons with their words, Navigate's icon and word
+     with Simulate's icon, or both icons; never words alone. */
+  .summary-head #travel-route .button-label {
     display: none;
   }
   .summary-head[data-fit='words'] .button-label-short {

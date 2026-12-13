@@ -504,10 +504,11 @@ export function exportFormat(): ExportFormat {
 }
 
 /**
- * Simulate and Navigate beside the route's title on phones: their words
- * while both fit, then Navigate's word with Simulate's icon, then both icons,
- * whichever first keeps the title as readable as the icons alone leave it
- * (as many of its letters in view, in a band no taller). Chosen by the band's
+ * Simulate and Navigate beside the route's title on phones, always with
+ * their icons: both with their words while they fit, then Navigate's word
+ * with Simulate's icon alone, then both icons, whichever first keeps the
+ * title as readable as the icons alone leave it (as many of its letters in
+ * view, in a band no taller). Chosen by the band's
  * own width, again whenever it, the title or the language changes; wide
  * screens, without Navigate, keep Simulate route's icon and words.
  */
