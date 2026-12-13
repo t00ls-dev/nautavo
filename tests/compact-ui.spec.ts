@@ -366,6 +366,13 @@ for (const [width, height] of [
       await expect(page.locator('#fullscreen')).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(page.locator('#fit')).toBeFocused();
+      // A tool chosen with the keyboard closes the menu and hands focus
+      // back to More map tools, never to the page.
+      await page.keyboard.press('Enter');
+      await expect(menu).toBeHidden();
+      await expect(page.locator('#map-more')).toBeFocused();
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
       await expect(page.locator('#lock')).toBeFocused();
       await page.keyboard.press('Enter');
@@ -374,4 +381,13 @@ for (const [width, height] of [
         'aria-pressed',
         'true',
       );
+      await expect(page.locator('#map-more')).toBeFocused();
+      // Full screen from the menu, then out of it from the same menu.
+      const planner = page.locator('.planner');
+      await page.locator('#map-more').tap();
+      await page.locator('#fullscreen').tap();
+      await expect(planner).toHaveClass(/map-fullscreen/);
+      await page.locator('#map-more').tap();
+      await page.locator('#fullscreen').tap();
+      await expect(planner).not.toHaveClass(/map-fullscreen/);
     });

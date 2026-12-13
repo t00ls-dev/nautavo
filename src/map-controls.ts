@@ -94,6 +94,19 @@ export function setupMapControls(map: PlannerMap) {
   more.className = 'map-more';
   more.append(toggle, menu);
   popupMenu(toggle, menu);
+  // A tool chosen with the keyboard (a click with no pointer) closes the
+  // menu over the focused button: focus returns to More map tools while it
+  // shows, as with Escape, unless the tool moved focus elsewhere itself.
+  menu.addEventListener('click', (event) => {
+    const chosen = (event.target as Element).closest('button');
+    if (!chosen || event.detail !== 0) return;
+    const focus = document.activeElement;
+    if (
+      (focus === chosen || focus === document.body) &&
+      toggle.getClientRects().length > 0
+    )
+      toggle.focus();
+  });
   const history = group($('undo'), $('redo'));
   history.classList.add('map-history');
   container.append(
