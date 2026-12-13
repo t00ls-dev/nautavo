@@ -11,6 +11,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - On phones held sideways, Export opens as a card over the route panel with its title and Close, so Download is in view on the shortest screens; the other exports scroll below it.
 - On phones held sideways, a point's field stays in view while you type or paste into it, instead of moving up under the top of the panel when the route summary steps aside.
 - Place suggestions in a point's menu show the whole name, on the full width of the menu, with the distance beside the address below it; long names were cut to a few letters on narrow phones and beside the route panel of a phone held sideways.
+- A kind's share of the route in the Surface and Shoulder legends and in the printed route shows 100% or 0% only when it covers all or none of the route: nearly all of it shows >99%, a short stretch <1%, the same on paper as on the map.
 - On phones held sideways, the map tools keep clear of the open route panel: where the map beside it is too narrow for one row, they take two, and the map's notices and Layers and analyses move below them.
 - On phones held sideways, Layers and analyses opens whole beside the route panel, open or closed, instead of partly behind it or off the screen, and scrolls to its last option on short screens.
 - On phones, the map credits button no longer crosses the map tools or hides behind the route panel for an instant while the panel opens or closes.

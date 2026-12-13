@@ -412,13 +412,15 @@ export function setupPanel(map: PlannerMap): void {
     }
     reveal(field);
   });
-  // What is above a field can change as it is edited (the summary leaves
-  // once the route is out of date, at once for a pasted or filled-in
-  // address): once that is laid out, the field is brought back into view,
-  // and left where it is while it still shows whole.
+  // In the side panel of a phone held sideways, what is above a field can
+  // change as it is edited (the summary leaves once the route is out of
+  // date, at once for a pasted or filled-in address) and take the field
+  // out of the short panel's view: once that is laid out, the field is
+  // brought back into view, and left where it is while it still shows
+  // whole. The upright sheet keeps the field in view on its own.
   fields.addEventListener('input', (event) => {
     const field = event.target as HTMLElement;
-    if (!compactLayout() || !inField(field)) return;
+    if (!matchMedia(SIDE_SHEET).matches || !inField(field)) return;
     requestAnimationFrame(() => {
       if (document.activeElement !== field) return;
       const box = field.getBoundingClientRect(),

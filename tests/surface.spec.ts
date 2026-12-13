@@ -6,6 +6,7 @@ import { chooseColoring, coloringKinds } from './map-helpers';
 import {
   answerLate,
   base,
+  exportAs,
   holdRequests,
   openTab,
   setLanguage,
@@ -18,7 +19,7 @@ import {
  * booth near 0.2, a bridge from 0.6 to 0.62, a tunnel from 0.7 to 0.72 and a
  * ferry from 0.8 to 0.85 (#39); a shoulder mapped from 0.1 to 0.25 (#50).
  */
-function traceAnswer(body: string) {
+function traceAnswer(body: string, gravel = [0.3, 0.5]) {
   const coords = decodePolyline(
     (JSON.parse(body) as { encoded_polyline: string }).encoded_polyline,
   );
@@ -30,7 +31,7 @@ function traceAnswer(body: string) {
     if (booth) toll = true;
     return {
       length: meters(coords[i], c) / 1000,
-      surface: at(0.3, 0.5) ? 'gravel' : 'paved_smooth',
+      surface: at(gravel[0], gravel[1]) ? 'gravel' : 'paved_smooth',
       bridge: at(0.6, 0.62),
       tunnel: at(0.7, 0.72),
       use: at(0.8, 0.85) ? 'ferry' : 'road',
@@ -135,6 +136,24 @@ test('surface is asked only when its coloring is chosen, and the legend gives ea
   await chooseColoring(page, 'surface');
   await expect(items(page)).toHaveCount(2);
   expect(requests).toHaveLength(1);
+});
+
+test('a share rounded to 100% or 0% is shown as >99% and <1% in the legend and the printed route', async ({
+  page,
+}) => {
+  // One 1.1 km gravel edge on a 334 km route: 0.3% of it.
+  await setup(page, 3);
+  await mockTrace(page, (r) =>
+    r.fulfill({
+      json: traceAnswer(r.request().postData()!, [0.3, 0.31]),
+    }),
+  );
+  await chooseColoring(page, 'surface');
+  await expect(items(page)).toHaveText(['Paved>99%', 'Unpaved<1%']);
+  await exportAs(page, 'print-route');
+  await expect(page.locator('#print-document')).toContainText(
+    'Surface: paved >99%, unpaved <1%.',
+  );
 });
 
 test('surface that fails without a connection loads once it returns', async ({
