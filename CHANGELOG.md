@@ -8,6 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- On a computer, an unnamed route's title shows its generated ends in the page's language (Início → Volta ao início in Portuguese) instead of in English.
 - A kind's share of the route in the Surface and Shoulder legends and in the printed route shows 100% or 0% only when it covers all or none of the route: nearly all of it shows >99%, a short stretch <1%, the same on paper as on the map.
 - On phones held sideways, the map tools keep clear of the open route panel: where the map beside it is too narrow for one row, they take two, and the map's notices and Layers and analyses move below them.
 - On phones held sideways, Layers and analyses opens whole beside the route panel, open or closed, instead of partly behind it or off the screen, and scrolls to its last option on short screens.
