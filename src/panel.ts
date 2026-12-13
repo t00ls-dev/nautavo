@@ -144,13 +144,15 @@ export function setupPanel(map: PlannerMap): void {
   $('avoid-unpaved').after(icon('unpaved'));
   // The closed trip line starts with a clock (#303).
   $('trip-line').before(icon('clock'));
-  // Travel the route replays it, as the replay's own play button shows; an
-  // icon beside Navigate on phones, with its words on wide screens.
-  iconControl($('travel-route'), 'play', 'Travel the route');
-  // The accessible name starts with the visible label, so voice control
+  // Simulate route replays it, as the replay's own play button shows: its
+  // words on wide screens; beside Navigate on phones, Simulate or its icon.
+  // Every accessible name starts with the visible label, so voice control
   // finds it by what it shows (#217); the tooltip says more.
+  iconControl($('travel-route'), 'play', 'Simulate route');
+  $('travel-route').append(text('span', 'Simulate', 'button-label-short'));
   iconControl($('navigate'), 'navigate', 'Navigate');
   $('navigate').title = 'Start navigation';
+  fitRouteActions();
 
   const sheet = $('sheet'),
     handle = $('panel-toggle'),
@@ -499,6 +501,85 @@ const formatInputs = () =>
 export function exportFormat(): ExportFormat {
   return ([...formatInputs()].find((input) => input.checked)?.value ??
     'gpx') as ExportFormat;
+}
+
+/**
+ * Simulate and Navigate beside the route's title on phones: their words
+ * while both fit, then Navigate's word with Simulate's icon, then both icons,
+ * whichever first keeps the title as readable as the icons alone leave it
+ * (as many of its letters in view, in a band no taller). Chosen by the band's
+ * own width, again whenever it, the title or the language changes; wide
+ * screens, without Navigate, keep Simulate route's icon and words.
+ */
+function fitRouteActions() {
+  const band = document.querySelector<HTMLElement>('.summary-head')!,
+    title = $('summary-title'),
+    navigate = $('navigate');
+  const measure = (fit: RouteActionsFit) => {
+    band.dataset.fit = fit;
+    const overflows = [band, ...band.querySelectorAll('button')].some(
+      (e) => e.scrollWidth > e.clientWidth + 0.5,
+    );
+    return {
+      letters: lettersInView(title),
+      height: band.getBoundingClientRect().height,
+      overflows,
+    };
+  };
+  const choose = () => {
+    if (!band.offsetParent || getComputedStyle(navigate).display === 'none') {
+      delete band.dataset.fit;
+      return;
+    }
+    const icons = measure('icons');
+    const fits = (fit: RouteActionsFit) => {
+      const m = measure(fit);
+      return (
+        !m.overflows && m.letters >= icons.letters && m.height <= icons.height
+      );
+    };
+    if (!fits('words') && !fits('navigate-word')) band.dataset.fit = 'icons';
+  };
+  let frame = 0;
+  const later = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(choose);
+  };
+  // The band's width, read from the stats below it: the band holds the
+  // route's name field, whose own observer changes the band's height.
+  let width = -1;
+  new ResizeObserver(([entry]) => {
+    if (entry.contentRect.width === width) return;
+    width = entry.contentRect.width;
+    later();
+  }).observe($('summary-content'));
+  // The title's text, a new route or language (attributes are left out: the
+  // fit itself sets one).
+  new MutationObserver(later).observe(band, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+  });
+  document.fonts?.ready.then(later).catch(() => undefined);
+}
+type RouteActionsFit = 'words' | 'navigate-word' | 'icons';
+/**
+ * How many of an element's letters are in view: those above the bottom of
+ * its box, so the lines its three-line limit cuts away do not count.
+ */
+function lettersInView(element: HTMLElement): number {
+  const bottom = element.getBoundingClientRect().bottom + 0.5,
+    range = document.createRange(),
+    walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  let letters = 0;
+  for (let node = walker.nextNode(); node; node = walker.nextNode())
+    for (let i = 0; i < node.textContent!.length; i++) {
+      range.setStart(node, i);
+      range.setEnd(node, i + 1);
+      const box = range.getClientRects()[0];
+      if (box && box.width > 0 && box.bottom <= bottom) letters++;
+    }
+  return letters;
 }
 
 /**

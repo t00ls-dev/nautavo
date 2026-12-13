@@ -1791,7 +1791,7 @@ for (const [width, height] of [
   [1920, 1080],
 ])
   for (const language of ['en', 'pt'] as const)
-    test(`Travel the route sits beside the route's name at ${width}x${height} in ${language}`, async ({
+    test(`Simulate route sits beside the route's name at ${width}x${height} in ${language}`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height });
@@ -1817,6 +1817,18 @@ for (const [width, height] of [
         await expect(travel).toBeEnabled();
         await expect(page.locator('#travel-route')).toHaveCount(1);
         await expect(page.locator('#navigate')).toBeHidden();
+        // Its icon and whole name, as before the phones' fits.
+        await expect(travel).toHaveAccessibleName(
+          language === 'pt' ? 'Simular percurso' : 'Simulate route',
+        );
+        await expect(travel.locator('.button-icon')).toBeVisible();
+        await expect(travel.locator('.button-label')).toHaveText(
+          language === 'pt' ? 'Simular percurso' : 'Simulate route',
+        );
+        await expect(travel.locator('.button-label-short')).toBeHidden();
+        await expect(page.locator('.summary-head')).not.toHaveAttribute(
+          'data-fit',
+        );
         const fits = await page.evaluate(() => {
           const box = (s: string) =>
             document.querySelector(s)!.getBoundingClientRect();
@@ -1889,28 +1901,178 @@ test("an unnamed route's title shows its generated ends in the page's language",
   await setLanguage(page, 'pt');
   await expect(name).toHaveAttribute('placeholder', 'Início → Volta ao início');
 });
-test('Travel the route sits beside Navigate on phones, with its words on computers', async ({
-  page,
-}) => {
-  await mockRouting(page, { distance: 2100 });
-  await page.goto(roadOptionsLink({ prefer: true }));
-  const travel = page.locator('.summary-head #travel-route');
+/** A route of two points with short or long names, in `language`. */
+function namedRouteLink(language: 'en' | 'pt', long: boolean) {
+  const state = defaults();
+  state.language = language;
+  state.points = [
+    {
+      name: long
+        ? 'Rua Professora Maria de Lourdes Vasconcelos, Copacabana'
+        : 'Início',
+      coord: [-22.93, -43.24],
+    },
+    {
+      name: long
+        ? 'Estrada Velha da Tijuca, Alto da Boa Vista, Rio de Janeiro'
+        : 'Destino',
+      coord: [-22.97, -43.19],
+    },
+  ];
+  return base + encodeState(state);
+}
+/**
+ * The route's band on a phone as it is, as the main branch laid it out
+ * (Simulate's icon and Navigate's icon and word, both icons below 360 px)
+ * and with both icons: the part of the title in view (the letters above the
+ * bottom of its box, so the lines its three-line limit cuts away do not
+ * count), the band's height, the points' top and the two buttons.
+ */
+function routeBand(page: Page) {
+  return page.evaluate(() => {
+    const band = document.querySelector<HTMLElement>('.summary-head')!,
+      title = document.getElementById('summary-title')!,
+      icon = document.querySelector<SVGElement>('#navigate .button-icon')!;
+    const inView = () => {
+      const bottom = title.getBoundingClientRect().bottom + 0.5,
+        range = document.createRange(),
+        walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+      let shown = '';
+      for (let node = walker.nextNode(); node; node = walker.nextNode())
+        for (let i = 0; i < node.textContent!.length; i++) {
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          const box = range.getClientRects()[0];
+          if (box && box.width > 0 && box.bottom <= bottom)
+            shown += node.textContent![i];
+        }
+      return shown;
+    };
+    const read = () => ({
+      title: inView(),
+      height: band.getBoundingClientRect().height,
+      points: document.getElementById('points')!.getBoundingClientRect().top,
+      buttons: [...band.querySelectorAll('button')].map((b) => ({
+        width: b.getBoundingClientRect().width,
+        height: b.getBoundingClientRect().height,
+        cut: b.scrollWidth > b.clientWidth + 0.5,
+      })),
+    });
+    const fit = band.dataset.fit!,
+      now = read();
+    band.dataset.fit = innerWidth < 360 ? 'icons' : 'navigate-word';
+    icon.style.display = 'inline';
+    const main = read();
+    icon.style.display = '';
+    band.dataset.fit = 'icons';
+    const icons = read();
+    band.dataset.fit = fit;
+    return { fit, now, main, icons };
+  });
+}
+/** Opens the phone's route summary of `link` and waits for its band's fit. */
+async function openRouteBand(page: Page, link: string) {
+  await mockRouting(page, { distance: 23400 });
+  await page.goto(link);
+  const travel = page.locator('#travel-route');
   await expect(travel).toBeEnabled();
-  await expect(travel.locator('.button-label')).toBeVisible();
-  await page.setViewportSize({ width: 320, height: 640 });
   if (await travel.isHidden()) await page.locator('#panel-toggle').click();
   await expect(travel).toBeVisible();
-  await expect(travel).toHaveAccessibleName('Travel the route');
-  await expect(travel.locator('.button-label')).toBeHidden();
-  const [a, b] = await Promise.all(
-    ['#travel-route', '#navigate'].map((s) => page.locator(s).boundingBox()),
-  );
-  // Side by side, same height, Travel first; the title keeps its room.
-  expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x);
-  expect(Math.abs(a!.y - b!.y)).toBeLessThan(1);
-  expect(
-    (await page.locator('#summary-title').boundingBox())!.width,
-  ).toBeGreaterThanOrEqual(120);
+  await expect(page.locator('.summary-head')).toHaveAttribute('data-fit', /./);
+}
+const routeActionNames = (language: 'en' | 'pt') =>
+  language === 'pt'
+    ? { travel: 'Simular percurso', navigate: 'Navegar' }
+    : { travel: 'Simulate route', navigate: 'Navigate' };
+
+for (const [width, height] of [
+  [320, 568],
+  [390, 844],
+  [568, 320],
+  [844, 390],
+])
+  for (const language of ['en', 'pt'] as const)
+    for (const long of [false, true])
+      test(`Simulate and Navigate leave the route's ${long ? 'long' : 'short'} name readable at ${width}x${height} in ${language}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height });
+        // A font wider than the local one.
+        await page.addInitScript(() =>
+          document.addEventListener('DOMContentLoaded', () => {
+            const style = document.createElement('style');
+            style.textContent =
+              '#summary-title, .summary-head button { letter-spacing: 0.5px }';
+            document.head.append(style);
+          }),
+        );
+        await openRouteBand(page, namedRouteLink(language, long));
+        const names = routeActionNames(language);
+        await expect(page.locator('#travel-route')).toHaveAccessibleName(
+          names.travel,
+        );
+        await expect(page.locator('#navigate')).toHaveAccessibleName(
+          names.navigate,
+        );
+        const { fit, now, main, icons } = await routeBand(page);
+        // As much of the title as the icons alone leave in view, never less
+        // than main showed, in a band no taller and with the points no lower.
+        expect(now.title).toBe(icons.title);
+        expect(now.title.length).toBeGreaterThanOrEqual(main.title.length);
+        expect(now.height).toBeLessThanOrEqual(main.height + 0.5);
+        expect(now.points).toBeLessThanOrEqual(main.points + 0.5);
+        // Whole buttons at least 44 px square.
+        for (const button of now.buttons) {
+          expect(button.width).toBeGreaterThanOrEqual(44);
+          expect(button.height).toBeGreaterThanOrEqual(44);
+          expect(button.cut).toBe(false);
+        }
+        // The narrowest phone with long names needs both icons.
+        if (width === 320 && long) expect(fit).toBe('icons');
+      });
+
+test('Simulate and Navigate get their words back when the band widens', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 430, height: 932 });
+  await openRouteBand(page, namedRouteLink('en', false));
+  const band = page.locator('.summary-head'),
+    travel = page.locator('#travel-route'),
+    navigate = page.locator('#navigate');
+  const words = async (language: 'en' | 'pt') => {
+    await expect(band).toHaveAttribute('data-fit', 'words');
+    await expect(travel.locator('.button-label-short')).toHaveText(
+      language === 'pt' ? 'Simular' : 'Simulate',
+    );
+    await expect(navigate.locator('.button-label')).toBeVisible();
+    for (const icon of await band.locator('button .button-icon').all())
+      await expect(icon).toBeHidden();
+  };
+  for (const language of ['en', 'pt'] as const) {
+    if (language === 'pt') await setLanguage(page, 'pt');
+    const names = routeActionNames(language);
+    for (const [width, height] of [
+      [430, 932],
+      [320, 568],
+      [390, 844],
+      [430, 932],
+    ]) {
+      await page.setViewportSize({ width, height });
+      if (width === 430) await words(language);
+      else await expect(band).not.toHaveAttribute('data-fit', 'words');
+      // Named the same in every fit, and the title as readable as with the
+      // icons alone.
+      await expect(travel).toHaveAccessibleName(names.travel);
+      await expect(navigate).toHaveAccessibleName(names.navigate);
+      const { now, icons } = await routeBand(page);
+      expect(now.title).toBe(icons.title);
+    }
+  }
+  // At 320 px Simulate keeps only its icon, and Navigate its word while the
+  // title keeps its line.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(travel.locator('.button-icon')).toBeVisible();
+  await expect(travel.locator('.button-label-short')).toBeHidden();
 });
 
 for (const [width, height] of [

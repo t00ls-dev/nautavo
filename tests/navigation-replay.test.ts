@@ -37,8 +37,8 @@ it('places the traveler on the track, heading along it, at the passage time', ()
   expect(end.time - departure).toBeCloseTo((index.total / 1000) * 60_000, -1);
 });
 
-it('advances like Travel the route and stops at the destination', () => {
-  // One second at 2× covers 500 m, as in Travel the route.
+it('advances like Simulate route and stops at the destination', () => {
+  // One second at 2× covers 500 m, as in Simulate route.
   expect(replayAdvance(0, 1000, 2, index.total)).toBe(2 * METERS_PER_SECOND);
   expect(replayAdvance(index.total - 10, 1000, 10, index.total)).toBe(
     index.total,

@@ -1325,6 +1325,10 @@ header button.icon-control {
 .summary-head #travel-route {
   flex: none;
 }
+/* Simulate's short word shows only beside Navigate on phones. */
+.summary-head .button-label-short {
+  display: none;
+}
 #route-details > details[open],
 #itinerary > details[open],
 .saved-routes[open],
@@ -2934,17 +2938,28 @@ dialog.nav-notice.account-dialog {
   .summary-head #summary-title {
     display: -webkit-box;
   }
-  /* Travel the route beside Navigate, as an icon. */
-  .summary-head #travel-route {
-    width: var(--control);
-    padding: 0;
-  }
-  .summary-head #travel-route .button-label {
-    display: none;
-  }
   #navigate {
     display: inline-flex;
     flex: none;
+  }
+  /* Simulate and Navigate as the band's room allows (fitRouteActions in
+     src/panel.ts): both words, Navigate's word with Simulate's icon, or both
+     icons; words without their icons. */
+  .summary-head #travel-route .button-label,
+  .summary-head[data-fit='words'] .button-icon,
+  .summary-head[data-fit='navigate-word'] #navigate .button-icon {
+    display: none;
+  }
+  .summary-head[data-fit='words'] .button-label-short {
+    display: inline;
+  }
+  .summary-head:not([data-fit='words']) #travel-route,
+  .summary-head[data-fit='icons'] #navigate {
+    width: var(--control);
+    padding: 0;
+  }
+  .summary-head[data-fit='icons'] #navigate .button-label {
+    display: none;
   }
   /* Room for wider fonts on the narrowest phones. */
   .export-actions > button {
@@ -5400,19 +5415,20 @@ dialog:modal:not(.nav-screen),
   width: 18px;
   height: 18px;
 }
-/* The activity replay's notices (#156), stacked in arrival order. */
-.nav-activity-notices {
+/* A replay's notices (#156), stacked in arrival order. */
+.nav-replay-notices {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
 }
-.nav-activity-notices:empty {
+.nav-replay-notices:empty {
   display: none;
 }
 /* Each notice is drawn as the peak labels on the planner map, white with the value's color on its border and icon, the
-   value in bold; a skipped stop in neutral grey. */
-.nav-activity-notice {
+   value in bold; a skipped stop, or a simulated route's first notice, in
+   neutral grey. */
+.nav-replay-notice {
   --extreme: var(--color-border-strong);
   gap: 6px;
   padding: 6px 12px 6px 10px;
@@ -5423,10 +5439,10 @@ dialog:modal:not(.nav-screen),
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
-.nav-activity-notice .button-icon {
+.nav-replay-notice .button-icon {
   color: var(--extreme);
 }
-.nav-activity-notice b {
+.nav-replay-notice b {
   white-space: nowrap;
 }
 /* Route overview and compass, a column at the top right of the map. */
@@ -6423,17 +6439,6 @@ body.activity-open #fit {
   min-height: 44px;
   padding: 0 8px;
   white-space: nowrap;
-}
-/* The narrowest phones keep the route's ends readable: Navigate shows its
-   icon, named by its label. */
-@media (max-width: 359px) {
-  #navigate {
-    width: var(--control);
-    padding: 0;
-  }
-  #navigate .button-label {
-    display: none;
-  }
 }
 /* Save route and Export keep their words whole, without their icons, there and
    in the narrow panel of a phone in landscape. */

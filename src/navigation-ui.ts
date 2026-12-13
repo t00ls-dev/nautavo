@@ -1475,6 +1475,7 @@ export function setupNavigation(deps: {
       replaying = false;
       screen.classList.remove('replaying');
       $('nav-replay').hidden = true;
+      clearReplayNotices();
     }
     const back = activity ? activityBack : null;
     if (activity) endActivity();
@@ -1751,21 +1752,21 @@ export function setupNavigation(deps: {
   /** Timers of the notices on screen, cleared when the replay ends. */
   const noticeTimers = new Set<number>();
   /**
-   * A short notice over the map for a few seconds: a stop the replay
-   * skipped, or a highest value it has just passed. Notices close together
-   * stack, each leaving on its own time; the oldest goes first when the
-   * stack is full.
+   * A short notice over the map for a few seconds: that a simulated route
+   * uses no location, a stop an activity's replay skipped, or a highest
+   * value it has just passed. Notices close together stack, each leaving on
+   * its own time; the oldest goes first when the stack is full.
    */
-  function activityNotice(
+  function replayNotice(
     name: IconName,
     message: string,
     value = '',
     kind?: Peak['kind'],
   ) {
-    const stack = $('nav-activity-notices');
+    const stack = $('nav-replay-notices');
     const chip = document.createElement('p');
     // A peak takes its color, as its label on the planner map.
-    chip.className = `nav-chip nav-activity-notice${kind ? ` activity-peak-${kind}` : ''}`;
+    chip.className = `nav-chip nav-replay-notice${kind ? ` activity-peak-${kind}` : ''}`;
     chip.append(
       icon(name),
       text('span', message),
@@ -1781,7 +1782,7 @@ export function setupNavigation(deps: {
     noticeTimers.add(timer);
   }
   const showSkipped = (stop: Stop) =>
-    activityNotice(
+    replayNotice(
       'pause',
       `Stop of ${Math.max(1, Math.round((stop.to - stop.from) / 60_000))} min skipped`,
     );
@@ -1798,12 +1799,7 @@ export function setupNavigation(deps: {
   function announcePeak(peak: Peak) {
     // As the peak's label on the planner map.
     const shown = peakLabel(peak, deps.locale());
-    activityNotice(
-      PEAK_ICONS[peak.kind],
-      PEAK_TEXT[peak.kind],
-      shown,
-      peak.kind,
-    );
+    replayNotice(PEAK_ICONS[peak.kind], PEAK_TEXT[peak.kind], shown, peak.kind);
   }
   /** Playback speeds: a route replay's, or real time × for an activity. */
   function setRates(rates: number[], chosen: number) {
@@ -1817,12 +1813,15 @@ export function setupNavigation(deps: {
       }),
     );
   }
+  /** Removes the replay's notices, so none outlives it. */
+  function clearReplayNotices() {
+    for (const timer of noticeTimers) clearTimeout(timer);
+    noticeTimers.clear();
+    $('nav-replay-notices').replaceChildren();
+  }
   function endActivity() {
     activity = null;
     activityBack = null;
-    for (const timer of noticeTimers) clearTimeout(timer);
-    noticeTimers.clear();
-    $('nav-activity-notices').replaceChildren();
     values.end();
     setRates(ROUTE_RATES, 1);
   }
@@ -1880,7 +1879,10 @@ export function setupNavigation(deps: {
     else replayAt(share * replayIndex.total);
   };
   setReplayPlaying(false);
-  /** Travel the route (#154): replays it on this screen, paused at the start. */
+  /**
+   * Simulate route (#154): replays it on this screen, paused at the start,
+   * and says that it uses no location.
+   */
   function travelRoute() {
     const planned = deps.route();
     if (!planned) return;
@@ -1894,6 +1896,10 @@ export function setupNavigation(deps: {
     replayDistance = 0;
     start(false, true);
     setReplayPlaying(false);
+    replayNotice(
+      'play',
+      'See how the route will go, without using your location.',
+    );
   }
 
   return {

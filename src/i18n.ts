@@ -690,7 +690,10 @@ const pt: Record<string, string> = {
   Twilight: 'Crepúsculo',
   Dark: 'Escuro',
   'Choose a departure date': 'Escolha a data de partida',
-  'Travel the route': 'Percorrer a rota',
+  'Simulate route': 'Simular percurso',
+  Simulate: 'Simular',
+  'See how the route will go, without using your location.':
+    'Veja como será o percurso, sem usar sua localização.',
   Play: 'Reproduzir',
   Pause: 'Pausar',
   'Playback speed': 'Velocidade da reprodução',

@@ -2362,13 +2362,17 @@ test.describe('replay on the navigation screen', () => {
     page.on('request', (r) => {
       if (/\/route\/v1\/|valhalla/.test(r.url())) routing++;
     });
-    // Travel the route: in More actions on phones, beside the route's ends
-    // on wide screens.
+    // Simulate route, beside Navigate and the route's ends.
     const travel = page.locator('#travel-route');
-    await expect(travel).toHaveText('Travel the route');
+    await expect(travel).toHaveAccessibleName('Simulate route');
     await travelRoute(page);
     const screen = page.getByRole('dialog', { name: 'Navigation' });
     await expect(screen).toBeVisible();
+    // It says that it uses no location.
+    const notices = page.locator('#nav-replay-notices');
+    await expect(notices).toHaveText(
+      'See how the route will go, without using your location.',
+    );
     // It opens paused at the start.
     await expect(page.locator('#nav-replay-position')).toHaveValue('0');
     await expect(screen.getByRole('button', { name: 'Play' })).toBeVisible();
@@ -2414,10 +2418,12 @@ test.describe('replay on the navigation screen', () => {
     await expect(travel).toBeFocused();
     await travel.click();
     await expect(page.locator('#nav-replay-position')).toHaveValue('0');
-    // Left halfway, it begins at the start again too.
+    // Left halfway, it begins at the start again too, and its notice leaves
+    // with it.
     await page.locator('#nav-replay-position').fill('450');
     await page.getByRole('button', { name: 'End navigation' }).click();
-    await expect(travel).toHaveText('Travel the route');
+    await expect(notices.locator('.nav-chip')).toHaveCount(0);
+    await expect(travel).toHaveAccessibleName('Simulate route');
     await travel.click();
     await expect(page.locator('#nav-replay-position')).toHaveValue('0');
   });
@@ -2435,8 +2441,8 @@ test.describe('replay on the navigation screen', () => {
       await setLanguage(page, language);
       // The button's label stays on one line inside it.
       const label = page.locator('#travel-route');
-      await expect(label).toHaveText(
-        language === 'pt' ? 'Percorrer a rota' : 'Travel the route',
+      await expect(label).toHaveAccessibleName(
+        language === 'pt' ? 'Simular percurso' : 'Simulate route',
       );
       expect(
         await label.evaluate(
@@ -2447,6 +2453,11 @@ test.describe('replay on the navigation screen', () => {
       ).toBe(true);
       await label.click();
       await expect(page.locator('#nav-replay')).toBeVisible();
+      await expect(page.locator('#nav-replay-notices')).toHaveText(
+        language === 'pt'
+          ? 'Veja como será o percurso, sem usar sua localização.'
+          : 'See how the route will go, without using your location.',
+      );
       await page.locator('#nav-replay-position').fill('400');
       expect(await fits(page)).toEqual([]);
     });

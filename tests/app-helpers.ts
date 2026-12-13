@@ -416,7 +416,7 @@ export async function openTab(page: Page, id: RouteTab) {
   await page.locator(`#tab-${id}`).click();
 }
 
-/** Travel the route, beside the route's name (and Navigate on phones). */
+/** Simulate route, beside the route's name (and Navigate on phones). */
 export async function travelRoute(page: Page) {
   await page.locator('#travel-route').click();
 }
