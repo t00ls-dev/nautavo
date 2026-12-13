@@ -6,6 +6,10 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ## 2026-12-13
 
+### Changed
+
+- On phones, the map tools take less room: held sideways too, More map tools (…) holds Full screen, Fit route and Lock editing, and Undo and Redo show only when there is a change to undo or redo, without moving the other tools.
+
 ### Fixed
 
 - With the keyboard, Undo or Redo pressed for the last time hands focus to the other one, or to Lock editing or a point field when neither is left, instead of losing it.

@@ -18,7 +18,7 @@ import { swallowNextClick } from './touch-click';
  * where the route panel is a sheet over the map; the same queries are in
  * `style.css`.
  */
-const COMPACT = '(max-width: 759px), (max-height: 500px)';
+export const COMPACT = '(max-width: 759px), (max-height: 500px)';
 export const compactLayout = (): boolean => matchMedia(COMPACT).matches;
 /** A phone in landscape: the sheet is a panel on the left, never dragged (#252). */
 const SIDE_SHEET = '(orientation: landscape) and (max-height: 500px)';

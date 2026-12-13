@@ -3019,18 +3019,22 @@ dialog.nav-notice.account-dialog {
     min-height: 44px;
   }
 }
-/* Upright phones keep the column short: More map tools opens the tools used
-   less, each with its name. */
-@media (max-width: 759px) and (min-height: 501px) {
+/* Phones keep the tools short: More map tools opens the tools used less,
+   each with its name, to the left of the upright column, centered on its
+   button so it clears the header and the sheet. Undo and Redo show only
+   when they can act, at the free end of the tools (src/map-controls.ts),
+   which keeps their slots, so nothing else moves as the history changes. */
+@media (max-width: 759px), (max-height: 500px) {
   .map-more > #map-more {
     display: flex;
     border-radius: 10px;
   }
   .map-more > .map-more-menu {
     position: absolute;
-    bottom: 0;
+    top: 50%;
     right: calc(100% + 10px);
     width: max-content;
+    transform: translateY(-50%);
   }
   .map-more > .map-more-menu[hidden] {
     display: none !important;
@@ -3050,6 +3054,23 @@ dialog.nav-notice.account-dialog {
   .map-tool-group.map-more-menu button:focus-visible::after {
     content: none;
   }
+  #undo:disabled,
+  #redo:disabled {
+    visibility: hidden;
+  }
+  .map-history:has(> :disabled) {
+    background: transparent;
+    box-shadow: none;
+    pointer-events: none;
+  }
+  .map-history:has(> :disabled) > :enabled {
+    border-radius: 10px;
+    box-shadow: var(--shadow-control);
+    pointer-events: auto;
+  }
+}
+/* Upright phones. */
+@media (max-width: 759px) and (min-height: 501px) {
   /* Opening the sheet, the credits rise with it in the same frame, before
      its measured height catches up. */
   .planner:not(.panel-closed):not(.sheet-dragging):not(.map-fullscreen)
@@ -3080,9 +3101,6 @@ dialog.nav-notice.account-dialog {
   .map-tool-group {
     display: flex;
   }
-  .map-more > .map-more-menu[hidden] {
-    display: flex !important;
-  }
   .map-tool-group > :first-child,
   .map-tool-group > :first-child > button {
     border-radius: 10px 0 0 10px;
@@ -3090,6 +3108,19 @@ dialog.nav-notice.account-dialog {
   .map-tool-group > :last-child,
   .map-tool-group > :last-child > button {
     border-radius: 0 10px 10px 0;
+  }
+  /* More map tools drops below the row, from its right edge, a column. */
+  .map-more > .map-more-menu {
+    display: grid;
+    top: calc(100% + 8px);
+    right: 0;
+    transform: none;
+  }
+  .map-more > .map-more-menu > :first-child {
+    border-radius: 10px 10px 0 0;
+  }
+  .map-more > .map-more-menu > :last-child {
+    border-radius: 0 0 10px 10px;
   }
   /* Too short for a sheet: Map layers drops below the tools instead. */
   #layers-menu {

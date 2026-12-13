@@ -367,7 +367,8 @@ test('without the style or WebGL the route still draws with a notice', async ({
   await page.reload();
   await expect(page.locator('#map-no-gl')).toBeVisible();
   await expect(page.locator('#map-no-style')).toBeHidden();
-  // The tools of a map that cannot be drawn are hidden; Undo stays (#216).
+  // The tools of a map that cannot be drawn are hidden; Undo stays (#216),
+  // shown on a phone once there is a change to take back.
   for (const tool of [
     '#layers-toggle',
     '#locate',
@@ -377,6 +378,8 @@ test('without the style or WebGL the route still draws with a notice', async ({
     '#map-note',
   ])
     await expect(page.locator(tool)).toBeHidden();
+  await expect(page.locator('#undo')).toBeHidden();
+  await page.locator('#reverse').click();
   await expect(page.locator('#undo')).toBeVisible();
   await setLanguage(page, 'pt');
   await expect(page.locator('#map-no-gl')).toContainText(

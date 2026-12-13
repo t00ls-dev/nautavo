@@ -2,6 +2,7 @@ import { icon, iconControl } from './icons';
 import { popupMenu } from './popup-menu';
 import { isolate, type PlannerMap } from './planner-map';
 import { byId as $, optionalById } from './dom';
+import { COMPACT } from './panel';
 
 /** A corner of the map holding controls, above the map's own layers. */
 export function mapCorner(
@@ -78,7 +79,7 @@ export function setupMapControls(map: PlannerMap) {
     element.append(...items);
     return element;
   };
-  // On upright phones a menu holds the last group; elsewhere it stays shown.
+  // On phones a menu holds the last group; wider screens show it in the column.
   const toggle = document.createElement('button'),
     menu = group($('fullscreen'), $('fit'), $('lock'));
   toggle.id = 'map-more';
@@ -93,11 +94,41 @@ export function setupMapControls(map: PlannerMap) {
   more.className = 'map-more';
   more.append(toggle, menu);
   popupMenu(toggle, menu);
+  // A tool chosen with the keyboard (a click with no pointer) closes the
+  // menu over the focused button: focus returns to More map tools while it
+  // shows, as with Escape, unless the tool moved focus elsewhere itself.
+  menu.addEventListener('click', (event) => {
+    const chosen = (event.target as Element).closest('button');
+    if (!chosen || event.detail !== 0) return;
+    const focus = document.activeElement;
+    if (
+      (focus === chosen || focus === document.body) &&
+      toggle.getClientRects().length > 0
+    )
+      toggle.focus();
+  });
+  const history = group($('undo'), $('redo'));
+  history.classList.add('map-history');
   container.append(
     group($('locate'), $('layers-toggle').parentElement!),
-    group($('undo'), $('redo')),
+    history,
     more,
   );
+  // On phones Undo and Redo show only when they can act (style.css), at the
+  // free end of the tools so nothing else moves: below More map tools in
+  // the upright column, first in the row of short screens, which is held
+  // to the right. The page's order follows, so the keyboard meets them
+  // where they are seen; wider screens keep them in the middle.
+  const row = matchMedia('(max-height: 500px)'),
+    phone = matchMedia(COMPACT);
+  const placeHistory = () => {
+    if (row.matches) container.prepend(history);
+    else if (phone.matches) container.append(history);
+    else more.before(history);
+  };
+  placeHistory();
+  row.addEventListener('change', placeHistory);
+  phone.addEventListener('change', placeHistory);
   // Short screens stand the tools in one row, which wraps beside the open
   // panel where the map is too narrow for it (style.css); the notices and
   // Map layers below the row then make room for its second line.
