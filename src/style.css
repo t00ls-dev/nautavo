@@ -3028,22 +3028,24 @@ dialog.nav-notice.account-dialog {
     min-height: 44px;
   }
 }
-/* Phones keep the tools short: More map tools opens the tools used less,
-   each with its name, to the left of the upright column, centered on its
-   button so it clears the header and the sheet. Undo and Redo show only
-   when they can act, at the free end of the tools (src/map-controls.ts),
-   which keeps their slots, so nothing else moves as the history changes. */
+/* On phones the menu sits below the header, independent of the history.
+   Disabled history tools take no room. */
 @media (max-width: 759px), (max-height: 500px) {
+  .map-action-control {
+    position: relative;
+  }
+  .map-more {
+    position: static;
+  }
   .map-more > #map-more {
     display: flex;
     border-radius: 10px;
   }
   .map-more > .map-more-menu {
     position: absolute;
-    top: 50%;
+    top: calc(var(--control) + 8px);
     right: calc(100% + 10px);
     width: max-content;
-    transform: translateY(-50%);
   }
   .map-more > .map-more-menu[hidden] {
     display: none !important;
@@ -3063,19 +3065,12 @@ dialog.nav-notice.account-dialog {
   .map-tool-group.map-more-menu button:focus-visible::after {
     content: none;
   }
-  #undo:disabled,
-  #redo:disabled {
-    visibility: hidden;
-  }
-  .map-history:has(> :disabled) {
-    background: transparent;
-    box-shadow: none;
-    pointer-events: none;
+  .map-history > :disabled,
+  .map-history:not(:has(> :enabled)) {
+    display: none;
   }
   .map-history:has(> :disabled) > :enabled {
     border-radius: 10px;
-    box-shadow: var(--shadow-control);
-    pointer-events: auto;
   }
 }
 /* Upright phones. */
@@ -3103,12 +3098,24 @@ dialog.nav-notice.account-dialog {
     visibility: hidden;
   }
 }
-/* Short landscape screens: the tools sit in one row. */
+/* Short screens anchor the first tools while the rest can wrap or disappear. */
 @media (max-height: 500px) {
   .map-action-control {
     display: flex;
-    width: auto;
-    gap: 6px;
+    flex-wrap: wrap;
+    --map-tool-gap: 6px;
+    gap: var(--map-tool-gap);
+    width: calc(6 * var(--control) + 3 * var(--map-tool-gap) + 2px);
+    max-width: calc(
+      100vw - 20px - env(safe-area-inset-left, 0px) -
+        env(safe-area-inset-right, 0px)
+    );
+  }
+  .map-corner > .map-action-control {
+    pointer-events: none;
+  }
+  .map-action-control > * {
+    pointer-events: auto;
   }
   .map-tool-group {
     display: flex;
@@ -3126,7 +3133,11 @@ dialog.nav-notice.account-dialog {
     display: grid;
     top: calc(100% + 8px);
     right: 0;
-    transform: none;
+    max-width: 100%;
+  }
+  .map-more-menu .button-label {
+    white-space: normal;
+    text-align: left;
   }
   .map-more > .map-more-menu > :first-child {
     border-radius: 10px 10px 0 0;
@@ -3199,9 +3210,6 @@ dialog.nav-notice.account-dialog {
   /* Map layers drops below the whole row of tools, at the map's right edge,
      no wider than the map beside the panel (open or closed), and scrolls
      when the screen is too short for it. */
-  .planner .map-action-control {
-    position: relative;
-  }
   .planner .layer-control {
     position: static;
   }
@@ -3226,8 +3234,6 @@ dialog.nav-notice.account-dialog {
      its last group goes below the first two, and the notices and Map layers
      below both (map-tools-wrapped, src/map-controls.ts). */
   .planner:not(.panel-closed):not(.map-fullscreen) .map-action-control {
-    flex-wrap: wrap;
-    justify-content: flex-end;
     max-width: calc(
       100vw - var(--side-panel) - 18px - env(safe-area-inset-right, 0px)
     );

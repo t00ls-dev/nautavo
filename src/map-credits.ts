@@ -17,10 +17,8 @@ const within = (a: DOMRect, b: DOMRect, room: number) =>
  * On an upright phone the credits sit at the map's right edge, just above the
  * sheet, and follow it as it moves. They step left of the tool column
  * (credits-aside, style.css) only while the right edge would bring their
- * button within TOOL_CLEARANCE of a tool shown there, or onto the column's
- * empty slots (Undo and Redo while they cannot act), which would take the
- * tap; judged by where everything stands at that moment, so they come back
- * as soon as there is room.
+ * button within TOOL_CLEARANCE of a visible tool or onto the column's
+ * box, which would take the tap. They come back as soon as there is room.
  */
 function keepCreditsClear(map: PlannerMap, credits: HTMLElement) {
   const corner = mapCorner(map, 'top-right');
