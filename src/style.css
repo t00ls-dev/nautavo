@@ -3026,6 +3026,19 @@ dialog.nav-notice.account-dialog {
   .map-tool-group.map-more-menu button:focus-visible::after {
     content: none;
   }
+  /* Opening the sheet, the credits rise with it in the same frame, before
+     its measured height catches up. */
+  .planner:not(.panel-closed):not(.sheet-dragging):not(.map-fullscreen)
+    .map-credits {
+    bottom: calc(max(var(--sheet-height, 0px), var(--sheet-half)) + 10px);
+  }
+  /* Closing, they stay beside the tool column until the sheet's closed
+     height is measured (sheet-measured-closed, src/panel.ts), so they come
+     down before reaching the corner, never across the column. */
+  .planner.panel-closed:not(.sheet-measured-closed):not(.map-fullscreen)
+    .map-credits {
+    right: calc(64px + env(safe-area-inset-right, 0px));
+  }
 }
 /* Short landscape screens: the tools sit in one row. */
 @media (max-height: 500px) {

@@ -1,5 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
-import { holdMap, mapIdle, mapReady, mockBasemap } from './map-helpers';
+import {
+  holdMap,
+  mapIdle,
+  mapReady,
+  mockBasemap,
+  turnMap,
+} from './map-helpers';
 import { base, mockRouting, setLanguage, pressMapTool } from './app-helpers';
 
 /** Turning the planner map (#133): gestures, compass and a turned map. */
@@ -25,16 +31,6 @@ const bearing = (page: Page) =>
       window as unknown as { plannerMap: { getBearing(): number } }
     ).plannerMap.getBearing(),
   );
-const turn = (page: Page, degrees: number) =>
-  page.evaluate((d) => {
-    (
-      window as unknown as {
-        plannerMap: { gl(): { setBearing(b: number): void } };
-      }
-    ).plannerMap
-      .gl()
-      .setBearing(d);
-  }, degrees);
 /** Where a coordinate is on the page. */
 const onPage = async (page: Page, coord: [number, number]) => {
   const box = (await page.locator('#map').boundingBox())!;
@@ -94,7 +90,7 @@ test.describe('desktop', () => {
   }) => {
     await setup(page);
     await route(page);
-    await turn(page, 70);
+    await turnMap(page, 70);
     await pressMapTool(page, 'fit');
     await mapIdle(page);
     const marker = page.locator('.route-marker').nth(1);
@@ -199,7 +195,7 @@ test.describe('phone', () => {
       return r.fulfill({ json: { elevation: [12] } });
     });
     await page.locator('#panel-toggle').click();
-    await turn(page, 90);
+    await turnMap(page, 90);
     await mapIdle(page);
     await holdMap(page, 120, 200);
     await expect(page.locator('#point-menu')).toBeVisible();
@@ -231,7 +227,7 @@ test.describe('phone', () => {
       await setup(page);
       await setLanguage(page, language);
       await page.locator('#panel-toggle').click();
-      await turn(page, 45);
+      await turnMap(page, 45);
       const compass = page.locator('#compass');
       await expect(compass).toBeVisible();
       const box = (await compass.boundingBox())!;

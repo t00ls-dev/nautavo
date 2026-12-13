@@ -1,4 +1,4 @@
-import { mapCanvas, mapIdle } from './map-helpers';
+import { mapCanvas, mapIdle, turnMap } from './map-helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { defaults, encodeState } from '../src/core';
 import { chooseUnits } from './unit-settings';
@@ -322,15 +322,7 @@ test('on a turned map weather markers cluster again and stay upright', async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await open(page, 'en');
-  await page.evaluate(() =>
-    (
-      window as unknown as {
-        plannerMap: { gl(): { setBearing(b: number): void } };
-      }
-    ).plannerMap
-      .gl()
-      .setBearing(70),
-  );
+  await turnMap(page, 70);
   await mapIdle(page);
   const map = await layout(page);
   for (const [i, a] of map.visible.entries())

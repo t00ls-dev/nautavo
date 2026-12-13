@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockBasemap } from './map-helpers';
+import { mapReady, mockBasemap, turnMap } from './map-helpers';
 import { base, setLanguage } from './app-helpers';
 test.use({ isMobile: true, hasTouch: true });
 test.beforeEach(async ({ page }) => {
@@ -218,3 +218,107 @@ test('credit and help links preserve a route in the app; modal translates and fo
   expect(page.url()).toBe(appUrl);
   await expect(page.locator('#download')).toBeEnabled();
 });
+
+/** A box as [left, top, right, bottom]. */
+type Box = [number, number, number, number];
+/**
+ * Taps the sheet's handle, then records the credits on every frame until the
+ * sheet and the credits stop moving: their box, how many of the five points
+ * of their 44 px target (corners and center) reach them, the tool column's
+ * buttons, the sheet's top and whether it is closed.
+ */
+function moveSheet() {
+  const box = (e: Element): Box => {
+    const r = e.getBoundingClientRect();
+    return [r.left, r.top, r.right, r.bottom];
+  };
+  const credits = document.querySelector('.map-credits')!,
+    sheet = document.querySelector('#sheet')!;
+  const column = [
+    '#locate',
+    '#layers-toggle',
+    '#undo',
+    '#redo',
+    '#map-more',
+    '#compass',
+  ].map((s) => document.querySelector(s)!);
+  type Frame = {
+    credits: Box;
+    shown: boolean;
+    reached: number;
+    column: Box[];
+    sheetTop: number;
+    closed: boolean;
+  };
+  const frames: Frame[] = [];
+  return new Promise<Frame[]>((done) => {
+    let still = 0;
+    const record = () => {
+      const [l, t, r, b] = box(credits);
+      const frame = {
+        credits: [l, t, r, b] as Box,
+        shown: getComputedStyle(credits).visibility !== 'hidden',
+        reached: [
+          [l + 1, t + 1],
+          [r - 1, t + 1],
+          [l + 1, b - 1],
+          [r - 1, b - 1],
+          [(l + r) / 2, (t + b) / 2],
+        ].filter(([x, y]) => credits.contains(document.elementFromPoint(x, y)))
+          .length,
+        column: column.map(box),
+        sheetTop: box(sheet)[1],
+        closed: document.body.classList.contains('panel-closed'),
+      };
+      const last = frames.at(-1);
+      still =
+        last &&
+        JSON.stringify([last.credits, last.sheetTop]) ===
+          JSON.stringify([frame.credits, frame.sheetTop])
+          ? still + 1
+          : 0;
+      frames.push(frame);
+      // Settled: ten frames without movement, or a bound against a loop.
+      if (still < 10 && frames.length < 600) requestAnimationFrame(record);
+      else done(frames);
+    };
+    (document.querySelector('#panel-toggle') as HTMLElement).click();
+    record();
+  });
+}
+const meets = (a: Box, b: Box) =>
+  a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+// Short phones with the compass shown, where the corner above the open sheet
+// is the tool column's: closing, the credits come down with the sheet before
+// going back to the corner; opening, they rise with it beside the column.
+for (const height of [540, 568])
+  test(`the credits stay clear of the sheet and the tool column as the sheet closes and opens at 320×${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height });
+    await page.goto(base);
+    await mapReady(page);
+    await turnMap(page, 45);
+    await expect(page.locator('#compass')).toBeVisible();
+    const corner = 320 - 10;
+    for (const closing of [true, false]) {
+      const frames = await page.evaluate(moveSheet);
+      const end = frames.at(-1)!;
+      expect(end.closed).toBe(closing);
+      for (const [i, frame] of frames.entries()) {
+        expect(frame.shown, `frame ${i}`).toBe(true);
+        expect(frame.reached, `frame ${i}`).toBe(5);
+        for (const tool of frame.column)
+          expect(meets(frame.credits, tool), `frame ${i}`).toBe(false);
+        // Back in the corner only over the closed sheet's final height.
+        if (Math.round(frame.credits[2]) === corner)
+          expect(frame.sheetTop, `frame ${i}`).toBe(end.sheetTop);
+      }
+      // At rest: 10 px above the sheet, in the corner when it is closed and
+      // beside the tool column when it is open.
+      expect(Math.round(end.sheetTop - end.credits[3])).toBe(10);
+      expect(Math.round(end.credits[2])).toBe(
+        closing ? corner : Math.round(end.column[4][0] - 10),
+      );
+    }
+  });
