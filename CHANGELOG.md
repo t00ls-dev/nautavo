@@ -12,6 +12,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- On phones held upright, the map credits button stays at the right edge just above the route panel and follows it as it moves, stepping beside the map tools only where it would come too close to them; with the panel open it stood beside them even with room to spare.
 - With the keyboard, Undo or Redo pressed for the last time hands focus to the other one, or to Lock editing or a point field when neither is left, instead of losing it.
 - On phones held sideways, Export opens as a card over the route panel with its title and Close, so Download is in view on the shortest screens; the other exports scroll below it.
 - On phones held sideways, a point's field stays in view while you type or paste into it, instead of moving up under the top of the panel when the route summary steps aside.
