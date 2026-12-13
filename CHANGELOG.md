@@ -10,6 +10,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 - Travel the route is now Simulate route, and on phones Simulate and Navigate show their icons with their names beside the route's name while they fit, then Navigate's icon and name with Simulate's icon, then both icons, without taking room from the route's name. A simulation says as it opens that it uses no location.
 - On phones, the map tools take less room: held sideways too, More map tools (…) holds Full screen, Fit route and Lock editing, and Undo and Redo show only when there is a change to undo or redo, without moving the other tools.
+- On phones, Undo and Redo appear only when available, between Layers and analyses and More map tools. The compass appears last on a turned map. More map tools holds Full screen, Fit route and Lock editing.
 
 ### Fixed
 

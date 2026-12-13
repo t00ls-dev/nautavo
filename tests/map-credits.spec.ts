@@ -60,16 +60,16 @@ for (const [width, height] of [
       await expect(toggle).toHaveAttribute('aria-haspopup', 'dialog');
       const button = (await toggle.boundingBox())!;
       const map = (await page.locator('#map').boundingBox())!;
-      // Phones hide the zoom buttons; the credits sit below the map tools
-      // instead, under More map tools, last in the row or the column.
+      // The credits sit below the tools, anchored to the map's right edge.
       const zoom = (await page
         .locator(phone ? '#map-more' : '.map-zoom-out')
         .boundingBox())!;
       expect(button.width).toBeGreaterThanOrEqual(44);
       expect(button.height).toBeGreaterThanOrEqual(44);
-      expect(
-        Math.abs(button.x + button.width / 2 - zoom.x - zoom.width / 2),
-      ).toBeLessThanOrEqual(1);
+      if (!sideways)
+        expect(
+          Math.abs(button.x + button.width / 2 - zoom.x - zoom.width / 2),
+        ).toBeLessThanOrEqual(1);
       expect(button.y).toBeGreaterThanOrEqual(zoom.y + zoom.height);
       expect(map.x + map.width - button.x - button.width).toBe(10);
       // Upright phones keep the credits above the closed bottom sheet.
@@ -324,9 +324,8 @@ function expectClear(frames: Frames) {
     }
   }
 }
-// Short phones with the compass shown, where the corner above the open sheet
-// is the tool column's: closing, the credits come down with the sheet and
-// back to the corner; opening, they rise with it beside the column.
+// Short phones with the compass shown: both resting heights leave credits
+// below the compact tool column, even as they move with the sheet.
 for (const height of [540, 568])
   test(`the credits stay clear of the sheet and the tool column as the sheet closes and opens at 320×${height}`, async ({
     page,
@@ -341,12 +340,9 @@ for (const height of [540, 568])
       const end = frames.at(-1)!;
       expect(end.closed).toBe(closing);
       expectClear(frames);
-      // At rest: 10 px above the sheet, in the corner when it is closed and
-      // beside the tool column when it is open.
+      // At rest both sheet heights leave the corner free for the credits.
       expect(Math.round(end.sheetTop - end.credits[3])).toBe(10);
-      expect(Math.round(end.credits[2])).toBe(
-        closing ? CORNER : Math.round(end.column[4][0] - 10),
-      );
+      expect(Math.round(end.credits[2])).toBe(CORNER);
     }
   });
 // A route colored by grade: closed, its legend shares the row above the
@@ -441,7 +437,7 @@ const near = (a: Box, b: Box, room = CLEARANCE) =>
  * above the sheet (more only while it settles; hidden over the full sheet), whole and theirs to tap,
  * clear of every tool shown and of the legend, at the map's right edge unless
  * standing there would bring them within the clearance of a tool or onto the
- * column's empty slots.
+ * column's box.
  */
 function expectBeside(frame: CreditsFrame, at: string, settling = false) {
   if (frame.full) {
@@ -517,12 +513,16 @@ for (const [width, height] of [
   [390, 664],
   [390, 844],
 ] as const)
-  for (const tools of ['none', 'compass', 'undo and redo'] as const)
+  for (const tools of [
+    'none',
+    'compass',
+    'undo and redo with compass',
+  ] as const)
     test(`the credits follow the sheet at the right edge, aside only near a tool, at ${width}×${height} with ${tools}`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height });
-      if (tools === 'undo and redo') {
+      if (tools === 'undo and redo with compass') {
         await mockRouting(page);
         const state = defaults();
         state.points = [
@@ -538,7 +538,7 @@ for (const [width, height] of [
         await expect(page.locator('#undo')).toBeEnabled();
       } else await page.goto(base);
       await mapReady(page);
-      if (tools === 'compass') {
+      if (tools !== 'none') {
         await turnMap(page, 45);
         await expect(page.locator('#compass')).toBeVisible();
       }

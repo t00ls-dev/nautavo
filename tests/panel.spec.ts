@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { mapCanvas, turnMap } from './map-helpers';
 import { chooseUnits } from './unit-settings';
 import { decodeState, defaults, encodeState } from '../src/core';
 import {
@@ -790,7 +791,7 @@ test.describe('phones in landscape (#252)', () => {
       });
   // The row of map tools beside the open panel, 8 px from it at least: with
   // More map tools holding the rest, one row on every phone, a notch's safe
-  // areas too, Undo and Redo first in it, and every tool keeps its 44 px.
+  // areas too, and every tool keeps its 44 px.
   for (const [width, height, notch] of [
     [568, 320, 0],
     [844, 390, 0],
@@ -824,7 +825,7 @@ test.describe('phones in landscape (#252)', () => {
       };
       await expect.poll(tools).toEqual({
         gap: true,
-        rows: [['undo', 'redo', 'locate', 'layers-toggle', 'map-more']],
+        rows: [['locate', 'layers-toggle', 'map-more']],
         small: [],
       });
       expect(await overlapping(page, PLANNER_OVERLAYS)).toEqual([]);
@@ -883,13 +884,21 @@ test.describe('phones in landscape (#252)', () => {
       noticeBelow: true,
     });
     await layersBelowTools();
-    // Narrower, the row wraps, and the notices step down below both rows.
-    await page.setViewportSize({ width: 630, height: 320 });
+    // At a narrower width the compass wraps and the notices follow both rows.
+    await mapCanvas(page).waitFor();
+    await turnMap(page, 45);
+    await page.setViewportSize({ width: 568, height: 320 });
     await expect.poll(layout).toMatchObject({
       rows: 2,
       noteBelow: true,
       noticeBelow: true,
     });
+    await page.locator('#map-more').tap();
+    const moreMenu = page.locator('#map-more-menu');
+    await expect(moreMenu).toBeVisible();
+    expect(await overlapping(page, ['#map-more-menu', '#sheet'])).toEqual([]);
+    expect(await overlapping(page, ['#map-more-menu', 'header'])).toEqual([]);
+    await page.keyboard.press('Escape');
     // Three lines long in a map this narrow, the locked route's hint reaches
     // the notice set below it, as it did before More map tools held the
     // rest: only that pair, a known limit of the notices' fixed offsets.

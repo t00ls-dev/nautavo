@@ -44,7 +44,7 @@ function zoomControl(map: PlannerMap): HTMLElement {
  * The compass: shown only on a turned map, its needle pointing to the map's
  * north; a press puts north up again.
  */
-function compassControl(map: PlannerMap): HTMLElement {
+function compassControl(map: PlannerMap, more: HTMLButtonElement): HTMLElement {
   const button = document.createElement('button');
   button.type = 'button';
   button.id = 'compass';
@@ -55,8 +55,11 @@ function compassControl(map: PlannerMap): HTMLElement {
   button.onclick = () => map.gl()?.resetNorth();
   map.on('rotate', () => {
     const bearing = Math.round(map.getBearing() * 10) / 10 || 0;
+    const returnFocus =
+      !bearing && document.activeElement === button && more.offsetWidth > 0;
     button.hidden = !bearing;
     needle.style.transform = bearing ? `rotate(${-bearing}deg)` : '';
+    if (returnFocus) more.focus();
   });
   return button;
 }
@@ -114,38 +117,35 @@ export function setupMapControls(map: PlannerMap) {
     history,
     more,
   );
-  // On phones Undo and Redo show only when they can act (style.css), at the
-  // free end of the tools so nothing else moves: below More map tools in
-  // the upright column, first in the row of short screens, which is held
-  // to the right. The page's order follows, so the keyboard meets them
-  // where they are seen; wider screens keep them in the middle.
-  const row = matchMedia('(max-height: 500px)'),
-    phone = matchMedia(COMPACT);
-  const placeHistory = () => {
-    if (row.matches) container.prepend(history);
-    else if (phone.matches) container.append(history);
-    else more.before(history);
-  };
-  placeHistory();
-  row.addEventListener('change', placeHistory);
-  phone.addEventListener('change', placeHistory);
   // Short screens stand the tools in one row, which wraps beside the open
   // panel where the map is too narrow for it (style.css); the notices and
   // Map layers below the row then make room for its second line.
   new ResizeObserver(() => {
     const row = getComputedStyle(container).display === 'flex';
     const tops = new Set(
-      [...container.children].map((item) => (item as HTMLElement).offsetTop),
+      [...container.children]
+        .filter((item) => item.getClientRects().length > 0)
+        .map((item) => (item as HTMLElement).offsetTop),
     );
     document.body.classList.toggle('map-tools-wrapped', row && tops.size > 1);
   }).observe(container);
   document.querySelector('.map-tools')?.remove();
   const zoom = zoomControl(map);
-  const compass = compassControl(map);
+  const compass = compassControl(map, toggle);
   isolate(container);
   isolate(compass);
   isolate(zoom);
   mapCorner(map, 'top-right').append(container, compass, zoom);
+  // The phone toolbar ends with the compass, including when it wraps.
+  const phone = matchMedia(COMPACT);
+  const placeCompass = () => {
+    const focused = document.activeElement === compass;
+    if (phone.matches) container.append(compass);
+    else zoom.before(compass);
+    if (focused) compass.focus();
+  };
+  if (phone.matches) placeCompass();
+  phone.addEventListener('change', placeCompass);
   // The canvas takes keyboard focus; the hint describes it.
   map.ready((gl) =>
     gl.getCanvas().setAttribute('aria-describedby', 'map-note'),

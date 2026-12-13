@@ -469,6 +469,10 @@ test('mobile layers stay accessible without overlapping other map controls or th
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto(base);
+  await page
+    .locator('#add')
+    .evaluate((button) => (button as HTMLElement).click());
+  await expect(page.locator('#undo')).toBeVisible();
   const box = (await page.locator('#layers-toggle').boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(44);
   expect(box.height).toBeGreaterThanOrEqual(44);
