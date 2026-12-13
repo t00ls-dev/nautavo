@@ -1109,7 +1109,6 @@ for (const [width, language] of [
       ['github', 'github'],
     ])
       await expect(footer.locator(`#${id} .icon-${name}`)).toHaveCount(1);
-    await expect(footer.locator('.icon-external')).toHaveCount(0);
     const box = (await footer.boundingBox())!;
     const links = await footer
       .locator('a')
@@ -1875,6 +1874,20 @@ test("the route's name is the summary's title on wide screens, edited in place",
   expect(box.lines).toBeGreaterThan(1);
   expect(box.lines).toBeLessThanOrEqual(3);
   expect(decodeState(new URL(page.url()).hash).name).toBe(box.value);
+});
+test("an unnamed route's title shows its generated ends in the page's language", async ({
+  page,
+}) => {
+  await mockRouting(page);
+  await page.goto(twoPointLink('pt'));
+  const name = page.locator('.summary-head #route-name');
+  await expect(name).toHaveAttribute('placeholder', 'Início → Destino');
+  await page.locator('#roundtrip').click();
+  await expect(name).toHaveAttribute('placeholder', 'Início → Volta ao início');
+  await setLanguage(page, 'en');
+  await expect(name).toHaveAttribute('placeholder', 'Start → Return to start');
+  await setLanguage(page, 'pt');
+  await expect(name).toHaveAttribute('placeholder', 'Início → Volta ao início');
 });
 test('Travel the route sits beside Navigate on phones, with its words on computers', async ({
   page,

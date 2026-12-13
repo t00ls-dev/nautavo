@@ -1475,11 +1475,6 @@ div.step-item {
   font-weight: 450;
   color: var(--color-text-muted);
 }
-.library-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 /* Favorite places (#52), listed like the saved routes. */
 .favorites #favorite-count {
   font-weight: 450;
@@ -2006,7 +2001,7 @@ dialog.settings .dialog-body {
   margin: 8px 4px 0;
 }
 /* The optional account (src/account-ui.ts): My account in rows like
-   Settings, a round badge with the address's initial first, and the
+   Settings, a round badge with the profile icon first, and the
    sign-in and deletion sheets with a field whose label sits above it. */
 .account-section {
   padding-top: 12px;
@@ -2025,12 +2020,6 @@ dialog.settings .dialog-body {
   border-radius: 50%;
   background: var(--color-soft);
   color: var(--color-primary);
-}
-.account-initial {
-  background: var(--color-primary);
-  color: #fff;
-  font-size: 15px;
-  font-weight: 700;
 }
 .account-row-text {
   display: flex;
@@ -3987,16 +3976,6 @@ input[type='range'].range-input:disabled {
   height: 12px;
   flex: 0 0 12px;
 }
-.external-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.external-link .button-icon {
-  width: 14px;
-  height: 14px;
-  flex: 0 0 14px;
-}
 
 /* Readable controls avoid focus zoom on iOS without disabling pinch zoom. */
 @media (max-width: 759px), (max-height: 500px), (pointer: coarse) {
@@ -4809,8 +4788,7 @@ dialog.nav-notice::backdrop {
 #favorite-cancel,
 #save-confirm,
 #save-cancel,
-#account-delete-confirm,
-#account-delete-cancel {
+#account-delete-confirm {
   width: 100%;
   min-height: 52px;
   border-radius: var(--radius-large);
@@ -4829,8 +4807,7 @@ dialog.nav-notice::backdrop {
 }
 #nav-resume-dismiss,
 #favorite-cancel,
-#save-cancel,
-#account-delete-cancel {
+#save-cancel {
   margin-top: 8px;
 }
 /* Save route sheet (#301): the name the route is saved under. */
@@ -4964,12 +4941,6 @@ dialog.nav-notice::backdrop {
 .favorite-dialog h2 {
   margin: 0 0 4px;
   font-size: 22px;
-}
-.favorite-place {
-  margin: 0 0 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .favorite-kinds {
   display: grid;

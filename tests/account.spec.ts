@@ -117,7 +117,10 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
   await expect(page.locator('#account-dialog')).toBeVisible();
   await expect(page.locator('#account-title')).toHaveText('Minha conta');
   await expect(page.locator('#account-in-email')).toHaveText(ADDRESS);
-  await expect(page.locator('#account-initial')).toHaveText('A');
+  // The profile icon of the header's Account button, never an initial.
+  const badge = page.locator('.account-who .account-badge');
+  await expect(badge).toHaveText('');
+  await expect(badge.locator('svg.icon-person')).toBeVisible();
   await expect(page.locator('#account-synced')).toContainText(
     'Sincronizado às',
   );
