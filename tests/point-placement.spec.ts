@@ -184,7 +184,7 @@ test('the crosshair bar fits a 320 px phone in Portuguese', async ({
   const fits = await bar.evaluate((element) => {
     const box = element.getBoundingClientRect();
     const controls = document
-      .querySelector('.map-tools')
+      .querySelector('#map-corner-top-right')
       ?.getBoundingClientRect();
     const clipped = [...element.querySelectorAll('button, p')].some(
       (child) => child.scrollWidth > child.clientWidth + 1,

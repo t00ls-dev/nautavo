@@ -1,5 +1,6 @@
 import type { Coord } from './core';
-import { byId as $ } from './dom';
+import { byId as $, optionalById } from './dom';
+import { uprightPhone } from './panel';
 import {
   clearInsets,
   sameInsets,
@@ -27,7 +28,9 @@ export function createRouteFit(map: PlannerMap, coords: () => Coord[]) {
    */
   function fitPadding(): Insets {
     const element = $('map'),
-      box = element.getBoundingClientRect();
+      box = element.getBoundingClientRect(),
+      tools = optionalById('map-corner-top-right'),
+      credits = element.querySelector(':scope > .map-credits');
     const over = [
       $('sheet'),
       $('sheet').querySelector('header'),
@@ -39,10 +42,34 @@ export function createRouteFit(map: PlannerMap, coords: () => Coord[]) {
         ':scope > .map-corner, :scope > .map-credits',
       ),
     ].filter((e): e is Element => !!e && e.getClientRects().length > 0);
-    const covers = clearInsets(
-        box,
-        over.map((e) => e.getBoundingClientRect()),
-      ),
+    const boxes = new Map(over.map((e) => [e, e.getBoundingClientRect()]));
+    // Avoid the aligned tools and credits from the same edge on an upright
+    // phone. Padding the top for the tools and the bottom for the credits
+    // can leave too little room above the sheet and put a marker behind it.
+    if (uprightPhone() && tools && credits) {
+      const column = boxes.get(tools),
+        info = boxes.get(credits);
+      if (
+        column &&
+        info &&
+        info.left >= column.left &&
+        info.right <= column.right
+      ) {
+        boxes.set(
+          tools,
+          DOMRect.fromRect({
+            x: column.left,
+            y: Math.min(column.top, info.top),
+            width: column.width,
+            height:
+              Math.max(column.bottom, info.bottom) -
+              Math.min(column.top, info.top),
+          }),
+        );
+        boxes.delete(credits);
+      }
+    }
+    const covers = clearInsets(box, [...boxes.values()]),
       reach = map.markerReach();
     const padding = (edge: keyof Insets, withCovers: boolean) =>
       (withCovers ? covers[edge] : 0) + reach[edge] + FIT_GAP;
