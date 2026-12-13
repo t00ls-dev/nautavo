@@ -2,6 +2,66 @@ import { isolate, type PlannerMap } from './planner-map';
 import { icon } from './icons';
 import { mapCredits, type BaseLayer, type MapCredit } from './basemap';
 import { optionalById } from './dom';
+import { mapCorner } from './map-controls';
+import { uprightPhone } from './panel';
+
+/** Room kept between the credits' 44 px button and a map tool, in pixels. */
+const TOOL_CLEARANCE = 8;
+/** Whether two boxes come within `room` pixels of each other. */
+const within = (a: DOMRect, b: DOMRect, room: number) =>
+  a.left - b.right < room &&
+  b.left - a.right < room &&
+  a.top - b.bottom < room &&
+  b.top - a.bottom < room;
+/**
+ * On an upright phone the credits sit at the map's right edge, just above the
+ * sheet, and follow it as it moves. They step left of the tool column
+ * (credits-aside, style.css) only while the right edge would bring their
+ * button within TOOL_CLEARANCE of a tool shown there, or onto the column's
+ * empty slots (Undo and Redo while they cannot act), which would take the
+ * tap; judged by where everything stands at that moment, so they come back
+ * as soon as there is room.
+ */
+function keepCreditsClear(map: PlannerMap, credits: HTMLElement) {
+  const corner = mapCorner(map, 'top-right');
+  const shown = (element: Element) =>
+    element.getClientRects().length > 0 &&
+    getComputedStyle(element).visibility !== 'hidden';
+  const place = () => {
+    // Where the credits would stand at the right edge, then what is there.
+    credits.classList.remove('credits-aside');
+    if (!uprightPhone()) return;
+    const box = credits.getBoundingClientRect();
+    if (!box.width) return;
+    const crowded =
+      [...corner.querySelectorAll('button')].some(
+        (tool) =>
+          !tool.closest('#layers-menu') &&
+          shown(tool) &&
+          within(box, tool.getBoundingClientRect(), TOOL_CLEARANCE),
+      ) ||
+      [...corner.children].some(
+        (group) =>
+          group.getClientRects().length > 0 &&
+          within(box, group.getBoundingClientRect(), 0),
+      );
+    credits.classList.toggle('credits-aside', crowded);
+  };
+  // The sheet's height (--sheet-height) and state live on the body; the
+  // tools show, hide and move in their corner; the map's size changes.
+  new MutationObserver(place).observe(document.body, {
+    attributes: true,
+    attributeFilter: ['class', 'style'],
+  });
+  new MutationObserver(place).observe(corner, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ['disabled', 'hidden'],
+  });
+  new ResizeObserver(place).observe(map.container);
+  place();
+}
 
 /**
  * A round info button that opens a modal list of credits, shared by the
@@ -104,6 +164,7 @@ export function setupMapCredits(map: PlannerMap) {
     isolate(element);
     map.container.append(element);
   }
+  keepCreditsClear(map, elements[0]);
   return (layer: BaseLayer) =>
     setCredits(
       [

@@ -2990,12 +2990,8 @@ dialog.nav-notice.account-dialog {
   .planner .map-credits {
     bottom: calc(var(--sheet-height, var(--sheet-half)) + 10px);
   }
-  /* Above the open sheet too, as the map's attribution, beside the tool
-     column it would meet on short screens; only the full sheet, which leaves
-     no map to attribute, hides it. */
-  .planner:not(.panel-closed) .map-credits {
-    right: calc(64px + env(safe-area-inset-right, 0px));
-  }
+  /* Above the open sheet too, as the map's attribution; only the full
+     sheet, which leaves no map to attribute, hides it. */
   .planner.sheet-full:not(.map-fullscreen) .map-credits {
     visibility: hidden;
   }
@@ -3077,15 +3073,18 @@ dialog.nav-notice.account-dialog {
     .map-credits {
     bottom: calc(max(var(--sheet-height, 0px), var(--sheet-half)) + 10px);
   }
-  /* Closing, they stay beside the tool column until the sheet's closed
-     height is measured (sheet-measured-closed, src/panel.ts), so they come
-     down before reaching the corner, never across the column. */
-  .planner.panel-closed:not(.sheet-measured-closed):not(.map-fullscreen)
-    .map-credits {
+  /* At the right edge as the sheet moves, beside the tool column only
+     where they would come too near a tool shown there (src/map-credits.ts),
+     so they never cross it. */
+  .planner .map-credits:not(.credits-aside) {
+    right: calc(10px + env(safe-area-inset-right, 0px));
+  }
+  .planner .map-credits.credits-aside {
     right: calc(64px + env(safe-area-inset-right, 0px));
   }
-  /* The route legend, which shares that row with the credits, shows again
-     only then too, once the credits are back in the corner. */
+  /* Closing, the route legend, which shares that row with the credits,
+     shows again only once the sheet's closed height is measured
+     (sheet-measured-closed, src/panel.ts), never under the credits. */
   .planner.panel-closed:not(.sheet-measured-closed):not(.map-fullscreen)
     .route-legend {
     visibility: hidden;

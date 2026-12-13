@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import {
   chooseColoring,
   coloringKinds,
@@ -45,12 +45,12 @@ for (const [width, height] of [
           // Beside the panel, at the bottom of the map.
           expect(open.x).toBeGreaterThanOrEqual(sheet.x + sheet.width);
         else {
-          // The half-height sheet keeps the credits on the map above it,
-          // beside the tool column.
+          // The half-height sheet keeps the credits on the map above it, at
+          // its right edge, below the tool column.
           expect(open.y + open.height).toBeLessThanOrEqual(sheet.y);
-          expect(open.x + open.width).toBeLessThan(
-            (await page.locator('#map-more').boundingBox())!.x,
-          );
+          expect(width - open.x - open.width).toBe(10);
+          const more = (await page.locator('#map-more').boundingBox())!;
+          expect(open.y).toBeGreaterThanOrEqual(more.y + more.height + 8);
         }
         await page.locator('#panel-toggle').tap();
       }
@@ -297,7 +297,8 @@ function moveSheet() {
       else done(frames);
     };
     (document.querySelector('#panel-toggle') as HTMLElement).click();
-    record();
+    // From the first frame painted after the tap.
+    requestAnimationFrame(record);
   });
 }
 const meets = (a: Box, b: Box) =>
@@ -307,8 +308,8 @@ type Frames = Awaited<ReturnType<typeof moveSheet>>;
 const CORNER = 320 - 10;
 /**
  * On every frame the credits show with their whole target theirs to tap,
- * clear of the tool column and of a shown legend; they are in the corner, and
- * the legend shows, only over the closed sheet's final height.
+ * clear of the tool column and of a shown legend; the legend shows only over
+ * the closed sheet's final height.
  */
 function expectClear(frames: Frames) {
   const end = frames.at(-1)!;
@@ -317,8 +318,6 @@ function expectClear(frames: Frames) {
     expect(frame.reached, `frame ${i}`).toBe(5);
     for (const tool of frame.column)
       expect(meets(frame.credits, tool), `frame ${i}`).toBe(false);
-    if (Math.round(frame.credits[2]) === CORNER)
-      expect(frame.sheetTop, `frame ${i}`).toBe(end.sheetTop);
     if (frame.legendShown) {
       expect(meets(frame.credits, frame.legend), `frame ${i}`).toBe(false);
       expect(frame.sheetTop, `frame ${i}`).toBe(end.sheetTop);
@@ -326,8 +325,8 @@ function expectClear(frames: Frames) {
   }
 }
 // Short phones with the compass shown, where the corner above the open sheet
-// is the tool column's: closing, the credits come down with the sheet before
-// going back to the corner; opening, they rise with it beside the column.
+// is the tool column's: closing, the credits come down with the sheet and
+// back to the corner; opening, they rise with it beside the column.
 for (const height of [540, 568])
   test(`the credits stay clear of the sheet and the tool column as the sheet closes and opens at 320×${height}`, async ({
     page,
@@ -388,3 +387,171 @@ for (const language of ['en', 'pt'] as const)
     expect(end.legendShown).toBe(true);
     expect(Math.round(end.credits[2])).toBe(CORNER);
   });
+
+/** Room the credits keep from a map tool (TOOL_CLEARANCE, src/map-credits.ts). */
+const CLEARANCE = 8;
+/**
+ * The credits, the sheet and the map tools shown at this moment: whether the
+ * credits show and stand aside, how many of the five points of their target
+ * reach them, the boxes of the tools and the route legend.
+ */
+function creditsFrame() {
+  const box = (e: Element): Box => {
+    const r = e.getBoundingClientRect();
+    return [r.left, r.top, r.right, r.bottom];
+  };
+  const shown = (e: Element) =>
+    e.getClientRects().length > 0 &&
+    getComputedStyle(e).visibility !== 'hidden';
+  const credits = document.querySelector('.map-credits')!,
+    legend = document.querySelector('.route-legend')!;
+  const [l, t, r, b] = box(credits);
+  return {
+    credits: [l, t, r, b] as Box,
+    shown: shown(credits),
+    reached: [
+      [l + 1, t + 1],
+      [r - 1, t + 1],
+      [l + 1, b - 1],
+      [r - 1, b - 1],
+      [(l + r) / 2, (t + b) / 2],
+    ].filter(([x, y]) => credits.contains(document.elementFromPoint(x, y)))
+      .length,
+    tools: [...document.querySelectorAll('#map-corner-top-right button')]
+      .filter((tool) => !tool.closest('#layers-menu') && shown(tool))
+      .map(box),
+    groups: [...document.querySelectorAll('#map-corner-top-right > *')]
+      .filter((group) => group.getClientRects().length > 0)
+      .map(box),
+    legend: shown(legend) ? box(legend) : null,
+    sheetTop: box(document.querySelector('#sheet')!)[1],
+    full: document.body.classList.contains('sheet-full'),
+    width: innerWidth,
+  };
+}
+type CreditsFrame = ReturnType<typeof creditsFrame>;
+/** Whether two boxes come within `room` pixels of each other. */
+const near = (a: Box, b: Box, room = CLEARANCE) =>
+  a[0] - b[2] < room &&
+  b[0] - a[2] < room &&
+  a[1] - b[3] < room &&
+  b[1] - a[3] < room;
+/**
+ * Upright, at every moment of a drag or a settle: the credits ride 10 px
+ * above the sheet (more only while it settles; hidden over the full sheet), whole and theirs to tap,
+ * clear of every tool shown and of the legend, at the map's right edge unless
+ * standing there would bring them within the clearance of a tool or onto the
+ * column's empty slots.
+ */
+function expectBeside(frame: CreditsFrame, at: string, settling = false) {
+  if (frame.full) {
+    expect(frame.shown, at).toBe(false);
+    return;
+  }
+  expect(frame.shown, at).toBe(true);
+  expect(frame.reached, at).toBe(5);
+  // Settling, an opening sheet catches up with credits already risen to
+  // their place (#414): above its edge, never behind it.
+  const above = Math.round(frame.sheetTop - frame.credits[3]);
+  if (settling) expect(above, at).toBeGreaterThanOrEqual(10);
+  else expect(above, at).toBe(10);
+  for (const tool of frame.tools)
+    expect(near(frame.credits, tool), at).toBe(false);
+  if (frame.legend) expect(meets(frame.credits, frame.legend), at).toBe(false);
+  const edge = frame.width - 10;
+  const [, top, , bottom] = frame.credits;
+  const atEdge: Box = [edge - 44, top, edge, bottom];
+  const crowded =
+    frame.tools.some((tool) => near(atEdge, tool)) ||
+    frame.groups.some((group) => near(atEdge, group, 0));
+  expect(Math.round(frame.credits[2]), at).toBe(
+    crowded ? Math.round(frame.tools[0][0] - 10) : edge,
+  );
+}
+/**
+ * Drags the sheet's handle by touch to `to` in even steps, checking the
+ * credits after every step and on every frame of the settle that follows.
+ */
+async function dragChecked(page: Page, to: number, label: string) {
+  const session = await page.context().newCDPSession(page);
+  const x = page.viewportSize()!.width / 2;
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
+    session.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: y === undefined ? [] : [{ x, y }],
+    });
+  const from = (await page.locator('#panel-toggle').boundingBox())!.y + 10;
+  await touch('touchStart', from);
+  for (let step = 1; step <= 12; step++) {
+    await touch('touchMove', from + ((to - from) * step) / 12);
+    expectBeside(await page.evaluate(creditsFrame), `${label} step ${step}`);
+  }
+  await touch('touchEnd');
+  await session.detach();
+  // Every frame of the settle as painted: measured as creditsFrame does,
+  // right after the frame, once the sheet's measured height has caught up.
+  const frames: CreditsFrame[] = await page.evaluate(`new Promise((done) => {
+    const measure = ${creditsFrame.toString()};
+    const frames = [];
+    const record = () =>
+      setTimeout(() => {
+        frames.push(measure());
+        if (frames.length < 30) requestAnimationFrame(record);
+        else done(frames);
+      });
+    requestAnimationFrame(record);
+  })`);
+  for (const [i, frame] of frames.entries())
+    expectBeside(frame, `${label} settling, frame ${i}`, true);
+  expectBeside(frames.at(-1)!, `${label} at rest`);
+  return frames.at(-1)!;
+}
+// The iPhone report: with no route and the sheet half open, the credits stood
+// beside the tool column though the map's right edge was free. They follow
+// the sheet at that edge, up and down, and step aside only where a tool
+// shown would come too near, by where the tools are, not by the sheet's size.
+for (const [width, height] of [
+  [320, 540],
+  [320, 568],
+  // An iPhone in Safari with its bars shown, as in the report.
+  [390, 664],
+  [390, 844],
+] as const)
+  for (const tools of ['none', 'compass', 'undo and redo'] as const)
+    test(`the credits follow the sheet at the right edge, aside only near a tool, at ${width}×${height} with ${tools}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      if (tools === 'undo and redo') {
+        await mockRouting(page);
+        const state = defaults();
+        state.points = [
+          { name: 'Start', coord: [-22.97, -43.18] },
+          { name: 'End', coord: [-23.02, -43.48] },
+        ];
+        await page.goto(base + encodeState(state));
+        await expect(page.locator('#download')).toBeEnabled();
+        for (const step of ['#reverse', '#reverse'])
+          await page.locator(step).evaluate((b) => (b as HTMLElement).click());
+        await page.locator('#undo').tap();
+        await expect(page.locator('#redo')).toBeEnabled();
+        await expect(page.locator('#undo')).toBeEnabled();
+      } else await page.goto(base);
+      await mapReady(page);
+      if (tools === 'compass') {
+        await turnMap(page, 45);
+        await expect(page.locator('#compass')).toBeVisible();
+      }
+      const half = await page.evaluate(creditsFrame);
+      expectBeside(half, 'half open');
+      if (tools === 'none' && width === 390)
+        expect(Math.round(half.credits[2])).toBe(width - 10);
+      // Up to full height, down to closed, then up again to half.
+      const full = await dragChecked(page, 40, 'up');
+      expect(full.full).toBe(true);
+      const closed = await dragChecked(page, height - 4, 'down');
+      expect(Math.round(closed.credits[2])).toBe(width - 10);
+      const reopened = await dragChecked(page, height * 0.55, 'up again');
+      expect(reopened.full).toBe(false);
+      expect(reopened.credits).toEqual(half.credits);
+    });

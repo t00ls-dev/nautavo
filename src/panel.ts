@@ -183,8 +183,8 @@ export function setupPanel(map: PlannerMap): void {
       '--sheet-height',
       `${sheet.getBoundingClientRect().height}px`,
     );
-    // The height just measured is the closed sheet's: the map credits wait
-    // for it before going back to their corner (style.css).
+    // The height just measured is the closed sheet's: the route legend
+    // waits for it before showing beside the map credits (style.css).
     document.body.classList.toggle(
       'sheet-measured-closed',
       document.body.classList.contains('panel-closed'),

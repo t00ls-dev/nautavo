@@ -110,14 +110,15 @@ for (const width of [320, 360, 390, 430]) {
           .evaluate((e) => e.scrollHeight <= e.clientHeight),
       ).toBe(true);
       await page.keyboard.press('Escape');
-      // With the sheet open, the credits stay on the map above it, beside the
-      // tool column.
+      // With the sheet open, the credits stay on the map above it, at its
+      // right edge below the tool column.
       await expect(page.locator('.map-credits-toggle')).toBeVisible();
       const openCredit = (await page.locator('.map-credits').boundingBox())!;
       expect(openCredit.y + openCredit.height).toBeLessThanOrEqual(
         (await page.locator('#sheet').boundingBox())!.y,
       );
-      expect(openCredit.x + openCredit.width).toBeLessThan(column.x);
+      expect(openCredit.x + openCredit.width).toBe(width - 10);
+      expect(openCredit.y).toBeGreaterThanOrEqual(column.y + column.height + 8);
       await page.locator('#panel-toggle').tap();
       const credit = (await page.locator('.map-credits').boundingBox())!,
         handle = (await page.locator('#panel-toggle').boundingBox())!;
