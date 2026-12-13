@@ -10,6 +10,7 @@ import {
   osrmFirst,
   osrmFirstState,
   overlapping,
+  pauseClock,
   setLanguage,
   openTab,
   travelRoute,
@@ -2494,6 +2495,7 @@ for (const [width, height] of LANDSCAPE)
 test('a playing replay turns the map smoothly on a road with small bends', async ({
   page,
 }) => {
+  await page.clock.install();
   // A point every 15 m, alternating 3 m to either side, like a real road.
   const bends = Array.from({ length: 300 }, (_, i) => [
     lon(0) + i * 0.000146,
@@ -2545,30 +2547,38 @@ test('a playing replay turns the map smoothly on a road with small bends', async
   await page.locator('#location-1').press('Tab');
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
   await travelRoute(page);
+  await pauseClock(page);
+  const position = page.locator('#nav-replay-position');
+  const initialPosition = Number(await position.inputValue());
   await page
     .getByRole('dialog', { name: 'Navigation' })
     .getByRole('button', { name: 'Play' })
     .click();
-  // The map's turn, read from the compass needle on every frame for 2 s.
-  const turns = await page.evaluate(
-    () =>
-      new Promise<number[]>((done) => {
-        const angles: number[] = [];
-        const begin = performance.now();
-        const read = (time: number) => {
-          const needle = document.querySelector<HTMLElement>(
-            '#nav-compass-button svg',
-          )!;
-          const turn = /rotate\((-?[\d.]+)deg\)/.exec(needle.style.transform);
-          angles.push(turn ? Number(turn[1]) : 0);
-          if (time - begin < 2000) requestAnimationFrame(read);
-          else done(angles.slice(1).map((a, i) => Math.abs(a - angles[i])));
-        };
-        requestAnimationFrame(read);
-      }),
+  // Sample the compass on the same fixed animation frames as the replay.
+  const duration = 2000;
+  const samples = await page.evaluateHandle((duration) => {
+    const angles: number[] = [];
+    const needle = document.querySelector<SVGSVGElement>(
+      '#nav-compass-button svg',
+    )!;
+    const end = performance.now() + duration;
+    const read = (time: number) => {
+      const turn = /rotate\((-?[\d.]+)deg\)/.exec(needle.style.transform);
+      angles.push(turn ? Number(turn[1]) : 0);
+      if (time < end) requestAnimationFrame(read);
+    };
+    requestAnimationFrame(read);
+    return angles;
+  }, duration);
+  await page.clock.runFor(duration);
+  const angles = await samples.jsonValue();
+  const maxTurn = Math.max(
+    ...angles.slice(1).map((angle, i) => Math.abs(angle - angles[i])),
   );
+  expect(Number(await position.inputValue())).toBeGreaterThan(initialPosition);
+  expect(maxTurn).toBeGreaterThan(0);
   // Without smoothing it swung up to 9° a frame (4° on average).
-  expect(Math.max(...turns)).toBeLessThan(2);
+  expect(maxTurn).toBeLessThan(2);
 });
 
 /**
