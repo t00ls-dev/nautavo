@@ -778,10 +778,19 @@ test('imports FIT and TCX files by content and reports damaged files', async ({
 // Undo and Redo keep keyboard focus: the focused button a step leaves
 // unavailable hands it to the other, else to Lock editing, else to a point
 // field when there is no map; focus elsewhere stays where it is.
-for (const map of [true, false])
-  test(`Undo and Redo keep keyboard focus ${map ? 'with' : 'without'} a map`, async ({
+// Browsers without Element.checkVisibility (Safari before 17.4) too.
+for (const [map, older] of [
+  [true, false],
+  [false, false],
+  [true, true],
+] as const)
+  test(`Undo and Redo keep keyboard focus ${map ? 'with' : 'without'} a map${older ? ', without checkVisibility' : ''}`, async ({
     page,
   }) => {
+    if (older)
+      await page.addInitScript(() => {
+        Reflect.deleteProperty(Element.prototype, 'checkVisibility');
+      });
     if (map) await mockBasemap(page);
     else
       await page.addInitScript(() => {
