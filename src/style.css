@@ -3039,6 +3039,12 @@ dialog.nav-notice.account-dialog {
     .map-credits {
     right: calc(64px + env(safe-area-inset-right, 0px));
   }
+  /* The route legend, which shares that row with the credits, shows again
+     only then too, once the credits are back in the corner. */
+  .planner.panel-closed:not(.sheet-measured-closed):not(.map-fullscreen)
+    .route-legend {
+    visibility: hidden;
+  }
 }
 /* Short landscape screens: the tools sit in one row. */
 @media (max-height: 500px) {
