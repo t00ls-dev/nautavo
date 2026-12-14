@@ -9,7 +9,7 @@ import { getMigrations } from 'better-auth/db/migration';
 import { unstable_readConfig } from 'wrangler';
 import { createAuth, exportKey, syncKey } from '../src/auth';
 import { EXPORT_PATH, TURNSTILE_HEADER } from '../src/account-format';
-import { NAVI_PATH } from '../src/account-email';
+import { LOGO_PATH, NAVI_PATH } from '../src/account-email';
 import { consume, limitKey, LIMITS } from '../src/rate-limit';
 import {
   ACCOUNT_BYTES,
@@ -183,11 +183,15 @@ describe('account routes', () => {
         );
       }
       expect(html).toContain(`lang="${language}"`);
-      // Navi is the only picture: decorative, the same file for everyone.
-      expect([...html.matchAll(/<img [^>]*>/g)].map((m) => m[0])).toEqual([
+      // The logo, named by its alt, and Navi, decorative: the site's own
+      // files, the same for everyone.
+      const images = [...html.matchAll(/<img [^>]*>/g)].map((m) => m[0]);
+      expect(images).toEqual([
+        expect.stringContaining(`src="https://nautavo.com${LOGO_PATH}"`),
         expect.stringContaining(`src="https://nautavo.com${NAVI_PATH}"`),
       ]);
-      expect(html).toMatch(/<img [^>]*alt=""/);
+      expect(images[0]).toContain('alt="Nautavo"');
+      expect(images[1]).toContain('alt=""');
       expect(html).not.toMatch(
         /<a\b|<script|<link|@import|url\(|<form|<button/i,
       );

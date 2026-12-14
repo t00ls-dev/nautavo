@@ -12,7 +12,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Changed
 
-- The sign-in code email shows the code in a large box with Navi beside its title, and reads the same with images blocked and in dark mode.
+- The sign-in code email shows the code in a large box with Navi beside its title, and reads whole with images blocked.
 
 ## 2026-12-13
 

@@ -20,7 +20,6 @@ const TEXTS = {
     intro: 'Your code to sign in to Nautavo:',
     expiry: 'It expires in 10 minutes and works once.',
     ignore: 'If you did not ask for it, ignore this email.',
-    account: 'My account',
     access: 'Account access',
     title: 'Your sign-in code',
     lead: "Enter the code below on Nautavo's sign-in screen.",
@@ -33,7 +32,6 @@ const TEXTS = {
     intro: 'Seu código para entrar no Nautavo:',
     expiry: 'Ele vale por 10 minutos e funciona uma vez.',
     ignore: 'Se você não pediu, ignore este e-mail.',
-    account: 'Minha conta',
     access: 'Acesso à conta',
     title: 'Seu código de entrada',
     lead: 'Digite o código abaixo na tela de entrada do Nautavo.',
@@ -44,9 +42,11 @@ const TEXTS = {
 } satisfies Record<EmailLanguage, unknown>;
 
 /**
- * Where the email's picture of Navi is served on the site (`public/email/`,
- * docs/BRAND.md): the same file for everyone, with nothing about who opens it.
+ * Where the email's pictures are served on the site (`public/email/`,
+ * docs/BRAND.md): the logo and Navi, the same files for everyone, with
+ * nothing about who opens them.
  */
+export const LOGO_PATH = '/email/logo.png';
 export const NAVI_PATH = '/email/navi.png';
 
 /** The brand's colors, as the site and Navi's kit use them (docs/BRAND.md). */
@@ -56,20 +56,22 @@ const INK = '#102a43',
   MINT = '#e7f3f1',
   LINE = '#d6e6e1',
   PAGE = '#f1f7f5';
-const FONT =
-  "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif";
+/** The site's system font stack (docs/BRAND.md): no web font is loaded. */
+const FONT = "system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
 /** Small capitals above a title or a value. */
 const EYEBROW = `margin:0;font-size:12px;line-height:16px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${GREEN}`;
 
 /**
  * The sign-in email for `code` in `language`: subject, text and HTML. The
  * HTML reads whole with images blocked, styles inline and no script, link
- * or tracking; Navi, from `site`, is decoration with an empty alt. The six
+ * or tracking; its pictures come from `site`: the logo, named Nautavo by its
+ * alt, and Navi, decoration with an empty alt. The six
  * digits stay one word, spaced by letter-spacing only, so a copy has no
  * spaces.
  */
 function codeEmail(code: string, language: EmailLanguage, site: string) {
   const text = TEXTS[language];
+  const logo = new URL(LOGO_PATH, site).href;
   const navi = new URL(NAVI_PATH, site).href;
   return {
     subject: text.subject(code),
@@ -79,50 +81,45 @@ function codeEmail(code: string, language: EmailLanguage, site: string) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<meta name="supported-color-schemes" content="light dark">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light">
 <title>${text.title}</title>
 <style>
 @media (max-width:480px){.n-pad{padding-left:16px!important;padding-right:16px!important}.n-hero-text{padding:20px 0 20px 16px!important}.n-title{font-size:24px!important;line-height:30px!important}.n-navi{width:72px!important;height:auto!important}.n-code{font-size:32px!important;letter-spacing:6px!important;padding-left:6px!important}}
-@media (prefers-color-scheme:dark){.n-page{background:#0e1a20!important}.n-card{background:#15242c!important;border-color:#2a3c45!important}.n-hero{background:#183530!important}.n-box{background:#0e1a20!important;border-color:#2f5a52!important}.n-ink{color:#eef4f3!important}.n-muted{color:#b4c2c9!important}.n-green{color:#7fd1c0!important}.n-line{border-color:#2a3c45!important}}
 </style>
 </head>
-<body class="n-page" style="margin:0;padding:0;background:${PAGE};font-family:${FONT}">
+<body style="margin:0;padding:0;background:${PAGE};font-family:${FONT}">
 <div style="display:none;max-height:0;overflow:hidden">${text.expiry}</div>
-<table role="presentation" class="n-page" width="100%" cellpadding="0" cellspacing="0" style="background:${PAGE}"><tr><td align="center" style="padding:24px 8px">
-<table role="presentation" class="n-card" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid ${LINE};border-radius:20px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAGE}"><tr><td align="center" style="padding:24px 8px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;font-family:${FONT};background:#ffffff;border:1px solid ${LINE};border-radius:20px">
 <tr><td class="n-pad" style="padding:24px 28px 8px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-<td class="n-ink" style="font-size:26px;line-height:32px;font-weight:700;color:${INK}">Nautavo</td>
-<td class="n-muted" align="right" style="font-size:12px;line-height:16px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${MUTED}">${text.account}</td>
-</tr></table>
+<div style="font-size:24px;line-height:32px;font-weight:700;color:${INK}"><img src="${logo}" width="166" height="32" alt="Nautavo" style="display:block;width:166px;height:32px;border:0;font-size:24px;line-height:32px;font-weight:700;color:${INK}"></div>
 </td></tr>
 <tr><td class="n-pad" style="padding:16px 28px 0">
-<table role="presentation" class="n-hero" width="100%" cellpadding="0" cellspacing="0" style="background:${MINT};border-radius:16px"><tr>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${MINT};border-radius:16px"><tr>
 <td class="n-hero-text" valign="middle" style="padding:24px 0 24px 24px">
-<p class="n-green" style="${EYEBROW}">${text.access}</p>
-<h1 class="n-title n-ink" style="margin:8px 0 0;font-size:28px;line-height:34px;font-weight:700;color:${INK}">${text.title}</h1>
-<p class="n-muted" style="margin:10px 0 0;font-size:16px;line-height:24px;color:${MUTED}">${text.lead}</p>
+<p style="${EYEBROW}">${text.access}</p>
+<h1 class="n-title" style="margin:8px 0 0;font-size:28px;line-height:34px;font-weight:700;color:${INK}">${text.title}</h1>
+<p style="margin:10px 0 0;font-size:16px;line-height:24px;color:${MUTED}">${text.lead}</p>
 </td>
 <td valign="bottom" align="right" width="96" style="padding:16px 20px 0 12px"><img class="n-navi" src="${navi}" width="96" height="132" alt="" style="display:block;width:96px;height:132px;border:0"></td>
 </tr></table>
 </td></tr>
 <tr><td class="n-pad" style="padding:20px 28px 0">
-<table role="presentation" class="n-box" width="100%" cellpadding="0" cellspacing="0" style="background:#f6faf9;border:2px solid #bfd9d2;border-radius:16px"><tr><td align="center" style="padding:20px 12px">
-<p class="n-green" style="${EYEBROW}">${text.label}</p>
-<p class="n-code n-ink" style="margin:12px 0 0;padding-left:10px;font-family:'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;font-size:40px;line-height:48px;font-weight:700;letter-spacing:10px;color:${INK}">${code}</p>
-<p class="n-muted" style="margin:12px 0 0;font-size:15px;line-height:22px;color:${MUTED}">${text.expiry}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6faf9;border:2px solid #bfd9d2;border-radius:16px"><tr><td align="center" style="padding:20px 12px">
+<p style="${EYEBROW}">${text.label}</p>
+<p class="n-code" style="margin:12px 0 0;padding-left:10px;font-size:40px;font-variant-numeric:tabular-nums;line-height:48px;font-weight:700;letter-spacing:10px;color:${INK}">${code}</p>
+<p style="margin:12px 0 0;font-size:15px;line-height:22px;color:${MUTED}">${text.expiry}</p>
 </td></tr></table>
 </td></tr>
 <tr><td class="n-pad" style="padding:20px 28px 0">
-<table role="presentation" class="n-line" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${LINE};border-bottom:1px solid ${LINE}"><tr><td style="padding:16px 0">
-<p class="n-ink" style="margin:0;font-size:16px;line-height:24px;font-weight:700;color:${INK}">${text.share}</p>
-<p class="n-muted" style="margin:4px 0 0;font-size:15px;line-height:22px;color:${MUTED}">${text.ignore}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${LINE};border-bottom:1px solid ${LINE}"><tr><td style="padding:16px 0">
+<p style="margin:0;font-size:16px;line-height:24px;font-weight:700;color:${INK}">${text.share}</p>
+<p style="margin:4px 0 0;font-size:15px;line-height:22px;color:${MUTED}">${text.ignore}</p>
 </td></tr></table>
 </td></tr>
 <tr><td class="n-pad" style="padding:16px 28px 24px">
-<p class="n-green" style="margin:0;font-size:15px;line-height:22px;font-weight:700;color:${GREEN}">Nautavo</p>
-<p class="n-muted" style="margin:2px 0 0;font-size:13px;line-height:20px;color:${MUTED}">${text.why}</p>
+<p style="margin:0;font-size:13px;line-height:20px;color:${MUTED}">${text.why}</p>
 </td></tr>
 </table>
 </td></tr></table>
