@@ -11,6 +11,10 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - The help opens Create a route with Navi, Nautavo's mascot, who waves once when she comes into view and then keeps still; with reduced motion she does not move.
 - Saved routes with none saved show Navi with what the section is for.
 
+### Changed
+
+- The sign-in code email shows the code in a large box with Navi beside its title, and reads whole with images blocked.
+
 ## 2026-12-13
 
 ### Changed

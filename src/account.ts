@@ -156,6 +156,7 @@ export async function handleAccount(
       outgoing.email,
       outgoing.code,
       emailLanguage(request.headers.get('accept-language')),
+      env.AUTH_URL,
     );
   } catch {
     return refused('The code could not be sent. Try again later.', 503);

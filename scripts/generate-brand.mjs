@@ -54,6 +54,45 @@ try {
     630,
     'src/brand/social-card.png',
   );
+  // The sign-in email's logo (src/account-email.ts): the header's mark and
+  // wordmark side by side, at three times their 32 px display height, since
+  // email clients do not show SVG.
+  const lockup = await page.evaluate(
+    async (sources) => {
+      const images = await Promise.all(
+        sources.map(async (svg) => {
+          const img = new Image();
+          img.src =
+            'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+          await img.decode();
+          return img;
+        }),
+      );
+      const [mark, name] = images;
+      // The header: a 28 px mark, 8 px apart from a 20 px tall wordmark.
+      const scale = 3 * (32 / 28);
+      const nameWidth = (20 * 389.4) / 71.5;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round((28 + 8 + nameWidth) * scale);
+      canvas.height = Math.round(28 * scale);
+      const context = canvas.getContext('2d');
+      context.drawImage(mark, 0, 0, 28 * scale, 28 * scale);
+      context.drawImage(
+        name,
+        36 * scale,
+        4 * scale,
+        nameWidth * scale,
+        20 * scale,
+      );
+      return canvas.toDataURL('image/png').split(',')[1];
+    },
+    await Promise.all(
+      ['src/brand/icon.svg', 'src/brand/wordmark.svg'].map((file) =>
+        fs.readFile(file, 'utf8'),
+      ),
+    ),
+  );
+  await fs.writeFile('public/email/logo.png', Buffer.from(lockup, 'base64'));
   console.log('Exported PNG icons and social sharing image.');
 } finally {
   await browser.close();
