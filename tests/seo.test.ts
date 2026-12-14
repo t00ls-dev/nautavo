@@ -34,13 +34,22 @@ function load(file: string) {
 }
 
 describe('SEO metadata', () => {
+  it('the page not found is never indexed and has no canonical or sharing metadata', () => {
+    load('404.html');
+    expect(content('meta[name="robots"]')).toBe('noindex');
+    expect(canonical()).toBeUndefined();
+    expect(document.querySelector('meta[property^="og:"]')).toBeNull();
+    expect(read('public/sitemap.xml')).not.toContain('404');
+  });
+
   it('every built page is covered here, and so in the sitemap and Lighthouse', () => {
     // scripts/lighthouse.mjs audits the sitemap, which the last test below
     // compares with these pages: a new Vite entry must be added to `pages`.
     const input = BUILD_INPUT;
-    // The retired service worker entry (src/sw.ts) is not a page.
-    const htmlInputs = Object.values(input).filter((file) =>
-      file.endsWith('.html'),
+    // The retired service worker entry (src/sw.ts) is not a page, and the
+    // page not found (404.html) is never indexed nor in the sitemap.
+    const htmlInputs = Object.values(input).filter(
+      (file) => file.endsWith('.html') && file !== '404.html',
     );
     expect(htmlInputs.sort()).toEqual(pages.map(([, file]) => file).sort());
   });

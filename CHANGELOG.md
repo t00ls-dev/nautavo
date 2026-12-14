@@ -8,6 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Added
 
+- An address that does not exist on the site shows a page not found, with Navi holding a map and Back to map, in English or Portuguese, instead of a plain text line.
 - The help opens Create a route with Navi, Nautavo's mascot, who waves once when she comes into view and then keeps still; with reduced motion she does not move.
 
 ## 2026-12-13

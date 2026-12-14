@@ -39,7 +39,7 @@ Regenerate PNG files with `node scripts/generate-brand.mjs` (requires Chromium i
 
 ### Navi
 
-Navi, a capybara with a sea-green and white scarf and the Nautavo mark as her pendant, is the mascot. She appears only in the help, beside Create a route, as decoration (empty `alt`, no tab stop), never over text or controls. Her two files are copied from the maintainer's Brand in Frame repository, which is not needed to build or run Nautavo; never redraw her or take a frame from a video:
+Navi, a capybara with a sea-green and white scarf and the Nautavo mark as her pendant, is the mascot. She appears only in the help, beside Create a route, and on the page not found (`404.html`), still, holding a folded map drawn in that page's markup apart from her picture, as decoration (empty `alt`, no tab stop), never over text or controls. Her two files are copied from the maintainer's Brand in Frame repository, which is not needed to build or run Nautavo; never redraw her or take a frame from a video:
 
 - `src/brand/navi.webp` (288 × 362, 24,544 bytes): the still pose, from the approved master `brands/nautavo/assets/navi/navi-master.png` (Brand in Frame commit `4d93ecc`), placed as the animation's generator places it, cropped to the animation's box and saved as WebP at quality 90.
 - `src/brand/navi-wave.avif` (288 × 362, 72,678 bytes, 90 frames at 30 per second, 3 s): one wave, rendered by `scripts/nautavo/navi/make.mjs` at Brand in Frame commit `9f71bec` (the corrected wave, with the arm joined to the body, also used by the Grumari elevation Reel) from the same master, with the scene `{ "duration": 3, "blink": [], "look": [], "wave": [0.1] }`, then cropped like the still and encoded as AV1 with an alpha plane (FFmpeg, `libaom-av1`, CRF 30).
