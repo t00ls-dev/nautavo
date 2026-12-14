@@ -9,10 +9,10 @@ import './style.css';
 
 /**
  * The page the Worker serves with status 404 for page addresses no file
- * matches (404.html). It reads whole without script, in English, and Back to
- * map opens the planner; with script it shows the language the address or
+ * matches (404.html). It reads whole without script, in English, and Plan a
+ * route opens the planner; with script it shows the language the address or
  * the device asks for, and the language menu switches it without leaving the
- * address that was not found. Back to map and the logo then open the planner
+ * address that was not found. Plan a route and the logo then open the planner
  * in that language.
  */
 const TITLES = {

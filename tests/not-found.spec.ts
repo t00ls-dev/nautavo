@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
 });
 
-test('a missing page answers 404 at its own address, and Back to map opens the planner in the chosen language', async ({
+test('a missing page answers 404 at its own address, and Plan a route opens the planner in the chosen language', async ({
   page,
 }) => {
   const response = await page.goto(`${previewBase}no-such/page`);
@@ -17,13 +17,13 @@ test('a missing page answers 404 at its own address, and Back to map opens the p
   await expect(page).toHaveTitle('Nautavo: Page not found');
   await expect(page.locator('#not-found-en h1')).toHaveText('Page not found');
   await expect(page.locator('#not-found-pt')).toBeHidden();
-  // The language stays on the same address, and Back to map follows it.
+  // The language stays on the same address, and Plan a route follows it.
   await setLanguage(page, 'pt');
   await expect(page).toHaveTitle('Nautavo: Página não encontrada');
   expect(new URL(page.url()).pathname).toBe('/no-such/page');
   expect(new URL(page.url()).search).toBe('?lang=pt');
   await expect(page.locator('#not-found-en')).toBeHidden();
-  const back = page.getByRole('link', { name: 'Voltar ao mapa' });
+  const back = page.getByRole('link', { name: 'Planejar uma rota' });
   await expect(back).toHaveAttribute('href', '/?lang=pt');
   await expect(page.locator('.brand')).toHaveAttribute('href', '/?lang=pt');
   await back.click();
@@ -44,7 +44,7 @@ test('a reload in Portuguese stays on the page not found, in Portuguese', async 
   );
   await setLanguage(page, 'en');
   await expect(
-    page.getByRole('link', { name: 'Back to map', exact: true }),
+    page.getByRole('link', { name: 'Plan a route', exact: true }),
   ).toHaveAttribute('href', '/');
 });
 
@@ -61,7 +61,7 @@ test('the page not found reads and leads back without script', async ({
     'complete',
     true,
   );
-  const back = page.getByRole('link', { name: 'Back to map', exact: true });
+  const back = page.getByRole('link', { name: 'Plan a route', exact: true });
   await expect(back).toHaveAttribute('href', '/');
   await back.click();
   await expect(page).toHaveURL(previewBase);
