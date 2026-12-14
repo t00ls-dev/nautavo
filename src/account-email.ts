@@ -20,10 +20,8 @@ const TEXTS = {
     intro: 'Your code to sign in to Nautavo:',
     expiry: 'It expires in 10 minutes and works once.',
     ignore: 'If you did not ask for it, ignore this email.',
-    access: 'Account access',
     title: 'Your sign-in code',
     lead: "Enter the code below on Nautavo's sign-in screen.",
-    label: 'Verification code',
     share: 'Do not share this code.',
     why: 'Sent because a sign-in code was asked for this address.',
   },
@@ -32,10 +30,8 @@ const TEXTS = {
     intro: 'Seu código para entrar no Nautavo:',
     expiry: 'Ele vale por 10 minutos e funciona uma vez.',
     ignore: 'Se você não pediu, ignore este e-mail.',
-    access: 'Acesso à conta',
     title: 'Seu código de entrada',
     lead: 'Digite o código abaixo na tela de entrada do Nautavo.',
-    label: 'Código de verificação',
     share: 'Não compartilhe este código.',
     why: 'Enviado porque um código de entrada foi pedido para este endereço.',
   },
@@ -52,14 +48,11 @@ export const NAVI_PATH = '/email/navi.png';
 /** The brand's colors, as the site and Navi's kit use them (docs/BRAND.md). */
 const INK = '#102a43',
   MUTED = '#52616d',
-  GREEN = '#0b5e52',
   MINT = '#e7f3f1',
   LINE = '#d6e6e1',
   PAGE = '#f1f7f5';
 /** The site's system font stack (docs/BRAND.md): no web font is loaded. */
 const FONT = "system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
-/** Small capitals above a title or a value. */
-const EYEBROW = `margin:0;font-size:12px;line-height:16px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${GREEN}`;
 
 /**
  * The sign-in email for `code` in `language`: subject, text and HTML. The
@@ -98,8 +91,7 @@ function codeEmail(code: string, language: EmailLanguage, site: string) {
 <tr><td class="n-pad" style="padding:16px 28px 0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${MINT};border-radius:16px"><tr>
 <td class="n-hero-text" valign="middle" style="padding:24px 0 24px 24px">
-<p style="${EYEBROW}">${text.access}</p>
-<h1 class="n-title" style="margin:8px 0 0;font-size:28px;line-height:34px;font-weight:700;color:${INK}">${text.title}</h1>
+<h1 class="n-title" style="margin:0;font-size:28px;line-height:34px;font-weight:700;color:${INK}">${text.title}</h1>
 <p style="margin:10px 0 0;font-size:16px;line-height:24px;color:${MUTED}">${text.lead}</p>
 </td>
 <td valign="bottom" align="right" width="96" style="padding:16px 20px 0 12px"><img class="n-navi" src="${navi}" width="96" height="132" alt="" style="display:block;width:96px;height:132px;border:0"></td>
@@ -107,8 +99,7 @@ function codeEmail(code: string, language: EmailLanguage, site: string) {
 </td></tr>
 <tr><td class="n-pad" style="padding:20px 28px 0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6faf9;border:2px solid #bfd9d2;border-radius:16px"><tr><td align="center" style="padding:20px 12px">
-<p style="${EYEBROW}">${text.label}</p>
-<p class="n-code" style="margin:12px 0 0;padding-left:10px;font-size:40px;font-variant-numeric:tabular-nums;line-height:48px;font-weight:700;letter-spacing:10px;color:${INK}">${code}</p>
+<p class="n-code" style="margin:0;padding-left:10px;font-size:40px;font-variant-numeric:tabular-nums;line-height:48px;font-weight:700;letter-spacing:10px;color:${INK}">${code}</p>
 <p style="margin:12px 0 0;font-size:15px;line-height:22px;color:${MUTED}">${text.expiry}</p>
 </td></tr></table>
 </td></tr>
