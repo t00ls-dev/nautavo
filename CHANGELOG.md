@@ -9,6 +9,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 ### Added
 
 - The help opens Create a route with Navi, Nautavo's mascot, who waves once when she comes into view and then keeps still; with reduced motion she does not move.
+- Saved routes with none saved show Navi with what the section is for, and on phones held upright Back to map, which closes the route panel.
 
 ## 2026-12-13
 
