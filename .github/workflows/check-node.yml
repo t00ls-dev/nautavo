@@ -1,0 +1,93 @@
+name: Check Node.js
+on:
+  schedule:
+    - cron: '0 9 * * 1' # Monday 09:00 UTC
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: check-node
+  cancel-in-progress: false
+jobs:
+  check:
+    name: Check for a newer Node.js LTS release
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the latest stable LTS release in the current major series
+        id: release
+        shell: bash
+        run: |
+          version_pattern='(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
+          if ! current=$(jq -eRrs --arg pattern "$version_pattern" '
+            gsub("\\A\\s+|\\s+\\z"; "")
+            | select(test("\\Av?" + $pattern + "\\z"))
+            | ltrimstr("v")
+          ' .nvmrc); then
+            echo "::error::.nvmrc must contain one exact Node.js version (major.minor.patch)."
+            exit 1
+          fi
+
+          index_url=https://nodejs.org/dist/index.json
+          if ! index=$(curl --fail --silent --show-error --max-time 30 "$index_url"); then
+            echo "::error::Could not fetch the Node.js release index at $index_url."
+            exit 1
+          fi
+
+          if ! latest=$(jq -ers --arg pattern "$version_pattern" --arg current "$current" '
+            def parts: split(".") | map(tonumber);
+            if length != 1 or (.[0] | type != "array" or length == 0) then
+              error("Expected a non-empty release array")
+            else
+              ($current | parts) as $installed
+              | .[0]
+              | map(select(.lts | type == "string" and length > 0)
+                    | .version
+                    | select(test("\\Av" + $pattern + "\\z"))
+                    | ltrimstr("v")
+                    | select((parts | .[0]) == $installed[0] and parts > $installed))
+              | max_by(parts) // ""
+            end
+          ' <<< "$index"); then
+            echo "::error::Could not read valid release data from $index_url."
+            exit 1
+          fi
+
+          if [[ -z "$latest" ]]; then
+            echo "No newer stable LTS release in the Node.js ${current%%.*}.x series (current: v$current)."
+            exit 0
+          fi
+          {
+            echo "current=v$current"
+            echo "latest=v$latest"
+          } >> "$GITHUB_OUTPUT"
+      - name: Open a Node.js update issue if needed
+        if: steps.release.outputs.latest != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CURRENT_VERSION: ${{ steps.release.outputs.current }}
+          LATEST_VERSION: ${{ steps.release.outputs.latest }}
+        run: |
+          title="Node.js $LATEST_VERSION is available"
+          marker="<!-- check-node: $LATEST_VERSION -->"
+          endpoint="repos/$GITHUB_REPOSITORY/issues"
+          # Include closed issues and paginate the repository list without relying on search indexing.
+          existing=$(gh api --paginate "$endpoint?state=all&per_page=100" --jq "
+            .[] | select(has(\"pull_request\") | not)
+            | select(.title == \"$title\" or (.body // \"\" | contains(\"$marker\")))
+            | .number
+          ")
+          if [[ -n "$existing" ]]; then
+            echo "An issue already exists for Node.js $LATEST_VERSION."
+            exit 0
+          fi
+
+          body=$(printf 'Current version in `.nvmrc`: `%s`\nNew stable LTS version: `%s`\n\n[Official Node.js release](https://nodejs.org/en/blog/release/%s)\n\n%s\n' \
+            "$CURRENT_VERSION" "$LATEST_VERSION" "$LATEST_VERSION" "$marker")
+          gh api --method POST "$endpoint" -f "title=$title" -f "body=$body" --jq .html_url
