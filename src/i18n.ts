@@ -342,7 +342,9 @@ const pt: Record<string, string> = {
   'Recalculated when opened': 'Quem abrir calcula a rota de novo',
   'Update saved route': 'Atualizar rota',
   'Saved routes': 'Rotas salvas',
-  'No saved routes.': 'Nenhuma rota salva.',
+  'No saved routes': 'Nenhuma rota salva',
+  'Save a route to find and open it again here.':
+    'Salve um trajeto para encontrar e abrir de novo por aqui.',
   Open: 'Abrir',
   'Download GPX': 'Baixar GPX',
   Delete: 'Excluir',

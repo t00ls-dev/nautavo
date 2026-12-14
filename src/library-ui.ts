@@ -29,6 +29,7 @@ import { distanceUnits } from './unit-preferences';
 import { getPosition, gpsPoint, positionView } from './location';
 import { searchAddress } from './search';
 import { t } from './i18n';
+import naviUrl from './brand/navi.webp?url';
 
 /**
  * Saved routes and Favorite places (#52), kept on this device, with Save
@@ -216,7 +217,8 @@ export function setupLibrary(deps: {
       $('saved-count').textContent = `(${rows.length})`;
       const list = $('saved-list');
       list.replaceChildren();
-      if (!rows.length) list.append(text('p', 'No saved routes.', 'hint'));
+      // Only a list read without error and holding nothing is empty.
+      if (!rows.length) list.append(emptySavedRoutes());
       const locale = deps.state().language === 'pt' ? 'pt-BR' : 'en';
       for (const record of rows) {
         const open = () => deps.open(record);
@@ -278,6 +280,24 @@ export function setupLibrary(deps: {
         true,
       );
     }
+  }
+  /** Saved routes with none saved: Navi (decorative) and what the section is for. */
+  function emptySavedRoutes(): HTMLElement {
+    const box = document.createElement('div');
+    box.className = 'library-empty';
+    const art = document.createElement('img');
+    art.className = 'library-empty-art';
+    art.src = naviUrl;
+    art.width = 288;
+    art.height = 362;
+    art.alt = '';
+    art.loading = 'lazy';
+    box.append(
+      art,
+      text('p', 'No saved routes', 'library-empty-title'),
+      text('p', 'Save a route to find and open it again here.', 'hint'),
+    );
+    return box;
   }
   /** What the top status says while the route on screen is a saved one. */
   const SAVED_STATUS = ['Route saved on this device.', 'Saved route opened.'];
