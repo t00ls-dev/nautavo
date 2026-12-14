@@ -1,5 +1,5 @@
-fflate 0.8.3
-Source: https://github.com/101arrowz/fflate/tree/v0.8.3
+fflate 0.8.4
+Source: https://github.com/101arrowz/fflate/tree/v0.8.4
 License reproduced from the installed fflate/LICENSE.
 
 MIT License
@@ -54,8 +54,8 @@ SOFTWARE.
 
 ----------------------------------------------------------------------
 
-MapLibre GL JS 6.20.0
-Source: https://github.com/maplibre/maplibre-gl-js/tree/v6.20.0
+MapLibre GL JS 6.22.0
+Source: https://github.com/maplibre/maplibre-gl-js/tree/v6.22.0
 License reproduced from the installed maplibre-gl/LICENSE.txt.
 
 Copyright (c) 2023, MapLibre contributors
@@ -256,8 +256,8 @@ SOFTWARE.
 
 ----------------------------------------------------------------------
 
-posthog-js 1.457.11
-Source: https://www.npmjs.com/package/posthog-js/v/1.457.11
+posthog-js 1.458.8
+Source: https://www.npmjs.com/package/posthog-js/v/1.458.8
 License reproduced from the installed posthog-js/LICENSE.
 Loaded only by builds with the usage analytics key (src/analytics.ts).
 
