@@ -4,6 +4,7 @@ import {
   base,
   libraryEntry,
   mockRouting,
+  saveRoute,
   setLanguage,
   openSavedRoutes,
 } from './app-helpers';
@@ -322,6 +323,90 @@ for (const [width, language] of [
       );
     expect(lines).toBeLessThan(2.5);
   });
+
+for (const [width, height, language] of [
+  [320, 640, 'pt'],
+  [360, 740, 'en'],
+  [390, 844, 'en'],
+  [844, 390, 'pt'],
+  [430, 932, 'pt'],
+  [1280, 800, 'en'],
+  [1280, 800, 'pt'],
+] as const)
+  test(`Saved routes with none saved show Navi and one line, then the list once one is saved, at ${width}px in ${language}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await routed(page);
+    if (language === 'pt') await setLanguage(page, 'pt');
+    await openSavedRoutes(page);
+    const empty = page.locator('#saved-list .library-empty');
+    await expect(empty).toBeVisible();
+    // Navi is decorative: an empty alt, and her picture loaded.
+    const art = empty.locator('img');
+    await expect(art).toHaveAttribute('alt', '');
+    await expect
+      .poll(() => art.evaluate((e: HTMLImageElement) => e.naturalWidth))
+      .toBeGreaterThan(0);
+    await expect(empty.locator('.library-empty-title')).toHaveText(
+      language === 'pt' ? 'Nenhuma rota salva' : 'No saved routes',
+    );
+    // Everything fits the panel, centered, with nothing over anything.
+    const outside = await page
+      .locator('.library-empty, .library-empty > *')
+      .evaluateAll((items: Element[]) => {
+        const panel = document
+          .querySelector('#route-panel')!
+          .getBoundingClientRect();
+        return items.flatMap((e): string[] => {
+          const box = e.getBoundingClientRect();
+          return box.width &&
+            (box.left < panel.left - 0.5 || box.right > panel.right + 0.5)
+            ? [e.className]
+            : [];
+        });
+      });
+    expect(outside).toEqual([]);
+    const centers = await empty.locator('> *:visible').evaluateAll((items) =>
+      items.map((e) => {
+        const box = e.getBoundingClientRect();
+        return Math.round(box.left + box.width / 2);
+      }),
+    );
+    expect(Math.max(...centers) - Math.min(...centers)).toBeLessThanOrEqual(1);
+    const tops = await empty.locator('> *:visible').evaluateAll((items) =>
+      items.map((e) => {
+        const box = e.getBoundingClientRect();
+        return [box.top, box.bottom];
+      }),
+    );
+    for (let i = 1; i < tops.length; i++)
+      expect(tops[i][0]).toBeGreaterThanOrEqual(tops[i - 1][1] - 0.5);
+    // A saved route replaces it with the list, and deleting it brings it back.
+    await saveRoute(page, 'Weekend route');
+    await expect(page.locator('#saved-count')).toHaveText('(1)');
+    await expect(empty).toHaveCount(0);
+    await expect(page.locator('#saved-list .library-row')).toHaveCount(1);
+    await page
+      .locator('#saved-list .library-row button:not(.library-open)')
+      .click();
+    await expect(empty).toBeVisible();
+  });
+
+test('Saved routes say storage failed instead of showing none saved', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'indexedDB', { value: undefined });
+  });
+  await page.goto(base);
+  await setLanguage(page, 'en');
+  await openSavedRoutes(page);
+  await expect(page.locator('#library-status')).toHaveText(
+    'Local route storage is unavailable in this browser.',
+  );
+  await expect(page.locator('#saved-list .library-empty')).toHaveCount(0);
+});
 
 test('a deleted favorite comes back exactly with Undo, said in Favorite places', async ({
   page,
