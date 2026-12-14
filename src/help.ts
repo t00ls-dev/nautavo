@@ -9,6 +9,7 @@ import { updateSeo } from './seo';
 import { markHomeScreenApp, removeServiceWorker } from './offline';
 import { byId as $, optionalById } from './dom';
 import { startAnalytics, trackLanguage } from './analytics';
+import { waveOnce } from './navi-wave';
 import './style.css';
 // Shared by the separate pages: help, What's new, the comparisons, the guides,
 // privacy and terms, each named by its body's data-page.
@@ -81,6 +82,7 @@ apply();
 markHomeScreenApp();
 removeServiceWorker();
 startAnalytics();
+document.querySelectorAll<HTMLImageElement>('img[data-wave]').forEach(waveOnce);
 if (section && /^[a-z-]{1,40}$/.test(section))
   optionalById(
     `${section}-${select.value === 'pt' ? 'pt' : 'en'}`,
