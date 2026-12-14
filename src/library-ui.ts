@@ -281,11 +281,7 @@ export function setupLibrary(deps: {
       );
     }
   }
-  /**
-   * Saved routes with none saved: Navi (decorative), what the section is for
-   * and, where the panel covers the map, Back to map, which closes the panel
-   * as its handle does.
-   */
+  /** Saved routes with none saved: Navi (decorative) and what the section is for. */
   function emptySavedRoutes(): HTMLElement {
     const box = document.createElement('div');
     box.className = 'library-empty';
@@ -296,18 +292,10 @@ export function setupLibrary(deps: {
     art.height = 362;
     art.alt = '';
     art.loading = 'lazy';
-    const back = text(
-      'button',
-      'Back to map',
-      'primary library-empty-back',
-    ) as HTMLButtonElement;
-    back.type = 'button';
-    back.onclick = () => $('panel-toggle').click();
     box.append(
       art,
       text('p', 'No saved routes', 'library-empty-title'),
       text('p', 'Save a route to find and open it again here.', 'hint'),
-      back,
     );
     return box;
   }

@@ -1524,19 +1524,6 @@ div.step-item {
   text-wrap: balance;
   margin: 4px 0 0;
 }
-/* Back to map closes the panel where it covers the map, a phone held
-   upright; elsewhere the map is already in view beside it. */
-.library-empty-back {
-  display: none;
-}
-@media (max-width: 759px) and (min-height: 501px) {
-  .library-empty-back {
-    display: block;
-    width: 100%;
-    max-width: 320px;
-    margin-top: 16px;
-  }
-}
 /* Saved routes and favorite places share one row (#213): an icon, the name
    with a detail line (the row's main action) and icon actions. */
 .library-row {

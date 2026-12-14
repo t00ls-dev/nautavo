@@ -351,11 +351,6 @@ for (const [width, height, language] of [
     await expect(empty.locator('.library-empty-title')).toHaveText(
       language === 'pt' ? 'Nenhuma rota salva' : 'No saved routes',
     );
-    // Back to map only where the panel covers the map, a phone held upright.
-    const back = empty.getByRole('button', {
-      name: language === 'pt' ? 'Voltar ao mapa' : 'Back to map',
-    });
-    await expect(back).toBeVisible({ visible: width < 760 });
     // Everything fits the panel, centered, with nothing over anything.
     const outside = await page
       .locator('.library-empty, .library-empty > *')
@@ -397,21 +392,6 @@ for (const [width, height, language] of [
       .click();
     await expect(empty).toBeVisible();
   });
-
-test('Back to map in empty Saved routes closes the panel, as its handle does', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(base);
-  await setLanguage(page, 'en');
-  await openSavedRoutes(page);
-  await page.getByRole('button', { name: 'Back to map' }).click();
-  await expect(page.locator('#route-panel')).toBeHidden();
-  await expect(page.locator('#panel-toggle')).toHaveAttribute(
-    'aria-expanded',
-    'false',
-  );
-});
 
 test('Saved routes say storage failed instead of showing none saved', async ({
   page,
