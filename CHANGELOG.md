@@ -10,6 +10,10 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 - The help opens Create a route with Navi, Nautavo's mascot, who waves once when she comes into view and then keeps still; with reduced motion she does not move.
 
+### Changed
+
+- The sign-in code email shows the code in a large box with Navi beside its title, and reads the same with images blocked and in dark mode.
+
 ## 2026-12-13
 
 ### Changed

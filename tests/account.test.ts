@@ -9,6 +9,7 @@ import { getMigrations } from 'better-auth/db/migration';
 import { unstable_readConfig } from 'wrangler';
 import { createAuth, exportKey, syncKey } from '../src/auth';
 import { EXPORT_PATH, TURNSTILE_HEADER } from '../src/account-format';
+import { NAVI_PATH } from '../src/account-email';
 import { consume, limitKey, LIMITS } from '../src/rate-limit';
 import {
   ACCOUNT_BYTES,
@@ -155,6 +156,42 @@ describe('account routes', () => {
     });
     expect(sent[0].subject).toBe(`${lastCode()} é o seu código do Nautavo`);
     expect(sent[0].html).toContain('lang="pt"');
+  });
+
+  it('write the email to read whole with images blocked, without links, scripts or tracking', async () => {
+    for (const [language, accept, expiry] of [
+      ['en', 'en', 'It expires in 10 minutes and works once.'],
+      ['pt', 'pt-BR', 'Ele vale por 10 minutos e funciona uma vez.'],
+    ] as const) {
+      sent.length = 0;
+      await ask('/api/auth/email-otp/send-verification-otp', {
+        body: { email: 'ana@example.com', type: 'sign-in' },
+        headers: { [TURNSTILE_HEADER]: PASS, 'Accept-Language': accept },
+      });
+      const { html, text } = sent[0];
+      const code = lastCode();
+      expect(code).toMatch(/^\d{6}$/);
+      // The six digits together, as one word to select and copy.
+      expect(html).toContain(`>${code}<`);
+      expect(text).toContain(`\n${code}\n`);
+      for (const body of [html, text]) {
+        expect(body).toContain(expiry);
+        expect(body).toContain(
+          language === 'pt'
+            ? 'Se você não pediu, ignore este e-mail.'
+            : 'If you did not ask for it, ignore this email.',
+        );
+      }
+      expect(html).toContain(`lang="${language}"`);
+      // Navi is the only picture: decorative, the same file for everyone.
+      expect([...html.matchAll(/<img [^>]*>/g)].map((m) => m[0])).toEqual([
+        expect.stringContaining(`src="https://nautavo.com${NAVI_PATH}"`),
+      ]);
+      expect(html).toMatch(/<img [^>]*alt=""/);
+      expect(html).not.toMatch(
+        /<a\b|<script|<link|@import|url\(|<form|<button/i,
+      );
+    }
   });
 
   it('take a code once, within 3 tries and 10 minutes, and only the latest', async () => {
