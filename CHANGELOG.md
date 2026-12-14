@@ -4,6 +4,12 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
+## 2026-12-14
+
+### Added
+
+- The help opens Create a route with Navi, Nautavo's mascot, who waves once when she comes into view and then keeps still; with reduced motion she does not move.
+
 ## 2026-12-13
 
 ### Changed

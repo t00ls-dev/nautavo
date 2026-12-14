@@ -3312,6 +3312,71 @@ dialog.nav-notice.account-dialog {
   /* A section opened from the index shows below the sticky header. */
   scroll-margin-top: 72px;
 }
+/* Navi, the mascot, greets beside Create a route: a card with the section's
+   title and a short lead, her picture at the side. The picture keeps its
+   size from the start (width and height set), so nothing moves as it loads
+   or waves (src/navi-wave.ts). */
+.help-navi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin: 32px 0 16px;
+  padding: 20px 16px 20px 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-soft);
+}
+.help-page .help-navi h2 {
+  margin: 4px 0 6px;
+  padding-top: 0;
+  border-top: 0;
+  font-size: 24px;
+  line-height: 1.2;
+  /* Opened from the index, the greeting above the title stays in view. */
+  scroll-margin-top: 120px;
+}
+.help-page .help-navi-hello {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-primary-strong);
+}
+.help-page .help-navi-lead {
+  margin: 0;
+}
+.help-navi-art {
+  width: 136px;
+  height: auto;
+}
+@media (max-width: 379px) {
+  .help-navi {
+    padding: 16px 12px 16px 16px;
+  }
+  .help-page .help-navi h2 {
+    font-size: 21px;
+  }
+  .help-page .help-navi-hello {
+    letter-spacing: 0.06em;
+  }
+  .help-navi-art {
+    width: 92px;
+  }
+}
+/* Pages zoomed to 200% on a phone: Navi above the text, which keeps the
+   card's whole width. */
+@media (max-width: 299px) {
+  .help-navi {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .help-navi-art {
+    order: -1;
+    width: 80px;
+  }
+}
 /* The help's index: every section in two short columns, one in the
    narrowest phones. */
 .help-index ul {

@@ -6,6 +6,7 @@ import {
   previewBase,
   mockRegion,
   setLanguage,
+  overlapping,
   pagePaths,
   separatePages,
   contentPages,
@@ -275,6 +276,85 @@ for (const language of ['en', 'pt'] as const)
       .poll(async () => (await section.boundingBox())!.y)
       .toBeGreaterThanOrEqual(header.y + header.height);
     expect(new URL(page.url()).hash).toBe('#v2=abc');
+  });
+
+for (const language of ['en', 'pt'] as const)
+  test(`Navi sits beside Create a route without covering its text, from 200% text on a phone to desktop, in ${language}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
+    // 160 and 195 px: phones of 320 and 390 px with the page zoomed to 200%.
+    for (const width of [160, 195, 320, 360, 390, 430, 1280]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto(`${base}help?lang=${language}&section=create`);
+      const card = page.locator(`#help-${language} .help-navi`);
+      const art = card.locator('img');
+      // Decorative: no name, no tab stop.
+      await expect(art).toHaveAttribute('alt', '');
+      await expect(art).not.toHaveAttribute('tabindex');
+      await expect(card.locator('h2')).toHaveText(
+        language === 'pt' ? 'Criar uma rota' : 'Create a route',
+      );
+      expect(
+        await overlapping(page, [
+          '.help-navi-hello',
+          '.help-navi h2',
+          '.help-navi-lead',
+          '.help-navi-art',
+        ]),
+        `${width} px`,
+      ).toEqual([]);
+      const inside = await card.evaluate((box) => {
+        const outer = box.getBoundingClientRect();
+        return [...box.querySelectorAll('p, h2, img')].every((e) => {
+          const r = e.getBoundingClientRect();
+          return (
+            r.left >= outer.left &&
+            r.right <= outer.right &&
+            r.top >= outer.top &&
+            r.bottom <= outer.bottom &&
+            e.scrollWidth <= e.clientWidth + 1
+          );
+        });
+      });
+      expect(inside, `${width} px`).toBe(true);
+      const right = (await card.boundingBox())!;
+      expect(right.x + right.width, `${width} px`).toBeLessThanOrEqual(width);
+    }
+  });
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const)
+  test(`Navi waves once when seen and then keeps still, never with reduced motion (${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.emulateMedia({ reducedMotion });
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
+    await page.goto(`${base}help?lang=pt`);
+    const art = page.locator('#help-pt .help-navi-art');
+    const file = () => art.evaluate((e: HTMLImageElement) => e.src);
+    const size = () => art.evaluate((e) => e.getBoundingClientRect().height);
+    const still = await file();
+    expect(still).toMatch(/navi\.webp$/);
+    const height = await size();
+    await art.scrollIntoViewIfNeeded();
+    if (reducedMotion === 'reduce') {
+      await page.clock.runFor(4000);
+      expect(await file()).toBe(still);
+      return;
+    }
+    await expect.poll(file).toMatch(/navi-wave\.avif$/);
+    // The wave keeps the picture's place: nothing around it moves.
+    expect(await size()).toBe(height);
+    await page.clock.runFor(3000);
+    await expect.poll(file).toBe(still);
+    // Seen again, she stays still.
+    await page.evaluate(() => scrollTo(0, 0));
+    await art.scrollIntoViewIfNeeded();
+    await page.clock.runFor(1000);
+    expect(await file()).toBe(still);
   });
 
 test("What's new switches language and metadata and keeps the route for Back to map", async ({

@@ -35,7 +35,16 @@ Brand files live in `src/brand/`. Use `icon.svg` (the simplified mark) for the f
 
 Pages and the manifest name these files by their `/src/brand/` path. The build gives each a hashed URL (`/assets/icon-180-<hash>.png`): Vite rewrites the pages' links and images, and `brandAssets` in `vite.config.ts` rewrites the manifest's icons and the absolute social image in the sharing metadata. A redrawn icon therefore has a URL no browser, proxy or home-screen icon cache has seen; an icon already on someone's home screen keeps the image it was added with. Only files that must keep one address stay in `public/` (manifest, sitemap, robots, notices).
 
-Regenerate PNG files with `node scripts/generate-brand.mjs` (requires Chromium installed through Playwright). All assets are generated locally from repository SVGs.
+Regenerate PNG files with `node scripts/generate-brand.mjs` (requires Chromium installed through Playwright). These assets are generated locally from repository SVGs; Navi's pictures below are the one exception.
+
+### Navi
+
+Navi, a capybara with a sea-green and white scarf and the Nautavo mark as her pendant, is the mascot. She appears only in the help, beside Create a route, as decoration (empty `alt`, no tab stop), never over text or controls. Her two files are copied from the maintainer's Brand in Frame repository, which is not needed to build or run Nautavo; never redraw her or take a frame from a video:
+
+- `src/brand/navi.webp` (288 × 362, 24,544 bytes): the still pose, from the approved master `brands/nautavo/assets/navi/navi-master.png` (Brand in Frame commit `4d93ecc`), placed as the animation's generator places it, cropped to the animation's box and saved as WebP at quality 90.
+- `src/brand/navi-wave.avif` (288 × 362, 72,678 bytes, 90 frames at 30 per second, 3 s): one wave, rendered by `scripts/nautavo/navi/make.mjs` at Brand in Frame commit `9f71bec` (the corrected wave, with the arm joined to the body, also used by the Grumari elevation Reel) from the same master, with the scene `{ "duration": 3, "blink": [], "look": [], "wave": [0.1] }`, then cropped like the still and encoded as AV1 with an alpha plane (FFmpeg, `libaom-av1`, CRF 30).
+
+`src/navi-wave.ts` shows the wave once, the first time the picture comes into view, and then the still pose again; with reduced motion, or where the AVIF cannot be decoded, only the still pose shows. Both files have the same size, so nothing moves when one replaces the other.
 
 The manifest supplies browser metadata and uses browser display mode. Its `theme_color` and `background_color` match the HTML `theme-color` (`#ffffff`), so the browser bar blends with the white header of the light theme; the primary green stays in the icons and route mark. This is a web tool with no install prompt: Add to home screen in More actions only shows the browser's own steps, and the icon opens the site in the browser. An app-shell service worker keeps the app's own files so saved routes open offline; routing, search and map tiles require an internet connection.
 
