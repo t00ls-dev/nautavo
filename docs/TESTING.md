@@ -4,7 +4,7 @@ Part of the instructions for coding agents. [`AGENTS.md`](../AGENTS.md) holds th
 
 ## Local validation
 
-Use Node.js 22 LTS 22.23.4 or newer, Node 24.15 or newer in the 24 line, or Node 26+ (CI, Deploy and Lighthouse read the version from `.nvmrc`, 22.23.4, through `node-version-file`; change it there only), and `npm ci` for a reproducible install. The 24.15 minimum comes from jsdom 31 (unit-test environment), which requires Node `^22.22.2 || ^24.15.0 || >=26.0.0`; keep the `engines` field in `package.json` within the ranges required by the development dependencies, and update the README when it changes. Keep `@types/node` on the 22 line so type checks match the minimum supported runtime (Dependabot ignores its major updates). `npm run dev` serves the application at `http://localhost:5173/` by default; the help page is a second Vite entry.
+Use Node.js 22 LTS 22.23.4 or newer, Node 24.15 or newer in the 24 line, or Node 26+ (CI, Deploy and Lighthouse read the exact version from `.nvmrc` through `node-version-file`; change it there only), and `npm ci` for a reproducible install. The 24.15 minimum comes from jsdom 31 (unit-test environment), which requires Node `^22.22.2 || ^24.15.0 || >=26.0.0`; keep the `engines` field in `package.json` within the ranges required by the development dependencies, and update the README when it changes. Keep `@types/node` on the 22 line so type checks match the minimum supported runtime (Dependabot ignores its major updates). `npm run dev` serves the application at `http://localhost:5173/` by default; the help page is a second Vite entry.
 
 For application changes, run the static checks and build, and the unit test files and browser specs that cover the change:
 
