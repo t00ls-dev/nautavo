@@ -1,6 +1,7 @@
 // The Cloudflare Worker behind nautavo.com (wrangler.jsonc), routed with Hono.
 // Static files are served without it: it runs for /api/*
-// (assets.run_worker_first) and for paths no file matches, which get its 404.
+// (assets.run_worker_first) and for paths no file matches, which get its 404:
+// the page not found (404.html) for a page address, plain text otherwise.
 // The account routes answer only where ACCOUNTS is on
 // (docs/ACCOUNTS.md), /api/geocode/* is the Nominatim proxy
 // (src/geocode.ts) and /api/osrm/* and /api/valhalla/* the routing proxy
@@ -18,6 +19,7 @@ import { OSRM_PATH, VALHALLA_PATH } from './routing-proxy-format.ts';
 import { REGION_PATH, regionAnswer, type RegionFields } from './region.ts';
 import { NOINDEX, SECURITY_HEADERS } from './security-headers.ts';
 import { TERRAIN_PATH } from './terrain-format.ts';
+import { NOT_FOUND_PAGE, isPageAddress } from './not-found-format.ts';
 
 /** Answers carry a location or nothing; none may be kept by any cache,
  * but a terrain tile (`withHeaders`). */
@@ -28,7 +30,11 @@ const HEADERS = { ...SECURITY_HEADERS, ...NO_STORE, ...NOINDEX };
 /** Where the account routes live: Better Auth's and the account's own. */
 const ACCOUNT_PREFIXES = ['/api/auth/', '/api/account/'];
 
-type Bindings = Partial<AccountEnv> & GeocodeEnv & RoutingEnv;
+/** The site's static files (wrangler.jsonc, `assets.binding`). */
+interface AssetsEnv {
+  ASSETS?: { fetch: (request: Request | URL) => Promise<Response> };
+}
+type Bindings = Partial<AccountEnv> & GeocodeEnv & RoutingEnv & AssetsEnv;
 
 /** `response` with the Worker's headers, its own cookies and type kept, and
  * its own Cache-Control when `cacheable` (a terrain tile, which holds no
@@ -84,9 +90,25 @@ app.all(`${TERRAIN_PATH}/*`, async (c) => {
   return terrain.fetch(c.req.raw, c.env, executionOf(c));
 });
 
-app.notFound((c) =>
-  c.text('Not found', 404, { 'Content-Type': 'text/plain; charset=utf-8' }),
-);
+app.notFound(async (c) => {
+  const { pathname } = new URL(c.req.url);
+  if (
+    ['GET', 'HEAD'].includes(c.req.method) &&
+    isPageAddress(pathname) &&
+    c.env?.ASSETS
+  ) {
+    const page = await c.env.ASSETS.fetch(new URL(NOT_FOUND_PAGE, c.req.url));
+    // A real 404, at the address asked for: never a redirect home.
+    if (page.ok)
+      return new Response(c.req.method === 'HEAD' ? null : page.body, {
+        status: 404,
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      });
+  }
+  return c.text('Not found', 404, {
+    'Content-Type': 'text/plain; charset=utf-8',
+  });
+});
 // An error is the runtime's to answer, as before Hono: nothing is logged.
 app.onError((error) => {
   throw error;

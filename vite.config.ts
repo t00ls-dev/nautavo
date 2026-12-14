@@ -1,7 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import ts from 'typescript';
+import type { ServerResponse } from 'node:http';
 import type { Connect, Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import {
@@ -23,6 +24,7 @@ import {
 } from './src/security-headers.ts';
 import { siteUrl, withSite } from './src/site.ts';
 import worker from './src/worker.ts';
+import { isPageAddress } from './src/not-found-format.ts';
 
 const SW_ENTRY = 'sw';
 // The published address (src/site.ts); SITE_URL sets it for another host.
@@ -203,9 +205,17 @@ function publicRewrites(sources: BuildSources): Plugin {
  * (503 without their bindings, so the page asks the service directly, as it
  * does when a proxy fails), and the preview, a production build, redirects `.html` page addresses to their public URL as
  * `html_handling: auto-trailing-slash` does, so the preview tests see the
- * same redirects as the published site.
+ * same redirects as the published site, and answers a page address no file
+ * matches with the Worker's own 404 (404.html), where the published site
+ * reaches the Worker.
  */
 function workersParity(): Plugin {
+  /** Writes the Worker's `response` as the local server's answer. */
+  const send = async (res: ServerResponse, response: Response) => {
+    res.statusCode = response.status;
+    response.headers.forEach((value, name) => res.setHeader(name, value));
+    res.end(Buffer.from(await response.arrayBuffer()));
+  };
   const region: Connect.NextHandleFunction = (req, res, next) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     if (
@@ -217,13 +227,33 @@ function workersParity(): Plugin {
       return next();
     void worker
       .fetch(new Request(url, { method: req.method ?? 'GET' }))
-      .then(async (response) => {
-        res.statusCode = response.status;
-        response.headers.forEach((value, name) => res.setHeader(name, value));
-        res.end(Buffer.from(await response.arrayBuffer()));
-      })
+      .then((response) => send(res, response))
       .catch(next);
   };
+  /** A built file at `path`, as Workers static assets would find it. */
+  const built = (outDir: string, path: string) => {
+    const file = resolve(outDir, `.${path.replace(/\/$/, '')}`);
+    return [file, `${file}.html`, resolve(file, 'index.html')].some(
+      (candidate) => existsSync(candidate) && statSync(candidate).isFile(),
+    );
+  };
+  const notFound =
+    (outDir: string): Connect.NextHandleFunction =>
+    (req, res, next) => {
+      const url = new URL(req.url ?? '/', 'http://localhost');
+      if (!isPageAddress(url.pathname) || built(outDir, url.pathname))
+        return next();
+      const assets = {
+        fetch: async () =>
+          new Response(await readFile(resolve(outDir, '404.html'))),
+      };
+      void worker
+        .fetch(new Request(url, { method: req.method ?? 'GET' }), {
+          ASSETS: assets,
+        })
+        .then((response) => send(res, response))
+        .catch(next);
+    };
   const cleanUrls: Connect.NextHandleFunction = (req, res, next) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     const target = publicUrl(url.pathname);
@@ -240,6 +270,7 @@ function workersParity(): Plugin {
     configurePreviewServer(server) {
       server.middlewares.use(region);
       server.middlewares.use(cleanUrls);
+      server.middlewares.use(notFound(server.config.build.outDir));
     },
   };
 }
@@ -255,6 +286,8 @@ export const BUILD_INPUT: Record<string, string> = {
   cycling: 'plan-a-cycling-route.html',
   privacy: 'privacy.html',
   terms: 'terms.html',
+  // The page the Worker serves with status 404 (src/worker.ts), at /404.
+  notFound: '404.html',
   // The retired service worker (src/sw.ts) stays at the URL browsers
   // installed it from, unhashed, so their update check finds it.
   [SW_ENTRY]: 'src/sw.ts',

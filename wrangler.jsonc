@@ -20,7 +20,11 @@
     // Pages are published without their extension: /help serves help.html,
     // and /help.html redirects there (canonicals, sitemap and links use /help).
     "html_handling": "auto-trailing-slash",
+    // Paths no file matches go to the Worker, which answers a page address
+    // with 404.html (through this binding) and anything else with plain text,
+    // both with status 404.
     "not_found_handling": "none",
+    "binding": "ASSETS",
     "run_worker_first": ["/api/*"],
   },
   // No request logs or traces: the site keeps no visitor data.

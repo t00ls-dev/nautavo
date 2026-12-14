@@ -3411,6 +3411,152 @@ dialog.nav-notice.account-dialog {
     width: 80px;
   }
 }
+/* The page not found (404.html): Navi, still, holding a folded map drawn
+   apart from her picture, on a soft card with contour lines and the ends of
+   a route, then the title, one line and Plan a route. Everything keeps its
+   size from the start, so nothing moves as Navi loads. */
+.not-found-page main.not-found {
+  max-width: 520px;
+  padding-top: 20px;
+  text-align: center;
+}
+.not-found-art {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  padding: 20px 16px 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-soft);
+}
+.not-found-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+.not-found-contours {
+  stroke: #c5dfd9;
+  stroke-width: 1.5;
+}
+.not-found-route {
+  stroke: var(--color-primary);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 7;
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+.not-found-start,
+.not-found-path-start {
+  fill: #e8603c;
+}
+.not-found-end,
+.not-found-path-end {
+  fill: var(--color-primary);
+}
+.not-found-code {
+  position: relative;
+  padding: 4px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--color-primary-strong);
+}
+.not-found-navi {
+  position: relative;
+  width: 176px;
+  margin-top: 12px;
+}
+.not-found-navi img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* The map sits in her paws, below the pendant. */
+.not-found-map {
+  position: absolute;
+  bottom: 14%;
+  left: 50%;
+  width: 62%;
+  transform: translateX(-50%) rotate(-4deg);
+  overflow: visible;
+}
+.not-found-sheet,
+.not-found-fold {
+  stroke: #7fb3a8;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.not-found-sheet {
+  fill: #f8fbf7;
+}
+.not-found-fold {
+  fill: #dbeae4;
+}
+.not-found-path {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.help-page .not-found h1 {
+  margin: 28px 0 10px;
+  font-size: 30px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.not-found p {
+  margin: 0 auto;
+  max-width: 32ch;
+  color: var(--color-text-muted);
+  text-wrap: balance;
+}
+.not-found-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 360px;
+  min-height: 52px;
+  margin: 28px auto 0;
+  padding: 8px 20px;
+  border-radius: var(--radius-large);
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 650;
+  text-decoration: none;
+}
+.not-found-back:hover {
+  background: var(--color-primary-strong);
+  color: #fff;
+}
+@media (max-width: 379px) {
+  .not-found-navi {
+    width: 144px;
+  }
+  .help-page .not-found h1 {
+    font-size: 26px;
+  }
+}
+/* Pages zoomed to 200% on a phone. */
+@media (max-width: 299px) {
+  .not-found-page main.not-found {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+  .not-found-navi {
+    width: 104px;
+  }
+  .help-page .not-found h1 {
+    font-size: 21px;
+    overflow-wrap: anywhere;
+  }
+}
 /* The help's index: every section in two short columns, one in the
    narrowest phones. */
 .help-index ul {
