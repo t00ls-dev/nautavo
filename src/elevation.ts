@@ -293,16 +293,21 @@ export function gradeRanges(
     if (part.length < 2) continue;
     const first = part[0].at,
       last = part.at(-1)!.at;
-    // Linear elevation at a distance inside the part.
-    const eleAt = (x: number) => {
+    // Linear elevation at a distance inside the part. Both window ends only
+    // move forward, so each keeps its own cursor: linear, not quadratic (#451).
+    const cursor = () => {
       let i = 1;
-      while (i < part.length - 1 && part[i].at < x) i++;
-      const a = part[i - 1],
-        b = part[i];
-      return b.at === a.at
-        ? b.ele
-        : a.ele + ((b.ele - a.ele) * (x - a.at)) / (b.at - a.at);
+      return (x: number) => {
+        while (i < part.length - 1 && part[i].at < x) i++;
+        const a = part[i - 1],
+          b = part[i];
+        return b.at === a.at
+          ? b.ele
+          : a.ele + ((b.ele - a.ele) * (x - a.at)) / (b.at - a.at);
+      };
     };
+    const lowAt = cursor(),
+      highAt = cursor();
     let previous: (typeof ranges)[number] | undefined;
     for (let i = 1; i < part.length; i++) {
       const from = part[i - 1].at,
@@ -313,7 +318,7 @@ export function gradeRanges(
         high = Math.min(last, middle + half);
       // Rounded to 0.1 % so floating-point noise cannot flip a class at a limit.
       const grade =
-        high > low ? ((eleAt(high) - eleAt(low)) / (high - low)) * 100 : 0;
+        high > low ? ((highAt(high) - lowAt(low)) / (high - low)) * 100 : 0;
       const kind = gradeClass(Math.round(grade * 10) / 10);
       if (previous && previous.kind === kind && previous.to === from)
         previous.to = to;

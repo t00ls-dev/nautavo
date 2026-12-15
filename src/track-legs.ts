@@ -6,6 +6,7 @@ import {
   type State,
 } from './core';
 import { exactSlice, indexTrack, locateOnTrack } from './track-position';
+import { append } from './arrays';
 
 /**
  * Recorded track kept on each side of an edited point: only this much before
@@ -153,10 +154,11 @@ function stitch(legs: Leg[]): Coord[][] {
       if (n === 0 && last) {
         const tail = last.at(-1)!;
         const head = piece[0];
-        last.push(
-          ...(head && tail[0] === head[0] && tail[1] === head[1]
+        append(
+          last,
+          head && tail[0] === head[0] && tail[1] === head[1]
             ? piece.slice(1)
-            : piece),
+            : piece,
         );
       } else out.push([...piece]);
     }),

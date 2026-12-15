@@ -13,6 +13,7 @@ import {
   smoothProfile,
   type ProfilePoint,
 } from './elevation';
+import { extent } from './arrays';
 
 /**
  * A recorded activity (#156): the track a file recorded with its times and
@@ -210,7 +211,7 @@ export function activityOf(parsed: ParsedTrack): Activity | null {
     distance,
     moving,
     averageSpeed: distance / (moving / 1000),
-    maxSpeed: Math.max(0, ...speeds),
+    maxSpeed: Math.max(0, extent(speeds)[1]),
     channels,
     climb: stats ? { ascent: stats.ascent, descent: stats.descent } : null,
   };

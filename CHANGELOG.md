@@ -4,6 +4,12 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
+## 2026-12-15
+
+### Fixed
+
+- Very long tracks, such as a recording of more than 100,000 points, open as an activity and draw in the route image, the printed route and the navigation overview instead of failing, and the Grade coloring and Attention stay quick on long recorded profiles.
+
 ## 2026-12-14
 
 ### Added
