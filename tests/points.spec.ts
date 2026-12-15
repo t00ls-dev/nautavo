@@ -358,6 +358,30 @@ test('a search asks Nominatim directly once only when the proxy itself fails', a
   await page.waitForTimeout(1500);
   expect(asked).toEqual(['proxy', 'direct', 'proxy']);
 });
+test('a search shows its complete results past an incomplete one (#459)', async ({
+  page,
+}) => {
+  await page.route(geocodeRoute('search'), (r) =>
+    r.fulfill({
+      json: [
+        { display_name: 'No position' },
+        {
+          display_name: 'Grumari, Rio de Janeiro',
+          lat: '-23.05',
+          lon: '-43.53',
+        },
+      ],
+    }),
+  );
+  await setup(page);
+  await page.locator('#location-1').fill('Grumari');
+  await page.locator('#location-1').press('Enter');
+  await expect(page.locator('#point-results-1 button')).toHaveCount(1);
+  await expect(page.locator('#point-results-1 button')).toContainText(
+    'Grumari',
+  );
+  await expect(page.locator('#status')).not.toContainText('unavailable');
+});
 test('a failed route says so in plain words and offers Try again', async ({
   page,
 }) => {
@@ -616,8 +640,9 @@ test('the itinerary shows turn directions in both languages', async ({
   await expect(items).toHaveText([
     'km 0.0 Depart R. A 1 km',
     'km 16.6 Turn left R. B 1 km',
-    // No location: placed by the step lengths, but not a map button.
-    'km 2.0 Roundabout, exit 2 R. C 1 km',
+    // No location: placed by the step lengths, never before the turn
+    // before it (#455), and not a map button.
+    'km 16.6 Roundabout, exit 2 R. C 1 km',
   ]);
   await expect(items.locator('button.maneuver-link')).toHaveCount(2);
   // The grid lives inside the button (older Safari ignores grid on buttons),

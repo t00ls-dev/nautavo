@@ -5144,6 +5144,8 @@ dialog.nav-notice::backdrop {
   /* The image's own 1080 px never widen the sheet past the screen. */
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
+  /* A notice under the image has the same room above as below it. */
+  row-gap: 12px;
   min-height: 160px;
   margin: 4px 0 12px;
 }
@@ -5160,6 +5162,7 @@ dialog.nav-notice::backdrop {
 .share-image-preview p {
   margin: 0;
   color: var(--color-text-muted);
+  text-align: center;
 }
 .share-image-preview p:empty {
   display: none;

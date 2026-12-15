@@ -88,6 +88,7 @@ import { distanceLabel, durationLabel, MISSING } from './units';
 import { distanceUnits } from './unit-preferences';
 import { activityValues, PEAK_ICONS, peakLabel } from './activity-values';
 import { track } from './analytics';
+import { extent } from './arrays';
 
 /**
  * Guided navigation screen (#31, first delivery): follows the route on screen
@@ -647,13 +648,13 @@ export function setupNavigation(deps: {
     else if (view === 'overview') {
       setRotor(0);
       const all = route.segments.flat();
-      const lats = all.map((c) => c[0]),
-        lons = all.map((c) => c[1]);
+      const [south, north] = extent(all.map((c) => c[0])),
+        [west, east] = extent(all.map((c) => c[1]));
       map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
       map.fitBounds(
         [
-          [Math.min(...lons), Math.min(...lats)],
-          [Math.max(...lons), Math.max(...lats)],
+          [west, south],
+          [east, north],
         ],
         {
           animate: false,

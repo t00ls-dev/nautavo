@@ -11,6 +11,7 @@ import {
 import { translateDocument } from './i18n';
 import { icon, type IconName } from './icons';
 import { PREFERENCE, readPreference, writePreference } from './preferences';
+import { append } from './arrays';
 
 /**
  * Route coloring: one active coloring of the route line at a time, chosen in
@@ -212,7 +213,7 @@ export function sliceInOrder(
         previous.to === from &&
         d[0] < from
       ) {
-        previous.coords.push(...coords.slice(1));
+        append(previous.coords, coords.slice(1));
         previous.to = to;
       } else out.push({ kind: range.kind, repeated, coords, to });
     });

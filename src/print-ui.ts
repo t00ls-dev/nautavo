@@ -71,6 +71,7 @@ import {
   temperatureLabel,
   withUnit,
 } from './units';
+import { extent } from './arrays';
 
 /**
  * The printed route (#25): Print route in the Export menu opens a sheet
@@ -668,8 +669,7 @@ export function setupPrint(deps: {
       H = size === 'eighth' ? 260 : 200;
     const points = loaded.profile;
     const total = points.at(-1)!.at || route.distance;
-    const low = Math.min(...points.map((p) => p.ele)),
-      high = Math.max(...points.map((p) => p.ele));
+    const [low, high] = extent(points.map((p) => p.ele));
     const span = Math.max(high - low, 20);
     const x = (d: number) => (d / total) * W;
     const y = (e: number) => H - 14 - ((e - low) / span) * (H - 60);
