@@ -1692,8 +1692,16 @@ function clearSummary() {
 }
 const ROAD_CHANGED =
   'Directions not added: the road has changed. Calculate route to update it.';
-/** Routes already asked for directions, so reopening never asks again. */
-const directionsTried = new WeakSet<Route>();
+/**
+ * Directions asked per route, in flight or done, so re-rendering never asks
+ * again and an export started meanwhile waits for the same request (#452).
+ */
+const directionsAsked = new WeakMap<Route, Promise<void>>();
+/**
+ * Routes whose directions failed (not offline): the next explicit use asks
+ * once more, as "Try again later" says, never a re-render (#452).
+ */
+const directionsFailed = new WeakSet<Route>();
 /** Progress or outcome of a directions request, per route. */
 const directionsStatus = new WeakMap<Route, string>();
 /** Directions that failed offline wait for the connection (one attempt). */
@@ -1711,10 +1719,20 @@ let savedOrigin: Route | null = null;
  * for an imported track, or one step-only route request for a route saved
  * before directions existed (kept only when it follows the same road).
  */
-async function addDirections(route: Route) {
+function addDirections(route: Route, explicit = false): Promise<void> {
   const need = missingDirections(route);
-  if (!need || directionsTried.has(route)) return;
-  directionsTried.add(route);
+  if (!need) return Promise.resolve();
+  const asked = directionsAsked.get(route);
+  if (asked && !(explicit && directionsFailed.has(route))) return asked;
+  directionsFailed.delete(route);
+  const request = askDirections(route, need);
+  directionsAsked.set(route, request);
+  return request;
+}
+async function askDirections(
+  route: Route,
+  need: NonNullable<ReturnType<typeof missingDirections>>,
+) {
   const version = revision;
   const shown = () => current === route && revision === version;
   const show = (message: string) => {
@@ -1782,7 +1800,7 @@ async function addDirections(route: Route) {
     // so re-rendering the summary asks nothing.
     if (
       directionsOnline(() => {
-        directionsTried.delete(route);
+        directionsAsked.delete(route);
         if (current === route) renderSummary(route);
       })
     ) {
@@ -1790,13 +1808,15 @@ async function addDirections(route: Route) {
         route,
         'No connection. Directions will be added when the connection returns.',
       );
-    } else
+    } else {
+      directionsFailed.add(route);
       directionsStatus.set(
         route,
         need === 'match'
           ? 'Directions unavailable for this track.'
           : 'Directions unavailable. Try again later.',
       );
+    }
   }
   if (current === route) renderSummary(route);
 }
@@ -1907,8 +1927,10 @@ function renderSummary(route: Route) {
   roads.append(directions);
   roads.open = itineraryOpen;
   roads.addEventListener('toggle', () => {
+    // Opened by the traveler, not restored by a re-render: an explicit use.
+    const opened = roads.open && !itineraryOpen;
     itineraryOpen = roads.open;
-    if (roads.open) void addDirections(route);
+    if (roads.open) void addDirections(route, opened);
   });
   if (roads.open) void addDirections(route);
   if (local.length) {
@@ -2795,7 +2817,7 @@ async function exportCourse(format: keyof typeof COURSES, share: boolean) {
   const course = COURSES[format];
   const route = current;
   if (!route) return;
-  if (missingDirections(route)) await addDirections(route);
+  await addDirections(route, true);
   if (current !== route) return;
   const cues = courseCues(
     route,
@@ -2816,14 +2838,14 @@ async function exportCourse(format: keyof typeof COURSES, share: boolean) {
     filename(state.points, state.name, format),
     { share, types: course.types, downloadType: course.downloadType },
   );
-  if (result !== 'cancelled')
-    track('file_exported', { format, kind: 'course' });
+  // A cancelled share says nothing, as the GPX export (#452).
+  if (result === 'cancelled') return;
+  track('file_exported', { format, kind: 'course' });
   if (missingDirections(route))
     status(
       'Course exported without turns: directions are not available now.',
       true,
     );
-  else if (result === 'cancelled') return;
   else if (!exportsElevation(route)) status(WITHOUT_ELEVATION);
   else if (result === 'downloaded') status(course.downloaded);
 }
@@ -3051,7 +3073,7 @@ function openSavedRoute(record: SavedRoute) {
   if (isImportedRoute(current)) rememberAutomaticStops(state.points);
   // Tried before and the road had changed: show that, ask nothing.
   if (record.directionsChecked) {
-    directionsTried.add(current);
+    directionsAsked.set(current, Promise.resolve());
     directionsStatus.set(current, ROAD_CHANGED);
   }
   syncUrl();
