@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Browser, type Page } from '@playwright/test';
 import {
   base,
   libraryEntry,
@@ -7,7 +7,12 @@ import {
   saveRoute,
   setLanguage,
   openSavedRoutes,
+  shareMock,
+  sharedFiles,
 } from './app-helpers';
+import { device } from './account-browser';
+import { failReads, type Failing, type Store } from './failing-reads';
+import { favorite, record } from './library-fixture';
 import { mockBasemap } from './map-helpers';
 
 const start = '-22.930929, -43.238286',
@@ -454,4 +459,344 @@ test('a deleted favorite comes back exactly with Undo, said in Favorite places',
   };
   expect(restored).toEqual({ ...saved, changedAt: restored.changedAt });
   expect(restored.changedAt >= mark.changedAt).toBe(true);
+});
+
+// A list of the library that could not be read (#453): the last list read
+// stays, and no backup is made from what shows.
+
+const READ_FAILED = 'Could not read all data. No backup was saved.';
+const READ_AGAIN = 'All data was read. Tap Save backup again.';
+/**
+ * From the next page load, every read of `stores` fails, as blocked or
+ * broken storage, until `readsWork` lets them through again.
+ */
+const failReadsFrom = (page: Page, stores: Store[]) =>
+  page.addInitScript(failReads, stores);
+/** Reads fail no more (`failReadsFrom`). */
+const readsWork = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as { failing: Failing }).failing.clear(),
+  );
+/** A device holding one saved route and one favorite, whose reads of `stores` fail. */
+async function failing(
+  browser: Browser,
+  stores: Store[],
+  options: Parameters<typeof device>[1] = {},
+) {
+  const page = await device(browser, {
+    rows: { routes: [record()], favorites: [favorite()] },
+    ...options,
+  });
+  await failReadsFrom(page, stores);
+  await page.reload();
+  return page;
+}
+/** Counts the downloads of `page` from now on. */
+function downloads(page: Page) {
+  const seen: string[] = [];
+  page.on('download', (download) => seen.push(download.suggestedFilename()));
+  return seen;
+}
+/** Opens Saved routes and Favorite places. */
+async function openLibrary(page: Page) {
+  await openSavedRoutes(page);
+  const favorites = page.locator('.favorites');
+  if ((await favorites.getAttribute('open')) === null)
+    await favorites.locator('> summary').click();
+}
+/**
+ * Taps Save backup with a list unread: nothing is saved, Settings stays open
+ * with the focus on Save backup, and the snackbar says so.
+ */
+async function notSaved(page: Page, message = 'Backup not saved') {
+  await page.locator('#backup-routes').click();
+  const bar = page.locator('#settings-snackbar .snackbar-bar');
+  await expect(bar).toHaveAttribute('data-kind', 'error');
+  await expect(bar.locator('.snackbar-message')).toHaveText(message);
+  await expect(page.locator('#settings-dialog')).toHaveAttribute('open', '');
+  await expect(page.locator('#backup-routes')).toBeFocused();
+  // In place once it has slid in.
+  await bar.evaluate((element) =>
+    Promise.all(element.getAnimations().map((a) => a.finished)),
+  );
+  return bar;
+}
+/** The backup Save backup gives, as the names it holds. */
+async function savedBackup(page: Page) {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('#backup-routes').click(),
+  ]);
+  const json = JSON.parse(await readFile(await download.path(), 'utf8')) as {
+    routes: { name: string }[];
+    favorites: { name: string }[];
+  };
+  return {
+    routes: json.routes.map((r) => r.name),
+    favorites: json.favorites.map((f) => f.name),
+  };
+}
+
+for (const stores of [
+  ['favorites'],
+  ['routes'],
+  ['routes', 'favorites'],
+] as Store[][])
+  test(`a failed read of ${stores.join(' and ')} saves no backup, says so at once, and the next one after reading again holds everything`, async ({
+    browser,
+  }) => {
+    const page = await failing(browser, stores);
+    const seen = downloads(page);
+    await openLibrary(page);
+    if (stores.includes('favorites')) {
+      // Never read: no count and no "No favorites", but the error.
+      await expect(page.locator('#favorite-status')).toHaveText(
+        'Could not access favorites.',
+      );
+      await expect(page.locator('#favorite-count')).toHaveText('');
+      await expect(page.locator('#favorite-list')).toBeEmpty();
+    } else {
+      await expect(page.locator('#favorite-count')).toHaveText('(1)');
+      await expect(page.locator('#favorite-status')).toBeEmpty();
+    }
+    if (stores.includes('routes')) {
+      await expect(page.locator('#library-status')).toHaveText(
+        'Local route storage is unavailable in this browser.',
+      );
+      await expect(page.locator('#saved-count')).toHaveText('');
+      await expect(page.locator('#saved-list .library-empty')).toHaveCount(0);
+    } else {
+      await expect(page.locator('#saved-count')).toHaveText('(1)');
+      await expect(page.locator('#library-status')).toBeEmpty();
+    }
+    // Settings says it before any tap, and a tap saves nothing.
+    await page.locator('#open-settings').click();
+    await expect(page.locator('#backup-status')).toHaveText(READ_FAILED);
+    await notSaved(page);
+    await page.waitForTimeout(1000);
+    expect(seen).toEqual([]);
+    await expect(page.locator('#backup-status')).toHaveText(READ_FAILED);
+    // Storage works again: a tap reads the lists again, and saves nothing
+    // yet; Save backup tapped again saves both.
+    await readsWork(page);
+    await notSaved(page);
+    await expect(page.locator('#backup-status')).toHaveText(READ_AGAIN);
+    await expect(page.locator('#favorite-count')).toHaveText('(1)');
+    await expect(page.locator('#saved-count')).toHaveText('(1)');
+    expect(seen).toEqual([]);
+    expect(await savedBackup(page)).toEqual({
+      routes: ['Weekend'],
+      favorites: ['Home'],
+    });
+    await expect(page.locator('#backup-status')).toBeEmpty();
+    await expect(page.locator('#favorite-status')).toBeEmpty();
+    await expect(page.locator('#library-status')).toBeEmpty();
+    await page.context().close();
+  });
+
+test('a read that fails after one that worked keeps the last lists on screen and saves no backup', async ({
+  browser,
+}) => {
+  const page = await failing(browser, []);
+  const seen = downloads(page);
+  await openLibrary(page);
+  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  await expect(page.locator('#favorite-count')).toHaveText('(1)');
+  // Storage breaks; a backup restored then is written, but the lists
+  // cannot be read again.
+  await page.evaluate(() =>
+    ['routes', 'favorites'].forEach((store) =>
+      (window as unknown as { failing: Failing }).failing.add(store),
+    ),
+  );
+  await page.locator('#open-settings').click();
+  await page.locator('#restore-routes').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        format: 'nautavo-library',
+        version: 1,
+        routes: [{ ...record(), id: undefined, name: 'Coast ride' }],
+        favorites: [],
+      }),
+    ),
+  });
+  await expect(page.locator('#backup-status')).toHaveText(READ_FAILED);
+  await notSaved(page);
+  await page.waitForTimeout(1000);
+  expect(seen).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#settings-snackbar')).toBeEmpty();
+  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  await expect(page.locator('#saved-list')).toContainText('Weekend');
+  await expect(page.locator('#favorite-count')).toHaveText('(1)');
+  await expect(page.locator('#favorite-list')).toContainText('Home');
+  await expect(page.locator('#favorite-status')).toHaveText(
+    'Could not access favorites.',
+  );
+  await page.context().close();
+});
+
+test('a tap that cannot read again saves nothing, and the words beside Save backup stay after the snackbar leaves', async ({
+  browser,
+}) => {
+  const page = await failing(browser, ['routes']);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const seen = downloads(page);
+  await page.clock.install();
+  await page.locator('#open-settings').click();
+  // A screen reader hears the snackbar only: the words beside Save backup,
+  // already there, are left as they are.
+  await page.evaluate(() => {
+    const seen = { changes: 0 };
+    Object.assign(window, { statusChanges: seen });
+    new MutationObserver((records) => (seen.changes += records.length)).observe(
+      document.getElementById('backup-status')!,
+      { childList: true, characterData: true, subtree: true },
+    );
+  });
+  const bar = await notSaved(page);
+  // With reduced motion it neither slides nor fades.
+  expect(await bar.evaluate((element) => element.getAnimations().length)).toBe(
+    0,
+  );
+  await page.clock.runFor(8000);
+  await expect(page.locator('#settings-snackbar')).toBeEmpty();
+  await expect(page.locator('#backup-status')).toHaveText(READ_FAILED);
+  expect(
+    await page.evaluate(
+      () =>
+        (window as unknown as { statusChanges: { changes: number } })
+          .statusChanges.changes,
+    ),
+  ).toBe(0);
+  expect(seen).toEqual([]);
+  await page.context().close();
+});
+
+test('a library with nothing in it says so, with no error, and has nothing to back up', async ({
+  browser,
+}) => {
+  const page = await device(browser);
+  await openLibrary(page);
+  await expect(page.locator('#favorite-list')).toHaveText(
+    'No favorites. Add one here.',
+  );
+  await expect(page.locator('#saved-list .library-empty')).toHaveCount(1);
+  await expect(page.locator('#saved-count')).toHaveText('(0)');
+  await expect(page.locator('#favorite-count')).toHaveText('(0)');
+  for (const status of ['#library-status', '#favorite-status'])
+    await expect(page.locator(status)).toBeEmpty();
+  await page.locator('#open-settings').click();
+  await expect(page.locator('#backup-routes')).toBeDisabled();
+  await expect(page.locator('#backup-status')).toBeEmpty();
+  await page.context().close();
+});
+
+for (const [width, language, message] of [
+  [320, 'pt', 'Não foi possível ler todos os dados. Nenhum backup foi salvo.'],
+  [390, 'en', READ_FAILED],
+] as const)
+  test(`on a device that shares files, a failed read shares nothing, and it says so at ${width}px in ${language}`, async ({
+    browser,
+  }) => {
+    const page = await failing(browser, ['favorites'], {
+      touch: true,
+      language,
+      viewport: { width, height: 640 },
+    });
+    await page.addInitScript(shareMock);
+    await page.reload();
+    const seen = downloads(page);
+    await page.locator('#open-settings').click();
+    const status = page.locator('#backup-status');
+    await expect(status).toHaveText(message);
+    // Wrapped inside the sheet, never wider than the page.
+    const box = (await status.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    // With Settings scrolled so Backup is at the bottom of the screen, the
+    // snackbar shows below its buttons and words, inside the screen.
+    const card = page.locator('.settings-backup');
+    await card.evaluate((element) => element.scrollIntoView({ block: 'end' }));
+    const bar = await notSaved(
+      page,
+      language === 'pt' ? 'Backup não salvo' : 'Backup not saved',
+    );
+    await expect
+      .poll(async () => {
+        const [buttons, snack] = await Promise.all([
+          card.boundingBox(),
+          bar.boundingBox(),
+        ]);
+        return buttons!.y + buttons!.height <= snack!.y;
+      })
+      .toBe(true);
+    const snack = (await bar.boundingBox())!;
+    expect(snack.x).toBeGreaterThanOrEqual(16);
+    expect(snack.x + snack.width).toBeLessThanOrEqual(width - 16);
+    expect(snack.y + snack.height).toBeLessThanOrEqual(640 - 16);
+    // Its words on one line.
+    expect(snack.height).toBeLessThanOrEqual(48);
+    await page.waitForTimeout(1000);
+    expect(await sharedFiles(page)).toBeUndefined();
+    expect(seen).toEqual([]);
+    // A tap reads again, then the next one shares the backup, at once.
+    await readsWork(page);
+    await notSaved(
+      page,
+      language === 'pt' ? 'Backup não salvo' : 'Backup not saved',
+    );
+    await expect(status).toHaveText(
+      language === 'pt'
+        ? 'Todos os dados foram lidos. Toque em Salvar backup novamente.'
+        : READ_AGAIN,
+    );
+    await page.locator('#backup-routes').click();
+    await expect
+      .poll(() => sharedFiles(page))
+      .toEqual([
+        expect.stringMatching(
+          /^nautavo-backup-\d{4}-\d\d-\d\d\.json application\/json$/,
+        ),
+      ]);
+    expect(seen).toEqual([]);
+    await page.context().close();
+  });
+
+test('on a wide screen the snackbar is a compact bar at the bottom, clear of the backup buttons', async ({
+  browser,
+}) => {
+  const page = await failing(browser, ['favorites'], {
+    viewport: { width: 1280, height: 640 },
+  });
+  await page.locator('#open-settings').click();
+  const card = page.locator('.settings-backup');
+  await card.evaluate((element) => element.scrollIntoView({ block: 'end' }));
+  const bar = await notSaved(page);
+  // Once in place.
+  await expect
+    .poll(async () => {
+      const { y, height } = (await bar.boundingBox())!;
+      return Math.round(y + height);
+    })
+    .toBe(640 - 24);
+  const snack = (await bar.boundingBox())!;
+  expect(snack.width).toBeGreaterThanOrEqual(344);
+  expect(snack.width).toBeLessThanOrEqual(560);
+  expect(Math.abs(snack.x + snack.width / 2 - 640)).toBeLessThanOrEqual(1);
+  expect(snack.height).toBeLessThanOrEqual(48);
+  await expect
+    .poll(async () => {
+      const buttons = (await card.boundingBox())!;
+      return buttons.y + buttons.height <= snack.y;
+    })
+    .toBe(true);
+  await page.context().close();
 });

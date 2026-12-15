@@ -110,6 +110,27 @@ export async function mockTurnDirections(page: Page): Promise<string[]> {
   });
   return requests;
 }
+/**
+ * A device that can share files, for `addInitScript`: each share keeps the
+ * file's name and type, in order (`sharedFiles`), and refuses anything but
+ * the file, as iOS saves a title or text as a second, text file.
+ */
+export const shareMock = () => {
+  Object.defineProperty(navigator, 'canShare', { value: () => true });
+  Object.defineProperty(navigator, 'share', {
+    configurable: true,
+    value: async (data: ShareData) => {
+      const shared = ((window as unknown as { shared?: string[] }).shared ??=
+        []);
+      if (Object.keys(data).join() !== 'files')
+        throw new Error('Share only the file');
+      shared.push(`${data.files![0].name} ${data.files![0].type}`);
+    },
+  });
+};
+/** The files shared on `page` (`shareMock`), as name and type. */
+export const sharedFiles = (page: Page) =>
+  page.evaluate(() => (window as unknown as { shared?: string[] }).shared);
 /** The development server Playwright starts (playwright.config.ts). */
 export const base = 'http://127.0.0.1:5173/';
 /** The production preview the offline tests use. */

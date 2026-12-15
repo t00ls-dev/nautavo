@@ -16,6 +16,8 @@ import {
   saveRoute,
   setLanguage,
   geocodeRoute,
+  shareMock,
+  sharedFiles,
 } from './app-helpers';
 const features = {
   features: [
@@ -592,23 +594,7 @@ test('a tap then touch and hold is cancelled outside controls, so iOS opens no l
 });
 
 // A touch device that can share files, as Firefox for iOS, which drops a
-// download's name: every export shares a named file instead.
-const shareMock = () => {
-  Object.defineProperty(navigator, 'canShare', { value: () => true });
-  Object.defineProperty(navigator, 'share', {
-    configurable: true,
-    value: async (data: ShareData) => {
-      const shared = ((window as unknown as { shared?: string[] }).shared ??=
-        []);
-      // Only the file: iOS saves a title or text as a second, text file.
-      if (Object.keys(data).join() !== 'files')
-        throw new Error('Share only the file');
-      shared.push(`${data.files![0].name} ${data.files![0].type}`);
-    },
-  });
-};
-const sharedFiles = (page: import('@playwright/test').Page) =>
-  page.evaluate(() => (window as unknown as { shared?: string[] }).shared);
+// download's name: every export shares a named file instead (`shareMock`).
 for (const language of ['en', 'pt'] as const)
   test(`on a touch device that can share files, exports share named files (${language})`, async ({
     browser,
