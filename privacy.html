@@ -87,7 +87,7 @@
             "description": "What Nautavo keeps on your device and in the optional account, what it sends to routing, search, weather and map services, and how visits are counted.",
             "url": "https://nautavo.com/privacy",
             "datePublished": "2026-12-05",
-            "dateModified": "2026-12-14",
+            "dateModified": "2026-12-15",
             "author": {
               "@type": "Organization",
               "name": "Nautavo",
@@ -107,7 +107,7 @@
             "description": "O que o Nautavo guarda no aparelho e na conta opcional, o que envia aos serviços de rotas, busca, clima e mapa, e como as visitas são contadas.",
             "url": "https://nautavo.com/privacy?lang=pt",
             "datePublished": "2026-12-05",
-            "dateModified": "2026-12-14",
+            "dateModified": "2026-12-15",
             "author": {
               "@type": "Organization",
               "name": "Nautavo",
@@ -178,11 +178,14 @@
           </li>
         </ul>
         <p>
-          Without an account, Nautavo keeps none of your routes on a server. Its
-          own server tells the app the approximate region of your connection, to
-          open the map near you, and keeps no record of it; Open near me in
-          Settings turns this off. A route link carries the route's points, so
-          whoever receives the link sees them.
+          Without an account, Nautavo keeps none of your saved routes on a
+          server; the route and search requests that go through its server stay
+          only in Cloudflare's cache for a few hours or days, as listed below,
+          with nothing about who asked. Its own server tells the app the
+          approximate region of your connection, to open the map near you, and
+          keeps no record of it; Open near me in Settings turns this off. A
+          route link carries the route's points, so whoever receives the link
+          sees them.
         </p>
         <h2 id="account-en">The optional account</h2>
         <p>
@@ -316,7 +319,8 @@
           </li>
           <li>
             It receives the page's address without the route (only the page and
-            its language), the browser, system and screen size, and which
+            its language), the browser, system, screen and window size, the
+            browser's language and time zone, the site you came from, and which
             feature was used: a route calculated, with the number of points as a
             range; a file imported or exported, with its format; a route printed
             or shared by link; an activity replayed; navigation started; a
@@ -369,11 +373,14 @@
           </li>
         </ul>
         <p>
-          Sem conta, o Nautavo não guarda nenhuma rota sua num servidor. O
-          próprio servidor dele informa ao app a região aproximada da sua
-          conexão, para abrir o mapa perto de você, e não guarda registro disso;
-          Abrir perto de mim, em Configurações, desliga isso. O link de uma rota
-          leva os pontos dela, então quem recebe o link vê esses pontos.
+          Sem conta, o Nautavo não guarda nenhuma das suas rotas salvas num
+          servidor; os pedidos de rotas e buscas que passam pelo servidor dele
+          ficam só no cache da Cloudflare por algumas horas ou dias, como
+          listado abaixo, sem nada sobre quem pediu. O próprio servidor dele
+          informa ao app a região aproximada da sua conexão, para abrir o mapa
+          perto de você, e não guarda registro disso; Abrir perto de mim, em
+          Configurações, desliga isso. O link de uma rota leva os pontos dela,
+          então quem recebe o link vê esses pontos.
         </p>
         <h2 id="account-pt">A conta opcional</h2>
         <p>
@@ -510,8 +517,9 @@
           </li>
           <li>
             Ele recebe o endereço da página sem a rota (só a página e o idioma),
-            o navegador, o sistema e o tamanho da tela, e qual recurso foi
-            usado: uma rota calculada, com o número de pontos em faixa; um
+            o navegador, o sistema, o tamanho da tela e da janela, o idioma e o
+            fuso horário do navegador, o site de onde você veio, e qual recurso
+            foi usado: uma rota calculada, com o número de pontos em faixa; um
             arquivo importado ou exportado, com o formato; uma rota impressa ou
             compartilhada por link; uma atividade reproduzida; a navegação
             iniciada; uma preferência mudada, pelo nome e não pelo valor; o

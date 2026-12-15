@@ -129,34 +129,66 @@ export function shareClimbs(climbs: Climb[], count = SHARE_CLIMBS): Climb[] {
     .sort((a, b) => a.start - b.start);
 }
 
-/** Track hidden at each end of the image when the start and end are hidden, meters. */
+/**
+ * Radius hidden around the start and the end of the image's line when they
+ * are hidden, meters: an area around each place (often a home), not a length
+ * along the route, so a loop or a route passing near them again shows
+ * nothing there either.
+ */
 export const HIDDEN_ENDS = 500;
+/** Longest straight piece tested against the hidden areas, meters. */
+const HIDDEN_STEP = 25;
+
+/** Whether a coordinate lies outside the hidden area of every one of `ends`. */
+export function outsideEnds(
+  ends: Coord[],
+  radius = HIDDEN_ENDS,
+): (coord: Coord) => boolean {
+  return (coord) => ends.every((end) => meters(end, coord) > radius);
+}
 
 /**
- * The track without its first and last `length` meters along the whole
- * route (often a home), keeping the segments in between; null when nothing
- * would be left.
+ * The track without anything within `radius` of its first or last point,
+ * cut into the pieces left between those areas; empty when nothing is left.
+ * An edge that could reach an area is tested every `HIDDEN_STEP` meters, so a
+ * sparse track cannot cross one in a single straight line.
  */
-export function trimEnds(
-  segments: Coord[][],
-  length = HIDDEN_ENDS,
-): Coord[][] | null {
-  const lengths = segments.map((segment) =>
-    segment.slice(1).reduce((sum, c, i) => sum + meters(segment[i], c), 0),
-  );
-  const total = lengths.reduce((a, b) => a + b, 0);
-  if (total <= 2 * length) return null;
+export function hideEnds(segments: Coord[][], radius = HIDDEN_ENDS): Coord[][] {
+  const flat = segments.flat();
+  if (!flat.length) return [];
+  const ends = [flat[0], flat.at(-1)!];
+  const outside = outsideEnds(ends, radius);
   const out: Coord[][] = [];
-  let walked = 0;
   for (const segment of segments) {
-    const kept: Coord[] = [];
-    for (let i = 0; i < segment.length; i++) {
-      if (i) walked += meters(segment[i - 1], segment[i]);
-      if (walked >= length && walked <= total - length) kept.push(segment[i]);
-    }
-    if (kept.length > 1) out.push(kept);
+    let piece: Coord[] = [];
+    const visit = (coord: Coord) => {
+      if (outside(coord)) piece.push(coord);
+      else {
+        if (piece.length > 1) out.push(piece);
+        piece = [];
+      }
+    };
+    segment.forEach((coord, i) => {
+      const before = segment[i - 1];
+      if (before) {
+        const length = meters(before, coord);
+        const reaches = ends.some(
+          (end) =>
+            Math.min(meters(end, before), meters(end, coord)) - length <=
+            radius,
+        );
+        const steps = reaches ? Math.ceil(length / HIDDEN_STEP) : 1;
+        for (let k = 1; k < steps; k++)
+          visit([
+            before[0] + ((coord[0] - before[0]) * k) / steps,
+            before[1] + ((coord[1] - before[1]) * k) / steps,
+          ]);
+      }
+      visit(coord);
+    });
+    if (piece.length > 1) out.push(piece);
   }
-  return out.length ? out : null;
+  return out;
 }
 
 /** Radius of an end marker and of a stop's dot on the image, and the gap kept between marks, px. */

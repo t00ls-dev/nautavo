@@ -93,6 +93,8 @@ export interface Route {
   provider: string;
   snapped?: Coord[];
 }
+/** Most points a route may have, its start and destination included. */
+export const MAX_POINTS = 50;
 export const defaults = (): State => ({
   version: 1,
   points: [
@@ -312,7 +314,7 @@ export function validateState(raw: unknown): State {
     x.version !== 1 ||
     !Array.isArray(x.points) ||
     x.points.length < 2 ||
-    x.points.length > 50 ||
+    x.points.length > MAX_POINTS ||
     !x.points.every(
       (p) =>
         typeof p.name === 'string' &&
@@ -570,13 +572,20 @@ export function trackStops(flat: Coord[]): {
     indices: [0, ...controls, flat.length - 1],
   };
 }
+/** How many of a file's waypoints an import left out, and why. */
+export interface LeftWaypoints {
+  /** Farther than `WAYPOINT_REACH` from the track. */
+  far: number;
+  /** Near the track, past the `MAX_POINTS` a route may have. */
+  overLimit: number;
+}
 /** Result of importing a GPX, TCX or FIT file. */
 export interface ImportedTrack {
   route: Route;
   points: Point[];
   name: string;
-  /** Waypoints of the file left out because they are far from the track. */
-  farWaypoints: number;
+  /** Waypoints of the file left out: far from the track, or past the route's limit. */
+  leftWaypoints: LeftWaypoints;
   /** Flat track index of every point, when the points were placed on the track. */
   indices?: number[];
   /** The stops are automatic (the file names none of its points): placed again on an aligned track. */
@@ -763,10 +772,15 @@ function parseTcx(doc: Document): ParsedTrack {
   const position = (e: Element): Coord | null => {
     const p = child(e, 'Position');
     if (!p) return null;
-    const c: Coord = [
-      Number(child(p, 'LatitudeDegrees')?.textContent),
-      Number(child(p, 'LongitudeDegrees')?.textContent),
+    const degrees = (tag: string) => child(p, tag)?.textContent?.trim() ?? '';
+    const [lat, lon] = [
+      degrees('LatitudeDegrees'),
+      degrees('LongitudeDegrees'),
     ];
+    // A blank value is no coordinate (Number('') is 0, on the equator, #458):
+    // the position is skipped like one without coordinates.
+    if (lat === '' || lon === '') return null;
+    const c: Coord = [Number(lat), Number(lon)];
     if (!validCoord(c))
       throw new Error('The TCX contains invalid coordinates.');
     return c;
@@ -830,8 +844,8 @@ const END_REACH = 30;
 const usableName = (name: string): boolean => /\p{L}/u.test(name);
 /** A file's waypoint farther than this from its track is no stop (meters). */
 const WAYPOINT_REACH = 1000;
-/** Most stops a file's waypoints become. */
-const WAYPOINT_STOPS = 23;
+/** Most stops a file's waypoints become: the route's limit, less its ends. */
+const WAYPOINT_STOPS = MAX_POINTS - 2;
 /**
  * Whether a place may be within `WAYPOINT_REACH` of a track: inside its
  * bounding box widened by it (only by latitude across the antimeridian).
@@ -859,20 +873,23 @@ function reachOf(track: Coord[]): (coord: Coord) => boolean {
 }
 
 /**
- * The waypoints the track passes near, in the order it passes them, and how
- * many it does not. A file whose own order fits the track keeps it, so a
+ * The waypoints the track passes near, in the order it passes them, how many
+ * it does not (`far`) and how many near ones the route's limit leaves out
+ * (`overLimit`, the last in the file). A file whose own order fits the track keeps it, so a
  * place passed twice (an out-and-back) stays on the pass it was listed for;
  * otherwise each takes the first pass.
  */
 function stopsAlong<T extends { coord: Coord }>(
   waypoints: T[],
   segments: Coord[][],
-): { stops: T[]; far: number } {
+): { stops: T[]; far: number; overLimit: number } {
   const index = indexTrack(segments);
-  if (!index.edges.length) return { stops: [], far: waypoints.length };
+  if (!index.edges.length)
+    return { stops: [], far: waypoints.length, overLimit: 0 };
   const around = reachOf(segments.flat());
   const near: { waypoint: T; passes: number[] }[] = [];
-  let far = 0;
+  let far = 0,
+    overLimit = 0;
   for (const waypoint of waypoints) {
     // Projecting on every edge is slow on a long track: only what may be near.
     const passes = around(waypoint.coord)
@@ -882,7 +899,8 @@ function stopsAlong<T extends { coord: Coord }>(
           .sort((a, b) => a - b)
       : [];
     if (!passes.length) far++;
-    else if (near.push({ waypoint, passes }) === WAYPOINT_STOPS) break;
+    else if (near.length === WAYPOINT_STOPS) overLimit++;
+    else near.push({ waypoint, passes });
   }
   let progress = 0;
   const inOrder = near.every(({ passes }) => {
@@ -892,7 +910,7 @@ function stopsAlong<T extends { coord: Coord }>(
     return true;
   });
   if (!inOrder) near.sort((a, b) => a.passes[0] - b.passes[0]);
-  return { stops: near.map((p) => p.waypoint), far };
+  return { stops: near.map((p) => p.waypoint), far, overLimit };
 }
 
 /** Shared processing: endpoints, waypoints, control points and distance. */
@@ -924,7 +942,7 @@ function finishImport(parsed: ParsedTrack): ImportedTrack {
   const endName =
     [...wpts].reverse().find(namesEnd(flat.at(-1)!)) ??
     [...ends].reverse().find(namesEnd(flat.at(-1)!));
-  const { stops, far } = stopsAlong(
+  const { stops, far, overLimit } = stopsAlong(
     wpts.filter((w) => !near(flat[0])(w) && !near(flat.at(-1)!)(w)),
     segments,
   );
@@ -960,7 +978,7 @@ function finishImport(parsed: ParsedTrack): ImportedTrack {
     points,
     // Empty when the file has no name; the interface supplies a localized default.
     name: parsed.name.slice(0, 160),
-    farWaypoints: far,
+    leftWaypoints: { far, overLimit },
     ...(indices ? { indices } : {}),
     automaticStops,
     ...(withElevation >= 0.8 * flat.length

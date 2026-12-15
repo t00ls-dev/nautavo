@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 import {
   defaults,
+  MAX_POINTS,
   parseCoordinates,
   encodeState,
   encodeStateV1,
@@ -16,6 +17,7 @@ import {
   meters,
   localSections,
   filename,
+  type Coord,
   type Route,
   type Step,
 } from '../src/core';
@@ -392,14 +394,15 @@ describe('waypoints of an imported file', () => {
     );
     return {
       names: file.points.slice(1, -1).map((p) => p.name),
-      far: file.farWaypoints,
+      far: file.leftWaypoints.far,
+      overLimit: file.leftWaypoints.overLimit,
     };
   };
   const out = Array.from({ length: 41 }, (_, n) => n);
   it('become stops in the order the track passes them', () =>
     expect(
       read(wpt('C', at(30)) + wpt('A', at(10)) + wpt('B', at(20)), out),
-    ).toEqual({ names: ['A', 'B', 'C'], far: 0 }));
+    ).toEqual({ names: ['A', 'B', 'C'], far: 0, overLimit: 0 }));
   it('keep their order where the track comes back, if it fits', () =>
     expect(
       read(
@@ -415,7 +418,38 @@ describe('waypoints of an imported file', () => {
           wpt('Beyond', at(20), -43.011),
         out,
       ),
-    ).toEqual({ names: ['Near'], far: 2 }));
+    ).toEqual({ names: ['Near'], far: 2, overLimit: 0 }));
+  it("round-trip a route with the most points, Nautavo's own file (#446)", () => {
+    const track: Coord[] = Array.from({ length: 60 }, (_, n) => [at(n), -43]);
+    const route: Route = {
+      segments: [track],
+      steps: [],
+      distance: 0,
+      duration: null,
+      provider: 'OSRM',
+    };
+    const points = Array.from({ length: MAX_POINTS }, (_, n) => ({
+      name: `Place ${n}`,
+      coord:
+        track[n === MAX_POINTS - 1 ? track.length - 1 : n === 0 ? 0 : n + 5],
+    }));
+    const file = importGpx(generateGpx(route, points, 'Route'));
+    expect(file.points.map((p) => p.name)).toEqual(points.map((p) => p.name));
+    expect(file.route.segments).toEqual([track]);
+    expect(file.leftWaypoints).toEqual({ far: 0, overLimit: 0 });
+  });
+  it('past the limit are left out and counted apart from far ones (#446)', () => {
+    const track = Array.from({ length: 70 }, (_, n) => n);
+    const near = Array.from({ length: 60 }, (_, n) =>
+      wpt(`P${n + 1}`, at(n + 5)),
+    ).join('');
+    const file = read(near + wpt('Far', 10, 10), track);
+    expect(file.names).toEqual(
+      Array.from({ length: MAX_POINTS - 2 }, (_, n) => `P${n + 1}`),
+    );
+    expect(file.far).toBe(1);
+    expect(file.overLimit).toBe(12);
+  });
 });
 describe('the ends of an imported file', () => {
   const at = (n: number) => -22 - n * 0.001;
