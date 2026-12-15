@@ -40,7 +40,7 @@ describe("the account's answers", () => {
   it('make the export a backup that imports, with the account and its deletion marks', () => {
     const route = record();
     const place = favorite();
-    const text = readableExport({
+    const { text, unreadable } = readableExport({
       exportedAt: '2026-12-09T08:00:00.000Z',
       account: {
         email: 'ana@example.com',
@@ -81,6 +81,42 @@ describe("the account's answers", () => {
     expect(library.favorites.map((f) => [f.id, f.name])).toEqual([
       [place.id, place.name],
     ]);
+    // All read: nothing kept raw, nothing to say.
+    expect(unreadable).toBe(0);
+    expect(data).not.toHaveProperty('unreadable');
+  });
+
+  it('keep an entry this version cannot read as the account stores it, and count it', () => {
+    const route = record();
+    const garbled = {
+      id: uuid(7),
+      kind: 'route' as const,
+      changedAt: '2026-12-08T09:00:00.000Z',
+      deleted: false,
+      body: 'bm90IGRlZmxhdGU',
+    };
+    const otherId = { ...syncEntry('favorite', favorite()), id: uuid(8) };
+    const encoding = 'nautavo-library entry as JSON, raw DEFLATE, base64url';
+    const { text, unreadable } = readableExport({
+      exportedAt: '2026-12-09T08:00:00.000Z',
+      account: {
+        email: 'ana@example.com',
+        createdAt: '2026-12-01T08:00:00.000Z',
+      },
+      sessions: [],
+      synced: {
+        encoding,
+        entries: [syncEntry('route', route), garbled, otherId],
+      },
+    });
+    expect(unreadable).toBe(2);
+    const data = JSON.parse(text) as Record<string, unknown>;
+    // The body that does not inflate and the one naming another id, as sent.
+    expect(data.unreadable).toEqual({ encoding, entries: [garbled, otherId] });
+    // The readable route is still a backup entry that imports.
+    const library = parseLibraryBackup(text);
+    expect(library.routes.map((r) => r.id)).toEqual([route.id]);
+    expect(library.favorites).toEqual([]);
   });
 });
 

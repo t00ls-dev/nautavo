@@ -161,15 +161,25 @@ interface AccountExport {
   synced: { encoding: string; entries: SyncEntry[] };
 }
 
+/** The account's data as a file, and how many of its entries this version
+ * could not read. */
+export interface AccountFile {
+  text: string;
+  unreadable: number;
+}
+
 /**
  * The account's export made readable: the account and its sessions, then
  * its saved routes and favorites decompressed here, as a backup holds them
- * (so the file imports as one), and its deletion marks.
+ * (so the file imports as one), and its deletion marks. An entry that does
+ * not read here is kept as the account stores it, under `unreadable`, so
+ * the file never leaves one out.
  */
-export function readableExport(data: AccountExport): string {
+export function readableExport(data: AccountExport): AccountFile {
   const routes: unknown[] = [];
   const favorites: unknown[] = [];
   const deleted: { id: string; kind: string; changedAt: string }[] = [];
+  const unreadable: SyncEntry[] = [];
   for (const entry of data.synced.entries) {
     if (entry.deleted) {
       deleted.push({
@@ -180,10 +190,13 @@ export function readableExport(data: AccountExport): string {
       continue;
     }
     const read = readSynced(entry).entry;
-    if (!read) continue;
+    if (!read) {
+      unreadable.push(entry);
+      continue;
+    }
     (entry.kind === 'route' ? routes : favorites).push(portable(read));
   }
-  return JSON.stringify(
+  const text = JSON.stringify(
     {
       ...libraryHeader(),
       account: data.account,
@@ -191,14 +204,23 @@ export function readableExport(data: AccountExport): string {
       routes,
       favorites,
       deleted,
+      ...(unreadable.length
+        ? {
+            unreadable: {
+              encoding: data.synced.encoding,
+              entries: unreadable,
+            },
+          }
+        : {}),
     },
     null,
     2,
   );
+  return { text, unreadable: unreadable.length };
 }
 
 /** The account's data, readable. */
-export async function exportAccount(): Promise<string> {
+export async function exportAccount(): Promise<AccountFile> {
   const response = await call(EXPORT_PATH);
   return readableExport((await response.json()) as AccountExport);
 }

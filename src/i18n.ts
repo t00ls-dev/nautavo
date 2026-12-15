@@ -392,6 +392,25 @@ const pt: Record<string, string> = {
   'Could not check the code. Send a new one.':
     'Não foi possível conferir o código. Envie um novo.',
   'Syncing…': 'Sincronizando…',
+  '1 item could not be read here and is in the file as stored.':
+    '1 item não pôde ser lido aqui e está no arquivo como guardado.',
+  '1 item only on this device': '1 item só neste aparelho',
+  'To keep a copy, go to Settings and tap Save backup.':
+    'Para guardar uma cópia, vá em Configurações e toque em Salvar backup.',
+  'Over the size limit for a route': 'Acima do limite de tamanho por rota',
+  'Over the size limit for a place': 'Acima do limite de tamanho por lugar',
+  'No room on the account': 'Sem espaço na conta',
+  'The server has no room for now': 'O servidor está sem espaço no momento',
+  'The account has reached its item limit': 'A conta atingiu o limite de itens',
+  'Not everything synced': 'Nem tudo foi sincronizado',
+  'Not synced yet': 'Ainda não sincronizado',
+  '1 route only on this device': '1 rota só neste aparelho',
+  '1 place only on this device': '1 lugar só neste aparelho',
+  'See routes': 'Ver rotas',
+  'See places': 'Ver lugares',
+  'See items': 'Ver itens',
+  Hide: 'Ocultar',
+  'The account refused it': 'A conta recusou',
   'Sending code…': 'Enviando código…',
   'Signing in…': 'Entrando…',
   'Exporting…': 'Exportando…',
@@ -1081,6 +1100,22 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
   [/^Recalculate in (\d+) s$/, (n) => `Recalcular em ${n} s`],
   // The account's last sync and its request limits (src/account-ui.ts).
   [/^Synced at (.+)$/, (time) => `Sincronizado às ${time}`],
+  [
+    /^(\d+) items could not be read here and are in the file as stored\.$/,
+    (n) =>
+      `${n} itens não puderam ser lidos aqui e estão no arquivo como guardados.`,
+  ],
+  [/^(\d+) items only on this device$/, (n) => `${n} itens só neste aparelho`],
+  [/^(\d+) routes only on this device$/, (n) => `${n} rotas só neste aparelho`],
+  [
+    /^(\d+) places only on this device$/,
+    (n) => `${n} lugares só neste aparelho`,
+  ],
+  [/^Last synced at (.+)$/, (time) => `Última sincronização às ${time}`],
+  [
+    /^Last synced on (.+) at (.+)$/,
+    (date, time) => `Última sincronização em ${date} às ${time}`,
+  ],
   [
     /^Synced on (.+) at (.+)$/,
     (date, time) => `Sincronizado em ${date} às ${time}`,
