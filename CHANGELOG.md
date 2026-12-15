@@ -9,6 +9,16 @@ The site is deployed from `main` after every merge, so there are no versions: an
 ### Fixed
 
 - Navigation no longer announces the arrival from an imprecise position beside the destination, and a recalculated route no longer skips a stop that was only passed on another road.
+- Without a departure, the Attention row no longer says the route has no stretch in the dark, which it could not check.
+- The automatic departure stays the next half hour also in the hour that repeats when daylight saving time ends.
+- A TCX or FIT course exported while the Itinerary is still finding directions waits for them, directions that failed are asked again the next time you open the Itinerary or export a course, and a cancelled share of a course no longer says it was exported.
+- An address search shows its complete results even when the search server sends an incomplete one, instead of saying search is unavailable, and a search the site could not keep in its cache is no longer asked again directly.
+- Very long tracks, such as a recording of more than 100,000 points, open as an activity and draw in the route image, the printed route and the navigation overview instead of failing, and the Grade coloring and Attention stay quick on long recorded profiles.
+- Elevation stays within each part of a route made of separate segments: exported files and the profile no longer show a climb or drop across the break between them.
+- A turn the router gives without a location no longer appears before the turn ahead of it in the Itinerary, navigation and TCX and FIT courses.
+- Importing a file keeps up to 48 of its waypoints as stops, as many as a route may have, and the summary counts those left out past the limit; FIT courses keep their separate segments, and a blank coordinate in a TCX file is skipped instead of read as 0.
+- The privacy page, the help and the comparison pages and guides now say exactly what is kept and sent: no saved route on the server without an account, every choice that asks for road attributes, the browser details counted with visits, and which exports need directions, elevation or a forecast.
+- Route image with Start and destination hidden leaves out everything within 500 m of each end, also where the route passes near them again, and no longer falls back to the whole line on a short or sparse route; its title no longer names the ends, and the suggested message leaves out the link.
 
 ## 2026-12-14
 

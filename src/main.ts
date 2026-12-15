@@ -73,6 +73,8 @@ import {
   type Point,
   type Route,
   type State,
+  MAX_POINTS,
+  type LeftWaypoints,
 } from './core';
 import {
   allowingUnpaved,
@@ -955,6 +957,7 @@ function refreshAttention() {
       ? {
           ...attentionOf(current),
           dark: darkTrip(state, current, speedKmh),
+          daylight: Number.isFinite(departureTime()),
           mayBeUnpaved:
             avoidsUnpaved(state) && current.provider.startsWith('OSRM'),
         }
@@ -1522,7 +1525,8 @@ function renderPoints() {
   list.scrollTop = scroll;
   renderMarkers();
   updateSelection();
-  $<HTMLButtonElement>('add').disabled = locked || state.points.length >= 50;
+  $<HTMLButtonElement>('add').disabled =
+    locked || state.points.length >= MAX_POINTS;
 }
 setupPointOrder($('points'), {
   enabled: () => !locked,
@@ -1689,8 +1693,16 @@ function clearSummary() {
 }
 const ROAD_CHANGED =
   'Directions not added: the road has changed. Calculate route to update it.';
-/** Routes already asked for directions, so reopening never asks again. */
-const directionsTried = new WeakSet<Route>();
+/**
+ * Directions asked per route, in flight or done, so re-rendering never asks
+ * again and an export started meanwhile waits for the same request (#452).
+ */
+const directionsAsked = new WeakMap<Route, Promise<void>>();
+/**
+ * Routes whose directions failed (not offline): the next explicit use asks
+ * once more, as "Try again later" says, never a re-render (#452).
+ */
+const directionsFailed = new WeakSet<Route>();
 /** Progress or outcome of a directions request, per route. */
 const directionsStatus = new WeakMap<Route, string>();
 /** Directions that failed offline wait for the connection (one attempt). */
@@ -1708,10 +1720,20 @@ let savedOrigin: Route | null = null;
  * for an imported track, or one step-only route request for a route saved
  * before directions existed (kept only when it follows the same road).
  */
-async function addDirections(route: Route) {
+function addDirections(route: Route, explicit = false): Promise<void> {
   const need = missingDirections(route);
-  if (!need || directionsTried.has(route)) return;
-  directionsTried.add(route);
+  if (!need) return Promise.resolve();
+  const asked = directionsAsked.get(route);
+  if (asked && !(explicit && directionsFailed.has(route))) return asked;
+  directionsFailed.delete(route);
+  const request = askDirections(route, need);
+  directionsAsked.set(route, request);
+  return request;
+}
+async function askDirections(
+  route: Route,
+  need: NonNullable<ReturnType<typeof missingDirections>>,
+) {
   const version = revision;
   const shown = () => current === route && revision === version;
   const show = (message: string) => {
@@ -1779,7 +1801,7 @@ async function addDirections(route: Route) {
     // so re-rendering the summary asks nothing.
     if (
       directionsOnline(() => {
-        directionsTried.delete(route);
+        directionsAsked.delete(route);
         if (current === route) renderSummary(route);
       })
     ) {
@@ -1787,13 +1809,15 @@ async function addDirections(route: Route) {
         route,
         'No connection. Directions will be added when the connection returns.',
       );
-    } else
+    } else {
+      directionsFailed.add(route);
       directionsStatus.set(
         route,
         need === 'match'
           ? 'Directions unavailable for this track.'
           : 'Directions unavailable. Try again later.',
       );
+    }
   }
   if (current === route) renderSummary(route);
 }
@@ -1904,8 +1928,10 @@ function renderSummary(route: Route) {
   roads.append(directions);
   roads.open = itineraryOpen;
   roads.addEventListener('toggle', () => {
+    // Opened by the traveler, not restored by a re-render: an explicit use.
+    const opened = roads.open && !itineraryOpen;
     itineraryOpen = roads.open;
-    if (roads.open) void addDirections(route);
+    if (roads.open) void addDirections(route, opened);
   });
   if (roads.open) void addDirections(route);
   if (local.length) {
@@ -1961,20 +1987,24 @@ function renderSummary(route: Route) {
       );
   }
 }
-/** Waypoints left out of an imported file, far from its track. */
-const farWaypoints = new WeakMap<Route, number>();
+/** Waypoints left out of an imported file, and why. */
+const leftWaypoints = new WeakMap<Route, LeftWaypoints>();
 /** The summary's notes about an imported track checked against the roads. */
 function trackNotes(route: Route) {
-  const far = farWaypoints.get(route);
+  const { far = 0, overLimit = 0 } = leftWaypoints.get(route) ?? {};
+  const note = (message: string) =>
+    $('summary-notes').append(text('p', message, 'warning info'));
   if (far)
-    $('summary-notes').append(
-      text(
-        'p',
-        far === 1
-          ? '1 point far from the track was not imported.'
-          : `${far} points far from the track were not imported.`,
-        'warning info',
-      ),
+    note(
+      far === 1
+        ? '1 point far from the track was not imported.'
+        : `${far} points far from the track were not imported.`,
+    );
+  if (overLimit)
+    note(
+      overLimit === 1
+        ? '1 point past the 50-point limit was not imported.'
+        : `${overLimit} points past the 50-point limit were not imported.`,
     );
   const check = trackChecks.get(route);
   if (!check) return;
@@ -2119,8 +2149,8 @@ function adoptAligned(
   const route = check.route;
   trackChecks.set(route, { ...check, raw });
   if (check.elevations) recordedElevation.set(route, check.elevations);
-  const left = farWaypoints.get(raw.route);
-  if (left) farWaypoints.set(route, left);
+  const left = leftWaypoints.get(raw.route);
+  if (left) leftWaypoints.set(route, left);
   const flat = route.segments.flat();
   if (autoStops) {
     const stops = trackStops(flat);
@@ -2426,7 +2456,7 @@ function changed(preserveEditor = false, forceRouting = false) {
 }
 /** A stop added from the route line, between the points of its leg. */
 function insertStop(index: number, coord: Coord) {
-  if (editBlocked() || state.points.length >= 50) return;
+  if (editBlocked() || state.points.length >= MAX_POINTS) return;
   state.points.splice(index, 0, { name: '', coord });
   state.points[index].name = pointLabel(index);
   selected = index;
@@ -2581,7 +2611,7 @@ window.addEventListener('keydown', (e) => {
   $(redo ? 'redo' : 'undo').click();
 });
 $('add').onclick = () => {
-  if (editBlocked() || state.points.length >= 50) return;
+  if (editBlocked() || state.points.length >= MAX_POINTS) return;
   state.points.splice(state.points.length - 1, 0, {
     name: `Stop ${state.points.length - 1}`,
     coord: null,
@@ -2597,7 +2627,7 @@ $('reverse').onclick = () => {
 };
 $('roundtrip').onclick = () => {
   if (editBlocked()) return;
-  if (state.points.length * 2 - 1 > 50) {
+  if (state.points.length * 2 - 1 > MAX_POINTS) {
     status('A round trip would exceed the 50-point limit.', true);
     return;
   }
@@ -2788,7 +2818,7 @@ async function exportCourse(format: keyof typeof COURSES, share: boolean) {
   const course = COURSES[format];
   const route = current;
   if (!route) return;
-  if (missingDirections(route)) await addDirections(route);
+  await addDirections(route, true);
   if (current !== route) return;
   const cues = courseCues(
     route,
@@ -2809,14 +2839,14 @@ async function exportCourse(format: keyof typeof COURSES, share: boolean) {
     filename(state.points, state.name, format),
     { share, types: course.types, downloadType: course.downloadType },
   );
-  if (result !== 'cancelled')
-    track('file_exported', { format, kind: 'course' });
+  // A cancelled share says nothing, as the GPX export (#452).
+  if (result === 'cancelled') return;
+  track('file_exported', { format, kind: 'course' });
   if (missingDirections(route))
     status(
       'Course exported without turns: directions are not available now.',
       true,
     );
-  else if (result === 'cancelled') return;
   else if (!exportsElevation(route)) status(WITHOUT_ELEVATION);
   else if (result === 'downloaded') status(course.downloaded);
 }
@@ -2874,7 +2904,7 @@ function adoptImport(parsed: ParsedTrack) {
   selected = 0;
   weather.invalidate();
   current = imported.route;
-  farWaypoints.set(current, imported.farWaypoints);
+  leftWaypoints.set(current, imported.leftWaypoints);
   if (imported.elevations) recordedElevation.set(current, imported.elevations);
   if (imported.indices) {
     rememberLegs(current, legsAt(current.segments, imported.indices));
@@ -3044,7 +3074,7 @@ function openSavedRoute(record: SavedRoute) {
   if (isImportedRoute(current)) rememberAutomaticStops(state.points);
   // Tried before and the road had changed: show that, ask nothing.
   if (record.directionsChecked) {
-    directionsTried.add(current);
+    directionsAsked.set(current, Promise.resolve());
     directionsStatus.set(current, ROAD_CHANGED);
   }
   syncUrl();

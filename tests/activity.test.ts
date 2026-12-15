@@ -38,6 +38,26 @@ const open = (file: Uint8Array): Activity => {
 };
 
 describe('activity from a recording (#156)', () => {
+  it('opens a recording of 200,000 points, the most a FIT file may hold (#450)', () => {
+    const length = 200_000;
+    const segment = Array.from({ length }, (_, i): [number, number] => [
+      0,
+      i * 0.00005,
+    ]);
+    const activity = activityOf({
+      format: 'FIT',
+      name: '',
+      segments: [segment],
+      elevations: [segment.map(() => null)],
+      recorded: [
+        segment.map((_, i) => ({ time: START + i * 1000, values: {} })),
+      ],
+      waypoints: [],
+    })!;
+    // About 5.6 m a second.
+    expect(activity.maxSpeed).toBeCloseTo(5.56, 1);
+  });
+
   it('reads times and GPX TrackPointExtension values', () => {
     const activity = open(gpx(ride()));
     expect(activity.name).toBe('Morning ride');

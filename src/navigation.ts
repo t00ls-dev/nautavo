@@ -17,6 +17,7 @@ import {
 } from './track-position';
 import { withUnit, type DistanceUnits } from './units';
 import { bearingBetween } from './weather-wind';
+import { append } from './arrays';
 
 /**
  * Guided navigation along the route on screen (#31), locally and without
@@ -566,7 +567,7 @@ export function spliceRoute(
   if (rest.length && segments.length) {
     // The router ends on the road near the target: join the two there.
     const [first, ...others] = rest;
-    segments[segments.length - 1].push(...first);
+    append(segments[segments.length - 1], first);
     segments.push(...others);
   } else segments.push(...rest);
   const positions = maneuverPositions(planned, !isImportedRoute(planned));

@@ -1,6 +1,7 @@
 import { gunzipSync, strFromU8 } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CaptureResult } from 'posthog-js/dist/module.slim.no-external';
+import { readRepoFile } from './repo-files';
 
 /** A route in the address, as a shared link carries it. */
 const ROUTE_HASH = '#v2=eJyrVkosLcnXzcnPS1eyUlAqzy_KSVGqBQBOOgdV';
@@ -166,6 +167,36 @@ describe('the events that may leave the page', () => {
       $referrer: `${location.origin}/?lang=pt`,
     });
     expect(kept).not.toHaveProperty('$set');
+  });
+
+  it('are named on the privacy page in both languages (#456)', async () => {
+    const { beforeSend } = await import('../src/analytics');
+    const kept = beforeSend(
+      result('route_shared', {
+        $timezone: 'Europe/Lisbon',
+        $browser_language: 'pt-PT',
+        $viewport_width: 390,
+        $screen_width: 390,
+      }),
+    )!.properties;
+    expect(Object.keys(kept)).toEqual(
+      expect.arrayContaining([
+        '$timezone',
+        '$browser_language',
+        '$viewport_width',
+        '$screen_width',
+      ]),
+    );
+    const page = readRepoFile('privacy.html').replace(/\s+/g, ' ');
+    for (const words of [
+      'time zone',
+      "browser's language",
+      'window size',
+      'fuso horário',
+      'idioma e o fuso',
+      'tamanho da tela e da janela',
+    ])
+      expect(page).toContain(words);
   });
 
   it("keep only another site's origin as the referrer", async () => {
