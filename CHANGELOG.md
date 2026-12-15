@@ -8,6 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- Without a departure, the Attention row no longer says the route has no stretch in the dark, which it could not check.
 - The automatic departure stays the next half hour also in the hour that repeats when daylight saving time ends.
 - A TCX or FIT course exported while the Itinerary is still finding directions waits for them, directions that failed are asked again the next time you open the Itinerary or export a course, and a cancelled share of a course no longer says it was exported.
 - An address search shows its complete results even when the search server sends an incomplete one, instead of saying search is unavailable, and a search the site could not keep in its cache is no longer asked again directly.
