@@ -339,6 +339,19 @@ test.describe('phone navigation', () => {
     await expect(page.locator('#nav-road')).toHaveText('Estrada do Joá');
     await expect(page.locator('#nav-gps')).toBeVisible();
 
+    // A weak fix 111 m beside the destination does not end the trip, and the
+    // trip can still be continued after a reload (#442).
+    await context.setGeolocation({
+      latitude: lat + 0.001,
+      longitude: lon(20),
+      accuracy: 400,
+    });
+    await expect(page.locator('#nav-rest')).toContainText(/^0\skm\s·/);
+    await expect(page.locator('#nav-road')).not.toHaveText('You have arrived');
+    expect(
+      await page.evaluate(() => sessionStorage.getItem('navigation')),
+    ).not.toBeNull();
+
     await context.setGeolocation({
       latitude: lat,
       longitude: lon(20),
