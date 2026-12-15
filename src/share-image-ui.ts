@@ -18,8 +18,9 @@ import {
   colorHalfWindow,
   distanceAverage,
   shareClimbs,
+  hideEnds,
+  outsideEnds,
   stripIndices,
-  trimEnds,
   weatherSummary,
   HIDDEN_ENDS,
   type ShareWeather,
@@ -60,6 +61,8 @@ import {
  */
 
 const CREDIT = '© OpenStreetMap © OpenMapTiles';
+/** The map of an image with no line to frame: a plain background. */
+const NO_MAP: MapShot = { image: null, project: () => [0, 0] };
 const SITE_HOST = new URL(import.meta.env.SITE_URL).host;
 
 type Mode = 'route' | 'activity';
@@ -133,6 +136,18 @@ export function setupShareImage(deps: {
     power: check('power').checked,
   });
 
+  /**
+   * The title of the image and the message: with the ends hidden, the
+   * route's own name or Route, never the names of its ends.
+   */
+  const titleFor = (places: boolean) =>
+    places ? deps.title() : deps.state().name || t('Route');
+  /** The line the image draws: with the ends hidden, nothing around them. */
+  const trackFor = (route: Route, places: boolean) =>
+    places ? route.segments : hideEnds(route.segments);
+  /** Whether the person wrote in the message: it is then never replaced. */
+  let messageEdited = false;
+
   const climbsOf = () => {
     const loaded = deps.profile();
     return loaded
@@ -162,7 +177,7 @@ export function setupShareImage(deps: {
       : 'Start and end';
     $('share-image-places-hint').textContent = route
       ? 'The meeting point and where the route ends'
-      : `Hide them to keep the first and last ${HIDDEN_ENDS} m private`;
+      : `Hide them to keep ${HIDDEN_ENDS} m around each private`;
     available();
   }
 
@@ -260,12 +275,9 @@ export function setupShareImage(deps: {
           text: `${distanceLabel(c.length, units, locale)} · ${Math.round(c.grade).toLocaleString(locale)}%`,
         })),
       };
-    const track = o.places
-      ? route.segments
-      : (trimEnds(route.segments) ?? route.segments);
     return {
       kicker: t('Invitation'),
-      title: deps.title(),
+      title: titleFor(o.places),
       date,
       depart,
       arrive,
@@ -295,7 +307,7 @@ export function setupShareImage(deps: {
       weather,
       climbs,
       footer: SITE_HOST,
-      track,
+      track: trackFor(route, o.places),
       points: o.places
         ? state.points.map((p) => p.coord).filter((c): c is Coord => !!c)
         : [],
@@ -347,11 +359,8 @@ export function setupShareImage(deps: {
       });
     // The track and its peaks, without the hidden ends.
     const flat = activity.segments.flat();
-    const total = activity.distance;
-    const shown = (i: number) =>
-      o.places ||
-      (activity.distances[i] >= HIDDEN_ENDS &&
-        activity.distances[i] <= total - HIDDEN_ENDS);
+    const outside = outsideEnds(flat.length ? [flat[0], flat.at(-1)!] : []);
+    const shown = (i: number) => o.places || outside(flat[i]);
     // The track in its speed zones while Speed is shown, else in one color.
     const zones = o.speed ? activityZones(activity, 'activity-speed') : null;
     // Colored by the speed of stretches the image is large enough to show.
@@ -495,6 +504,9 @@ export function setupShareImage(deps: {
       pad.top,
     ].join();
     let found = shots.get(key);
+    // No line to show (its ends hidden on a short route): no map either,
+    // since one framed on the route would show where it is.
+    if (!coords.length) return Promise.resolve(NO_MAP);
     if (!found) {
       found = mapShot(coords, width, height, MAP_SCALE, pad);
       shots.set(key, found);
@@ -550,7 +562,14 @@ export function setupShareImage(deps: {
     const made = await draw(options()).catch(() => null);
     if (mine !== version) return;
     blob = made;
-    busy.textContent = made ? '' : t('The image could not be made.');
+    const route = mode === 'route' ? deps.route() : null;
+    busy.textContent = !made
+      ? t('The image could not be made.')
+      : route && !trackFor(route, check('places').checked).length
+        ? t(
+            'With its start and destination hidden, the route is too short to draw.',
+          )
+        : '';
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = made ? URL.createObjectURL(made) : '';
     preview.hidden = !made;
@@ -558,11 +577,15 @@ export function setupShareImage(deps: {
     shareButton.disabled = downloadButton.disabled = !made;
   }
 
-  function defaultMessage(): string {
+  /**
+   * The message offered with a route's image. Its link carries every point,
+   * the ends included, so it is left out while the ends are hidden.
+   */
+  function defaultMessage(places: boolean): string {
     const state = deps.state(),
       route = deps.route();
     const locale = deps.locale();
-    const lines = [deps.title()];
+    const lines = [titleFor(places)];
     const departure = departureOf(state);
     if (departure)
       lines.push(
@@ -576,8 +599,15 @@ export function setupShareImage(deps: {
       );
     if (route)
       lines.push(distanceLabel(route.distance, distanceUnits(), locale));
-    lines.push(deps.link());
+    if (places) lines.push(deps.link());
     return lines.join('\n');
+  }
+  /** Says the link shows the ends, while they are hidden from the image. */
+  function linkHint() {
+    $('share-image-message-hint').hidden =
+      mode !== 'route' ||
+      check('places').checked ||
+      !/#v[12]=/.test(message.value);
   }
 
   async function send(share: boolean) {
@@ -598,8 +628,15 @@ export function setupShareImage(deps: {
   }
 
   sheet.addEventListener('change', (event) => {
-    if ((event.target as HTMLElement).id !== 'share-image-message')
-      void render();
+    if ((event.target as HTMLElement).id === 'share-image-message') return;
+    if (mode === 'route' && !messageEdited)
+      message.value = defaultMessage(check('places').checked);
+    linkHint();
+    void render();
+  });
+  message.addEventListener('input', () => {
+    messageEdited = true;
+    linkHint();
   });
   shareButton.onclick = () => void send(true);
   downloadButton.onclick = () => void send(false);
@@ -616,7 +653,10 @@ export function setupShareImage(deps: {
     /** Opens the sheet for the route shown or the open activity. */
     open(next: Mode) {
       setMode(next);
-      if (next === 'route') message.value = defaultMessage();
+      messageEdited = false;
+      if (next === 'route')
+        message.value = defaultMessage(check('places').checked);
+      linkHint();
       preview.hidden = true;
       sheet.showModal();
       void render();

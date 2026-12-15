@@ -25,13 +25,18 @@ async function setup(page: Page) {
   });
   return requests;
 }
-async function openRoute(page: Page, lang: 'en' | 'pt' = 'en') {
+async function openRoute(
+  page: Page,
+  lang: 'en' | 'pt' = 'en',
+  edit: (state: ReturnType<typeof defaults>) => void = () => undefined,
+) {
   const state = defaults();
   state.name = 'Lake loop';
   state.points = [
     { name: 'Town square', coord: [48.85, 2.35] },
     { name: 'Lookout', coord: [48.87, 2.4] },
   ];
+  edit(state);
   await page.goto(
     `${base}${lang === 'pt' ? '?lang=pt' : ''}${encodeState(state)}`,
   );
@@ -128,6 +133,124 @@ test('Share image of an activity offers each recorded value on its own (#45)', a
   expect(
     requests.filter((url) => !/tiles\.openfreemap\.org/.test(url)),
   ).toEqual([]);
+});
+
+/**
+ * Text the page draws on canvases from now on, such as the image's title;
+ * each finished image (`toBlob`) adds a mark after its text.
+ */
+const recordText = (page: Page) =>
+  page.addInitScript(() => {
+    const drawn: string[] = [];
+    (window as unknown as { drawn: string[] }).drawn = drawn;
+    const proto = CanvasRenderingContext2D.prototype;
+    const fillText = Object.getOwnPropertyDescriptor(proto, 'fillText')!
+      .value as (
+      this: CanvasRenderingContext2D,
+      ...args: Parameters<CanvasRenderingContext2D['fillText']>
+    ) => void;
+    proto.fillText = function (text, ...rest) {
+      drawn.push(String(text));
+      fillText.call(this, text, ...rest);
+    };
+    const toBlob = Object.getOwnPropertyDescriptor(
+      HTMLCanvasElement.prototype,
+      'toBlob',
+    )!.value as (
+      this: HTMLCanvasElement,
+      ...args: Parameters<HTMLCanvasElement['toBlob']>
+    ) => void;
+    HTMLCanvasElement.prototype.toBlob = function (...args) {
+      drawn.push('<image>');
+      toBlob.apply(this, args);
+    };
+  });
+/** The text of the last image made. */
+const imageText = (page: Page) =>
+  page.evaluate(() => {
+    const drawn = (window as unknown as { drawn: string[] }).drawn;
+    const end = drawn.lastIndexOf('<image>');
+    return drawn.slice(drawn.lastIndexOf('<image>', end - 1) + 1, end);
+  });
+const imageDrawn = (page: Page) =>
+  expect(page.locator('#share-image-share')).toBeEnabled({ timeout: 20000 });
+
+test('hidden ends leave their names, the link and the whole line out (#438)', async ({
+  page,
+}) => {
+  await setup(page);
+  await recordText(page);
+  // No name of its own: the automatic title would name both ends.
+  await openRoute(page, 'en', (state) => (state.name = ''));
+  await exportAs(page, 'share-image');
+  await imageDrawn(page);
+  const message = page.locator('#share-image-message');
+  await expect(message).toHaveValue(/^Town square to Lookout\n[\s\S]*#v2=/);
+  await expect.poll(() => imageText(page)).toContain('Town square to Lookout');
+  await page.locator('#share-image-places').uncheck({ force: true });
+  // The image: the neutral title, no name of either end.
+  await expect.poll(() => imageText(page)).toContain('Route');
+  const drawn = (await imageText(page)).join('\n');
+  expect(drawn).not.toMatch(/Town square|Lookout/);
+  // The message: the same title, and no link, which carries every point.
+  await expect(message).not.toHaveValue(/#v2=|Town square|Lookout/);
+  await expect(message).toHaveValue(/^Route\n/);
+  await expect(page.locator('#share-image-message-hint')).toBeHidden();
+  // Text the person wrote is never replaced; a link left in it is pointed out.
+  await page.locator('#share-image-places').check({ force: true });
+  await expect(message).toHaveValue(/#v2=/);
+  await message.fill(`Join us! ${await message.inputValue()}`);
+  await page.locator('#share-image-places').uncheck({ force: true });
+  await expect(message).toHaveValue(/^Join us! [\s\S]*#v2=/);
+  await expect(page.locator('#share-image-message-hint')).toBeVisible();
+});
+
+test('hidden ends on a short route draw no line and no map (#438)', async ({
+  page,
+}) => {
+  await setup(page);
+  // About 330 m: every part of it is within 500 m of an end.
+  await openRoute(page, 'en', (state) => {
+    state.points = [
+      { name: 'Town square', coord: [48.85, 2.35] },
+      { name: 'Bakery', coord: [48.853, 2.35] },
+    ];
+  });
+  await exportAs(page, 'share-image');
+  await imageDrawn(page);
+  await expect(page.locator('#share-image-status')).toHaveText('');
+  const places = page.locator('label', {
+    has: page.locator('#share-image-places'),
+  });
+  await expect(places).toBeVisible();
+  await places.click();
+  await expect(page.locator('#share-image-places')).not.toBeChecked();
+  await imageDrawn(page);
+  await expect(page.locator('#share-image-status')).toHaveText(
+    'With its start and destination hidden, the route is too short to draw.',
+  );
+  // The notice is centred under the image, with the same room above and
+  // below it.
+  const room = await page.evaluate(() => {
+    const box = (id: string) =>
+      document.getElementById(id)!.getBoundingClientRect();
+    const image = box('share-image-preview'),
+      notice = box('share-image-status'),
+      next = document
+        .querySelector('#share-image-dialog .segmented')!
+        .getBoundingClientRect();
+    const style = getComputedStyle(
+      document.getElementById('share-image-status')!,
+    );
+    return {
+      above: notice.top - image.bottom,
+      below: next.top - notice.bottom,
+      align: style.textAlign,
+    };
+  });
+  expect(room.above).toBeGreaterThan(8);
+  expect(Math.abs(room.above - room.below)).toBeLessThan(1);
+  expect(room.align).toBe('center');
 });
 
 for (const lang of ['en', 'pt'] as const)
