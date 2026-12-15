@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Climb } from '../src/climbs';
-import type { Coord } from '../src/core';
+import { meters, type Coord } from '../src/core';
 import {
   colorHalfWindow,
   labelSpot,
@@ -10,7 +10,8 @@ import {
   mapMarks,
   shareClimbs,
   stripIndices,
-  trimEnds,
+  hideEnds,
+  HIDDEN_ENDS,
   weatherSummary,
   type ShareWeather,
 } from '../src/share-data';
@@ -72,15 +73,86 @@ describe('share image data (#45)', () => {
     expect(picked.map((c) => c.start)).toEqual([5000, 9000]);
   });
 
-  it('hides the first and last 500 m of the track', () => {
+  describe('hidden ends (#438)', () => {
+    /** The closest any shown point comes to `place`, meters. */
+    const closest = (pieces: Coord[][], place: Coord) =>
+      Math.min(Infinity, ...pieces.flat().map((c) => meters(c, place)));
     // About 111 m per thousandth of a degree of latitude.
     const line: Coord[] = Array.from({ length: 31 }, (_, i) => [i * 0.001, 0]);
-    const trimmed = trimEnds([line])!;
-    const first = trimmed[0][0][0],
-      last = trimmed[0].at(-1)![0];
-    expect(first).toBeCloseTo(0.005, 3);
-    expect(last).toBeCloseTo(0.025, 3);
-    expect(trimEnds([line.slice(0, 8)])).toBeNull();
+
+    it('hides the area around each end of a dense track', () => {
+      const shown = hideEnds([line]);
+      expect(shown).toHaveLength(1);
+      expect(shown[0][0][0]).toBeCloseTo(0.005, 3);
+      expect(shown[0].at(-1)![0]).toBeCloseTo(0.025, 3);
+      expect(closest(shown, line[0])).toBeGreaterThan(HIDDEN_ENDS);
+      expect(closest(shown, line.at(-1)!)).toBeGreaterThan(HIDDEN_ENDS);
+    });
+
+    it('shows no line at all for a short route, never the whole one', () => {
+      expect(hideEnds([line.slice(0, 8)])).toEqual([]);
+      expect(
+        hideEnds([
+          [
+            [0, 0],
+            [0.004, 0],
+          ],
+        ]),
+      ).toEqual([]);
+    });
+
+    it('keeps a sparse track out of the areas between its far-apart points', () => {
+      // Two points 2.2 km apart: the middle stays, the ends' areas do not.
+      const shown = hideEnds([
+        [
+          [0, 0],
+          [0.02, 0],
+        ],
+      ]);
+      expect(shown.flat().length).toBeGreaterThan(1);
+      expect(closest(shown, [0, 0])).toBeGreaterThan(HIDDEN_ENDS);
+      expect(closest(shown, [0.02, 0])).toBeGreaterThan(HIDDEN_ENDS);
+      // A long edge passing the start again is cut around it too.
+      const passing = hideEnds([
+        [
+          [0, 0],
+          [0.02, 0],
+          [0.02, 0.02],
+          [-0.02, 0.0001],
+        ],
+      ]);
+      expect(closest(passing, [0, 0])).toBeGreaterThan(HIDDEN_ENDS);
+      expect(closest(passing, [-0.02, 0.0001])).toBeGreaterThan(HIDDEN_ENDS);
+    });
+
+    it('hides a loop where it comes back near its start, not just 500 m of line', () => {
+      // A loop from home that passes 200 m from it halfway, then returns.
+      const loop: Coord[] = [
+        ...Array.from({ length: 21 }, (_, i): Coord => [i * 0.001, 0]),
+        ...Array.from({ length: 21 }, (_, i): Coord => [0.02, i * 0.001]),
+        ...Array.from({ length: 19 }, (_, i): Coord => [
+          0.019 - i * 0.001,
+          0.02 - i * 0.001,
+        ]),
+        ...Array.from({ length: 21 }, (_, i): Coord => [
+          0.0018,
+          0.002 + i * 0.001,
+        ]),
+        ...Array.from({ length: 21 }, (_, i): Coord => [
+          0.0018 - i * 0.00009,
+          0.022 - i * 0.0011,
+        ]),
+      ];
+      loop.push([0, 0]);
+      const shown = hideEnds([loop]);
+      expect(shown.length).toBeGreaterThan(1);
+      expect(closest(shown, [0, 0])).toBeGreaterThan(HIDDEN_ENDS);
+    });
+
+    it('keeps the segments of a track apart', () => {
+      const shown = hideEnds([line.slice(0, 16), line.slice(16)]);
+      expect(shown).toHaveLength(2);
+    });
   });
 
   it('frames a track in the free part of the map', () => {
