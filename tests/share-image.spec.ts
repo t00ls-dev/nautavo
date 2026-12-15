@@ -185,9 +185,14 @@ test('hidden ends leave their names, the link and the whole line out (#438)', as
   await exportAs(page, 'share-image');
   await imageDrawn(page);
   const message = page.locator('#share-image-message');
+  const places = page.locator('#share-image-places');
+  const placesLabel = page.locator('label', { has: places });
+  await expect(placesLabel).toBeVisible();
   await expect(message).toHaveValue(/^Town square to Lookout\n[\s\S]*#v2=/);
   await expect.poll(() => imageText(page)).toContain('Town square to Lookout');
-  await page.locator('#share-image-places').uncheck({ force: true });
+  await expect(places).toBeChecked();
+  await placesLabel.click();
+  await expect(places).not.toBeChecked();
   // The image: the neutral title, no name of either end.
   await expect.poll(() => imageText(page)).toContain('Route');
   const drawn = (await imageText(page)).join('\n');
@@ -197,10 +202,14 @@ test('hidden ends leave their names, the link and the whole line out (#438)', as
   await expect(message).toHaveValue(/^Route\n/);
   await expect(page.locator('#share-image-message-hint')).toBeHidden();
   // Text the person wrote is never replaced; a link left in it is pointed out.
-  await page.locator('#share-image-places').check({ force: true });
+  await expect(places).not.toBeChecked();
+  await placesLabel.click();
+  await expect(places).toBeChecked();
   await expect(message).toHaveValue(/#v2=/);
   await message.fill(`Join us! ${await message.inputValue()}`);
-  await page.locator('#share-image-places').uncheck({ force: true });
+  await expect(places).toBeChecked();
+  await placesLabel.click();
+  await expect(places).not.toBeChecked();
   await expect(message).toHaveValue(/^Join us! [\s\S]*#v2=/);
   await expect(page.locator('#share-image-message-hint')).toBeVisible();
 });
