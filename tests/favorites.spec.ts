@@ -506,7 +506,7 @@ async function openLibrary(page: Page) {
 }
 /**
  * Taps Save backup with a list unread: nothing is saved, Settings stays open
- * with the focus on Save backup, and the snackbar offers to read again.
+ * with the focus on Save backup, and the snackbar says so.
  */
 async function notSaved(page: Page, message = 'Backup not saved') {
   await page.locator('#backup-routes').click();
@@ -572,15 +572,14 @@ for (const stores of [
     // Settings says it before any tap, and a tap saves nothing.
     await page.locator('#open-settings').click();
     await expect(page.locator('#backup-status')).toHaveText(READ_FAILED);
-    const bar = await notSaved(page);
+    await notSaved(page);
     await page.waitForTimeout(1000);
     expect(seen).toEqual([]);
     await expect(page.locator('#backup-status')).toHaveText(READ_FAILED);
-    // Storage works again: Try again reads the lists again, and saves
-    // nothing yet; Save backup tapped again saves both.
+    // Storage works again: a tap reads the lists again, and saves nothing
+    // yet; Save backup tapped again saves both.
     await readsWork(page);
-    await bar.locator('.snackbar-action').click();
-    await expect(bar).toHaveCount(0);
+    await notSaved(page);
     await expect(page.locator('#backup-status')).toHaveText(READ_AGAIN);
     await expect(page.locator('#favorite-count')).toHaveText('(1)');
     await expect(page.locator('#saved-count')).toHaveText('(1)');
@@ -639,7 +638,7 @@ test('a read that fails after one that worked keeps the last lists on screen and
   await page.context().close();
 });
 
-test('reading again in vain says so again, and the words beside Save backup stay after the snackbar leaves', async ({
+test('a tap that cannot read again saves nothing, and the words beside Save backup stay after the snackbar leaves', async ({
   browser,
 }) => {
   const page = await failing(browser, ['routes']);
@@ -657,16 +656,11 @@ test('reading again in vain says so again, and the words beside Save backup stay
       { childList: true, characterData: true, subtree: true },
     );
   });
-  let bar = await notSaved(page);
-  await bar.locator('.snackbar-action').click();
-  bar = page.locator('#settings-snackbar .snackbar-bar');
-  await expect(bar.locator('.snackbar-message')).toHaveText('Backup not saved');
+  const bar = await notSaved(page);
   // With reduced motion it neither slides nor fades.
   expect(await bar.evaluate((element) => element.getAnimations().length)).toBe(
     0,
   );
-  // It stays while pointed at, and leaves once the pointer is elsewhere.
-  await page.mouse.move(0, 0);
   await page.clock.runFor(8000);
   await expect(page.locator('#settings-snackbar')).toBeEmpty();
   await expect(page.locator('#backup-status')).toHaveText(READ_FAILED);
@@ -735,9 +729,6 @@ for (const [width, language, message] of [
       page,
       language === 'pt' ? 'Backup não salvo' : 'Backup not saved',
     );
-    await expect(bar.locator('.snackbar-action')).toHaveText(
-      language === 'pt' ? 'Tentar de novo' : 'Try again',
-    );
     await expect
       .poll(async () => {
         const [buttons, snack] = await Promise.all([
@@ -751,15 +742,17 @@ for (const [width, language, message] of [
     expect(snack.x).toBeGreaterThanOrEqual(16);
     expect(snack.x + snack.width).toBeLessThanOrEqual(width - 16);
     expect(snack.y + snack.height).toBeLessThanOrEqual(640 - 16);
-    // Its words on one line beside the action, or two on the narrowest
-    // phones.
-    expect(snack.height).toBeLessThanOrEqual(width < 360 ? 72 : 48);
+    // Its words on one line.
+    expect(snack.height).toBeLessThanOrEqual(48);
     await page.waitForTimeout(1000);
     expect(await sharedFiles(page)).toBeUndefined();
     expect(seen).toEqual([]);
-    // Read again, then the next tap shares the backup, at once.
+    // A tap reads again, then the next one shares the backup, at once.
     await readsWork(page);
-    await bar.locator('.snackbar-action').click();
+    await notSaved(
+      page,
+      language === 'pt' ? 'Backup não salvo' : 'Backup not saved',
+    );
     await expect(status).toHaveText(
       language === 'pt'
         ? 'Todos os dados foram lidos. Toque em Salvar backup novamente.'

@@ -51,8 +51,8 @@ it('keeps a label the code sets later and translates it on a language switch', (
   button.setAttribute('aria-label', 'Try again');
   button.title = 'Try again';
   translateDocument();
-  expect(button.getAttribute('aria-label')).toBe('Tentar de novo');
-  expect(button.title).toBe('Tentar de novo');
+  expect(button.getAttribute('aria-label')).toBe('Tentar novamente');
+  expect(button.title).toBe('Tentar novamente');
   setLanguage('en');
   expect(button.getAttribute('aria-label')).toBe('Try again');
   expect(button.title).toBe('Try again');

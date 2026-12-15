@@ -198,7 +198,7 @@ const pt: Record<string, string> = {
   'Weather along the route': 'Clima ao longo da rota',
   'Loading weather…': 'Buscando clima…',
   'Weather data license: CC BY 4.0': 'Licença dos dados de clima: CC BY 4.0',
-  'Try again': 'Tentar de novo',
+  'Try again': 'Tentar novamente',
   'Updating weather…': 'Atualizando clima…',
   'Passage times exceed the fetched interval.':
     'Os horários de passagem ultrapassam o intervalo consultado.',

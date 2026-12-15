@@ -1,6 +1,6 @@
 // A snackbar: a short notice in a compact bar at the bottom of the screen,
-// with its icon and, when there is something to do, one action in words. It
-// never takes focus, and leaves on its own unless pointed at or focused.
+// with its icon and its words, and nothing to press. It never takes focus,
+// and leaves on its own.
 import { icon, type IconName } from './icons';
 
 /** Each kind has its color (style.css) and its icon, so neither stands alone. */
@@ -11,7 +11,7 @@ const ICONS: Record<SnackbarKind, IconName> = {
   warning: 'alert',
   error: 'x-circle',
 };
-/** How long a snackbar shows, counted again when the pointer or focus leaves it. */
+/** How long a snackbar shows. */
 const SHOWN_MS = 8000;
 /** The space kept between the snackbar and what it must not cover. */
 const CLEARANCE = 8;
@@ -20,9 +20,6 @@ export interface SnackbarNotice {
   kind: SnackbarKind;
   /** English source text, translated on the page as any other. */
   message: string;
-  action?: { label: string; run: () => void };
-  /** Where focus goes when the snackbar leaves while its action holds it. */
-  returnFocus?: HTMLElement;
   /** What the snackbar must not cover: its scroller moves it above the bar. */
   keepClear?: HTMLElement;
 }
@@ -40,32 +37,24 @@ function scrollerOf(element: HTMLElement): HTMLElement | undefined {
 /**
  * The snackbar of `region`, a live region (`role="status"`) that stays on
  * the page, so a screen reader says each notice once, as it appears. Inside
- * a modal dialog it is part of that dialog, so its action can be used, and it
- * leaves when the dialog closes.
+ * a modal dialog it shows over that dialog, and leaves when it closes.
  */
 export function snackbar(region: HTMLElement) {
   let bar: HTMLElement | undefined,
     timer: number | undefined,
-    scroller: HTMLElement | undefined,
-    returnFocus: HTMLElement | undefined;
-  const wait = () => {
-    clearTimeout(timer);
-    timer = undefined;
-  };
-  const count = () => {
-    wait();
-    timer = window.setTimeout(hide, SHOWN_MS);
+    scroller: HTMLElement | undefined;
+  /** Gives back the room `makeRoom` took. */
+  const unmakeRoom = () => {
+    scroller?.style.removeProperty('--snackbar-room');
+    scroller = undefined;
   };
 
   function hide() {
-    wait();
+    clearTimeout(timer);
     const leaving = bar;
     if (!leaving) return;
     bar = undefined;
-    if (leaving.contains(document.activeElement))
-      returnFocus?.focus({ preventScroll: true });
-    scroller?.style.removeProperty('--snackbar-room');
-    scroller = undefined;
+    unmakeRoom();
     leaving.classList.add('leaving');
     void Promise.all(leaving.getAnimations().map((a) => a.finished))
       .catch(() => undefined)
@@ -91,55 +80,32 @@ export function snackbar(region: HTMLElement) {
 
   function show(notice: SnackbarNotice) {
     for (const old of region.children) old.remove();
-    wait();
-    scroller?.style.removeProperty('--snackbar-room');
-    scroller = undefined;
-    returnFocus = notice.returnFocus;
-    bar = document.createElement('div');
-    bar.className = 'snackbar-bar';
-    bar.dataset.kind = notice.kind;
+    clearTimeout(timer);
+    unmakeRoom();
+    const shown = document.createElement('div');
+    shown.className = 'snackbar-bar';
+    shown.dataset.kind = notice.kind;
     const message = document.createElement('span');
     message.className = 'snackbar-message';
     message.textContent = notice.message;
-    bar.append(icon(ICONS[notice.kind]), message);
-    if (notice.action) {
-      const { label, run } = notice.action;
-      const action = document.createElement('button');
-      action.type = 'button';
-      action.className = 'snackbar-action';
-      action.textContent = label;
-      action.onclick = () => {
-        hide();
-        run();
-      };
-      bar.append(action);
-    }
-    bar.addEventListener('pointerenter', wait);
-    bar.addEventListener('pointerleave', () => {
-      if (!bar?.contains(document.activeElement)) count();
-    });
-    bar.addEventListener('focusin', wait);
-    bar.addEventListener('focusout', (event) => {
-      if (!bar?.contains(event.relatedTarget as Node | null)) count();
-    });
-    region.append(bar);
+    shown.append(icon(ICONS[notice.kind]), message);
+    bar = shown;
+    region.append(shown);
     // Measured once its words are translated, which happens before the
     // next frame.
-    const { keepClear } = notice,
-      shown = bar;
+    const { keepClear } = notice;
     if (keepClear)
       requestAnimationFrame(() => {
         if (bar === shown) makeRoom(keepClear);
       });
-    count();
+    timer = window.setTimeout(hide, SHOWN_MS);
   }
 
   region.closest('dialog')?.addEventListener('close', () => {
-    wait();
-    scroller?.style.removeProperty('--snackbar-room');
-    scroller = undefined;
+    clearTimeout(timer);
+    unmakeRoom();
     bar = undefined;
     region.replaceChildren();
   });
-  return { show, hide };
+  return { show };
 }

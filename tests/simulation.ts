@@ -1,23 +1,64 @@
-// A simulation of Settings' snackbar with made-up data (#453), to try it in
-// the real interface. Only `npm run simulation` puts it in the page
-// (vite.config.ts); the site's own build never does. Open the page with:
+// A simulation of the snackbar with made-up data (#453), to try it in the
+// real interface. Only the `simulation` mode puts it in the page
+// (vite.config.ts: `npm run simulation`, or a build in that mode for the
+// preview); the site's own build never does. With `?simulate=` the library
+// is a separate database of made-up entries and the account is never asked,
+// so the browser's own library and account stay as they are:
 //
-// - `?simulate=fail`: a saved route and a favorite show, then their storage
-//   breaks; Save backup saves nothing, and Try again fails again.
-// - `?simulate=recover`: the same, but Try again finds the storage working.
-// - `?simulate=states`: opening Settings shows the four kinds of snackbar,
-//   one after another (only the error is part of the app).
+// - `?simulate=recover`: a saved route and a favorite show, then their
+//   storage breaks; Save backup saves nothing and reads them again, finding
+//   the storage working, so the next tap saves both.
+// - `?simulate=fail`: the same, but the storage stays broken.
+// - `?simulate=success`, `info`, `warning` or `error`: opening Settings shows
+//   that kind of snackbar, as a demonstration only.
 import { failReads, type Failing } from './failing-reads';
 import { favorite, record } from './library-fixture';
-import { importLibraryBackup, libraryChanges } from '../src/saved-routes';
+import { ACCOUNT_PATH, AUTH_PATH } from '../src/account-format';
+import {
+  importLibraryBackup,
+  libraryChanges,
+  LIBRARY_DATABASE,
+} from '../src/saved-routes';
 import { snackbar, type SnackbarKind } from '../src/snackbar';
 
 const scenario = new URLSearchParams(location.search).get('simulate');
+const SIMULATED_DATABASE = `${LIBRARY_DATABASE}-simulation`;
+
+/** The library opens its own database, and the account is never asked. */
+function isolate() {
+  const factory = IDBFactory.prototype;
+  for (const method of ['open', 'deleteDatabase'] as const) {
+    const real = Object.getOwnPropertyDescriptor(factory, method)!.value as (
+      name: string,
+      ...rest: unknown[]
+    ) => IDBOpenDBRequest;
+    Object.defineProperty(factory, method, {
+      configurable: true,
+      value(this: IDBFactory, name: string, ...rest: unknown[]) {
+        return Reflect.apply(real, this, [
+          name === LIBRARY_DATABASE ? SIMULATED_DATABASE : name,
+          ...rest,
+        ]);
+      },
+    });
+  }
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    const url = new URL(
+      input instanceof Request ? input.url : String(input),
+      location.href,
+    );
+    return url.origin === location.origin &&
+      [AUTH_PATH, ACCOUNT_PATH].some((path) => url.pathname.startsWith(path))
+      ? Promise.reject(new TypeError('No account in the simulation'))
+      : realFetch(input, init);
+  };
+}
+
 const read = () => {
   libraryChanges.dispatchEvent(new Event('synced'));
   return new Promise((done) => setTimeout(done, 500));
 };
-
 async function breakStorage(recovers: boolean) {
   failReads([]);
   const failing = (window as unknown as { failing: Failing }).failing;
@@ -27,47 +68,52 @@ async function breakStorage(recovers: boolean) {
   await read();
   failing.add('routes').add('favorites');
   await read();
+  // Storage works again from the first tap on Save backup, after it is
+  // refused: that tap saves nothing and reads both lists again.
   if (recovers)
     document.addEventListener(
       'click',
       (event) => {
-        if ((event.target as Element).closest('.snackbar-action'))
+        if ((event.target as Element).closest('#backup-routes'))
           failing.clear();
       },
       { capture: true },
     );
 }
 
-const STATES: [SnackbarKind, string, string][] = [
-  ['success', 'Backup saved', 'Backup salvo'],
-  ['info', 'Sync in progress', 'Sincronização em andamento'],
-  ['warning', 'No connection', 'Sem conexão'],
-  ['error', 'Backup not saved', 'Backup não salvo'],
-];
-function showStates() {
+const DEMO: Record<SnackbarKind, [string, string]> = {
+  success: ['Backup saved', 'Backup salvo'],
+  info: ['Sync in progress', 'Sincronização em andamento'],
+  warning: ['No connection', 'Sem conexão'],
+  error: ['Backup not saved', 'Backup não salvo'],
+};
+/** Opening Settings shows a snackbar of `kind`, each time. */
+function demonstrate(kind: SnackbarKind) {
   const settings = document.getElementById('settings-dialog')!;
   const bar = snackbar(document.getElementById('settings-snackbar')!);
-  let shown = false;
   new MutationObserver(() => {
-    if (!settings.hasAttribute('open') || shown) return;
-    shown = true;
-    STATES.forEach(([kind, en, pt], index) =>
-      setTimeout(() => {
-        const portuguese = document.documentElement.lang.startsWith('pt');
+    if (!settings.hasAttribute('open')) return;
+    const [en, pt] = DEMO[kind];
+    setTimeout(
+      () =>
         bar.show({
           kind,
-          message: portuguese ? pt : en,
-          ...(kind === 'error'
-            ? { action: { label: 'Try again', run: () => undefined } }
-            : {}),
-        });
-        if (index === STATES.length - 1) setTimeout(bar.hide, 2500);
-      }, index * 2500),
+          message: document.documentElement.lang.startsWith('pt') ? pt : en,
+          keepClear: document.getElementById('backup-routes')!,
+        }),
+      600,
     );
   }).observe(settings, { attributes: true, attributeFilter: ['open'] });
 }
 
-if (scenario === 'fail' || scenario === 'recover')
-  void breakStorage(scenario === 'recover');
-else if (scenario === 'states')
-  addEventListener('DOMContentLoaded', showStates, { once: true });
+if (scenario) {
+  isolate();
+  if (scenario === 'fail' || scenario === 'recover')
+    void breakStorage(scenario === 'recover');
+  else if (Object.hasOwn(DEMO, scenario))
+    addEventListener(
+      'DOMContentLoaded',
+      () => demonstrate(scenario as SnackbarKind),
+      { once: true },
+    );
+}

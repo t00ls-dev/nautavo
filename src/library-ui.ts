@@ -522,35 +522,22 @@ export function setupLibrary(deps: {
   $('restore-label').before(icon('upload'));
   const backupButton = $<HTMLButtonElement>('backup-routes');
   const settingsSnackbar = snackbar($('settings-snackbar'));
-  /** Asked to save after a read failed (#453): Try again reads both lists. */
-  function notSaved() {
-    backupMessage(READ_FAILED, true);
-    settingsSnackbar.show({
-      kind: 'error',
-      message: 'Backup not saved',
-      action: { label: 'Try again', run: readAgain },
-      returnFocus: backupButton,
-      keepClear: backupButton.closest('section')!,
-    });
-  }
-  /**
-   * Reads both lists again and saves nothing in that tap: once both are read,
-   * Save backup is tapped again; failing again, it says so again.
-   */
-  function readAgain() {
-    void Promise.all([refreshSavedRoutes(), refreshFavorites()]).then(() => {
-      if (listRead.routes === true && listRead.favorites === true)
-        backupMessage(READ_AGAIN);
-      else if (listRead.routes === false || listRead.favorites === false)
-        notSaved();
-    });
-  }
   backupButton.onclick = () => {
     // A list not read, or not read again since it failed: nothing is saved
-    // from what shows, and the snackbar offers to read both again.
-    // Otherwise the file is made at once, so the share sheet keeps the tap.
+    // from what shows (#453); the snackbar says so, and both lists are read
+    // again, so that once they are, the next tap saves. Otherwise the file
+    // is made at once, so the share sheet keeps the tap.
     if (listRead.routes !== true || listRead.favorites !== true) {
-      notSaved();
+      backupMessage(READ_FAILED, true);
+      settingsSnackbar.show({
+        kind: 'error',
+        message: 'Backup not saved',
+        keepClear: backupButton.closest('section')!,
+      });
+      void Promise.all([refreshSavedRoutes(), refreshFavorites()]).then(() => {
+        if (listRead.routes === true && listRead.favorites === true)
+          backupMessage(READ_AGAIN);
+      });
       return;
     }
     if (!savedEntries.length && !favoriteEntries.length) return;
