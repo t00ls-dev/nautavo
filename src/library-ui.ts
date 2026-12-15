@@ -22,6 +22,7 @@ import {
   syncAccount,
 } from './saved-routes';
 import { JSON_TYPES, canShareFiles, exportFile } from './share-file';
+import { snackbar } from './snackbar';
 import { type IconName, icon, iconControl } from './icons';
 import type { PlannerMap } from './planner-map';
 import { compactLayout } from './panel';
@@ -222,6 +223,7 @@ export function setupLibrary(deps: {
   };
   /** A backup is made only from both lists as just read without error. */
   const READ_FAILED = 'Could not read all data. No backup was saved.';
+  const READ_AGAIN = 'All data was read. Tap Save backup again.';
   function readEnded(list: 'routes' | 'favorites', ok: boolean) {
     const say = list === 'routes' ? libraryMessage : favoriteMessage;
     if (!ok) {
@@ -422,8 +424,15 @@ export function setupLibrary(deps: {
     }
     return element;
   }
-  /** Backup and restore in Settings say how it went beside their buttons. */
+  /**
+   * Backup and restore in Settings say how it went beside their buttons; the
+   * same message again is left as it is, so a screen reader does not say it
+   * twice.
+   */
+  let backupShown = { message: '', error: false };
   function backupMessage(message: string, error = false) {
+    if (backupShown.message === message && backupShown.error === error) return;
+    backupShown = { message, error };
     $('backup-status').textContent = message;
     $('backup-status').classList.toggle('error', error);
   }
@@ -511,17 +520,41 @@ export function setupLibrary(deps: {
   // offers one (iPhone), a download elsewhere.
   $('backup-routes').prepend(icon('download'));
   $('restore-label').before(icon('upload'));
-  $('backup-routes').onclick = () => {
+  const backupButton = $<HTMLButtonElement>('backup-routes');
+  const settingsSnackbar = snackbar($('settings-snackbar'));
+  /** Asked to save after a read failed (#453): Try again reads both lists. */
+  function notSaved() {
+    backupMessage(READ_FAILED, true);
+    settingsSnackbar.show({
+      kind: 'error',
+      message: 'Backup not saved',
+      action: { label: 'Try again', run: readAgain },
+      returnFocus: backupButton,
+      keepClear: backupButton.closest('section')!,
+    });
+  }
+  /**
+   * Reads both lists again and saves nothing in that tap: once both are read,
+   * Save backup is tapped again; failing again, it says so again.
+   */
+  function readAgain() {
+    void Promise.all([refreshSavedRoutes(), refreshFavorites()]).then(() => {
+      if (listRead.routes === true && listRead.favorites === true)
+        backupMessage(READ_AGAIN);
+      else if (listRead.routes === false || listRead.favorites === false)
+        notSaved();
+    });
+  }
+  backupButton.onclick = () => {
     // A list not read, or not read again since it failed: nothing is saved
-    // from what shows; both are read again, and Save backup is tapped again.
+    // from what shows, and the snackbar offers to read both again.
     // Otherwise the file is made at once, so the share sheet keeps the tap.
     if (listRead.routes !== true || listRead.favorites !== true) {
-      backupMessage(READ_FAILED, true);
-      void refreshSavedRoutes();
-      void refreshFavorites();
+      notSaved();
       return;
     }
     if (!savedEntries.length && !favoriteEntries.length) return;
+    if (backupShown.message === READ_AGAIN) backupMessage('');
     void exportFile(
       exportLibraryBackup({ routes: savedEntries, favorites: favoriteEntries }),
       `nautavo-backup-${new Date().toISOString().slice(0, 10)}.json`,

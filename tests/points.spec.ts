@@ -414,7 +414,7 @@ test('a failed route says so in plain words and offers Try again', async ({
   await says('Try again');
   // Switching language translates the new label, both ways.
   await setLanguage(page, 'pt');
-  await says('Tentar novamente');
+  await says('Tentar de novo');
   await setLanguage(page, 'en');
   await says('Try again');
   fail = false;

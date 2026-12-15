@@ -162,6 +162,31 @@ function headersStamp(
   };
 }
 
+/**
+ * The simulation of Settings' snackbar with made-up data
+ * (tests/simulation.ts), in the app's page only in the `simulation` mode
+ * (`npm run simulation`): never in the site's build or the browser tests.
+ */
+function simulation(): Plugin {
+  return {
+    name: 'simulation',
+    apply: (_, { mode }) => mode === 'simulation',
+    transformIndexHtml: {
+      order: 'pre',
+      handler: (_, { path }) =>
+        path === '/index.html'
+          ? [
+              {
+                tag: 'script',
+                attrs: { type: 'module', src: '/tests/simulation.ts' },
+                injectTo: 'head-prepend',
+              },
+            ]
+          : [],
+    },
+  };
+}
+
 /** Files in public/ that the build rewrites: the site address and the security headers. */
 const publicFiles = (
   sources: BuildSources,
@@ -309,6 +334,7 @@ export default defineConfig(({ command, isPreview }) => {
       publicRewrites(sources),
       brandAssets(),
       workersParity(),
+      simulation(),
     ],
     define: {
       'import.meta.env.SITE_URL': JSON.stringify(SITE),

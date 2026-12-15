@@ -123,7 +123,7 @@ for (const [width, language] of [
         waiting: 'Ainda esperando o servidor…',
         cancel: 'Cancelar',
         cancelled: 'Cálculo cancelado.',
-        again: 'Tentar novamente',
+        again: 'Tentar de novo',
       },
     }[language];
     await page.setViewportSize({ width, height: 700 });

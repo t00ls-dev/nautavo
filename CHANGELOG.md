@@ -8,7 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
-- Save backup no longer saves a file missing saved routes or places when they could not be read: Settings says so at once, the lists keep the last ones shown instead of looking empty, and a tap reads them again before the next one saves.
+- Save backup no longer saves a file missing saved routes or places when they could not be read: Settings says so at once beside the button, the lists keep the last ones shown instead of looking empty, and a tap shows Backup not saved at the bottom of the screen, whose Try again reads them again before Save backup is tapped once more.
 - Import backup keeps the date each saved route and place has in the backup, so with an account an older backup no longer overwrites a newer change or brings back an entry deleted on another device, also when you sign in after importing; with a sign-in, the import says that newer changes on the account prevail.
 - My account no longer says Synced at when the account did not take some saved routes or places, or for a sync from before this visit: a notice says how many are only on this device and lists each with why, such as over the size limit or no room on the account.
 - Download my account data keeps an entry this version cannot read in the file as stored, and says how many, instead of leaving it out.

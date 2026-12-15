@@ -29,6 +29,12 @@
   --color-warning: #74420b;
   --color-warning-bg: #fff5e1;
   --color-warning-border: #d9a85a;
+  /* Snackbars (src/snackbar.ts), each kind with its icon as well: white
+     words on success, information and error, dark ones on attention. */
+  --color-snackbar-success: #087d47;
+  --color-snackbar-info: #176cad;
+  --color-snackbar-warning: #f2be28;
+  --color-snackbar-error: #bb3e32;
   /* Recorded values of an activity (#156): its charts, peaks on the map and
      replay notices, one color each, 6:1 or more on white. */
   --color-speed: #0b5ea8;
@@ -1922,7 +1928,7 @@ dialog.settings::backdrop {
    over a card whose rows hold a name, then its value, switch or status at
    the row's end. */
 dialog.settings .dialog-body {
-  padding: 4px 12px 20px;
+  padding: 4px 12px calc(20px + var(--snackbar-room, 0px));
   background: var(--color-subtle);
 }
 /* On the narrowest phones My account takes the width less 8 px a side,
@@ -2037,6 +2043,110 @@ dialog.settings .dialog-body {
 #backup-status,
 #account-status {
   margin: 8px 4px 0;
+}
+/* A snackbar (src/snackbar.ts): a compact bar at the bottom of the screen,
+   above the safe area. On a phone it takes the width of the dialog it
+   belongs to less 12 px a side; on a wider screen it is as wide as its
+   words, centered. The live region stays in place, empty between notices. */
+.snackbar {
+  display: flex;
+  position: fixed;
+  z-index: 1;
+  right: max(24px, calc(50vw - 228px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  left: max(24px, calc(50vw - 228px));
+  justify-content: center;
+  pointer-events: none;
+}
+@media (min-width: 760px) {
+  .snackbar {
+    right: 24px;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    left: 24px;
+  }
+}
+.snackbar-bar {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 2px 2px 2px 14px;
+  border-radius: 6px;
+  background: var(--snackbar-color);
+  color: #fff;
+  box-shadow: var(--shadow-raised);
+  font-size: 14px;
+  pointer-events: auto;
+  animation: snackbar-in 150ms ease-out;
+}
+@media (min-width: 760px) {
+  .snackbar-bar {
+    flex: 0 1 auto;
+    min-width: 344px;
+    max-width: 560px;
+  }
+}
+.snackbar-bar[data-kind='success'] {
+  --snackbar-color: var(--color-snackbar-success);
+}
+.snackbar-bar[data-kind='info'] {
+  --snackbar-color: var(--color-snackbar-info);
+}
+.snackbar-bar[data-kind='warning'] {
+  --snackbar-color: var(--color-snackbar-warning);
+  color: var(--color-text);
+}
+.snackbar-bar[data-kind='error'] {
+  --snackbar-color: var(--color-snackbar-error);
+}
+.snackbar-bar > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.snackbar-message {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 0;
+}
+.snackbar-action {
+  flex: none;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+.snackbar-action:hover {
+  background: rgb(255 255 255 / 16%);
+}
+.snackbar-action:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 0;
+}
+.snackbar-bar.leaving {
+  animation: snackbar-out 150ms ease-in forwards;
+}
+@keyframes snackbar-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes snackbar-out {
+  to {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snackbar-bar,
+  .snackbar-bar.leaving {
+    animation: none;
+  }
 }
 /* The optional account (src/account-ui.ts): My account in rows like
    Settings, the profile icon first in the column of the rows' icons, and the
