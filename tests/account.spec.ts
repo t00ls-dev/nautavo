@@ -7,16 +7,21 @@ import {
   patchSyncState,
   syncState,
 } from './account-browser';
+import type { Coord } from '../src/core';
+import { libraryKey, type SavedRoute } from '../src/saved-routes';
+import { SYNC_PATH } from '../src/sync-format';
 import {
+  ask,
   count,
   env,
   resetAccounts,
   sent,
+  signedIn,
   startAccounts,
   stopAccounts,
 } from './account-harness';
 import { libraryEntry } from './app-helpers';
-import { record } from './library-fixture';
+import { favorite, record, uuid } from './library-fixture';
 
 // The optional account in Settings, on the real Worker with a local D1:
 // signing in with a code by email, the sync it turns on, the export, the
@@ -117,10 +122,27 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
   await expect(page.locator('#account-dialog')).toBeVisible();
   await expect(page.locator('#account-title')).toHaveText('Minha conta');
   await expect(page.locator('#account-in-email')).toHaveText(ADDRESS);
-  // The profile icon of the header's Account button, never an initial.
-  const badge = page.locator('.account-who .account-badge');
-  await expect(badge).toHaveText('');
-  await expect(badge.locator('svg.icon-person')).toBeVisible();
+  // The profile icon of the header's Account button, never an initial,
+  // in the column of the icons of Sign out and the Privacy rows: the same
+  // size, color and stroke, centered on the same line.
+  await expect(page.locator('.account-who > svg.icon-person')).toBeVisible();
+  const icons = await page
+    .locator(
+      '.account-who > svg, #account-sign-out > svg, #account-export > svg, #account-delete > svg',
+    )
+    .evaluateAll((svgs) =>
+      svgs.map((svg) => {
+        const box = svg.getBoundingClientRect();
+        const style = getComputedStyle(svg);
+        return {
+          center: Math.round(box.left + box.width / 2),
+          size: [box.width, box.height],
+          look: [style.color, style.strokeWidth],
+        };
+      }),
+    );
+  expect(icons).toHaveLength(4);
+  for (const each of icons.slice(1)) expect(each).toEqual(icons[0]);
   await expect(page.locator('#account-synced')).toContainText(
     'Sincronizado às',
   );
@@ -306,6 +328,217 @@ test('export the account as a readable backup', async ({ browser }) => {
   expect(data.routes.map((route) => route.name)).toEqual(['Weekend']);
   expect(data.routes[0].route).toBeTruthy();
   expect(data.favorites).toEqual([]);
+});
+
+/** A saved route `name` whose track has `points` scattered points, so its
+ * compressed body holds about 17 bytes a point. */
+function trackRoute(name: string, id: string, points: number): SavedRoute {
+  let seed = 1;
+  const next = () =>
+    (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const base = record();
+  const track = Array.from({ length: points }, (): Coord => [
+    -23 + next(),
+    -43 + next(),
+  ]);
+  return {
+    ...base,
+    id,
+    key: libraryKey(name),
+    name,
+    route: { ...base.route, segments: [track] },
+  };
+}
+
+/** Writes `change` to the account as another device would. */
+async function sendToAccount(cookie: string, change: object) {
+  const answer = await ask(SYNC_PATH, { cookie, body: { changes: [change] } });
+  expect(answer.status).toBe(200);
+  return ((await answer.json()) as { results: { status: string }[] }).results[0]
+    .status;
+}
+
+test('the account data download keeps an entry it cannot read, and says so', async ({
+  browser,
+}) => {
+  const cookie = await signedIn(ADDRESS);
+  // An entry this version cannot read, as another device sent it.
+  const garbled = {
+    id: uuid(7),
+    kind: 'route',
+    changedAt: '2026-12-08T09:00:00.000Z',
+    deleted: false,
+    body: 'bm90IGRlZmxhdGU',
+  };
+  expect(await sendToAccount(cookie, garbled)).toBe('accepted');
+  const page = await device(browser, {
+    jar: new CookieJar(cookie),
+    sync: { active: true, email: ADDRESS },
+    rows: { routes: [record()] },
+  });
+  await openAccount(page);
+  await expect(page.locator('#account-synced')).toContainText('Synced at');
+  const said = '1 item could not be read here and is in the file as stored.';
+  const read = async (button: string) => {
+    const download = page.waitForEvent('download');
+    await page.locator(button).click();
+    return JSON.parse(
+      await readFile(await (await download).path(), 'utf8'),
+    ) as { routes: { name: string }[]; unreadable: unknown };
+  };
+  const data = await read('#account-export');
+  expect(data.routes.map((route) => route.name)).toEqual(['Weekend']);
+  expect(data.unreadable).toEqual({
+    encoding: 'nautavo-library entry as JSON, raw DEFLATE, base64url',
+    entries: [garbled],
+  });
+  await expect(page.locator('#account-status')).toHaveText(said);
+  // Before Next, the deletion's download says it too.
+  await page.locator('#account-delete').click();
+  expect((await read('#account-delete-download')).unreadable).toEqual(
+    data.unreadable,
+  );
+  await expect(page.locator('#account-delete-intro-error')).toHaveText(said);
+  await expect(page.locator('#account-delete-next')).toBeVisible();
+  await page.context().close();
+});
+
+/** The notice of entries only on this device: its count, control and,
+ * once opened, each name over why. */
+const onlyHere = (page: Page) => ({
+  count: page.locator('#account-only-count'),
+  toggle: page.locator('#account-only-toggle'),
+  list: page.locator('#account-only-list > li'),
+});
+
+test('say which entries stay only on this device and why, not that all synced', async ({
+  browser,
+}) => {
+  const cookie = await signedIn(ADDRESS);
+  // Another device already filled 1.3 MB of the account's 2 MB.
+  const filler = {
+    id: uuid(50),
+    kind: 'favorite',
+    changedAt: '2026-12-01T00:00:00.000Z',
+    deleted: false,
+    body: 'A'.repeat(1_733_336),
+  };
+  expect(await sendToAccount(cookie, filler)).toBe('accepted');
+  // Weekend fits; Coast ride (about 0.9 MB) is over the account's room;
+  // Long tour (about 1.7 MB) is over the 1.5 MB entry limit and never sent.
+  const page = await device(browser, {
+    jar: new CookieJar(cookie),
+    sync: { active: true, email: ADDRESS },
+    rows: {
+      routes: [
+        record(),
+        trackRoute('Coast ride', uuid(3), 54_000),
+        trackRoute('Long tour', uuid(4), 100_000),
+      ],
+    },
+  });
+  await openAccount(page);
+  const synced = page.locator('#account-synced');
+  const notice = onlyHere(page);
+  await expect(synced).toHaveText('Not everything synced');
+  await expect(notice.count).toHaveText('2 routes only on this device');
+  await expect(notice.toggle).toHaveText('See routes');
+  // Apart from the account's card and Sign out.
+  await expect(
+    page
+      .locator('.account-who')
+      .locator('xpath=..')
+      .locator('#account-only-here'),
+  ).toHaveCount(0);
+  await expect(notice.list.first()).toBeHidden();
+  await notice.toggle.click();
+  await expect(notice.toggle).toHaveText('Hide');
+  await expect(notice.list).toHaveText([
+    'Coast rideNo room on the account',
+    'Long tourOver the size limit for a route',
+  ]);
+  await expect(page.locator('.account-only-backup')).toHaveText(
+    'To keep a copy, go to Settings and tap Save backup.',
+  );
+  expect((await syncState(page))?.lastSync).toBeUndefined();
+  // On the account: the filler and Weekend only.
+  expect(await count('sync_entry')).toBe(2);
+
+  // Room on the account again: the next sync takes Coast ride, and only
+  // Long tour stays here.
+  expect(
+    await sendToAccount(cookie, {
+      id: filler.id,
+      kind: filler.kind,
+      changedAt: '2026-12-02T00:00:00.000Z',
+      deleted: true,
+    }),
+  ).toBe('accepted');
+  await page.reload();
+  await openAccount(page);
+  await expect(notice.count).toHaveText('1 route only on this device');
+  await notice.toggle.click();
+  await expect(notice.list).toHaveText([
+    'Long tourOver the size limit for a route',
+  ]);
+  expect(await count('sync_entry')).toBe(3);
+  await page.context().close();
+});
+
+test('name routes and places together as items, each limit as its own', async ({
+  browser,
+}) => {
+  const cookie = await signedIn(ADDRESS);
+  // A place whose address holds 2.4 MB of text that hardly compresses.
+  let seed = 7;
+  const letters =
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const place = Array.from({ length: 2_400_000 }, () => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return letters[(seed >>> 0) % 62];
+  }).join('');
+  const page = await device(browser, {
+    jar: new CookieJar(cookie),
+    sync: { active: true, email: ADDRESS },
+    rows: {
+      routes: [trackRoute('Long tour', uuid(4), 100_000)],
+      favorites: [{ ...favorite('Cabin', uuid(5)), place }],
+    },
+  });
+  await openAccount(page);
+  const notice = onlyHere(page);
+  await expect(notice.count).toHaveText('2 items only on this device');
+  await expect(notice.toggle).toHaveText('See items');
+  await notice.toggle.click();
+  await expect(notice.list).toHaveText([
+    'CabinOver the size limit for a place',
+    'Long tourOver the size limit for a route',
+  ]);
+  await page.context().close();
+});
+
+test('a time kept from before is the last sync, never this one', async ({
+  browser,
+}) => {
+  const cookie = await signedIn(ADDRESS);
+  const page = await device(browser, {
+    jar: new CookieJar(cookie),
+    sync: {
+      active: true,
+      email: ADDRESS,
+      lastSync: new Date(Date.now() - 60 * 60_000).toISOString(),
+    },
+    rows: { routes: [record()] },
+  });
+  // The page opens again and its sync does not get through.
+  await page.route(`**${SYNC_PATH}**`, (route) => route.abort());
+  await page.reload();
+  await openAccount(page);
+  await expect(page.locator('#account-synced')).toHaveText(/^Last synced at /);
+  await expect(page.locator('#account-only-here')).toBeHidden();
+  await page.context().close();
 });
 
 test('delete the account in two steps, from its final button only', async ({
@@ -581,6 +814,7 @@ const layoutProblems = (page: Page) =>
       'account-delete-send',
       'account-delete-done',
       'account-privacy-title',
+      'account-only-toggle',
     ]) {
       const element = document.getElementById(id)!;
       // A row's name, apart from its icon.
@@ -598,6 +832,22 @@ const layoutProblems = (page: Page) =>
           element.title !== element.textContent
         )
           out.push(`${element.id} cut without its title`);
+      }
+    // A name only on this device takes two lines at most, as in Saved
+    // routes; one cut there keeps the whole as its title.
+    for (const element of roots.flatMap((root) => [
+      ...root.querySelectorAll<HTMLElement>('.account-only-name'),
+    ]))
+      if (shown(element)) {
+        const line = parseFloat(getComputedStyle(element).lineHeight);
+        if (element.getBoundingClientRect().height > line * 2 + 1)
+          out.push(`${element.textContent} over two lines`);
+        if (
+          (element.scrollHeight > element.clientHeight + 1 ||
+            element.scrollWidth > element.clientWidth) &&
+          element.title !== element.textContent
+        )
+          out.push(`${element.textContent} cut without its title`);
       }
     return out;
   });
@@ -744,6 +994,59 @@ for (const width of [320, 360, 390, 430])
       await page.locator('#account-sign-in').click();
       await expect(page.locator('#account-in')).toBeVisible();
       expect(await layoutProblems(page), `${language} signed in`).toEqual([]);
+      // The notice of entries only on this device, open, with the longest
+      // texts: a name too long for two lines, each reason, and the last
+      // sync's time with its date.
+      await page.evaluate(
+        ([synced, count, toggle, names, reasons]) => {
+          document.getElementById('account-synced')!.textContent = synced;
+          document.getElementById('account-only-count')!.textContent = count;
+          document.getElementById('account-only-toggle')!.textContent = toggle;
+          const notice = document.getElementById(
+            'account-only-here',
+          ) as HTMLDetailsElement;
+          notice.hidden = false;
+          notice.open = true;
+          document.getElementById('account-only-list')!.innerHTML = reasons
+            .map(
+              (reason, i) =>
+                `<li><span class="account-only-name" title="${names[i % 2]}">${names[i % 2]}</span><span class="account-only-why">${reason}</span></li>`,
+            )
+            .join('');
+        },
+        language === 'pt'
+          ? ([
+              'Última sincronização em 14 de dez. às 16:05',
+              '2 lugares só neste aparelho',
+              'Ver lugares',
+              [
+                'Volta completa pela serra da Mantiqueira com retorno pelo litoral passando por Visconde de Mauá, Penedo e Paraty',
+                'Travessia_SerraDaMantiqueira_Itatiaia_2026_versao_final_corrigida',
+              ],
+              [
+                'Acima do limite de tamanho por lugar',
+                'O servidor está sem espaço no momento',
+                'A conta atingiu o limite de itens',
+                'Sem espaço na conta',
+              ],
+            ] as const)
+          : ([
+              'Last synced on Dec 14 at 04:05 PM',
+              '2 places only on this device',
+              'See places',
+              [
+                'Full loop through the Mantiqueira range and back along the coast by Visconde de Mauá, Penedo and Paraty',
+                'Crossing_SerraDaMantiqueira_Itatiaia_2026_final_version_fixed',
+              ],
+              [
+                'Over the size limit for a place',
+                'The server has no room for now',
+                'The account has reached its item limit',
+                'No room on the account',
+              ],
+            ] as const),
+      );
+      expect(await layoutProblems(page), `${language} only here`).toEqual([]);
       await page.locator('#account-delete').click();
       await expect(page.locator('#account-delete-dialog')).toBeVisible();
       expect(await layoutProblems(page), `${language} delete`).toEqual([]);

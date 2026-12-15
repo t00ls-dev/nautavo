@@ -29,7 +29,13 @@ import {
   type SyncAccount,
 } from './saved-routes';
 import { exportFile, JSON_TYPES, sharesFirst } from './share-file';
-import { syncNow } from './sync';
+import {
+  syncNow,
+  syncOutcome,
+  type NotOnAccount,
+  type OnlyHere,
+  type SyncOutcome,
+} from './sync';
 import { visibleCheck, type VisibleCheck } from './turnstile';
 
 /** A sign-in this recent deletes the account without a new code; the
@@ -51,9 +57,10 @@ const PANEL = `<div class="dialog-header"><h2 id="account-title">My account</h2>
 <div class="dialog-body"><section class="settings-section account-section" aria-labelledby="account-title">
 <div id="account-in" hidden>
   <div class="settings-card">
-    <div class="settings-row account-who"><span id="account-badge" class="account-badge" aria-hidden="true"></span><span class="account-row-text"><span id="account-in-email" class="account-address"></span><span class="account-sub account-synced"><span id="account-synced"></span></span></span></div>
+    <div class="settings-row account-who"><span class="account-row-text"><span id="account-in-email" class="account-address"></span><span class="account-sub account-synced"><span id="account-synced"></span></span></span></div>
     <button id="account-sign-out" class="settings-row" type="button"><span class="account-row-text"><span>Sign out</span><span class="account-sub">Routes stay on this device</span></span></button>
   </div>
+  <details id="account-only-here" class="account-only-here" hidden><summary><span id="account-only-count" class="account-only-count"></span><span id="account-only-toggle" class="account-only-toggle"></span></summary><ul id="account-only-list" class="account-only-list"></ul><p class="account-only-backup">To keep a copy, go to Settings and tap Save backup.</p></details>
   <h4 id="account-privacy-title" class="settings-subtitle">Privacy</h4>
   <div class="settings-card" role="group" aria-labelledby="account-privacy-title">
     <button id="account-export" class="settings-row" type="button">Download my account data</button>
@@ -184,18 +191,116 @@ function showError(line: HTMLElement, message: string) {
   line.hidden = !message;
 }
 
-/** "Synced at 14:05", with the date when it was not today. */
-function syncedText(account: SyncAccount): string {
-  if (!account.lastSync) return 'Syncing…';
-  const at = new Date(account.lastSync);
+/** "14:05", with the date before it when it was not today. */
+function when(iso: string): { time: string; date?: string } {
+  const at = new Date(iso);
   const locale = getLanguage() === 'pt' ? 'pt-BR' : 'en';
   const time = at.toLocaleTimeString(locale, {
     hour: '2-digit',
     minute: '2-digit',
   });
   return at.toDateString() === new Date().toDateString()
-    ? `Synced at ${time}`
-    : `Synced on ${at.toLocaleDateString(locale, { day: 'numeric', month: 'short' })} at ${time}`;
+    ? { time }
+    : {
+        time,
+        date: at.toLocaleDateString(locale, { day: 'numeric', month: 'short' }),
+      };
+}
+
+/**
+ * The account's sync line, as source text, and its icon: "Synced at" only
+ * for a sync of this page that the account took whole; a time from before
+ * is only the last sync, never a confirmation.
+ */
+function syncedLine(
+  account: SyncAccount,
+  outcome: SyncOutcome,
+): { text: string; icon: IconName } {
+  if (outcome.state === 'done' && outcome.onlyHere.length)
+    return { text: 'Not everything synced', icon: 'alert' };
+  if (outcome.state === 'done' && account.lastSync) {
+    const { time, date } = when(account.lastSync);
+    return {
+      text: date ? `Synced on ${date} at ${time}` : `Synced at ${time}`,
+      icon: 'check',
+    };
+  }
+  if (outcome.state === 'pending') return { text: 'Syncing…', icon: 'clock' };
+  if (!account.lastSync) return { text: 'Not synced yet', icon: 'clock' };
+  const { time, date } = when(account.lastSync);
+  return {
+    text: date ? `Last synced on ${date} at ${time}` : `Last synced at ${time}`,
+    icon: 'clock',
+  };
+}
+
+/** Why an entry is only on this device, as source text. */
+const NOT_ON_ACCOUNT: Record<NotOnAccount, string> = {
+  'too-large': 'Over the size limit for a route',
+  quota: 'No room on the account',
+  full: 'The server has no room for now',
+  limit: 'The account has reached its item limit',
+  invalid: 'The account refused it',
+};
+/** A place over the size limit says so as a place. */
+const reasonOf = ({ kind, reason }: OnlyHere) =>
+  kind === 'favorite' && reason === 'too-large'
+    ? 'Over the size limit for a place'
+    : NOT_ON_ACCOUNT[reason];
+
+/** The notice's count and its control, named after what it lists:
+ * routes, places, or both as items. */
+function onlyHereWords(entries: readonly OnlyHere[]): {
+  count: string;
+  see: string;
+} {
+  const n = entries.length;
+  const kinds = new Set(entries.map((entry) => entry.kind));
+  if (kinds.size > 1)
+    return {
+      count:
+        n === 1
+          ? '1 item only on this device'
+          : `${n} items only on this device`,
+      see: 'See items',
+    };
+  return kinds.has('route')
+    ? {
+        count:
+          n === 1
+            ? '1 route only on this device'
+            : `${n} routes only on this device`,
+        see: 'See routes',
+      }
+    : {
+        count:
+          n === 1
+            ? '1 place only on this device'
+            : `${n} places only on this device`,
+        see: 'See places',
+      };
+}
+
+/** The entries the last sync left only on this device, by name, each
+ * named in full over why. */
+function onlyHereList(list: HTMLElement, entries: readonly OnlyHere[]) {
+  const byName = [...entries].sort((a, b) => a.name.localeCompare(b.name));
+  list.replaceChildren(
+    ...byName.map((entry) => {
+      const item = document.createElement('li');
+      const title = document.createElement('span');
+      title.className = 'account-only-name';
+      title.textContent = entry.name;
+      // Cut after two lines on screen only: the whole name stays its text
+      // and its title.
+      title.title = entry.name;
+      const why = document.createElement('span');
+      why.className = 'account-only-why';
+      why.textContent = t(reasonOf(entry));
+      item.append(title, why);
+      return item;
+    }),
+  );
 }
 
 /** Runs `task` with `button` showing `busy` meanwhile. */
@@ -265,8 +370,18 @@ export function setupAccount(): { open: () => Promise<void> } {
   withIcon($('account-export'), 'download');
   withIcon($('account-sign-out'), 'logout');
   withIcon($('account-delete'), 'trash');
-  $('account-badge').append(icon('person'));
-  panel.querySelector('.account-synced')!.prepend(icon('check'));
+  // The header's profile icon, in the column of the rows' icons below.
+  panel.querySelector('.account-who')!.prepend(icon('person'));
+  const syncLine = panel.querySelector('.account-synced')!;
+  syncLine.prepend(icon('clock'));
+  const onlyHere = $<HTMLDetailsElement>('account-only-here');
+  onlyHere.querySelector('summary')!.prepend(icon('alert'));
+  /** The notice's control: what it shows, or Hide while open. */
+  let see = '';
+  const toggleText = () => {
+    $('account-only-toggle').textContent = t(onlyHere.open ? 'Hide' : see);
+  };
+  onlyHere.addEventListener('toggle', toggleText);
 
   /** What the device knows of the account, as last read. */
   let known: SyncAccount | undefined;
@@ -298,7 +413,24 @@ export function setupAccount(): { open: () => Promise<void> } {
       const address = known?.email ?? '';
       $('account-in-email').textContent = address;
       $('account-in-email').title = address;
-      $('account-synced').textContent = t(syncedText(known!));
+      const outcome = syncOutcome(known);
+      const line = syncedLine(known!, outcome);
+      $('account-synced').textContent = t(line.text);
+      syncLine.firstElementChild!.replaceWith(icon(line.icon));
+      syncLine.classList.toggle('account-not-synced', line.icon === 'alert');
+      syncLine.classList.toggle('account-synced-ok', line.icon === 'check');
+      // Entries the account did not take: how many, and on demand which
+      // and why, apart from the account's card.
+      const here = outcome.onlyHere;
+      if (!here.length) onlyHere.open = false;
+      onlyHere.hidden = !here.length;
+      if (here.length) {
+        const words = onlyHereWords(here);
+        $('account-only-count').textContent = t(words.count);
+        see = words.see;
+        toggleText();
+        onlyHereList($('account-only-list'), here);
+      }
     }
   }
 
@@ -428,9 +560,9 @@ export function setupAccount(): { open: () => Promise<void> } {
   ) => {
     report('');
     void busy(button, t('Exporting…'), exportAccount).then(
-      (text) => {
+      async ({ text, unreadable }) => {
         track('account_used', { action: 'exported' });
-        return exportFile(
+        const result = await exportFile(
           text,
           `nautavo-account-${new Date().toISOString().slice(0, 10)}.json`,
           {
@@ -439,6 +571,13 @@ export function setupAccount(): { open: () => Promise<void> } {
             downloadType: 'application/json',
           },
         );
+        // Entries this version could not read are in the file as stored.
+        if (result !== 'cancelled' && unreadable)
+          report(
+            unreadable === 1
+              ? '1 item could not be read here and is in the file as stored.'
+              : `${unreadable} items could not be read here and are in the file as stored.`,
+          );
       },
       async (error: unknown) => {
         if (error instanceof AccountError && error.status === 401)
