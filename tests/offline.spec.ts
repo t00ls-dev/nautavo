@@ -84,27 +84,41 @@ test('a browser that installed the former service worker is released from it and
     self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
     self.addEventListener('fetch', (e) => e.respondWith(
       caches.match(e.request).then((r) => r || fetch(e.request))));`;
-  await context.route('**/former-sw.js', (r) =>
+  // It was registered at /sw.js; another worker and cache of the origin
+  // (a later feature, or a tool on a self-hosted copy) are not its (#466).
+  await context.route('**/sw.js', (r) =>
     r.fulfill({ body: former, contentType: 'text/javascript' }),
+  );
+  await context.route('**/other/other-sw.js', (r) =>
+    r.fulfill({ body: '', contentType: 'text/javascript' }),
   );
   await page.goto(base + 'changelog');
   await page.evaluate(async () => {
-    await navigator.serviceWorker.register('/former-sw.js');
+    await navigator.serviceWorker.register('/sw.js');
     await navigator.serviceWorker.ready;
+    await navigator.serviceWorker.register('/other/other-sw.js');
+    await caches.open('route-gpx-shell-0000000000000000');
+    await caches.open('other');
   });
   await expect
-    .poll(() => page.evaluate(() => caches.keys()))
-    .toEqual(['nautavo-shell-0000000000000000']);
-  // The next visit removes it: no worker left and no cache.
+    .poll(() => page.evaluate(async () => (await caches.keys()).sort()))
+    .toEqual([
+      'nautavo-shell-0000000000000000',
+      'other',
+      'route-gpx-shell-0000000000000000',
+    ]);
+  // The next visit removes it and its caches, and only them.
   await page.goto(base);
   await expect
     .poll(() =>
       page.evaluate(async () => ({
-        workers: (await navigator.serviceWorker.getRegistrations()).length,
+        workers: (await navigator.serviceWorker.getRegistrations()).map(
+          (r) => new URL(r.scope).pathname,
+        ),
         caches: await caches.keys(),
       })),
     )
-    .toEqual({ workers: 0, caches: [] });
+    .toEqual({ workers: ['/other/'], caches: ['other'] });
 });
 
 test('the retired service worker deletes the caches and removes itself', async ({
@@ -115,6 +129,8 @@ test('the retired service worker deletes the caches and removes itself', async (
   await page.goto(base);
   await page.evaluate(async () => {
     await caches.open('nautavo-shell-0000000000000000');
+    await caches.open('route-gpx-shell-0000000000000000');
+    await caches.open('other');
     await navigator.serviceWorker.register('/sw.js');
   });
   await expect
@@ -124,7 +140,7 @@ test('the retired service worker deletes the caches and removes itself', async (
         caches: await caches.keys(),
       })),
     )
-    .toEqual({ workers: 0, caches: [] });
+    .toEqual({ workers: 0, caches: ['other'] });
 });
 
 test('a saved route opens without a connection, without routing requests, and downloads', async ({
