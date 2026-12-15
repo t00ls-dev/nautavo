@@ -15,11 +15,11 @@ export function markHomeScreenApp(): void {
 /** Where the retired app-shell worker was registered, at the root scope. */
 const RETIRED_WORKER = '/sw.js';
 /**
- * The retired app shell's cache names: `nautavo-shell-` since #294 and
- * `route-gpx-shell-` before it, which browsers on nautavo.com may still hold.
- * `src/sw.ts` keeps the same list (a classic worker cannot import it).
+ * The retired app shell's cache names: `nautavo-shell-` (since #294). Caches
+ * of the older `route-gpx-shell-` name are left alone. `src/sw.ts` keeps the
+ * same list (a classic worker cannot import it).
  */
-const RETIRED_CACHES = ['nautavo-shell-', 'route-gpx-shell-'];
+const RETIRED_CACHES = ['nautavo-shell-'];
 
 /**
  * Removes the retired app-shell service worker and its caches: Nautavo has no

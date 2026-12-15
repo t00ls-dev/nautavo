@@ -107,7 +107,8 @@ test('a browser that installed the former service worker is released from it and
       'other',
       'route-gpx-shell-0000000000000000',
     ]);
-  // The next visit removes it and its caches, and only them.
+  // The next visit removes the former worker and its shell cache, and only
+  // them: the other worker, the other cache and the older route-gpx cache stay.
   await page.goto(base);
   await expect
     .poll(() =>
@@ -115,13 +116,16 @@ test('a browser that installed the former service worker is released from it and
         workers: (await navigator.serviceWorker.getRegistrations()).map(
           (r) => new URL(r.scope).pathname,
         ),
-        caches: await caches.keys(),
+        caches: (await caches.keys()).sort(),
       })),
     )
-    .toEqual({ workers: ['/other/'], caches: ['other'] });
+    .toEqual({
+      workers: ['/other/'],
+      caches: ['other', 'route-gpx-shell-0000000000000000'],
+    });
 });
 
-test('the retired service worker deletes the caches and removes itself', async ({
+test('the retired service worker deletes its shell caches and removes itself', async ({
   page,
   context,
 }) => {
@@ -137,10 +141,13 @@ test('the retired service worker deletes the caches and removes itself', async (
     .poll(() =>
       page.evaluate(async () => ({
         workers: (await navigator.serviceWorker.getRegistrations()).length,
-        caches: await caches.keys(),
+        caches: (await caches.keys()).sort(),
       })),
     )
-    .toEqual({ workers: 0, caches: ['other'] });
+    .toEqual({
+      workers: 0,
+      caches: ['other', 'route-gpx-shell-0000000000000000'],
+    });
 });
 
 test('a saved route opens without a connection, without routing requests, and downloads', async ({

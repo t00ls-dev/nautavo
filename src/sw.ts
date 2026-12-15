@@ -26,7 +26,7 @@ self.addEventListener('install', (event) => {
 });
 
 /** The app shell's cache names, as `RETIRED_CACHES` in `src/offline.ts`. */
-const RETIRED_CACHES = ['nautavo-shell-', 'route-gpx-shell-'];
+const RETIRED_CACHES = ['nautavo-shell-'];
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
