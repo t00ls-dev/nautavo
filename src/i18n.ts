@@ -514,6 +514,8 @@ const pt: Record<string, string> = {
     'Rota importada. Não foi possível conferir a trilha com as ruas agora.',
   '1 point far from the track was not imported.':
     '1 ponto longe da trilha não foi importado.',
+  '1 point past the 50-point limit was not imported.':
+    '1 ponto além do limite de 50 pontos não foi importado.',
   'Track aligned to the roads.': 'Trilha alinhada às ruas.',
   'Keep the recorded track': 'Manter a trilha gravada',
   'Recorded track restored.': 'Trilha gravada restaurada.',
@@ -725,8 +727,8 @@ const pt: Record<string, string> = {
   'Start and end': 'Início e fim',
   'The meeting point and where the route ends':
     'O ponto de encontro e onde a rota termina',
-  'Hide them to keep the first and last 500 m private':
-    'Desmarque para não mostrar os primeiros e os últimos 500 m',
+  'Hide them to keep 500 m around each private':
+    'Desmarque para não mostrar 500 m em volta de cada um',
   'Weather on the way': 'Clima no caminho',
   'The forecast Weather shows for this departure':
     'A previsão que o Clima mostra para esta partida',
@@ -742,6 +744,10 @@ const pt: Record<string, string> = {
   'This route has no climbs to show': 'Esta rota não tem subidas para mostrar',
   'Open Elevation to include them': 'Abra a Elevação para incluir',
   'Message sent with it': 'Mensagem enviada junto',
+  'The link opens the route with its start and destination.':
+    'O link abre a rota com o início e o destino.',
+  'With its start and destination hidden, the route is too short to draw.':
+    'Com o início e o destino ocultos, a rota é curta demais para aparecer.',
   'The image is made on this device. Only the map tiles of its view are loaded; nothing else is sent.':
     'A imagem é feita neste aparelho. Só o mapa da área dela é carregado; nada mais é enviado.',
   Share: 'Compartilhar',
@@ -1104,6 +1110,10 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
   [
     /^(\d+) points far from the track were not imported\.$/,
     (n) => `${n} pontos longe da trilha não foram importados.`,
+  ],
+  [
+    /^(\d+) points past the 50-point limit were not imported\.$/,
+    (n) => `${n} pontos além do limite de 50 pontos não foram importados.`,
   ],
   [
     /^Off the road: (.*?)\. The route uses the nearest road\.$/,

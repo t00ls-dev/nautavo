@@ -109,29 +109,71 @@ export function samplePlan(
 }
 
 /**
+ * The samples with a value, as profile points. A dropped sample that starts
+ * a segment passes its break to the next kept one, so the profile never
+ * joins two segments (#448).
+ */
+export function knownSamples(
+  plan: { at: number; gap: boolean }[],
+  values: (number | null)[],
+): ProfilePoint[] {
+  let gap = false;
+  return plan.flatMap((p, i) => {
+    gap ||= p.gap;
+    const ele = values[i];
+    if (ele === null || ele === undefined) return [];
+    const point = { at: p.at, ele, ...(gap ? { gap: true } : {}) };
+    gap = false;
+    return [point];
+  });
+}
+
+/**
  * The elevation of every track point, from a profile sampled along it: each
  * point takes the value between the samples on either side, by distance, and
- * points before the first or after the last sample take its value. Used by
- * the exports (GPX `<ele>`, TCX `AltitudeMeters`) with no request.
+ * points before the first or after the last sample take its value. Only the
+ * samples of the point's own segment count, so a segment never takes the
+ * next one's height across a gap (#448); a segment with none has no
+ * elevation. Used by the exports (GPX `<ele>`, TCX `AltitudeMeters`) with no
+ * request.
  */
 export function trackElevations(
   segments: Coord[][],
   profile: ProfilePoint[],
 ): (number | null)[][] {
-  let total = 0,
-    k = 0;
-  return segments.map((segment) =>
-    segment.map((coord, i) => {
-      if (i) total += meters(segment[i - 1], coord);
-      if (!profile.length) return null;
-      while (k < profile.length - 1 && profile[k + 1].at <= total) k++;
-      const a = profile[k],
-        b = profile[Math.min(k + 1, profile.length - 1)];
-      if (total <= a.at || b.at <= a.at) return round(a.ele);
-      if (total >= b.at) return round(b.ele);
-      return round(a.ele + ((b.ele - a.ele) * (total - a.at)) / (b.at - a.at));
-    }),
-  );
+  // The profile in parts, one per run of samples between breaks, each with
+  // the along-track distance where it starts.
+  const parts: ProfilePoint[][] = [];
+  for (const p of profile)
+    if (p.gap || !parts.length) parts.push([p]);
+    else parts.at(-1)!.push(p);
+  let total = 0;
+  return segments.map((segment, s) => {
+    const from = total;
+    const length = segment
+      .slice(1)
+      .reduce((n, coord, i) => n + meters(segment[i], coord), 0);
+    total += length;
+    // A part belongs to the segment it starts in; one starting where the
+    // next segment starts is the next one's.
+    const last = s === segments.length - 1;
+    const part = parts.filter(([first]) => {
+      return first.at >= from && (first.at < from + length || last);
+    });
+    const own = part.flat();
+    let along = from,
+      k = 0;
+    return segment.map((coord, i) => {
+      if (i) along += meters(segment[i - 1], coord);
+      if (!own.length) return null;
+      while (k < own.length - 1 && own[k + 1].at <= along) k++;
+      const a = own[k],
+        b = own[Math.min(k + 1, own.length - 1)];
+      if (along <= a.at || b.at <= a.at) return round(a.ele);
+      if (along >= b.at) return round(b.ele);
+      return round(a.ele + ((b.ele - a.ele) * (along - a.at)) / (b.at - a.at));
+    });
+  });
 }
 const round = (ele: number) => Math.round(ele * 10) / 10;
 
@@ -293,16 +335,21 @@ export function gradeRanges(
     if (part.length < 2) continue;
     const first = part[0].at,
       last = part.at(-1)!.at;
-    // Linear elevation at a distance inside the part.
-    const eleAt = (x: number) => {
+    // Linear elevation at a distance inside the part. Both window ends only
+    // move forward, so each keeps its own cursor: linear, not quadratic (#451).
+    const cursor = () => {
       let i = 1;
-      while (i < part.length - 1 && part[i].at < x) i++;
-      const a = part[i - 1],
-        b = part[i];
-      return b.at === a.at
-        ? b.ele
-        : a.ele + ((b.ele - a.ele) * (x - a.at)) / (b.at - a.at);
+      return (x: number) => {
+        while (i < part.length - 1 && part[i].at < x) i++;
+        const a = part[i - 1],
+          b = part[i];
+        return b.at === a.at
+          ? b.ele
+          : a.ele + ((b.ele - a.ele) * (x - a.at)) / (b.at - a.at);
+      };
     };
+    const lowAt = cursor(),
+      highAt = cursor();
     let previous: (typeof ranges)[number] | undefined;
     for (let i = 1; i < part.length; i++) {
       const from = part[i - 1].at,
@@ -313,7 +360,7 @@ export function gradeRanges(
         high = Math.min(last, middle + half);
       // Rounded to 0.1 % so floating-point noise cannot flip a class at a limit.
       const grade =
-        high > low ? ((eleAt(high) - eleAt(low)) / (high - low)) * 100 : 0;
+        high > low ? ((highAt(high) - lowAt(low)) / (high - low)) * 100 : 0;
       const kind = gradeClass(Math.round(grade * 10) / 10);
       if (previous && previous.kind === kind && previous.to === from)
         previous.to = to;

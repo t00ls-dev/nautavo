@@ -7,6 +7,7 @@ import {
 } from './basemap';
 import type { Coord } from './core';
 import { loadMapLibre } from './maplibre-loader';
+import { extent } from './arrays';
 
 /**
  * The map of a share image (#45) and of the printed route (#25): the
@@ -49,12 +50,8 @@ export function frameView(
   height: number,
   pad: { top: number; side: number; bottom: number },
 ): { lon: number; lat: number; zoom: number; x: number; y: number } {
-  const xs = coords.map((c) => mercatorX(c[1])),
-    ys = coords.map((c) => mercatorY(c[0]));
-  const minX = Math.min(...xs),
-    maxX = Math.max(...xs),
-    minY = Math.min(...ys),
-    maxY = Math.max(...ys);
+  const [minX, maxX] = extent(coords.map((c) => mercatorX(c[1]))),
+    [minY, maxY] = extent(coords.map((c) => mercatorY(c[0])));
   const room = {
     w: Math.max(1, width - 2 * pad.side),
     h: Math.max(1, height - pad.top - pad.bottom),

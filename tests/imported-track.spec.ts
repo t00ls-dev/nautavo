@@ -88,6 +88,41 @@ test('a track is aligned to the roads after import, and the recording can be kep
   expect(Math.max(...raw.map((c) => Math.abs(north(c))))).toBeGreaterThan(55);
 });
 
+for (const language of ['en', 'pt'] as const)
+  test(`waypoints past the route's limit are counted apart from far ones in ${language} (#446)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await setup(page);
+    if (language === 'pt') await setLanguage(page, 'pt');
+    const wpt = ([lat, lon]: [number, number], name: string) =>
+      `<wpt lat="${lat}" lon="${lon}"><name>${name}</name></wpt>`;
+    const near = Array.from({ length: 60 }, (_, n) =>
+      wpt(at(100 + n * 40, 0), `Place ${n + 1}`),
+    );
+    const file = gpx(road(0, 3000)).replace(
+      '<gpx>',
+      `<gpx>${near.join('')}${wpt(at(1500, 5000), 'Far')}`,
+    );
+    await page.locator('#import').setInputFiles({
+      name: 'ride.gpx',
+      mimeType: 'application/gpx+xml',
+      buffer: Buffer.from(file),
+    });
+    const notes = page.locator('#summary-notes');
+    await expect(notes).toContainText(
+      language === 'pt'
+        ? '1 ponto longe da trilha não foi importado.'
+        : '1 point far from the track was not imported.',
+    );
+    await expect(notes).toContainText(
+      language === 'pt'
+        ? '12 pontos além do limite de 50 pontos não foram importados.'
+        : '12 points past the 50-point limit were not imported.',
+    );
+    await expect(page.locator('#points li')).toHaveCount(50);
+  });
+
 test('a late track check keeps the error of a newer failed import', async ({
   page,
 }) => {

@@ -73,12 +73,28 @@ export async function searchAddress(
       limit: '5',
       'accept-language': 'en',
     });
-    const d = (await geocode('search', params, base)) as SearchResult[];
+    const d = await geocode('search', params, base);
     if (!Array.isArray(d))
       throw new Error('The search server returned an invalid response.');
-    keep(cache, key, d);
-    return d;
+    // Each entry is untrusted, as Photon's are: an incomplete one is
+    // dropped and the rest shown (#459).
+    const results = d.flatMap(nominatimResult);
+    keep(cache, key, results);
+    return results;
   });
+}
+/** A Nominatim search entry with a text name and a valid position, or none. */
+function nominatimResult(entry: unknown): SearchResult[] {
+  const e = entry as Partial<Record<keyof SearchResult, unknown>> | null;
+  // A blank text is no coordinate (Number('') is 0).
+  const degrees = (value: unknown) =>
+    typeof value === 'string' && value.trim() ? Number(value) : NaN;
+  const at: unknown = [degrees(e?.lat), degrees(e?.lon)];
+  return typeof e?.display_name === 'string' &&
+    e.display_name.trim() &&
+    validCoord(at)
+    ? [{ display_name: e.display_name, lat: String(e.lat), lon: String(e.lon) }]
+    : [];
 }
 /** A search result's name for a route point: its first two parts. */
 export const shortName = (displayName: string): string =>
