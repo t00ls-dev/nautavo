@@ -30,7 +30,10 @@ const PART_CHARS = 500_000;
 const REQUEST_BYTES = Math.ceil((ENTRY_BYTES * 4) / 3) + 100_000;
 /** The most rows one answer lists (deletion marks weigh nothing). */
 const PAGE_ROWS = 500;
-const BASE64URL = /^[A-Za-z0-9_-]*$/;
+/** An entry's body: base64url text, never empty, since an entry that is not
+ * deleted has its JSON to keep (an empty one would replace the account's copy
+ * with one no device can read). */
+const BASE64URL = /^[A-Za-z0-9_-]+$/;
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 

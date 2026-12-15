@@ -534,8 +534,32 @@ describe('the sync', () => {
         entry(ROUTE, { kind: 'favorite', changedAt: at(3) }),
         entry(FAVORITE, { body: 'not base64url!' }),
         entry(GONE, { deleted: true }),
+        entry(FAVORITE, { body: '' }),
       ]),
-    ).toEqual(['invalid', 'invalid', 'invalid']);
+    ).toEqual(['invalid', 'invalid', 'invalid', 'invalid']);
+  });
+
+  it('keeps its copy when a change that is not a deletion comes with an empty body', async () => {
+    const cookie = await signedIn();
+    await push(cookie, [entry(ROUTE, { body: 'AAAABBBB' })]);
+    const index = () =>
+      env.DB.prepare(
+        'SELECT "changedAt", "deleted", "size", "revision" FROM "sync_entry" WHERE "id" = ?1',
+      )
+        .bind(ROUTE)
+        .first();
+    const before = await index();
+    expect(
+      await statuses(cookie, [entry(ROUTE, { changedAt: at(2), body: '' })]),
+    ).toEqual(['invalid']);
+    expect(await index()).toEqual(before);
+    expect((await page(cookie)).entries).toEqual([
+      entry(ROUTE, { body: 'AAAABBBB' }),
+    ]);
+    // A deletion, which has no body, still passes.
+    expect(await statuses(cookie, [mark(ROUTE, at(3))])).toEqual(['accepted']);
+    expect((await page(cookie)).entries).toEqual([mark(ROUTE, at(3))]);
+    expect(await count('sync_part')).toBe(0);
   });
 
   it('refuses a body over the longest request before reading it all', async () => {
