@@ -578,25 +578,27 @@
           track, its name, waypoints or course points and recorded elevation are
           kept, in your browser; heart rate, power, times and other sensor data
           are left out. In FIT files, a stretch without positions longer than 1
-          km starts a new track segment; in TCX files each track (for example
+          km starts a new track segment, and so does a timer stop followed by a
+          position more than 50 m away; in TCX files each track (for example
           each lap) is a segment. Export writes a new GPX, TCX or FIT file.
           Import preserves the original geometry. Waypoints become stops in the
-          order the track passes them; those more than 1 km from it are left
-          out, and the summary says how many. A waypoint within 30 m of the
-          start or the end gives it its name, unless the name has no letter
-          (devices number their points, as in 001); in a file of routes only,
-          its first and last route points do the same where no waypoint does. A
-          track whose file names none of its points gets stops where its shape
-          needs them (loops, out-and-back sections and large bends), each named
-          by its place on the route, for example Stop · km 12.3. After the
-          import, the track is checked once against the roads (Valhalla map
-          matching, by car and, where a road is closed to cars, by bicycle):
-          wherever the road matches the recording closely, the track is aligned
-          to the road actually taken, without GPS noise, glitches or the
-          straight line to where the recording started indoors, and the summary
-          says Track aligned to the roads, with Keep the recorded track to undo
-          it (Undo does the same). Elsewhere the recording stays, with only its
-          GPS glitches corrected. Stretches no road follows, such as an unmapped
+          order the track passes them, up to 48 (a route has at most 50 points);
+          those more than 1 km from it, and those past the limit, are left out,
+          and the summary says how many. A waypoint within 30 m of the start or
+          the end gives it its name, unless the name has no letter (devices
+          number their points, as in 001); in a file of routes only, its first
+          and last route points do the same where no waypoint does. A track
+          whose file names none of its points gets stops where its shape needs
+          them (loops, out-and-back sections and large bends), each named by its
+          place on the route, for example Stop · km 12.3. After the import, the
+          track is checked once against the roads (Valhalla map matching, by car
+          and, where a road is closed to cars, by bicycle): wherever the road
+          matches the recording closely, the track is aligned to the road
+          actually taken, without GPS noise, glitches or the straight line to
+          where the recording started indoors, and the summary says Track
+          aligned to the roads, with Keep the recorded track to undo it (Undo
+          does the same). Elsewhere the recording stays, with only its GPS
+          glitches corrected. Stretches no road follows, such as an unmapped
           path or off-road, stay as recorded and are listed as places where the
           route cannot be followed exactly, highlighted on the map; choose one
           to see it. Stretches the matching cannot check stay as recorded with
@@ -635,14 +637,19 @@
           departure, Start and destination, Weather on the way and Climbs for a
           route; Start and end, Speed, Heart rate, Cadence and Power for an
           activity. Unchecking the start and the destination (or end) leaves out
-          their names, the marks on the map and the first and last 500 m of the
-          line. The weather shows once Weather has the forecast for the
-          departure, and the climbs once Elevation is open: nothing is requested
-          for the image. Share sends the PNG through the system share sheet, for
-          a route with a message that carries its link and that you can edit;
-          Download saves it. The image is made on this device: only the map of
-          its own area is loaded, from the same map service, with the
-          OpenStreetMap and OpenMapTiles credit drawn on it.
+          their names, the marks on the map and the line within 500 m of each,
+          also where the route passes near them again; a route too short to keep
+          any line shows none, and no map. The title is then the route's own
+          name, or Route, and the suggested message leaves out the link, which
+          opens the whole route. The weather shows once Weather has the forecast
+          for the departure, and the climbs once Elevation is open: nothing is
+          requested for the image. Share sends the PNG through the system share
+          sheet, for a route with an editable message. With Start and
+          destination hidden, the suggested message leaves out the link; a link
+          you add yourself still reveals the route points. Download saves it.
+          The image is made on this device: only the map of its own area is
+          loaded, from the same map service, with the OpenStreetMap and
+          OpenMapTiles credit drawn on it.
         </p>
         <h2 id="print-en">Print a route</h2>
         <p>
@@ -869,21 +876,23 @@
           Choose Surface in Route coloring, in Layers and analyses, to color the
           route paved (asphalt, concrete, paving stones or cobblestones) or
           unpaved (compacted, gravel, dirt or impassable); the legend shows each
-          one's share of the route. Only when you choose the Surface coloring,
-          the route's geometry, routed or imported, is sent to the configured
-          Valhalla server in pieces of up to 190 km, at least 1.5 seconds apart,
-          and the answer stays in page memory for 15 minutes; after an edit, the
-          pieces before the changed point are not asked again. A route that
-          would need more than 10 pieces (about 1,900 km, or an imported file in
-          many separate parts) gets no surface. The surface comes from
-          OpenStreetMap. Where it is not mapped, Valhalla assumes one from the
-          road type: ordinary roads, including small rural ones, count as paved,
-          and only farm and forest tracks count as unpaved. So a dirt road
-          without a mapped surface shows as Paved, while unpaved stretches are
-          almost always mapped ones; the app cannot tell which stretches were
-          assumed. Stretches it cannot match to a road, or a piece that fails,
-          show as Unknown. On noisy tracks, a parallel road can be matched
-          instead. Check before you leave.
+          one's share of the route. Only when you choose the Surface, Crossings,
+          Shoulder or Attention coloring, or open Elevation with a terrain
+          profile (to level it through tunnels and over bridges), the route's
+          geometry, routed or imported, is sent to the configured Valhalla
+          server in pieces of up to 190 km, at least 1.5 seconds apart, and the
+          answer stays in page memory for 15 minutes; after an edit, the pieces
+          before the changed point are not asked again. A route that would need
+          more than 10 pieces (about 1,900 km, or an imported file in many
+          separate parts) gets no surface. The surface comes from OpenStreetMap.
+          Where it is not mapped, Valhalla assumes one from the road type:
+          ordinary roads, including small rural ones, count as paved, and only
+          farm and forest tracks count as unpaved. So a dirt road without a
+          mapped surface shows as Paved, while unpaved stretches are almost
+          always mapped ones; the app cannot tell which stretches were assumed.
+          Stretches it cannot match to a road, or a piece that fails, show as
+          Unknown. On noisy tracks, a parallel road can be matched instead.
+          Check before you leave.
         </p>
         <h2 id="crossings-en">Crossings</h2>
         <p>
@@ -1812,12 +1821,14 @@
           trajeto, o nome, as paradas ou pontos do curso e a elevação gravada,
           no seu navegador; frequência cardíaca, potência, horários e outros
           dados de sensores ficam de fora. Em arquivos FIT, um trecho sem
-          posições maior que 1 km inicia um novo segmento; em arquivos TCX, cada
-          trajeto (por exemplo, cada volta) é um segmento. Exportar gera um novo
-          arquivo GPX, TCX ou FIT. Importar preserva a geometria original. Os
-          pontos de interesse viram paradas na ordem em que a trilha passa por
-          eles; os que ficam a mais de 1 km dela são deixados de fora, e o
-          resumo diz quantos. Um ponto de interesse a até 30 m do início ou do
+          posições maior que 1 km inicia um novo segmento, assim como uma parada
+          do cronômetro seguida de uma posição a mais de 50 m; em arquivos TCX,
+          cada trajeto (por exemplo, cada volta) é um segmento. Exportar gera um
+          novo arquivo GPX, TCX ou FIT. Importar preserva a geometria original.
+          Os pontos de interesse viram paradas na ordem em que a trilha passa
+          por eles, até 48 (uma rota tem no máximo 50 pontos); os que ficam a
+          mais de 1 km dela, e os que passam do limite, são deixados de fora, e
+          o resumo diz quantos. Um ponto de interesse a até 30 m do início ou do
           fim dá a ele o seu nome, a não ser que o nome não tenha nenhuma letra
           (aparelhos numeram seus pontos, como em 001); num arquivo só de rotas,
           o primeiro e o último ponto da rota fazem o mesmo onde nenhum ponto de
@@ -1871,15 +1882,20 @@
           9:16 e o que mostrar: Dia e partida, Início e destino, Clima no
           caminho e Subidas numa rota; Início e fim, Velocidade, Frequência
           cardíaca, Cadência e Potência numa atividade. Desmarcar o início e o
-          destino (ou o fim) tira os nomes, as marcas no mapa e os primeiros e
-          os últimos 500 m da linha. O clima aparece quando o Clima já tem a
-          previsão para a partida, e as subidas quando a Elevação está aberta:
-          nada é pedido para a imagem. Compartilhar envia o PNG pela folha de
-          compartilhamento do sistema, numa rota com uma mensagem que leva o
-          link e que você pode editar; Baixar salva o arquivo. A imagem é feita
-          neste aparelho: só o mapa da área dela é carregado, do mesmo serviço
-          de mapas, com o crédito do OpenStreetMap e do OpenMapTiles desenhado
-          nela.
+          destino (ou o fim) tira os nomes, as marcas no mapa e a linha a até
+          500 m de cada um, também onde a rota volta a passar perto deles; uma
+          rota curta demais para sobrar linha não mostra linha nem mapa. O
+          título passa a ser o nome da própria rota, ou Rota, e a mensagem
+          sugerida deixa de fora o link, que abre a rota inteira. O clima
+          aparece quando o Clima já tem a previsão para a partida, e as subidas
+          quando a Elevação está aberta: nada é pedido para a imagem.
+          Compartilhar envia o PNG pela folha de compartilhamento do sistema,
+          numa rota com uma mensagem que você pode editar. Com Início e destino
+          ocultos, a mensagem sugerida não inclui o link; um link adicionado por
+          você ainda revela os pontos da rota. Baixar salva o arquivo. A imagem
+          é feita neste aparelho: só o mapa da área dela é carregado, do mesmo
+          serviço de mapas, com o crédito do OpenStreetMap e do OpenMapTiles
+          desenhado nela.
         </p>
         <h2 id="print-pt">Imprimir uma rota</h2>
         <p>
@@ -2115,22 +2131,23 @@
           colorir a rota em pavimentada (asfalto, concreto, bloquete ou
           paralelepípedo) ou sem asfalto (compactada, cascalho, terra ou
           intransitável); a legenda mostra a parte da rota de cada um. Só quando
-          você escolhe a coloração Pavimento, a geometria da rota, calculada ou
-          importada, é enviada ao servidor Valhalla configurado em partes de até
-          190 km, com ao menos 1,5 segundo entre elas, e a resposta fica na
-          memória da página por 15 minutos; depois de uma edição, as partes
-          antes do ponto alterado não são pedidas de novo. Uma rota que
-          precisaria de mais de 10 partes (cerca de 1.900 km, ou um arquivo
-          importado em muitas partes separadas) fica sem pavimento. O pavimento
-          vem do OpenStreetMap. Onde não está mapeado, o Valhalla supõe um pelo
-          tipo de via: vias comuns, inclusive vicinais pequenas, contam como
-          pavimentadas, e só estradas de fazenda ou florestais contam como sem
-          asfalto. Assim, uma estrada de terra sem pavimento mapeado aparece
-          como Asfalto, enquanto os trechos sem asfalto são quase sempre
-          mapeados; o app não consegue saber quais trechos foram supostos.
-          Trechos que não casam com uma via, ou uma parte que falha, aparecem
-          como Sem dados. Em trilhas com ruído, uma via paralela pode ser
-          escolhida. Confira antes de sair.
+          você escolhe a coloração Pavimento, Travessias, Acostamento ou
+          Atenção, ou abre a Elevação com um perfil do terreno (para nivelá-lo
+          em túneis e pontes), a geometria da rota, calculada ou importada, é
+          enviada ao servidor Valhalla configurado em partes de até 190 km, com
+          ao menos 1,5 segundo entre elas, e a resposta fica na memória da
+          página por 15 minutos; depois de uma edição, as partes antes do ponto
+          alterado não são pedidas de novo. Uma rota que precisaria de mais de
+          10 partes (cerca de 1.900 km, ou um arquivo importado em muitas partes
+          separadas) fica sem pavimento. O pavimento vem do OpenStreetMap. Onde
+          não está mapeado, o Valhalla supõe um pelo tipo de via: vias comuns,
+          inclusive vicinais pequenas, contam como pavimentadas, e só estradas
+          de fazenda ou florestais contam como sem asfalto. Assim, uma estrada
+          de terra sem pavimento mapeado aparece como Asfalto, enquanto os
+          trechos sem asfalto são quase sempre mapeados; o app não consegue
+          saber quais trechos foram supostos. Trechos que não casam com uma via,
+          ou uma parte que falha, aparecem como Sem dados. Em trilhas com ruído,
+          uma via paralela pode ser escolhida. Confira antes de sair.
         </p>
         <h2 id="crossings-pt">Travessias</h2>
         <p>

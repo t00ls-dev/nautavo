@@ -5,6 +5,7 @@ import {
   cumulativeClimb,
   elevationExtremes,
   elevationStats,
+  knownSamples,
   gradeRanges,
   levelStructures,
   profileFromTrack,
@@ -32,6 +33,52 @@ const legsOf = (track: Coord[], points: Coord[]) => {
     (p) => along[track.findIndex((t) => t[0] === p[0] && t[1] === p[1])],
   );
 };
+
+describe('elevation within each segment (#448)', () => {
+  // Two flat segments, 100 m and 500 m high, 1 km apart.
+  const first = east(1);
+  const second = east(1).map(([lat, lon]): Coord => [lat + 0.01, lon]);
+  const plan = samplePlan([first, second]);
+  const start = plan.findIndex((p) => p.gap);
+  const height = (i: number) => (i < start ? 100 : 500);
+  const profileOf = (values: (number | null)[]) =>
+    smoothProfile(knownSamples(plan, values), 'terrain');
+  const breaks = (profile: { gap?: boolean }[]) =>
+    profile.filter((p) => p.gap).length;
+
+  it('exports each segment at its own height', () => {
+    const profile = profileOf(plan.map((_, i) => height(i)));
+    const [a, b] = trackElevations([first, second], profile);
+    expect(new Set(a)).toEqual(new Set([100]));
+    expect(new Set(b)).toEqual(new Set([500]));
+  });
+  it('keeps the break when the first sample of a segment has no value', () => {
+    const profile = profileOf(
+      plan.map((_, i) => (i === start ? null : height(i))),
+    );
+    expect(breaks(profile)).toBe(1);
+    expect(elevationStats(profile, 'terrain')!.ascent).toBe(0);
+  });
+  it('keeps one break when a whole segment has no value', () => {
+    const third = east(1).map(([lat, lon]): Coord => [lat + 0.02, lon]);
+    const three = samplePlan([first, second, third]);
+    const starts = three.flatMap((p, i) => (p.gap ? [i] : []));
+    const profile = smoothProfile(
+      knownSamples(
+        three,
+        three.map((_, i) =>
+          i >= starts[0] && i < starts[1] ? null : i < starts[0] ? 100 : 500,
+        ),
+      ),
+      'terrain',
+    );
+    expect(breaks(profile)).toBe(1);
+    expect(elevationStats(profile, 'terrain')!.ascent).toBe(0);
+    const [, middle, last] = trackElevations([first, second, third], profile);
+    expect(new Set(middle)).toEqual(new Set([null]));
+    expect(new Set(last)).toEqual(new Set([500]));
+  });
+});
 
 describe('sample plan', () => {
   it('samples every 100 m on short routes and caps long ones at about 300', () => {
@@ -374,6 +421,21 @@ describe('route coloring by grade', () => {
     const [range] = gradeRanges(slope(5), 'terrain');
     expect(range).toEqual({ from: 0, to: 3000, kind: 'up' });
   });
+  it('classes a recorded profile of 100,000 points in linear time (#451)', () => {
+    // Rolling hills, one point every 5 m, as a recorded file keeps them.
+    const hills = Array.from({ length: 100_000 }, (_, i) => ({
+      at: i * 5,
+      ele: 100 + 30 * Math.sin(i / 50),
+    }));
+    const begin = performance.now();
+    const ranges = gradeRanges(hills, 'recorded');
+    expect(performance.now() - begin).toBeLessThan(2000);
+    expect(new Set(ranges.map((r) => r.kind))).toEqual(
+      new Set(['flat', 'up', 'down', 'steep-up', 'steep-down']),
+    );
+    expect(ranges[0].from).toBe(0);
+    expect(ranges.at(-1)!.to).toBe(hills.at(-1)!.at);
+  });
   it('splits where the grade changes and never spans a segment gap', () => {
     // 3 km climbing at 6 %, then 3 km flat after a GPX segment gap.
     const up = slope(6);
@@ -441,15 +503,14 @@ describe('track elevations from a profile (#290)', () => {
     ];
     const [first, second] = trackElevations(segments, profile);
     expect(first).toEqual([100, 110, 120]);
-    // The gap adds no distance: the second segment goes on from 2 steps.
-    expect(second[0]).toBe(120);
-    expect(second[1]).toBe(100);
-    expect(second[2]).toBe(80);
+    // Each segment from its own samples only, never across the gap (#448).
+    expect(second).toEqual([80, 80, 80]);
   });
   it('holds the end values beyond the samples, and nothing without them', () => {
+    // A segment with no sample of its own has no elevation (#448).
     expect(trackElevations(segments, [{ at: step, ele: 50 }])).toEqual([
       [50, 50, 50],
-      [50, 50, 50],
+      [null, null, null],
     ]);
     expect(trackElevations(segments, [])).toEqual([
       [null, null, null],

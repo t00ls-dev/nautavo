@@ -7,6 +7,7 @@ import {
   toSegment,
   type TrackIndex,
 } from './track-position';
+import { extent } from './arrays';
 
 /**
  * Compares a recorded track with the road a map matcher found for it
@@ -334,7 +335,7 @@ export function compareTrack(
         // not, so no recorded point between them is left out.
         const from = k > 0 ? part[k - 1].d : part[k].d,
           to = e + 1 < part.length ? part[e + 1].d : part[e].d;
-        const maxOff = Math.max(...part.slice(k, e + 1).map((s) => s.off ?? 0));
+        const maxOff = extent(part.slice(k, e + 1).map((s) => s.off ?? 0))[1];
         const unmatched = part
           .slice(k, e + 1)
           .some((s) => s.status === 'unmatched');
