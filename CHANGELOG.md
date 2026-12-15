@@ -8,6 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- The privacy page, the help and the comparison pages and guides now say exactly what is kept and sent: no saved route on the server without an account, every choice that asks for road attributes, the browser details counted with visits, and which exports need directions, elevation or a forecast.
 - Route image with Start and destination hidden leaves out everything within 500 m of each end, also where the route passes near them again, and no longer falls back to the whole line on a short or sparse route; its title no longer names the ends, and the suggested message leaves out the link.
 
 ## 2026-12-14
