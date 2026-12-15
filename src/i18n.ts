@@ -406,6 +406,14 @@ const pt: Record<string, string> = {
   'Not synced yet': 'Ainda não sincronizado',
   '1 route only on this device': '1 rota só neste aparelho',
   '1 place only on this device': '1 lugar só neste aparelho',
+  '1 route on the account could not be read':
+    '1 rota da conta não pôde ser lida',
+  '1 place on the account could not be read':
+    '1 lugar da conta não pôde ser lido',
+  '1 item on the account could not be read':
+    '1 item da conta não pôde ser lido',
+  "We'll try again when you reopen the app.":
+    'Tentaremos novamente ao reabrir o app.',
   'See routes': 'Ver rotas',
   'See places': 'Ver lugares',
   'See items': 'Ver itens',
@@ -1110,6 +1118,18 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
   [
     /^(\d+) places only on this device$/,
     (n) => `${n} lugares só neste aparelho`,
+  ],
+  [
+    /^(\d+) routes on the account could not be read$/,
+    (n) => `${n} rotas da conta não puderam ser lidas`,
+  ],
+  [
+    /^(\d+) places on the account could not be read$/,
+    (n) => `${n} lugares da conta não puderam ser lidos`,
+  ],
+  [
+    /^(\d+) items on the account could not be read$/,
+    (n) => `${n} itens da conta não puderam ser lidos`,
   ],
   [/^Last synced at (.+)$/, (time) => `Última sincronização às ${time}`],
   [

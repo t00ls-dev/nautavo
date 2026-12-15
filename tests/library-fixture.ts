@@ -1,12 +1,16 @@
 // Saved routes and favorites as the library keeps them, for the tests of
 // the library, its backup and its sync.
-import { defaults, type Route } from '../src/core';
+import { deflateSync } from 'fflate';
+import { defaults, toBase64Url, type Route } from '../src/core';
 import {
   libraryKey,
   type Favorite,
   type SavedRoute,
 } from '../src/saved-routes';
 
+/** An entry's body as the device sends it to the account, of `json`. */
+export const bodyOf = (json: string) =>
+  toBase64Url(deflateSync(new TextEncoder().encode(json)));
 /** A fixed id of the kind the library gives its entries. */
 export const uuid = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;

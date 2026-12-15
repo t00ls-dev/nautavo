@@ -41,6 +41,7 @@ import {
   startAccounts,
   stopAccounts,
   turnstileForms,
+  userId,
 } from './account-harness';
 
 beforeAll(startAccounts, 60_000);
@@ -84,11 +85,6 @@ const results = async (cookie: string, changes: SyncEntry[]) =>
     .results;
 const statuses = async (cookie: string, changes: SyncEntry[]) =>
   (await results(cookie, changes)).map((result) => result.status);
-/** The id of the account last signed in. */
-const userId = async () =>
-  (await env.DB.prepare(
-    'SELECT id FROM "user" ORDER BY createdAt DESC LIMIT 1',
-  ).first<{ id: string }>())!.id;
 
 describe('account routes', () => {
   it('answer 404 where accounts are off, as in prod until launch', async () => {

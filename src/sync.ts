@@ -9,6 +9,7 @@ import { fromBase64Url, toBase64Url } from './core';
 import { request, ServerError } from './http';
 import { onlineAttempt } from './offline';
 import {
+  applyRechecked,
   applySynced,
   bindSyncAccount,
   confirmSent,
@@ -23,6 +24,7 @@ import {
   type LibraryRow,
   type SyncAccount,
   type SyncedChange,
+  type UnreadEntry,
 } from './saved-routes';
 import {
   base64Bytes,
@@ -47,6 +49,8 @@ const SETTLE_MS = 2_000;
 const STALE_MS = 10 * 60_000;
 /** The deadline of a sync request. */
 const DEADLINE_MS = 30_000;
+/** The most pages a page load reads again for entries that did not read. */
+const RECHECKS = 3;
 
 /** An entry of this device as the account receives it. */
 export function syncEntry(kind: SyncKind, row: LibraryRow): SyncEntry {
@@ -166,9 +170,69 @@ async function pull(): Promise<void> {
         continue;
       }
     }
-    await applySynced(page.entries.map(readSynced), page.cursor);
+    await applySynced(page.entries.map(readSynced), cursor, page.cursor);
     cursor = page.cursor;
     if (!page.more) return;
+  }
+}
+
+/** Orders two cursors as the account orders its changes: by revision,
+ * then by id; the empty one comes first. */
+export function compareCursors(a: string, b: string): number {
+  const [ra = '-1', ia = ''] = a ? a.split(':') : [];
+  const [rb = '-1', ib = ''] = b ? b.split(':') : [];
+  return Number(ra) - Number(rb) || (ia < ib ? -1 : ia > ib ? 1 : 0);
+}
+
+/**
+ * The pages to read again at this page load for the entries that did not
+ * read: at most `RECHECKS`, starting after the last one read again
+ * (`after`) and going round, so every page has its turn.
+ */
+export function rechecks(
+  unread: readonly Pick<UnreadEntry, 'from'>[],
+  after?: string,
+): string[] {
+  const pages = [...new Set(unread.map((entry) => entry.from))].sort(
+    compareCursors,
+  );
+  const next =
+    after === undefined
+      ? 0
+      : pages.findIndex((from) => compareCursors(from, after) > 0);
+  const start = Math.max(next, 0);
+  return [...pages.slice(start), ...pages.slice(0, start)].slice(0, RECHECKS);
+}
+
+/** Whether this page has read again its pages of unread entries: once a
+ * page load, since the same version reads an entry the same way. */
+let rechecked = false;
+
+/**
+ * Reads again the pages of the entries that did not read, a few a page
+ * load; the cursor stays where it is. A page that fails ends them for this
+ * page load, its entries still unread, and passes the turn to the next, so
+ * the sends go on; an ended session or another account stops the exchange.
+ */
+async function recheck(): Promise<void> {
+  if (rechecked) return;
+  rechecked = true;
+  const account = await syncAccount();
+  if (!account?.account || !account.unread?.length) return;
+  for (const from of rechecks(account.unread, account.recheckAfter)) {
+    let page: SyncPage;
+    try {
+      page = await call<SyncPage>(
+        `${SYNC_PATH}?after=${encodeURIComponent(from)}`,
+      );
+    } catch (error) {
+      if (error instanceof ServerError && error.status === 401) throw error;
+      await applyRechecked([], from, account.account);
+      return;
+    }
+    if (page.account !== account.account)
+      throw new Error('Another account signed in.');
+    await applyRechecked(page.entries.map(readSynced), from, account.account);
   }
 }
 
@@ -230,7 +294,18 @@ const keptHere = (
  */
 async function push(): Promise<boolean> {
   const refused: OnlyHere[] = [];
+  const unread = (await syncAccount())?.unread ?? [];
   const sending = (await pendingEntries())
+    // A copy older than the account's unread one would only come back stale.
+    .filter(
+      ({ kind, row }) =>
+        !unread.some(
+          (entry) =>
+            entry.kind === kind &&
+            entry.id === row.id &&
+            entry.changedAt > row.changedAt,
+        ),
+    )
     .map(({ kind, row }) => ({ kind, row, entry: syncEntry(kind, row) }))
     // An entry over the limit stays on this device only.
     .filter(({ kind, row, entry }) => {
@@ -273,14 +348,16 @@ const waitOnline = onlineAttempt();
 
 /** Records how this page's sync ended, and says so to the account's view. */
 async function settle(state: SyncOutcome['state']): Promise<void> {
-  const signIn = signInOf(await syncAccount().catch(() => undefined));
+  const account = await syncAccount().catch(() => undefined);
+  const signIn = signInOf(account);
   outcome = {
     signIn,
     state,
     onlyHere: state === 'done' ? onlyHere : outcome.onlyHere,
   };
-  // "Synced at" only when the account took every entry pending here.
-  if (state === 'done' && !onlyHere.length)
+  // "Synced at" only when the account took every entry pending here and
+  // this device read every entry of the account.
+  if (state === 'done' && !onlyHere.length && !account?.unread?.length)
     await markSynced(new Date(lastSync).toISOString()).catch(() => undefined);
   else libraryChanges.dispatchEvent(new Event('account'));
 }
@@ -296,6 +373,7 @@ async function syncOnce(): Promise<void> {
   }
   const exchange = async () => {
     await pull();
+    await recheck();
     if (await push()) await pull();
   };
   // One tab at a time; another one already syncing does it for all.

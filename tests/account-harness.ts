@@ -192,6 +192,11 @@ export async function signedIn(email = 'ana@example.com'): Promise<string> {
     throw new Error(`Sign-in refused: ${response.status}`);
   return response.headers.get('Set-Cookie')!.split(';')[0];
 }
+/** The id of the account last signed in. */
+export const userId = async () =>
+  (await env.DB.prepare(
+    'SELECT id FROM "user" ORDER BY createdAt DESC LIMIT 1',
+  ).first<{ id: string }>())!.id;
 export const count = async (table: string): Promise<number> =>
   (await env.DB.prepare(`SELECT count(*) AS n FROM "${table}"`).first<{
     n: number;

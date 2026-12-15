@@ -10,6 +10,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 - My account no longer says Synced at when the account did not take some saved routes or places, or for a sync from before this visit: a notice says how many are only on this device and lists each with why, such as over the size limit or no room on the account.
 - Download my account data keeps an entry this version cannot read in the file as stored, and says how many, instead of leaving it out.
+- A saved route or place on the account that this version cannot read is no longer passed over for good: the copy on this device stays, My account says how many, and Nautavo tries again each time the app is reopened, as after an update.
 - Navigation keeps an unvisited stop as the recalculation target after returning to the route beyond it.
 - Navigation no longer announces the arrival from an imprecise position beside the destination, and a recalculated route no longer skips a stop that was only passed on another road.
 - Without a departure, the Attention row no longer says the route has no stretch in the dark, which it could not check.
