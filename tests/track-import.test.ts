@@ -46,6 +46,24 @@ describe('FIT import', () => {
     expect(segments.map((s) => s.length)).toEqual([4, 2]);
   });
 
+  it('splits where the timer stopped and the next position is apart (#447)', () => {
+    const timer = (type: number) => [le(0, 4), [0], [type]];
+    const fit = new Fit().define(0, 20, recordFields).define(1, 21, [
+      [253, 4, 0x86],
+      [0, 1, 0x00],
+      [1, 1, 0x00],
+    ]);
+    fit.record(-22.9, -43.2).record(-22.9, -43.199);
+    // A pause in place: GPS noise of a few meters, one segment.
+    fit.data(1, ...timer(4)).data(1, ...timer(0));
+    fit.record(-22.90002, -43.19902).record(-22.9, -43.198);
+    // Stopped, then 220 m on: a new segment, as Nautavo's courses mark it.
+    fit.data(1, ...timer(4)).data(1, ...timer(0));
+    fit.record(-22.9, -43.196).record(-22.9, -43.195);
+    const segments = importTrackFile(fit.file()).route.segments;
+    expect(segments.map((s) => s.length)).toEqual([4, 2]);
+  });
+
   it('handles big-endian definitions, compressed timestamp headers and skips developer fields', () => {
     const fit = new Fit().define(0, 20, recordFields, true, [3]);
     const big = (lat: number, lon: number) => [
@@ -110,6 +128,27 @@ describe('TCX import', () => {
       [10, 20],
     ]);
     expect(imported.name).toBe('');
+  });
+
+  it('skips a blank coordinate and keeps an explicit 0 (#458)', () => {
+    const blank = `<Trackpoint><Position><LatitudeDegrees> </LatitudeDegrees><LongitudeDegrees>-43.15</LongitudeDegrees></Position></Trackpoint>`;
+    const read = (middle: string) =>
+      importTrackFile(
+        text(
+          tcx(
+            `<Courses><Course><Track>${point(-22.9, -43.2)}${middle}${point(-22.9, -43.1)}</Track></Course></Courses>`,
+          ),
+        ),
+      ).route;
+    const skipped = read(blank);
+    expect(skipped.segments).toEqual([
+      [
+        [-22.9, -43.2],
+        [-22.9, -43.1],
+      ],
+    ]);
+    expect(skipped.distance).toBeLessThan(11_000);
+    expect(read(point(0.0, -43.15)).segments[0][1]).toEqual([0, -43.15]);
   });
 
   it('reads a course name and course points', () => {
