@@ -8,6 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- Navigation keeps an unvisited stop as the recalculation target after returning to the route beyond it.
 - Navigation no longer announces the arrival from an imprecise position beside the destination, and a recalculated route no longer skips a stop that was only passed on another road.
 - Without a departure, the Attention row no longer says the route has no stretch in the dark, which it could not check.
 - The automatic departure stays the next half hour also in the hour that repeats when daylight saving time ends.

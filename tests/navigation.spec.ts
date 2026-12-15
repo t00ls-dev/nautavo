@@ -2125,6 +2125,50 @@ test.describe('phone navigation', () => {
     expect(after.rest).not.toBe(before.rest);
   });
 
+  for (const visited of [false, true])
+    test(`returning beyond a stop keeps its visit state (visited: ${visited})`, async ({
+      page,
+    }) => {
+      await ownFixes(page);
+      await setup(page);
+      await twoLegs(page);
+      const asked = await mockReroute(page);
+      await page.locator('#add').click();
+      await page.locator('#location-1').fill(`${lat}, ${lon(10)}`);
+      await page.locator('#location-1').press('Tab');
+      await expect(page.locator('#navigate')).toBeEnabled({ timeout: 15000 });
+      await page.locator('#navigate').click();
+      await page.locator('#nav-notice-start').click();
+      await sendFix(page, [lat + 0.00003, lon(4)], t0 + 1000);
+      await expect(page.locator('#nav-distance')).not.toHaveText('');
+      if (visited) await sendFix(page, [lat, lon(10)], t0 + 2000);
+      else {
+        await sendFix(page, [lat + 0.00135, lon(8)], t0 + 2000, null, 8);
+        await sendFix(page, [lat + 0.00135, lon(12)], t0 + 4000, null, 8);
+      }
+      await sendFix(page, [lat, lon(12)], t0 + 6000, null, 8);
+      for (let i = 0; i < 8; i++)
+        await sendFix(
+          page,
+          [lat + 0.00135, lon(12 + i * 0.1)],
+          t0 + 10000 + i * 3000,
+          null,
+          8,
+        );
+      await expect.poll(() => asked.length).toBeGreaterThan(0);
+      expect(asked).toHaveLength(1);
+      const target = decodeURIComponent(
+        asked[0].split('/driving/')[1].split('?')[0],
+      )
+        .split(';')
+        .at(-1);
+      const toLon = Number(target!.split(',')[0]);
+      if (visited) {
+        expect(toLon).toBeGreaterThan(lon(10) + 0.0001);
+        expect(toLon).toBeLessThanOrEqual(lon(20));
+      } else expect(toLon).toBeCloseTo(lon(10), 5);
+    });
+
   test('a weak fix beside the destination does not arrive; a good fix there does', async ({
     page,
   }) => {
