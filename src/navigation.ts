@@ -372,6 +372,7 @@ export function createNavigationTracker(
   reach(initial);
   const nextStop = () => stopsAt[reached] ?? index.total;
   let progress = initial,
+    lastOnRoute: number | null = null,
     offSince: number | null = null,
     pending = ask,
     choices: TrackPass[] | null = null;
@@ -424,7 +425,18 @@ export function createNavigationTracker(
       );
       if (!position) return null;
       progress = position.distance;
-      if (position.offTrack <= REACHED_OFF_TRACK) reach(progress);
+      // A fix returning from off the route cannot pass an unseen stop.
+      if (at !== undefined) {
+        if (position.offTrack <= REACHED_OFF_TRACK) reach(progress);
+      } else if (position.offTrack <= REACHED_OFF_TRACK) {
+        const stop = nextStop();
+        if (
+          Math.abs(progress - stop) <= STOP_REACHED ||
+          (lastOnRoute !== null && lastOnRoute < stop && progress >= stop)
+        )
+          reach(progress);
+        lastOnRoute = progress;
+      } else lastOnRoute = null;
       const time = fix.time ?? Date.now();
       const off = offRoute(position.offTrack, accuracy, time);
       if (!off) offSince = null;
