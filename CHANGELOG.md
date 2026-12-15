@@ -4,6 +4,12 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
+## 2026-12-15
+
+### Fixed
+
+- An address search shows its complete results even when the search server sends an incomplete one, instead of saying search is unavailable, and a search the site could not keep in its cache is no longer asked again directly.
+
 ## 2026-12-14
 
 ### Added
