@@ -43,6 +43,31 @@ describe('next departure slot', () => {
       ).getHours(),
     ).toBe(3);
   });
+  it('stays within 30 minutes around both daylight saving changes (#460)', () => {
+    for (const [tz, day] of [
+      ['America/New_York', '2026-03-08'],
+      ['America/New_York', '2026-11-01'],
+      ['America/Sao_Paulo', '2026-11-01'],
+      ['UTC', '2026-11-01'],
+    ]) {
+      process.env.TZ = tz;
+      const start = Date.parse(`${day}T00:00:00Z`);
+      for (let now = start; now < start + 12 * 3_600_000; now += 7 * 60_000) {
+        const next = nextDepartureSlot(now);
+        expect(
+          next - now,
+          `${tz} ${new Date(now).toISOString()}`,
+        ).toBeGreaterThanOrEqual(0);
+        expect(next - now).toBeLessThan(30 * 60_000);
+        expect(new Date(next).getMinutes() % 30).toBe(0);
+        expect(new Date(next).getSeconds()).toBe(0);
+      }
+    }
+    // The repeated hour on 1 November 2026: 01:07 and 01:40 EST.
+    process.env.TZ = 'America/New_York';
+    expect(slot('2026-11-01T06:07:00Z')).toBe('2026-11-01T06:30:00.000Z');
+    expect(slot('2026-11-01T06:40:00Z')).toBe('2026-11-01T07:00:00.000Z');
+  });
 });
 
 describe('automatic departure', () => {

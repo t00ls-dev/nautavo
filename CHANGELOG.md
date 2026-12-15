@@ -4,6 +4,12 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
+## 2026-12-15
+
+### Fixed
+
+- The automatic departure stays the next half hour also in the hour that repeats when daylight saving time ends.
+
 ## 2026-12-14
 
 ### Added
