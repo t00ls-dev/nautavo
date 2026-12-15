@@ -8,6 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- Navigation no longer announces the arrival from an imprecise position beside the destination, and a recalculated route no longer skips a stop that was only passed on another road.
 - Without a departure, the Attention row no longer says the route has no stretch in the dark, which it could not check.
 - The automatic departure stays the next half hour also in the hour that repeats when daylight saving time ends.
 - A TCX or FIT course exported while the Itinerary is still finding directions waits for them, directions that failed are asked again the next time you open the Itinerary or export a course, and a cancelled share of a course no longer says it was exported.

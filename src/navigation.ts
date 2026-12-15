@@ -32,8 +32,11 @@ export const WEAK_ACCURACY = 30;
 const PASSED = 10;
 /** Within this distance (meters) of the end, on the route, the trip is over. */
 const ARRIVAL = 30;
-/** Farther than this (meters) from the track, a fix does not mark arrival. */
-const ARRIVAL_OFF_TRACK = 100;
+/**
+ * Farther than this (meters) from the track, a fix neither marks arrival nor
+ * reaches a route point, however inaccurate it says it is (#442, #443).
+ */
+const REACHED_OFF_TRACK = 100;
 /** The map points along the route this far ahead (meters), not at GPS noise. */
 const HEADING_AHEAD = 40;
 /**
@@ -357,14 +360,24 @@ export function createNavigationTracker(
   const maneuvers = navigationManeuvers(route);
   const offRoute = createOffRouteDetector();
   const stopsAt = legDistances(route.segments, stops);
-  const nextStop = (at: number) =>
-    stopsAt.find((d) => d > at + STOP_REACHED) ?? index.total;
+  /**
+   * Route points reached so far, in order. Progress alone is not enough: off
+   * the route, a fix's projection can run past a point never visited (#443).
+   */
+  let reached = 0;
+  const reach = (at: number) => {
+    while (reached < stopsAt.length && stopsAt[reached] <= at + STOP_REACHED)
+      reached++;
+  };
+  reach(initial);
+  const nextStop = () => stopsAt[reached] ?? index.total;
   let progress = initial,
     offSince: number | null = null,
     pending = ask,
     choices: TrackPass[] | null = null;
   const choose = (at: number) => {
     progress = at;
+    reach(at);
     pending = false;
     choices = null;
   };
@@ -379,11 +392,7 @@ export function createNavigationTracker(
      * point by `REROUTE_AHEAD`, never past the next route point.
      */
     rerouteTarget(rejoin: RejoinPoint): { coord: Coord; at: number } | null {
-      const at = Math.min(
-        rejoin.at + REROUTE_AHEAD,
-        nextStop(progress),
-        index.total,
-      );
+      const at = Math.min(rejoin.at + REROUTE_AHEAD, nextStop(), index.total);
       const point = pointAtDistance(index, at);
       return point ? { coord: point.coord, at } : null;
     },
@@ -415,12 +424,16 @@ export function createNavigationTracker(
       );
       if (!position) return null;
       progress = position.distance;
+      if (position.offTrack <= REACHED_OFF_TRACK) reach(progress);
       const time = fix.time ?? Date.now();
       const off = offRoute(position.offTrack, accuracy, time);
       if (!off) offSince = null;
       else offSince ??= time - OFF_ROUTE_DELAY;
+      // A route point not reached yet stays ahead of the way back, even when
+      // the projection on the track has run past it (#443).
+      const stop = nextStop();
       const rejoin = off
-        ? rejoinPoint(index, fix.coord, progress, nextStop(progress))
+        ? rejoinPoint(index, fix.coord, Math.min(progress, stop), stop)
         : null;
       const nextIndex = maneuvers.findIndex((m) => m.at > progress + PASSED);
       const next = nextIndex < 0 ? null : maneuvers[nextIndex];
@@ -438,7 +451,7 @@ export function createNavigationTracker(
         afterGap: after && next ? Math.max(0, after.at - next.at) : 0,
         arrived:
           position.remaining <= ARRIVAL &&
-          position.offTrack <= Math.max(ARRIVAL_OFF_TRACK, accuracy),
+          position.offTrack <= REACHED_OFF_TRACK,
         weak: !(accuracy <= WEAK_ACCURACY),
         heading: headingAt(index, progress),
         offRoute: off,

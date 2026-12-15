@@ -128,6 +128,20 @@ describe('navigation tracker', () => {
       })!.arrived,
     ).toBe(false);
   });
+  it('does not arrive on a fix to the side of the end, however weak (#442)', () => {
+    for (const accuracy of [5, 150, 400, NaN]) {
+      const tracker = createNavigationTracker(route());
+      tracker.update({ coord: [0, 0.01], accuracy: 5 });
+      // Projected on the end, 111 m to the side.
+      expect(tracker.update({ coord: [0.001, 0.02], accuracy })!.arrived).toBe(
+        false,
+      );
+      // A good fix on the end then arrives.
+      expect(tracker.update({ coord: [0, 0.0199], accuracy: 5 })!.arrived).toBe(
+        true,
+      );
+    }
+  });
   it('marks imprecise fixes as a weak signal', () => {
     const tracker = createNavigationTracker(route());
     expect(tracker.update({ coord: [0, 0.002], accuracy: 31 })!.weak).toBe(
@@ -315,6 +329,29 @@ describe('recalculation', () => {
       20 * M,
       0,
     );
+  });
+  it('aims at a stop passed only off the route (#443)', () => {
+    // Stop at 1.1 km; on the route at 0.6 km, then 222 m to the side up to
+    // 1.8 km, so the projection runs past the stop.
+    const tracker = createNavigationTracker(route(), [[0, 0.01]]);
+    let time = 0;
+    tracker.update({ coord: [0, 0.005], accuracy: 5, time });
+    const side = (x: number) => {
+      time += OFF_ROUTE_DELAY;
+      return tracker.update({ coord: [0.002, x * 0.001], accuracy: 5, time })!;
+    };
+    let r = side(6);
+    for (let x = 8; x <= 18; x += 2) r = side(x);
+    expect(r.progress).toBeGreaterThan(17 * M);
+    expect(r.offRoute).toBe(true);
+    expect(r.rejoin!.at).toBeCloseTo(10 * M, 0);
+    expect(tracker.rerouteTarget(r.rejoin!)!.at).toBeCloseTo(10 * M, 0);
+    // Back on the route at the stop: the next target is the end.
+    time += OFF_ROUTE_DELAY;
+    tracker.update({ coord: [0, 0.01], accuracy: 5, time });
+    r = side(12);
+    const far = { ...r.rejoin!, at: 19 * M };
+    expect(tracker.rerouteTarget(far)!.at).toBeCloseTo(20 * M, 0);
   });
   it('splices the recalculated path onto the planned route', () => {
     // From 300 m north of the 0.4 km mark, east then south to 0.8 km.

@@ -292,6 +292,65 @@ async function sendFix(
   );
 }
 
+/**
+ * A route from the start to the destination through a stop at `coords[10]`:
+ * two legs, the first ending at the stop (#252 stops).
+ */
+async function twoLegs(page: Page) {
+  await page.route('**/route/v1/driving/**', (r) =>
+    r.fulfill({
+      json: {
+        code: 'Ok',
+        waypoints: [coords[0], coords[10], coords[20]].map((location) => ({
+          location,
+          distance: 0,
+        })),
+        routes: [
+          {
+            distance: 2100,
+            duration: 150,
+            geometry: { coordinates: coords },
+            legs: [
+              {
+                steps: [
+                  {
+                    name: 'Rua Uruguai',
+                    distance: 1050,
+                    duration: 70,
+                    maneuver: { type: 'depart', location: coords[0] },
+                  },
+                  {
+                    name: '',
+                    distance: 0,
+                    duration: 0,
+                    maneuver: { type: 'arrive', location: coords[10] },
+                  },
+                ],
+              },
+              {
+                steps: [
+                  {
+                    name: 'Estrada do Joá',
+                    distance: 1050,
+                    duration: 80,
+                    maneuver: { type: 'depart', location: coords[10] },
+                  },
+                  {
+                    name: '',
+                    distance: 0,
+                    duration: 0,
+                    maneuver: { type: 'arrive', location: coords[20] },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    }),
+  );
+}
+
 test.describe('phone navigation', () => {
   test.use({
     viewport: { width: 390, height: 844 },
@@ -338,6 +397,19 @@ test.describe('phone navigation', () => {
     });
     await expect(page.locator('#nav-road')).toHaveText('Estrada do Joá');
     await expect(page.locator('#nav-gps')).toBeVisible();
+
+    // A weak fix 111 m beside the destination does not end the trip, and the
+    // trip can still be continued after a reload (#442).
+    await context.setGeolocation({
+      latitude: lat + 0.001,
+      longitude: lon(20),
+      accuracy: 400,
+    });
+    await expect(page.locator('#nav-rest')).toContainText(/^0\skm\s·/);
+    await expect(page.locator('#nav-road')).not.toHaveText('You have arrived');
+    expect(
+      await page.evaluate(() => sessionStorage.getItem('navigation')),
+    ).not.toBeNull();
 
     await context.setGeolocation({
       latitude: lat,
@@ -1999,6 +2071,77 @@ test.describe('phone navigation', () => {
     await expect(page.locator('#nav-screen')).toBeHidden();
   });
 
+  /** What the banner and the upcoming list name now, for the evidence. */
+  async function namesShown(page: Page) {
+    return page.evaluate(() => ({
+      road: document.getElementById('nav-road')?.textContent?.trim() ?? '',
+      rest: document.getElementById('nav-rest')?.textContent?.trim() ?? '',
+      then: document.getElementById('nav-then')?.textContent?.trim() ?? '',
+    }));
+  }
+
+  test('a recalculation aims at an unvisited stop passed only beside the route (#443)', async ({
+    page,
+  }) => {
+    await ownFixes(page);
+    await setup(page);
+    await twoLegs(page);
+    const asked = await mockReroute(page);
+    await page.locator('#add').click();
+    await page.locator('#location-1').fill(`${lat}, ${lon(10)}`);
+    await page.locator('#location-1').press('Tab');
+    await expect(page.locator('#navigate')).toBeEnabled({ timeout: 15000 });
+    await page.locator('#navigate').click();
+    await page.locator('#nav-notice-start').click();
+    await sendFix(page, [lat + 0.00003, lon(4)], t0 + 1000);
+    await expect(page.locator('#nav-distance')).not.toHaveText('');
+    const before = await namesShown(page);
+    // Off the route on a road 150 m north, passing the stop's place (lon 10)
+    // while the fixes stay more than 100 m from the track, for 21 s.
+    for (let i = 0; i < 7; i++)
+      await sendFix(
+        page,
+        [lat + 0.00135, lon(3 + 2 * i)],
+        t0 + 4000 + i * 3000,
+        null,
+        8,
+      );
+    await expect(page.locator('#nav-rerouted')).toBeVisible();
+    const during = await namesShown(page);
+    expect(asked).toHaveLength(1);
+    // The recalculated trip goes to the stop, not past it.
+    const to = asked[0].split('/driving/')[1].split('?')[0].split(';').at(-1)!;
+    const [toLon] = decodeURIComponent(to).split(',').map(Number);
+    expect(toLon).toBeLessThanOrEqual(lon(10) + 0.00005);
+    expect(toLon).toBeGreaterThan(lon(9));
+    // Back on the track at the stop: visited, the trip moves on.
+    await sendFix(page, [lat + 0.00003, lon(10)], t0 + 80_000);
+    await sendFix(page, [lat + 0.00003, lon(12)], t0 + 90_000);
+    const after = await namesShown(page);
+    console.log(
+      'NAMES ' + JSON.stringify({ before, during, after, recalcTo: toLon }),
+    );
+    expect(after.road).not.toBe(before.road);
+    expect(after.rest).not.toBe(before.rest);
+  });
+
+  test('a weak fix beside the destination does not arrive; a good fix there does', async ({
+    page,
+  }) => {
+    await ownFixes(page);
+    await setup(page);
+    await page.locator('#navigate').click();
+    await page.locator('#nav-notice-start').click();
+    await sendFix(page, [lat + 0.00003, lon(6)], t0 + 1000);
+    // A weak fix 150 m off the destination, accuracy 400 m: no arrival.
+    await sendFix(page, [lat + 0.00135, lon(20)], t0 + 3000, null, 400);
+    await expect(page.locator('#nav-rest')).toContainText(/^0\skm\s·/);
+    await expect(page.locator('#nav-road')).not.toHaveText('You have arrived');
+    // The control: a good fix on the destination arrives.
+    await sendFix(page, [lat, lon(20)], t0 + 6000, null, 5);
+    await expect(page.locator('#nav-road')).toHaveText('You have arrived');
+  });
+
   test('the banner and voice name an intermediate stop instead of Arrive', async ({
     page,
     context,
@@ -2006,58 +2149,7 @@ test.describe('phone navigation', () => {
     const said = await recordSpeech(page);
     await setup(page);
     // Two legs: the first arrives at a stop on coords[10].
-    await page.route('**/route/v1/driving/**', (r) =>
-      r.fulfill({
-        json: {
-          code: 'Ok',
-          waypoints: [coords[0], coords[10], coords[20]].map((location) => ({
-            location,
-            distance: 0,
-          })),
-          routes: [
-            {
-              distance: 2100,
-              duration: 150,
-              geometry: { coordinates: coords },
-              legs: [
-                {
-                  steps: [
-                    {
-                      name: 'Rua Uruguai',
-                      distance: 1050,
-                      duration: 70,
-                      maneuver: { type: 'depart', location: coords[0] },
-                    },
-                    {
-                      name: '',
-                      distance: 0,
-                      duration: 0,
-                      maneuver: { type: 'arrive', location: coords[10] },
-                    },
-                  ],
-                },
-                {
-                  steps: [
-                    {
-                      name: 'Estrada do Joá',
-                      distance: 1050,
-                      duration: 80,
-                      maneuver: { type: 'depart', location: coords[10] },
-                    },
-                    {
-                      name: '',
-                      distance: 0,
-                      duration: 0,
-                      maneuver: { type: 'arrive', location: coords[20] },
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
-        },
-      }),
-    );
+    await twoLegs(page);
     await page.locator('#add').click();
     await page.locator('#location-1').fill(`${lat}, ${lon(10)}`);
     await page.locator('#location-1').press('Tab');
