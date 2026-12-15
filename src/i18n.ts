@@ -861,6 +861,8 @@ const pt: Record<string, string> = {
     'Inclinações fortes, vias sem asfalto e escuro',
   'No steep, unpaved or dark stretch on this route.':
     'Nenhum trecho íngreme, sem asfalto ou no escuro nesta rota.',
+  'No steep or unpaved stretch on this route.':
+    'Nenhum trecho íngreme ou sem asfalto nesta rota.',
   Shoulder: 'Acostamento',
   'With shoulder': 'Com acostamento',
   'Not mapped': 'Não informado',

@@ -955,6 +955,7 @@ function refreshAttention() {
       ? {
           ...attentionOf(current),
           dark: darkTrip(state, current, speedKmh),
+          daylight: Number.isFinite(departureTime()),
           mayBeUnpaved:
             avoidsUnpaved(state) && current.provider.startsWith('OSRM'),
         }

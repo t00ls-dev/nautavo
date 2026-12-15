@@ -19,6 +19,8 @@ export type AttentionSummary = {
   grades: boolean;
   surface: boolean;
   dark: { distance: number; advice: string | null } | null;
+  /** Whether the dark was checked: only with a departure (#449). */
+  daylight: boolean;
   mayBeUnpaved: boolean;
 };
 
@@ -50,7 +52,7 @@ export function renderAttentionRow(
   if (!summary) return;
   const units = distanceUnits();
   const distance = (meters: number) => distanceLabel(meters, units, locale);
-  const { stretches, grades, surface, dark } = summary;
+  const { stretches, grades, surface, dark, daylight } = summary;
   const steep = stretches.steep.length;
   const facts = [
     ...(grades && steep
@@ -77,8 +79,11 @@ export function renderAttentionRow(
     lines.push(
       text(
         'span',
+        // Only what was checked: without a departure, nothing of the dark.
         grades && surface
-          ? 'No steep, unpaved or dark stretch on this route.'
+          ? daylight
+            ? 'No steep, unpaved or dark stretch on this route.'
+            : 'No steep or unpaved stretch on this route.'
           : 'Steep grades, unpaved roads and the dark',
         'route-alert-detail',
       ),
