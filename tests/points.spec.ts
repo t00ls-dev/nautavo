@@ -616,8 +616,9 @@ test('the itinerary shows turn directions in both languages', async ({
   await expect(items).toHaveText([
     'km 0.0 Depart R. A 1 km',
     'km 16.6 Turn left R. B 1 km',
-    // No location: placed by the step lengths, but not a map button.
-    'km 2.0 Roundabout, exit 2 R. C 1 km',
+    // No location: placed by the step lengths, never before the turn
+    // before it (#455), and not a map button.
+    'km 16.6 Roundabout, exit 2 R. C 1 km',
   ]);
   await expect(items.locator('button.maneuver-link')).toHaveCount(2);
   // The grid lives inside the button (older Safari ignores grid on buttons),
