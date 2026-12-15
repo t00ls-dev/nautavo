@@ -12,25 +12,52 @@ export function markHomeScreenApp(): void {
     document.documentElement.classList.add('ios-web-app');
 }
 
+/** Where the retired app-shell worker was registered, at the root scope. */
+const RETIRED_WORKER = '/sw.js';
 /**
- * Removes the retired app-shell service worker and the origin's caches (the
- * app shell was the only one): Nautavo has no offline mode, so a browser
- * that installed the former worker stops using it. `src/sw.ts` does the same
- * from the worker side.
+ * The retired app shell's cache names: `nautavo-shell-` (since #294). Caches
+ * of the older `route-gpx-shell-` name are left alone. `src/sw.ts` keeps the
+ * same list (a classic worker cannot import it).
+ */
+const RETIRED_CACHES = ['nautavo-shell-'];
+
+/**
+ * Removes the retired app-shell service worker and its caches: Nautavo has no
+ * offline mode, so a browser that installed the former worker stops using
+ * it. Only what that worker created is touched, never another registration
+ * or cache of the origin (#466). `src/sw.ts` does the same from the worker
+ * side.
  */
 export function removeServiceWorker(): void {
   if (!window.isSecureContext) return;
+  const retired = (registration: ServiceWorkerRegistration) =>
+    [registration.active, registration.waiting, registration.installing].some(
+      (worker) =>
+        worker &&
+        new URL(worker.scriptURL).href ===
+          new URL(RETIRED_WORKER, location.origin).href,
+    );
   void navigator.serviceWorker
     ?.getRegistrations()
     .then((registrations) =>
       Promise.all(
-        registrations.map((registration) => registration.unregister()),
+        registrations
+          .filter(retired)
+          .map((registration) => registration.unregister()),
       ),
     )
     .catch(() => undefined);
   void window.caches
     ?.keys()
-    .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+    .then((keys) =>
+      Promise.all(
+        keys
+          .filter((key) =>
+            RETIRED_CACHES.some((prefix) => key.startsWith(prefix)),
+          )
+          .map((key) => caches.delete(key)),
+      ),
+    )
     .catch(() => undefined);
 }
 
