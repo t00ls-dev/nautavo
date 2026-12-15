@@ -8,6 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- An address search shows its complete results even when the search server sends an incomplete one, instead of saying search is unavailable, and a search the site could not keep in its cache is no longer asked again directly.
 - Very long tracks, such as a recording of more than 100,000 points, open as an activity and draw in the route image, the printed route and the navigation overview instead of failing, and the Grade coloring and Attention stay quick on long recorded profiles.
 - Elevation stays within each part of a route made of separate segments: exported files and the profile no longer show a climb or drop across the break between them.
 - A turn the router gives without a location no longer appears before the turn ahead of it in the Itinerary, navigation and TCX and FIT courses.

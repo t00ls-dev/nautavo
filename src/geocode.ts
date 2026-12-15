@@ -124,8 +124,10 @@ export function geocodeApp(deps: ProxyDeps = platform) {
           'Cache-Control': `public, max-age=${CACHE_SECONDS}`,
         },
       });
-      // Stored before answering: the cache is in this data center.
-      await cache.put(key, response.clone());
+      // Stored before answering: the cache is in this data center. A failure
+      // to store does not fail the answer, as in the other proxies (#454):
+      // the page would ask Nominatim again, directly.
+      await cache.put(key, response.clone()).catch(() => undefined);
       mark(c, 'ok');
       return response;
     },
