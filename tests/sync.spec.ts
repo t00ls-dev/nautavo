@@ -222,7 +222,8 @@ const stored = async () =>
 /**
  * A device signed in to the account last signed in (`cookie`), already
  * bound to it, holding `rows`; `requests` lists its sync requests, a send
- * as `POST`, and `failSends` makes each send fail while true.
+ * as `POST`; `sends.fail` makes each send fail while true, and `reads` answers
+ * a read after a cursor with the status it maps that cursor to.
  */
 async function boundDevice(
   browser: Browser,
@@ -246,7 +247,19 @@ async function boundDevice(
     requests.push('POST');
     return route.fulfill({ status: 503 });
   });
-  return { page, requests, sends };
+  const reads = new Map<string, number>();
+  await page.route(
+    (url) =>
+      url.pathname === SYNC_PATH &&
+      url.searchParams.has('after') &&
+      reads.has(url.searchParams.get('after')!),
+    (route) => {
+      const from = new URL(route.request().url()).searchParams.get('after')!;
+      requests.push(after(from));
+      return route.fulfill({ status: reads.get(from)! });
+    },
+  );
+  return { page, requests, sends, reads };
 }
 
 /** A sync request that reads the account's changes after `cursor`. */
@@ -587,5 +600,121 @@ test('unread entries belong to their account', async ({ browser }) => {
   expect(state.recheckAfter).toBeUndefined();
   await openAccount(page);
   await expect(page.locator('#account-unread')).toBeHidden();
+  await page.context().close();
+});
+
+test('a read again that fails leaves its entry unread and lets the sends go on', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  const other = { ...localCopy(uuid(5), 'Other route', T1), syncedAt: T1 };
+  await fromAnotherDevice(cookie, [
+    laterRoute(uuid(3), 'Coast ride', T1),
+    sent('route', other),
+  ]);
+  const { page, requests, reads } = await boundDevice(browser, cookie, {
+    routes: [{ ...other }],
+  });
+  await expect.poll(() => unreadIds(page)).toEqual([`route ${uuid(3)}`]);
+  await settledUnread(page);
+  const { cursor, unread } = (await syncState(page))!;
+  // Another route edited here; the page of the unread one fails for now.
+  const edited = localCopy(uuid(5), 'Other route edited', T3);
+  await putRows(page, { routes: [edited] });
+  reads.set('', 503);
+  await readLaterVersion(page);
+  requests.length = 0;
+  await page.reload();
+  await expect
+    .poll(async () => (await routeHere(page, uuid(5)))?.syncedAt)
+    .toBe(T3);
+  await settledUnread(page);
+  expect(requests).toEqual([after(cursor), after(''), 'POST']);
+  const state = (await syncState(page))!;
+  expect(state.unread).toEqual(unread);
+  expect(state.recheckAfter).toBe('');
+  expect(state.cursor).toBe(cursor);
+  expect(state.lastSync).toBeUndefined();
+  expect(await routeHere(page, uuid(3))).toBeUndefined();
+  await openAccount(page);
+  await expect(page.locator('#account-unread-count')).toHaveText(
+    '1 route on the account could not be read',
+  );
+  await expect(page.locator('#account-synced')).toHaveText(
+    'Not everything synced',
+  );
+  await page.context().close();
+});
+
+test('a page that keeps failing does not take the turn of the others', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  const { page, reads } = await boundDevice(browser, cookie);
+  // Two entries a later version wrote, each read in its own page.
+  for (const [index, entry] of [
+    laterRoute(uuid(3), 'First page', T1),
+    laterRoute(uuid(4), 'Second page', T1),
+  ].entries()) {
+    await fromAnotherDevice(cookie, [entry]);
+    await page.reload();
+    await expect
+      .poll(async () => (await syncState(page))?.unread?.length)
+      .toBe(index + 1);
+    await settledUnread(page);
+  }
+  const pages = (await syncState(page))!.unread!.map((entry) => entry.from);
+  // The first page fails at every page load, and has the turn first.
+  reads.set(pages[0], 503);
+  await patchSyncState(page, { recheckAfter: pages[1] });
+  await readLaterVersion(page);
+  await page.reload();
+  await expect
+    .poll(async () => (await syncState(page))?.recheckAfter)
+    .toBe(pages[0]);
+  await settledUnread(page);
+  expect(await unreadIds(page)).toHaveLength(2);
+  // The next page load starts with the second page, which reads.
+  await page.reload();
+  await expect
+    .poll(async () => (await routeHere(page, uuid(4)))?.name)
+    .toBe('Second page');
+  await settledUnread(page);
+  expect(await unreadIds(page)).toEqual([`route ${uuid(3)}`]);
+  await page.context().close();
+});
+
+test('an ended session while reading again sends nothing', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  const other = { ...localCopy(uuid(5), 'Other route', T1), syncedAt: T1 };
+  await fromAnotherDevice(cookie, [
+    laterRoute(uuid(3), 'Coast ride', T1),
+    sent('route', other),
+  ]);
+  const { page, requests, reads } = await boundDevice(browser, cookie, {
+    routes: [{ ...other }],
+  });
+  await expect.poll(() => unreadIds(page)).toEqual([`route ${uuid(3)}`]);
+  await settledUnread(page);
+  const { cursor, unread } = (await syncState(page))!;
+  const edited = localCopy(uuid(5), 'Other route edited', T3);
+  await putRows(page, { routes: [edited] });
+  reads.set('', 401);
+  requests.length = 0;
+  await page.reload();
+  await expect.poll(async () => (await syncState(page))?.active).toBe(false);
+  // Proving that no send follows takes time on purpose.
+  await page.waitForTimeout(3_000);
+  expect(requests).toEqual([after(cursor), after('')]);
+  expect(await routeHere(page, uuid(5))).toEqual(edited);
+  expect((await syncState(page))?.unread).toEqual(unread);
+  const server = await env.DB.prepare(
+    'SELECT "changedAt" FROM "sync_entry" WHERE "id" = ?1',
+  )
+    .bind(uuid(5))
+    .first<{ changedAt: string }>();
+  expect(server?.changedAt).toBe(T1);
   await page.context().close();
 });

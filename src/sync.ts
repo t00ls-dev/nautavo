@@ -208,18 +208,30 @@ export function rechecks(
  * page load, since the same version reads an entry the same way. */
 let rechecked = false;
 
-/** Reads again the pages of the entries that did not read, a few a page
- * load; the cursor stays where it is. */
+/**
+ * Reads again the pages of the entries that did not read, a few a page
+ * load; the cursor stays where it is. A page that fails ends them for this
+ * page load, its entries still unread, and passes the turn to the next, so
+ * the sends go on; an ended session or another account stops the exchange.
+ */
 async function recheck(): Promise<void> {
   if (rechecked) return;
   rechecked = true;
   const account = await syncAccount();
   if (!account?.account || !account.unread?.length) return;
   for (const from of rechecks(account.unread, account.recheckAfter)) {
-    const page = await call<SyncPage>(
-      `${SYNC_PATH}?after=${encodeURIComponent(from)}`,
-    );
-    if (page.account !== account.account) return;
+    let page: SyncPage;
+    try {
+      page = await call<SyncPage>(
+        `${SYNC_PATH}?after=${encodeURIComponent(from)}`,
+      );
+    } catch (error) {
+      if (error instanceof ServerError && error.status === 401) throw error;
+      await applyRechecked([], from, account.account);
+      return;
+    }
+    if (page.account !== account.account)
+      throw new Error('Another account signed in.');
     await applyRechecked(page.entries.map(readSynced), from, account.account);
   }
 }
