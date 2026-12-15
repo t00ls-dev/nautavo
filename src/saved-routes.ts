@@ -11,7 +11,7 @@ import {
   LIBRARY_VERSION,
   libraryHeader,
 } from './library-format';
-import { isEntryId, type SyncKind } from './sync-format';
+import { CLOCK_SLACK_MS, isEntryId, type SyncKind } from './sync-format';
 /**
  * What every saved route and favorite carries so it can be synced: an `id`
  * that stays through renames, its normalized name `key`, unique among the
@@ -209,14 +209,25 @@ async function readWrite<T>(
   });
 }
 /**
+ * The change time of a write the app makes on its own (directions added to
+ * a saved route): just after the entry's own, so it is sent, but never
+ * newer than a change made meanwhile on another device (#441).
+ */
+const afterOwn = (changedAt: string) => {
+  const time = Date.parse(changedAt);
+  return new Date(Number.isFinite(time) ? time + 1 : Date.now()).toISOString();
+};
+/**
  * Reads an entry and writes what `change` makes of it, in one transaction;
  * `change` returns undefined to write nothing, and is never given a deleted
- * entry. Resolves with what was written.
+ * entry. Resolves with what was written. A write the app makes on its own
+ * (`automatic`) takes the time just after the entry's (`afterOwn`).
  */
 function update<T extends LibraryEntry>(
   name: Store,
   id: string,
   change: (old: T | undefined) => T | undefined,
+  automatic = false,
 ): Promise<T | undefined> {
   return readWrite(name, (tx, fail) => {
     const store = tx.objectStore(name);
@@ -224,9 +235,16 @@ function update<T extends LibraryEntry>(
     const read = store.get(id);
     read.onsuccess = () => {
       try {
-        const next = change(live(read.result as T | Deleted | undefined));
+        const old = live(read.result as T | Deleted | undefined);
+        const next = change(old);
         if (next) {
-          written = { ...next, changedAt: new Date().toISOString() };
+          written = {
+            ...next,
+            changedAt:
+              automatic && old
+                ? afterOwn(old.changedAt)
+                : new Date().toISOString(),
+          };
           store.put(written);
         }
       } catch (error) {
@@ -363,13 +381,17 @@ export async function updateSavedSteps(
     'routes',
     id,
     (record) => (record && withUpdatedSteps(record, route)) ?? undefined,
+    true,
   );
 }
 
 /** Remembers that directions could not be added, changing nothing else. */
 export async function markDirectionsChecked(id: string): Promise<void> {
-  await update<SavedRoute>('routes', id, (record) =>
-    record ? { ...record, directionsChecked: true } : undefined,
+  await update<SavedRoute>(
+    'routes',
+    id,
+    (record) => (record ? { ...record, directionsChecked: true } : undefined),
+    true,
   );
 }
 
@@ -473,13 +495,20 @@ export interface Library {
 /**
  * An entry as a backup keeps it, and as the account receives it: the name
  * gives its key again, and when it last changed on this device and was last
- * confirmed are not part of it.
+ * confirmed are not part of it. Its `updatedAt` goes only when it is no later
+ * than that change: an entry that came with no date of its own shows the
+ * time it arrived, which is no edit, and leaves without one, so a copy of it
+ * never takes that time as its last change (#441).
  */
-export function portable<T extends LibraryEntry>(entry: T) {
+export function portable<T extends LibraryEntry & { updatedAt: string }>(
+  entry: T,
+) {
   const copy: Partial<T> = { ...entry };
   delete copy.key;
   delete copy.changedAt;
   delete copy.syncedAt;
+  if (!(Date.parse(entry.updatedAt) <= Date.parse(entry.changedAt)))
+    delete copy.updatedAt;
   return copy;
 }
 export function exportLibraryBackup(library: Library): string {
@@ -496,11 +525,34 @@ export function exportLibraryBackup(library: Library): string {
 /** A date kept as given when it is one, or `now`. */
 const dateOr = (value: unknown, now: string) =>
   typeof value === 'string' && Number.isFinite(Date.parse(value)) ? value : now;
+/**
+ * The last change of an entry with no trustworthy date of its own: before
+ * any the account can hold, so the account's copy or deletion of the same
+ * entry always wins over it (#441).
+ */
+export const UNDATED = new Date(0).toISOString();
+/** An ISO 8601 date, alone (UTC) or with a time and its zone. */
+const ISO_DATE =
+  /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2}))?$/;
+/**
+ * An entry's date from a backup or the account, in UTC, or undefined when
+ * it gives none to trust: not ISO 8601, a time with no zone (local to a
+ * device unknown), or more than `CLOCK_SLACK_MS` after `now`. One up to
+ * that far ahead is cut to `now`.
+ */
+export function entryDate(value: unknown, now: string): string | undefined {
+  if (typeof value !== 'string' || !ISO_DATE.test(value)) return undefined;
+  const time = Date.parse(value);
+  const limit = Date.parse(now);
+  if (!Number.isFinite(time) || time > limit + CLOCK_SLACK_MS) return undefined;
+  return new Date(Math.min(time, limit)).toISOString();
+}
 /** An entry's id when it has one of this database's ids, or a new one. */
 const idOf = (value: unknown) => (isEntryId(value) ? value : newId());
 /**
  * A saved route as a backup or the account holds it, checked; throws when
- * anything is invalid. Its last change is its `updatedAt`.
+ * anything is invalid. Its last change is its `updatedAt` (`entryDate`), or
+ * `UNDATED` without one, when it shows `now`.
  */
 export function readRoute(item: unknown, now: string): SavedRoute {
   if (!item || typeof item !== 'object')
@@ -514,7 +566,7 @@ export function readRoute(item: unknown, now: string): SavedRoute {
   if (!validRoute(route)) throw new Error('Invalid saved route geometry.');
   const name = row.name.trim();
   state.name = name;
-  const updatedAt = dateOr(row.updatedAt, now);
+  const dated = entryDate(row.updatedAt, now);
   return {
     id: idOf(row.id),
     key: libraryKey(name),
@@ -522,12 +574,15 @@ export function readRoute(item: unknown, now: string): SavedRoute {
     state,
     route,
     createdAt: dateOr(row.createdAt, now),
-    updatedAt,
-    changedAt: updatedAt,
+    updatedAt: dated ?? now,
+    changedAt: dated ?? UNDATED,
     ...(row.directionsChecked === true ? { directionsChecked: true } : {}),
   };
 }
-/** A favorite as a backup or the account holds it, checked; throws when invalid. */
+/**
+ * A favorite as a backup or the account holds it, checked; throws when
+ * invalid. Its last change is read as a saved route's (`readRoute`).
+ */
 export function readFavorite(item: unknown, now: string): Favorite {
   const row = (item ?? {}) as Favorite;
   if (
@@ -539,7 +594,7 @@ export function readFavorite(item: unknown, now: string): Favorite {
   )
     throw new Error('Invalid favorite in the backup.');
   const name = row.name.trim();
-  const updatedAt = dateOr(row.updatedAt, now);
+  const dated = entryDate(row.updatedAt, now);
   return {
     id: idOf(row.id),
     key: libraryKey(name),
@@ -548,8 +603,8 @@ export function readFavorite(item: unknown, now: string): Favorite {
     kind: row.kind ?? 'place',
     ...placeOf(row.place),
     createdAt: dateOr(row.createdAt, now),
-    updatedAt,
-    changedAt: updatedAt,
+    updatedAt: dated ?? now,
+    changedAt: dated ?? UNDATED,
   };
 }
 /**
@@ -582,41 +637,70 @@ export function parseLibraryBackup(text: string): Library {
 /**
  * Adds what the backup has and this device does not; entries whose names
  * already exist are kept as they are. An entry keeps its id unless this
- * device has another entry with it; one deleted here comes back. Returns
- * how many of each were added.
+ * device has another entry with it, and its last change is the backup's
+ * date (`readRoute`), so the account's later changes of it, deletions
+ * included, win over it (#441). One deleted here comes back, unless this
+ * device syncs with an account and deleted it after the backup's copy.
+ * When it syncs with one, the account is read again from the start before
+ * anything is sent (src/sync.ts), so each added entry meets the account's
+ * copy of it. Returns how many of each were added.
  */
 export async function importLibraryBackup(
   library: Library,
 ): Promise<{ routes: number; favorites: number }> {
   // Entries are added in one transaction: a name already taken, by this
   // device's library or by another tab meanwhile, keeps its entry.
-  const now = new Date().toISOString();
-  return readWrite(['routes', 'favorites'], (tx) => {
+  return readWrite([...STORES, SYNC_STORE], (tx) => {
     const added = { routes: 0, favorites: 0 };
-    for (const name of STORES) {
-      const store = tx.objectStore(name);
-      for (const record of library[name]) {
-        const here = store.get(record.id);
-        here.onsuccess = () => {
-          const row = here.result as LibraryEntry | Deleted | undefined;
-          const entry = {
-            ...record,
-            id: live(row) ? newId() : record.id,
-            changedAt: now,
+    const sync = tx.objectStore(SYNC_STORE);
+    const known = sync.get('account');
+    known.onsuccess = () => {
+      const account = known.result as SyncAccount | undefined;
+      const synced = account?.account !== undefined;
+      let left = library.routes.length + library.favorites.length;
+      // Once every entry is done, the account is read again from the start
+      // if any was added: the changes already read never met them.
+      const done = () => {
+        if (--left || !account || !synced) return;
+        if (added.routes + added.favorites)
+          sync.put({ ...account, cursor: '' });
+      };
+      for (const name of STORES) {
+        const store = tx.objectStore(name);
+        for (const record of library[name]) {
+          const here = store.get(record.id);
+          here.onsuccess = () => {
+            const row = here.result as LibraryEntry | Deleted | undefined;
+            // A deletion made here after the backup's copy, still to reach
+            // the account, stays.
+            if (
+              synced &&
+              row &&
+              !live(row) &&
+              Date.parse(row.changedAt) >= Date.parse(record.changedAt)
+            ) {
+              done();
+              return;
+            }
+            const entry = { ...record, id: live(row) ? newId() : record.id };
+            const request =
+              row && !live(row) ? store.put(entry) : store.add(entry);
+            request.onsuccess = () => {
+              added[name]++;
+              done();
+            };
+            request.onerror = (event) => {
+              // The name exists: skip it and keep the transaction. Any other
+              // error aborts the whole import, so nothing is lost silently.
+              if (request.error?.name !== 'ConstraintError') return;
+              event.preventDefault();
+              event.stopPropagation();
+              done();
+            };
           };
-          const request =
-            row && !live(row) ? store.put(entry) : store.add(entry);
-          request.onsuccess = () => added[name]++;
-          request.onerror = (event) => {
-            // The name exists: skip it and keep the transaction. Any other
-            // error aborts the whole import, so nothing is lost silently.
-            if (request.error?.name !== 'ConstraintError') return;
-            event.preventDefault();
-            event.stopPropagation();
-          };
-        };
+        }
       }
-    }
+    };
     return () => added;
   });
 }
@@ -799,21 +883,34 @@ export function bindSyncAccount(
     'synced',
   );
 }
-/** The entries and deletion marks waiting to be sent, by kind. */
-export async function pendingEntries(): Promise<
-  { kind: SyncKind; row: LibraryRow }[]
-> {
+/**
+ * The entries and deletion marks waiting to be sent, by kind, with the
+ * device's cursor read in the same transaction: entries a backup added
+ * after that cursor are not among them (#441).
+ */
+export async function pendingEntries(): Promise<{
+  cursor: string;
+  pending: { kind: SyncKind; row: LibraryRow }[];
+}> {
   const db = await database();
-  const tx = db.transaction(STORES);
+  const tx = db.transaction([...STORES, SYNC_STORE]);
+  const known = result(
+    tx.objectStore(SYNC_STORE).get('account') as IDBRequest<
+      SyncAccount | undefined
+    >,
+  );
   const [routes, favorites] = await Promise.all(
     STORES.map((name) =>
       result(tx.objectStore(name).getAll() as IDBRequest<LibraryRow[]>),
     ),
   );
-  return [
-    ...routes.map((row) => ({ kind: 'route' as const, row })),
-    ...favorites.map((row) => ({ kind: 'favorite' as const, row })),
-  ].filter(({ row }) => isPending(row));
+  return {
+    cursor: (await known)?.cursor ?? '',
+    pending: [
+      ...routes.map((row) => ({ kind: 'route' as const, row })),
+      ...favorites.map((row) => ({ kind: 'favorite' as const, row })),
+    ].filter(({ row }) => isPending(row)),
+  };
 }
 /**
  * Records what the account kept of what was sent: an entry not changed
@@ -870,14 +967,19 @@ function withUnread(account: SyncAccount, unread: UnreadEntry[]): SyncAccount {
  * (`takesSynced`) replaces its copy, or deletes it; an entry arriving under
  * a name another entry here has gets a free one (`freeName`) and is sent
  * back with it. One that does not read keeps the device's copy and is kept
- * as unread in the same transaction. Says whether anything changed.
+ * as unread in the same transaction. Nothing is written when the device's
+ * cursor is no longer `from` (a backup restored meanwhile set it back to
+ * the start, #441): the caller reads again from where it is. Says whether
+ * anything changed.
  */
 export const applySynced = (
   changes: SyncedChange[],
   from: string,
   cursor: string,
 ): Promise<boolean> =>
-  applyChanges(changes, from, (account) => ({ ...account, cursor }));
+  applyChanges(changes, from, (account) =>
+    account.cursor === from ? { ...account, cursor } : null,
+  );
 /**
  * Applies what a page read again from `from` gives of the entries kept as
  * unread, at the version that did not read or a later one, and keeps

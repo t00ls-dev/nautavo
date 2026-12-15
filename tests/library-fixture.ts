@@ -39,9 +39,9 @@ export function record(): SavedRoute {
     name: 'Weekend',
     state,
     route,
-    createdAt: '2026-01-01T00:00:00Z',
-    updatedAt: '2026-01-01T00:00:00Z',
-    changedAt: '2026-01-01T00:00:00Z',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    changedAt: '2026-01-01T00:00:00.000Z',
   };
 }
 export const favorite = (name = 'Home', id = uuid(2)): Favorite => ({
@@ -50,7 +50,7 @@ export const favorite = (name = 'Home', id = uuid(2)): Favorite => ({
   name,
   coord: [-22.93, -43.24],
   kind: 'place',
-  createdAt: '2026-01-01T00:00:00Z',
-  updatedAt: '2026-01-01T00:00:00Z',
-  changedAt: '2026-01-01T00:00:00Z',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+  changedAt: '2026-01-01T00:00:00.000Z',
 });

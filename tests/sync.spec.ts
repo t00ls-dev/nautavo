@@ -1,6 +1,15 @@
-import { test, expect, type Browser, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import {
+  test,
+  expect,
+  type Browser,
+  type Page,
+  type Request,
+} from '@playwright/test';
 import {
   libraryKey,
+  portable,
+  UNDATED,
   type LibraryRow,
   type SavedRoute,
 } from '../src/saved-routes';
@@ -718,3 +727,412 @@ test('an ended session while reading again sends nothing', async ({
   expect(server?.changedAt).toBe(T1);
   await page.context().close();
 });
+
+// A backup restored on a device that syncs, or will (#441): each entry keeps
+// the backup's date, and the account's later changes of it win.
+
+const X = uuid(41);
+const IMPORTED = 'Imported 1 route. Existing names were kept.';
+const IMPORTED_SYNCED = `${IMPORTED} Newer changes on your account, deletions included, prevail.`;
+
+/** A backup file of `routes`, as plain data: a date may be changed or left out. */
+const backupFile = (routes: Record<string, unknown>[]) =>
+  Buffer.from(
+    JSON.stringify({
+      format: 'nautavo-library',
+      version: 1,
+      exportedAt: T3,
+      routes,
+      favorites: [],
+    }),
+  );
+/** The route `X` named `name` as a backup keeps it, with `updatedAt` (none: no date). */
+const inBackup = (name: string, updatedAt?: string) => {
+  const entry: Record<string, unknown> = portable(localCopy(X, name, T1));
+  if (updatedAt === undefined) delete entry.updatedAt;
+  else entry.updatedAt = updatedAt;
+  return entry;
+};
+/** Restores `file` in Settings and waits for `message`. */
+async function restore(page: Page, file: Buffer, message: string) {
+  await page.locator('#open-settings').click();
+  await page.locator('#restore-routes').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: file,
+  });
+  await expect(page.locator('#backup-status')).toHaveText(message);
+  await page.keyboard.press('Escape');
+}
+/** The account's index row of the entry `id`. */
+const onAccountOf = (id: string) =>
+  env.DB.prepare(
+    'SELECT "changedAt", "deleted" FROM "sync_entry" WHERE "id" = ?1',
+  )
+    .bind(id)
+    .first<{ changedAt: string; deleted: number }>();
+const onAccount = () => onAccountOf(X);
+/** Every change `page` sends to the account, as sent. */
+function sends(page: Page) {
+  const changes: SyncEntry[] = [];
+  page.on('request', (request) => {
+    if (
+      request.method() === 'POST' &&
+      new URL(request.url()).pathname === SYNC_PATH
+    )
+      changes.push(
+        ...(JSON.parse(request.postData()!) as { changes: SyncEntry[] })
+          .changes,
+      );
+  });
+  return changes;
+}
+/** The account's X, as another device edited it at T2. */
+const editedElsewhere = (cookie: string) =>
+  fromAnotherDevice(cookie, [
+    sent('route', localCopy(X, 'Coast ride edited', T2)),
+  ]);
+/** The account's X, saved at T1 and deleted on another device at T2. */
+const deletedElsewhere = async (cookie: string) => {
+  await fromAnotherDevice(cookie, [
+    sent('route', localCopy(X, 'Coast ride', T1)),
+  ]);
+  await fromAnotherDevice(cookie, [
+    { id: X, kind: 'route', changedAt: T2, deleted: true },
+  ]);
+};
+/** Signs in a device with no record of an account yet, and waits for its sync. */
+async function signInLater(page: Page) {
+  await putRows(page, {}, { active: true });
+  await page.reload();
+  await expect.poll(async () => (await syncState(page))?.lastSync).toBeTruthy();
+}
+/**
+ * Holds the first sync request of `page` that `match` picks until
+ * `release`; `reached` resolves once it is held.
+ */
+async function hold(page: Page, match: (request: Request) => boolean) {
+  let release = () => undefined as void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let reach = () => undefined as void;
+  const reached = new Promise<void>((resolve) => (reach = resolve));
+  let held = false;
+  await page.route(
+    (url) => url.pathname === SYNC_PATH,
+    async (route) => {
+      if (held || !match(route.request())) return route.fallback();
+      held = true;
+      reach();
+      await gate;
+      return route.fallback();
+    },
+  );
+  return { reached, release: () => release() };
+}
+/** Waits for a sync of `page` that ends after `since` (its last time). */
+const syncedAfter = (page: Page, since: string | undefined) =>
+  expect
+    .poll(async () => (await syncState(page))?.lastSync ?? '')
+    .not.toBe(since ?? '');
+
+test('a restored backup keeps its date: a later edit on the account wins, and a device with no account still gets it', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  await editedElsewhere(cookie);
+  const page = await device(browser, { jar: new CookieJar(cookie) });
+  await restore(page, backupFile([inBackup('Coast ride', T1)]), IMPORTED);
+  // With no account, the backup's copy is here, with its own date.
+  expect(await routeHere(page, X)).toMatchObject({
+    name: 'Coast ride',
+    changedAt: T1,
+  });
+  await signInLater(page);
+  await expect
+    .poll(async () => (await routeHere(page, X))?.name)
+    .toBe('Coast ride edited');
+  expect(await onAccount()).toEqual({ changedAt: T2, deleted: 0 });
+  await page.context().close();
+});
+
+for (const [label, updatedAt, kept] of [
+  ['newer', T3, T3],
+  // 02:00 UTC on December 6: later than T2, though its text sorts before it.
+  [
+    'newer in another zone',
+    '2026-12-05T23:00:00-03:00',
+    '2026-12-06T02:00:00.000Z',
+  ],
+] as const)
+  test(`a backup's copy ${label} than the account's wins`, async ({
+    browser,
+  }) => {
+    const cookie = await signedIn();
+    await editedElsewhere(cookie);
+    const page = await device(browser, { jar: new CookieJar(cookie) });
+    await restore(
+      page,
+      backupFile([inBackup('Coast ride', updatedAt)]),
+      IMPORTED,
+    );
+    await signInLater(page);
+    await expect.poll(async () => (await onAccount())?.changedAt).toBe(kept);
+    expect(await routeHere(page, X)).toMatchObject({
+      name: 'Coast ride',
+      syncedAt: kept,
+    });
+    await page.context().close();
+  });
+
+for (const [label, account] of [
+  ['a later edit', editedElsewhere],
+  ['a deletion', deletedElsewhere],
+] as const)
+  test(`an entry with no date, backed up again and restored on another profile, never wins over ${label} on the account`, async ({
+    browser,
+  }) => {
+    const cookie = await signedIn();
+    await account(cookie);
+    const before = await onAccount();
+    // Imported with no date, then backed up from this profile.
+    const first = await device(browser);
+    await restore(first, backupFile([inBackup('Coast ride')]), IMPORTED);
+    expect(await routeHere(first, X)).toMatchObject({ changedAt: UNDATED });
+    await first.locator('#open-settings').click();
+    const [download] = await Promise.all([
+      first.waitForEvent('download'),
+      first.locator('#backup-routes').click(),
+    ]);
+    const file = await readFile(await download.path());
+    const backup = JSON.parse(file.toString()) as {
+      routes: Record<string, unknown>[];
+    };
+    // The time it was imported, shown here, is no date of an edit.
+    expect(backup.routes[0]).toMatchObject({ id: X });
+    expect(backup.routes[0]).not.toHaveProperty('updatedAt');
+    await first.context().close();
+    // Another profile restores that backup, and signs in only then.
+    const page = await device(browser, { jar: new CookieJar(cookie) });
+    await restore(page, file, IMPORTED);
+    await signInLater(page);
+    if (label === 'a deletion')
+      await expect.poll(() => routeHere(page, X)).toBeUndefined();
+    else
+      await expect
+        .poll(async () => (await routeHere(page, X))?.name)
+        .toBe('Coast ride edited');
+    expect(await onAccount()).toEqual(before);
+    await page.context().close();
+  });
+
+test('an entry with no date and no copy on the account imports and syncs as any other', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  const page = await device(browser, { jar: new CookieJar(cookie) });
+  await restore(page, backupFile([inBackup('Coast ride')]), IMPORTED);
+  await signInLater(page);
+  await expect
+    .poll(async () => (await routeHere(page, X))?.syncedAt)
+    .toBe(UNDATED);
+  expect(await onAccount()).toEqual({ changedAt: UNDATED, deleted: 0 });
+  const other = await syncDevice(browser, cookie);
+  await expect.poll(() => names(other, 'routes')).toEqual(['Coast ride']);
+  await page.context().close();
+  await other.context().close();
+});
+
+test('a restore while the account is read never moves the cursor past it, nor brings back what the account deleted', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  await deletedElsewhere(cookie);
+  const mine = localCopy(uuid(42), 'Hill loop', T3);
+  const { page, requests } = await boundDevice(browser, cookie, {
+    routes: [mine],
+  });
+  await expect
+    .poll(async () => (await onAccountOf(uuid(42)))?.changedAt)
+    .toBe(T3);
+  const { cursor, lastSync } = (await syncState(page))!;
+  expect(cursor).not.toBe('');
+  const changes = sends(page);
+  // The read at the next page load waits while the backup is restored.
+  const read = await hold(page, (request) => request.method() === 'GET');
+  requests.length = 0;
+  await page.reload();
+  await read.reached;
+  await restore(
+    page,
+    backupFile([inBackup('Coast ride', T1)]),
+    IMPORTED_SYNCED,
+  );
+  expect((await syncState(page))?.cursor).toBe('');
+  read.release();
+  await expect.poll(() => routeHere(page, X)).toBeUndefined();
+  await syncedAfter(page, lastSync);
+  // The page read before the restore was not kept: the account was read
+  // again from the start, and the deletion stays.
+  expect(requests.slice(0, 2)).toEqual([after(cursor), after('')]);
+  expect(await onAccount()).toEqual({ changedAt: T2, deleted: 1 });
+  expect(changes.filter((change) => change.id === X)).toEqual([]);
+  // What was saved here stays as it was.
+  expect(await routeHere(page, uuid(42))).toMatchObject({
+    name: 'Hill loop',
+    changedAt: T3,
+    syncedAt: T3,
+  });
+  await page.context().close();
+});
+
+test('a restore between a read and a send sends nothing before the account is read again', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  await deletedElsewhere(cookie);
+  // An entry no version reads: each page load reads its page again between
+  // the read and the sends.
+  await fromAnotherDevice(cookie, [unreadable(uuid(43), 'route')]);
+  const { page, requests } = await boundDevice(browser, cookie);
+  await expect.poll(() => unreadIds(page)).toEqual([`route ${uuid(43)}`]);
+  const { cursor, unread } = (await syncState(page))!;
+  const changes = sends(page);
+  let reads = 0;
+  const recheck = await hold(
+    page,
+    (request) => request.method() === 'GET' && ++reads === 2,
+  );
+  requests.length = 0;
+  await page.reload();
+  await recheck.reached;
+  await restore(
+    page,
+    backupFile([inBackup('Coast ride', T1)]),
+    IMPORTED_SYNCED,
+  );
+  recheck.release();
+  await expect.poll(() => routeHere(page, X)).toBeUndefined();
+  // With an entry unread, no sync says "Synced at": its reads tell.
+  await expect
+    .poll(() => requests.slice(0, 3))
+    .toEqual([after(cursor), after(unread![0].from), after('')]);
+  expect(changes.filter((change) => change.id === X)).toEqual([]);
+  expect(await onAccount()).toEqual({ changedAt: T2, deleted: 1 });
+  await page.context().close();
+});
+
+test('a restore while a send is under way leaves its entries out of it, and reads the account again first', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  await deletedElsewhere(cookie);
+  const { page, requests } = await boundDevice(browser, cookie);
+  await expect.poll(async () => (await syncState(page))?.lastSync).toBeTruthy();
+  const { cursor } = (await syncState(page))!;
+  // An entry saved here waits to be sent; its send waits while the backup
+  // is restored.
+  await putRows(page, { routes: [localCopy(uuid(44), 'Hill loop', T3)] });
+  const changes = sends(page);
+  const send = await hold(page, (request) => request.method() === 'POST');
+  requests.length = 0;
+  await page.reload();
+  await send.reached;
+  await restore(
+    page,
+    backupFile([inBackup('Coast ride', T1)]),
+    IMPORTED_SYNCED,
+  );
+  send.release();
+  await expect.poll(() => routeHere(page, X)).toBeUndefined();
+  await expect
+    .poll(async () => (await onAccountOf(uuid(44)))?.changedAt)
+    .toBe(T3);
+  expect(changes.map((change) => change.id)).toEqual([uuid(44)]);
+  expect(requests.slice(0, 3)).toEqual([after(cursor), 'POST', after('')]);
+  expect(await onAccount()).toEqual({ changedAt: T2, deleted: 1 });
+  await page.context().close();
+});
+
+for (const [label, mark, kept] of [
+  ['after', T2, true],
+  ['before', T0, false],
+] as const)
+  test(`a deletion made here ${label} the backup's copy ${kept ? 'stays' : 'gives way to it'} on a device with an account`, async ({
+    browser,
+  }) => {
+    const cookie = await signedIn();
+    // Signed out, with the deletion still to reach the account.
+    const page = await device(browser, {
+      jar: new CookieJar(cookie),
+      rows: { routes: [{ id: X, deleted: true, changedAt: mark }] },
+      sync: { active: false, account: await userId(), cursor: '1:x' },
+    });
+    await restore(
+      page,
+      backupFile([inBackup('Coast ride', T1)]),
+      kept ? 'Imported 0 routes. Existing names were kept.' : IMPORTED,
+    );
+    expect(await routeHere(page, X)).toEqual(
+      kept
+        ? { id: X, deleted: true, changedAt: mark }
+        : expect.objectContaining({ name: 'Coast ride', changedAt: T1 }),
+    );
+    // Read again from the start only when something was added.
+    expect((await syncState(page))?.cursor).toBe(kept ? '1:x' : '');
+    await page.context().close();
+  });
+
+test('a deletion made here comes back with a backup on a device with no account', async ({
+  browser,
+}) => {
+  const page = await device(browser, {
+    rows: { routes: [{ id: X, deleted: true, changedAt: T2 }] },
+  });
+  await restore(page, backupFile([inBackup('Coast ride', T1)]), IMPORTED);
+  expect(await routeHere(page, X)).toMatchObject({
+    name: 'Coast ride',
+    changedAt: T1,
+  });
+  await page.context().close();
+});
+
+for (const [width, language, message] of [
+  [
+    320,
+    'pt',
+    '1 rota importada. Os nomes existentes foram mantidos. Alterações mais recentes da conta, inclusive exclusões, prevalecem.',
+  ],
+  [1280, 'en', IMPORTED_SYNCED],
+] as const)
+  test(`the import says that the account's newer changes prevail, and it fits at ${width}px in ${language}`, async ({
+    browser,
+  }) => {
+    const cookie = await signedIn();
+    const page = await device(browser, {
+      jar: new CookieJar(cookie),
+      language,
+      viewport: { width, height: 800 },
+      sync: { active: true, account: await userId(), email: 'ana@example.com' },
+    });
+    await page.locator('#open-settings').click();
+    await page.locator('#restore-routes').setInputFiles({
+      name: 'backup.json',
+      mimeType: 'application/json',
+      buffer: backupFile([inBackup('Coast ride', T1)]),
+    });
+    const status = page.locator('#backup-status');
+    await expect(status).toHaveText(message);
+    // Wrapped inside the sheet, never wider than the page.
+    const box = (await status.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(await status.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
+      true,
+    );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.context().close();
+  });

@@ -944,8 +944,8 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
   [/^Edit favorite: (.+)$/, (name) => `Editar favorito: ${name}`],
   [/^Delete favorite: (.+)$/, (name) => `Excluir favorito: ${name}`],
   [
-    /^Imported (1 route|\d+ routes)(?: and (1 favorite|\d+ favorites))?\. Existing names were kept\.$/,
-    (routes, favorites) => {
+    /^Imported (1 route|\d+ routes)(?: and (1 favorite|\d+ favorites))?\. Existing names were kept\.( Newer changes on your account, deletions included, prevail\.)?$/,
+    (routes, favorites, account) => {
       const n = (text: string) => text.split(' ')[0];
       const r =
         n(routes) === '1'
@@ -956,7 +956,10 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
           ? ' e 1 favorito'
           : ` e ${n(favorites)} favoritos`
         : '';
-      return `${r}${f}. Os nomes existentes foram mantidos.`;
+      const a = account
+        ? ' Alterações mais recentes da conta, inclusive exclusões, prevalecem.'
+        : '';
+      return `${r}${f}. Os nomes existentes foram mantidos.${a}`;
     },
   ],
   [/^Stop (\d+)$/, (n) => `Parada ${n}`],

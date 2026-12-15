@@ -1901,6 +1901,14 @@ test('a route saved before turn directions gets them once, keeping its geometry'
       ),
     )
     .toBe(true);
+  // Added by the app on its own: a change just after the backup's date, so
+  // a later edit on another device still wins over it (#441).
+  expect(await libraryEntry(page, 'routes')).toMatchObject([
+    {
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      changedAt: '2026-01-01T00:00:00.001Z',
+    },
+  ]);
   // A fresh page without the route link, which would calculate the linked
   // route itself if opening took longer than the route-change debounce.
   await page.goto(base);
@@ -2019,8 +2027,14 @@ test('a saved route whose road changed keeps its steps and is not asked again', 
   );
   await expect(page.locator('#itinerary li').nth(1)).toContainText('R. B');
   expect(routeRequests).toHaveLength(1);
-  // Remembered in the saved entry: after a reload, no new request.
-  await page.waitForTimeout(500);
+  // Remembered in the saved entry, by the app on its own: a change just
+  // after the backup's date (#441).
+  await expect
+    .poll(async () => libraryEntry(page, 'routes'))
+    .toMatchObject([
+      { directionsChecked: true, changedAt: '2026-01-01T00:00:00.001Z' },
+    ]);
+  // After a reload, no new request.
   await page.reload();
   await openSavedRoutes(page);
   await open();
