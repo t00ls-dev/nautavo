@@ -201,6 +201,10 @@ describe('generateFit', () => {
     flat(twoSegments).forEach((value, i) => {
       expect(read[i]).toBeCloseTo(value, 6);
     });
+    // Its segments too, so no straight line joins them (#447).
+    expect(parsed.segments.map((segment) => segment.length)).toEqual(
+      twoSegments.map((segment) => segment.length),
+    );
     expect(parsed.waypoints.map((w) => w.name)).toEqual([
       'Start',
       'R. Ação',

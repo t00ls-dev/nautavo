@@ -122,20 +122,19 @@ export function maneuverPositions(
   const index = indexTrack(route.segments);
   let progress = 0,
     sum = 0;
+  // Placed by the step lengths, a step is never put before the previous
+  // maneuver: positions keep the steps' order (#455).
+  const added = (before: number) => (progress = Math.max(progress, before));
   return route.steps.map((step) => {
     const before = sum;
     sum += step.distance;
-    if (!step.at) {
-      if (!routed) return null;
-      progress = Math.max(progress, before);
-      return before;
-    }
+    if (!step.at) return routed ? added(before) : null;
     const position = locateOnTrack(index, step.at, {
       progress,
       backtrack: 0,
     });
     if (!position || position.offTrack > MAX_OFF_TRACK)
-      return routed ? before : null;
+      return routed ? added(before) : null;
     progress = position.distance;
     return position.distance;
   });
