@@ -127,12 +127,19 @@ export function setupLibrary(deps: {
           return refreshFavorites();
         }),
     });
+  let favoriteRevision = 0;
   async function refreshFavorites() {
+    const version = ++favoriteRevision;
+    let rows: Favorite[];
     try {
-      favoriteEntries = await listFavorites();
+      rows = await listFavorites();
     } catch {
-      favoriteEntries = [];
+      if (version === favoriteRevision) readEnded('favorites', false);
+      return;
     }
+    if (version !== favoriteRevision) return;
+    favoriteEntries = rows;
+    readEnded('favorites', true);
     $('favorite-count').textContent = `(${favoriteEntries.length})`;
     const list = $('favorite-list');
     list.replaceChildren();
@@ -204,83 +211,116 @@ export function setupLibrary(deps: {
       );
     updateBackupButton();
   }
-  /** The backup holds saved routes and favorites: enabled when either exists. */
+  /**
+   * Whether each list's last read went well, undefined until its first one
+   * ends. A failed read keeps the last list read on screen, and a list never
+   * read shows no count rather than none (#453).
+   */
+  const listRead: Record<'routes' | 'favorites', boolean | undefined> = {
+    routes: undefined,
+    favorites: undefined,
+  };
+  /** A backup is made only from both lists as just read without error. */
+  const READ_FAILED = 'Could not read all data. No backup was saved.';
+  function readEnded(list: 'routes' | 'favorites', ok: boolean) {
+    const say = list === 'routes' ? libraryMessage : favoriteMessage;
+    if (!ok) {
+      if (listRead[list] === undefined)
+        $(list === 'routes' ? 'saved-count' : 'favorite-count').textContent =
+          '';
+      say(
+        list === 'routes'
+          ? 'Local route storage is unavailable in this browser.'
+          : 'Could not access favorites.',
+        true,
+      );
+    } else if (listRead[list] === false) say('');
+    listRead[list] = ok;
+    updateBackupButton();
+  }
+  let readFailedShown = false;
+  /**
+   * The backup holds saved routes and favorites: enabled when either exists
+   * and both were read, or when a read failed, to read them again; that
+   * failure shows beside it at once, with no tap.
+   */
   function updateBackupButton() {
+    const failed = listRead.routes === false || listRead.favorites === false;
+    const pending =
+      listRead.routes === undefined || listRead.favorites === undefined;
     $<HTMLButtonElement>('backup-routes').disabled =
-      !savedEntries.length && !favoriteEntries.length;
+      !failed && (pending || (!savedEntries.length && !favoriteEntries.length));
+    if (failed) backupMessage(READ_FAILED, true);
+    else if (readFailedShown) backupMessage('');
+    readFailedShown = failed;
   }
   async function refreshSavedRoutes() {
     const version = ++libraryRevision;
+    let rows: SavedRoute[];
     try {
-      const rows = await listSavedRoutes();
-      if (version !== libraryRevision) return;
-      savedEntries = rows;
-      $('saved-count').textContent = `(${rows.length})`;
-      const list = $('saved-list');
-      list.replaceChildren();
-      // Only a list read without error and holding nothing is empty.
-      if (!rows.length) list.append(emptySavedRoutes());
-      const locale = deps.state().language === 'pt' ? 'pt-BR' : 'en';
-      for (const record of rows) {
-        const open = () => deps.open(record);
-        const remove = () =>
-          void deleteSavedRoute(record.id)
-            .then((deleted) => {
-              // The route on screen is no longer saved.
-              const onScreen = record.id === savedOnScreen();
-              // The status shows in the interface language.
-              const shown = $('status').textContent ?? '';
-              if (
-                onScreen &&
-                SAVED_STATUS.some((m) => [m, t(m)].includes(shown))
-              )
-                deps.status('Route ready.');
-              if (deleted)
-                offerUndo(
-                  $('library-status'),
-                  'Saved route deleted.',
-                  'Could not access saved routes.',
-                  () =>
-                    restoreSavedRoute(deleted).then((restored) => {
-                      libraryMessage(
-                        restored ? 'Saved route restored.' : ROUTE_NAME_TAKEN,
-                        !restored,
-                      );
-                      return refreshSavedRoutes();
-                    }),
-                );
-              return refreshSavedRoutes();
-            })
-            .catch(() =>
-              libraryMessage('Could not access saved routes.', true),
-            );
-        const row = libraryRow({
-          icon: 'route',
-          name: record.name,
-          detail: `${distanceLabel(record.route.distance, distanceUnits(), locale)} · ${new Date(record.updatedAt).toLocaleDateString(locale)}`,
-          primary: `Open saved route: ${record.name}`,
-          onPrimary: open,
-          // Its files come from Export once it is open.
-          actions: [
-            {
-              icon: 'trash',
-              label: `Delete saved route: ${record.name}`,
-              run: remove,
-            },
-          ],
-        });
-        row.querySelector<HTMLButtonElement>('.library-open')!.disabled =
-          deps.locked();
-        list.append(row);
-      }
-      updateBackupButton();
-      updateSaveButton();
+      rows = await listSavedRoutes();
     } catch {
-      libraryMessage(
-        'Local route storage is unavailable in this browser.',
-        true,
-      );
+      if (version === libraryRevision) readEnded('routes', false);
+      return;
     }
+    if (version !== libraryRevision) return;
+    readEnded('routes', true);
+    savedEntries = rows;
+    $('saved-count').textContent = `(${rows.length})`;
+    const list = $('saved-list');
+    list.replaceChildren();
+    // Only a list read without error and holding nothing is empty.
+    if (!rows.length) list.append(emptySavedRoutes());
+    const locale = deps.state().language === 'pt' ? 'pt-BR' : 'en';
+    for (const record of rows) {
+      const open = () => deps.open(record);
+      const remove = () =>
+        void deleteSavedRoute(record.id)
+          .then((deleted) => {
+            // The route on screen is no longer saved.
+            const onScreen = record.id === savedOnScreen();
+            // The status shows in the interface language.
+            const shown = $('status').textContent ?? '';
+            if (onScreen && SAVED_STATUS.some((m) => [m, t(m)].includes(shown)))
+              deps.status('Route ready.');
+            if (deleted)
+              offerUndo(
+                $('library-status'),
+                'Saved route deleted.',
+                'Could not access saved routes.',
+                () =>
+                  restoreSavedRoute(deleted).then((restored) => {
+                    libraryMessage(
+                      restored ? 'Saved route restored.' : ROUTE_NAME_TAKEN,
+                      !restored,
+                    );
+                    return refreshSavedRoutes();
+                  }),
+              );
+            return refreshSavedRoutes();
+          })
+          .catch(() => libraryMessage('Could not access saved routes.', true));
+      const row = libraryRow({
+        icon: 'route',
+        name: record.name,
+        detail: `${distanceLabel(record.route.distance, distanceUnits(), locale)} · ${new Date(record.updatedAt).toLocaleDateString(locale)}`,
+        primary: `Open saved route: ${record.name}`,
+        onPrimary: open,
+        // Its files come from Export once it is open.
+        actions: [
+          {
+            icon: 'trash',
+            label: `Delete saved route: ${record.name}`,
+            run: remove,
+          },
+        ],
+      });
+      row.querySelector<HTMLButtonElement>('.library-open')!.disabled =
+        deps.locked();
+      list.append(row);
+    }
+    updateBackupButton();
+    updateSaveButton();
   }
   /** Saved routes with none saved: Navi (decorative) and what the section is for. */
   function emptySavedRoutes(): HTMLElement {
@@ -472,6 +512,15 @@ export function setupLibrary(deps: {
   $('backup-routes').prepend(icon('download'));
   $('restore-label').before(icon('upload'));
   $('backup-routes').onclick = () => {
+    // A list not read, or not read again since it failed: nothing is saved
+    // from what shows; both are read again, and Save backup is tapped again.
+    // Otherwise the file is made at once, so the share sheet keeps the tap.
+    if (listRead.routes !== true || listRead.favorites !== true) {
+      backupMessage(READ_FAILED, true);
+      void refreshSavedRoutes();
+      void refreshFavorites();
+      return;
+    }
     if (!savedEntries.length && !favoriteEntries.length) return;
     void exportFile(
       exportLibraryBackup({ routes: savedEntries, favorites: favoriteEntries }),

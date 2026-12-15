@@ -129,6 +129,8 @@ const pt: Record<string, string> = {
   Name: 'Nome',
   'Favorite deleted.': 'Favorito excluído.',
   'Could not access favorites.': 'Não foi possível acessar os favoritos.',
+  'Could not read all data. No backup was saved.':
+    'Não foi possível ler todos os dados. Nenhum backup foi salvo.',
   'No favorites. Add one here.': 'Nenhum favorito. Adicione aqui.',
   'Add favorite': 'Adicionar favorito',
   'Favorite places': 'Lugares favoritos',
