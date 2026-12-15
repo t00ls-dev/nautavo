@@ -24,15 +24,25 @@ export interface FitTrack {
 const MAX_POSITIONS = 200_000,
   /** Positions missing for a stretch longer than this start a new segment. */
   GAP_METERS = 1000,
+  /**
+   * After the timer stops, the next position this far away starts a new
+   * segment (as Nautavo's own courses mark theirs, #447); a pause in place,
+   * with GPS noise, stays one segment.
+   */
+  STOPPED_METERS = 50,
   SEMICIRCLE = 180 / 2 ** 31;
 
 const RECORD = 20,
+  EVENT = 21,
   COURSE = 31,
   COURSE_POINT = 32,
   /** Field number of the timestamp in every message. */
   TIMESTAMP = 253,
   /** Record field of the left/right power balance. */
   LEFT_RIGHT_BALANCE = 30,
+  /** Event field values: the timer, and its stop types (stop, stop all, stop and disable, stop and disable all). */
+  TIMER_EVENT = 0,
+  TIMER_STOPS = new Set([1, 4, 8, 9]),
   /** FIT times count seconds from 1989-12-31T00:00:00Z. */
   FIT_EPOCH_MS = Date.UTC(1989, 11, 31);
 
@@ -96,6 +106,7 @@ export function decodeFit(
   };
   let positions = 0,
     missing = false,
+    stopped = false,
     last: Coord | null = null,
     /** Latest full timestamp, for compressed-timestamp headers (seconds). */
     lastTime: number | null = null;
@@ -103,7 +114,11 @@ export function decodeFit(
   const addPosition = (coord: Coord, ele: number | null, record: Recorded) => {
     if (++positions > MAX_POSITIONS)
       throw new Error('This file has too many track points.');
-    if (!last || (missing && meters(last, coord) > GAP_METERS)) {
+    if (
+      !last ||
+      (missing && meters(last, coord) > GAP_METERS) ||
+      (stopped && meters(last, coord) > STOPPED_METERS)
+    ) {
       track.segments.push([]);
       track.elevations.push([]);
       track.recorded.push([]);
@@ -113,6 +128,7 @@ export function decodeFit(
     track.recorded.at(-1)!.push(record);
     last = coord;
     missing = false;
+    stopped = false;
   };
 
   let offset = 0;
@@ -225,6 +241,15 @@ export function decodeFit(
             values: readings,
           },
         );
+      } else if (definition.global === EVENT) {
+        const type = values.get(1);
+        if (
+          last &&
+          values.get(0) === TIMER_EVENT &&
+          typeof type === 'number' &&
+          TIMER_STOPS.has(type)
+        )
+          stopped = true;
       } else if (definition.global === COURSE_POINT) {
         const coord = position(values.get(2), values.get(3));
         const name = values.get(6);
@@ -262,6 +287,7 @@ function readField(
     case 0x01: // sint8
       if (field.size !== 1) return null;
       return nonInvalid(view.getInt8(at), 0x7f);
+    case 0x00: // enum
     case 0x02: // uint8
       if (field.size !== 1) return null;
       return nonInvalid(view.getUint8(at), 0xff);
