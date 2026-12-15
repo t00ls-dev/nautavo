@@ -869,21 +869,23 @@
           Choose Surface in Route coloring, in Layers and analyses, to color the
           route paved (asphalt, concrete, paving stones or cobblestones) or
           unpaved (compacted, gravel, dirt or impassable); the legend shows each
-          one's share of the route. Only when you choose the Surface coloring,
-          the route's geometry, routed or imported, is sent to the configured
-          Valhalla server in pieces of up to 190 km, at least 1.5 seconds apart,
-          and the answer stays in page memory for 15 minutes; after an edit, the
-          pieces before the changed point are not asked again. A route that
-          would need more than 10 pieces (about 1,900 km, or an imported file in
-          many separate parts) gets no surface. The surface comes from
-          OpenStreetMap. Where it is not mapped, Valhalla assumes one from the
-          road type: ordinary roads, including small rural ones, count as paved,
-          and only farm and forest tracks count as unpaved. So a dirt road
-          without a mapped surface shows as Paved, while unpaved stretches are
-          almost always mapped ones; the app cannot tell which stretches were
-          assumed. Stretches it cannot match to a road, or a piece that fails,
-          show as Unknown. On noisy tracks, a parallel road can be matched
-          instead. Check before you leave.
+          one's share of the route. Only when you choose the Surface, Crossings,
+          Shoulder or Attention coloring, or open Elevation with a terrain
+          profile (to level it through tunnels and over bridges), the route's
+          geometry, routed or imported, is sent to the configured Valhalla
+          server in pieces of up to 190 km, at least 1.5 seconds apart, and the
+          answer stays in page memory for 15 minutes; after an edit, the pieces
+          before the changed point are not asked again. A route that would need
+          more than 10 pieces (about 1,900 km, or an imported file in many
+          separate parts) gets no surface. The surface comes from OpenStreetMap.
+          Where it is not mapped, Valhalla assumes one from the road type:
+          ordinary roads, including small rural ones, count as paved, and only
+          farm and forest tracks count as unpaved. So a dirt road without a
+          mapped surface shows as Paved, while unpaved stretches are almost
+          always mapped ones; the app cannot tell which stretches were assumed.
+          Stretches it cannot match to a road, or a piece that fails, show as
+          Unknown. On noisy tracks, a parallel road can be matched instead.
+          Check before you leave.
         </p>
         <h2 id="crossings-en">Crossings</h2>
         <p>
@@ -2115,22 +2117,23 @@
           colorir a rota em pavimentada (asfalto, concreto, bloquete ou
           paralelepípedo) ou sem asfalto (compactada, cascalho, terra ou
           intransitável); a legenda mostra a parte da rota de cada um. Só quando
-          você escolhe a coloração Pavimento, a geometria da rota, calculada ou
-          importada, é enviada ao servidor Valhalla configurado em partes de até
-          190 km, com ao menos 1,5 segundo entre elas, e a resposta fica na
-          memória da página por 15 minutos; depois de uma edição, as partes
-          antes do ponto alterado não são pedidas de novo. Uma rota que
-          precisaria de mais de 10 partes (cerca de 1.900 km, ou um arquivo
-          importado em muitas partes separadas) fica sem pavimento. O pavimento
-          vem do OpenStreetMap. Onde não está mapeado, o Valhalla supõe um pelo
-          tipo de via: vias comuns, inclusive vicinais pequenas, contam como
-          pavimentadas, e só estradas de fazenda ou florestais contam como sem
-          asfalto. Assim, uma estrada de terra sem pavimento mapeado aparece
-          como Asfalto, enquanto os trechos sem asfalto são quase sempre
-          mapeados; o app não consegue saber quais trechos foram supostos.
-          Trechos que não casam com uma via, ou uma parte que falha, aparecem
-          como Sem dados. Em trilhas com ruído, uma via paralela pode ser
-          escolhida. Confira antes de sair.
+          você escolhe a coloração Pavimento, Travessias, Acostamento ou
+          Atenção, ou abre a Elevação com um perfil do terreno (para nivelá-lo
+          em túneis e pontes), a geometria da rota, calculada ou importada, é
+          enviada ao servidor Valhalla configurado em partes de até 190 km, com
+          ao menos 1,5 segundo entre elas, e a resposta fica na memória da
+          página por 15 minutos; depois de uma edição, as partes antes do ponto
+          alterado não são pedidas de novo. Uma rota que precisaria de mais de
+          10 partes (cerca de 1.900 km, ou um arquivo importado em muitas partes
+          separadas) fica sem pavimento. O pavimento vem do OpenStreetMap. Onde
+          não está mapeado, o Valhalla supõe um pelo tipo de via: vias comuns,
+          inclusive vicinais pequenas, contam como pavimentadas, e só estradas
+          de fazenda ou florestais contam como sem asfalto. Assim, uma estrada
+          de terra sem pavimento mapeado aparece como Asfalto, enquanto os
+          trechos sem asfalto são quase sempre mapeados; o app não consegue
+          saber quais trechos foram supostos. Trechos que não casam com uma via,
+          ou uma parte que falha, aparecem como Sem dados. Em trilhas com ruído,
+          uma via paralela pode ser escolhida. Confira antes de sair.
         </p>
         <h2 id="crossings-pt">Travessias</h2>
         <p>
