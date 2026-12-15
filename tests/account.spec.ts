@@ -122,10 +122,27 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
   await expect(page.locator('#account-dialog')).toBeVisible();
   await expect(page.locator('#account-title')).toHaveText('Minha conta');
   await expect(page.locator('#account-in-email')).toHaveText(ADDRESS);
-  // The profile icon of the header's Account button, never an initial.
-  const badge = page.locator('.account-who .account-badge');
-  await expect(badge).toHaveText('');
-  await expect(badge.locator('svg.icon-person')).toBeVisible();
+  // The profile icon of the header's Account button, never an initial,
+  // in the column of the icons of Sign out and the Privacy rows: the same
+  // size, color and stroke, centered on the same line.
+  await expect(page.locator('.account-who > svg.icon-person')).toBeVisible();
+  const icons = await page
+    .locator(
+      '.account-who > svg, #account-sign-out > svg, #account-export > svg, #account-delete > svg',
+    )
+    .evaluateAll((svgs) =>
+      svgs.map((svg) => {
+        const box = svg.getBoundingClientRect();
+        const style = getComputedStyle(svg);
+        return {
+          center: Math.round(box.left + box.width / 2),
+          size: [box.width, box.height],
+          look: [style.color, style.strokeWidth],
+        };
+      }),
+    );
+  expect(icons).toHaveLength(4);
+  for (const each of icons.slice(1)) expect(each).toEqual(icons[0]);
   await expect(page.locator('#account-synced')).toContainText(
     'Sincronizado às',
   );

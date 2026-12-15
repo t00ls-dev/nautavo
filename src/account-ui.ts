@@ -57,7 +57,7 @@ const PANEL = `<div class="dialog-header"><h2 id="account-title">My account</h2>
 <div class="dialog-body"><section class="settings-section account-section" aria-labelledby="account-title">
 <div id="account-in" hidden>
   <div class="settings-card">
-    <div class="settings-row account-who"><span id="account-badge" class="account-badge" aria-hidden="true"></span><span class="account-row-text"><span id="account-in-email" class="account-address"></span><span class="account-sub account-synced"><span id="account-synced"></span></span></span></div>
+    <div class="settings-row account-who"><span class="account-row-text"><span id="account-in-email" class="account-address"></span><span class="account-sub account-synced"><span id="account-synced"></span></span></span></div>
     <button id="account-sign-out" class="settings-row" type="button"><span class="account-row-text"><span>Sign out</span><span class="account-sub">Routes stay on this device</span></span></button>
   </div>
   <details id="account-only-here" class="account-only-here" hidden><summary><span id="account-only-count" class="account-only-count"></span><span id="account-only-toggle" class="account-only-toggle"></span></summary><ul id="account-only-list" class="account-only-list"></ul><p class="account-only-backup">To keep a copy, go to Settings and tap Save backup.</p></details>
@@ -370,7 +370,8 @@ export function setupAccount(): { open: () => Promise<void> } {
   withIcon($('account-export'), 'download');
   withIcon($('account-sign-out'), 'logout');
   withIcon($('account-delete'), 'trash');
-  $('account-badge').append(icon('person'));
+  // The header's profile icon, in the column of the rows' icons below.
+  panel.querySelector('.account-who')!.prepend(icon('person'));
   const syncLine = panel.querySelector('.account-synced')!;
   syncLine.prepend(icon('clock'));
   const onlyHere = $<HTMLDetailsElement>('account-only-here');
