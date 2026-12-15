@@ -637,14 +637,19 @@
           departure, Start and destination, Weather on the way and Climbs for a
           route; Start and end, Speed, Heart rate, Cadence and Power for an
           activity. Unchecking the start and the destination (or end) leaves out
-          their names, the marks on the map and the first and last 500 m of the
-          line. The weather shows once Weather has the forecast for the
-          departure, and the climbs once Elevation is open: nothing is requested
-          for the image. Share sends the PNG through the system share sheet, for
-          a route with a message that carries its link and that you can edit;
-          Download saves it. The image is made on this device: only the map of
-          its own area is loaded, from the same map service, with the
-          OpenStreetMap and OpenMapTiles credit drawn on it.
+          their names, the marks on the map and the line within 500 m of each,
+          also where the route passes near them again; a route too short to keep
+          any line shows none, and no map. The title is then the route's own
+          name, or Route, and the suggested message leaves out the link, which
+          opens the whole route. The weather shows once Weather has the forecast
+          for the departure, and the climbs once Elevation is open: nothing is
+          requested for the image. Share sends the PNG through the system share
+          sheet, for a route with an editable message. With Start and
+          destination hidden, the suggested message leaves out the link; a link
+          you add yourself still reveals the route points. Download saves it.
+          The image is made on this device: only the map of its own area is
+          loaded, from the same map service, with the OpenStreetMap and
+          OpenMapTiles credit drawn on it.
         </p>
         <h2 id="print-en">Print a route</h2>
         <p>
@@ -871,21 +876,23 @@
           Choose Surface in Route coloring, in Layers and analyses, to color the
           route paved (asphalt, concrete, paving stones or cobblestones) or
           unpaved (compacted, gravel, dirt or impassable); the legend shows each
-          one's share of the route. Only when you choose the Surface coloring,
-          the route's geometry, routed or imported, is sent to the configured
-          Valhalla server in pieces of up to 190 km, at least 1.5 seconds apart,
-          and the answer stays in page memory for 15 minutes; after an edit, the
-          pieces before the changed point are not asked again. A route that
-          would need more than 10 pieces (about 1,900 km, or an imported file in
-          many separate parts) gets no surface. The surface comes from
-          OpenStreetMap. Where it is not mapped, Valhalla assumes one from the
-          road type: ordinary roads, including small rural ones, count as paved,
-          and only farm and forest tracks count as unpaved. So a dirt road
-          without a mapped surface shows as Paved, while unpaved stretches are
-          almost always mapped ones; the app cannot tell which stretches were
-          assumed. Stretches it cannot match to a road, or a piece that fails,
-          show as Unknown. On noisy tracks, a parallel road can be matched
-          instead. Check before you leave.
+          one's share of the route. Only when you choose the Surface, Crossings,
+          Shoulder or Attention coloring, or open Elevation with a terrain
+          profile (to level it through tunnels and over bridges), the route's
+          geometry, routed or imported, is sent to the configured Valhalla
+          server in pieces of up to 190 km, at least 1.5 seconds apart, and the
+          answer stays in page memory for 15 minutes; after an edit, the pieces
+          before the changed point are not asked again. A route that would need
+          more than 10 pieces (about 1,900 km, or an imported file in many
+          separate parts) gets no surface. The surface comes from OpenStreetMap.
+          Where it is not mapped, Valhalla assumes one from the road type:
+          ordinary roads, including small rural ones, count as paved, and only
+          farm and forest tracks count as unpaved. So a dirt road without a
+          mapped surface shows as Paved, while unpaved stretches are almost
+          always mapped ones; the app cannot tell which stretches were assumed.
+          Stretches it cannot match to a road, or a piece that fails, show as
+          Unknown. On noisy tracks, a parallel road can be matched instead.
+          Check before you leave.
         </p>
         <h2 id="crossings-en">Crossings</h2>
         <p>
@@ -1875,15 +1882,20 @@
           9:16 e o que mostrar: Dia e partida, Início e destino, Clima no
           caminho e Subidas numa rota; Início e fim, Velocidade, Frequência
           cardíaca, Cadência e Potência numa atividade. Desmarcar o início e o
-          destino (ou o fim) tira os nomes, as marcas no mapa e os primeiros e
-          os últimos 500 m da linha. O clima aparece quando o Clima já tem a
-          previsão para a partida, e as subidas quando a Elevação está aberta:
-          nada é pedido para a imagem. Compartilhar envia o PNG pela folha de
-          compartilhamento do sistema, numa rota com uma mensagem que leva o
-          link e que você pode editar; Baixar salva o arquivo. A imagem é feita
-          neste aparelho: só o mapa da área dela é carregado, do mesmo serviço
-          de mapas, com o crédito do OpenStreetMap e do OpenMapTiles desenhado
-          nela.
+          destino (ou o fim) tira os nomes, as marcas no mapa e a linha a até
+          500 m de cada um, também onde a rota volta a passar perto deles; uma
+          rota curta demais para sobrar linha não mostra linha nem mapa. O
+          título passa a ser o nome da própria rota, ou Rota, e a mensagem
+          sugerida deixa de fora o link, que abre a rota inteira. O clima
+          aparece quando o Clima já tem a previsão para a partida, e as subidas
+          quando a Elevação está aberta: nada é pedido para a imagem.
+          Compartilhar envia o PNG pela folha de compartilhamento do sistema,
+          numa rota com uma mensagem que você pode editar. Com Início e destino
+          ocultos, a mensagem sugerida não inclui o link; um link adicionado por
+          você ainda revela os pontos da rota. Baixar salva o arquivo. A imagem
+          é feita neste aparelho: só o mapa da área dela é carregado, do mesmo
+          serviço de mapas, com o crédito do OpenStreetMap e do OpenMapTiles
+          desenhado nela.
         </p>
         <h2 id="print-pt">Imprimir uma rota</h2>
         <p>
@@ -2119,22 +2131,23 @@
           colorir a rota em pavimentada (asfalto, concreto, bloquete ou
           paralelepípedo) ou sem asfalto (compactada, cascalho, terra ou
           intransitável); a legenda mostra a parte da rota de cada um. Só quando
-          você escolhe a coloração Pavimento, a geometria da rota, calculada ou
-          importada, é enviada ao servidor Valhalla configurado em partes de até
-          190 km, com ao menos 1,5 segundo entre elas, e a resposta fica na
-          memória da página por 15 minutos; depois de uma edição, as partes
-          antes do ponto alterado não são pedidas de novo. Uma rota que
-          precisaria de mais de 10 partes (cerca de 1.900 km, ou um arquivo
-          importado em muitas partes separadas) fica sem pavimento. O pavimento
-          vem do OpenStreetMap. Onde não está mapeado, o Valhalla supõe um pelo
-          tipo de via: vias comuns, inclusive vicinais pequenas, contam como
-          pavimentadas, e só estradas de fazenda ou florestais contam como sem
-          asfalto. Assim, uma estrada de terra sem pavimento mapeado aparece
-          como Asfalto, enquanto os trechos sem asfalto são quase sempre
-          mapeados; o app não consegue saber quais trechos foram supostos.
-          Trechos que não casam com uma via, ou uma parte que falha, aparecem
-          como Sem dados. Em trilhas com ruído, uma via paralela pode ser
-          escolhida. Confira antes de sair.
+          você escolhe a coloração Pavimento, Travessias, Acostamento ou
+          Atenção, ou abre a Elevação com um perfil do terreno (para nivelá-lo
+          em túneis e pontes), a geometria da rota, calculada ou importada, é
+          enviada ao servidor Valhalla configurado em partes de até 190 km, com
+          ao menos 1,5 segundo entre elas, e a resposta fica na memória da
+          página por 15 minutos; depois de uma edição, as partes antes do ponto
+          alterado não são pedidas de novo. Uma rota que precisaria de mais de
+          10 partes (cerca de 1.900 km, ou um arquivo importado em muitas partes
+          separadas) fica sem pavimento. O pavimento vem do OpenStreetMap. Onde
+          não está mapeado, o Valhalla supõe um pelo tipo de via: vias comuns,
+          inclusive vicinais pequenas, contam como pavimentadas, e só estradas
+          de fazenda ou florestais contam como sem asfalto. Assim, uma estrada
+          de terra sem pavimento mapeado aparece como Asfalto, enquanto os
+          trechos sem asfalto são quase sempre mapeados; o app não consegue
+          saber quais trechos foram supostos. Trechos que não casam com uma via,
+          ou uma parte que falha, aparecem como Sem dados. Em trilhas com ruído,
+          uma via paralela pode ser escolhida. Confira antes de sair.
         </p>
         <h2 id="crossings-pt">Travessias</h2>
         <p>

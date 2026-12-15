@@ -727,8 +727,8 @@ const pt: Record<string, string> = {
   'Start and end': 'Início e fim',
   'The meeting point and where the route ends':
     'O ponto de encontro e onde a rota termina',
-  'Hide them to keep the first and last 500 m private':
-    'Desmarque para não mostrar os primeiros e os últimos 500 m',
+  'Hide them to keep 500 m around each private':
+    'Desmarque para não mostrar 500 m em volta de cada um',
   'Weather on the way': 'Clima no caminho',
   'The forecast Weather shows for this departure':
     'A previsão que o Clima mostra para esta partida',
@@ -744,6 +744,10 @@ const pt: Record<string, string> = {
   'This route has no climbs to show': 'Esta rota não tem subidas para mostrar',
   'Open Elevation to include them': 'Abra a Elevação para incluir',
   'Message sent with it': 'Mensagem enviada junto',
+  'The link opens the route with its start and destination.':
+    'O link abre a rota com o início e o destino.',
+  'With its start and destination hidden, the route is too short to draw.':
+    'Com o início e o destino ocultos, a rota é curta demais para aparecer.',
   'The image is made on this device. Only the map tiles of its view are loaded; nothing else is sent.':
     'A imagem é feita neste aparelho. Só o mapa da área dela é carregado; nada mais é enviado.',
   Share: 'Compartilhar',
