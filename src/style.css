@@ -2094,7 +2094,8 @@ dialog.settings .dialog-body {
    account's card and Privacy, its count and control in one line and, on
    demand, each name (two lines at most, as in Saved routes) over why,
    then where a backup is made, with thin lines between them. */
-.settings-section .account-only-here {
+.settings-section .account-only-here,
+.settings-section .account-unread {
   margin-top: 12px;
   padding: 0 12px;
   border: 1px solid var(--color-border);
@@ -2102,7 +2103,8 @@ dialog.settings .dialog-body {
   background: var(--color-surface);
   color: var(--color-text);
 }
-.settings-section .account-only-here + .settings-subtitle {
+.settings-section .account-only-here + .settings-subtitle,
+.settings-section .account-unread + .settings-subtitle {
   margin-top: 16px;
 }
 .account-only-here > summary {
@@ -2163,6 +2165,37 @@ dialog.settings .dialog-body {
   color: var(--color-text-muted);
   font-size: 13px;
   line-height: 1.35;
+}
+/* The account's entries this version could not read: a card like the
+   one above, its count over when they are read again. */
+.settings-section .account-unread {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  padding-block: 12px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.settings-section .account-unread[hidden] {
+  display: none;
+}
+.account-unread > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  color: var(--color-warning);
+}
+.account-unread-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account-unread-why {
+  color: var(--color-text-muted);
+  font-size: 13px;
 }
 .settings-card > #account-sign-out {
   padding-block: 8px;

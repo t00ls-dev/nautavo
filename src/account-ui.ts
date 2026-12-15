@@ -29,6 +29,7 @@ import {
   type SyncAccount,
 } from './saved-routes';
 import { exportFile, JSON_TYPES, sharesFirst } from './share-file';
+import type { SyncKind } from './sync-format';
 import {
   syncNow,
   syncOutcome,
@@ -61,6 +62,7 @@ const PANEL = `<div class="dialog-header"><h2 id="account-title">My account</h2>
     <button id="account-sign-out" class="settings-row" type="button"><span class="account-row-text"><span>Sign out</span><span class="account-sub">Routes stay on this device</span></span></button>
   </div>
   <details id="account-only-here" class="account-only-here" hidden><summary><span id="account-only-count" class="account-only-count"></span><span id="account-only-toggle" class="account-only-toggle"></span></summary><ul id="account-only-list" class="account-only-list"></ul><p class="account-only-backup">To keep a copy, go to Settings and tap Save backup.</p></details>
+  <div id="account-unread" class="account-unread" hidden><span class="account-unread-text"><span id="account-unread-count"></span><span class="account-unread-why">We'll try again when you reopen the app.</span></span></div>
   <h4 id="account-privacy-title" class="settings-subtitle">Privacy</h4>
   <div class="settings-card" role="group" aria-labelledby="account-privacy-title">
     <button id="account-export" class="settings-row" type="button">Download my account data</button>
@@ -216,7 +218,10 @@ function syncedLine(
   account: SyncAccount,
   outcome: SyncOutcome,
 ): { text: string; icon: IconName } {
-  if (outcome.state === 'done' && outcome.onlyHere.length)
+  if (
+    outcome.state === 'done' &&
+    (outcome.onlyHere.length || account.unread?.length)
+  )
     return { text: 'Not everything synced', icon: 'alert' };
   if (outcome.state === 'done' && account.lastSync) {
     const { time, date } = when(account.lastSync);
@@ -248,37 +253,30 @@ const reasonOf = ({ kind, reason }: OnlyHere) =>
     ? 'Over the size limit for a place'
     : NOT_ON_ACCOUNT[reason];
 
-/** The notice's count and its control, named after what it lists:
- * routes, places, or both as items. */
+/** "1 route …" or "N routes …" before `what`, named after what `entries`
+ * hold: routes, places, or both as items. */
+function counted(entries: readonly { kind: SyncKind }[], what: string) {
+  const n = entries.length;
+  const kinds = new Set(entries.map((entry) => entry.kind));
+  const noun = kinds.size > 1 ? 'item' : kinds.has('route') ? 'route' : 'place';
+  return `${n} ${noun}${n === 1 ? '' : 's'} ${what}`;
+}
+
+/** The notice's count and its control, named after what it lists. */
 function onlyHereWords(entries: readonly OnlyHere[]): {
   count: string;
   see: string;
 } {
-  const n = entries.length;
   const kinds = new Set(entries.map((entry) => entry.kind));
-  if (kinds.size > 1)
-    return {
-      count:
-        n === 1
-          ? '1 item only on this device'
-          : `${n} items only on this device`,
-      see: 'See items',
-    };
-  return kinds.has('route')
-    ? {
-        count:
-          n === 1
-            ? '1 route only on this device'
-            : `${n} routes only on this device`,
-        see: 'See routes',
-      }
-    : {
-        count:
-          n === 1
-            ? '1 place only on this device'
-            : `${n} places only on this device`,
-        see: 'See places',
-      };
+  return {
+    count: counted(entries, 'only on this device'),
+    see:
+      kinds.size > 1
+        ? 'See items'
+        : kinds.has('route')
+          ? 'See routes'
+          : 'See places',
+  };
 }
 
 /** The entries the last sync left only on this device, by name, each
@@ -382,6 +380,8 @@ export function setupAccount(): { open: () => Promise<void> } {
     $('account-only-toggle').textContent = t(onlyHere.open ? 'Hide' : see);
   };
   onlyHere.addEventListener('toggle', toggleText);
+  const unreadNotice = $('account-unread');
+  unreadNotice.prepend(icon('alert'));
 
   /** What the device knows of the account, as last read. */
   let known: SyncAccount | undefined;
@@ -431,6 +431,14 @@ export function setupAccount(): { open: () => Promise<void> } {
         toggleText();
         onlyHereList($('account-only-list'), here);
       }
+      // Entries of the account this version could not read, until each
+      // reads or the account takes a newer one from here.
+      const unread = known?.unread ?? [];
+      unreadNotice.hidden = !unread.length;
+      if (unread.length)
+        $('account-unread-count').textContent = t(
+          counted(unread, 'on the account could not be read'),
+        );
     }
   }
 

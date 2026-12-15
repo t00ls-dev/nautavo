@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { toBase64Url } from '../src/core';
 import type { SavedRoute } from '../src/saved-routes';
 import { ENTRY_BYTES, PUSH_CHANGES } from '../src/sync-format';
-import { batches, readSynced, syncEntry } from '../src/sync';
-import { favorite, record, uuid } from './library-fixture';
-
-/** A body as the device sends it, of `json`. */
-const bodyOf = (json: string) =>
-  toBase64Url(deflateSync(new TextEncoder().encode(json)));
+import {
+  batches,
+  compareCursors,
+  readSynced,
+  rechecks,
+  syncEntry,
+} from '../src/sync';
+import { bodyOf, favorite, record, uuid } from './library-fixture';
 
 describe('synced entries', () => {
   it('travel compressed and arrive checked as they left', () => {
@@ -101,5 +103,29 @@ describe('sending', () => {
       PUSH_CHANGES,
       1,
     ]);
+  });
+});
+
+describe('reading again', () => {
+  const page = (n: number) => `${n}:${uuid(n)}`;
+  const unread = (...pages: string[]) => pages.map((from) => ({ from }));
+
+  it('orders cursors as the account orders its changes', () => {
+    expect(
+      [page(10), '', `2:${uuid(9)}`, `2:${uuid(3)}`].sort(compareCursors),
+    ).toEqual(['', `2:${uuid(3)}`, `2:${uuid(9)}`, page(10)]);
+  });
+
+  it('reads at most three pages, each once, and goes round from the last', () => {
+    const all = unread('', page(1), page(1), page(2), page(3), page(4));
+    expect(rechecks(all)).toEqual(['', page(1), page(2)]);
+    expect(rechecks(all, page(2))).toEqual([page(3), page(4), '']);
+    expect(rechecks(all, page(4))).toEqual(['', page(1), page(2)]);
+    // A page read last that has since been settled still sets the turn.
+    expect(rechecks(unread(page(1), page(5)), page(3))).toEqual([
+      page(5),
+      page(1),
+    ]);
+    expect(rechecks([])).toEqual([]);
   });
 });

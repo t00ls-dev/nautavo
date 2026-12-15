@@ -4,6 +4,7 @@ import {
   CookieJar,
   device,
   mockTurnstile,
+  openAccount,
   patchSyncState,
   syncState,
 } from './account-browser';
@@ -33,12 +34,6 @@ test.beforeEach(resetAccounts);
 
 const ADDRESS = 'ana@example.com';
 const LONG_ADDRESS = 'maria.fernanda.albuquerque@example.com';
-
-/** Opens My account from its icon in the header, signed in. */
-async function openAccount(page: Page) {
-  await page.locator('#open-account').click();
-  await expect(page.locator('#account-dialog')).toBeVisible();
-}
 
 /** The code of the last email sent. */
 const lastCode = () => /\b(\d{6})\b/.exec(sent.at(-1)!.text)![1];
@@ -377,7 +372,13 @@ test('the account data download keeps an entry it cannot read, and says so', asy
     rows: { routes: [record()] },
   });
   await openAccount(page);
-  await expect(page.locator('#account-synced')).toContainText('Synced at');
+  // Unread here, and said so (sync.spec.ts reads it again).
+  await expect(page.locator('#account-synced')).toHaveText(
+    'Not everything synced',
+  );
+  await expect(page.locator('#account-unread-count')).toHaveText(
+    '1 route on the account could not be read',
+  );
   const said = '1 item could not be read here and is in the file as stored.';
   const read = async (button: string) => {
     const download = page.waitForEvent('download');
@@ -994,11 +995,18 @@ for (const width of [320, 360, 390, 430])
       await page.locator('#account-sign-in').click();
       await expect(page.locator('#account-in')).toBeVisible();
       expect(await layoutProblems(page), `${language} signed in`).toEqual([]);
+      // Once the sign-in's sync is done, so it redraws nothing after.
+      await expect(page.locator('#account-synced')).toHaveText(
+        /^(Synced at|Sincronizado às) /,
+      );
       // The notice of entries only on this device, open, with the longest
       // texts: a name too long for two lines, each reason, and the last
-      // sync's time with its date.
+      // sync's time with its date; below it, the notice of entries that
+      // did not read, with its longest count.
       await page.evaluate(
-        ([synced, count, toggle, names, reasons]) => {
+        ([synced, count, toggle, names, reasons, unread]) => {
+          document.getElementById('account-unread')!.hidden = false;
+          document.getElementById('account-unread-count')!.textContent = unread;
           document.getElementById('account-synced')!.textContent = synced;
           document.getElementById('account-only-count')!.textContent = count;
           document.getElementById('account-only-toggle')!.textContent = toggle;
@@ -1029,6 +1037,7 @@ for (const width of [320, 360, 390, 430])
                 'A conta atingiu o limite de itens',
                 'Sem espaço na conta',
               ],
+              '10000 lugares da conta não puderam ser lidos',
             ] as const)
           : ([
               'Last synced on Dec 14 at 04:05 PM',
@@ -1044,9 +1053,44 @@ for (const width of [320, 360, 390, 430])
                 'The account has reached its item limit',
                 'No room on the account',
               ],
+              '10000 places on the account could not be read',
             ] as const),
       );
       expect(await layoutProblems(page), `${language} only here`).toEqual([]);
+      // Both notices are cards of one width, apart, the text clear of the
+      // icon, and the count on as few lines as the room allows.
+      const cards = await page.evaluate(() =>
+        ['account-only-here', 'account-unread'].map((id) => {
+          const card = document.getElementById(id)!.getBoundingClientRect();
+          return {
+            left: card.left,
+            right: card.right,
+            top: card.top,
+            bottom: card.bottom,
+          };
+        }),
+      );
+      expect(cards[1].left).toBeCloseTo(cards[0].left, 0);
+      expect(cards[1].right).toBeCloseTo(cards[0].right, 0);
+      expect(cards[1].top - cards[0].bottom).toBeGreaterThanOrEqual(11);
+      const unreadBox = await page.evaluate(() => {
+        const notice = document.getElementById('account-unread')!;
+        const mark = notice.querySelector('svg')!.getBoundingClientRect();
+        const text = notice
+          .querySelector('.account-unread-text')!
+          .getBoundingClientRect();
+        const card = notice.getBoundingClientRect();
+        return {
+          gap: text.left - mark.right,
+          inside: text.right <= card.right - 11,
+          above: text.top - card.top,
+          below: card.bottom - text.bottom,
+        };
+      });
+      expect(unreadBox.gap).toBeGreaterThanOrEqual(5);
+      expect(unreadBox.inside).toBe(true);
+      expect(unreadBox.above).toBeGreaterThanOrEqual(10);
+      expect(unreadBox.below).toBeGreaterThanOrEqual(10);
       await page.locator('#account-delete').click();
       await expect(page.locator('#account-delete-dialog')).toBeVisible();
       expect(await layoutProblems(page), `${language} delete`).toEqual([]);

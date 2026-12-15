@@ -638,7 +638,26 @@ export interface SyncAccount {
   signedInAt?: string;
   /** When the device last synced with the account. */
   lastSync?: string;
+  /** The account's entries this version could not read, kept until one
+   * reads, a later version replaces it, or the account takes a newer change
+   * of this device (src/sync.ts). */
+  unread?: UnreadEntry[];
+  /** Where the last page read again for them started, so the next page load
+   * goes on from the page after it. */
+  recheckAfter?: string;
 }
+/** An entry of the account this version could not read: the version that
+ * did not read, and where the page that brought it started (`from`), so it
+ * can be read again without moving the cursor. Never a name or a place. */
+export interface UnreadEntry {
+  kind: SyncKind;
+  id: string;
+  changedAt: string;
+  from: string;
+}
+/** One key for an entry of either kind. */
+const unreadKey = (entry: { kind: SyncKind; id: string }) =>
+  `${entry.kind} ${entry.id}`;
 /** A change from the account, read by the device (src/sync.ts). */
 export interface SyncedChange {
   kind: SyncKind;
@@ -799,14 +818,31 @@ export async function pendingEntries(): Promise<
 /**
  * Records what the account kept of what was sent: an entry not changed
  * since takes the time the account kept as both its times; a deletion mark
- * is no longer needed.
+ * is no longer needed. An entry this version could not read is settled
+ * once the account keeps a later change of it from here.
  */
 export function confirmSent(
   kept: { kind: SyncKind; id: string; sent: string; changedAt: string }[],
 ): Promise<void> {
   return readWrite(
-    [...STORES],
+    [...STORES, SYNC_STORE],
     (tx) => {
+      const sync = tx.objectStore(SYNC_STORE);
+      const account = sync.get('account');
+      account.onsuccess = () => {
+        const old = account.result as SyncAccount | undefined;
+        if (!old?.unread?.length) return;
+        const unread = old.unread.filter(
+          (entry) =>
+            !kept.some(
+              (change) =>
+                unreadKey(change) === unreadKey(entry) &&
+                change.changedAt > entry.changedAt,
+            ),
+        );
+        if (unread.length !== old.unread.length)
+          sync.put(withUnread(old, unread));
+      };
       for (const { kind, id, sent, changedAt } of kept) {
         const store = tx.objectStore(STORE_OF[kind]);
         const read = store.get(id);
@@ -822,24 +858,71 @@ export function confirmSent(
     'synced',
   );
 }
+/** The account's record with `unread`, the field left out when empty. */
+function withUnread(account: SyncAccount, unread: UnreadEntry[]): SyncAccount {
+  const next: SyncAccount = { ...account, unread };
+  if (!unread.length) delete next.unread;
+  return next;
+}
 /**
- * Applies a page of the account's changes and keeps its cursor, in one
- * transaction: each change the device takes (`takesSynced`) replaces its
- * copy, or deletes it; an entry arriving under a name another entry here
- * has gets a free one (`freeName`) and is sent back with it. Says whether
- * anything changed.
+ * Applies a page of the account's changes that started at `from` and keeps
+ * its cursor, in one transaction: each change the device takes
+ * (`takesSynced`) replaces its copy, or deletes it; an entry arriving under
+ * a name another entry here has gets a free one (`freeName`) and is sent
+ * back with it. One that does not read keeps the device's copy and is kept
+ * as unread in the same transaction. Says whether anything changed.
  */
-export function applySynced(
+export const applySynced = (
   changes: SyncedChange[],
+  from: string,
   cursor: string,
+): Promise<boolean> =>
+  applyChanges(changes, from, (account) => ({ ...account, cursor }));
+/**
+ * Applies what a page read again from `from` gives of the entries kept as
+ * unread, at the version that did not read or a later one, and keeps
+ * `from` as the last page read again; the cursor stays where it is.
+ * Nothing is written when the device now syncs with another account than
+ * `account`.
+ */
+export const applyRechecked = (
+  changes: SyncedChange[],
+  from: string,
+  account: string,
+): Promise<boolean> =>
+  applyChanges(
+    changes,
+    from,
+    (known) =>
+      known.account === account ? { ...known, recheckAfter: from } : null,
+    true,
+  );
+function applyChanges(
+  changes: SyncedChange[],
+  from: string,
+  next: (account: SyncAccount) => SyncAccount | null,
+  rechecking = false,
 ): Promise<boolean> {
   return readWrite(
     [...STORES, SYNC_STORE],
     (tx) => {
       let changed = false;
+      const sync = tx.objectStore(SYNC_STORE);
       const all = STORES.map((name) => tx.objectStore(name).getAll());
+      const known = sync.get('account');
       let ready = 0;
       const apply = () => {
+        const account: SyncAccount = {
+          id: 'account',
+          active: true,
+          cursor: '',
+          ...(known.result as SyncAccount | undefined),
+        };
+        const written = next(account);
+        if (!written) return;
+        const unread = new Map(
+          (account.unread ?? []).map((entry) => [unreadKey(entry), entry]),
+        );
         const rows = STORES.map(
           (_, index) =>
             new Map(
@@ -851,14 +934,41 @@ export function applySynced(
           const store = tx.objectStore(STORES[index]);
           const here = rows[index];
           const local = here.get(change.id);
-          if (!takesSynced(local, change)) continue;
+          const key = unreadKey(change);
+          const kept = unread.get(key);
+          // Read again, a page gives only the unread entries, at the version
+          // that did not read or a later one, never an earlier one; the
+          // others came with the cursor. A later version replaces the
+          // unread one.
+          if (rechecking && (!kept || change.changedAt < kept.changedAt))
+            continue;
+          if (kept && kept.changedAt !== change.changedAt) unread.delete(key);
+          const takes = takesSynced(local, change);
+          if (!change.deleted && !change.entry) {
+            // An entry that did not read keeps the device's copy and is
+            // read again later, unless this device already has it.
+            if (takes || (local && isPending(local)))
+              unread.set(
+                key,
+                unread.get(key) ?? {
+                  kind: change.kind,
+                  id: change.id,
+                  changedAt: change.changedAt,
+                  from,
+                },
+              );
+            continue;
+          }
+          // A later change made here wins; an unread entry it replaces is
+          // settled only once the account keeps it (`confirmSent`).
+          if (!takes) continue;
+          unread.delete(key);
           if (change.deleted) {
             if (local) store.delete(change.id);
             here.delete(change.id);
             changed = true;
             continue;
           }
-          // An entry that did not read keeps the device's copy.
           if (!change.entry) continue;
           const owner = new Map(
             [...here.values()].flatMap((row) =>
@@ -888,16 +998,11 @@ export function applySynced(
           here.set(change.id, entry);
           changed = true;
         }
-        const sync = tx.objectStore(SYNC_STORE);
-        sync.get('account').onsuccess = (event) => {
-          const account = (event.target as IDBRequest<SyncAccount | undefined>)
-            .result;
-          sync.put({ id: 'account', active: true, ...account, cursor });
-        };
+        sync.put(withUnread(written, [...unread.values()]));
       };
-      for (const request of all)
+      for (const request of [...all, known])
         request.onsuccess = () => {
-          if (++ready === all.length) apply();
+          if (++ready === all.length + 1) apply();
         };
       return () => changed;
     },

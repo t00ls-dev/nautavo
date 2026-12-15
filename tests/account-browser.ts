@@ -135,6 +135,12 @@ export async function mockTurnstile(
   return passes;
 }
 
+/** Opens My account from its icon in the header, signed in. */
+export async function openAccount(page: Page) {
+  await page.locator('#open-account').click();
+  await expect(page.locator('#account-dialog')).toBeVisible();
+}
+
 /** Waits until the app has made its library database (version 3). */
 async function libraryReady(page: Page) {
   await expect
@@ -189,6 +195,47 @@ export const patchSyncState = (page: Page, patch: Partial<SyncAccount>) =>
   );
 
 /**
+ * Writes `rows` into the device's library as they are and, with `sync`,
+ * that record of the account (`{ active: true }` is a current sign-in),
+ * past the app: the page sees them when it opens again.
+ */
+export const putRows = (
+  page: Page,
+  rows: { routes?: LibraryRow[]; favorites?: LibraryRow[] },
+  sync?: Partial<SyncAccount>,
+) =>
+  page.evaluate(
+    ([database, rows, sync]) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open(database);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction(
+            ['routes', 'favorites', 'sync'],
+            'readwrite',
+          );
+          for (const row of rows.routes ?? [])
+            tx.objectStore('routes').put(row);
+          for (const row of rows.favorites ?? [])
+            tx.objectStore('favorites').put(row);
+          if (sync)
+            tx.objectStore('sync').put({
+              id: 'account',
+              active: false,
+              cursor: '',
+              ...sync,
+            });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error ?? new Error('IndexedDB failed'));
+        };
+      }),
+    [LIBRARY_DATABASE, rows, sync] as const,
+  );
+
+/**
  * A device: a new browser context on the planner, in `language`, whose
  * account requests reach the Worker with the cookies of `jar` (none: no
  * sign-in), holding `rows` in its library and, with `sync`, that record of
@@ -218,36 +265,7 @@ export async function device(
   await page.goto(base);
   await setLanguage(page, options.language ?? 'en');
   await libraryReady(page);
-  await page.evaluate(
-    ([database, rows, sync]) =>
-      new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open(database);
-        open.onsuccess = () => {
-          const db = open.result;
-          const tx = db.transaction(
-            ['routes', 'favorites', 'sync'],
-            'readwrite',
-          );
-          for (const row of rows.routes ?? [])
-            tx.objectStore('routes').put(row);
-          for (const row of rows.favorites ?? [])
-            tx.objectStore('favorites').put(row);
-          if (sync)
-            tx.objectStore('sync').put({
-              id: 'account',
-              active: false,
-              cursor: '',
-              ...sync,
-            });
-          tx.oncomplete = () => {
-            db.close();
-            resolve();
-          };
-          tx.onerror = () => reject(tx.error ?? new Error('IndexedDB failed'));
-        };
-      }),
-    [LIBRARY_DATABASE, options.rows ?? {}, options.sync] as const,
-  );
+  await putRows(page, options.rows ?? {}, options.sync);
   await page.reload();
   return page;
 }
