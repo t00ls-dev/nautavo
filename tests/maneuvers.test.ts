@@ -223,6 +223,25 @@ describe('maneuver positions', () => {
     expect(stepDistanceLabel(1609.344, 'imperial', 'en')).toBe('1\u00a0mi');
   });
 
+  it('never places a step before the maneuver before it (#455)', () => {
+    // The turn projects at ~890 m; the next step, without a location (or
+    // with one off the track), adds up to 880 m.
+    for (const next of [{}, { at: [1, 1] as Coord }]) {
+      const positions = maneuverPositions(
+        route(
+          [east(0, 10)],
+          [
+            { distance: 880, at: [0, 0.008] },
+            { distance: 200, ...next },
+            { distance: 100 },
+          ],
+        ),
+        true,
+      );
+      expect(positions[1]).toBe(positions[0]);
+      expect(positions).toEqual([...positions].sort((a, b) => a! - b!));
+    }
+  });
   it('places steps saved without a location by their lengths on routed routes', () => {
     const old = route(
       [east(0, 10)],
