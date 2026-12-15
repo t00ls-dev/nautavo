@@ -421,6 +421,21 @@ describe('route coloring by grade', () => {
     const [range] = gradeRanges(slope(5), 'terrain');
     expect(range).toEqual({ from: 0, to: 3000, kind: 'up' });
   });
+  it('classes a recorded profile of 100,000 points in linear time (#451)', () => {
+    // Rolling hills, one point every 5 m, as a recorded file keeps them.
+    const hills = Array.from({ length: 100_000 }, (_, i) => ({
+      at: i * 5,
+      ele: 100 + 30 * Math.sin(i / 50),
+    }));
+    const begin = performance.now();
+    const ranges = gradeRanges(hills, 'recorded');
+    expect(performance.now() - begin).toBeLessThan(2000);
+    expect(new Set(ranges.map((r) => r.kind))).toEqual(
+      new Set(['flat', 'up', 'down', 'steep-up', 'steep-down']),
+    );
+    expect(ranges[0].from).toBe(0);
+    expect(ranges.at(-1)!.to).toBe(hills.at(-1)!.at);
+  });
   it('splits where the grade changes and never spans a segment gap', () => {
     // 3 km climbing at 6 %, then 3 km flat after a GPX segment gap.
     const up = slope(6);

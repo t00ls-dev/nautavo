@@ -8,6 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- Very long tracks, such as a recording of more than 100,000 points, open as an activity and draw in the route image, the printed route and the navigation overview instead of failing, and the Grade coloring and Attention stay quick on long recorded profiles.
 - Elevation stays within each part of a route made of separate segments: exported files and the profile no longer show a climb or drop across the break between them.
 - A turn the router gives without a location no longer appears before the turn ahead of it in the Itinerary, navigation and TCX and FIT courses.
 - Importing a file keeps up to 48 of its waypoints as stops, as many as a route may have, and the summary counts those left out past the limit; FIT courses keep their separate segments, and a blank coordinate in a TCX file is skipped instead of read as 0.
