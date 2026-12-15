@@ -120,6 +120,42 @@
               unavailable, and a search the site could not keep in its cache is
               no longer asked again directly.
             </li>
+            <li>
+              Very long tracks, such as a recording of more than 100,000 points,
+              open as an activity and draw in the route image, the printed route
+              and the navigation overview instead of failing, and the Grade
+              coloring and Attention stay quick on long recorded profiles.
+            </li>
+            <li>
+              Elevation stays within each part of a route made of separate
+              segments: exported files and the profile no longer show a climb or
+              drop across the break between them.
+            </li>
+            <li>
+              A turn the router gives without a location no longer appears
+              before the turn ahead of it in the Itinerary, navigation and TCX
+              and FIT courses.
+            </li>
+            <li>
+              Importing a file keeps up to 48 of its waypoints as stops, as many
+              as a route may have, and the summary counts those left out past
+              the limit; FIT courses keep their separate segments, and a blank
+              coordinate in a TCX file is skipped instead of read as 0.
+            </li>
+            <li>
+              The privacy page, the help and the comparison pages and guides now
+              say exactly what is kept and sent: no saved route on the server
+              without an account, every choice that asks for road attributes,
+              the browser details counted with visits, and which exports need
+              directions, elevation or a forecast.
+            </li>
+            <li>
+              Route image with Start and destination hidden leaves out
+              everything within 500 m of each end, also where the route passes
+              near them again, and no longer falls back to the whole line on a
+              short or sparse route; its title no longer names the ends, and the
+              suggested message leaves out the link.
+            </li>
           </ul>
         </section>
         <section data-release="2026-12-14">
@@ -1807,6 +1843,44 @@
               o servidor de busca manda um incompleto, em vez de dizer que a
               busca está indisponível, e uma busca que o site não conseguiu
               guardar no cache não é mais pedida de novo diretamente.
+            </li>
+            <li>
+              Trilhas muito longas, como uma gravação de mais de 100.000 pontos,
+              abrem como atividade e aparecem na imagem da rota, na rota
+              impressa e na visão geral da navegação em vez de falhar, e a
+              coloração Inclinação e a Atenção continuam rápidas em perfis
+              gravados longos.
+            </li>
+            <li>
+              A elevação fica dentro de cada parte de uma rota feita de
+              segmentos separados: os arquivos exportados e o perfil não mostram
+              mais uma subida ou descida na quebra entre eles.
+            </li>
+            <li>
+              Uma curva que o roteador manda sem localização não aparece mais
+              antes da curva anterior no Itinerário, na navegação e nos
+              percursos TCX e FIT.
+            </li>
+            <li>
+              Importar um arquivo mantém até 48 dos seus pontos de interesse
+              como paradas, o máximo que uma rota pode ter, e o resumo conta os
+              deixados de fora pelo limite; percursos FIT mantêm os segmentos
+              separados, e uma coordenada em branco num arquivo TCX é ignorada
+              em vez de lida como 0.
+            </li>
+            <li>
+              A página de privacidade, a ajuda e as páginas de comparação e
+              guias agora dizem exatamente o que é guardado e enviado: nenhuma
+              rota salva no servidor sem conta, todas as escolhas que pedem os
+              dados das vias, os dados do navegador contados nas visitas e quais
+              exportações precisam de instruções, elevação ou previsão.
+            </li>
+            <li>
+              A Imagem da rota com Início e destino ocultos deixa de fora tudo a
+              até 500 m de cada ponta, também onde a rota volta a passar perto
+              delas, e não mostra mais a linha inteira numa rota curta ou com
+              poucos pontos; o título não nomeia mais as pontas, e a mensagem
+              sugerida deixa o link de fora.
             </li>
           </ul>
         </section>

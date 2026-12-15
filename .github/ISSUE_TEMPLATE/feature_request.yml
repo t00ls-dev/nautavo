@@ -23,5 +23,5 @@ body:
     attributes:
       label: Project boundaries
       options:
-        - label: I understand Nautavo is a static site with no accounts, API keys or stored visitor data (its only server code answers the approximate region), and this request fits within those limits.
+        - label: I understand Nautavo is a static site with a small server of its own (the approximate region, proxies for routing, search and terrain tiles, and an optional account that syncs only saved routes and favorite places), no paid services and no stored visitor data beyond that account, and this request fits within those limits.
           required: true

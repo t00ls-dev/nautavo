@@ -24,6 +24,7 @@ import {
   smoothProfile,
   type ElevationSource,
   type ProfilePoint,
+  knownSamples,
 } from './elevation';
 import {
   countdown,
@@ -198,14 +199,7 @@ export function setupElevation(
         () => route === target,
       );
       if (route !== target) return;
-      profile = smoothProfile(
-        plan.flatMap((p, i) =>
-          values[i] === null
-            ? []
-            : [{ at: p.at, ele: values[i], ...(p.gap ? { gap: true } : {}) }],
-        ),
-        'terrain',
-      );
+      profile = smoothProfile(knownSamples(plan, values), 'terrain');
       fromService = true;
       message('');
       deps.onProfile?.();

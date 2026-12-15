@@ -73,6 +73,8 @@ import {
   type Point,
   type Route,
   type State,
+  MAX_POINTS,
+  type LeftWaypoints,
 } from './core';
 import {
   allowingUnpaved,
@@ -1522,7 +1524,8 @@ function renderPoints() {
   list.scrollTop = scroll;
   renderMarkers();
   updateSelection();
-  $<HTMLButtonElement>('add').disabled = locked || state.points.length >= 50;
+  $<HTMLButtonElement>('add').disabled =
+    locked || state.points.length >= MAX_POINTS;
 }
 setupPointOrder($('points'), {
   enabled: () => !locked,
@@ -1961,20 +1964,24 @@ function renderSummary(route: Route) {
       );
   }
 }
-/** Waypoints left out of an imported file, far from its track. */
-const farWaypoints = new WeakMap<Route, number>();
+/** Waypoints left out of an imported file, and why. */
+const leftWaypoints = new WeakMap<Route, LeftWaypoints>();
 /** The summary's notes about an imported track checked against the roads. */
 function trackNotes(route: Route) {
-  const far = farWaypoints.get(route);
+  const { far = 0, overLimit = 0 } = leftWaypoints.get(route) ?? {};
+  const note = (message: string) =>
+    $('summary-notes').append(text('p', message, 'warning info'));
   if (far)
-    $('summary-notes').append(
-      text(
-        'p',
-        far === 1
-          ? '1 point far from the track was not imported.'
-          : `${far} points far from the track were not imported.`,
-        'warning info',
-      ),
+    note(
+      far === 1
+        ? '1 point far from the track was not imported.'
+        : `${far} points far from the track were not imported.`,
+    );
+  if (overLimit)
+    note(
+      overLimit === 1
+        ? '1 point past the 50-point limit was not imported.'
+        : `${overLimit} points past the 50-point limit were not imported.`,
     );
   const check = trackChecks.get(route);
   if (!check) return;
@@ -2119,8 +2126,8 @@ function adoptAligned(
   const route = check.route;
   trackChecks.set(route, { ...check, raw });
   if (check.elevations) recordedElevation.set(route, check.elevations);
-  const left = farWaypoints.get(raw.route);
-  if (left) farWaypoints.set(route, left);
+  const left = leftWaypoints.get(raw.route);
+  if (left) leftWaypoints.set(route, left);
   const flat = route.segments.flat();
   if (autoStops) {
     const stops = trackStops(flat);
@@ -2426,7 +2433,7 @@ function changed(preserveEditor = false, forceRouting = false) {
 }
 /** A stop added from the route line, between the points of its leg. */
 function insertStop(index: number, coord: Coord) {
-  if (editBlocked() || state.points.length >= 50) return;
+  if (editBlocked() || state.points.length >= MAX_POINTS) return;
   state.points.splice(index, 0, { name: '', coord });
   state.points[index].name = pointLabel(index);
   selected = index;
@@ -2581,7 +2588,7 @@ window.addEventListener('keydown', (e) => {
   $(redo ? 'redo' : 'undo').click();
 });
 $('add').onclick = () => {
-  if (editBlocked() || state.points.length >= 50) return;
+  if (editBlocked() || state.points.length >= MAX_POINTS) return;
   state.points.splice(state.points.length - 1, 0, {
     name: `Stop ${state.points.length - 1}`,
     coord: null,
@@ -2597,7 +2604,7 @@ $('reverse').onclick = () => {
 };
 $('roundtrip').onclick = () => {
   if (editBlocked()) return;
-  if (state.points.length * 2 - 1 > 50) {
+  if (state.points.length * 2 - 1 > MAX_POINTS) {
     status('A round trip would exceed the 50-point limit.', true);
     return;
   }
@@ -2874,7 +2881,7 @@ function adoptImport(parsed: ParsedTrack) {
   selected = 0;
   weather.invalidate();
   current = imported.route;
-  farWaypoints.set(current, imported.farWaypoints);
+  leftWaypoints.set(current, imported.leftWaypoints);
   if (imported.elevations) recordedElevation.set(current, imported.elevations);
   if (imported.indices) {
     rememberLegs(current, legsAt(current.segments, imported.indices));

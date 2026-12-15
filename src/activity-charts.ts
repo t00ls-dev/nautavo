@@ -27,6 +27,7 @@ import {
   withUnit,
 } from './units';
 import { distanceUnits } from './unit-preferences';
+import { extent } from './arrays';
 
 /**
  * Charts of a recorded activity (#156): one per channel the file carries,
@@ -193,8 +194,7 @@ export function setupActivityCharts(deps: {
         starts,
       );
       const values = parts.flat().map((p) => p.value);
-      const low = Math.min(...values),
-        high = Math.max(...values);
+      const [low, high] = extent(values);
       const min = channel.fromZero ? Math.min(0, low) : low;
       const chart = profileChart({
         parts,
