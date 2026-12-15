@@ -358,6 +358,30 @@ test('a search asks Nominatim directly once only when the proxy itself fails', a
   await page.waitForTimeout(1500);
   expect(asked).toEqual(['proxy', 'direct', 'proxy']);
 });
+test('a search shows its complete results past an incomplete one (#459)', async ({
+  page,
+}) => {
+  await page.route(geocodeRoute('search'), (r) =>
+    r.fulfill({
+      json: [
+        { display_name: 'No position' },
+        {
+          display_name: 'Grumari, Rio de Janeiro',
+          lat: '-23.05',
+          lon: '-43.53',
+        },
+      ],
+    }),
+  );
+  await setup(page);
+  await page.locator('#location-1').fill('Grumari');
+  await page.locator('#location-1').press('Enter');
+  await expect(page.locator('#point-results-1 button')).toHaveCount(1);
+  await expect(page.locator('#point-results-1 button')).toContainText(
+    'Grumari',
+  );
+  await expect(page.locator('#status')).not.toContainText('unavailable');
+});
 test('a failed route says so in plain words and offers Try again', async ({
   page,
 }) => {
@@ -616,8 +640,9 @@ test('the itinerary shows turn directions in both languages', async ({
   await expect(items).toHaveText([
     'km 0.0 Depart R. A 1 km',
     'km 16.6 Turn left R. B 1 km',
-    // No location: placed by the step lengths, but not a map button.
-    'km 2.0 Roundabout, exit 2 R. C 1 km',
+    // No location: placed by the step lengths, never before the turn
+    // before it (#455), and not a map button.
+    'km 16.6 Roundabout, exit 2 R. C 1 km',
   ]);
   await expect(items.locator('button.maneuver-link')).toHaveCount(2);
   // The grid lives inside the button (older Safari ignores grid on buttons),
@@ -2145,6 +2170,83 @@ test('a TCX course carries the turns, asking an imported track for them once (#2
   // Asked once: a second course asks nothing.
   await course();
   expect(matches).toHaveLength(3);
+});
+test('a course waits for directions the Itinerary is already asking for (#452)', async ({
+  page,
+}) => {
+  await setup(page);
+  const matches = await mockMatch(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/match/v1/driving/**', async (r) => {
+    await held;
+    await r.fallback();
+  });
+  await page.goto(base);
+  await importRide(page);
+  await openTab(page, 'itinerary');
+  await expect(page.locator('#directions-status')).toContainText(
+    'Finding directions',
+  );
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    exportAs(page, 'download-tcx'),
+    page.waitForTimeout(300).then(release),
+  ]);
+  const tcx = await readFile(await download.path(), 'utf8');
+  expect(tcx).toContain('<PointType>Right</PointType>');
+  await expect(page.locator('#status')).not.toContainText('without turns');
+  expect(matches).toHaveLength(3);
+});
+test('failed directions are asked again on the next explicit use, never on their own (#452)', async ({
+  page,
+}) => {
+  await setup(page);
+  let fail = true;
+  const matches = await mockMatch(page);
+  await page.route('**/match/v1/driving/**', (r) =>
+    fail ? r.fulfill({ status: 500, body: '' }) : r.fallback(),
+  );
+  await page.goto(base);
+  await importRide(page);
+  await openTab(page, 'itinerary');
+  await expect(page.locator('#directions-status')).toHaveText(
+    'Directions unavailable for this track.',
+  );
+  // A re-render asks nothing more.
+  await page.waitForTimeout(1500);
+  expect(matches).toHaveLength(0);
+  fail = false;
+  // Leaving the Itinerary and opening it again asks once more.
+  await openTab(page, 'points');
+  await openTab(page, 'itinerary');
+  await expect(page.locator('#itinerary li').nth(1)).toContainText('R. B');
+  expect(matches).toHaveLength(3);
+});
+test('a cancelled share of a course without turns says nothing (#452)', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'canShare', { value: () => true });
+    Object.defineProperty(navigator, 'share', {
+      value: () => Promise.reject(new DOMException('Cancelled', 'AbortError')),
+    });
+  });
+  await setup(page);
+  await page.route('**/match/v1/driving/**', (r) =>
+    r.fulfill({ status: 500, body: '' }),
+  );
+  await page.goto(base);
+  await importRide(page);
+  // The track check settles first; its message is the one left.
+  await page.waitForTimeout(1500);
+  const before = await page.locator('#status').textContent();
+  await page.locator('#export').click();
+  await page.locator('input[name="export-format"][value="tcx"]').check();
+  await exportAs(page, 'share-file');
+  await page.waitForTimeout(1000);
+  await expect(page.locator('#status')).toHaveText(before!);
+  expect(before).not.toContain('exported');
 });
 test('a FIT course carries the same turns, as course points', async ({
   page,

@@ -225,6 +225,15 @@ describe('the result counts', () => {
     pace,
   });
 
+  it('answers and counts ok when the cache cannot store it (#454)', async () => {
+    const { ask, nominatim, points } = proxy({ cacheFails: true });
+    const response = await ask(`${GEOCODE_PATH}/search?q=Lisboa`);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(PLACE);
+    expect(nominatim).toHaveBeenCalledTimes(1);
+    expect(oneCount(points)).toEqual(count('ok', 'immediate'));
+  });
+
   it('counts each answer once: from Nominatim, from the cache, after a wait', async () => {
     const { ask, nominatim, points } = proxy();
     nominatim.mockImplementation(async () => {
@@ -398,6 +407,24 @@ describe('the page', () => {
     expect(urls).toEqual([
       `${GEOCODE_PATH}/search?q=porto&format=jsonv2&limit=5&accept-language=en`,
     ]);
+  });
+
+  it('shows only complete entries, and none as no results (#459)', async () => {
+    const incomplete = [
+      { display_name: 'No position' },
+      { display_name: '', lat: '1', lon: '2' },
+      { display_name: 'Blank', lat: ' ', lon: '2' },
+      { display_name: 'Out of range', lat: '91', lon: '2' },
+      { lat: '1', lon: '2' },
+      null,
+      'Lisboa',
+    ];
+    const mixed = await search('Sintra', () =>
+      Response.json([...incomplete, ...PLACE]),
+    );
+    expect(mixed.result).toEqual(PLACE);
+    const none = await search('Cascais', () => Response.json(incomplete));
+    expect(none.result).toEqual([]);
   });
 
   it('asks Nominatim once directly when the proxy itself fails', async () => {

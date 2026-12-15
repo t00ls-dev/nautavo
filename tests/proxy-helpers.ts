@@ -22,6 +22,7 @@ export function fakePlatform(
   const cache = {
     match: async (key: Request) => stored.get(key.url)?.clone(),
     put: async (key: Request, response: Response) => {
+      if (options.cacheFails) throw new Error('The cache could not store it.');
       // Read as the Cache API reads it, so the page's copy streams apart.
       stored.set(key.url, new Response(await response.arrayBuffer(), response));
     },
@@ -102,6 +103,8 @@ export interface ProxyOptions {
   limited?: boolean;
   paceFails?: boolean;
   usage?: 'on' | 'off' | 'fails';
+  /** The cache refuses to store. */
+  cacheFails?: boolean;
 }
 
 /** The fixed labels a count may hold (src/proxy.ts): nothing else. */

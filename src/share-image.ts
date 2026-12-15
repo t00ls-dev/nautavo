@@ -2,6 +2,7 @@ import type { Coord } from './core';
 import { icon, type IconName } from './icons';
 import type { MapShot } from './share-map';
 import { labelSpot, linePoints, MAP_MARK, mapMarks } from './share-data';
+import { extent } from './arrays';
 
 /**
  * Drawing of the share images (#45) on a canvas: the route as a boarding
@@ -426,9 +427,8 @@ function drawProfile(
 ) {
   const { profile, marks } = climbs;
   const total = profile.at(-1)!.at || 1;
-  const eles = profile.map((p) => p.ele);
-  const low = Math.min(...eles),
-    high = Math.max(...eles, low + 1);
+  const [low, top] = extent(profile.map((p) => p.ele));
+  const high = Math.max(top, low + 1);
   const labelBand = 40;
   const px = (at: number) => x + (at / total) * w;
   const py = (ele: number) =>

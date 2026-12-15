@@ -1,6 +1,7 @@
 import type { Climb } from './climbs';
 import { meters, type Coord } from './core';
 import type { IconName } from './icons';
+import { extent } from './arrays';
 
 /**
  * What the share image (#45) says about a route, from data the page already
@@ -96,8 +97,7 @@ export function weatherSummary(
     .map((s) => s.temperature)
     .filter((v): v is number => v !== null);
   if (known.length) {
-    const low = Math.min(...known),
-      high = Math.max(...known);
+    const [low, high] = extent(known);
     const top = temperature(high);
     const bottom = temperature(low);
     // "18–27 °C": the number of the lowest, the label of the highest.
@@ -269,13 +269,11 @@ export function distanceAverage(
  */
 export function colorHalfWindow(coords: Coord[]): number {
   if (coords.length < 2) return 0;
-  const lats = coords.map((c) => c[0]),
-    lons = coords.map((c) => c[1]);
-  const south = Math.min(...lats),
-    north = Math.max(...lats);
+  const [south, north] = extent(coords.map((c) => c[0])),
+    [west, east] = extent(coords.map((c) => c[1]));
   const mid = (south + north) / 2;
-  const tall = meters([south, lons[0]], [north, lons[0]]);
-  const wide = meters([mid, Math.min(...lons)], [mid, Math.max(...lons)]);
+  const tall = meters([south, coords[0][1]], [north, coords[0][1]]);
+  const wide = meters([mid, west], [mid, east]);
   return (Math.max(tall, wide) * 50) / 900;
 }
 

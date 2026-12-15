@@ -155,6 +155,16 @@ describe('share image data (#45)', () => {
     });
   });
 
+  it('frames a track of 200,000 points (#450)', () => {
+    const track = Array.from({ length: 200_000 }, (_, i): Coord => [
+      Math.sin(i / 1000),
+      i / 100_000,
+    ]);
+    const view = frameView(track, 400, 400, { top: 20, side: 20, bottom: 20 });
+    expect(view.lon).toBeCloseTo(1, 1);
+    expect(Number.isFinite(view.zoom)).toBe(true);
+  });
+
   it('frames a track in the free part of the map', () => {
     const view = frameView(
       [
