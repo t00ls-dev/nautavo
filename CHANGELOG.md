@@ -4,6 +4,12 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
+## 2026-12-15
+
+### Fixed
+
+- A TCX or FIT course exported while the Itinerary is still finding directions waits for them, directions that failed are asked again the next time you open the Itinerary or export a course, and a cancelled share of a course no longer says it was exported.
+
 ## 2026-12-14
 
 ### Added

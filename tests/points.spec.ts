@@ -2146,6 +2146,83 @@ test('a TCX course carries the turns, asking an imported track for them once (#2
   await course();
   expect(matches).toHaveLength(3);
 });
+test('a course waits for directions the Itinerary is already asking for (#452)', async ({
+  page,
+}) => {
+  await setup(page);
+  const matches = await mockMatch(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/match/v1/driving/**', async (r) => {
+    await held;
+    await r.fallback();
+  });
+  await page.goto(base);
+  await importRide(page);
+  await openTab(page, 'itinerary');
+  await expect(page.locator('#directions-status')).toContainText(
+    'Finding directions',
+  );
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    exportAs(page, 'download-tcx'),
+    page.waitForTimeout(300).then(release),
+  ]);
+  const tcx = await readFile(await download.path(), 'utf8');
+  expect(tcx).toContain('<PointType>Right</PointType>');
+  await expect(page.locator('#status')).not.toContainText('without turns');
+  expect(matches).toHaveLength(3);
+});
+test('failed directions are asked again on the next explicit use, never on their own (#452)', async ({
+  page,
+}) => {
+  await setup(page);
+  let fail = true;
+  const matches = await mockMatch(page);
+  await page.route('**/match/v1/driving/**', (r) =>
+    fail ? r.fulfill({ status: 500, body: '' }) : r.fallback(),
+  );
+  await page.goto(base);
+  await importRide(page);
+  await openTab(page, 'itinerary');
+  await expect(page.locator('#directions-status')).toHaveText(
+    'Directions unavailable for this track.',
+  );
+  // A re-render asks nothing more.
+  await page.waitForTimeout(1500);
+  expect(matches).toHaveLength(0);
+  fail = false;
+  // Leaving the Itinerary and opening it again asks once more.
+  await openTab(page, 'points');
+  await openTab(page, 'itinerary');
+  await expect(page.locator('#itinerary li').nth(1)).toContainText('R. B');
+  expect(matches).toHaveLength(3);
+});
+test('a cancelled share of a course without turns says nothing (#452)', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'canShare', { value: () => true });
+    Object.defineProperty(navigator, 'share', {
+      value: () => Promise.reject(new DOMException('Cancelled', 'AbortError')),
+    });
+  });
+  await setup(page);
+  await page.route('**/match/v1/driving/**', (r) =>
+    r.fulfill({ status: 500, body: '' }),
+  );
+  await page.goto(base);
+  await importRide(page);
+  // The track check settles first; its message is the one left.
+  await page.waitForTimeout(1500);
+  const before = await page.locator('#status').textContent();
+  await page.locator('#export').click();
+  await page.locator('input[name="export-format"][value="tcx"]').check();
+  await exportAs(page, 'share-file');
+  await page.waitForTimeout(1000);
+  await expect(page.locator('#status')).toHaveText(before!);
+  expect(before).not.toContain('exported');
+});
 test('a FIT course carries the same turns, as course points', async ({
   page,
 }) => {
