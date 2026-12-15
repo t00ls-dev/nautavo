@@ -8,6 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- Elevation stays within each part of a route made of separate segments: exported files and the profile no longer show a climb or drop across the break between them.
 - A turn the router gives without a location no longer appears before the turn ahead of it in the Itinerary, navigation and TCX and FIT courses.
 - Importing a file keeps up to 48 of its waypoints as stops, as many as a route may have, and the summary counts those left out past the limit; FIT courses keep their separate segments, and a blank coordinate in a TCX file is skipped instead of read as 0.
 - The privacy page, the help and the comparison pages and guides now say exactly what is kept and sent: no saved route on the server without an account, every choice that asks for road attributes, the browser details counted with visits, and which exports need directions, elevation or a forecast.
