@@ -8,6 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- Import backup keeps the date each saved route and place has in the backup, so with an account an older backup no longer overwrites a newer change or brings back an entry deleted on another device, also when you sign in after importing; with a sign-in, the import says that newer changes on the account prevail.
 - My account no longer says Synced at when the account did not take some saved routes or places, or for a sync from before this visit: a notice says how many are only on this device and lists each with why, such as over the size limit or no room on the account.
 - Download my account data keeps an entry this version cannot read in the file as stored, and says how many, instead of leaving it out.
 - A saved route or place on the account that this version cannot read is no longer passed over for good: the copy on this device stays, My account says how many, and Nautavo tries again each time the app is reopened, as after an update.

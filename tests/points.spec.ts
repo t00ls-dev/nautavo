@@ -30,8 +30,10 @@ import {
   exportAs,
   saveRoute,
   setLanguage,
+  mockTurnDirections,
   openTab,
   openSavedRoutes,
+  routeBeforeTurns,
   osrmFirstState,
   pressMapTool,
   geocodeRoute,
@@ -1770,97 +1772,15 @@ test('a route saved before turn directions gets them once, keeping its geometry'
 }) => {
   await setup(page);
   // One step-only request: the same road, now with directions.
-  const routeRequests: string[] = [];
-  await page.route('**/route/v1/driving/**', (r) => {
-    routeRequests.push(r.request().url());
-    return r.fulfill({
-      json: {
-        code: 'Ok',
-        waypoints: [
-          { location: [-43.2, -22.9], distance: 0 },
-          { location: [-43.1, -22.9], distance: 0 },
-        ],
-        routes: [
-          {
-            distance: 10200,
-            duration: 600,
-            geometry: {
-              coordinates: [
-                [-43.2, -22.9],
-                [-43.1, -22.9],
-              ],
-            },
-            legs: [
-              {
-                steps: [
-                  {
-                    name: 'Rua A',
-                    distance: 5000,
-                    duration: 300,
-                    maneuver: { type: 'depart', location: [-43.2, -22.9] },
-                  },
-                  {
-                    name: 'Rua B',
-                    distance: 5200,
-                    duration: 300,
-                    maneuver: {
-                      type: 'turn',
-                      modifier: 'left',
-                      location: [-43.15, -22.9],
-                    },
-                  },
-                ],
-              },
-            ],
-          },
-        ],
-      },
-    });
-  });
+  const routeRequests = await mockTurnDirections(page);
   await page.goto(base);
-  const state = defaults();
-  state.name = 'Old route';
-  state.points = [
-    { name: 'Start', coord: [-22.9, -43.2] },
-    { name: 'End', coord: [-22.9, -43.1] },
-  ];
-  // Steps as saved before #23: a kind, but no turn direction or location.
-  const segments = [
-    [
-      [-22.9, -43.2],
-      [-22.9, -43.15],
-      [-22.9, -43.1],
-    ],
-  ];
   const backup = {
     format: 'nautavo-library',
     version: 1,
     routes: [
       {
         name: 'Old route',
-        state,
-        route: {
-          segments,
-          steps: [
-            {
-              name: 'Rua A',
-              ref: '',
-              distance: 5000,
-              duration: 300,
-              kind: 'depart',
-            },
-            {
-              name: 'Rua B',
-              ref: '',
-              distance: 5200,
-              duration: 300,
-              kind: 'turn',
-            },
-          ],
-          distance: 10200,
-          duration: 600,
-          provider: 'OSRM',
-        },
+        ...routeBeforeTurns('Old route'),
         createdAt: '2026-01-01T00:00:00Z',
         updatedAt: '2026-01-01T00:00:00Z',
       },
@@ -1901,6 +1821,14 @@ test('a route saved before turn directions gets them once, keeping its geometry'
       ),
     )
     .toBe(true);
+  // Added by the app on its own: a change just after the backup's date, so
+  // a later edit on another device still wins over it (#441).
+  expect(await libraryEntry(page, 'routes')).toMatchObject([
+    {
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      changedAt: '2026-01-01T00:00:00.001Z',
+    },
+  ]);
   // A fresh page without the route link, which would calculate the linked
   // route itself if opening took longer than the route-change debounce.
   await page.goto(base);
@@ -2019,8 +1947,14 @@ test('a saved route whose road changed keeps its steps and is not asked again', 
   );
   await expect(page.locator('#itinerary li').nth(1)).toContainText('R. B');
   expect(routeRequests).toHaveLength(1);
-  // Remembered in the saved entry: after a reload, no new request.
-  await page.waitForTimeout(500);
+  // Remembered in the saved entry, by the app on its own: a change just
+  // after the backup's date (#441).
+  await expect
+    .poll(async () => libraryEntry(page, 'routes'))
+    .toMatchObject([
+      { directionsChecked: true, changedAt: '2026-01-01T00:00:00.001Z' },
+    ]);
+  // After a reload, no new request.
   await page.reload();
   await openSavedRoutes(page);
   await open();

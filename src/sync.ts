@@ -154,8 +154,13 @@ async function call<T>(url: string, body?: string): Promise<T> {
   return (await response.json()) as T;
 }
 
-/** Reads and applies the account's changes since the device's cursor. */
-async function pull(): Promise<void> {
+/**
+ * Reads and applies the account's changes since the device's cursor, and
+ * gives the cursor it ended at. A page is applied only while the cursor is
+ * where it started; a backup restored meanwhile sets it back to the start
+ * (#441), and reading goes on from there.
+ */
+async function pull(): Promise<string> {
   let account = await syncAccount();
   let cursor = account?.cursor ?? '';
   for (;;) {
@@ -171,8 +176,13 @@ async function pull(): Promise<void> {
       }
     }
     await applySynced(page.entries.map(readSynced), cursor, page.cursor);
+    const kept = (await syncAccount())?.cursor ?? '';
+    if (kept !== page.cursor) {
+      cursor = kept;
+      continue;
+    }
     cursor = page.cursor;
-    if (!page.more) return;
+    if (!page.more) return cursor;
   }
 }
 
@@ -288,14 +298,19 @@ const keptHere = (
   'deleted' in row ? [] : [{ kind, id: row.id, name: row.name, reason }];
 
 /**
- * Sends the entries changed here and notes those the account did not take;
- * says whether the account had a newer copy of any, which the next read
- * brings.
+ * Sends the entries changed here and notes those the account did not take,
+ * when the device's cursor is still `read`, where the last read ended; says
+ * whether it sent them, or the account had a newer copy of any (`stale`),
+ * which the next read brings, or the cursor moved (`moved`): a backup
+ * restored since then, whose entries are sent only once the account has
+ * been read again (#441).
  */
-async function push(): Promise<boolean> {
+async function push(read: string): Promise<'sent' | 'stale' | 'moved'> {
   const refused: OnlyHere[] = [];
   const unread = (await syncAccount())?.unread ?? [];
-  const sending = (await pendingEntries())
+  const { cursor, pending } = await pendingEntries();
+  if (cursor !== read) return 'moved';
+  const sending = pending
     // A copy older than the account's unread one would only come back stale.
     .filter(
       ({ kind, row }) =>
@@ -338,7 +353,7 @@ async function push(): Promise<boolean> {
     await confirmSent(kept);
   }
   onlyHere = refused;
-  return stale;
+  return stale ? 'stale' : 'sent';
 }
 
 let running: Promise<void> | null = null;
@@ -372,9 +387,14 @@ async function syncOnce(): Promise<void> {
     return;
   }
   const exchange = async () => {
-    await pull();
+    let read = await pull();
     await recheck();
-    if (await push()) await pull();
+    for (;;) {
+      const sent = await push(read);
+      if (sent === 'sent') return;
+      read = await pull();
+      if (sent === 'stale') return;
+    }
   };
   // One tab at a time; another one already syncing does it for all.
   const done = await (

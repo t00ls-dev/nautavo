@@ -1,6 +1,7 @@
-import { expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   canRestore,
+  entryDate,
   freeName,
   isPending,
   takesSynced,
@@ -8,6 +9,7 @@ import {
   fromVersion1,
   libraryKey,
   parseLibraryBackup,
+  UNDATED,
   type SavedRoute,
 } from '../src/saved-routes';
 import { favorite, record, route } from './library-fixture';
@@ -217,7 +219,7 @@ it('gives the entries of a backup made before ids one each', () => {
   expect(new Set(ids).size).toBe(3);
   expect(routes[0]).toMatchObject({
     key: 'weekend',
-    changedAt: '2026-01-01T00:00:00Z',
+    changedAt: '2026-01-01T00:00:00.000Z',
   });
   expect(favorites.map((f) => f.key)).toEqual(['home', 'work']);
 });
@@ -275,4 +277,132 @@ it('gives an entry arriving under a taken name the first free one', () => {
   const free = freeName(long, (key) => key === long);
   expect(free).toHaveLength(160);
   expect(free.endsWith(' (2)')).toBe(true);
+});
+
+describe("a backup's dates (#441)", () => {
+  const NOW = '2026-12-15T12:00:00.000Z';
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  /** The backup's entries read at NOW, each with `updatedAt`. */
+  function readAt(updatedAt: unknown) {
+    vi.useFakeTimers({ now: Date.parse(NOW), toFake: ['Date'] });
+    const route: Record<string, unknown> = { ...record(), updatedAt };
+    const place: Record<string, unknown> = { ...favorite(), updatedAt };
+    if (updatedAt === undefined) {
+      delete route.updatedAt;
+      delete place.updatedAt;
+    }
+    return parseLibraryBackup(
+      JSON.stringify({
+        format: 'nautavo-library',
+        version: 1,
+        routes: [route],
+        favorites: [place],
+      }),
+    );
+  }
+
+  it('are read in UTC, with their zone or as a bare date', () => {
+    expect(entryDate('2026-12-01T10:20:30.456Z', NOW)).toBe(
+      '2026-12-01T10:20:30.456Z',
+    );
+    expect(entryDate('2026-12-04T23:00:00-03:00', NOW)).toBe(
+      '2026-12-05T02:00:00.000Z',
+    );
+    expect(entryDate('2026-12-05T05:30+05:30', NOW)).toBe(
+      '2026-12-05T00:00:00.000Z',
+    );
+    expect(entryDate('2026-12-05', NOW)).toBe('2026-12-05T00:00:00.000Z');
+    // Read as UTC, a later time with a zone wins over an earlier one
+    // whose text sorts after it.
+    expect(
+      entryDate('2026-12-04T23:00:00-03:00', NOW)! >
+        entryDate('2026-12-05T01:00:00Z', NOW)!,
+    ).toBe(true);
+  });
+
+  it('give no date when they cannot be trusted', () => {
+    for (const value of [
+      undefined,
+      null,
+      42,
+      '',
+      'yesterday',
+      'December 1, 2026',
+      // A time with no zone is local to a device nobody knows.
+      '2026-12-01T10:00:00',
+      '2026-13-01T00:00:00Z',
+      // More than five minutes ahead.
+      '2026-12-15T12:05:00.001Z',
+      '2030-01-01T00:00:00Z',
+    ])
+      expect(entryDate(value, NOW)).toBeUndefined();
+  });
+
+  it('are cut to now up to five minutes ahead', () => {
+    expect(entryDate('2026-12-15T12:05:00.000Z', NOW)).toBe(NOW);
+    expect(entryDate('2026-12-15T12:00:01Z', NOW)).toBe(NOW);
+  });
+
+  it("make an entry's last change its date, in UTC", () => {
+    const { routes, favorites } = readAt('2026-12-04T23:00:00-03:00');
+    for (const entry of [...routes, ...favorites])
+      expect(entry).toMatchObject({
+        updatedAt: '2026-12-05T02:00:00.000Z',
+        changedAt: '2026-12-05T02:00:00.000Z',
+      });
+  });
+
+  it('missing, invalid or far ahead, still import, older than any change of the account', () => {
+    for (const value of [undefined, 'soon', '2030-01-01T00:00:00Z']) {
+      const { routes, favorites } = readAt(value);
+      for (const entry of [...routes, ...favorites]) {
+        // Shown as imported now, but never as a change made now.
+        expect(entry).toMatchObject({ updatedAt: NOW, changedAt: UNDATED });
+        expect(
+          takesSynced(entry, { changedAt: '2026-01-01T00:00:00.000Z' }),
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('missing, stay missing in the next backup and its import', () => {
+    const first = readAt(undefined);
+    const text = exportLibraryBackup(first);
+    const saved = JSON.parse(text) as {
+      routes: object[];
+      favorites: object[];
+    };
+    for (const entry of [...saved.routes, ...saved.favorites])
+      expect(entry).not.toHaveProperty('updatedAt');
+    // The same after the app added directions on its own: a change just
+    // after the entry's, which is still no date.
+    const touched = {
+      ...first.routes[0],
+      changedAt: new Date(Date.parse(UNDATED) + 1).toISOString(),
+    };
+    const again = JSON.parse(
+      exportLibraryBackup({ routes: [touched], favorites: [] }),
+    ) as { routes: object[] };
+    expect(again.routes[0]).not.toHaveProperty('updatedAt');
+    vi.setSystemTime(Date.parse('2026-12-20T00:00:00.000Z'));
+    const reread = parseLibraryBackup(text);
+    for (const entry of [...reread.routes, ...reread.favorites])
+      expect(entry.changedAt).toBe(UNDATED);
+  });
+
+  it('given, stay in the next backup, and a newer one wins over the account', () => {
+    const { routes } = readAt('2026-12-10T00:00:00.000Z');
+    const saved = JSON.parse(
+      exportLibraryBackup({ routes, favorites: [] }),
+    ) as { routes: { updatedAt?: string }[] };
+    expect(saved.routes[0].updatedAt).toBe('2026-12-10T00:00:00.000Z');
+    expect(
+      takesSynced(routes[0], { changedAt: '2026-12-05T00:00:00.000Z' }),
+    ).toBe(false);
+    expect(
+      takesSynced(routes[0], { changedAt: '2026-12-11T00:00:00.000Z' }),
+    ).toBe(true);
+  });
 });

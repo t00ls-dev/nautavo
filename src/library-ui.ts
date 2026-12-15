@@ -19,6 +19,7 @@ import {
   ROUTE_NAME_TAKEN,
   saveFavorite,
   saveNamedRoute,
+  syncAccount,
 } from './saved-routes';
 import { JSON_TYPES, canShareFiles, exportFile } from './share-file';
 import { type IconName, icon, iconControl } from './icons';
@@ -494,9 +495,14 @@ export function setupLibrary(deps: {
     void file
       .text()
       .then((data) => importLibraryBackup(parseLibraryBackup(data)))
-      .then((count) => {
+      .then(async (count) => {
+        // With a sign-in, what was added meets the account's copies at the
+        // next sync, and their later changes win (#441).
+        const synced =
+          count.routes + count.favorites > 0 &&
+          (await syncAccount().catch(() => undefined))?.active === true;
         backupMessage(
-          `${count.routes === 1 ? 'Imported 1 route' : `Imported ${count.routes} routes`}${count.favorites ? (count.favorites === 1 ? ' and 1 favorite' : ` and ${count.favorites} favorites`) : ''}. Existing names were kept.`,
+          `${count.routes === 1 ? 'Imported 1 route' : `Imported ${count.routes} routes`}${count.favorites ? (count.favorites === 1 ? ' and 1 favorite' : ` and ${count.favorites} favorites`) : ''}. Existing names were kept.${synced ? ' Newer changes on your account, deletions included, prevail.' : ''}`,
         );
         return Promise.all([refreshSavedRoutes(), refreshFavorites()]);
       })
