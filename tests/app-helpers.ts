@@ -4,12 +4,112 @@ import {
   type Page,
   type Route,
 } from '@playwright/test';
-import { defaults, encodeState, type State } from '../src/core';
+import {
+  defaults,
+  encodeState,
+  type Route as PlannedRoute,
+  type State,
+} from '../src/core';
 import { GEOCODE_PATH, type GeocodeKind } from '../src/geocode-format';
 import { encodePolyline } from '../src/road-attributes';
 import { REGION_PATH } from '../src/region';
 import { LIBRARY_DATABASE } from '../src/saved-routes';
 
+/**
+ * A saved route as kept before turn directions (#23): its steps have a kind
+ * but no turn direction or location, so opening its Itinerary asks OSRM
+ * once for them (`mockTurnDirections`) and the app saves them on its own.
+ */
+export function routeBeforeTurns(name: string): {
+  state: State;
+  route: PlannedRoute;
+} {
+  const state = defaults();
+  state.name = name;
+  state.points = [
+    { name: 'Start', coord: [-22.9, -43.2] },
+    { name: 'End', coord: [-22.9, -43.1] },
+  ];
+  return {
+    state,
+    route: {
+      segments: [
+        [
+          [-22.9, -43.2],
+          [-22.9, -43.15],
+          [-22.9, -43.1],
+        ],
+      ],
+      steps: [
+        {
+          name: 'Rua A',
+          ref: '',
+          distance: 5000,
+          duration: 300,
+          kind: 'depart',
+        },
+        { name: 'Rua B', ref: '', distance: 5200, duration: 300, kind: 'turn' },
+      ],
+      distance: 10200,
+      duration: 600,
+      provider: 'OSRM',
+    },
+  };
+}
+/**
+ * OSRM answering with the road of `routeBeforeTurns`, now with directions
+ * (a left turn onto Rua B); the requests it took, as they come.
+ */
+export async function mockTurnDirections(page: Page): Promise<string[]> {
+  const requests: string[] = [];
+  await page.route('**/route/v1/driving/**', (r) => {
+    requests.push(r.request().url());
+    return r.fulfill({
+      json: {
+        code: 'Ok',
+        waypoints: [
+          { location: [-43.2, -22.9], distance: 0 },
+          { location: [-43.1, -22.9], distance: 0 },
+        ],
+        routes: [
+          {
+            distance: 10200,
+            duration: 600,
+            geometry: {
+              coordinates: [
+                [-43.2, -22.9],
+                [-43.1, -22.9],
+              ],
+            },
+            legs: [
+              {
+                steps: [
+                  {
+                    name: 'Rua A',
+                    distance: 5000,
+                    duration: 300,
+                    maneuver: { type: 'depart', location: [-43.2, -22.9] },
+                  },
+                  {
+                    name: 'Rua B',
+                    distance: 5200,
+                    duration: 300,
+                    maneuver: {
+                      type: 'turn',
+                      modifier: 'left',
+                      location: [-43.15, -22.9],
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+  });
+  return requests;
+}
 /** The development server Playwright starts (playwright.config.ts). */
 export const base = 'http://127.0.0.1:5173/';
 /** The production preview the offline tests use. */

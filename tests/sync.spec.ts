@@ -38,7 +38,13 @@ import {
   stopAccounts,
   userId,
 } from './account-harness';
-import { libraryEntry, openSavedRoutes } from './app-helpers';
+import {
+  libraryEntry,
+  mockTurnDirections,
+  openSavedRoutes,
+  openTab,
+  routeBeforeTurns,
+} from './app-helpers';
 import { bodyOf, favorite, record, uuid } from './library-fixture';
 
 // The sync of saved routes and favorites between two devices (two browser
@@ -1136,3 +1142,126 @@ for (const [width, language, message] of [
     ).toBe(true);
     await page.context().close();
   });
+
+// Directions the app adds to a saved route on its own (#441).
+
+/** The route `X` named `name` as kept before turn directions, changed at `changedAt`. */
+const beforeTurns = (name: string, changedAt: string): SavedRoute => ({
+  ...localCopy(X, name, changedAt),
+  ...routeBeforeTurns(name),
+});
+/** Whether the device's copy of `X` has the directions OSRM adds. */
+const hasTurns = async (page: Page) =>
+  JSON.stringify(await routeHere(page, X)).includes('"modifier":"left"');
+/** Opens the saved route `name` and its Itinerary, which adds its directions. */
+async function addDirections(page: Page, name: string) {
+  await openSavedRoutes(page);
+  await page
+    .getByRole('button', { name: `Open saved route: ${name}`, exact: true })
+    .click();
+  await openTab(page, 'itinerary');
+  await expect(page.locator('#itinerary li').nth(1)).toContainText('Turn left');
+  await expect.poll(() => hasTurns(page)).toBe(true);
+}
+
+for (const [label, account] of [
+  ['a later edit', editedElsewhere],
+  ['a deletion', deletedElsewhere],
+] as const)
+  test(`directions added on their own to a route restored with no date never win over ${label} on the account`, async ({
+    browser,
+  }) => {
+    const cookie = await signedIn();
+    await account(cookie);
+    const before = await stored();
+    const page = await device(browser, { jar: new CookieJar(cookie) });
+    await mockTurnDirections(page);
+    const entry: Record<string, unknown> = portable(
+      beforeTurns('Coast ride', T1),
+    );
+    delete entry.updatedAt;
+    await restore(page, backupFile([entry]), IMPORTED);
+    await addDirections(page, 'Coast ride');
+    // Saved here on their own, just after the entry's own time: still no date.
+    expect(await routeHere(page, X)).toMatchObject({
+      changedAt: '1970-01-01T00:00:00.001Z',
+    });
+    await signInLater(page);
+    if (label === 'a deletion')
+      await expect.poll(() => routeHere(page, X)).toBeUndefined();
+    else {
+      await expect
+        .poll(async () => (await routeHere(page, X))?.name)
+        .toBe('Coast ride edited');
+      expect(await routeHere(page, X)).toMatchObject({
+        changedAt: T2,
+        syncedAt: T2,
+      });
+    }
+    // The account holds what it held, row and body.
+    expect(await stored()).toEqual(before);
+    await page.context().close();
+  });
+
+test('directions added on their own to a synced route reach the account and the other device', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  await fromAnotherDevice(cookie, [
+    sent('route', beforeTurns('Coast ride', T1)),
+  ]);
+  const first = await syncDevice(browser, cookie);
+  const second = await syncDevice(browser, cookie);
+  for (const page of [first, second])
+    await expect
+      .poll(async () => (await routeHere(page, X))?.syncedAt)
+      .toBe(T1);
+  expect(await hasTurns(second)).toBe(false);
+  await mockTurnDirections(first);
+  await addDirections(first, 'Coast ride');
+  // Sent and kept, just after the time the route had.
+  await expect
+    .poll(async () => (await onAccount())?.changedAt)
+    .toBe('2026-12-05T00:00:00.001Z');
+  await expect
+    .poll(async () => (await routeHere(first, X))?.syncedAt)
+    .toBe('2026-12-05T00:00:00.001Z');
+  // The other device gets them when it opens again, with no edit.
+  await second.reload();
+  await expect.poll(() => hasTurns(second)).toBe(true);
+  expect(await routeHere(second, X)).toMatchObject({
+    name: 'Coast ride',
+    changedAt: '2026-12-05T00:00:00.001Z',
+    syncedAt: '2026-12-05T00:00:00.001Z',
+  });
+  await first.context().close();
+  await second.context().close();
+});
+
+test('directions added on their own never overwrite a later edit made on another device', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  await fromAnotherDevice(cookie, [
+    sent('route', beforeTurns('Coast ride', T1)),
+  ]);
+  const page = await syncDevice(browser, cookie);
+  await expect.poll(async () => (await routeHere(page, X))?.syncedAt).toBe(T1);
+  // Edited on another device after this one last read the account.
+  await fromAnotherDevice(cookie, [
+    sent('route', beforeTurns('Coast ride edited', T3)),
+  ]);
+  const before = await stored();
+  await mockTurnDirections(page);
+  await addDirections(page, 'Coast ride');
+  // The next sync takes the edit, and the account keeps it.
+  await expect
+    .poll(async () => (await routeHere(page, X))?.name)
+    .toBe('Coast ride edited');
+  expect(await routeHere(page, X)).toMatchObject({
+    changedAt: T3,
+    syncedAt: T3,
+  });
+  expect(await stored()).toEqual(before);
+  await page.context().close();
+});
