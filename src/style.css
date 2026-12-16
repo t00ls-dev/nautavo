@@ -5336,6 +5336,13 @@ dialog.nav-notice::backdrop {
   border: 0;
   background: none;
 }
+/* The sheet scrolls on its own (dialog.nav-notice) and keeps a drag at its
+   end, as other scrolling sheets do. Without it, in Chrome on an iPhone, a
+   drag at the end with the keyboard open left a blank band at the bottom of
+   the screen once the keyboard closed (#482, compared on the device). */
+#share-image-dialog {
+  overscroll-behavior-y: contain;
+}
 .share-image-preview {
   display: grid;
   /* The image's own 1080 px never widen the sheet past the screen. */
