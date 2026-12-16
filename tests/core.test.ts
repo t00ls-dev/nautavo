@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
+import { random } from './random';
 import {
+  addressHash,
   defaults,
   MAX_POINTS,
   parseCoordinates,
@@ -288,7 +290,7 @@ describe('short v2 links', () => {
     ],
   ])('rejects %s', (_, hash) => expect(() => decodeState(hash)).toThrow());
   it('rejects oversized links and payloads', () => {
-    expect(() => decodeState('#v2=' + 'A'.repeat(8000))).toThrow();
+    expect(() => decodeState('#v2=' + 'A'.repeat(60000))).toThrow();
     const bomb = toLink([
       [
         ['A'.repeat(300000), 1, 2],
@@ -300,6 +302,41 @@ describe('short v2 links', () => {
     expect(bomb.length).toBeLessThan(8000);
     expect(() => decodeState(bomb)).toThrow('invalid or too large');
   });
+  /** Random UTF-16 text: BMP letters and lone surrogates compress least. */
+  const noise = (next: () => number, length: number) =>
+    Array.from({ length }, () =>
+      String.fromCharCode(
+        next() < 0.5
+          ? 0xd800 + Math.floor(next() * 0x800)
+          : 0xe000 + Math.floor(next() * 0x2000),
+      ),
+    ).join('');
+  const largest = (seed: number, place = 240) => {
+    const next = random(seed);
+    const s = defaults();
+    s.points = Array.from({ length: MAX_POINTS }, () => ({
+      name: noise(next, place),
+      coord: [next() * 180 - 90, next() * 360 - 180] as Coord,
+    }));
+    s.name = noise(next, 160);
+    s.language = 'pt';
+    s.departure = '2026-12-16T10:00:00.000Z';
+    s.prefer = false;
+    s.avoidUnpaved = false;
+    return s;
+  };
+  it.each([1, 2, 3])(
+    'reads back the largest route the editor allows (seed %i, #445)',
+    (seed) => {
+      const s = largest(seed);
+      const hash = addressHash(s);
+      expect(hash).toBe(encodeState(s));
+      expect(hash.length).toBeGreaterThan(8000);
+      expect(decodeState(hash).points).toHaveLength(MAX_POINTS);
+    },
+  );
+  it('writes no address past what it reads', () =>
+    expect(addressHash(largest(1, 2000))).toBe(''));
   it('validates editor and backup state without rounding coordinates', () => {
     const s = sample();
     expect(validateState(JSON.parse(JSON.stringify(s)))).toEqual(s);

@@ -8,6 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- A route with many points and long names opens again after a reload, a change of language or a return from Help or What's new, instead of saying its link is invalid; when its link is too long to share, Copy link, Route image and Print route leave it out and say to share its GPX, TCX or FIT file instead.
 - In Chrome on an iPhone, editing the message of Share image no longer leaves a blank band at the bottom of the screen after the keyboard closes.
 - On iPhones, the page with a route is no longer wider than the screen, so it can no longer be left shifted to the side with a blank strip at the right edge.
 

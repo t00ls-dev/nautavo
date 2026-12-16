@@ -97,8 +97,8 @@ export function setupShareImage(deps: {
   title: () => string;
   /** A point's own name, or null for a name the app gave it. */
   placeName: (index: number) => string | null;
-  /** The route's link, brought up to date. */
-  link: () => string;
+  /** The route's link, brought up to date, or null when too long to share. */
+  link: () => string | null;
   fileName: (extension: 'png') => string;
   locale: () => string;
   status: (message: string) => void;
@@ -577,9 +577,11 @@ export function setupShareImage(deps: {
     shareButton.disabled = downloadButton.disabled = !made;
   }
 
+  let longLink = false;
   /**
    * The message offered with a route's image. Its link carries every point,
-   * the ends included, so it is left out while the ends are hidden.
+   * the ends included, so it is left out while the ends are hidden, or
+   * when too long to share (`longLink`).
    */
   function defaultMessage(places: boolean): string {
     const state = deps.state(),
@@ -599,11 +601,14 @@ export function setupShareImage(deps: {
       );
     if (route)
       lines.push(distanceLabel(route.distance, distanceUnits(), locale));
-    if (places) lines.push(deps.link());
+    const link = places ? deps.link() : null;
+    longLink = places && !link;
+    if (link) lines.push(link);
     return lines.join('\n');
   }
-  /** Says the link shows the ends, while they are hidden from the image. */
+  /** Says the link shows the ends, while they are hidden from the image, or that it was too long. */
   function linkHint() {
+    $('share-image-link-long').hidden = mode !== 'route' || !longLink;
     $('share-image-message-hint').hidden =
       mode !== 'route' ||
       check('places').checked ||

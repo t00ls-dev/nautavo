@@ -196,8 +196,15 @@ export const fromBase64Url = (text: string) =>
     c.charCodeAt(0),
   );
 const SERVER_KEYS = ['osrm', 'valhalla', 'nominatim'] as const;
-const MAX_V1_LINK = 60000;
-const MAX_V2_LINK = 8000;
+/**
+ * Longest `#v1=` or `#v2=` address read back: above the largest route the
+ * editor allows (`MAX_POINTS` points with 240-character names and a
+ * 160-character name, at worst about 44,300 characters as `#v2=`), so every
+ * address the app writes opens again (#445).
+ */
+const MAX_LINK = 60000;
+/** Longest route link the app offers to share; a longer route is shared as a file. */
+export const MAX_SHARED_LINK = 8000;
 const MAX_V2_JSON_BYTES = 256 * 1024;
 const roundCoordinate = (n: number) => Math.round(n * 1e6) / 1e6;
 const INVALID_LINK = 'This route link is invalid or too large.';
@@ -240,6 +247,11 @@ export function encodeState(state: State): string {
     '#v2=' +
     toBase64Url(deflateSync(strToU8(JSON.stringify(payload)), { level: 9 }))
   );
+}
+/** The address of `state`, or none past what `decodeState` reads. */
+export function addressHash(state: State): string {
+  const hash = encodeState(state);
+  return hash.length <= MAX_LINK ? hash : '';
 }
 /** Maps a `#v2=` payload back to the State shape; anything unexpected is left for `validateState` to reject. */
 function decodeV2(text: string): unknown {
@@ -287,10 +299,9 @@ function decodeV2(text: string): unknown {
 }
 export function decodeState(hash: string): State {
   if (!hash || hash === '#') return defaults();
-  if (hash.startsWith('#v2=') && hash.length <= MAX_V2_LINK)
-    return validateState(decodeV2(hash.slice(4)));
-  if (!hash.startsWith('#v1=') || hash.length > MAX_V1_LINK)
-    throw new Error(INVALID_LINK);
+  if (hash.length > MAX_LINK) throw new Error(INVALID_LINK);
+  if (hash.startsWith('#v2=')) return validateState(decodeV2(hash.slice(4)));
+  if (!hash.startsWith('#v1=')) throw new Error(INVALID_LINK);
   return validateState(
     JSON.parse(new TextDecoder().decode(fromBase64Url(hash.slice(4)))),
   );

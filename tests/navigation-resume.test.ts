@@ -43,6 +43,14 @@ describe('navigation resume', () => {
     });
   });
 
+  it('keeps nothing for a route too large for the address (#445)', () => {
+    rememberNavigation(route, HASH, 0);
+    rememberNavigation(route, '', 1000);
+    rememberProgress(RESUME_EVERY.distance + 1, 1000 + RESUME_EVERY.time);
+    expect(stored()).toBeNull();
+    expect(resumableNavigation('', 2000)).toBeNull();
+  });
+
   it('writes progress only every so often, or at once when asked', () => {
     rememberNavigation(route, HASH, 0);
     rememberProgress(50, 1000);

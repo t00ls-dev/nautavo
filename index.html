@@ -163,7 +163,10 @@
           ><span class="toggle-label">Route panel</span
           ><span class="peek" aria-hidden="true"
             ><strong id="peek-main"></strong><span id="peek-status"></span
-          ></span>
+            ><span id="peek-address" hidden
+              >Reloading may lose this route</span
+            ></span
+          >
         </button>
         <aside id="route-panel" aria-label="Plan your route">
           <h1 class="sr-only">Plan your route</h1>
@@ -250,6 +253,9 @@
               You are offline. The route on screen and saved routes still work;
               routing, search, weather, elevation and surface need a connection.
             </p>
+          </div>
+          <div id="address-notice" class="notice warning" role="status" hidden>
+            <p id="address-notice-text"></p>
           </div>
           <section id="summary" aria-label="Route summary" hidden>
             <div class="summary-head">
@@ -954,6 +960,9 @@
         ><textarea id="share-image-message" rows="3"></textarea
         ><span id="share-image-message-hint" class="hint" hidden
           >The link opens the route with its start and destination.</span
+        ><span id="share-image-link-long" class="hint" hidden
+          >This route is too long for a link. Share its GPX, TCX or FIT file
+          instead.</span
         ></label
       >
       <p class="hint">
