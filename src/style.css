@@ -218,10 +218,14 @@ textarea:focus-visible {
   position: relative;
   white-space: nowrap;
 }
+/* The invisible file input keeps its own content inside its box: WebKit draws
+   it past a narrow box (Import as an icon at the end of the phone's action
+   bar), which made the page 54 px wider than the screen on an iPhone (#482). */
 .file-button input {
   position: absolute;
   inset: 0;
   width: 100%;
+  overflow: hidden;
   opacity: 0;
   cursor: pointer;
 }
