@@ -20,7 +20,7 @@ import {
   snackbarSpeech,
   SNACKBAR_GONE,
 } from './app-helpers';
-import { device } from './account-browser';
+import { closeDevices, device } from './account-browser';
 import { failReads, type Failing, type Store } from './failing-reads';
 import { favorite, record } from './library-fixture';
 import { mockBasemap } from './map-helpers';
@@ -28,6 +28,7 @@ import { mockBasemap } from './map-helpers';
 const start = '-22.930929, -43.238286',
   end = '-23.050160, -43.535240';
 
+test.afterEach(closeDevices);
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
   await mockBasemap(page);

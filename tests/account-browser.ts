@@ -3,7 +3,12 @@
 // its session cookie kept here as the browser would keep it, and Turnstile's
 // script answered with a stub that passes. Shared by the specs of the sync
 // and of the account's section in Settings, with a device to test them on.
-import { expect, type Browser, type Page } from '@playwright/test';
+import {
+  expect,
+  type Browser,
+  type BrowserContext,
+  type Page,
+} from '@playwright/test';
 import {
   ACCOUNT_PATH,
   AUTH_PATH,
@@ -205,8 +210,12 @@ export const putRows = (
   sync?: Partial<SyncAccount>,
 ) =>
   page.evaluate(
-    ([database, rows, sync]) =>
+    ([database, text, sync]) =>
       new Promise<void>((resolve, reject) => {
+        const rows = JSON.parse(text) as {
+          routes?: LibraryRow[];
+          favorites?: LibraryRow[];
+        };
         const open = indexedDB.open(database);
         open.onsuccess = () => {
           const db = open.result;
@@ -232,8 +241,22 @@ export const putRows = (
           tx.onerror = () => reject(tx.error ?? new Error('IndexedDB failed'));
         };
       }),
-    [LIBRARY_DATABASE, rows, sync] as const,
+    // As one string: far less to send than the same rows as values.
+    [LIBRARY_DATABASE, JSON.stringify(rows), sync] as const,
   );
+
+/** The devices of the test running, closed after it (`closeDevices`). */
+const devices = new Set<BrowserContext>();
+/**
+ * Closes every device the test opened, whether it passed or failed, so none
+ * keeps syncing once the test is over: run it after each test (before the
+ * Worker's local D1 stops, in the account's specs).
+ */
+export async function closeDevices(): Promise<void> {
+  const open = [...devices];
+  devices.clear();
+  await Promise.all(open.map((context) => context.close()));
+}
 
 /**
  * A device: a new browser context on the planner, in `language`, whose
@@ -260,6 +283,7 @@ export async function device(
     ...(options.viewport ? { viewport: options.viewport } : {}),
     hasTouch: options.touch ?? false,
   });
+  devices.add(context);
   await context.route('https://**/*', (r) => r.fulfill({ status: 204 }));
   await mockBasemap(context);
   const page = await context.newPage();

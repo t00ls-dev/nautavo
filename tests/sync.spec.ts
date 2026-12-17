@@ -22,6 +22,7 @@ import {
 } from '../src/sync-format';
 import {
   CookieJar,
+  closeDevices,
   device,
   openAccount,
   patchSyncState,
@@ -56,6 +57,8 @@ import { bodyOf, favorite, record, uuid } from './library-fixture';
 test.beforeAll(startAccounts);
 test.afterAll(stopAccounts);
 test.beforeEach(resetAccounts);
+// Before the local D1 stops: no device syncs with it once a test ends.
+test.afterEach(closeDevices);
 
 /** How many requests each device made to the sync route, by device. */
 const asked = new Map<Page, () => number>();

@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import {
   CookieJar,
+  closeDevices,
   device,
   mockTurnstile,
   openAccount,
@@ -22,7 +23,7 @@ import {
   stopAccounts,
 } from './account-harness';
 import { libraryEntry } from './app-helpers';
-import { favorite, record, uuid } from './library-fixture';
+import { bodyOf, favorite, record, uuid } from './library-fixture';
 
 // The optional account in Settings, on the real Worker with a local D1:
 // signing in with a code by email, the sync it turns on, the export, the
@@ -31,6 +32,8 @@ import { favorite, record, uuid } from './library-fixture';
 test.beforeAll(startAccounts);
 test.afterAll(stopAccounts);
 test.beforeEach(resetAccounts);
+// Before the local D1 stops: no device syncs with it once a test ends.
+test.afterEach(closeDevices);
 
 const ADDRESS = 'ana@example.com';
 const LONG_ADDRESS = 'maria.fernanda.albuquerque@example.com';
@@ -478,13 +481,14 @@ test('say which entries stay only on this device and why, not that all synced', 
   browser,
 }) => {
   const cookie = await signedIn(ADDRESS);
-  // Another device already filled 1.3 MB of the account's 2 MB.
+  // Another device already filled 1.3 MB of the account's 2 MB, with a
+  // route this device reads: only the refusals leave the sync incomplete.
   const filler = {
     id: uuid(50),
-    kind: 'favorite',
+    kind: 'route',
     changedAt: '2026-12-01T00:00:00.000Z',
     deleted: false,
-    body: 'A'.repeat(1_733_336),
+    body: bodyOf(JSON.stringify(trackRoute('Filler', uuid(50), 77_600))),
   };
   expect(await sendToAccount(cookie, filler)).toBe('accepted');
   // Weekend fits; Coast ride (about 0.9 MB) is over the account's room;
