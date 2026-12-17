@@ -8,7 +8,7 @@ import {
   openTab,
   setLanguage,
 } from './app-helpers';
-import { road } from './local-frame';
+import { road, segmentsGpx } from './local-frame';
 import { indexTrack } from '../src/track-position';
 import { mapIdle, mapReady, markerOffset, mockBasemap } from './map-helpers';
 
@@ -158,21 +158,12 @@ for (const [lang, width] of [
     await page.goto(`${base}?lang=${lang}`);
     await mapReady(page);
     const segments = [road(0, 1000, 250), road(0, 1000, 250, 1200)];
-    const parts = segments
-      .map(
-        (segment, s) =>
-          `<trkseg>${segment
-            .map(
-              ([lat, lon], i) =>
-                `<trkpt lat="${lat}" lon="${lon}"><ele>${s ? 500 : 100 + 25 * i}</ele></trkpt>`,
-            )
-            .join('')}</trkseg>`,
-      )
-      .join('');
     await page.locator('#import').setInputFiles({
       name: 'climb-and-gap.gpx',
       mimeType: 'application/gpx+xml',
-      buffer: Buffer.from(`<gpx><trk>${parts}</trk></gpx>`),
+      buffer: Buffer.from(
+        segmentsGpx(segments, (s, i) => (s ? 500 : 100 + 25 * i)),
+      ),
     });
     await openTab(page, 'elevation');
     await expect(page.locator('#elevation .climb')).toHaveCount(1);
