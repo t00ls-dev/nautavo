@@ -409,12 +409,14 @@ test("the panel footer and the help page link to What's new in the chosen langua
   ).toHaveAttribute('href', './changelog?lang=pt#v2=abc');
 });
 
-test('the headers of the separate pages fit on one line from 320 px', async ({
-  page,
-}) => {
-  await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
-  const problems: string[] = [];
-  for (const path of separatePages)
+// One test per page, each in both languages at every width: 80 page loads in
+// one test came close to its 30 s limit on the CI runners.
+for (const path of separatePages)
+  test(`the header of ${path} fits on one line from 320 px`, async ({
+    page,
+  }) => {
+    await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
+    const problems: string[] = [];
     for (const lang of ['en', 'pt'])
       // 380 px is where the wordmark shows again, beside Voltar ao mapa.
       for (const width of [320, 360, 380, 390, 430]) {
@@ -441,8 +443,8 @@ test('the headers of the separate pages fit on one line from 320 px', async ({
         });
         problems.push(...found.map((p) => `${path} ${lang} ${width}: ${p}`));
       }
-  expect(problems).toEqual([]);
-});
+    expect(problems).toEqual([]);
+  });
 
 for (const [path, id, title] of [
   ['komoot-alternative', 'komoot', 'Nautavo: Alternativa ao Komoot'],
