@@ -44,7 +44,16 @@ import {
   geocodeRoute,
   serverFailure,
   twoPointLink,
-  liveness,
+  surfaceLayout,
+  controlsUnder,
+  snackbarTaps,
+  snackbarPlace,
+  safeArea,
+  SNACKBAR_SIZES,
+  NO_INSETS,
+  snackbarShown,
+  snackbarSpeech,
+  SNACKBAR_GONE,
 } from './app-helpers';
 import { OSRM_PATH } from '../src/routing-proxy-format';
 const start = '-22.930929, -43.238286',
@@ -767,7 +776,7 @@ test('imports FIT and TCX files by content and reports damaged files', async ({
     mimeType: 'application/octet-stream',
     buffer: bytes,
   });
-  await expect(page.locator('#status')).toHaveText(
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
     'Route imported. Edits recalculate only the changed sections.',
   );
   await expect(page.locator('#download')).toBeEnabled();
@@ -796,11 +805,9 @@ test('imports FIT and TCX files by content and reports damaged files', async ({
   });
   await expect(page.locator('#route-name')).toHaveValue('Costa');
   await expect(page.locator('#download')).toBeEnabled();
-  // The track check of this import ends first, so its message cannot
+  // The track check of this import ends first, at Route ready, so it cannot
   // replace the error below.
-  await expect(page.locator('#status')).toHaveText(
-    'Rota importada. Alterações recalculam só os trechos alterados.',
-  );
+  await expect(page.locator('#status')).toHaveText('Rota pronta.');
 
   const damaged = Buffer.from(bytes);
   damaged[30] ^= 0xff;
@@ -812,6 +819,8 @@ test('imports FIT and TCX files by content and reports damaged files', async ({
   await expect(page.locator('#status')).toHaveText(
     'Este arquivo FIT está corrompido (soma de verificação não confere).',
   );
+  // Its error alone: the earlier import's notice is gone.
+  await expect(page.locator('#snackbar .snackbar-bar')).toHaveCount(0);
   // The previous route is kept.
   await expect(page.locator('#route-name')).toHaveValue('Costa');
   await expect(page.locator('#download')).toBeEnabled();
@@ -931,12 +940,12 @@ test('editing an imported track reroutes only the track around the edit', async 
     ),
   });
   await expect(page.locator('#download')).toBeEnabled();
-  // The check against the roads ends with its own status: waited for, so it
-  // cannot replace a later one (Settings applied) under load.
-  await expect(page.locator('#status')).toHaveText(
-    'Route imported. Edits recalculate only the changed sections.',
-    { timeout: 15000 },
-  );
+  // The check against the roads ends at Route ready, as it changes nothing:
+  // waited for, so it cannot replace a later status (Settings applied)
+  // under load.
+  await expect(page.locator('#status')).toHaveText('Route ready.', {
+    timeout: 15000,
+  });
   const count = await page.locator('#points li').count();
   expect(count).toBeGreaterThan(3);
   // Automatic stops are named by their place on the route (#208), in order.
@@ -1295,6 +1304,7 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
     en: 'This route is too long for a link. Share the file instead.',
     pt: 'Esta rota é longa demais para um link. Compartilhe o arquivo.',
   };
+  const DISMISS = { en: 'Dismiss notification', pt: 'Dispensar aviso' };
   const NOT_COPIED = {
     en: 'Link not copied: route too long. Share the file instead.',
     pt: 'Link não copiado: rota longa demais. Compartilhe o arquivo.',
@@ -1355,61 +1365,135 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
       page,
       context,
     }) => {
-      test.setTimeout(90000);
+      test.setTimeout(120000);
       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
       await setup(page);
       await page.goto(
         `${base}${language === 'pt' ? '?lang=pt' : ''}${encodeStateV1(route)}`,
       );
       await shown(page);
+      // Time moves on when the test says, so the snackbar shows for as long
+      // as each width's checks take.
+      await page.clock.install();
       const clipboard = () =>
         page.evaluate(() => navigator.clipboard.readText());
       await page.evaluate(() => navigator.clipboard.writeText('before'));
-      // A tap on Copy link: the warning snackbar over the open sheet, whole,
-      // in view and clear of Copy link; nothing copied.
-      const menu = page.locator('#export-menu'),
-        bar = page.locator('#export-snackbar .snackbar-bar');
-      for (const width of widths) {
-        await page.setViewportSize({ width, height: 800 });
-        await exportAs(page, 'share');
-        await expect(bar).toHaveText(NOT_COPIED[language]);
+      const sheet = '#export-menu',
+        menu = page.locator(sheet),
+        region = page.locator('#snackbar'),
+        bar = region.locator('.snackbar-bar');
+      const safe = await safeArea(page);
+      for (const size of SNACKBAR_SIZES) {
+        await page.setViewportSize(size);
+        await safe.set(size.insets);
+        if (await menu.isHidden()) await page.locator('#export').click();
+        const before = await surfaceLayout(page, sheet);
+        const said = await page.locator('#status').textContent();
+        // A tap on Copy link: the warning snackbar, nothing copied, the
+        // sheet still open.
+        await page.locator('#share').click();
+        await expect(bar.locator('.snackbar-message')).toHaveText(
+          NOT_COPIED[language],
+        );
         await expect(bar).toHaveAttribute('data-kind', 'warning');
         await expect(menu).toBeVisible();
-        await expect(page.locator('#status')).toHaveText(
+        await expect(page.locator('#status')).not.toHaveText(
           LINK_TOO_LONG[language],
         );
         expect(await clipboard()).toBe('before');
-        // Said once: by the snackbar, while the status line shows it unsaid.
-        expect(await liveness(page, '#export-snackbar')).toBe('polite');
-        expect(await liveness(page, '#status')).toBe('off');
-        expect(await fitsWidth(page, '#export-snackbar .snackbar-bar')).toEqual(
-          { inside: true, whole: true, page: true },
+        // Said once, by the snackbar alone: not in the status line.
+        expect(
+          await snackbarSpeech(page, '#snackbar', DISMISS[language]),
+        ).toEqual({
+          words: 'polite',
+          said: NOT_COPIED[language],
+          shownWords: 'true',
+          dismiss: 'off',
+          named: 1,
+        });
+        // The status line keeps its words, so it says nothing new.
+        await expect(page.locator('#status')).toHaveText(said!);
+        await bar.evaluate((e) =>
+          Promise.all(e.getAnimations().map((a) => a.finished)),
         );
+        expect(await fitsWidth(page, '#snackbar .snackbar-bar')).toEqual({
+          inside: true,
+          whole: true,
+          page: true,
+        });
+        // At the top, centered, below the safe area, at the place it has
+        // over the planner and Settings: over the sheet or menu, it covers
+        // none of its controls, and Close still works; only its × takes a
+        // tap; the focus stays on Copy link; the sheet and the page keep
+        // their places, sizes and scrolling.
         await expect
-          .poll(() =>
-            bar.evaluate((e) => {
-              const box = e.getBoundingClientRect();
-              const over = document.elementFromPoint(
-                box.left + box.width / 2,
-                box.top + box.height / 2,
-              );
-              const share = document
-                .getElementById('share')!
-                .getBoundingClientRect();
-              return (
-                box.top >= 0 &&
-                box.bottom <= innerHeight &&
-                !!over &&
-                e.contains(over) &&
-                share.bottom <= box.top
+          .poll(() => snackbarPlace(page, '#snackbar', sheet))
+          .toMatchObject({ belowSafeArea: true, centered: true });
+        // No control of the sheet is under it but, at most, GPX, TCX and
+        // FIT, each still taking a tap at its center.
+        expect(
+          (await controlsUnder(page, '#snackbar .snackbar-bar', sheet)).filter(
+            (name) => !['', 'GPX', 'TCX', 'FIT'].includes(name),
+          ),
+        ).toEqual([]);
+        expect(
+          await page.evaluate(() =>
+            [
+              ...document.querySelectorAll(
+                '#export-menu .export-file .segmented label',
+              ),
+            ].map((choice) => {
+              const box = choice.getBoundingClientRect();
+              return choice.contains(
+                document.elementFromPoint(
+                  box.left + box.width / 2,
+                  box.top + box.height / 2,
+                ),
               );
             }),
-          )
-          .toBe(true);
+          ),
+        ).toEqual([true, true, true]);
+        expect(await snackbarTaps(page, '#snackbar')).toEqual({
+          dismiss: true,
+          through: true,
+        });
+        await expect(page.locator('#share')).toBeFocused();
+        expect(await surfaceLayout(page, sheet)).toEqual(before);
+        // Gone after its time, with everything as it was.
+        await page.clock.runFor(8000);
+        await expect
+          .poll(() => snackbarShown(page, '#snackbar'))
+          .toEqual(SNACKBAR_GONE);
+        // Its leaving moves no focus.
+        await expect(page.locator('#share')).toBeFocused();
+        await expect(menu).toBeVisible();
+        expect(await surfaceLayout(page, sheet)).toEqual(before);
+        // Again, dismissed by its ×: gone at once, the sheet open as it
+        // was and the focus back on Copy link.
+        await page.locator('#share').click();
+        await page.locator('#snackbar .snackbar-dismiss').click();
+        expect(await snackbarShown(page, '#snackbar')).toEqual(SNACKBAR_GONE);
+        await expect(menu).toBeVisible();
+        await expect(page.locator('#share')).toBeFocused();
+        expect(await surfaceLayout(page, sheet)).toEqual(before);
+        // On a phone, the sheet's Close works with the snackbar showing.
+        if (size.width < 760) {
+          await page.locator('#share').click();
+          await expect(bar).toBeVisible();
+          await page.locator('#close-export').click();
+          await expect(menu).toBeHidden();
+          await page.locator('#snackbar .snackbar-dismiss').click();
+        } else await page.keyboard.press('Escape');
       }
-      // Each way out closes the sheet and takes the snackbar with it, so
-      // Export reopens without it and without the room kept for it.
+      await safe.set(NO_INSETS);
+      // Each way out closes the sheet and leaves the snackbar where it was,
+      // shown and not said again, for the rest of its time; Export then
+      // reopens as it was (read at once, well within the snackbar's time).
       await page.setViewportSize({ width: 390, height: 800 });
+      if (await menu.isVisible()) await page.keyboard.press('Escape');
+      await page.locator('#export').click();
+      const opened = await surfaceLayout(page, sheet);
+      await page.keyboard.press('Escape');
       const outs = [
         () => page.locator('#close-export').click(),
         () => page.mouse.click(195, 20),
@@ -1418,17 +1502,15 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
       for (const out of outs) {
         await exportAs(page, 'share');
         await expect(bar).toBeVisible();
+        const shown = await snackbarShown(page, '#snackbar');
         await out();
         await expect(menu).toBeHidden();
-        await expect(page.locator('#export-snackbar')).toBeEmpty();
+        expect(await snackbarShown(page, '#snackbar')).toEqual(shown);
+        await page.locator('#snackbar .snackbar-dismiss').click();
+        expect(await snackbarShown(page, '#snackbar')).toEqual(SNACKBAR_GONE);
         await page.locator('#export').click();
         await expect(menu).toBeVisible();
-        await expect(page.locator('#export-snackbar')).toBeEmpty();
-        expect(
-          await menu.evaluate((e) =>
-            e.style.getPropertyValue('--snackbar-room'),
-          ),
-        ).toBe('');
+        expect(await surfaceLayout(page, sheet)).toEqual(opened);
         await page.keyboard.press('Escape');
         await expect(menu).toBeHidden();
       }
@@ -1489,12 +1571,14 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
         await page.setViewportSize({ width, height: 800 });
         await page.evaluate(() => navigator.clipboard.writeText('before'));
         await exportAs(page, 'share');
-        await expect(page.locator('#status')).toHaveText(
+        await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
           language === 'pt' ? 'Link copiado.' : 'Link copied.',
         );
         await expect(page.locator('#export-menu')).toBeHidden();
-        await expect(page.locator('#export-snackbar')).toBeEmpty();
-        expect(await liveness(page, '#status')).toBe('polite');
+        await page
+          .getByRole('button', { name: DISMISS[language], exact: true })
+          .click();
+        expect(await snackbarShown(page, '#snackbar')).toEqual(SNACKBAR_GONE);
         expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
           page.url(),
         );
@@ -1565,14 +1649,17 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
       await expect(page.locator('#help')).not.toHaveAttribute('href', /#/);
       await page.evaluate(() => navigator.clipboard.writeText('before'));
       await exportAs(page, 'share');
-      await expect(page.locator('#status')).toHaveText(LINK_TOO_LONG[language]);
+      await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+        NOT_COPIED[language],
+      );
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
         'before',
       );
       await page.keyboard.press('Escape');
       await expect(page.locator('#export-menu')).toBeHidden();
       // Phones: the full notice in the open panel and, open or closed, the
-      // short one on the handle, below the status it leaves in view.
+      // short one on the handle, below the status (open) or the distance
+      // and time (closed) it leaves in view.
       const fits = { inside: true, whole: true, page: true };
       const handle = page.locator('#panel-toggle');
       for (const width of widths) {
@@ -1586,12 +1673,14 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
             expect(await fitsWidth(page, '#address-notice')).toEqual(fits);
           }
           await expect(callout).toBeVisible();
-          await expect(peekStatus).toHaveText(LINK_TOO_LONG[language]);
-          await expect(peekStatus).toBeVisible();
-          expect(await fitsWidth(page, '#peek-status')).toEqual(fits);
+          const line = open ? peekStatus : page.locator('#peek-main');
+          await expect(line).toBeVisible();
+          expect(
+            await fitsWidth(page, open ? '#peek-status' : '#peek-main'),
+          ).toEqual(fits);
           expect(await fitsWidth(page, '#peek-address')).toEqual(fits);
           const [above, below] = await Promise.all(
-            [peekStatus, callout].map((l) => l.boundingBox()),
+            [line, callout].map((l) => l.boundingBox()),
           );
           expect(below!.y).toBeGreaterThanOrEqual(above!.y + above!.height);
         }
@@ -1800,7 +1889,9 @@ for (const language of ['en', 'pt'] as const)
     await setLanguage(page, language);
     await fillPair(page);
     await saveRoute(page, 'Weekend route');
-    await expect(page.locator('#status')).toHaveText(say.saved);
+    await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+      say.saved,
+    );
     const saved = (await libraryEntry(page, 'routes', 'weekend route')) as {
       id: string;
     };
@@ -1890,7 +1981,7 @@ test('only explicitly saved named routes persist, and reopening does not reroute
   await expect(page.locator('#save-name')).toHaveValue('Weekend route');
   await expect(page.locator('#save-confirm')).toHaveText('Update saved route');
   await page.locator('#save-confirm').click();
-  await expect(page.locator('#status')).toHaveText(
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
     'Route saved on this device.',
   );
   await expect(page.locator('#saved-count')).toHaveText('(1)');
@@ -1927,6 +2018,67 @@ test('only explicitly saved named routes persist, and reopening does not reroute
   expect((xml.match(/<trkpt /g) || []).length).toBe(2);
   expect(download.suggestedFilename()).toBe('weekend-route.gpx');
 });
+test('a save shows only its own outcome: no success beside a later failure, no failure after a later success', async ({
+  page,
+}) => {
+  await setup(page);
+  await page.goto(base);
+  await fillPair(page);
+  // Writes of saved routes fail while `failWrites` is set, as full or
+  // blocked storage would.
+  await page.evaluate(() => {
+    const flags = window as unknown as { failWrites: boolean };
+    flags.failWrites = false;
+    const proto = IDBDatabase.prototype;
+    const transaction = Object.getOwnPropertyDescriptor(proto, 'transaction')!
+      .value as IDBDatabase['transaction'];
+    Object.defineProperty(proto, 'transaction', {
+      configurable: true,
+      value(
+        this: IDBDatabase,
+        names: string | string[],
+        mode?: IDBTransactionMode,
+        options?: IDBTransactionOptions,
+      ) {
+        if (
+          flags.failWrites &&
+          mode === 'readwrite' &&
+          [names].flat().includes('routes')
+        )
+          throw new DOMException('Storage failed', 'UnknownError');
+        return Reflect.apply(transaction, this, [names, mode, options]);
+      },
+    });
+  });
+  const failWrites = (on: boolean) =>
+    page.evaluate((on) => {
+      (window as unknown as { failWrites: boolean }).failWrites = on;
+    }, on);
+  const notice = page.locator('#snackbar .snackbar-bar');
+  const line = page.locator('#status');
+  const FAILED = 'Could not save locally. Download the GPX to keep it.';
+  await saveRoute(page, 'Weekend route');
+  await expect(notice.locator('.snackbar-message')).toHaveText(
+    'Route saved on this device.',
+  );
+  // Saved, then failed: the failure alone, in the status line.
+  await failWrites(true);
+  await saveRoute(page);
+  await expect(line).toHaveText(FAILED);
+  await expect(line).toHaveClass(/error/);
+  await expect(notice).toHaveCount(0);
+  // Failed, then saved: the success alone, and the line back to Route
+  // ready, unsaid.
+  await failWrites(false);
+  await saveRoute(page);
+  await expect(notice.locator('.snackbar-message')).toHaveText(
+    'Route saved on this device.',
+  );
+  await expect(line).toHaveText('Route ready.');
+  await expect(line).not.toHaveClass(/error/);
+  await expect(line).toHaveAttribute('aria-live', 'off');
+});
+
 test('Update saved route writes over the route on screen, renamed or not', async ({
   page,
 }) => {
@@ -1939,7 +2091,9 @@ test('Update saved route writes over the route on screen, renamed or not', async
       .map((r) => r.name)
       .sort();
   const savedOk = () =>
-    expect(page.locator('#status')).toHaveText('Route saved on this device.');
+    expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+      'Route saved on this device.',
+    );
   // A route that is not saved has nothing to update; no field takes the
   // focus, so a phone's keyboard stays down.
   await page.locator('#save-route').click();
@@ -2499,8 +2653,8 @@ test('a TCX course carries the turns, asking an imported track for them once (#2
   // Its times start at the departure, as the planner's do.
   expect(tcx.match(/<Time>([^<]+)<\/Time>/)![1]).toBe('2026-12-07T10:30:00Z');
   // Elevation was not opened: the status says how to include it (#290).
-  await expect(page.locator('#status')).toHaveText(
-    'File saved without elevation.',
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+    'Download started, without elevation.',
   );
   // Asked once: a second course asks nothing.
   await course();
@@ -2606,8 +2760,8 @@ test('a FIT course carries the same turns, as course points', async ({
   expect(fit.format).toBe('FIT');
   expect(fit.segments.flat()).toHaveLength(60);
   expect(fit.waypoints.map((w) => w.name)).toContain('R. B');
-  await expect(page.locator('#status')).toHaveText(
-    'File saved without elevation.',
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+    'Download started, without elevation.',
   );
 });
 test('downloads carry the elevation the page already has, never asking for it (#290)', async ({
@@ -2651,7 +2805,9 @@ test('downloads carry the elevation the page already has, never asking for it (#
   const requests = asked.length;
   const gpx = await file('download');
   expect((gpx.match(/<ele>/g) || []).length).toBe(60);
-  await expect(page.locator('#status')).toHaveText('GPX downloaded.');
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+    'GPX download started.',
+  );
   const tcx = await file('download-tcx');
   expect((tcx.match(/<AltitudeMeters>/g) || []).length).toBe(60);
   // The downloads asked nothing more.

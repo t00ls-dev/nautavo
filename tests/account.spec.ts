@@ -166,6 +166,68 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
   expect(await libraryEntry(page, 'routes')).toHaveLength(1);
 });
 
+test('a notice that shows as Sign in opens stays reachable by tap and keyboard, in the sheet alone', async ({
+  browser,
+}) => {
+  const page = await device(browser, {
+    viewport: { width: 1280, height: 800 },
+  });
+  // Location is refused, so Use my location shows a notice.
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator.geolocation, 'watchPosition', {
+      value: (_ok: unknown, fail: PositionErrorCallback) => {
+        fail({ code: 1 } as GeolocationPositionError);
+        return 1;
+      },
+    }),
+  );
+  await mockTurnstile(page);
+  await page.reload();
+  await page.locator('#locate').click();
+  const bar = page.locator('#snackbar .snackbar-bar');
+  await expect(bar).toBeVisible();
+  await openSignIn(page);
+  // In the sheet, whose outside is inert: shown over it, its × takes a tap.
+  const sheet = page.locator('#account-sign-in-dialog');
+  await expect(sheet.locator('#snackbar .snackbar-bar')).toBeVisible();
+  const dismiss = page.locator('#snackbar .snackbar-dismiss');
+  expect(
+    await dismiss.evaluate((button) => {
+      const r = button.getBoundingClientRect();
+      return button.contains(
+        document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2),
+      );
+    }),
+  ).toBe(true);
+  // Tab reaches it, and never a control of the page under the sheet.
+  const outside: string[] = [];
+  for (let i = 0; i < 30; i++) {
+    await page.keyboard.press('Tab');
+    const where = await page.evaluate(() => {
+      const focused = document.activeElement!;
+      return {
+        dismiss: focused.matches('.snackbar-dismiss'),
+        inSheet: !!focused.closest('#account-sign-in-dialog'),
+        id: focused.id || focused.tagName,
+      };
+    });
+    if (!where.inSheet) outside.push(where.id);
+    if (where.dismiss) break;
+  }
+  await expect(dismiss).toBeFocused();
+  expect(outside).toEqual([]);
+  // Enter dismisses it; the focus stays in the sheet.
+  await page.keyboard.press('Enter');
+  await expect(bar).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => !!document.activeElement?.closest('#account-sign-in-dialog'),
+    ),
+  ).toBe(true);
+  await expect(sheet).toBeVisible();
+  await page.context().close();
+});
+
 for (const language of ['en', 'pt'])
   test(`the account has its own icon beside Settings, opened only by a tap (${language})`, async ({
     browser,

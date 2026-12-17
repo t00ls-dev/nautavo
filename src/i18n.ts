@@ -118,7 +118,8 @@ const pt: Record<string, string> = {
     'Escolha o lugar na busca, ou cole coordenadas.',
   Place: 'Lugar',
   'Edit favorite': 'Editar favorito',
-  'Favorite saved.': 'Favorito salvo.',
+  'Shared without elevation.': 'Compartilhado sem elevação.',
+  'Favorite saved on this device.': 'Favorito salvo neste dispositivo.',
   'This point': 'Este ponto',
   'E.g. Corner bakery': 'Ex.: Padaria do bairro',
   Icon: 'Ícone',
@@ -524,14 +525,14 @@ const pt: Record<string, string> = {
   'Route ready.': 'Rota pronta.',
   'Searching…': 'Buscando…',
   'Choose a place.': 'Escolha um lugar.',
-  'GPX downloaded.': 'GPX baixado.',
+  'GPX download started.': 'Download do GPX iniciado.',
   'Download TCX with turns': 'Baixar TCX com curvas',
   'Share TCX with turns': 'Compartilhar TCX com curvas',
-  'TCX downloaded.': 'TCX baixado.',
+  'TCX download started.': 'Download do TCX iniciado.',
   'Download FIT with turns': 'Baixar FIT com curvas',
   'Share FIT with turns': 'Compartilhar FIT com curvas',
-  'FIT downloaded.': 'FIT baixado.',
-  'File saved without elevation.': 'Arquivo salvo sem elevação.',
+  'FIT download started.': 'Download do FIT iniciado.',
+  'Download started, without elevation.': 'Download iniciado, sem elevação.',
   'Without elevation: open Elevation to include it.':
     'Sem elevação: abra Elevação para incluí-la.',
   'Course exported without turns: directions are not available now.':
@@ -789,6 +790,7 @@ const pt: Record<string, string> = {
     'Esta rota é longa demais para um link. Compartilhe o arquivo.',
   'Link not copied: route too long. Share the file instead.':
     'Link não copiado: rota longa demais. Compartilhe o arquivo.',
+  'Dismiss notification': 'Dispensar aviso',
   'The link opens the route with its start and destination.':
     'O link abre a rota com o início e o destino.',
   'With its start and destination hidden, the route is too short to draw.':
@@ -808,7 +810,7 @@ const pt: Record<string, string> = {
   'time in each band': 'tempo em cada faixa',
   'Making the image…': 'Fazendo a imagem…',
   'The image could not be made.': 'Não foi possível fazer a imagem.',
-  'Image downloaded.': 'Imagem baixada.',
+  'Image download started.': 'Download da imagem iniciado.',
   'Moving time': 'Em movimento',
   'Heart rate': 'Frequência cardíaca',
   Cadence: 'Cadência',
@@ -860,8 +862,8 @@ const pt: Record<string, string> = {
     'Carrega as instruções, como o Itinerário',
   'Drawing the maps…': 'Desenhando os mapas…',
   'Loading directions…': 'Carregando as instruções…',
-  'Printed without turns: directions are not available now.':
-    'Impresso sem o passo a passo: as instruções não estão disponíveis agora.',
+  'PDF made without turns: directions are not available now.':
+    'PDF feito sem o passo a passo: as instruções não estão disponíveis agora.',
   '1 sheet, 8 pages': '1 folha, 8 páginas',
   descent: 'descida',
   'Elevation profile': 'Perfil de elevação',
@@ -945,7 +947,7 @@ const pt: Record<string, string> = {
     'Só a frente: dobre, corte o meio e monte o livrinho.',
   'Arrows: where the wind blows.': 'Setas: para onde o vento sopra.',
   'The PDF could not be made.': 'Não foi possível gerar o PDF.',
-  'PDF downloaded.': 'PDF baixado.',
+  'PDF download started.': 'Download do PDF iniciado.',
   'more cards: print as Booklet': 'cartões a mais: imprima em Livreto',
   'more steps: print as Booklet': 'instruções a mais: imprima em Livreto',
   'more stretches: print as Booklet': 'trechos a mais: imprima em Livreto',

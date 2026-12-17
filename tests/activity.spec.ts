@@ -90,8 +90,8 @@ test('Use as route imports the recording as before (#156)', async ({
   await importActivity(page);
   await page.locator('#activity-route').click();
   await expect(page.locator('#activity')).toBeHidden();
-  await expect(page.locator('#status')).toHaveText(
-    /Route imported\. Edits recalculate only the changed sections\./,
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+    'Route imported. Edits recalculate only the changed sections.',
   );
   await expect(page.locator('#location-0')).not.toHaveValue('');
 });

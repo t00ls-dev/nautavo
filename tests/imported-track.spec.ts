@@ -65,6 +65,46 @@ async function exported(page: Page) {
   return gpxPoints(await readFile(await download.path(), 'utf8'));
 }
 
+test('an import says so once, and a later failed import shows its error alone', async ({
+  page,
+}) => {
+  await setup(page);
+  // The check gets no answer, so it changes nothing.
+  await page.route('**/trace_route', (r) => r.fulfill({ status: 204 }));
+  // Each text the status line shows, as it shows it.
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    const line = document.getElementById('status')!;
+    new MutationObserver(() => seen.push(line.textContent ?? '')).observe(
+      line,
+      { childList: true, characterData: true, subtree: true },
+    );
+  });
+  await importTrack(page, road(0, 3000));
+  const notice = page.locator('#snackbar .snackbar-bar');
+  await expect(notice.locator('.snackbar-message')).toHaveText(
+    'Route imported. Edits recalculate only the changed sections.',
+  );
+  // The check ends at Route ready, unsaid: the notice is not said again.
+  const line = page.locator('#status');
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as unknown as { seen: string[] }).seen),
+    )
+    .toEqual(['Checking the track against the roads…', 'Route ready.']);
+  await expect(line).toHaveAttribute('aria-live', 'off');
+  // A file that is not a track: its error alone, the earlier notice gone.
+  await page.locator('#import').setInputFiles({
+    name: 'notes.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from('not a track'),
+  });
+  await expect(line).toHaveClass(/error/);
+  await expect(line).not.toHaveText('Route ready.');
+  await expect(notice).toHaveCount(0);
+});
+
 test('a track is aligned to the roads after import, and the recording can be kept', async ({
   page,
 }) => {
@@ -218,7 +258,7 @@ for (const language of ['en', 'pt'] as const)
     await importTrack(page, road(0, 3000));
     await expect(page.locator('#download')).toBeEnabled();
     await exportAs(page, 'share');
-    await expect(page.locator('#status')).toHaveText(
+    await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
       language === 'pt'
         ? 'Link copiado. Ao abrir, a rota é recalculada e pode diferir da trilha importada; compartilhe o GPX para a trilha exata.'
         : 'Link copied. Opening it recalculates the route, which can differ from the imported track; share the GPX for the exact track.',

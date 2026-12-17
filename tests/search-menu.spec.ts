@@ -132,6 +132,50 @@ test('My location sets the point to the exact position', async ({
   );
 });
 
+for (const order of ['first', 'last'] as const)
+  test(`two fields finding the location, both timed out, leave no Finding your location, the ${order} asked answering first`, async ({
+    page,
+  }) => {
+    // Each request waits for the test to time it out.
+    await page.addInitScript(() => {
+      const timeouts: PositionErrorCallback[] = [];
+      Object.assign(window, { timeouts });
+      Object.defineProperty(navigator.geolocation, 'getCurrentPosition', {
+        value: (_ok: unknown, fail: PositionErrorCallback) => {
+          timeouts.push(fail);
+        },
+      });
+    });
+    await setup(page);
+    const line = page.locator('#status');
+    const before = await line.textContent();
+    for (const field of [0, 1]) {
+      await page.locator(`#location-${field}`).focus();
+      await page
+        .locator(`#suggestions-${field}`)
+        .getByRole('option', { name: 'My location' })
+        .click();
+      await expect(line).toHaveText('Finding your location…');
+    }
+    const timeOut = (index: number) =>
+      page.evaluate((index) => {
+        const { timeouts } = window as unknown as {
+          timeouts: PositionErrorCallback[];
+        };
+        timeouts[index]({ code: 3 } as GeolocationPositionError);
+      }, index);
+    const [answers, then] = order === 'first' ? [0, 1] : [1, 0];
+    // One answer, the other still asked: still finding.
+    await timeOut(answers);
+    await expect(line).toHaveText('Finding your location…');
+    // The last one: the line as it was, and the notice of the timeout.
+    await timeOut(then);
+    await expect(line).toHaveText(before!);
+    await expect(page.locator('#snackbar .snackbar-message')).toContainText(
+      'timed out',
+    );
+  });
+
 test('a locked route offers no menu in its fields', async ({ page }) => {
   await setup(page);
   await pressMapTool(page, 'lock');

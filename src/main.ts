@@ -108,7 +108,7 @@ import {
   TCX_DOWNLOAD,
   TCX_TYPES,
 } from './share-file';
-import { snackbar } from './snackbar';
+import { notify } from './snackbar';
 import { setupSync } from './sync';
 import { courseCues, generateFit, generateTcx } from './course-export';
 import { setupPointMenu } from './point-menu';
@@ -250,16 +250,21 @@ const EMPTY_PROMPT = 'Set your start and destination.';
 /**
  * Shows `message` in the status line, which screen readers say as it
  * changes; `announce` false shows it unsaid, when a snackbar already says
- * the notice, so it is said once.
+ * the notice, so it is said once. Returns what takes it back to Route ready,
+ * unsaid, while nothing newer has replaced it: for a later outcome of the
+ * same action on the route on screen.
  */
 function status(message: string, error = false, announce = true) {
-  statusCount++;
+  const mine = ++statusCount;
   $('status').setAttribute('aria-live', announce ? 'polite' : 'off');
   $('status').textContent = message;
   $('status').classList.toggle('error', error);
   $('status').toggleAttribute('data-empty-prompt', message === EMPTY_PROMPT);
   // Route ready is said to screen readers; the route on screen shows it.
   $('status').toggleAttribute('data-quiet', message === 'Route ready.');
+  return () => {
+    if (statusCount === mine) status('Route ready.', false, false);
+  };
 }
 /**
  * Edit lock, kept in page memory only. Every route edit entry point checks
@@ -481,14 +486,36 @@ function adjustPoint(point: Point, fromField = false) {
  */
 function useMyLocation(point: Point) {
   if (editBlocked()) return;
+  // The field whose menu asked: Dismiss puts the focus back there.
+  const field = () =>
+    document.getElementById(`location-${state.points.indexOf(point)}`) ??
+    undefined;
+  const failed = (code: number) =>
+    notify({ kind: 'error', message: locationError(code), from: field() });
   if (!navigator.geolocation || !window.isSecureContext) {
-    status(locationError(2), true);
+    failed(2);
     return;
   }
+  // Progress shows in the status line while any field is finding; a
+  // failure is a notice, and once the last search has ended, the line goes
+  // back to what it said before the first, unsaid.
+  if (!locating.searches)
+    locating.was = {
+      text: $('status').textContent ?? '',
+      error: $('status').classList.contains('error'),
+    };
+  locating.searches++;
   status('Finding your location…');
+  locating.finding = statusCount;
   const before = revision;
+  const ended = () => {
+    locating.searches--;
+    if (!locating.searches && statusCount === locating.finding)
+      status(locating.was.text, locating.was.error, false);
+  };
   getPosition()
     .then((position) => {
+      ended();
       const index = state.points.indexOf(point);
       // A later edit wins over a late position.
       if (index < 0 || revision !== before || editBlocked()) return;
@@ -497,10 +524,21 @@ function useMyLocation(point: Point) {
       map.panTo(coord);
     })
     .catch((error: unknown) => {
-      if (revision === before)
-        status(locationError((error as { code?: number }).code ?? 2), true);
+      ended();
+      if (revision !== before) return;
+      failed((error as { code?: number }).code ?? 2);
     });
 }
+/**
+ * The searches of My location under way, in any field, and what the status
+ * line said before the first: it shows Finding your location until the
+ * last one ends.
+ */
+const locating = {
+  searches: 0,
+  finding: 0,
+  was: { text: '', error: false },
+};
 /** Distance shown beside a suggestion: from the point before it, or after. */
 function suggestionDistance(point: Point, coord: Coord): string | null {
   const i = state.points.indexOf(point);
@@ -1719,6 +1757,7 @@ function clearSummary() {
   $('route-details').hidden = true;
   document.body.classList.remove('route-shown');
   $('peek-main').textContent = '';
+  $('peek-name').replaceChildren();
   for (const id of ['summary-content', 'summary-notes', 'itinerary'])
     $(id).replaceChildren();
   renderFerryAlert(null);
@@ -1920,8 +1959,9 @@ function renderSummary(route: Route) {
   const leaving = departureOf(state);
   const departure = leaving ? Date.parse(leaving) : NaN;
   const { stats, peek } = summaryStats(route, speedKmh, departure, locale);
-  // Shown on the handle of the closed bottom sheet.
+  // Shown on the handle of the closed bottom sheet, below the route's name.
   $('peek-main').textContent = peek;
+  peekName();
   $('summary-title').replaceChildren(...routeTitle());
   // On wide screens the name field is the title: unnamed, it shows the ends,
   // translated as the title's own spans are (Start, Return to start), since
@@ -2125,6 +2165,11 @@ async function checkImported(
     status(message);
     mark = statusCount;
   };
+  // Nothing to add to the import's notice: Route ready, unsaid, in place of
+  // the check's progress.
+  const ready = () => {
+    if (statusCount === mark) status('Route ready.', false, false);
+  };
   if (
     importOnline(() => {
       if (fresh()) void checkImported(raw, autoStops, mark);
@@ -2158,16 +2203,17 @@ async function checkImported(
   if (!fresh()) return;
   // The check is an extra: when it cannot run, the import stands as it is.
   if (outcome.kind !== 'checked') {
-    report(
-      outcome.kind === 'limit'
-        ? 'Route imported. The track could not be checked against the roads now.'
-        : 'Route imported. Edits recalculate only the changed sections.',
-    );
+    // Not checked, the import stands as its notice said: Route ready again.
+    if (outcome.kind === 'limit')
+      report(
+        'Route imported. The track could not be checked against the roads now.',
+      );
+    else ready();
     return;
   }
   const { check } = outcome;
   if (!check.glitches && !check.aligned) {
-    report('Route imported. Edits recalculate only the changed sections.');
+    ready();
     trackChecks.set(raw, check);
     renderRoute(raw);
     return;
@@ -2776,8 +2822,16 @@ $<HTMLTextAreaElement>('route-name').oninput = () => {
 // Its width changes with the layout, and with it the lines it takes.
 new ResizeObserver(fitRouteName).observe($('route-name'));
 /** The route takes the Route name field's name, in the link and undo. */
+/**
+ * The route's name on the closed sheet's handle, its first line: the ends
+ * when it has none. The handle's description, so said in full.
+ */
+function peekName() {
+  $('peek-name').replaceChildren(...(current ? routeTitle() : []));
+}
 function renameRoute() {
   state.name = $<HTMLTextAreaElement>('route-name').value.trim();
+  peekName();
   syncUrl();
   if (current) undoHistory.attach(current);
 }
@@ -2811,16 +2865,8 @@ function exportElevations(route: Route) {
     : undefined;
 }
 /** Elevation is never requested for an export: say when it is missing. */
-const WITHOUT_ELEVATION = 'File saved without elevation.';
-const LINK_TOO_LONG =
-  'This route is too long for a link. Share the file instead.';
-/** Export's snackbar, inside its menu so the menu stays open under it. */
-const exportSnackbar = snackbar($('export-snackbar'));
-// Closing Export takes its snackbar away, so it never shows again as the
-// menu reopens.
-new MutationObserver(() => {
-  if ($('export-menu').hidden) exportSnackbar.clear();
-}).observe($('export-menu'), { attributes: true, attributeFilter: ['hidden'] });
+const WITHOUT_ELEVATION = 'Download started, without elevation.';
+const SHARED_WITHOUT_ELEVATION = 'Shared without elevation.';
 /**
  * The Export menu says beforehand when the file would go without elevation:
  * neither recorded nor loaded by Elevation.
@@ -2849,13 +2895,13 @@ const COURSES = {
     generate: generateTcx,
     types: TCX_TYPES,
     downloadType: TCX_DOWNLOAD,
-    downloaded: 'TCX downloaded.',
+    downloaded: 'TCX download started.',
   },
   fit: {
     generate: generateFit,
     types: FIT_TYPES,
     downloadType: FIT_DOWNLOAD,
-    downloaded: 'FIT downloaded.',
+    downloaded: 'FIT download started.',
   },
 };
 /**
@@ -2892,12 +2938,34 @@ async function exportCourse(format: keyof typeof COURSES, share: boolean) {
   if (result === 'cancelled') return;
   track('file_exported', { format, kind: 'course' });
   if (missingDirections(route))
-    status(
+    exported(
+      result,
+      'error',
       'Course exported without turns: directions are not available now.',
-      true,
     );
-  else if (!exportsElevation(route)) status(WITHOUT_ELEVATION);
-  else if (result === 'downloaded') status(course.downloaded);
+  else exported(result, null, course.downloaded, route);
+}
+/**
+ * Says how an export went, as a notice from Export: a download started (the
+ * browser saves the file; nothing here knows when), or a file handed to the
+ * share sheet, which says nothing more. The file's own caveats come first.
+ */
+function exported(
+  result: 'shared' | 'downloaded',
+  kind: 'error' | null,
+  message: string,
+  route?: Route,
+) {
+  const from = $('export');
+  if (kind) notify({ kind, message, from });
+  else if (route && !exportsElevation(route))
+    notify({
+      kind: 'warning',
+      message:
+        result === 'shared' ? SHARED_WITHOUT_ELEVATION : WITHOUT_ELEVATION,
+      from,
+    });
+  else if (result === 'downloaded') notify({ kind: 'success', message, from });
 }
 function exportGpx(share: boolean) {
   if (!current) return;
@@ -2909,8 +2977,7 @@ function exportGpx(share: boolean) {
   }).then((result) => {
     if (result === 'cancelled') return;
     track('file_exported', { format: 'gpx', kind: 'track' });
-    if (!exportsElevation(current!)) status(WITHOUT_ELEVATION);
-    else if (result === 'downloaded') status('GPX downloaded.');
+    exported(result, null, 'GPX download started.', current!);
   });
 }
 // Desktop browsers that can share files offer Share beside the download.
@@ -2926,27 +2993,36 @@ $('share').onclick = (event) => {
   const link = routeLink();
   if (!link) {
     // Nothing copied: the menu stays open on the files to share (#445).
-    // The snackbar says it; the status line shows it unsaid.
+    // The snackbar alone says it.
     event.stopPropagation();
-    status(LINK_TOO_LONG, false, false);
-    exportSnackbar.show({
+    notify({
       kind: 'warning',
       message: 'Link not copied: route too long. Share the file instead.',
-      keepClear: $('share'),
+      from: $('share'),
     });
     return;
   }
+  // The menu closes on the tap: Dismiss returns to Export.
   void navigator.clipboard
     .writeText(link)
     .then(() => {
       track('route_shared');
-      status(
-        current && isImportedRoute(current)
-          ? 'Link copied. Opening it recalculates the route, which can differ from the imported track; share the GPX for the exact track.'
-          : 'Link copied.',
-      );
+      notify({
+        kind: current && isImportedRoute(current) ? 'info' : 'success',
+        message:
+          current && isImportedRoute(current)
+            ? 'Link copied. Opening it recalculates the route, which can differ from the imported track; share the GPX for the exact track.'
+            : 'Link copied.',
+        from: $('export'),
+      });
     })
-    .catch(() => status('Copy the link from your address bar.'));
+    .catch(() =>
+      notify({
+        kind: 'error',
+        message: 'Copy the link from your address bar.',
+        from: $('export'),
+      }),
+    );
 };
 /**
  * A file read by Import, used as the route: its geometry, names and recorded
@@ -2976,11 +3052,22 @@ function adoptImport(parsed: ParsedTrack) {
   settings();
   renderRoute(current);
   fit();
-  status('Route imported. Edits recalculate only the changed sections.');
+  status('Route ready.', false, false);
+  importNotice = notify({
+    kind: 'info',
+    message: 'Route imported. Edits recalculate only the changed sections.',
+  });
   void checkImported(current, imported.automaticStops);
 }
 /** The file the open activity came from, for Use as route. */
 let activityFile: ParsedTrack | null = null;
+/** Takes away the last import's notice, once a newer import says otherwise. */
+let importNotice = () => {};
+/** An import that failed: its error, never with an earlier import's notice. */
+const importFailed = (message: string) => {
+  importNotice();
+  status(message, true);
+};
 $<HTMLInputElement>('import').onchange = () => {
   const file = $<HTMLInputElement>('import').files?.[0];
   if (!file) return;
@@ -2989,7 +3076,7 @@ $<HTMLInputElement>('import').onchange = () => {
     return;
   }
   if (file.size > 10_000_000) {
-    status('Choose a file smaller than 10 MB.', true);
+    importFailed('Choose a file smaller than 10 MB.');
     return;
   }
   void file
@@ -3012,7 +3099,7 @@ $<HTMLInputElement>('import').onchange = () => {
         file.name.replace(/\.(gpx|fit|tcx)(\.gz)?$/i, ''),
       );
     })
-    .catch((e: unknown) => status((e as Error).message, true))
+    .catch((e: unknown) => importFailed((e as Error).message))
     .finally(() => {
       $<HTMLInputElement>('import').value = '';
     });
@@ -3144,7 +3231,8 @@ function openSavedRoute(record: SavedRoute) {
   renderPoints();
   renderRoute(current);
   fit();
-  status('Saved route opened.');
+  status('Route ready.', false, false);
+  notify({ kind: 'success', message: 'Saved route opened.' });
   void library.refreshSavedRoutes();
 }
 
@@ -3223,7 +3311,10 @@ const activityView = setupActivityView({
   restore: () => {
     activityFile = null;
     if (current) renderSummary(current);
-    else $('peek-main').textContent = '';
+    else {
+      $('peek-main').textContent = '';
+      $('peek-name').replaceChildren();
+    }
     status('Activity closed. The planned route is as you left it.');
   },
   status,
@@ -3279,7 +3370,6 @@ const shareImage = onDemand(() =>
       link: routeLink,
       fileName: (extension) => filename(state.points, state.name, extension),
       locale: pageLocale,
-      status,
     }),
   ),
 );
@@ -3312,7 +3402,6 @@ const printRoute = onDemand(() =>
       addDirections,
       fileName: (extension) => filename(state.points, state.name, extension),
       locale: pageLocale,
-      status,
     }),
   ),
 );

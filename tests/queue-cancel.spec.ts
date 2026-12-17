@@ -24,7 +24,8 @@ import { mapReady, mockBasemap } from './map-helpers';
 /** Within this, the queue moved on: a held request would take 30 s. */
 const PROMPT = { timeout: 10000 };
 const status = (page: Page) => page.locator('#status');
-const IMPORTED = /^(Track aligned to the roads|Route imported)\./;
+/** The track check has ended: aligned, not checked, or nothing to change. */
+const IMPORTED = /^(Track aligned to the roads|Route imported|Route ready)\./;
 
 async function setup(page: Page) {
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));

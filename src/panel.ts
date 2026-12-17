@@ -461,16 +461,24 @@ export function setupPanel(map: PlannerMap): void {
       showExports(false);
   });
 
-  // The closed sheet still shows the latest status message.
+  // The sheet's handle shows the status line, which phones show nowhere
+  // else. Closed, below the route's name, it gives way to the distance and
+  // time unless it says something: progress, an error or a caveat (Route
+  // ready. says nothing new).
   const mirror = () => {
-    $('peek-status').textContent = $('status').textContent;
+    const line = $('status');
+    $('peek-status').textContent = line.textContent;
     $('peek-status').toggleAttribute(
       'data-empty-prompt',
-      $('status').hasAttribute('data-empty-prompt'),
+      line.hasAttribute('data-empty-prompt'),
     );
     $('panel-toggle').classList.toggle(
       'error',
-      $('status').classList.contains('error'),
+      line.classList.contains('error'),
+    );
+    $('panel-toggle').classList.toggle(
+      'saying',
+      !line.hasAttribute('data-quiet') && !!line.textContent?.trim(),
     );
   };
   new MutationObserver(mirror).observe($('status'), {
@@ -478,7 +486,7 @@ export function setupPanel(map: PlannerMap): void {
     characterData: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['class', 'data-empty-prompt'],
+    attributeFilter: ['class', 'data-empty-prompt', 'data-quiet'],
   });
   mirror();
 

@@ -291,6 +291,28 @@ test('Print route makes a PDF of a booklet or a pocket book (#25)', async ({
   expect(requests.filter((url) => /open-meteo/.test(url))).toEqual([]);
 });
 
+test('a cancelled share of the PDF says nothing and leaves Print route open', async ({
+  page,
+}) => {
+  // A device that shares files, where the share is cancelled.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'canShare', { value: () => true });
+    Object.defineProperty(navigator, 'share', {
+      value: () => Promise.reject(new DOMException('', 'AbortError')),
+    });
+  });
+  await setup(page);
+  await openRoute(page, 'en');
+  await exportAs(page, 'print-route');
+  await ready(page);
+  const line = await page.locator('#status').textContent();
+  await page.locator('#print-share').click();
+  await page.waitForTimeout(500);
+  await expect(page.locator('#print-dialog')).toBeVisible();
+  await expect(page.locator('#snackbar .snackbar-bar')).toHaveCount(0);
+  await expect(page.locator('#status')).toHaveText(line!);
+});
+
 test('Print route without weather or a profile leaves them out (#25)', async ({
   page,
 }) => {

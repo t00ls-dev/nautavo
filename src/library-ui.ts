@@ -22,7 +22,7 @@ import {
   syncAccount,
 } from './saved-routes';
 import { JSON_TYPES, canShareFiles, exportFile } from './share-file';
-import { snackbar } from './snackbar';
+import { notify } from './snackbar';
 import { type IconName, icon, iconControl } from './icons';
 import type { PlannerMap } from './planner-map';
 import { compactLayout } from './panel';
@@ -47,7 +47,8 @@ export function setupLibrary(deps: {
   pending: () => boolean;
   locked: () => boolean;
   editBlocked: () => boolean;
-  status: (message: string, error?: boolean) => void;
+  /** Returns what takes the status back to Route ready (main.ts). */
+  status: (message: string, error?: boolean) => () => void;
   /** Opens a saved route on screen. */
   open: (record: SavedRoute) => void;
   pointValue: (point: Point) => string;
@@ -124,7 +125,7 @@ export function setupLibrary(deps: {
       kind: 'place',
       save: (name, kind, where, place) =>
         saveFavorite(name, where, kind, place).then(() => {
-          favoriteMessage('Favorite saved.');
+          favoriteSaved();
           return refreshFavorites();
         }),
     });
@@ -173,7 +174,7 @@ export function setupLibrary(deps: {
                   save: (next, kind, where, place) =>
                     editFavorite(favorite.id, next, kind, where, place).then(
                       () => {
-                        favoriteMessage('Favorite saved.');
+                        favoriteSaved();
                         return refreshFavorites();
                       },
                     ),
@@ -280,11 +281,6 @@ export function setupLibrary(deps: {
         void deleteSavedRoute(record.id)
           .then((deleted) => {
             // The route on screen is no longer saved.
-            const onScreen = record.id === savedOnScreen();
-            // The status shows in the interface language.
-            const shown = $('status').textContent ?? '';
-            if (onScreen && SAVED_STATUS.some((m) => [m, t(m)].includes(shown)))
-              deps.status('Route ready.');
             if (deleted)
               offerUndo(
                 $('library-status'),
@@ -342,8 +338,16 @@ export function setupLibrary(deps: {
     );
     return box;
   }
-  /** What the top status says while the route on screen is a saved one. */
-  const SAVED_STATUS = ['Route saved on this device.', 'Saved route opened.'];
+  /**
+   * Saved on this device: the sheet has closed, so the notice shows over the
+   * planner; syncing, with an account, says itself in My account.
+   */
+  const favoriteSaved = () =>
+    notify({
+      kind: 'success',
+      message: 'Favorite saved on this device.',
+      from: $('add-favorite'),
+    });
   /** Says how a saved-route action went, in Saved routes. */
   function libraryMessage(message: string, error = false) {
     sectionMessage($('library-status'), message, error);
@@ -489,6 +493,9 @@ export function setupLibrary(deps: {
     deps.rename(name);
     saveRoute(replaces);
   });
+  // The last save's outcome, taken away by the next one's: a success never
+  // shows beside a later failure, nor a failure after a later success.
+  let saveOutcome = () => {};
   function saveRoute(target: string | undefined) {
     if (!deps.route() || !deps.state().name.trim() || deps.pending()) return;
     const snapshot = structuredClone(deps.state());
@@ -499,17 +506,22 @@ export function setupLibrary(deps: {
     void saveNamedRoute(snapshot, route, target)
       .then((record) => {
         opened = { id: record.id, mark };
-        deps.status('Route saved on this device.');
+        saveOutcome();
+        saveOutcome = notify({
+          kind: 'success',
+          message: 'Route saved on this device.',
+          from: $('save-route'),
+        });
         return refreshSavedRoutes();
       })
       .catch((error: unknown) => {
-        if ((error as Error).message === ROUTE_NAME_TAKEN)
-          deps.status(ROUTE_NAME_TAKEN, true);
-        else
-          deps.status(
-            'Could not save locally. Download the GPX to keep it.',
-            true,
-          );
+        saveOutcome();
+        saveOutcome = deps.status(
+          (error as Error).message === ROUTE_NAME_TAKEN
+            ? ROUTE_NAME_TAKEN
+            : 'Could not save locally. Download the GPX to keep it.',
+          true,
+        );
       })
       .finally(() => {
         savingRoute = false;
@@ -521,7 +533,8 @@ export function setupLibrary(deps: {
   $('backup-routes').prepend(icon('download'));
   $('restore-label').before(icon('upload'));
   const backupButton = $<HTMLButtonElement>('backup-routes');
-  const settingsSnackbar = snackbar($('settings-snackbar'));
+  /** Takes away a refused backup's notice once the next tap saves one. */
+  let backupRefused = () => {};
   backupButton.onclick = () => {
     // A list not read, or not read again since it failed: nothing is saved
     // from what shows (#453); the snackbar says so, and both lists are read
@@ -529,10 +542,10 @@ export function setupLibrary(deps: {
     // is made at once, so the share sheet keeps the tap.
     if (listRead.routes !== true || listRead.favorites !== true) {
       backupMessage(READ_FAILED, true);
-      settingsSnackbar.show({
+      backupRefused = notify({
         kind: 'error',
         message: 'Backup not saved',
-        keepClear: backupButton.closest('section')!,
+        from: backupButton,
       });
       void Promise.all([refreshSavedRoutes(), refreshFavorites()]).then(() => {
         if (listRead.routes === true && listRead.favorites === true)
@@ -541,6 +554,7 @@ export function setupLibrary(deps: {
       return;
     }
     if (!savedEntries.length && !favoriteEntries.length) return;
+    backupRefused();
     if (backupShown.message === READ_AGAIN) backupMessage('');
     void exportFile(
       exportLibraryBackup({ routes: savedEntries, favorites: favoriteEntries }),

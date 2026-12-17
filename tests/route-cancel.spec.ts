@@ -85,7 +85,9 @@ test('opening a saved route cancels the route under way, and the next comes at o
   await setPair(page);
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
   await saveRoute(page, 'Weekend route');
-  await expect(status(page)).toHaveText('Route saved on this device.');
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+    'Route saved on this device.',
+  );
   const router = await slowRouter(page);
   await page.locator('#location-1').fill(OTHER_END);
   await page.locator('#location-1').press('Tab');
