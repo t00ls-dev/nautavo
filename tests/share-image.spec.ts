@@ -1,8 +1,16 @@
 import { test, expect, type Page } from '@playwright/test';
 import { defaults, encodeState } from '../src/core';
 import { activityGpx, ride } from './activity-fixture';
-import { base, exportAs, mockRouting, setLanguage } from './app-helpers';
-import { mapReady, mockBasemap } from './map-helpers';
+import {
+  base,
+  exportAs,
+  mockRouting,
+  openTab,
+  setLanguage,
+} from './app-helpers';
+import { road } from './local-frame';
+import { indexTrack } from '../src/track-position';
+import { mapIdle, mapReady, markerOffset, mockBasemap } from './map-helpers';
 
 /**
  * The share image (#45): Route image in the Export menu and Share image in a
@@ -134,6 +142,113 @@ test('Share image of an activity offers each recorded value on its own (#45)', a
     requests.filter((url) => !/tiles\.openfreemap\.org/.test(url)),
   ).toEqual([]);
 });
+
+/** A hill whose summit and the start of a higher, flat segment share a distance. */
+for (const [lang, width] of [
+  ['en', 1200],
+  ['pt', 390],
+] as const)
+  test(`the summit at a GPX break stays on its own segment in ${lang} (#448)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await setup(page);
+    // Keep the imported elevations and geometry; no matching answer.
+    await page.route('**/trace_route', (r) => r.fulfill({ status: 204 }));
+    await page.goto(`${base}?lang=${lang}`);
+    await mapReady(page);
+    const segments = [road(0, 1000, 250), road(0, 1000, 250, 1200)];
+    const parts = segments
+      .map(
+        (segment, s) =>
+          `<trkseg>${segment
+            .map(
+              ([lat, lon], i) =>
+                `<trkpt lat="${lat}" lon="${lon}"><ele>${s ? 500 : 100 + 25 * i}</ele></trkpt>`,
+            )
+            .join('')}</trkseg>`,
+      )
+      .join('');
+    await page.locator('#import').setInputFiles({
+      name: 'climb-and-gap.gpx',
+      mimeType: 'application/gpx+xml',
+      buffer: Buffer.from(`<gpx><trk>${parts}</trk></gpx>`),
+    });
+    await openTab(page, 'elevation');
+    await expect(page.locator('#elevation .climb')).toHaveCount(1);
+    await mapIdle(page);
+    // Aim just before the break. Both endpoints are equidistant; the first
+    // one belongs to the summit, not the start of the higher segment.
+    const distance = indexTrack([segments[0]]).total;
+    const ratio = (distance - 10) / indexTrack(segments).total;
+    const chart = page.locator('#elevation-chart .chart-frame');
+    await chart.evaluate((frame, ratio) => {
+      const box = frame.querySelector('svg')!.getBoundingClientRect();
+      frame.dispatchEvent(
+        new PointerEvent('pointermove', {
+          bubbles: true,
+          clientX: box.left + box.width * ((4 + ratio * 292) / 300),
+          clientY: box.top + box.height / 2,
+        }),
+      );
+    }, ratio);
+    await expect(page.locator('.elevation-readout')).toContainText('200 m');
+    // The cursor and the climb's summit mark the end of the first segment,
+    // not the start of the higher one at the same distance.
+    const summit = segments[0].at(-1)!;
+    await expect.soft
+      .poll(() => markerOffset(page.locator('.chart-cursor'), summit))
+      .toBeLessThan(2);
+    await page.locator('#elevation .climb').click();
+    await mapIdle(page);
+    const climbSummit = page.locator('.climb-summit');
+    await expect.soft(climbSummit).toHaveCount(1);
+    if (await climbSummit.count())
+      await expect.soft
+        .poll(() => markerOffset(climbSummit, summit))
+        .toBeLessThan(2);
+
+    await page.evaluate(() => {
+      const proto = CanvasRenderingContext2D.prototype;
+      const method = <K extends keyof CanvasRenderingContext2D>(key: K) =>
+        Object.getOwnPropertyDescriptor(proto, key)!
+          .value as CanvasRenderingContext2D[K];
+      const beginPath = method('beginPath'),
+        moveTo = method('moveTo'),
+        lineTo = method('lineTo'),
+        stroke = method('stroke');
+      const paths = new WeakMap<CanvasRenderingContext2D, number[][]>();
+      const highlights: number[][][] = [];
+      Object.assign(window, { climbHighlights: highlights });
+      proto.beginPath = function () {
+        paths.set(this, []);
+        return beginPath.call(this);
+      };
+      proto.moveTo = function (x, y) {
+        paths.get(this)?.push([x, y]);
+        return moveTo.call(this, x, y);
+      };
+      proto.lineTo = function (x, y) {
+        paths.get(this)?.push([x, y]);
+        return lineTo.call(this, x, y);
+      };
+      proto.stroke = function (path?: Path2D) {
+        if (this.strokeStyle === '#e8603c' && paths.has(this))
+          highlights.push(paths.get(this)!);
+        Reflect.apply(stroke, this, path ? [path] : []);
+      };
+    });
+    await exportAs(page, 'share-image');
+    await previewSize(page);
+    const highlights = await page.evaluate(
+      () =>
+        (window as unknown as { climbHighlights: number[][][] })
+          .climbHighlights,
+    );
+    const climb = highlights.at(-1)!;
+    expect.soft(climb).toHaveLength(segments[0].length);
+    expect.soft(climb.every(([x], i) => !i || x > climb[i - 1][0])).toBe(true);
+  });
 
 /**
  * Text the page draws on canvases from now on, such as the image's title;

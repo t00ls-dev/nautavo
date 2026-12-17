@@ -351,7 +351,7 @@ export function setupElevation(
       guide(nearest.at);
       // Gain so far along the route, with the same noise threshold as the totals.
       readout.textContent = `${distanceLabel(nearest.at, units(), locale())} · ${elevationLabel(nearest.ele, units(), locale())} · Gain so far ${elevationLabel(climbed[n].ascent, units(), locale())} · Loss so far ${elevationLabel(climbed[n].descent, units(), locale())}`;
-      const point = pointAtDistance(index, nearest.at);
+      const point = pointAtDistance(index, nearest.at, nearest.segment);
       cursorLayer.clearLayers();
       if (point)
         cursorLayer.add(
@@ -384,7 +384,7 @@ export function setupElevation(
       climbList(climbs),
       note,
     );
-    showClimb(climbs[selected] ?? null, index);
+    showClimb(climbs[selected] ?? null, index, profile);
     showExtremes(index);
   }
 
@@ -404,7 +404,7 @@ export function setupElevation(
       ['highest', extremes.highest],
       ['lowest', extremes.lowest],
     ] as const) {
-      const at = pointAtDistance(index, point.at);
+      const at = pointAtDistance(index, point.at, point.segment);
       if (!at) continue;
       const chip = document.createElement('span');
       chip.className = `map-extreme ${kind}`;
@@ -635,6 +635,7 @@ export function setupElevation(
   function showClimb(
     climb: Climb | null,
     index: ReturnType<typeof indexTrack>,
+    profile: ProfilePoint[],
   ) {
     climbLayer.clearLayers();
     if (!climb || !details.open) return;
@@ -643,8 +644,9 @@ export function setupElevation(
         lineFeature(part),
       ),
     );
-    const start = pointAtDistance(index, climb.start),
-      summit = pointAtDistance(index, climb.end);
+    const segment = profile[climb.startIndex].segment;
+    const start = pointAtDistance(index, climb.start, segment),
+      summit = pointAtDistance(index, climb.end, segment);
     if (start)
       climbMarks.add(
         map.marker(start.coord, {
@@ -655,11 +657,11 @@ export function setupElevation(
         }),
       );
     // The highest point's label already marks a summit there: one mark only.
-    const levelledProfile = shown();
-    const highest =
-      levelledProfile && elevationExtremes(levelledProfile)?.highest;
+    const highest = elevationExtremes(profile)?.highest;
     const labeled =
-      !!highest && Math.abs(highest.at - climb.end) <= SAME_SUMMIT;
+      !!highest &&
+      highest.segment === segment &&
+      Math.abs(highest.at - climb.end) <= SAME_SUMMIT;
     if (summit && !labeled) {
       const svg = icon('summit');
       climbMarks.add(

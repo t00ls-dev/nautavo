@@ -270,8 +270,8 @@ export function setupShareImage(deps: {
         title: t('Climbs'),
         profile: loaded.profile,
         marks: picked.map((c) => ({
-          start: c.start,
-          end: c.end,
+          startIndex: c.startIndex,
+          endIndex: c.endIndex,
           text: `${distanceLabel(c.length, units, locale)} · ${Math.round(c.grade).toLocaleString(locale)}%`,
         })),
       };

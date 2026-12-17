@@ -6,6 +6,7 @@ import {
   locateOnTrack,
   passesNear,
   pointAtDistance,
+  trackSlice,
 } from '../src/track-position';
 import { random } from './random';
 
@@ -220,6 +221,21 @@ describe('point at a distance', () => {
     const after = pointAtDistance(split, 5 * M + 1)!;
     expect(after.segment).toBe(1);
     expect(after.coord[1]).toBeGreaterThan(0.01);
+  });
+
+  it('uses the chosen side of a break and ends a slice on its own segment', () => {
+    const first = east(5),
+      second = east(5).map(([, lon]): Coord => [0, lon + 0.01]);
+    const split = indexTrack([first, second]);
+    const at = indexTrack([first]).total;
+    expect(pointAtDistance(split, at)?.segment).toBe(1);
+    expect(pointAtDistance(split, at, 0)?.coord[1]).toBeCloseTo(0.005, 9);
+    expect(pointAtDistance(split, at, 1)?.coord[1]).toBeCloseTo(0.01, 9);
+    expect(pointAtDistance(split, at, 2)).toBeNull();
+    const slice = trackSlice(split, 0, at);
+    expect(slice).toHaveLength(1);
+    expect(slice[0].at(-1)![1]).toBeCloseTo(0.005, 9);
+    expect(trackSlice(split, at / 2, split.total)).toHaveLength(2);
   });
 
   it('keeps edges across the antimeridian local', () => {

@@ -91,7 +91,7 @@ export interface InviteImage {
     title: string;
     /** Along-track meters and elevation; `gap` starts a new GPX segment. */
     profile: { at: number; ele: number; gap?: boolean }[];
-    marks: { start: number; end: number; text: string }[];
+    marks: { startIndex: number; endIndex: number; text: string }[];
   } | null;
   footer: string;
   track: Coord[][];
@@ -457,9 +457,7 @@ function drawProfile(
   // a label that would cross the one before is left out.
   let freeFrom = x;
   for (const mark of marks) {
-    const inside = profile.filter(
-      (p) => p.at >= mark.start && p.at <= mark.end,
-    );
+    const inside = profile.slice(mark.startIndex, mark.endIndex + 1);
     if (inside.length < 2) continue;
     ctx.beginPath();
     inside.forEach((p, i) =>
@@ -471,7 +469,7 @@ function drawProfile(
     ctx.stroke();
     ctx.font = font(24, 700);
     const tw = ctx.measureText(mark.text).width;
-    const center = (px(mark.start) + px(mark.end)) / 2;
+    const center = (px(inside[0].at) + px(inside.at(-1)!.at)) / 2;
     const left = Math.max(x, Math.min(x + w - tw, center - tw / 2));
     if (left < freeFrom) continue;
     ctx.fillStyle = COLOR.text;

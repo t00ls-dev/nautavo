@@ -225,6 +225,31 @@ describe('compareTrack', () => {
     expect(fixed.elevations![0].every((h) => h !== null)).toBe(true);
   });
 
+  it('starts a repair on the first elevation of its own segment', () => {
+    const first = road(0, 1000, 100);
+    const second = road(1400, 2500, 100);
+    const matched = road(1400, 2500, 100, 5);
+    const split = length([first]);
+    const elevations = [first.map(() => 100), second.map(() => 500)];
+    const repaired = rebuildTrack(
+      [first, second],
+      [matched],
+      [
+        { kind: 'unknown', from: 0, to: split },
+        {
+          kind: 'aligned',
+          from: split,
+          to: length([first, second]),
+          mFrom: 0,
+          mTo: length([matched]),
+        },
+      ],
+      elevations,
+    );
+    expect(repaired.elevations![0].every((h) => h === 100)).toBe(true);
+    expect(repaired.elevations![1].every((h) => h === 500)).toBe(true);
+  });
+
   it('keeps every recorded elevation of a long track with repeats and gaps', () => {
     // Points repeated in place, a gap between segments and missing values:
     // each kept point keeps its own recorded elevation.
@@ -241,8 +266,9 @@ describe('compareTrack', () => {
     ];
     const kept = rebuildTrack([first, second], [], runs, elevations);
     expect(kept.segments).toHaveLength(2);
-    // The first point of a segment shares its distance with the end of the
-    // one before; from the next point on, each keeps its own value.
+    // The first point shares its distance with the previous segment's end
+    // but has a different recorded elevation.
+    expect(kept.elevations![1][0]).toBeCloseTo(0, 8);
     expect(kept.elevations![1].slice(1).map((h) => Math.round(h!))).toEqual(
       second.slice(1).map((_, i) => -i - 1),
     );

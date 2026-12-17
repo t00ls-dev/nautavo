@@ -1,4 +1,9 @@
-import { expect, type BrowserContext, type Page } from '@playwright/test';
+import {
+  expect,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 
 /** 256 px tiles: Terrarium sea level for terrain, a green field for imagery. */
 const TERRAIN_PNG =
@@ -252,6 +257,30 @@ export async function coloringKinds(page: Page): Promise<string[]> {
 /** Number of lines an overlay draws (a highlighted stretch, the coloring). */
 export async function overlayCount(page: Page, source: string) {
   return (await overlayFeatures(page, source)).length;
+}
+/**
+ * Distance in pixels between the center of a map marker and where the
+ * planner map draws a coordinate (`[latitude, longitude]`).
+ */
+export function markerOffset(
+  marker: Locator,
+  coord: readonly [number, number],
+): Promise<number> {
+  return marker.evaluate((element, coord) => {
+    const point = (
+      window as unknown as {
+        plannerMap: {
+          project(c: readonly [number, number]): { x: number; y: number };
+        };
+      }
+    ).plannerMap.project(coord);
+    const origin = document.querySelector('#map')!.getBoundingClientRect();
+    const box = element.getBoundingClientRect();
+    return Math.hypot(
+      box.left + box.width / 2 - origin.left - point.x,
+      box.top + box.height / 2 - origin.top - point.y,
+    );
+  }, coord);
 }
 /**
  * Closes the route panel on a phone and waits until the fitted route is
