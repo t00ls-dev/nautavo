@@ -18,6 +18,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - Opening a saved route keeps keyboard focus on that route so the next Tab reaches its Delete button.
 - In Print route, the elevation profile of a track in separate segments fills each segment down to its own base, with no slope joining them.
 - In Print route, a climb that ends where the next segment of a track starts is highlighted up to its summit, without a line climbing to the next segment.
+- Saving the edit of a favorite that another tab deleted no longer says Favorite saved: the edit stays open and says the favorite was deleted in another tab, and the favorite leaves the list without being saved again.
 
 ## 2026-12-16
 

@@ -438,9 +438,14 @@ export async function saveFavorite(
     return () => written!;
   });
 }
+/** Ends the edit of a favorite that is gone, so nothing is written. */
+class FavoriteGone extends Error {}
 /**
  * Changes a favorite's name, kind or place, keeping its id; refused when the
- * name is taken by another one.
+ * name is taken by another one. Resolves false, with nothing written and no
+ * `libraryChanges` event, when the favorite no longer exists or only the
+ * mark of its deletion is left (deleted in another tab, #499): it is never
+ * recreated.
  */
 export async function editFavorite(
   id: string,
@@ -448,17 +453,20 @@ export async function editFavorite(
   kind: FavoriteKind,
   coord: Coord,
   place?: string,
-): Promise<void> {
+): Promise<boolean> {
   const clean = name.trim();
   if (!validName(clean)) throw new Error('Name the favorite before saving.');
   if (!validCoord(coord)) throw new Error('Invalid favorite place.');
   const key = libraryKey(clean);
-  await readWrite('favorites', (tx, fail) => {
+  const edited = readWrite('favorites', (tx, fail) => {
     const store = tx.objectStore('favorites');
     const read = store.get(id);
     read.onsuccess = () => {
       const old = live(read.result as Favorite | Deleted | undefined);
-      if (!old) return;
+      if (!old) {
+        fail(new FavoriteGone());
+        return;
+      }
       const holder = store.index(BY_KEY).getKey(key);
       holder.onsuccess = () => {
         if (holder.result !== undefined && holder.result !== id) {
@@ -479,7 +487,11 @@ export async function editFavorite(
         } satisfies Favorite);
       };
     };
-    return () => undefined;
+    return () => true;
+  });
+  return edited.catch((error: unknown) => {
+    if (error instanceof FavoriteGone) return false;
+    throw error;
   });
 }
 /** Deletes a favorite and returns it, so it can be restored. */

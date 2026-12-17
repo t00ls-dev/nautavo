@@ -140,6 +140,8 @@ const pt: Record<string, string> = {
   'Favorite places': 'Lugares favoritos',
   'Name the favorite before saving.': 'Dê um nome ao favorito antes de salvar.',
   'Invalid favorite place.': 'Lugar favorito inválido.',
+  'This favorite was deleted in another tab.':
+    'Este favorito foi excluído em outra aba.',
   'A favorite with this name already exists.':
     'Já existe um favorito com este nome.',
   'Favorite restored.': 'Favorito restaurado.',
