@@ -877,14 +877,20 @@ test('at 320 px, the notice of Settings leaves no jump in its scrolling, and the
   const dialog = page.locator('#settings-dialog');
   const bar = page.locator('#snackbar .snackbar-bar');
   const dismiss = page.locator('#snackbar .snackbar-dismiss');
-  /** Where Settings and the page are scrolled to. */
+  /** Where the page is scrolled to, and each element of Settings that is
+   * scrolled: one added while the test runs (a service's time) is not. */
   const scrolled = () =>
     page.evaluate(() => [
       scrollY,
       ...[
         document.getElementById('settings-dialog')!,
         ...document.querySelectorAll('#settings-dialog *:not(#snackbar *)'),
-      ].map((element) => element.scrollTop),
+      ]
+        .filter((element) => element.scrollTop)
+        .map(
+          (element) =>
+            `${element.id || element.className} ${element.scrollTop}`,
+        ),
     ]);
   /** Save backup refused, then Settings scrolled back to its top. */
   const refusedAtTop = async () => {
