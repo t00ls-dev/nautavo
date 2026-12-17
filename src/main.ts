@@ -108,7 +108,7 @@ import {
   TCX_DOWNLOAD,
   TCX_TYPES,
 } from './share-file';
-import { notify } from './snackbar';
+import { notify, say } from './snackbar';
 import { setupSync } from './sync';
 import { courseCues, generateFit, generateTcx } from './course-export';
 import { setupPointMenu } from './point-menu';
@@ -3231,8 +3231,10 @@ function openSavedRoute(record: SavedRoute) {
   renderPoints();
   renderRoute(current);
   fit();
+  // The route on screen shows it opened: said once, with no bar, and
+  // unsaid in the status line.
   status('Route ready.', false, false);
-  notify({ kind: 'success', message: 'Saved route opened.' });
+  say('Saved route opened.');
   void library.refreshSavedRoutes();
 }
 
