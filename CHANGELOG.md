@@ -17,6 +17,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - On a track in separate segments, the elevation cursor, the chosen climb on the map and the climbs in Route image stay on their own segment, and exports and repaired tracks keep each segment's own elevation at a break.
 - Opening a saved route keeps keyboard focus on that route so the next Tab reaches its Delete button.
 - In Print route, the elevation profile of a track in separate segments fills each segment down to its own base, with no slope joining them.
+- In Print route, a climb that ends where the next segment of a track starts is highlighted up to its summit, without a line climbing to the next segment.
 
 ## 2026-12-16
 

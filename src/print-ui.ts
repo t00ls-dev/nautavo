@@ -31,6 +31,7 @@ import {
   POCKET_PAGES,
   POCKET_SLOTS,
   ROWS,
+  linePath,
   pageMm,
   profilePaths,
   separateMarks,
@@ -691,17 +692,10 @@ export function setupPrint(deps: {
     const climbs = shareClimbs(detectClimbs(points, loaded.source));
     const labels = node('div', 'print-climbs');
     climbs.forEach((c, i) => {
-      const part = points.filter((p) => p.at >= c.start && p.at <= c.end);
-      if (part.length > 1)
-        add(
-          part
-            .map(
-              (p, k) =>
-                `${k ? 'L' : 'M'}${x(p.at).toFixed(1)} ${y(p.ele).toFixed(1)}`,
-            )
-            .join(''),
-          'print-profile-climb',
-        );
+      // By the climb's own samples: at a GPX break the next segment's first
+      // sample has the summit's distance (#448).
+      const part = points.slice(c.startIndex, c.endIndex + 1);
+      if (part.length > 1) add(linePath(part, x, y), 'print-profile-climb');
       labels.append(
         text(
           'span',
