@@ -47,7 +47,8 @@ export function setupLibrary(deps: {
   pending: () => boolean;
   locked: () => boolean;
   editBlocked: () => boolean;
-  status: (message: string, error?: boolean) => void;
+  /** Returns what takes the status back to Route ready (main.ts). */
+  status: (message: string, error?: boolean) => () => void;
   /** Opens a saved route on screen. */
   open: (record: SavedRoute) => void;
   pointValue: (point: Point) => string;
@@ -492,6 +493,9 @@ export function setupLibrary(deps: {
     deps.rename(name);
     saveRoute(replaces);
   });
+  // The last save's outcome, taken away by the next one's: a success never
+  // shows beside a later failure, nor a failure after a later success.
+  let saveOutcome = () => {};
   function saveRoute(target: string | undefined) {
     if (!deps.route() || !deps.state().name.trim() || deps.pending()) return;
     const snapshot = structuredClone(deps.state());
@@ -502,7 +506,8 @@ export function setupLibrary(deps: {
     void saveNamedRoute(snapshot, route, target)
       .then((record) => {
         opened = { id: record.id, mark };
-        notify({
+        saveOutcome();
+        saveOutcome = notify({
           kind: 'success',
           message: 'Route saved on this device.',
           from: $('save-route'),
@@ -510,13 +515,13 @@ export function setupLibrary(deps: {
         return refreshSavedRoutes();
       })
       .catch((error: unknown) => {
-        if ((error as Error).message === ROUTE_NAME_TAKEN)
-          deps.status(ROUTE_NAME_TAKEN, true);
-        else
-          deps.status(
-            'Could not save locally. Download the GPX to keep it.',
-            true,
-          );
+        saveOutcome();
+        saveOutcome = deps.status(
+          (error as Error).message === ROUTE_NAME_TAKEN
+            ? ROUTE_NAME_TAKEN
+            : 'Could not save locally. Download the GPX to keep it.',
+          true,
+        );
       })
       .finally(() => {
         savingRoute = false;
@@ -528,6 +533,8 @@ export function setupLibrary(deps: {
   $('backup-routes').prepend(icon('download'));
   $('restore-label').before(icon('upload'));
   const backupButton = $<HTMLButtonElement>('backup-routes');
+  /** Takes away a refused backup's notice once the next tap saves one. */
+  let backupRefused = () => {};
   backupButton.onclick = () => {
     // A list not read, or not read again since it failed: nothing is saved
     // from what shows (#453); the snackbar says so, and both lists are read
@@ -535,7 +542,7 @@ export function setupLibrary(deps: {
     // is made at once, so the share sheet keeps the tap.
     if (listRead.routes !== true || listRead.favorites !== true) {
       backupMessage(READ_FAILED, true);
-      notify({
+      backupRefused = notify({
         kind: 'error',
         message: 'Backup not saved',
         from: backupButton,
@@ -547,6 +554,7 @@ export function setupLibrary(deps: {
       return;
     }
     if (!savedEntries.length && !favoriteEntries.length) return;
+    backupRefused();
     if (backupShown.message === READ_AGAIN) backupMessage('');
     void exportFile(
       exportLibraryBackup({ routes: savedEntries, favorites: favoriteEntries }),

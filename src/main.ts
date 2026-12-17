@@ -250,16 +250,21 @@ const EMPTY_PROMPT = 'Set your start and destination.';
 /**
  * Shows `message` in the status line, which screen readers say as it
  * changes; `announce` false shows it unsaid, when a snackbar already says
- * the notice, so it is said once.
+ * the notice, so it is said once. Returns what takes it back to Route ready,
+ * unsaid, while nothing newer has replaced it: for a later outcome of the
+ * same action on the route on screen.
  */
 function status(message: string, error = false, announce = true) {
-  statusCount++;
+  const mine = ++statusCount;
   $('status').setAttribute('aria-live', announce ? 'polite' : 'off');
   $('status').textContent = message;
   $('status').classList.toggle('error', error);
   $('status').toggleAttribute('data-empty-prompt', message === EMPTY_PROMPT);
   // Route ready is said to screen readers; the route on screen shows it.
   $('status').toggleAttribute('data-quiet', message === 'Route ready.');
+  return () => {
+    if (statusCount === mine) status('Route ready.', false, false);
+  };
 }
 /**
  * Edit lock, kept in page memory only. Every route edit entry point checks
@@ -491,17 +496,26 @@ function useMyLocation(point: Point) {
     failed(2);
     return;
   }
-  // Progress shows in the status line; a failure is a notice, and the line
-  // goes back to what it said, unsaid.
-  const was = {
-    text: $('status').textContent ?? '',
-    error: $('status').classList.contains('error'),
-  };
+  // Progress shows in the status line while any field is finding; a
+  // failure is a notice, and once the last search has ended, the line goes
+  // back to what it said before the first, unsaid.
+  if (!locating.searches)
+    locating.was = {
+      text: $('status').textContent ?? '',
+      error: $('status').classList.contains('error'),
+    };
+  locating.searches++;
   status('Finding your location…');
-  const finding = statusCount;
+  locating.finding = statusCount;
   const before = revision;
+  const ended = () => {
+    locating.searches--;
+    if (!locating.searches && statusCount === locating.finding)
+      status(locating.was.text, locating.was.error, false);
+  };
   getPosition()
     .then((position) => {
+      ended();
       const index = state.points.indexOf(point);
       // A later edit wins over a late position.
       if (index < 0 || revision !== before || editBlocked()) return;
@@ -510,11 +524,21 @@ function useMyLocation(point: Point) {
       map.panTo(coord);
     })
     .catch((error: unknown) => {
+      ended();
       if (revision !== before) return;
-      if (statusCount === finding) status(was.text, was.error, false);
       failed((error as { code?: number }).code ?? 2);
     });
 }
+/**
+ * The searches of My location under way, in any field, and what the status
+ * line said before the first: it shows Finding your location until the
+ * last one ends.
+ */
+const locating = {
+  searches: 0,
+  finding: 0,
+  was: { text: '', error: false },
+};
 /** Distance shown beside a suggestion: from the point before it, or after. */
 function suggestionDistance(point: Point, coord: Coord): string | null {
   const i = state.points.indexOf(point);
@@ -2141,6 +2165,11 @@ async function checkImported(
     status(message);
     mark = statusCount;
   };
+  // Nothing to add to the import's notice: Route ready, unsaid, in place of
+  // the check's progress.
+  const ready = () => {
+    if (statusCount === mark) status('Route ready.', false, false);
+  };
   if (
     importOnline(() => {
       if (fresh()) void checkImported(raw, autoStops, mark);
@@ -2174,16 +2203,17 @@ async function checkImported(
   if (!fresh()) return;
   // The check is an extra: when it cannot run, the import stands as it is.
   if (outcome.kind !== 'checked') {
-    report(
-      outcome.kind === 'limit'
-        ? 'Route imported. The track could not be checked against the roads now.'
-        : 'Route imported. Edits recalculate only the changed sections.',
-    );
+    // Not checked, the import stands as its notice said: Route ready again.
+    if (outcome.kind === 'limit')
+      report(
+        'Route imported. The track could not be checked against the roads now.',
+      );
+    else ready();
     return;
   }
   const { check } = outcome;
   if (!check.glitches && !check.aligned) {
-    report('Route imported. Edits recalculate only the changed sections.');
+    ready();
     trackChecks.set(raw, check);
     renderRoute(raw);
     return;
@@ -3023,7 +3053,7 @@ function adoptImport(parsed: ParsedTrack) {
   renderRoute(current);
   fit();
   status('Route ready.', false, false);
-  notify({
+  importNotice = notify({
     kind: 'info',
     message: 'Route imported. Edits recalculate only the changed sections.',
   });
@@ -3031,6 +3061,13 @@ function adoptImport(parsed: ParsedTrack) {
 }
 /** The file the open activity came from, for Use as route. */
 let activityFile: ParsedTrack | null = null;
+/** Takes away the last import's notice, once a newer import says otherwise. */
+let importNotice = () => {};
+/** An import that failed: its error, never with an earlier import's notice. */
+const importFailed = (message: string) => {
+  importNotice();
+  status(message, true);
+};
 $<HTMLInputElement>('import').onchange = () => {
   const file = $<HTMLInputElement>('import').files?.[0];
   if (!file) return;
@@ -3039,7 +3076,7 @@ $<HTMLInputElement>('import').onchange = () => {
     return;
   }
   if (file.size > 10_000_000) {
-    status('Choose a file smaller than 10 MB.', true);
+    importFailed('Choose a file smaller than 10 MB.');
     return;
   }
   void file
@@ -3062,7 +3099,7 @@ $<HTMLInputElement>('import').onchange = () => {
         file.name.replace(/\.(gpx|fit|tcx)(\.gz)?$/i, ''),
       );
     })
-    .catch((e: unknown) => status((e as Error).message, true))
+    .catch((e: unknown) => importFailed((e as Error).message))
     .finally(() => {
       $<HTMLInputElement>('import').value = '';
     });

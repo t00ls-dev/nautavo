@@ -266,7 +266,7 @@ async function importLine(page: Page) {
       `<gpx><trk><trkseg>${track.map(([lat, lon]) => `<trkpt lat="${lat}" lon="${lon}"/>`).join('')}</trkseg></trk></gpx>`,
     ),
   });
-  await expect(page.locator('#status')).toHaveText(
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
     'Route imported. Edits recalculate only the changed sections.',
     { timeout: 15000 },
   );
@@ -344,7 +344,7 @@ test("a saved imported track takes its unnamed stops as automatic, the user's to
   await page.locator('#route-name').focus();
   await expect(field(page)).toHaveValue('-22.900500, -43.370000');
   await saveRoute(page, 'Line');
-  await expect(page.locator('#status')).toHaveText(
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
     'Route saved on this device.',
   );
   // A saved route does not say which stops were automatic: reopened, all

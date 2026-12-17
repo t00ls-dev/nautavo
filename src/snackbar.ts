@@ -26,21 +26,54 @@ export interface SnackbarNotice {
   from?: HTMLElement | undefined;
 }
 
-/** Whether `element` can take the focus back: on the page, shown, enabled. */
-const focusable = (element: HTMLElement | undefined) =>
-  !!element &&
-  element.isConnected &&
-  element.getClientRects().length > 0 &&
-  !element.matches(':disabled');
-
 /**
  * Where the snackbar shows: the open modal dialog on top, whose outside is
- * inert while it shows, else the page.
+ * inert while it shows, else the page. A dialog shown as modal by making the
+ * rest of the page inert (`showAsModal` in account-ui.ts) counts as one.
  */
 const host = (): HTMLElement =>
   [...document.querySelectorAll('dialog')]
-    .filter((dialog) => dialog.matches(':modal'))
+    .filter(
+      (dialog) =>
+        dialog.matches(':modal') ||
+        (dialog.open && dialog.getAttribute('aria-modal') === 'true'),
+    )
     .at(-1) ?? document.body;
+/**
+ * Puts the region in `room`. Inside a dialog it is reachable as the dialog
+ * is, even when it was made inert with the rest of the page as the dialog
+ * opened; whatever made it so makes it reachable again as the dialog closes.
+ */
+function place(room: HTMLElement) {
+  room.append(region!);
+  if (room !== document.body) region!.inert = false;
+}
+
+/** What a keyboard reaches. */
+const TABBABLE =
+  'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+/**
+ * Whether `element` can take the focus back: in what is open (a dialog or
+ * the page), shown, enabled, not inert, and not the snackbar's own.
+ */
+const focusable = (element: Element | null | undefined): boolean =>
+  element instanceof HTMLElement &&
+  element.isConnected &&
+  element.getClientRects().length > 0 &&
+  !element.matches(':disabled') &&
+  !element.closest('[inert], #snackbar') &&
+  host().contains(element);
+
+/**
+ * Puts the focus back on `back` where it can take it, else on the first
+ * control of what is open, without scrolling either.
+ */
+function refocus(back: HTMLElement | undefined) {
+  const target = focusable(back)
+    ? back
+    : [...host().querySelectorAll<HTMLElement>(TABBABLE)].find(focusable);
+  target?.focus({ preventScroll: true });
+}
 
 let region: HTMLElement | undefined,
   said: HTMLElement | undefined,
@@ -61,6 +94,21 @@ function sayLater() {
 }
 
 /**
+ * Moves the region where it can be seen and reached: into a dialog that
+ * opens over the notice, as its outside is inert, and out of one that
+ * closes. Words not said yet are said there; words already said are not said
+ * again, and stay readable on the bar.
+ */
+function follow() {
+  if (!region || region.parentElement === host()) return;
+  clearTimeout(sayTimer);
+  said!.textContent = '';
+  place(host());
+  if (unsaid) sayLater();
+  else bar?.querySelector('.snackbar-message')?.removeAttribute('aria-hidden');
+}
+
+/**
  * The one region of the page's snackbar, made at its first notice. Its words
  * alone go to a live region (`role="status"`) inside it, so a screen reader
  * says each notice once, as it appears, and not its ×, which keyboards and
@@ -76,16 +124,6 @@ function ensureRegion(): HTMLElement {
   said.setAttribute('role', 'status');
   region.append(said);
   document.body.append(region);
-  // A dialog that closes with the notice in it hands the notice to what is
-  // under it, and one that opens over it takes it: shown, and said there if
-  // it was not yet, never twice.
-  const follow = () => {
-    if (!region || region.parentElement === host()) return;
-    clearTimeout(sayTimer);
-    said!.textContent = '';
-    host().append(region);
-    if (unsaid) sayLater();
-  };
   document.addEventListener(
     'close',
     (event) => {
@@ -93,7 +131,6 @@ function ensureRegion(): HTMLElement {
     },
     { capture: true },
   );
-  // A dialog that opens over the notice takes it, as its outside is inert.
   new MutationObserver(() => {
     if (bar) follow();
   }).observe(document.body, {
@@ -103,30 +140,44 @@ function ensureRegion(): HTMLElement {
   return region;
 }
 
-function hide() {
+/**
+ * Takes the notice away: sliding out when its time is up, at once otherwise
+ * (a newer notice, its ×, a later outcome of its action). The focus, if it
+ * was on the notice, goes back to a control of what is open; elsewhere, it
+ * stays where it is.
+ */
+function leave(slide: boolean) {
   clearTimeout(timer);
-  const leaving = bar;
-  if (!leaving) return;
-  bar = undefined;
   clearTimeout(sayTimer);
+  const leaving = bar,
+    back = from,
+    focused = !!region?.contains(document.activeElement);
+  bar = undefined;
+  from = undefined;
   unsaid = undefined;
-  said!.textContent = '';
-  leaving.classList.add('leaving');
-  void Promise.all(leaving.getAnimations().map((a) => a.finished))
-    .catch(() => undefined)
-    .then(() => leaving.remove());
+  if (said) said.textContent = '';
+  if (slide && leaving) {
+    leaving.classList.add('leaving');
+    void Promise.all(leaving.getAnimations().map((a) => a.finished))
+      .catch(() => undefined)
+      .then(() => leaving.remove());
+  } else
+    region?.querySelectorAll('.snackbar-bar').forEach((old) => old.remove());
+  if (focused) refocus(back);
 }
 
 /**
  * Shows `notice` in place of any other: one notice, said once, over the
  * open dialog or the page. Nothing under it moves, scrolls or changes size.
+ * Returns what takes this notice away while it still shows, for a later
+ * outcome of the same action that says otherwise.
  */
-export function notify(notice: SnackbarNotice) {
+export function notify(notice: SnackbarNotice): () => void {
   const room = ensureRegion();
-  clearNotice();
+  leave(false);
   // Moved where it can be seen and reached: said once the move is known.
   const moved = room.parentElement !== host();
-  if (moved) host().append(room);
+  if (moved) place(host());
   const shown = document.createElement('div');
   shown.className = 'snackbar-bar';
   shown.dataset.kind = notice.kind;
@@ -144,8 +195,8 @@ export function notify(notice: SnackbarNotice) {
     // The notice's own tap: a menu holding it stays open.
     event.stopPropagation();
     const back = from;
-    clearNotice();
-    if (focusable(back)) back!.focus();
+    leave(false);
+    refocus(back);
   };
   shown.append(message, dismiss);
   from = notice.from;
@@ -155,17 +206,8 @@ export function notify(notice: SnackbarNotice) {
     unsaid = notice.message;
     sayLater();
   } else said!.textContent = notice.message;
-  timer = window.setTimeout(hide, SHOWN_MS);
-}
-
-/** Takes the notice away at once: on a tap on its ×, or a newer notice. */
-function clearNotice() {
-  if (!region) return;
-  clearTimeout(timer);
-  clearTimeout(sayTimer);
-  unsaid = undefined;
-  bar = undefined;
-  from = undefined;
-  region.querySelectorAll('.snackbar-bar').forEach((old) => old.remove());
-  said!.textContent = '';
+  timer = window.setTimeout(() => leave(true), SHOWN_MS);
+  return () => {
+    if (bar === shown) leave(false);
+  };
 }

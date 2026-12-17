@@ -865,6 +865,87 @@ async function floatsOverSettings(
   return { snack, under };
 }
 
+test('at 320 px, the notice of Settings leaves no jump in its scrolling, and the focus only where it was on it', async ({
+  browser,
+}) => {
+  const page = await failing(browser, ['favorites'], {
+    viewport: { width: 320, height: 568 },
+  });
+  await page.clock.install();
+  await page.locator('#open-settings').click();
+  const dialog = page.locator('#settings-dialog');
+  const bar = page.locator('#snackbar .snackbar-bar');
+  const dismiss = page.locator('#snackbar .snackbar-dismiss');
+  /** Where Settings and the page are scrolled to. */
+  const scrolled = () =>
+    page.evaluate(() => [
+      scrollY,
+      ...[
+        document.getElementById('settings-dialog')!,
+        ...document.querySelectorAll('#settings-dialog *:not(#snackbar *)'),
+      ].map((element) => element.scrollTop),
+    ]);
+  /** Save backup refused, then Settings scrolled back to its top. */
+  const refusedAtTop = async () => {
+    await page.locator('#backup-routes').scrollIntoViewIfNeeded();
+    await page.locator('#backup-routes').click();
+    await expect(bar).toBeVisible();
+    await page.evaluate(() =>
+      [
+        document.getElementById('settings-dialog')!,
+        ...document.querySelectorAll('#settings-dialog *'),
+      ].forEach((element) => (element.scrollTop = 0)),
+    );
+    // Save backup out of view, below.
+    expect(
+      (await page.locator('#backup-routes').boundingBox())!.y,
+    ).toBeGreaterThan(568);
+    return scrolled();
+  };
+  // Dismissed by its ×: the focus back on Save backup, the scrolling kept.
+  let top = await refusedAtTop();
+  await dismiss.click();
+  await expect(bar).toHaveCount(0);
+  await expect(page.locator('#backup-routes')).toBeFocused();
+  expect(await scrolled()).toEqual(top);
+  // Gone with the focus on its ×: back on Save backup, the scrolling kept.
+  top = await refusedAtTop();
+  await dismiss.focus();
+  await page.clock.runFor(8000);
+  await expect(bar).toHaveCount(0);
+  await expect(page.locator('#backup-routes')).toBeFocused();
+  expect(await scrolled()).toEqual(top);
+  // Gone with the focus elsewhere: it stays there.
+  top = await refusedAtTop();
+  await page.locator('#language').focus({ preventScroll: true } as never);
+  await page.clock.runFor(8000);
+  await expect(bar).toHaveCount(0);
+  await expect(page.locator('#language')).toBeFocused();
+  expect(await scrolled()).toEqual(top);
+  // Closed and opened again while it shows: readable on the bar, not said
+  // again; and once it has gone, Close works.
+  await page.locator('#backup-routes').click();
+  await expect(bar).toBeVisible();
+  await page.clock.runFor(1000);
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toHaveAttribute('open');
+  await page.locator('#open-settings').click();
+  await expect(dialog.locator('#snackbar .snackbar-bar')).toBeVisible();
+  await page.clock.runFor(1000);
+  expect(await snackbarShown(page, '#snackbar')).toEqual({
+    bars: 1,
+    said: '',
+  });
+  await expect(dialog.locator('.snackbar-message')).not.toHaveAttribute(
+    'aria-hidden',
+  );
+  await page.clock.runFor(8000);
+  await expect(bar).toHaveCount(0);
+  await page.locator('#close-settings').click();
+  await expect(dialog).not.toHaveAttribute('open');
+  await page.context().close();
+});
+
 for (const language of ['en', 'pt'] as const)
   test(`the snackbar floats over Settings and leaves it as it was, on phones and a desktop (${language})`, async ({
     browser,

@@ -776,7 +776,7 @@ test('imports FIT and TCX files by content and reports damaged files', async ({
     mimeType: 'application/octet-stream',
     buffer: bytes,
   });
-  await expect(page.locator('#status')).toHaveText(
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
     'Route imported. Edits recalculate only the changed sections.',
   );
   await expect(page.locator('#download')).toBeEnabled();
@@ -805,11 +805,9 @@ test('imports FIT and TCX files by content and reports damaged files', async ({
   });
   await expect(page.locator('#route-name')).toHaveValue('Costa');
   await expect(page.locator('#download')).toBeEnabled();
-  // The track check of this import ends first, so its message cannot
+  // The track check of this import ends first, at Route ready, so it cannot
   // replace the error below.
-  await expect(page.locator('#status')).toHaveText(
-    'Rota importada. Alterações recalculam só os trechos alterados.',
-  );
+  await expect(page.locator('#status')).toHaveText('Rota pronta.');
 
   const damaged = Buffer.from(bytes);
   damaged[30] ^= 0xff;
@@ -821,6 +819,8 @@ test('imports FIT and TCX files by content and reports damaged files', async ({
   await expect(page.locator('#status')).toHaveText(
     'Este arquivo FIT está corrompido (soma de verificação não confere).',
   );
+  // Its error alone: the earlier import's notice is gone.
+  await expect(page.locator('#snackbar .snackbar-bar')).toHaveCount(0);
   // The previous route is kept.
   await expect(page.locator('#route-name')).toHaveValue('Costa');
   await expect(page.locator('#download')).toBeEnabled();
@@ -940,12 +940,12 @@ test('editing an imported track reroutes only the track around the edit', async 
     ),
   });
   await expect(page.locator('#download')).toBeEnabled();
-  // The check against the roads ends with its own status: waited for, so it
-  // cannot replace a later one (Settings applied) under load.
-  await expect(page.locator('#status')).toHaveText(
-    'Route imported. Edits recalculate only the changed sections.',
-    { timeout: 15000 },
-  );
+  // The check against the roads ends at Route ready, as it changes nothing:
+  // waited for, so it cannot replace a later status (Settings applied)
+  // under load.
+  await expect(page.locator('#status')).toHaveText('Route ready.', {
+    timeout: 15000,
+  });
   const count = await page.locator('#points li').count();
   expect(count).toBeGreaterThan(3);
   // Automatic stops are named by their place on the route (#208), in order.
@@ -2018,6 +2018,67 @@ test('only explicitly saved named routes persist, and reopening does not reroute
   expect((xml.match(/<trkpt /g) || []).length).toBe(2);
   expect(download.suggestedFilename()).toBe('weekend-route.gpx');
 });
+test('a save shows only its own outcome: no success beside a later failure, no failure after a later success', async ({
+  page,
+}) => {
+  await setup(page);
+  await page.goto(base);
+  await fillPair(page);
+  // Writes of saved routes fail while `failWrites` is set, as full or
+  // blocked storage would.
+  await page.evaluate(() => {
+    const flags = window as unknown as { failWrites: boolean };
+    flags.failWrites = false;
+    const proto = IDBDatabase.prototype;
+    const transaction = Object.getOwnPropertyDescriptor(proto, 'transaction')!
+      .value as IDBDatabase['transaction'];
+    Object.defineProperty(proto, 'transaction', {
+      configurable: true,
+      value(
+        this: IDBDatabase,
+        names: string | string[],
+        mode?: IDBTransactionMode,
+        options?: IDBTransactionOptions,
+      ) {
+        if (
+          flags.failWrites &&
+          mode === 'readwrite' &&
+          [names].flat().includes('routes')
+        )
+          throw new DOMException('Storage failed', 'UnknownError');
+        return Reflect.apply(transaction, this, [names, mode, options]);
+      },
+    });
+  });
+  const failWrites = (on: boolean) =>
+    page.evaluate((on) => {
+      (window as unknown as { failWrites: boolean }).failWrites = on;
+    }, on);
+  const notice = page.locator('#snackbar .snackbar-bar');
+  const line = page.locator('#status');
+  const FAILED = 'Could not save locally. Download the GPX to keep it.';
+  await saveRoute(page, 'Weekend route');
+  await expect(notice.locator('.snackbar-message')).toHaveText(
+    'Route saved on this device.',
+  );
+  // Saved, then failed: the failure alone, in the status line.
+  await failWrites(true);
+  await saveRoute(page);
+  await expect(line).toHaveText(FAILED);
+  await expect(line).toHaveClass(/error/);
+  await expect(notice).toHaveCount(0);
+  // Failed, then saved: the success alone, and the line back to Route
+  // ready, unsaid.
+  await failWrites(false);
+  await saveRoute(page);
+  await expect(notice.locator('.snackbar-message')).toHaveText(
+    'Route saved on this device.',
+  );
+  await expect(line).toHaveText('Route ready.');
+  await expect(line).not.toHaveClass(/error/);
+  await expect(line).toHaveAttribute('aria-live', 'off');
+});
+
 test('Update saved route writes over the route on screen, renamed or not', async ({
   page,
 }) => {

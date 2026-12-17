@@ -9,7 +9,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 ### Fixed
 
 - A route with many points and long names opens again after a reload, a change of language or a return from Help or What's new, instead of saying its link is invalid; when its link is too long to share, Copy link, Route image and Print route leave it out and say to share its GPX, TCX or FIT file instead.
-- Copy link on a route too long for a link now says Link not copied in a bar at the bottom of the screen, over Export, which stays open on the files to share.
+- Copy link on a route too long for a link now says Link not copied in a bar at the top of the screen, over Export, which stays open on the files to share.
 - The notices of Export and Settings now float at the top of the screen, centered, without moving, scrolling or resizing what is under them, and a × dismisses them at once.
 - Notices of the planner, Export, Settings, saved routes, favorites and location now show in one bar at the top of the screen, in one dark look for every kind: its words say what happened, such as Link copied or Backup not saved, and it stays 8 seconds or until its ×.
 - The closed route panel shows the route's name on one line and its distance and time on the next.
