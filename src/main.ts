@@ -108,6 +108,7 @@ import {
   TCX_DOWNLOAD,
   TCX_TYPES,
 } from './share-file';
+import { snackbar } from './snackbar';
 import { setupSync } from './sync';
 import { courseCues, generateFit, generateTcx } from './course-export';
 import { setupPointMenu } from './point-menu';
@@ -246,8 +247,14 @@ let statusCount = 0;
  * status row leaves it out while the start options show (#306).
  */
 const EMPTY_PROMPT = 'Set your start and destination.';
-function status(message: string, error = false) {
+/**
+ * Shows `message` in the status line, which screen readers say as it
+ * changes; `announce` false shows it unsaid, when a snackbar already says
+ * the notice, so it is said once.
+ */
+function status(message: string, error = false, announce = true) {
   statusCount++;
+  $('status').setAttribute('aria-live', announce ? 'polite' : 'off');
   $('status').textContent = message;
   $('status').classList.toggle('error', error);
   $('status').toggleAttribute('data-empty-prompt', message === EMPTY_PROMPT);
@@ -2806,7 +2813,14 @@ function exportElevations(route: Route) {
 /** Elevation is never requested for an export: say when it is missing. */
 const WITHOUT_ELEVATION = 'File saved without elevation.';
 const LINK_TOO_LONG =
-  'This route is too long for a link. Share its GPX, TCX or FIT file instead.';
+  'This route is too long for a link. Share the file instead.';
+/** Export's snackbar, inside its menu so the menu stays open under it. */
+const exportSnackbar = snackbar($('export-snackbar'));
+// Closing Export takes its snackbar away, so it never shows again as the
+// menu reopens.
+new MutationObserver(() => {
+  if ($('export-menu').hidden) exportSnackbar.clear();
+}).observe($('export-menu'), { attributes: true, attributeFilter: ['hidden'] });
 /**
  * The Export menu says beforehand when the file would go without elevation:
  * neither recorded nor loaded by Elevation.
@@ -2908,9 +2922,20 @@ $('share-file').onclick = () => {
 $('download-tcx').onclick = () => void exportCourse('tcx', shareExports);
 $('download-fit').onclick = () => void exportCourse('fit', shareExports);
 $('download').onclick = () => exportGpx(shareExports);
-$('share').onclick = () => {
+$('share').onclick = (event) => {
   const link = routeLink();
-  if (!link) return status(LINK_TOO_LONG);
+  if (!link) {
+    // Nothing copied: the menu stays open on the files to share (#445).
+    // The snackbar says it; the status line shows it unsaid.
+    event.stopPropagation();
+    status(LINK_TOO_LONG, false, false);
+    exportSnackbar.show({
+      kind: 'warning',
+      message: 'Link not copied: route too long. Share the file instead.',
+      keepClear: $('share'),
+    });
+    return;
+  }
   void navigator.clipboard
     .writeText(link)
     .then(() => {

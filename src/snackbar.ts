@@ -37,7 +37,8 @@ function scrollerOf(element: HTMLElement): HTMLElement | undefined {
 /**
  * The snackbar of `region`, a live region (`role="status"`) that stays on
  * the page, so a screen reader says each notice once, as it appears. Inside
- * a modal dialog it shows over that dialog, and leaves when it closes.
+ * a modal dialog it shows over that dialog, and leaves when it closes; any
+ * other holder that closes calls `clear`.
  */
 export function snackbar(region: HTMLElement) {
   let bar: HTMLElement | undefined,
@@ -101,11 +102,14 @@ export function snackbar(region: HTMLElement) {
     timer = window.setTimeout(hide, SHOWN_MS);
   }
 
-  region.closest('dialog')?.addEventListener('close', () => {
+  /** Takes the bar away at once, with what it holds, as its holder closes. */
+  function clear() {
     clearTimeout(timer);
     unmakeRoom();
     bar = undefined;
     region.replaceChildren();
-  });
-  return { show };
+  }
+
+  region.closest('dialog')?.addEventListener('close', clear);
+  return { show, clear };
 }

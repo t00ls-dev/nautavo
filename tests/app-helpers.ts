@@ -572,3 +572,27 @@ export async function openSavedRoutes(page: Page) {
   if ((await list.getAttribute('open')) === null)
     await list.locator('> summary').click();
 }
+
+/**
+ * How Chromium's accessibility tree marks `selector` for screen readers:
+ * `polite` or `assertive` for a live region, which says its changes, and
+ * `off` for anything that says nothing as it changes.
+ */
+export async function liveness(page: Page, selector: string) {
+  const session = await page.context().newCDPSession(page);
+  try {
+    const { root } = await session.send('DOM.getDocument', { depth: 0 });
+    const { nodeId } = await session.send('DOM.querySelector', {
+      nodeId: root.nodeId,
+      selector,
+    });
+    const { nodes } = await session.send('Accessibility.getPartialAXTree', {
+      nodeId,
+      fetchRelatives: false,
+    });
+    const live = nodes[0]?.properties?.find(({ name }) => name === 'live');
+    return String(live?.value.value ?? 'off');
+  } finally {
+    await session.detach();
+  }
+}
