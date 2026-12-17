@@ -995,6 +995,9 @@ test('a restore between a read and a send sends nothing before the account is re
   await fromAnotherDevice(cookie, [unreadable(uuid(43), 'route')]);
   const { page, requests } = await boundDevice(browser, cookie);
   await expect.poll(() => unreadIds(page)).toEqual([`route ${uuid(43)}`]);
+  // The initial pull can record the unread entry before its recheck runs.
+  // Let this page's sync finish before starting the next page's recorder.
+  await settledUnread(page);
   const { cursor, unread } = (await syncState(page))!;
   const changes = sends(page);
   let reads = 0;
