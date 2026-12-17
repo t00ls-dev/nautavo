@@ -271,6 +271,7 @@ export async function device(
     rows?: { routes?: LibraryRow[]; favorites?: LibraryRow[] };
     sync?: Partial<SyncAccount>;
     seen?: (path: string) => void;
+    beforeReload?: (page: Page) => void;
     language?: string;
     viewport?: { width: number; height: number };
     /** A touch screen: a coarse pointer with no hover. */
@@ -293,6 +294,7 @@ export async function device(
   await setLanguage(page, options.language ?? 'en');
   await libraryReady(page);
   await putRows(page, options.rows ?? {}, options.sync);
+  options.beforeReload?.(page);
   await page.reload();
   return page;
 }
