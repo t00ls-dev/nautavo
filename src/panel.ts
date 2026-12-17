@@ -52,8 +52,9 @@ export function visibleMapHeight(container: HTMLElement): number {
  */
 export function placeLibrary(first: boolean): void {
   const lists = document.querySelectorAll('.saved-routes, .favorites');
-  if (first) $('start-options').after(...lists);
-  else $('route-details').after(...lists);
+  const anchor = $(first ? 'start-options' : 'route-details');
+  // Moving an already placed section would also remove focus from within it.
+  if (anchor.nextElementSibling !== lists[0]) anchor.after(...lists);
 }
 
 type SheetSize = 'half' | 'full';

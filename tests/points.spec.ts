@@ -1998,6 +1998,109 @@ for (const language of ['en', 'pt'] as const)
     });
   });
 
+for (const width of [320, 360, 390, 430, 1280])
+  for (const language of ['en', 'pt'] as const)
+    test(`opening a saved route keeps keyboard focus at ${width} px in ${language}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await setup(page);
+      await setLanguage(page, language);
+      await fillPair(page);
+      await saveRoute(page, 'Another route');
+      await expect(page.locator('#saved-count')).toHaveText('(1)');
+      await page.goto(base);
+      await setLanguage(page, language);
+      await fillPair(page);
+      await saveRoute(page, 'Weekend route');
+      await expect(page.locator('#saved-count')).toHaveText('(2)');
+      await openSavedRoutes(page);
+
+      const open = page.getByRole('button', {
+        name: openTexts[language].open,
+        exact: true,
+      });
+      await open.focus();
+      const original = await open.elementHandle();
+      const position = () =>
+        page.locator('#route-panel').evaluate((panel) => ({
+          scroll: panel.scrollTop,
+          page: [scrollX, scrollY],
+          height: document.querySelector('#sheet')!.getBoundingClientRect()
+            .height,
+        }));
+      const before = await position();
+      await page.keyboard.press('Enter');
+      // Wait for the new row, not the original button just after Enter.
+      await expect
+        .poll(() => original.evaluate((el) => el.isConnected))
+        .toBe(false);
+      await expect(open).toBeFocused();
+      expect(await position()).toEqual(before);
+      // Said as #498 does, with no bar of its own: the save's notice stays.
+      await expect(page.locator('#snackbar [role="status"]')).toHaveText(
+        openTexts[language].opened,
+      );
+      // A save's notice may still show or have left meanwhile.
+      await expect(
+        page.locator('#snackbar .snackbar-message', {
+          hasText: openTexts[language].opened,
+        }),
+      ).toHaveCount(0);
+      await page.keyboard.press('Tab');
+      await expect(
+        page.getByRole('button', {
+          name: saveTexts[language].delete,
+          exact: true,
+        }),
+      ).toBeFocused();
+    });
+
+for (const width of [320, 1280])
+  for (const language of ['en', 'pt'] as const)
+    test(`opening the first saved route keeps focus when the library moves, and a later move wins, at ${width} px in ${language}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await setup(page);
+      await setLanguage(page, language);
+      await fillPair(page);
+      await saveRoute(page, 'Weekend route');
+      await expect(page.locator('#saved-count')).toHaveText('(1)');
+      await page.goto(base);
+      await setLanguage(page, language);
+      await expect(page.locator('body')).toHaveClass(/plan-empty/);
+      await openSavedRoutes(page);
+      await page.locator('.saved-routes > summary').focus();
+      await page.keyboard.press('Tab');
+      const open = page.getByRole('button', {
+        name: openTexts[language].open,
+        exact: true,
+      });
+      await expect(open).toBeFocused();
+      const original = await open.elementHandle();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('body')).not.toHaveClass(/plan-empty/);
+      await expect
+        .poll(() => original.evaluate((el) => el.isConnected))
+        .toBe(false);
+      await expect(open).toBeFocused();
+
+      const current = await open.elementHandle();
+      await open.evaluate((button) => {
+        button.addEventListener(
+          'click',
+          () => button.closest('details')!.querySelector('summary')!.focus(),
+          { once: true },
+        );
+      });
+      await page.keyboard.press('Enter');
+      await expect
+        .poll(() => current.evaluate((el) => el.isConnected))
+        .toBe(false);
+      await expect(page.locator('.saved-routes > summary')).toBeFocused();
+    });
+
 test('Undo never overwrites a route saved again under the same name', async ({
   page,
 }) => {
