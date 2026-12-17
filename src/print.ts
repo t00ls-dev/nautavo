@@ -153,6 +153,18 @@ export function separateMarks(
   return placed;
 }
 
+/** An SVG line through profile points, in the figure's units. */
+export const linePath = (
+  points: ProfilePoint[],
+  x: (at: number) => number,
+  y: (ele: number) => number,
+) =>
+  points
+    .map(
+      (p, i) => `${i ? 'L' : 'M'}${x(p.at).toFixed(1)} ${y(p.ele).toFixed(1)}`,
+    )
+    .join('');
+
 /**
  * SVG paths of the printed elevation profile, in the figure's units: the
  * line, which starts again at each GPX segment gap, and the area under it,
@@ -166,14 +178,7 @@ export function profilePaths(
   base: number,
 ): { line: string; area: string } {
   const parts = profileParts(points);
-  const lines = parts.map((part) =>
-    part
-      .map(
-        (p, i) =>
-          `${i ? 'L' : 'M'}${x(p.at).toFixed(1)} ${y(p.ele).toFixed(1)}`,
-      )
-      .join(''),
-  );
+  const lines = parts.map((part) => linePath(part, x, y));
   const edge = (at: number) => +x(at).toFixed(1);
   return {
     line: lines.join(''),
