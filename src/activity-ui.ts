@@ -295,6 +295,7 @@ export function setupActivityView(deps: {
       `${start.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })}, ${start.toLocaleTimeString(locale, time)}–${end.toLocaleTimeString(locale, time)}`;
     $('peek-main').textContent =
       `${distanceLabel(activity.distance, units, locale)} · ${elapsed(activity.end - activity.start)}`;
+    $('peek-name').textContent = $('activity-title').textContent;
   }
 
   /** Opens an activity; `fileName` names it when the file has no name. */

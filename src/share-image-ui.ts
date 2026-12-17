@@ -1,3 +1,4 @@
+import { notify } from './snackbar';
 import { activityZones } from './activity-colorings';
 import { zoneShares, ZONES, type Activity } from './activity';
 import markUrl from './brand/icon.svg?url';
@@ -101,7 +102,6 @@ export function setupShareImage(deps: {
   link: () => string | null;
   fileName: (extension: 'png') => string;
   locale: () => string;
-  status: (message: string) => void;
 }) {
   const sheet = $<HTMLDialogElement>('share-image-dialog'),
     preview = $<HTMLImageElement>('share-image-preview'),
@@ -628,8 +628,14 @@ export function setupShareImage(deps: {
       downloadType: PNG_DOWNLOAD,
       ...(text ? { text } : {}),
     });
-    if (result === 'downloaded') deps.status(t('Image downloaded.'));
-    if (result !== 'cancelled') sheet.close();
+    if (result === 'cancelled') return;
+    sheet.close();
+    if (result === 'downloaded')
+      notify({
+        kind: 'success',
+        message: 'Image download started.',
+        from: $('export'),
+      });
   }
 
   sheet.addEventListener('change', (event) => {

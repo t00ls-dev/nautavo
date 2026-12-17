@@ -195,7 +195,7 @@ test('denial is actionable and points remain editable without automatic re-promp
   });
   await page.goto(base);
   await locate(page);
-  await expect(page.locator('#location-notice')).toContainText(
+  await expect(page.locator('#snackbar .snackbar-message')).toContainText(
     'browser site settings',
   );
   await expect(page.locator('#locate')).not.toHaveClass(/following/);
@@ -397,10 +397,10 @@ for (const code of [2, 3]) {
     }, code);
     await page.goto(base);
     await locate(page);
-    await expect(page.locator('#location-notice')).toContainText(
+    await expect(page.locator('#snackbar .snackbar-message')).toContainText(
       code === 3 ? 'timed out' : 'unavailable',
     );
-    await expect(page.locator('#location-notice')).toContainText(
+    await expect(page.locator('#snackbar .snackbar-message')).toContainText(
       'point on the map',
     );
   });
@@ -411,7 +411,7 @@ test('unsupported browser explains map alternative', async ({ page }) => {
   );
   await page.goto(base);
   await locate(page);
-  await expect(page.locator('#location-notice')).toContainText(
+  await expect(page.locator('#snackbar .snackbar-message')).toContainText(
     'does not support location',
   );
 });
@@ -477,7 +477,7 @@ test('insecure context explains HTTPS requirement', async ({ page }) => {
   );
   await page.goto(base);
   await locate(page);
-  await expect(page.locator('#location-notice')).toContainText(
+  await expect(page.locator('#snackbar .snackbar-message')).toContainText(
     'requires HTTPS',
   );
 });
@@ -721,7 +721,7 @@ test('a dot without new fixes turns grey', async ({ page }) => {
 });
 
 for (const width of [320, 390, 1280])
-  test(`location notice stays clear of the map tools at ${width}px`, async ({
+  test(`a location refusal shows whole at the top, and its × gives the map tools back at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
@@ -737,16 +737,30 @@ for (const width of [320, 390, 1280])
     for (const language of ['en', 'pt']) {
       await setLanguage(page, language);
       await locate(page);
-      const notice = page.locator('#location-notice');
+      const notice = page.locator('#snackbar .snackbar-bar');
       await expect(notice).toBeVisible();
+      await expect(page.locator('#location-notice')).toBeHidden();
       if (language === 'pt')
         await expect(notice).toContainText('Permissão de localização negada');
       const box = (await notice.boundingBox())!;
-      const tools = (await page.locator('.map-action-control').boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThan(tools.x);
+      expect(box.x).toBeGreaterThanOrEqual(8);
+      expect(box.x + box.width).toBeLessThanOrEqual(width - 8);
       expect(
         await notice.evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
+      ).toBe(true);
+      // It may cover Locate for its time; gone by its ×, Locate takes a tap.
+      await page.locator('#snackbar .snackbar-dismiss').click();
+      await expect(notice).toHaveCount(0);
+      expect(
+        await page.locator('#locate').evaluate((button) => {
+          const r = button.getBoundingClientRect();
+          return button.contains(
+            document.elementFromPoint(
+              r.left + r.width / 2,
+              r.top + r.height / 2,
+            ),
+          );
+        }),
       ).toBe(true);
     }
   });

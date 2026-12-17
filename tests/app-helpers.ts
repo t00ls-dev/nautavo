@@ -578,7 +578,7 @@ export async function openSavedRoutes(page: Page) {
  * `polite` or `assertive` for a live region, which says its changes, and
  * `off` for anything that says nothing as it changes.
  */
-export async function liveness(page: Page, selector: string) {
+async function liveness(page: Page, selector: string) {
   const session = await page.context().newCDPSession(page);
   try {
     const { root } = await session.send('DOM.getDocument', { depth: 0 });

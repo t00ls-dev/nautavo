@@ -19,7 +19,7 @@ import {
   libraryChanges,
   LIBRARY_DATABASE,
 } from '../src/saved-routes';
-import { snackbar, type SnackbarKind } from '../src/snackbar';
+import { notify, type SnackbarKind } from '../src/snackbar';
 
 const scenario = new URLSearchParams(location.search).get('simulate');
 const SIMULATED_DATABASE = `${LIBRARY_DATABASE}-simulation`;
@@ -90,19 +90,14 @@ const DEMO: Record<SnackbarKind, [string, string]> = {
 /** Opening Settings shows a snackbar of `kind`, each time. */
 function demonstrate(kind: SnackbarKind) {
   const settings = document.getElementById('settings-dialog')!;
-  const bar = snackbar(document.getElementById('settings-snackbar')!);
   new MutationObserver(() => {
     if (!settings.hasAttribute('open')) return;
     const [en, pt] = DEMO[kind];
     setTimeout(
       () =>
-        bar.show({
+        notify({
           kind,
           message: document.documentElement.lang.startsWith('pt') ? pt : en,
-          keepClear: [
-            settings.querySelector<HTMLElement>('.dialog-header')!,
-            document.querySelector<HTMLElement>('.settings-backup')!,
-          ],
         }),
       600,
     );

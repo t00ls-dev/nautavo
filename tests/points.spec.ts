@@ -44,7 +44,6 @@ import {
   geocodeRoute,
   serverFailure,
   twoPointLink,
-  liveness,
   surfaceLayout,
   controlsUnder,
   snackbarTaps,
@@ -1381,7 +1380,7 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
       await page.evaluate(() => navigator.clipboard.writeText('before'));
       const sheet = '#export-menu',
         menu = page.locator(sheet),
-        region = page.locator('#export-snackbar'),
+        region = page.locator('#snackbar'),
         bar = region.locator('.snackbar-bar');
       const safe = await safeArea(page);
       for (const size of SNACKBAR_SIZES) {
@@ -1389,6 +1388,7 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
         await safe.set(size.insets);
         if (await menu.isHidden()) await page.locator('#export').click();
         const before = await surfaceLayout(page, sheet);
+        const said = await page.locator('#status').textContent();
         // A tap on Copy link: the warning snackbar, nothing copied, the
         // sheet still open.
         await page.locator('#share').click();
@@ -1397,14 +1397,13 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
         );
         await expect(bar).toHaveAttribute('data-kind', 'warning');
         await expect(menu).toBeVisible();
-        await expect(page.locator('#status')).toHaveText(
+        await expect(page.locator('#status')).not.toHaveText(
           LINK_TOO_LONG[language],
         );
         expect(await clipboard()).toBe('before');
-        // Said once: by the snackbar, while the status line shows it
-        // unsaid.
+        // Said once, by the snackbar alone: not in the status line.
         expect(
-          await snackbarSpeech(page, '#export-snackbar', DISMISS[language]),
+          await snackbarSpeech(page, '#snackbar', DISMISS[language]),
         ).toEqual({
           words: 'polite',
           said: NOT_COPIED[language],
@@ -1412,33 +1411,58 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
           dismiss: 'off',
           named: 1,
         });
-        expect(await liveness(page, '#status')).toBe('off');
+        // The status line keeps its words, so it says nothing new.
+        await expect(page.locator('#status')).toHaveText(said!);
         await bar.evaluate((e) =>
           Promise.all(e.getAnimations().map((a) => a.finished)),
         );
-        expect(await fitsWidth(page, '#export-snackbar .snackbar-bar')).toEqual(
-          { inside: true, whole: true, page: true },
-        );
-        // At the top, centered, below the safe area, clear of the sheet or
-        // menu: it covers none of its controls, and Close still works;
-        // only its × takes a tap; the focus stays on Copy link; the sheet
-        // and the page keep their places, sizes and scrolling.
+        expect(await fitsWidth(page, '#snackbar .snackbar-bar')).toEqual({
+          inside: true,
+          whole: true,
+          page: true,
+        });
+        // At the top, centered, below the safe area, at the place it has
+        // over the planner and Settings: over the sheet or menu, it covers
+        // none of its controls, and Close still works; only its × takes a
+        // tap; the focus stays on Copy link; the sheet and the page keep
+        // their places, sizes and scrolling.
         await expect
-          .poll(() => snackbarPlace(page, '#export-snackbar', sheet))
-          .toEqual({ belowSafeArea: true, centered: true, clear: true });
-        expect(await snackbarTaps(page, '#export-snackbar')).toEqual({
+          .poll(() => snackbarPlace(page, '#snackbar', sheet))
+          .toMatchObject({ belowSafeArea: true, centered: true });
+        // No control of the sheet is under it but, at most, GPX, TCX and
+        // FIT, each still taking a tap at its center.
+        expect(
+          (await controlsUnder(page, '#snackbar .snackbar-bar', sheet)).filter(
+            (name) => !['', 'GPX', 'TCX', 'FIT'].includes(name),
+          ),
+        ).toEqual([]);
+        expect(
+          await page.evaluate(() =>
+            [
+              ...document.querySelectorAll(
+                '#export-menu .export-file .segmented label',
+              ),
+            ].map((choice) => {
+              const box = choice.getBoundingClientRect();
+              return choice.contains(
+                document.elementFromPoint(
+                  box.left + box.width / 2,
+                  box.top + box.height / 2,
+                ),
+              );
+            }),
+          ),
+        ).toEqual([true, true, true]);
+        expect(await snackbarTaps(page, '#snackbar')).toEqual({
           dismiss: true,
           through: true,
         });
         await expect(page.locator('#share')).toBeFocused();
-        expect(
-          await controlsUnder(page, '#export-snackbar .snackbar-bar', sheet),
-        ).toEqual([]);
         expect(await surfaceLayout(page, sheet)).toEqual(before);
         // Gone after its time, with everything as it was.
         await page.clock.runFor(8000);
         await expect
-          .poll(() => snackbarShown(page, '#export-snackbar'))
+          .poll(() => snackbarShown(page, '#snackbar'))
           .toEqual(SNACKBAR_GONE);
         // Its leaving moves no focus.
         await expect(page.locator('#share')).toBeFocused();
@@ -1447,29 +1471,24 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
         // Again, dismissed by its ×: gone at once, the sheet open as it
         // was and the focus back on Copy link.
         await page.locator('#share').click();
-        await page.locator('#export-snackbar .snackbar-dismiss').click();
-        expect(await snackbarShown(page, '#export-snackbar')).toEqual(
-          SNACKBAR_GONE,
-        );
+        await page.locator('#snackbar .snackbar-dismiss').click();
+        expect(await snackbarShown(page, '#snackbar')).toEqual(SNACKBAR_GONE);
         await expect(menu).toBeVisible();
         await expect(page.locator('#share')).toBeFocused();
         expect(await surfaceLayout(page, sheet)).toEqual(before);
-        // On a phone, the sheet's Close works with the snackbar showing,
-        // and takes it away.
+        // On a phone, the sheet's Close works with the snackbar showing.
         if (size.width < 760) {
           await page.locator('#share').click();
           await expect(bar).toBeVisible();
           await page.locator('#close-export').click();
           await expect(menu).toBeHidden();
-          expect(await snackbarShown(page, '#export-snackbar')).toEqual(
-            SNACKBAR_GONE,
-          );
+          await page.locator('#snackbar .snackbar-dismiss').click();
         } else await page.keyboard.press('Escape');
       }
       await safe.set(NO_INSETS);
-      // Each way out closes the sheet and takes the snackbar with it, so
-      // Export reopens as it was, without it (read at once, well within the
-      // snackbar's time).
+      // Each way out closes the sheet and leaves the snackbar where it was,
+      // shown and not said again, for the rest of its time; Export then
+      // reopens as it was (read at once, well within the snackbar's time).
       await page.setViewportSize({ width: 390, height: 800 });
       if (await menu.isVisible()) await page.keyboard.press('Escape');
       await page.locator('#export').click();
@@ -1483,16 +1502,14 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
       for (const out of outs) {
         await exportAs(page, 'share');
         await expect(bar).toBeVisible();
+        const shown = await snackbarShown(page, '#snackbar');
         await out();
         await expect(menu).toBeHidden();
-        expect(await snackbarShown(page, '#export-snackbar')).toEqual(
-          SNACKBAR_GONE,
-        );
+        expect(await snackbarShown(page, '#snackbar')).toEqual(shown);
+        await page.locator('#snackbar .snackbar-dismiss').click();
+        expect(await snackbarShown(page, '#snackbar')).toEqual(SNACKBAR_GONE);
         await page.locator('#export').click();
         await expect(menu).toBeVisible();
-        expect(await snackbarShown(page, '#export-snackbar')).toEqual(
-          SNACKBAR_GONE,
-        );
         expect(await surfaceLayout(page, sheet)).toEqual(opened);
         await page.keyboard.press('Escape');
         await expect(menu).toBeHidden();
@@ -1554,14 +1571,14 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
         await page.setViewportSize({ width, height: 800 });
         await page.evaluate(() => navigator.clipboard.writeText('before'));
         await exportAs(page, 'share');
-        await expect(page.locator('#status')).toHaveText(
+        await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
           language === 'pt' ? 'Link copiado.' : 'Link copied.',
         );
         await expect(page.locator('#export-menu')).toBeHidden();
-        expect(await snackbarShown(page, '#export-snackbar')).toEqual(
-          SNACKBAR_GONE,
-        );
-        expect(await liveness(page, '#status')).toBe('polite');
+        await page
+          .getByRole('button', { name: DISMISS[language], exact: true })
+          .click();
+        expect(await snackbarShown(page, '#snackbar')).toEqual(SNACKBAR_GONE);
         expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
           page.url(),
         );
@@ -1632,14 +1649,17 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
       await expect(page.locator('#help')).not.toHaveAttribute('href', /#/);
       await page.evaluate(() => navigator.clipboard.writeText('before'));
       await exportAs(page, 'share');
-      await expect(page.locator('#status')).toHaveText(LINK_TOO_LONG[language]);
+      await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+        NOT_COPIED[language],
+      );
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
         'before',
       );
       await page.keyboard.press('Escape');
       await expect(page.locator('#export-menu')).toBeHidden();
       // Phones: the full notice in the open panel and, open or closed, the
-      // short one on the handle, below the status it leaves in view.
+      // short one on the handle, below the status (open) or the distance
+      // and time (closed) it leaves in view.
       const fits = { inside: true, whole: true, page: true };
       const handle = page.locator('#panel-toggle');
       for (const width of widths) {
@@ -1653,12 +1673,14 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
             expect(await fitsWidth(page, '#address-notice')).toEqual(fits);
           }
           await expect(callout).toBeVisible();
-          await expect(peekStatus).toHaveText(LINK_TOO_LONG[language]);
-          await expect(peekStatus).toBeVisible();
-          expect(await fitsWidth(page, '#peek-status')).toEqual(fits);
+          const line = open ? peekStatus : page.locator('#peek-main');
+          await expect(line).toBeVisible();
+          expect(
+            await fitsWidth(page, open ? '#peek-status' : '#peek-main'),
+          ).toEqual(fits);
           expect(await fitsWidth(page, '#peek-address')).toEqual(fits);
           const [above, below] = await Promise.all(
-            [peekStatus, callout].map((l) => l.boundingBox()),
+            [line, callout].map((l) => l.boundingBox()),
           );
           expect(below!.y).toBeGreaterThanOrEqual(above!.y + above!.height);
         }
@@ -1867,7 +1889,9 @@ for (const language of ['en', 'pt'] as const)
     await setLanguage(page, language);
     await fillPair(page);
     await saveRoute(page, 'Weekend route');
-    await expect(page.locator('#status')).toHaveText(say.saved);
+    await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+      say.saved,
+    );
     const saved = (await libraryEntry(page, 'routes', 'weekend route')) as {
       id: string;
     };
@@ -1957,7 +1981,7 @@ test('only explicitly saved named routes persist, and reopening does not reroute
   await expect(page.locator('#save-name')).toHaveValue('Weekend route');
   await expect(page.locator('#save-confirm')).toHaveText('Update saved route');
   await page.locator('#save-confirm').click();
-  await expect(page.locator('#status')).toHaveText(
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
     'Route saved on this device.',
   );
   await expect(page.locator('#saved-count')).toHaveText('(1)');
@@ -2006,7 +2030,9 @@ test('Update saved route writes over the route on screen, renamed or not', async
       .map((r) => r.name)
       .sort();
   const savedOk = () =>
-    expect(page.locator('#status')).toHaveText('Route saved on this device.');
+    expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+      'Route saved on this device.',
+    );
   // A route that is not saved has nothing to update; no field takes the
   // focus, so a phone's keyboard stays down.
   await page.locator('#save-route').click();
@@ -2566,8 +2592,8 @@ test('a TCX course carries the turns, asking an imported track for them once (#2
   // Its times start at the departure, as the planner's do.
   expect(tcx.match(/<Time>([^<]+)<\/Time>/)![1]).toBe('2026-12-07T10:30:00Z');
   // Elevation was not opened: the status says how to include it (#290).
-  await expect(page.locator('#status')).toHaveText(
-    'File saved without elevation.',
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+    'Download started, without elevation.',
   );
   // Asked once: a second course asks nothing.
   await course();
@@ -2673,8 +2699,8 @@ test('a FIT course carries the same turns, as course points', async ({
   expect(fit.format).toBe('FIT');
   expect(fit.segments.flat()).toHaveLength(60);
   expect(fit.waypoints.map((w) => w.name)).toContain('R. B');
-  await expect(page.locator('#status')).toHaveText(
-    'File saved without elevation.',
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+    'Download started, without elevation.',
   );
 });
 test('downloads carry the elevation the page already has, never asking for it (#290)', async ({
@@ -2718,7 +2744,9 @@ test('downloads carry the elevation the page already has, never asking for it (#
   const requests = asked.length;
   const gpx = await file('download');
   expect((gpx.match(/<ele>/g) || []).length).toBe(60);
-  await expect(page.locator('#status')).toHaveText('GPX downloaded.');
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+    'GPX download started.',
+  );
   const tcx = await file('download-tcx');
   expect((tcx.match(/<AltitudeMeters>/g) || []).length).toBe(60);
   // The downloads asked nothing more.

@@ -1,3 +1,4 @@
+import { notify } from './snackbar';
 import markUrl from './brand/icon.svg?url';
 import wordmarkUrl from './brand/wordmark.svg?url';
 import { detectClimbs } from './climbs';
@@ -191,7 +192,6 @@ export function setupPrint(deps: {
   addDirections: (route: Route) => Promise<void>;
   fileName: (extension: 'pdf') => string;
   locale: () => string;
-  status: (message: string, error?: boolean) => void;
 }) {
   const sheet = $<HTMLDialogElement>('print-dialog'),
     doc = $('print-document'),
@@ -1473,20 +1473,25 @@ export function setupPrint(deps: {
   async function send(share: boolean) {
     if (!pdf) return;
     const route = deps.route();
-    if (route && options().steps && missingDirections(route))
-      deps.status(
-        'Printed without turns: directions are not available now.',
-        true,
-      );
     const result = await exportFile(pdf, deps.fileName('pdf'), {
       share,
       types: PDF_TYPES,
       downloadType: PDF_DOWNLOAD,
     });
-    if (result === 'downloaded') deps.status('PDF downloaded.');
+    // A cancelled share sends nothing, and says nothing.
     if (result === 'cancelled') return;
     track('route_printed');
     sheet.close();
+    // Said over the planner, once the sheet has closed.
+    const from = $('export');
+    if (route && options().steps && missingDirections(route))
+      notify({
+        kind: 'error',
+        message: 'PDF made without turns: directions are not available now.',
+        from,
+      });
+    else if (result === 'downloaded')
+      notify({ kind: 'success', message: 'PDF download started.', from });
   }
 
   sheet.addEventListener('change', () => void render());

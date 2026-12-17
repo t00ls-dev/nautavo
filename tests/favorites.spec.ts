@@ -82,7 +82,9 @@ test('a favorite is reused, renamed and deleted, never in the link', async ({
   await expect(menu(page, 0)).toHaveCount(2);
   await expect(menu(page, 0).filter({ hasText: /favorite/i })).toHaveCount(0);
   await saveFavorite(page, 0, 'Home', 'Save', 'Home');
-  await expect(page.locator('#favorite-status')).toHaveText('Favorite saved.');
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+    'Favorite saved on this device.',
+  );
   // The point keeps its own text; its menu shows the favorite at its place.
   await expect(page.locator('#location-0')).toHaveValue(start);
   await page.locator('#location-1').focus();
@@ -213,7 +215,9 @@ test('Add favorite in Favorite places starts an empty sheet, and the menu lists 
   await sheet.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(sheet).toBeHidden();
   await expect(page.locator('#favorite-count')).toHaveText('(1)');
-  await expect(page.locator('#favorite-status')).toHaveText('Favorite saved.');
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+    'Favorite saved on this device.',
+  );
   // The route is unchanged, and the point menu shows the favorite under
   // its heading, below the commands, with its place on a second line.
   await expect(page.locator('#location-0')).toHaveValue(start);
@@ -520,7 +524,7 @@ async function openLibrary(page: Page) {
  */
 async function notSaved(page: Page, message = 'Backup not saved') {
   await page.locator('#backup-routes').click();
-  const bar = page.locator('#settings-snackbar .snackbar-bar');
+  const bar = page.locator('#snackbar .snackbar-bar');
   await expect(bar).toHaveAttribute('data-kind', 'error');
   await expect(bar.locator('.snackbar-message')).toHaveText(message);
   await expect(page.locator('#settings-dialog')).toHaveAttribute('open', '');
@@ -636,10 +640,10 @@ test('a read that fails after one that worked keeps the last lists on screen and
   await notSaved(page);
   await page.waitForTimeout(1000);
   expect(seen).toEqual([]);
+  // Settings closed, the notice stays on the planner until its ×.
   await page.keyboard.press('Escape');
-  await expect
-    .poll(() => snackbarShown(page, '#settings-snackbar'))
-    .toEqual(SNACKBAR_GONE);
+  await page.locator('#snackbar .snackbar-dismiss').click();
+  expect(await snackbarShown(page, '#snackbar')).toEqual(SNACKBAR_GONE);
   await expect(page.locator('#saved-count')).toHaveText('(1)');
   await expect(page.locator('#saved-list')).toContainText('Weekend');
   await expect(page.locator('#favorite-count')).toHaveText('(1)');
@@ -675,7 +679,7 @@ test('a tap that cannot read again saves nothing, and the words beside Save back
   );
   await page.clock.runFor(8000);
   await expect
-    .poll(() => snackbarShown(page, '#settings-snackbar'))
+    .poll(() => snackbarShown(page, '#snackbar'))
     .toEqual(SNACKBAR_GONE);
   await expect(page.locator('#backup-status')).toHaveText(READ_FAILED);
   expect(
@@ -768,7 +772,8 @@ for (const [width, language, message] of [
 /**
  * Save backup refused with Backup at the `scroll` edge of Settings: the
  * snackbar floats at the top of Settings, below the safe area, whole and
- * clear of its title, its Close and Backup, takes a tap on its × only, then
+ * clear of its title and Close, leaves Save backup a tap, takes a tap on its
+ * × only, then
  * leaves on its own, and again by its ×; Settings keeps
  * its places, sizes and scrolling all along. The page clock
  * (`page.clock.install`) moves it on to the snackbar's leaving.
@@ -783,16 +788,23 @@ async function floatsOverSettings(
     .evaluate((element, block) => element.scrollIntoView({ block }), scroll);
   const before = await surfaceLayout(page, '#settings-dialog');
   const bar = await notSaved(page, message);
-  for (const kept of ['#settings-dialog .dialog-header', '.settings-backup'])
-    await expect
-      .poll(() => snackbarPlace(page, '#settings-snackbar', kept))
-      .toEqual({ belowSafeArea: true, centered: true, clear: true });
+  // At the top of the window, below the safe area, over the dialog's
+  // header for its time.
+  await expect
+    .poll(() =>
+      snackbarPlace(page, '#snackbar', '#settings-dialog .dialog-header'),
+    )
+    .toMatchObject({ belowSafeArea: true, centered: true });
+  expect((await bar.boundingBox())!.y).toBeCloseTo(
+    8 + (page.viewportSize()!.height === 844 ? 47 : 0),
+    0,
+  );
   // Said once, its words alone; its × is a named button out of it.
   const pt = message === 'Backup não salvo';
   expect(
     await snackbarSpeech(
       page,
-      '#settings-snackbar',
+      '#snackbar',
       pt ? 'Dispensar aviso' : 'Dismiss notification',
     ),
   ).toEqual({
@@ -803,7 +815,7 @@ async function floatsOverSettings(
     named: 1,
   });
   // Only its × takes a tap.
-  expect(await snackbarTaps(page, '#settings-snackbar')).toEqual({
+  expect(await snackbarTaps(page, '#snackbar')).toEqual({
     dismiss: true,
     through: true,
   });
@@ -815,18 +827,29 @@ async function floatsOverSettings(
         e.scrollHeight <= e.clientHeight + 1,
     ),
   ).toBe(true);
-  // Its words on one line.
-  expect(snack.height).toBeLessThanOrEqual(48);
+  // Its words on two lines at most.
+  expect(snack.height).toBeLessThanOrEqual(72);
   expect(await surfaceLayout(page, '#settings-dialog')).toEqual(before);
-  // What else it floats over for its time, never Backup's own controls.
+  // What else it floats over for its time; Save backup still takes a tap.
   const under = await controlsUnder(
     page,
-    '#settings-snackbar .snackbar-bar',
+    '#snackbar .snackbar-bar',
     '#settings-dialog',
   );
+  expect(
+    await page.locator('#backup-routes').evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      return button.contains(
+        document.elementFromPoint(
+          box.left + box.width / 2,
+          box.top + box.height / 2,
+        ),
+      );
+    }),
+  ).toBe(true);
   await page.clock.runFor(8000);
   await expect
-    .poll(() => snackbarShown(page, '#settings-snackbar'))
+    .poll(() => snackbarShown(page, '#snackbar'))
     .toEqual(SNACKBAR_GONE);
   expect(await surfaceLayout(page, '#settings-dialog')).toEqual(before);
   // Its leaving moves no focus.
@@ -834,10 +857,8 @@ async function floatsOverSettings(
   // Again, dismissed by its ×: gone at once, with the focus back on Save
   // backup and Settings as it was.
   await notSaved(page, message);
-  await page.locator('#settings-snackbar .snackbar-dismiss').click();
-  expect(await snackbarShown(page, '#settings-snackbar')).toEqual(
-    SNACKBAR_GONE,
-  );
+  await page.locator('#snackbar .snackbar-dismiss').click();
+  expect(await snackbarShown(page, '#snackbar')).toEqual(SNACKBAR_GONE);
   await expect(page.locator('#settings-dialog')).toHaveAttribute('open', '');
   await expect(page.locator('#backup-routes')).toBeFocused();
   expect(await surfaceLayout(page, '#settings-dialog')).toEqual(before);
@@ -877,23 +898,48 @@ for (const language of ['en', 'pt'] as const)
           expect(snack.width).toBeLessThanOrEqual(560);
         }
         expect(under).not.toContainEqual(
-          expect.stringMatching(/backup|close|fechar/i),
+          expect.stringMatching(/restore|restaurar|backup/i),
         );
       }
     await safe.set(NO_INSETS);
-    // Closed while it shows, Settings reopens as it was, without it (read
-    // at once, well within the snackbar's time).
+    // Over Close for its time: Close takes a tap again once it has gone,
+    // by its × or after its time.
+    for (const leave of ['dismiss', 'time'] as const) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.locator('#backup-routes').click();
+      await expect(page.locator('#snackbar .snackbar-bar')).toBeVisible();
+      if (leave === 'dismiss')
+        await page.locator('#snackbar .snackbar-dismiss').click();
+      else await page.clock.runFor(8000);
+      await expect(page.locator('#snackbar .snackbar-bar')).toHaveCount(0);
+      await page.locator('#close-settings').click();
+      await expect(page.locator('#settings-dialog')).not.toHaveAttribute(
+        'open',
+      );
+      await page.locator('#open-settings').click();
+    }
+    // Closed while it shows, Settings hands it to the planner, and takes it
+    // back when it reopens, as it was: shown, not said again.
     const opened = await surfaceLayout(page, '#settings-dialog');
     await page.locator('#backup-routes').click();
-    await expect(
-      page.locator('#settings-snackbar .snackbar-bar'),
-    ).toBeVisible();
+    await expect(page.locator('#snackbar .snackbar-bar')).toBeVisible();
+    await page.clock.runFor(1000);
+    expect(await snackbarShown(page, '#snackbar')).toEqual({
+      bars: 1,
+      said: message,
+    });
     await page.keyboard.press('Escape');
     await expect(page.locator('#settings-dialog')).not.toHaveAttribute('open');
+    await expect(page.locator('body > #snackbar .snackbar-bar')).toBeVisible();
     await page.locator('#open-settings').click();
-    expect(await snackbarShown(page, '#settings-snackbar')).toEqual(
-      SNACKBAR_GONE,
-    );
+    await expect(
+      page.locator('#settings-dialog #snackbar .snackbar-bar'),
+    ).toBeVisible();
+    await page.clock.runFor(1000);
+    expect(await snackbarShown(page, '#snackbar')).toEqual({
+      bars: 1,
+      said: '',
+    });
     expect(await surfaceLayout(page, '#settings-dialog')).toEqual(opened);
     await page.context().close();
   });

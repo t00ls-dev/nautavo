@@ -29,12 +29,6 @@
   --color-warning: #74420b;
   --color-warning-bg: #fff5e1;
   --color-warning-border: #d9a85a;
-  /* Snackbars (src/snackbar.ts), each kind with its icon as well: white
-     words on success, information and error, dark ones on attention. */
-  --color-snackbar-success: #087d47;
-  --color-snackbar-info: #176cad;
-  --color-snackbar-warning: #f2be28;
-  --color-snackbar-error: #bb3e32;
   /* Recorded values of an activity (#156): its charts, peaks on the map and
      replay notices, one color each, 6:1 or more on white. */
   --color-speed: #0b5ea8;
@@ -2049,18 +2043,19 @@ dialog.settings .dialog-body {
   margin: 8px 4px 0;
 }
 /* A snackbar (src/snackbar.ts): a compact bar floating at the top of the
-   screen, centered, below the safe area, over the screen or the dialog it
-   belongs to. On a phone it takes the width less 8 px a side; on a wider
-   screen it is as wide as its words. The live region spans the screen's
-   height and stays in place, empty between notices; the bar alone goes down
-   (`--snackbar-drop`) below what it must not cover. */
+   window, centered, 8 px below the safe area, at one place whatever is open:
+   the planner, Export or a dialog. It may cover a control under it for its
+   time (a dialog's Close among them); its × takes it away at once. On a phone
+   it spans the width less 8 px a side; on a wider screen it is as wide as its
+   words. The live region stays in place, empty between notices; nothing under
+   it moves. */
 .snackbar {
   display: flex;
   position: fixed;
-  z-index: 1;
+  z-index: 6000;
   top: calc(8px + var(--safe-top));
   right: calc(8px + env(safe-area-inset-right, 0px));
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   left: calc(8px + env(safe-area-inset-left, 0px));
   flex-direction: column;
   justify-content: flex-start;
@@ -2068,7 +2063,6 @@ dialog.settings .dialog-body {
 }
 @media (min-width: 760px) {
   .snackbar {
-    top: calc(24px + var(--safe-top));
     right: calc(24px + env(safe-area-inset-right, 0px));
     left: calc(24px + env(safe-area-inset-left, 0px));
     align-items: center;
@@ -2082,17 +2076,19 @@ dialog.settings .dialog-body {
   min-height: 48px;
   padding: 2px 2px 2px 16px;
   border-radius: 6px;
-  background: var(--snackbar-color);
-  color: #fff;
+  /* One look for every notice, its words saying what happened: the dark
+     neutral and light words the map tools' focus labels use. */
+  background: var(--color-text);
+  color: var(--color-surface);
   box-shadow: var(--shadow-raised);
   font-size: 14px;
-  margin-top: var(--snackbar-drop, 0px);
   animation: snackbar-in 150ms ease-out;
 }
 /* Dismiss: a discreet ×, in the bar's own color, the only part of it that
    takes a tap. */
 .snackbar-dismiss {
   flex: none;
+  color: inherit;
   border-color: transparent;
   background: none;
   pointer-events: auto;
@@ -2109,19 +2105,6 @@ dialog.settings .dialog-body {
     min-width: 344px;
     max-width: 560px;
   }
-}
-.snackbar-bar[data-kind='success'] {
-  --snackbar-color: var(--color-snackbar-success);
-}
-.snackbar-bar[data-kind='info'] {
-  --snackbar-color: var(--color-snackbar-info);
-}
-.snackbar-bar[data-kind='warning'] {
-  --snackbar-color: var(--color-snackbar-warning);
-  color: var(--color-text);
-}
-.snackbar-bar[data-kind='error'] {
-  --snackbar-color: var(--color-snackbar-error);
 }
 .snackbar-message {
   flex: 1 1 auto;
@@ -3100,7 +3083,7 @@ dialog.nav-notice.account-dialog {
     text-align: left;
     touch-action: none;
   }
-  #panel-toggle .button-icon {
+  #panel-toggle > .button-icon {
     display: none;
   }
   #panel-toggle .sheet-handle {
@@ -3112,12 +3095,37 @@ dialog.nav-notice.account-dialog {
     flex-direction: column;
     min-width: 0;
   }
-  #peek-main {
-    font-size: 19px;
+  /* Closed, the route's name, cut at the end of its one line (the handle's
+     description says it in full), then its distance and time. */
+  #peek-name {
+    overflow: hidden;
+    font-size: 17px;
     font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #peek-name svg {
+    width: 1em;
+    height: 1em;
+    margin-inline: 4px;
+    vertical-align: -0.125em;
+  }
+  #peek-main {
+    font-size: 14px;
+    font-weight: 550;
     font-variant-numeric: tabular-nums;
   }
+  #peek-name:empty,
   #peek-main:empty {
+    display: none;
+  }
+  /* With a route, closed, the status shows in place of the distance and
+     time only while it says something. */
+  .planner.panel-closed #panel-toggle.saying #peek-main:not(:empty),
+  .planner.panel-closed
+    #panel-toggle:not(.saying)
+    #peek-main:not(:empty)
+    ~ #peek-status {
     display: none;
   }
   /* The sheet header is where phones show the status, open or closed: up to
@@ -7210,6 +7218,7 @@ body.route-shown #itinerary ul {
    keeps them in view (#252). The status line stays, so a message that comes
    and goes never moves the panel under the finger. */
 @media (max-width: 759px) and (min-height: 501px) {
+  body.route-shown:not(.panel-closed) #peek-name,
   body.route-shown:not(.panel-closed) #peek-main {
     display: none;
   }

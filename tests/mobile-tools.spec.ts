@@ -298,9 +298,9 @@ test('full geometry survives drawing and share uses the same GPX and custom file
     exportAs(page, 'share-file'),
   ]);
   expect(fallback.suggestedFilename()).toBe('custom-file.gpx');
-  // No elevation loaded: the status says how to include it (#290).
-  await expect(page.locator('#status')).toHaveText(
-    'File saved without elevation.',
+  // No elevation loaded: the notice says the file goes without it (#290).
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+    'Download started, without elevation.',
   );
 });
 test('sharing is hidden without file support', async ({ page }) => {

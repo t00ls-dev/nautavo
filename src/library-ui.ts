@@ -22,7 +22,7 @@ import {
   syncAccount,
 } from './saved-routes';
 import { JSON_TYPES, canShareFiles, exportFile } from './share-file';
-import { snackbar } from './snackbar';
+import { notify } from './snackbar';
 import { type IconName, icon, iconControl } from './icons';
 import type { PlannerMap } from './planner-map';
 import { compactLayout } from './panel';
@@ -124,7 +124,7 @@ export function setupLibrary(deps: {
       kind: 'place',
       save: (name, kind, where, place) =>
         saveFavorite(name, where, kind, place).then(() => {
-          favoriteMessage('Favorite saved.');
+          favoriteSaved();
           return refreshFavorites();
         }),
     });
@@ -173,7 +173,7 @@ export function setupLibrary(deps: {
                   save: (next, kind, where, place) =>
                     editFavorite(favorite.id, next, kind, where, place).then(
                       () => {
-                        favoriteMessage('Favorite saved.');
+                        favoriteSaved();
                         return refreshFavorites();
                       },
                     ),
@@ -280,11 +280,6 @@ export function setupLibrary(deps: {
         void deleteSavedRoute(record.id)
           .then((deleted) => {
             // The route on screen is no longer saved.
-            const onScreen = record.id === savedOnScreen();
-            // The status shows in the interface language.
-            const shown = $('status').textContent ?? '';
-            if (onScreen && SAVED_STATUS.some((m) => [m, t(m)].includes(shown)))
-              deps.status('Route ready.');
             if (deleted)
               offerUndo(
                 $('library-status'),
@@ -342,8 +337,16 @@ export function setupLibrary(deps: {
     );
     return box;
   }
-  /** What the top status says while the route on screen is a saved one. */
-  const SAVED_STATUS = ['Route saved on this device.', 'Saved route opened.'];
+  /**
+   * Saved on this device: the sheet has closed, so the notice shows over the
+   * planner; syncing, with an account, says itself in My account.
+   */
+  const favoriteSaved = () =>
+    notify({
+      kind: 'success',
+      message: 'Favorite saved on this device.',
+      from: $('add-favorite'),
+    });
   /** Says how a saved-route action went, in Saved routes. */
   function libraryMessage(message: string, error = false) {
     sectionMessage($('library-status'), message, error);
@@ -499,7 +502,11 @@ export function setupLibrary(deps: {
     void saveNamedRoute(snapshot, route, target)
       .then((record) => {
         opened = { id: record.id, mark };
-        deps.status('Route saved on this device.');
+        notify({
+          kind: 'success',
+          message: 'Route saved on this device.',
+          from: $('save-route'),
+        });
         return refreshSavedRoutes();
       })
       .catch((error: unknown) => {
@@ -521,7 +528,6 @@ export function setupLibrary(deps: {
   $('backup-routes').prepend(icon('download'));
   $('restore-label').before(icon('upload'));
   const backupButton = $<HTMLButtonElement>('backup-routes');
-  const settingsSnackbar = snackbar($('settings-snackbar'));
   backupButton.onclick = () => {
     // A list not read, or not read again since it failed: nothing is saved
     // from what shows (#453); the snackbar says so, and both lists are read
@@ -529,16 +535,9 @@ export function setupLibrary(deps: {
     // is made at once, so the share sheet keeps the tap.
     if (listRead.routes !== true || listRead.favorites !== true) {
       backupMessage(READ_FAILED, true);
-      settingsSnackbar.show({
+      notify({
         kind: 'error',
         message: 'Backup not saved',
-        // Settings' title and Close, and Backup, stay in view.
-        keepClear: [
-          backupButton
-            .closest('dialog')!
-            .querySelector<HTMLElement>('.dialog-header')!,
-          backupButton.closest('section')!,
-        ],
         from: backupButton,
       });
       void Promise.all([refreshSavedRoutes(), refreshFavorites()]).then(() => {

@@ -218,7 +218,7 @@ for (const language of ['en', 'pt'] as const)
     await importTrack(page, road(0, 3000));
     await expect(page.locator('#download')).toBeEnabled();
     await exportAs(page, 'share');
-    await expect(page.locator('#status')).toHaveText(
+    await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
       language === 'pt'
         ? 'Link copiado. Ao abrir, a rota é recalculada e pode diferir da trilha importada; compartilhe o GPX para a trilha exata.'
         : 'Link copied. Opening it recalculates the route, which can differ from the imported track; share the GPX for the exact track.',

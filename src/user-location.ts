@@ -1,3 +1,4 @@
+import { notify } from './snackbar';
 import { metersPerPixel, type MapMarker, type PlannerMap } from './planner-map';
 import type { Coord } from './core';
 import type { View } from './default-view';
@@ -141,18 +142,26 @@ export function setupUserLocation(
     else onFix(view);
     render();
   }
+  /**
+   * A failure after a tap on the button: the map's line of progress goes,
+   * and the snackbar says it, as other failures of a tap do.
+   */
+  const refused = (message: string) => {
+    show(null);
+    notify({ kind: 'error', message, from: button });
+  };
   function failed(error: GeolocationPositionError) {
     if (error.code === 1) {
       const silent = quiet;
       stop();
-      if (!silent) show(locationError(1));
+      if (!silent) refused(locationError(1));
       return;
     }
     // Once there is a dot, a slow fix only greys it; started with the page,
     // the watch keeps waiting without a notice.
     if (last || quiet) return;
     stop();
-    show(locationError(error.code));
+    refused(locationError(error.code));
   }
 
   button.onclick = () => {
@@ -169,13 +178,13 @@ export function setupUserLocation(
       return;
     }
     if (!window.isSecureContext) {
-      show(
+      refused(
         'Location requires HTTPS. Open the secure site or choose a point on the map.',
       );
       return;
     }
     if (!navigator.geolocation) {
-      show(
+      refused(
         'This browser does not support location. Choose a point on the map.',
       );
       return;

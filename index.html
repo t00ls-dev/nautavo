@@ -158,11 +158,13 @@
           type="button"
           aria-controls="route-panel"
           aria-expanded="true"
+          aria-describedby="peek-name"
         >
           <span class="sheet-handle" aria-hidden="true"></span
           ><span class="toggle-label">Route panel</span
           ><span class="peek" aria-hidden="true"
-            ><strong id="peek-main"></strong><span id="peek-status"></span
+            ><strong id="peek-name"></strong><span id="peek-main"></span
+            ><span id="peek-status"></span
             ><span id="peek-address" hidden
               >Reloading may lose this route</span
             ></span
@@ -547,9 +549,6 @@
               disabled
             ></button>
             <button id="close-export" type="button"></button>
-            <!-- Export's snackbar (src/snackbar.ts), inside the menu so it
-                 shows over the open sheet; it holds its own live region. -->
-            <div id="export-snackbar" class="snackbar"></div>
           </div>
           <div class="export-actions">
             <button id="activity-replay" class="primary" type="button" hidden>
@@ -791,9 +790,6 @@
           <div id="services-status" class="settings-card"></div>
         </section>
       </div>
-      <!-- Settings' snackbar (src/snackbar.ts), inside the dialog so its ×
-           can be used while Settings is open; it holds its own live region. -->
-      <div id="settings-snackbar" class="snackbar"></div>
     </dialog>
     <dialog
       id="nav-notice"
