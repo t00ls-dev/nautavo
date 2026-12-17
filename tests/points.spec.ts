@@ -1933,6 +1933,71 @@ for (const language of ['en', 'pt'] as const)
     await expect(message).toBeEmpty();
   });
 
+const openTexts = {
+  en: {
+    open: 'Open saved route: Weekend route',
+    opened: 'Saved route opened.',
+    dismiss: 'Dismiss notification',
+  },
+  pt: {
+    open: 'Abrir rota salva: Weekend route',
+    opened: 'Rota salva aberta.',
+    dismiss: 'Dispensar aviso',
+  },
+};
+for (const language of ['en', 'pt'] as const)
+  test(`a saved route opens with no bar, said once and leaving a notice showing, in ${language}`, async ({
+    page,
+  }) => {
+    const say = { ...saveTexts[language], ...openTexts[language] };
+    await setup(page);
+    await setLanguage(page, language);
+    await fillPair(page);
+    await saveRoute(page, 'Weekend route');
+    const bar = page.locator('#snackbar .snackbar-message');
+    await expect(bar).toHaveText(say.saved);
+    await openSavedRoutes(page);
+    const open = page.getByRole('button', { name: say.open, exact: true });
+    // Opened while the save's notice shows: that notice stays, readable,
+    // and the opening is said in its place, not in the status line.
+    await open.click();
+    await expect(page.locator('#snackbar [role="status"]')).toHaveText(
+      say.opened,
+    );
+    expect(await snackbarShown(page, '#snackbar')).toEqual({
+      bars: 1,
+      said: say.opened,
+    });
+    await expect(bar).toHaveText(say.saved);
+    await expect(bar).not.toHaveAttribute('aria-hidden');
+    await expect(page.locator('#status')).toHaveText(say.ready);
+    await expect(page.locator('#status')).toHaveAttribute('aria-live', 'off');
+    // With no notice showing, opening shows none.
+    await page.getByRole('button', { name: say.dismiss, exact: true }).click();
+    expect(await snackbarShown(page, '#snackbar')).toEqual(SNACKBAR_GONE);
+    await page.getByRole('button', { name: say.open, exact: true }).click();
+    await expect(page.locator('#snackbar [role="status"]')).toHaveText(
+      say.opened,
+    );
+    expect(await snackbarShown(page, '#snackbar')).toEqual({
+      bars: 0,
+      said: say.opened,
+    });
+    await expect(page.locator('#status')).toHaveAttribute('aria-live', 'off');
+    // The first words of a page, in a region made for them, are said too.
+    await page.reload();
+    await expect(page.locator('#snackbar')).toHaveCount(0);
+    await openSavedRoutes(page);
+    await page.getByRole('button', { name: say.open, exact: true }).click();
+    await expect(page.locator('#snackbar [role="status"]')).toHaveText(
+      say.opened,
+    );
+    expect(await snackbarShown(page, '#snackbar')).toEqual({
+      bars: 0,
+      said: say.opened,
+    });
+  });
+
 test('Undo never overwrites a route saved again under the same name', async ({
   page,
 }) => {

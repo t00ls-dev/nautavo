@@ -13,6 +13,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - Notices of the planner, Export, Settings, saved routes, favorites and location now show in one bar floating at the top of the screen, centered, without moving, scrolling or resizing what is under it, in one dark look for every kind: its words say what happened, such as Link copied or Backup not saved, and it stays 8 seconds or until its × dismisses it.
 - The closed route panel shows the route's name on one line and its distance and time on the next.
 - Print route no longer says Printed without turns when its download or share is cancelled, and downloads say they started rather than that the file was saved.
+- Opening a saved route no longer shows a notice at the top of the screen, as the route on the map shows it: screen readers still say Saved route opened, once, and a notice already showing stays.
 
 ## 2026-12-16
 

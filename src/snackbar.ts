@@ -94,6 +94,17 @@ function sayLater() {
 }
 
 /**
+ * Gives `words` to the live region: at once, or `later`, once a region just
+ * made or moved is known.
+ */
+function speak(words: string, later: boolean) {
+  if (later) {
+    unsaid = words;
+    sayLater();
+  } else said!.textContent = words;
+}
+
+/**
  * Moves the region where it can be seen and reached: into a dialog that
  * opens over the notice, as its outside is inert, and out of one that
  * closes. Words not said yet are said there; words already said are not said
@@ -167,6 +178,24 @@ function leave(slide: boolean) {
 }
 
 /**
+ * Says `message` (English source text, translated as a notice's) to screen
+ * readers once, with no bar: for an outcome the screen itself shows, such as
+ * a saved route opened. A notice showing stays, as it was; its words, said
+ * already or not, can still be read on its bar.
+ */
+export function say(message: string) {
+  // A region just made or moved is said once the screen reader knows it.
+  const later = !region || region.parentElement !== host();
+  ensureRegion();
+  if (later) place(host());
+  bar?.querySelector('.snackbar-message')?.removeAttribute('aria-hidden');
+  clearTimeout(sayTimer);
+  unsaid = undefined;
+  if (later) said!.textContent = '';
+  speak(message, later);
+}
+
+/**
  * Shows `notice` in place of any other: one notice, said once, over the
  * open dialog or the page. Nothing under it moves, scrolls or changes size.
  * Returns what takes this notice away while it still shows, for a later
@@ -202,10 +231,7 @@ export function notify(notice: SnackbarNotice): () => void {
   from = notice.from;
   bar = shown;
   room.append(shown);
-  if (moved) {
-    unsaid = notice.message;
-    sayLater();
-  } else said!.textContent = notice.message;
+  speak(notice.message, moved);
   timer = window.setTimeout(() => leave(true), SHOWN_MS);
   return () => {
     if (bar === shown) leave(false);
