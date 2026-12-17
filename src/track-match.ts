@@ -410,7 +410,7 @@ export function compareTrack(
 function elevationAt(
   recorded: Coord[][],
   elevations: (number | null)[][],
-): (d: number) => number | null {
+): (d: number, segment: number) => number | null {
   // Vertex along distances per segment, parallel to `elevations`.
   const along: number[][] = recorded.map(() => []);
   let total = 0;
@@ -421,27 +421,24 @@ function elevationAt(
       along[n].push(total);
     }
   });
-  return (d) => {
-    for (let n = 0; n < along.length; n++) {
-      const a = along[n];
-      if (d < a[0] - 0.5 || d > a.at(-1)! + 0.5) continue;
-      // The first vertex at or past `d` (the last one at most), found by
-      // halving: a scan from the start made long tracks quadratic.
-      let i = 1,
-        hi = Math.max(1, a.length - 1);
-      while (i < hi) {
-        const mid = (i + hi) >> 1;
-        if (a[mid] < d) i = mid + 1;
-        else hi = mid;
-      }
-      const e0 = elevations[n]?.[i - 1] ?? null,
-        e1 = elevations[n]?.[i] ?? null;
-      if (e0 === null || e1 === null) return e0 ?? e1;
-      const span = a[i] - a[i - 1];
-      const f = span ? Math.max(0, Math.min(1, (d - a[i - 1]) / span)) : 0;
-      return e0 + (e1 - e0) * f;
+  return (d, segment) => {
+    const a = along[segment];
+    if (!a || d < a[0] - 0.5 || d > a.at(-1)! + 0.5) return null;
+    // The first vertex at or past `d` (the last one at most), found by
+    // halving: a scan from the start made long tracks quadratic.
+    let i = 1,
+      hi = Math.max(1, a.length - 1);
+    while (i < hi) {
+      const mid = (i + hi) >> 1;
+      if (a[mid] < d) i = mid + 1;
+      else hi = mid;
     }
-    return null;
+    const e0 = elevations[segment]?.[i - 1] ?? null,
+      e1 = elevations[segment]?.[i] ?? null;
+    if (e0 === null || e1 === null) return e0 ?? e1;
+    const span = a[i] - a[i - 1];
+    const f = span ? Math.max(0, Math.min(1, (d - a[i - 1]) / span)) : 0;
+    return e0 + (e1 - e0) * f;
   };
 }
 
@@ -512,14 +509,16 @@ export function rebuildTrack(
       const scale = (run.to - run.from) / (run.mTo! - run.mFrom!);
       add(
         pts.map((p) => p.coord),
-        pts.map((p) => height?.(run.from + (p.d - run.mFrom!) * scale) ?? null),
+        pts.map(
+          (p) => height?.(run.from + (p.d - run.mFrom!) * scale, seg) ?? null,
+        ),
         fresh,
       );
     } else {
       const pts = exactSlice(rIndex, run.from, run.to).flat();
       add(
         pts.map((p) => p.coord),
-        pts.map((p) => height?.(p.d) ?? null),
+        pts.map((p) => height?.(p.d, p.segment) ?? null),
         fresh,
       );
     }

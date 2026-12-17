@@ -16,6 +16,9 @@ export interface Climb {
   /** Along-track distance of the start (low point) and the summit, meters. */
   start: number;
   end: number;
+  /** Inclusive sample indices in the profile; distances repeat at breaks. */
+  startIndex: number;
+  endIndex: number;
   length: number;
   /** Elevation of the start and the summit, meters. */
   low: number;
@@ -62,13 +65,17 @@ export function detectClimbs(
   let start = 0;
   for (let end = 1; end <= profile.length; end++) {
     if (end < profile.length && !profile[end].gap) continue;
-    climbs.push(...climbsIn(profile.slice(start, end), source));
+    climbs.push(...climbsIn(profile.slice(start, end), source, start));
     start = end;
   }
   return climbs;
 }
 
-function climbsIn(part: ProfilePoint[], source: ElevationSource): Climb[] {
+function climbsIn(
+  part: ProfilePoint[],
+  source: ElevationSource,
+  offset: number,
+): Climb[] {
   const out: Climb[] = [];
   if (part.length < 2) return out;
   let low = 0,
@@ -77,7 +84,7 @@ function climbsIn(part: ProfilePoint[], source: ElevationSource): Climb[] {
     trough = 0;
   const finish = () => {
     if (high > low) {
-      const climb = describe(part, low, high, source);
+      const climb = describe(part, low, high, source, offset);
       if (climb) out.push(climb);
     }
   };
@@ -116,6 +123,7 @@ function describe(
   low: number,
   high: number,
   source: ElevationSource,
+  offset: number,
 ): Climb | null {
   const window = GRADE_WINDOW[source];
   // A flat (noisy) run before the rise or after the summit is not climbing:
@@ -153,6 +161,8 @@ function describe(
   return {
     start: a.at,
     end: b.at,
+    startIndex: offset + low,
+    endIndex: offset + high,
     length,
     low: a.ele,
     high: b.ele,

@@ -11,6 +11,8 @@ export interface ProfilePoint {
   /** Along-track distance in meters (GPX segment gaps excluded). */
   at: number;
   ele: number;
+  /** Original segment, so either side of a gap can have the same distance. */
+  segment?: number;
   /** Starts a new GPX segment: never draw or climb across the gap. */
   gap?: boolean;
 }
@@ -64,22 +66,20 @@ const MIN_SPACING = 100;
 export function samplePlan(
   segments: Coord[][],
   legs: number[] = [],
-): { at: number; coord: Coord; gap: boolean }[] {
+): { at: number; coord: Coord; segment: number; gap: boolean }[] {
   const index = indexTrack(segments);
   if (!index.edges.length) return [];
-  // Segment boundaries in along-track distance.
-  const starts: number[] = [];
-  let total = 0;
-  for (const segment of segments) {
-    let length = 0;
-    for (let i = 1; i < segment.length; i++)
-      length += meters(segment[i - 1], segment[i]);
-    if (length > 0) starts.push(total);
-    total += length;
-  }
+  // Use the track index's cumulative edge distances. Summing each segment
+  // separately first can round a break to the wrong side of the gap.
+  const breaks = new Map<number, { coord: Coord; segment: number }>();
+  index.edges.forEach((edge, i) => {
+    const previous = index.edges[i - 1];
+    if (previous && previous.segment !== edge.segment)
+      breaks.set(edge.from, { coord: previous.b, segment: previous.segment });
+  });
   const bounds = [
     ...new Set(
-      [0, ...legs, ...starts, index.total]
+      [0, ...legs, ...breaks.keys(), index.total]
         .filter((d) => d >= 0 && d <= index.total)
         .sort((a, b) => a - b),
     ),
@@ -96,16 +96,15 @@ export function samplePlan(
     for (let at = bounds[i] + spacing; at < end - 1; at += spacing)
       marks.add(at);
   });
-  // A segment's end equals the next segment's start in along-track distance;
-  // sample just before it so the end of each segment is represented.
-  for (const start of starts.slice(1)) marks.add(Math.max(0, start - 1e-6));
+  // A break has two real samples at the same distance, ordered as travelled.
   return [...marks]
     .sort((a, b) => a - b)
-    .map((at) => ({
-      at,
-      coord: pointAtDistance(index, at)!.coord,
-      gap: starts.includes(at) && at > 0,
-    }));
+    .flatMap((at) => {
+      const previous = breaks.get(at);
+      const { coord, segment } = pointAtDistance(index, at)!;
+      const next = { at, coord, segment, gap: !!previous };
+      return previous ? [{ at, ...previous, gap: false }, next] : [next];
+    });
 }
 
 /**
@@ -114,7 +113,7 @@ export function samplePlan(
  * joins two segments (#448).
  */
 export function knownSamples(
-  plan: { at: number; gap: boolean }[],
+  plan: { at: number; segment: number; gap: boolean }[],
   values: (number | null)[],
 ): ProfilePoint[] {
   let gap = false;
@@ -122,7 +121,12 @@ export function knownSamples(
     gap ||= p.gap;
     const ele = values[i];
     if (ele === null || ele === undefined) return [];
-    const point = { at: p.at, ele, ...(gap ? { gap: true } : {}) };
+    const point = {
+      at: p.at,
+      ele,
+      segment: p.segment,
+      ...(gap ? { gap: true } : {}),
+    };
     gap = false;
     return [point];
   });
@@ -142,7 +146,7 @@ export function trackElevations(
   profile: ProfilePoint[],
 ): (number | null)[][] {
   // The profile in parts, one per run of samples between breaks, each with
-  // the along-track distance where it starts.
+  // the segment it starts in. Untagged profiles use the start distance.
   const parts: ProfilePoint[][] = [];
   for (const p of profile)
     if (p.gap || !parts.length) parts.push([p]);
@@ -158,7 +162,9 @@ export function trackElevations(
     // next segment starts is the next one's.
     const last = s === segments.length - 1;
     const part = parts.filter(([first]) => {
-      return first.at >= from && (first.at < from + length || last);
+      return first.segment !== undefined
+        ? first.segment === s
+        : first.at >= from && (first.at < from + length || last);
     });
     const own = part.flat();
     let along = from,
@@ -190,7 +196,12 @@ export function profileFromTrack(
       if (i) total += meters(segment[i - 1], coord);
       const ele = elevations[s]?.[i];
       if (ele === null || ele === undefined) return;
-      out.push({ at: total, ele, ...(first && s > 0 ? { gap: true } : {}) });
+      out.push({
+        at: total,
+        ele,
+        segment: s,
+        ...(first && s > 0 ? { gap: true } : {}),
+      });
       first = false;
     });
   });
