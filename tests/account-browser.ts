@@ -252,6 +252,8 @@ export async function device(
     viewport?: { width: number; height: number };
     /** A touch screen: a coarse pointer with no hover. */
     touch?: boolean;
+    /** The page's clock, fixed at this time (timers keep running). */
+    now?: Date;
   } = {},
 ): Promise<Page> {
   const context = await browser.newContext({
@@ -261,6 +263,7 @@ export async function device(
   await context.route('https://**/*', (r) => r.fulfill({ status: 204 }));
   await mockBasemap(context);
   const page = await context.newPage();
+  if (options.now) await page.clock.setFixedTime(options.now);
   await routeAccount(page, options.jar ?? new CookieJar(), options.seen);
   await page.goto(base);
   await setLanguage(page, options.language ?? 'en');

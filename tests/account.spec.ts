@@ -520,27 +520,41 @@ test('name routes and places together as items, each limit as its own', async ({
   await page.context().close();
 });
 
-test('a time kept from before is the last sync, never this one', async ({
-  browser,
-}) => {
-  const cookie = await signedIn(ADDRESS);
-  const page = await device(browser, {
-    jar: new CookieJar(cookie),
-    sync: {
-      active: true,
-      email: ADDRESS,
-      lastSync: new Date(Date.now() - 60 * 60_000).toISOString(),
-    },
-    rows: { routes: [record()] },
+// An hour before a fixed time (UTC, as the tests run): the same day at
+// noon, the day before just past midnight.
+for (const { day, now, shown } of [
+  {
+    day: 'the same day',
+    now: '2026-12-16T12:30:00.000Z',
+    shown: 'Last synced at 11:30 AM',
+  },
+  {
+    day: 'the day before',
+    now: '2026-12-17T00:30:00.000Z',
+    shown: 'Last synced on Dec 16 at 11:30 PM',
+  },
+])
+  test(`a time kept from before is the last sync, never this one (${day})`, async ({
+    browser,
+  }) => {
+    const cookie = await signedIn(ADDRESS);
+    const lastSync = new Date(Date.parse(now) - 60 * 60_000).toISOString();
+    const page = await device(browser, {
+      jar: new CookieJar(cookie),
+      sync: { active: true, email: ADDRESS, lastSync },
+      rows: { routes: [record()] },
+      now: new Date(now),
+    });
+    // The page opens again and its sync does not get through: the time kept
+    // stays, neither cleared nor moved to now.
+    await page.route(`**${SYNC_PATH}**`, (route) => route.abort());
+    await page.reload();
+    await openAccount(page);
+    await expect(page.locator('#account-synced')).toHaveText(shown);
+    expect((await syncState(page))?.lastSync).toBe(lastSync);
+    await expect(page.locator('#account-only-here')).toBeHidden();
+    await page.context().close();
   });
-  // The page opens again and its sync does not get through.
-  await page.route(`**${SYNC_PATH}**`, (route) => route.abort());
-  await page.reload();
-  await openAccount(page);
-  await expect(page.locator('#account-synced')).toHaveText(/^Last synced at /);
-  await expect(page.locator('#account-only-here')).toBeHidden();
-  await page.context().close();
-});
 
 test('delete the account in two steps, from its final button only', async ({
   browser,
