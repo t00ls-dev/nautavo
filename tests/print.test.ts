@@ -6,6 +6,7 @@ import {
   pageMm,
   POCKET_PAGES,
   POCKET_SLOTS,
+  profilePaths,
   separateMarks,
   sideTurn,
 } from '../src/print';
@@ -100,5 +101,31 @@ describe('printed route (#25)', () => {
     expect(pixels[0]).toBeGreaterThan(130);
     expect(pixels[4]).toBeGreaterThan(pixels[0]);
     expect(pixels[3]).toBe(255);
+  });
+
+  it('closes the profile area of each GPX segment on its own base (#448)', () => {
+    const x = (at: number) => at / 10,
+      y = (ele: number) => 200 - ele / 5;
+    const climb = [
+      { at: 0, ele: 100 },
+      { at: 5000, ele: 220 },
+    ];
+    // One segment: the same paths as before segments were closed apart.
+    const line = 'M0.0 180.0L500.0 156.0';
+    expect(profilePaths(climb, x, y, 200)).toEqual({
+      line,
+      area: `${line}L500 200L0 200Z`,
+    });
+    // A flat segment at 500 m starting at the climb's summit distance.
+    const both = profilePaths(
+      [...climb, { at: 5000, ele: 500, gap: true }, { at: 10000, ele: 500 }],
+      x,
+      y,
+      200,
+    );
+    expect(both.line).toBe(`${line}M500.0 100.0L1000.0 100.0`);
+    expect(both.area).toBe(
+      `${line}L500 200L0 200ZM500.0 100.0L1000.0 100.0L1000 200L500 200Z`,
+    );
   });
 });

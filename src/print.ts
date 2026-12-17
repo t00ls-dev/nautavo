@@ -3,6 +3,7 @@
  * functions, so the page order of a folded booklet and of the pocket book
  * can be tested without a printer; `src/print-ui.ts` builds the pages.
  */
+import { profileParts, type ProfilePoint } from './elevation';
 
 /** Booklet (A4 folded to A5) or Pocket (8 pages on one A4 sheet). */
 export type PrintFormat = 'booklet' | 'pocket';
@@ -150,4 +151,37 @@ export function separateMarks(
     placed.push(at);
   }
   return placed;
+}
+
+/**
+ * SVG paths of the printed elevation profile, in the figure's units: the
+ * line, which starts again at each GPX segment gap, and the area under it,
+ * each segment closed down to `base` on its own so the fill never joins two
+ * segments (#448).
+ */
+export function profilePaths(
+  points: ProfilePoint[],
+  x: (at: number) => number,
+  y: (ele: number) => number,
+  base: number,
+): { line: string; area: string } {
+  const parts = profileParts(points);
+  const lines = parts.map((part) =>
+    part
+      .map(
+        (p, i) =>
+          `${i ? 'L' : 'M'}${x(p.at).toFixed(1)} ${y(p.ele).toFixed(1)}`,
+      )
+      .join(''),
+  );
+  const edge = (at: number) => +x(at).toFixed(1);
+  return {
+    line: lines.join(''),
+    area: parts
+      .map(
+        (part, i) =>
+          `${lines[i]}L${edge(part.at(-1)!.at)} ${base}L${edge(part[0].at)} ${base}Z`,
+      )
+      .join(''),
+  };
 }

@@ -12,6 +12,7 @@ import {
   setLanguage,
   serverFailure,
 } from './app-helpers';
+import { road, segmentsGpx } from './local-frame';
 import { mapReady, mockBasemap } from './map-helpers';
 import { weatherResponse } from './weather-fixture';
 
@@ -509,3 +510,82 @@ test('Print route lists the Attention stretches already loaded and says what is 
     requests.slice(asked).filter((url) => /v1\/elevation|\/route/.test(url)),
   ).toEqual([]);
 });
+
+/**
+ * A climb from 100 to 220 m ending where a flat segment at 500 m starts, at
+ * the same along-track distance (#448), and the same climb alone.
+ */
+for (const [lang, separate] of [
+  ['pt', true],
+  ['en', false],
+] as const)
+  test(`the printed profile fills each GPX segment down to its own base: ${separate ? 'two segments' : 'one segment'} (#448)`, async ({
+    page,
+  }) => {
+    await setup(page);
+    // Keep the imported elevations and geometry; no matching answer.
+    await page.route('**/trace_route', (r) => r.fulfill({ status: 204 }));
+    await page.goto(`${base}${lang === 'pt' ? '?lang=pt' : ''}`);
+    if (lang === 'en') await setLanguage(page, 'en');
+    await mapReady(page);
+    const climb = road(0, 1400, 25);
+    const segments = separate ? [climb, road(0, 1000, 25, 1500)] : [climb];
+    await page.locator('#import').setInputFiles({
+      name: 'climb-at-break.gpx',
+      mimeType: 'application/gpx+xml',
+      buffer: Buffer.from(
+        segmentsGpx(segments, (s, i) =>
+          s ? 500 : 100 + (120 * i) / (climb.length - 1),
+        ),
+      ),
+    });
+    await openTab(page, 'elevation');
+    await expect(page.locator('#elevation .climb')).toHaveCount(1);
+    await exportAs(page, 'print-route');
+    await ready(page);
+    const figure = page.locator('#print-document .print-profile');
+    const paths = (cls: string) =>
+      figure
+        .locator(`path.${cls}`)
+        .evaluateAll((all) => all.map((p) => p.getAttribute('d')!));
+    // Each subpath as its points; `Z` closes it.
+    const parse = (d: string) =>
+      d
+        .split('M')
+        .filter(Boolean)
+        .map((part) => ({
+          points: [...part.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [
+            Number(m[1]),
+            Number(m[2]),
+          ]),
+          closed: part.trim().endsWith('Z'),
+        }));
+    const height = await figure.evaluate(
+      (svg) => (svg as SVGSVGElement).viewBox.baseVal.height,
+    );
+    const [line] = (await paths('print-profile-line')).map(parse);
+    const [area] = (await paths('print-profile-area')).map(parse);
+    expect(line).toHaveLength(segments.length);
+    expect(area).toHaveLength(segments.length);
+    area.forEach((part, s) => {
+      // The segment's own line, then straight down and back along the base.
+      const own = line[s].points;
+      expect.soft(part.closed).toBe(true);
+      expect.soft(part.points.slice(0, own.length)).toEqual(own);
+      expect.soft(part.points.slice(own.length)).toEqual([
+        [own.at(-1)![0], height],
+        [own[0][0], height],
+      ]);
+    });
+    // The climb's highlight keeps to its segment: no step up at the break.
+    const highlights = (await paths('print-profile-climb')).map(parse);
+    expect(highlights).toHaveLength(1);
+    const [{ points }] = highlights[0];
+    const first = line[0].points.map(String);
+    expect.soft(points.filter((p) => !first.includes(String(p)))).toEqual([]);
+    await expect(
+      page.locator('#print-document .print-stat').filter({
+        hasText: lang === 'pt' ? 'Subida' : 'Ascent',
+      }),
+    ).toContainText('120 m');
+  });

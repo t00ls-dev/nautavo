@@ -32,6 +32,7 @@ import {
   POCKET_SLOTS,
   ROWS,
   pageMm,
+  profilePaths,
   separateMarks,
   sideTurn,
   type PageSize,
@@ -673,12 +674,7 @@ export function setupPrint(deps: {
     const span = Math.max(high - low, 20);
     const x = (d: number) => (d / total) * W;
     const y = (e: number) => H - 14 - ((e - low) / span) * (H - 60);
-    const path = points
-      .map(
-        (p, i) =>
-          `${i && !p.gap ? 'L' : 'M'}${x(p.at).toFixed(1)} ${y(p.ele).toFixed(1)}`,
-      )
-      .join('');
+    const { line, area } = profilePaths(points, x, y, H);
     const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.setAttribute('preserveAspectRatio', 'none');
@@ -690,8 +686,8 @@ export function setupPrint(deps: {
       p.setAttribute('class', cls);
       svg.append(p);
     };
-    add(`${path}L${W} ${H}L0 ${H}Z`, 'print-profile-area');
-    add(path, 'print-profile-line');
+    add(area, 'print-profile-area');
+    add(line, 'print-profile-line');
     const climbs = shareClimbs(detectClimbs(points, loaded.source));
     const labels = node('div', 'print-climbs');
     climbs.forEach((c, i) => {

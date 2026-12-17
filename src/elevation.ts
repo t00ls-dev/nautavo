@@ -183,6 +183,15 @@ export function trackElevations(
 }
 const round = (ele: number) => Math.round(ele * 10) / 10;
 
+/** The profile in parts, one per GPX segment: each `gap` starts a new one. */
+export function profileParts(profile: ProfilePoint[]): ProfilePoint[][] {
+  const parts: ProfilePoint[][] = [];
+  for (const p of profile)
+    if (p.gap || !parts.length) parts.push([p]);
+    else parts.at(-1)!.push(p);
+  return parts;
+}
+
 /** Profile from recorded vertex elevations (GPX `<ele>`), skipping gaps in data. */
 export function profileFromTrack(
   segments: Coord[][],

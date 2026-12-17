@@ -16,6 +16,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - Opening a saved route no longer shows a notice at the top of the screen, as the route on the map shows it: screen readers still say Saved route opened, once, and a notice already showing stays.
 - On a track in separate segments, the elevation cursor, the chosen climb on the map and the climbs in Route image stay on their own segment, and exports and repaired tracks keep each segment's own elevation at a break.
 - Opening a saved route keeps keyboard focus on that route so the next Tab reaches its Delete button.
+- In Print route, the elevation profile of a track in separate segments fills each segment down to its own base, with no slope joining them.
 
 ## 2026-12-16
 
