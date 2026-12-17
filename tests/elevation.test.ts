@@ -52,12 +52,50 @@ describe('elevation within each segment (#448)', () => {
     expect(new Set(a)).toEqual(new Set([100]));
     expect(new Set(b)).toEqual(new Set([500]));
   });
+  it('keeps both samples at an unequal third segment boundary', () => {
+    // Adding the second segment's length as a group rounds differently from
+    // adding its edges in route order. Each side must use its own coordinate.
+    const segments: Coord[][] = [
+      [
+        [0, 0],
+        [0, 0.001],
+      ],
+      [
+        [0.01, 0],
+        [0.01, 0.001],
+        [0.01, 0.003],
+      ],
+      [
+        [0.02, 0],
+        [0.02, 0.01],
+      ],
+    ];
+    const plan = samplePlan(segments);
+    const height = (coord: Coord) => 100 + coord[0] * 10000;
+    const third = plan.findIndex((p) => p.gap && p.at > 200);
+    expect.soft(plan[third - 1].coord[0]).toBe(0.01);
+    expect.soft(plan[third].coord[0]).toBe(0.02);
+    const profile = smoothProfile(
+      knownSamples(
+        plan,
+        plan.map((p) => height(p.coord)),
+      ),
+      'terrain',
+    );
+    expect.soft(elevationStats(profile, 'terrain')!.ascent).toBe(0);
+    expect(trackElevations(segments, profile)).toEqual([
+      [100, 100],
+      [200, 200, 200],
+      [300, 300],
+    ]);
+  });
+
   it('keeps the break when the first sample of a segment has no value', () => {
     const profile = profileOf(
       plan.map((_, i) => (i === start ? null : height(i))),
     );
     expect(breaks(profile)).toBe(1);
-    expect(elevationStats(profile, 'terrain')!.ascent).toBe(0);
+    expect.soft(elevationStats(profile, 'terrain')!.ascent).toBe(0);
   });
   it('keeps one break when a whole segment has no value', () => {
     const third = east(1).map(([lat, lon]): Coord => [lat + 0.02, lon]);
@@ -73,7 +111,7 @@ describe('elevation within each segment (#448)', () => {
       'terrain',
     );
     expect(breaks(profile)).toBe(1);
-    expect(elevationStats(profile, 'terrain')!.ascent).toBe(0);
+    expect.soft(elevationStats(profile, 'terrain')!.ascent).toBe(0);
     const [, middle, last] = trackElevations([first, second, third], profile);
     expect(new Set(middle)).toEqual(new Set([null]));
     expect(new Set(last)).toEqual(new Set([500]));
@@ -193,7 +231,7 @@ describe('statistics', () => {
   it('counts small recorded changes that terrain noise would hide', () => {
     const profile = [0, 1, 2, 3].map((i) => ({ at: i * 10, ele: i * 0.5 }));
     expect(elevationStats(profile, 'recorded')!.ascent).toBe(1.5);
-    expect(elevationStats(profile, 'terrain')!.ascent).toBe(0);
+    expect.soft(elevationStats(profile, 'terrain')!.ascent).toBe(0);
   });
 
   it('removes terrain spikes with a distance median, never across gaps', () => {

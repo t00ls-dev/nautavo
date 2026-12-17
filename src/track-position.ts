@@ -239,6 +239,7 @@ export interface TrackPoint {
 export function pointAtDistance(
   index: TrackIndex,
   distance: number,
+  segment?: number,
 ): TrackPoint | null {
   const { edges } = index;
   if (!edges.length) return null;
@@ -251,8 +252,17 @@ export function pointAtDistance(
     if (edges[middle].from <= target) low = middle;
     else high = middle - 1;
   }
-  const edge = edges[low];
-  const t = edge.length ? Math.min(1, (target - edge.from) / edge.length) : 0;
+  const next = edges[low];
+  // At a GPX break the distances on the two sides are the same. A sample
+  // that knows its segment can belong to the edge just before the break.
+  if (segment === undefined || next.segment === segment)
+    return pointOnEdge(next, target);
+  const previous = edges[edgeAt(edges, target)];
+  return previous?.segment === segment ? pointOnEdge(previous, target) : null;
+}
+
+function pointOnEdge(edge: Edge, distance: number): TrackPoint {
+  const t = Math.max(0, Math.min(1, (distance - edge.from) / edge.length));
   return {
     coord: [
       edge.a[0] + (edge.b[0] - edge.a[0]) * t,
@@ -273,9 +283,12 @@ export function trackSlice(
   from: number,
   to: number,
 ): Coord[][] {
-  const start = pointAtDistance(index, from),
-    end = pointAtDistance(index, to);
-  if (!start || !end || to <= from) return [];
+  const start = pointAtDistance(index, from);
+  if (!start || to <= from) return [];
+  const past = Math.min(index.total, to);
+  // The end of a slice is approached from below; at a break it belongs to
+  // the last edge actually included, not the first edge across the gap.
+  const end = pointOnEdge(index.edges[edgeAt(index.edges, past)], past);
   const out: Coord[][] = [[start.coord]];
   let segment = start.segment;
   for (const edge of index.edges) {
@@ -294,6 +307,7 @@ export function trackSlice(
 export interface AlongPoint {
   coord: Coord;
   d: number;
+  segment: number;
 }
 /**
  * Track between two along-track distances, split at GPX segment gaps,
@@ -321,6 +335,7 @@ export function exactSlice(
         edge.a[1] + (edge.b[1] - edge.a[1]) * f,
       ],
       d,
+      segment: edge.segment,
     };
   };
   for (const edge of index.edges) {
@@ -331,12 +346,18 @@ export function exactSlice(
     if (edge.segment !== segment) {
       out.push([
         edge.from >= from
-          ? { coord: edge.a, d: edge.from }
+          ? { coord: edge.a, d: edge.from, segment: edge.segment }
           : between(edge, from),
       ]);
       segment = edge.segment;
     }
-    out.at(-1)!.push(end <= to ? { coord: edge.b, d: end } : between(edge, to));
+    out
+      .at(-1)!
+      .push(
+        end <= to
+          ? { coord: edge.b, d: end, segment: edge.segment }
+          : between(edge, to),
+      );
   }
   return out.filter((part) => part.length >= 2);
 }
