@@ -185,8 +185,8 @@ export function setupPrint(deps: {
     grades: boolean;
     surface: boolean;
   } | null;
-  /** The route's link, brought up to date. */
-  link: () => string;
+  /** The route's link, brought up to date, or null when too long to share. */
+  link: () => string | null;
   /** Gets an imported track's turn directions, as the Itinerary does. */
   addDirections: (route: Route) => Promise<void>;
   fileName: (extension: 'pdf') => string;
@@ -1129,7 +1129,8 @@ export function setupPrint(deps: {
 
   /** The route's link as a QR code, to open it on a phone, and the site. */
   function linkCode() {
-    const grid = qrCode(deps.link());
+    const link = deps.link();
+    const grid = link ? qrCode(link) : null;
     const block = node('div', 'print-qr');
     if (grid) {
       const size = grid.length + 8;

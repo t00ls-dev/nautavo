@@ -33,7 +33,7 @@ Gestures, shortcuts and every control are explained on the [Help page](https://n
 - Nothing is saved automatically: **Save route** keeps the route in this browser; export backups, since clearing browser data removes saved routes and favorite places.
 - On phones, Undo and Redo appear when available between **Layers and analyses** and **More map tools**. The compass appears last on a turned map.
 - Routing uses a car profile; **Prefer main roads** favors highways and **Avoid unpaved roads** avoids the unpaved roads OpenStreetMap maps, neither guaranteed, and estimates exclude stops and traffic.
-- Share links store points and options, not an imported track's geometry: share the GPX for the exact track.
+- Share links store points and options, not an imported track's geometry: share the GPX for the exact track. A route whose link would be too long to share (many points with long names) leaves the link out and is shared as a GPX, TCX or FIT file.
 - Nautavo needs a connection to open. A page already open keeps working without one: saved routes open and download, but map tiles, routing, search, weather, elevation and surface need a connection; what could not load is fetched once when it returns.
 - Navigation is experimental: before a reload, a recalculation keeps a stop passed only during a deviation. It needs the tab open and the screen on (iOS Safari is the strictest) and can lose the route without signal; for long trips, export the route to a navigation app. Weather risks are a review aid, not an official warning.
 

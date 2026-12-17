@@ -55,8 +55,8 @@ import './style.css';
 import {
   defaults,
   avoidsUnpaved,
+  addressHash,
   decodeState,
-  encodeState,
   filename,
   generateGpx,
   highways,
@@ -74,6 +74,7 @@ import {
   type Route,
   type State,
   MAX_POINTS,
+  MAX_SHARED_LINK,
   type LeftWaypoints,
 } from './core';
 import {
@@ -1004,10 +1005,42 @@ function historyButtons() {
   $<HTMLButtonElement>('redo').disabled =
     locked || !undoHistory.canRedo || dirty.size > 0;
 }
+/** False while the route on screen is too large for the page address (#445). */
+let addressFits = true;
+/**
+ * Says while the route on screen is too large for the page address, which
+ * then holds none, so no older address seems to keep these changes: in full
+ * in the panel, with Save route and Export when they can be used, and in
+ * short on the phone sheet's handle, below the status.
+ */
+function addressNotice() {
+  $('address-notice').hidden = $('peek-address').hidden = addressFits;
+  if (addressFits) return;
+  const save = !$<HTMLButtonElement>('save-route').disabled,
+    exports = !$<HTMLButtonElement>('download').disabled;
+  $('address-notice-text').textContent =
+    save && exports
+      ? `${ADDRESS_TOO_LARGE}: save the route or export a file.`
+      : save
+        ? `${ADDRESS_TOO_LARGE}: save the route.`
+        : exports
+          ? `${ADDRESS_TOO_LARGE}: export a file.`
+          : `${ADDRESS_TOO_LARGE}.`;
+}
+const ADDRESS_TOO_LARGE =
+  'This route is too large for the page address. Reloading the page may lose your changes';
+// Save route and Export change on their own (a route ready, a save under way).
+for (const id of ['save-route', 'download'])
+  new MutationObserver(addressNotice).observe($(id), {
+    attributes: true,
+    attributeFilter: ['disabled'],
+  });
 function syncUrl() {
   library.updateSaveButton();
   undoHistory.record(routeSnapshot(state));
-  const hash = encodeState(state);
+  const hash = addressHash(state);
+  addressFits = hash !== '';
+  addressNotice();
   historyButtons();
   history.replaceState(
     null,
@@ -2772,6 +2805,8 @@ function exportElevations(route: Route) {
 }
 /** Elevation is never requested for an export: say when it is missing. */
 const WITHOUT_ELEVATION = 'File saved without elevation.';
+const LINK_TOO_LONG =
+  'This route is too long for a link. Share its GPX, TCX or FIT file instead.';
 /**
  * The Export menu says beforehand when the file would go without elevation:
  * neither recorded nor loaded by Elevation.
@@ -2874,9 +2909,10 @@ $('download-tcx').onclick = () => void exportCourse('tcx', shareExports);
 $('download-fit').onclick = () => void exportCourse('fit', shareExports);
 $('download').onclick = () => exportGpx(shareExports);
 $('share').onclick = () => {
-  syncUrl();
+  const link = routeLink();
+  if (!link) return status(LINK_TOO_LONG);
   void navigator.clipboard
-    .writeText(location.href)
+    .writeText(link)
     .then(() => {
       track('route_shared');
       status(
@@ -2998,7 +3034,7 @@ history.replaceState(
   '',
   location.pathname + languageQuery(initialLanguage) + location.hash,
 );
-pageLinks(initialLanguage, encodeState(state));
+pageLinks(initialLanguage, addressHash(state));
 renderPoints();
 observeTranslations();
 watchConnection($('offline-notice'));
@@ -3012,7 +3048,7 @@ $<HTMLSelectElement>('language').onchange = () => {
   state.language = lang;
   setLanguage(lang);
   settings();
-  pageLinks(lang, encodeState(state));
+  pageLinks(lang, addressHash(state));
   renderPoints();
   if (current) renderRoute(current);
   // The legend fits its line again in the new language's words.
@@ -3169,10 +3205,15 @@ const activityView = setupActivityView({
 });
 activityCoords = activityView.coords;
 openActivity = activityView.current;
-/** The route's link, brought up to date. */
+/**
+ * The route's link, brought up to date, or null when too long to share or
+ * too large for the address.
+ */
 const routeLink = () => {
   syncUrl();
-  return location.href;
+  return addressFits && location.hash.length <= MAX_SHARED_LINK
+    ? location.href
+    : null;
 };
 /** The route's title as text: its name, else its ends' names, else Route. */
 const titleText = () =>

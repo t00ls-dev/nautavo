@@ -43,6 +43,7 @@ import {
   mockTurnDirections,
   openSavedRoutes,
   openTab,
+  replaceInModule,
   routeBeforeTurns,
 } from './app-helpers';
 import { bodyOf, favorite, record, uuid } from './library-fixture';
@@ -285,23 +286,13 @@ const after = (cursor: string) =>
  * From now on, the page loads the app with a reader that also reads the
  * later version's format, as after an update; says whether it did.
  */
-async function readLaterVersion(page: Page) {
-  const swap = { done: false };
-  await page.route(
-    (url) => url.pathname === '/src/core.ts',
-    async (route) => {
-      const response = await route.fetch();
-      const code = await response.text();
-      const later = code.replace(
-        'x.version !== 1 ||',
-        '(x.version !== 1 && x.version !== 9) ||',
-      );
-      swap.done ||= later !== code;
-      await route.fulfill({ response, body: later });
-    },
+const readLaterVersion = (page: Page) =>
+  replaceInModule(
+    page,
+    '/src/core.ts',
+    'x.version !== 1 ||',
+    '(x.version !== 1 && x.version !== 9) ||',
   );
-  return swap;
-}
 
 /** The unread entries the device keeps, as kind and id. */
 const unreadIds = async (page: Page) =>

@@ -11,10 +11,14 @@ import {
   defaults,
   encodeState,
   encodeStateV1,
+  MAX_POINTS,
   readTrackFile,
+  type State,
 } from '../src/core';
+import { random } from './random';
 import { readFile } from 'node:fs/promises';
 import { LIBRARY_DATABASE } from '../src/saved-routes';
+import { SESSION } from '../src/preferences';
 import { Fit, le, name, recordFields, semi } from './fit-fixture';
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { chooseUnits, setSpeed } from './unit-settings';
@@ -36,6 +40,7 @@ import {
   routeBeforeTurns,
   osrmFirstState,
   pressMapTool,
+  replaceInModule,
   geocodeRoute,
   serverFailure,
   twoPointLink,
@@ -1262,6 +1267,308 @@ test('a v1 route link still opens and is rewritten as a short v2 link', async ({
   await expect(page.locator('#route-name')).toHaveValue('Legacy link');
   await expect(page).toHaveURL(/#v2=/);
   expect(new URL(page.url()).hash.length).toBeLessThan(legacy.length);
+});
+
+test.describe('a route with the longest names the editor allows (#445)', () => {
+  const letters = 'aZ09áçãõéÉñüß -.,ªºÀÕ';
+  const words = (next: () => number, length: number) =>
+    Array.from(
+      { length },
+      () => letters[Math.floor(next() * letters.length)],
+    ).join('');
+  /** 50 points with names of up to 240 varied characters and a 160-character name. */
+  function longNames(name = true): State {
+    const next = random(445);
+    const state = defaults();
+    state.points = Array.from({ length: MAX_POINTS }, (_, i) => ({
+      name: words(next, i ? 120 + Math.floor(next() * 121) : 240),
+      coord: [-22.93 + i * 0.002, -43.24 + i * 0.002],
+    }));
+    state.name = words(next, 160);
+    if (!name) state.name = '';
+    state.language = 'en';
+    return state;
+  }
+  const route = longNames();
+  const LINK_TOO_LONG = {
+    en: 'This route is too long for a link. Share its GPX, TCX or FIT file instead.',
+    pt: 'Esta rota é longa demais para um link. Compartilhe o arquivo GPX, TCX ou FIT.',
+  };
+  /** The planner shows the whole route, its 50 points and its name. */
+  async function shown(page: Page) {
+    await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+    await expect(page.locator('#route-name')).toHaveValue(route.name);
+    await expect(page.locator(`#location-${MAX_POINTS - 1}`)).toHaveValue(
+      route.points.at(-1)!.name,
+    );
+  }
+  /** `selector` stays within the screen's width, its text unclipped. */
+  const fitsWidth = (page: Page, selector: string) =>
+    page.locator(selector).evaluate((e) => ({
+      inside: e.getBoundingClientRect().right <= innerWidth + 0.5,
+      whole:
+        e.scrollWidth <= e.clientWidth + 1 &&
+        e.scrollHeight <= e.clientHeight + 1,
+      page: document.documentElement.scrollWidth <= innerWidth,
+    }));
+  const widths = [320, 360, 390, 430];
+
+  test("reopens after a reload, a language change, Help and What's new", async ({
+    page,
+  }) => {
+    // Five loads of a route of 50 points.
+    test.setTimeout(90000);
+    await setup(page);
+    // An older link of the route: its short link is past 8,000 characters.
+    await page.goto(base + encodeStateV1(route));
+    await shown(page);
+    await expect(page).toHaveURL(/#v2=/);
+    const written = new URL(page.url()).hash;
+    expect(written.length).toBeGreaterThan(8000);
+    expect(decodeState(written).points).toHaveLength(MAX_POINTS);
+    await expect(page.locator('#address-notice')).toBeHidden();
+    await page.reload();
+    await shown(page);
+    await setLanguage(page, 'pt');
+    await expect(page).toHaveURL(/\?lang=pt#v2=/);
+    await page.reload();
+    await shown(page);
+    // Help and What's new open in a new tab; here in the same one, with the
+    // page's mocks.
+    for (const link of ['help', 'changelog']) {
+      const href = await page.locator(`#${link}`).getAttribute('href');
+      expect(href).toMatch(/#v2=/);
+      await page.goto(new URL(href!, page.url()).href);
+      await expect(page.locator('#back')).toHaveAttribute('href', /#v2=/);
+      await page.locator('#back').click();
+      await shown(page);
+    }
+  });
+
+  for (const language of ['en', 'pt'] as const)
+    test(`offers no link past 8,000 characters, only its files (${language})`, async ({
+      page,
+      context,
+    }) => {
+      test.setTimeout(90000);
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      await setup(page);
+      await page.goto(
+        `${base}${language === 'pt' ? '?lang=pt' : ''}${encodeStateV1(route)}`,
+      );
+      await shown(page);
+      const clipboard = () =>
+        page.evaluate(() => navigator.clipboard.readText());
+      await page.evaluate(() => navigator.clipboard.writeText('before'));
+      await exportAs(page, 'share');
+      await expect(page.locator('#status')).toHaveText(LINK_TOO_LONG[language]);
+      expect(await clipboard()).toBe('before');
+      await page.keyboard.press('Escape');
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 800 });
+        // Phones show the status on the sheet's handle, in two lines.
+        const status = width < 760 ? '#peek-status' : '#status';
+        expect(await fitsWidth(page, status)).toEqual({
+          inside: true,
+          whole: true,
+          page: true,
+        });
+      }
+      await page.setViewportSize({ width: 1280, height: 720 });
+      for (const id of ['download', 'download-tcx', 'download-fit'] as const) {
+        const download = page.waitForEvent('download');
+        await exportAs(page, id);
+        expect((await download).suggestedFilename()).toMatch(
+          new RegExp(`\\.${id === 'download' ? 'gpx' : id.slice(9)}$`),
+        );
+      }
+      await exportAs(page, 'share-image');
+      const hint = page.locator('#share-image-link-long');
+      await expect(hint).toHaveText(LINK_TOO_LONG[language]);
+      await expect(page.locator('#share-image-message')).not.toHaveValue(
+        /#v[12]=/,
+      );
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 800 });
+        expect(await fitsWidth(page, '#share-image-link-long')).toEqual({
+          inside: true,
+          whole: true,
+          page: true,
+        });
+      }
+      await page.locator('#share-image-close').click();
+      await exportAs(page, 'print-route');
+      await expect(page.locator('#print-download')).toBeEnabled({
+        timeout: 30000,
+      });
+      await expect(page.locator('#print-document .print-qr')).toHaveCount(1);
+      await expect(page.locator('#print-document .print-qr-code')).toHaveCount(
+        0,
+      );
+    });
+
+  /**
+   * The route without its name, opened with the 60,000-character limit of
+   * links lowered to just above it: the editor's limits keep every route
+   * within the real one, and naming the route then passes the lowered one.
+   */
+  async function belowLoweredLimit(page: Page, language: 'en' | 'pt') {
+    const unnamed = longNames(false);
+    const limit = encodeState(unnamed).length + 60;
+    expect(encodeState(route).length).toBeGreaterThan(limit);
+    const swap = await replaceInModule(
+      page,
+      '/src/core.ts',
+      'const MAX_LINK = 6e4;',
+      `const MAX_LINK = ${limit};`,
+    );
+    await setup(page);
+    await page.goto(
+      `${base}${language === 'pt' ? '?lang=pt' : ''}${encodeState(unnamed)}`,
+    );
+    await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+    expect(swap.done).toBe(true);
+  }
+  /** Names the route, or takes its name away, as typed in its field. */
+  async function nameRoute(page: Page, name: string) {
+    await page.locator('#route-name').fill(name);
+    await page.locator('#route-name').press('Enter');
+  }
+
+  for (const language of ['en', 'pt'] as const)
+    test(`past what links can hold, keeps the edit and says how (${language})`, async ({
+      page,
+      context,
+    }) => {
+      test.setTimeout(90000);
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      await belowLoweredLimit(page, language);
+      const notice = page.locator('#address-notice'),
+        callout = page.locator('#peek-address'),
+        peekStatus = page.locator('#peek-status');
+      await expect(notice).toBeHidden();
+      await expect(callout).toBeHidden();
+      await nameRoute(page, route.name);
+      const text = {
+        en: 'This route is too large for the page address. Reloading the page may lose your changes',
+        pt: 'Esta rota é grande demais para o endereço da página. Recarregar a página pode perder suas alterações',
+      }[language];
+      const keep = {
+        en: ': save the route or export a file.',
+        pt: ': salve a rota ou exporte um arquivo.',
+      }[language];
+      await expect(notice).toHaveText(text + keep);
+      await expect(callout).toHaveText(
+        {
+          en: 'Reloading may lose this route',
+          pt: 'Recarregar pode perder esta rota',
+        }[language],
+      );
+      // The edit stays on screen; the address holds no route, so none
+      // seems to keep it, and no link is offered.
+      await expect(page.locator('#route-name')).toHaveValue(route.name);
+      expect(new URL(page.url()).hash).toBe('');
+      await expect(page.locator('#help')).not.toHaveAttribute('href', /#/);
+      await page.evaluate(() => navigator.clipboard.writeText('before'));
+      await exportAs(page, 'share');
+      await expect(page.locator('#status')).toHaveText(LINK_TOO_LONG[language]);
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        'before',
+      );
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#export-menu')).toBeHidden();
+      // Phones: the full notice in the open panel and, open or closed, the
+      // short one on the handle, below the status it leaves in view.
+      const fits = { inside: true, whole: true, page: true };
+      const handle = page.locator('#panel-toggle');
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const open of [true, false]) {
+          if ((await handle.getAttribute('aria-expanded')) !== String(open))
+            await handle.click();
+          await expect(handle).toHaveAttribute('aria-expanded', String(open));
+          if (open) {
+            await expect(notice).toBeVisible();
+            expect(await fitsWidth(page, '#address-notice')).toEqual(fits);
+          }
+          await expect(callout).toBeVisible();
+          await expect(peekStatus).toHaveText(LINK_TOO_LONG[language]);
+          await expect(peekStatus).toBeVisible();
+          expect(await fitsWidth(page, '#peek-status')).toEqual(fits);
+          expect(await fitsWidth(page, '#peek-address')).toEqual(fits);
+          const [above, below] = await Promise.all(
+            [peekStatus, callout].map((l) => l.boundingBox()),
+          );
+          expect(below!.y).toBeGreaterThanOrEqual(above!.y + above!.height);
+        }
+      }
+      if ((await handle.getAttribute('aria-expanded')) !== 'true')
+        await handle.click();
+      await page.setViewportSize({ width: 1280, height: 720 });
+      // Fitting again, the address holds the route and both notices go.
+      await nameRoute(page, '');
+      await expect(notice).toBeHidden();
+      await expect(callout).toBeHidden();
+      await expect(page).toHaveURL(/#v2=/);
+      expect(decodeState(new URL(page.url()).hash).points).toHaveLength(
+        MAX_POINTS,
+      );
+      // While the route is not ready Save route and Export are not offered.
+      await nameRoute(page, route.name);
+      await expect(notice).toHaveText(text + keep);
+      await page.locator('#location-1').fill('Somewhere');
+      await expect(page.locator('#save-route')).toBeDisabled();
+      await expect(page.locator('#download')).toBeDisabled();
+      await expect(notice).toHaveText(text + '.');
+    });
+
+  test('navigation resumes after a reload only with the route in the address', async ({
+    page,
+    context,
+  }) => {
+    test.setTimeout(90000);
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: -22.93, longitude: -43.24 });
+    await belowLoweredLimit(page, 'en');
+    const prompt = page.getByRole('dialog', { name: 'Continue navigation?' });
+    const navigate = async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.locator('#navigate').click();
+      await page.locator('#nav-notice-start').click();
+      await expect(page.locator('#nav-screen')).toBeVisible();
+    };
+    // In the address: a reload offers to continue.
+    await navigate();
+    await page.reload();
+    await expect(prompt).toBeVisible();
+    await prompt.getByRole('button', { name: 'Not now' }).click();
+    await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+    // Another route opened on purpose does not offer the earlier one.
+    await navigate();
+    await page.goto('about:blank');
+    await page.goto(twoPointLink());
+    await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+    await expect(prompt).toBeHidden();
+    // Too large for the address: navigation goes on in this tab, but
+    // nothing is kept to continue it after a reload.
+    await page.goto(base + encodeState(longNames(false)));
+    await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await nameRoute(page, route.name);
+    await expect(page.locator('#address-notice')).toBeVisible();
+    await navigate();
+    await expect(page.locator('#nav-screen')).toBeVisible();
+    expect(
+      await page.evaluate(
+        (key) => sessionStorage.getItem(key),
+        SESSION.navigation,
+      ),
+    ).toBeNull();
+    await page.reload();
+    await expect(page.locator('#route-name')).toBeAttached();
+    await expect(page.locator('#nav-screen')).toBeHidden();
+    await expect(prompt).toBeHidden();
+  });
 });
 
 test.describe('servers suggested by a link', () => {

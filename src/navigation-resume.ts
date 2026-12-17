@@ -30,12 +30,17 @@ let written = { at: 0, progress: 0 };
 
 const save = () => writeSession(SESSION.navigation, JSON.stringify(record));
 
+/**
+ * Starts the record for `hash`; with no hash (a route too large for the
+ * address, #445) there is no route to come back to, so none is kept.
+ */
 export function rememberNavigation(
   route: Route,
   hash: string,
   now: number,
   progress = 0,
 ) {
+  if (!hash) return forgetNavigation();
   record = { v: 1, hash, route, progress, at: now };
   written = { at: now, progress };
   save();
@@ -74,6 +79,7 @@ export function resumableNavigation(
   const valid =
     !!found &&
     found.v === 1 &&
+    !!hash &&
     found.hash === hash &&
     typeof found.at === 'number' &&
     now - found.at >= 0 &&

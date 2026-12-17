@@ -776,6 +776,17 @@ const pt: Record<string, string> = {
   'This route has no climbs to show': 'Esta rota não tem subidas para mostrar',
   'Open Elevation to include them': 'Abra a Elevação para incluir',
   'Message sent with it': 'Mensagem enviada junto',
+  'This route is too large for the page address. Reloading the page may lose your changes.':
+    'Esta rota é grande demais para o endereço da página. Recarregar a página pode perder suas alterações.',
+  'This route is too large for the page address. Reloading the page may lose your changes: save the route or export a file.':
+    'Esta rota é grande demais para o endereço da página. Recarregar a página pode perder suas alterações: salve a rota ou exporte um arquivo.',
+  'This route is too large for the page address. Reloading the page may lose your changes: save the route.':
+    'Esta rota é grande demais para o endereço da página. Recarregar a página pode perder suas alterações: salve a rota.',
+  'This route is too large for the page address. Reloading the page may lose your changes: export a file.':
+    'Esta rota é grande demais para o endereço da página. Recarregar a página pode perder suas alterações: exporte um arquivo.',
+  'Reloading may lose this route': 'Recarregar pode perder esta rota',
+  'This route is too long for a link. Share its GPX, TCX or FIT file instead.':
+    'Esta rota é longa demais para um link. Compartilhe o arquivo GPX, TCX ou FIT.',
   'The link opens the route with its start and destination.':
     'O link abre a rota com o início e o destino.',
   'With its start and destination hidden, the route is too short to draw.':

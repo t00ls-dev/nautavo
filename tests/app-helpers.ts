@@ -301,6 +301,30 @@ export const gpxPoints = (xml: string): number[][] =>
   ]);
 
 /**
+ * From now on, the page loads the app module `path` (as the development
+ * server serves it) with `from` replaced by `to`; says whether it was.
+ */
+export async function replaceInModule(
+  page: Page,
+  path: string,
+  from: string,
+  to: string,
+) {
+  const swap = { done: false };
+  await page.route(
+    (url) => url.pathname === path,
+    async (route) => {
+      const response = await route.fetch();
+      const code = await response.text();
+      const changed = code.replace(from, to);
+      swap.done ||= changed !== code;
+      await route.fulfill({ response, body: changed });
+    },
+  );
+  return swap;
+}
+
+/**
  * Pauses the page clock (installed with `page.clock.install`) a moment ahead
  * of now, so a countdown the app starts next holds its first value until the
  * test moves time on with `runFor`: the real seconds a busy CI machine takes
