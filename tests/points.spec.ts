@@ -44,6 +44,7 @@ import {
   geocodeRoute,
   serverFailure,
   twoPointLink,
+  liveness,
 } from './app-helpers';
 import { OSRM_PATH } from '../src/routing-proxy-format';
 const start = '-22.930929, -43.238286',
@@ -1291,8 +1292,12 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
   }
   const route = longNames();
   const LINK_TOO_LONG = {
-    en: 'This route is too long for a link. Share its GPX, TCX or FIT file instead.',
-    pt: 'Esta rota é longa demais para um link. Compartilhe o arquivo GPX, TCX ou FIT.',
+    en: 'This route is too long for a link. Share the file instead.',
+    pt: 'Esta rota é longa demais para um link. Compartilhe o arquivo.',
+  };
+  const NOT_COPIED = {
+    en: 'Link not copied: route too long. Share the file instead.',
+    pt: 'Link não copiado: rota longa demais. Compartilhe o arquivo.',
   };
   /** The planner shows the whole route, its 50 points and its name. */
   async function shown(page: Page) {
@@ -1360,10 +1365,73 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
       const clipboard = () =>
         page.evaluate(() => navigator.clipboard.readText());
       await page.evaluate(() => navigator.clipboard.writeText('before'));
-      await exportAs(page, 'share');
-      await expect(page.locator('#status')).toHaveText(LINK_TOO_LONG[language]);
-      expect(await clipboard()).toBe('before');
-      await page.keyboard.press('Escape');
+      // A tap on Copy link: the warning snackbar over the open sheet, whole,
+      // in view and clear of Copy link; nothing copied.
+      const menu = page.locator('#export-menu'),
+        bar = page.locator('#export-snackbar .snackbar-bar');
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 800 });
+        await exportAs(page, 'share');
+        await expect(bar).toHaveText(NOT_COPIED[language]);
+        await expect(bar).toHaveAttribute('data-kind', 'warning');
+        await expect(menu).toBeVisible();
+        await expect(page.locator('#status')).toHaveText(
+          LINK_TOO_LONG[language],
+        );
+        expect(await clipboard()).toBe('before');
+        // Said once: by the snackbar, while the status line shows it unsaid.
+        expect(await liveness(page, '#export-snackbar')).toBe('polite');
+        expect(await liveness(page, '#status')).toBe('off');
+        expect(await fitsWidth(page, '#export-snackbar .snackbar-bar')).toEqual(
+          { inside: true, whole: true, page: true },
+        );
+        await expect
+          .poll(() =>
+            bar.evaluate((e) => {
+              const box = e.getBoundingClientRect();
+              const over = document.elementFromPoint(
+                box.left + box.width / 2,
+                box.top + box.height / 2,
+              );
+              const share = document
+                .getElementById('share')!
+                .getBoundingClientRect();
+              return (
+                box.top >= 0 &&
+                box.bottom <= innerHeight &&
+                !!over &&
+                e.contains(over) &&
+                share.bottom <= box.top
+              );
+            }),
+          )
+          .toBe(true);
+      }
+      // Each way out closes the sheet and takes the snackbar with it, so
+      // Export reopens without it and without the room kept for it.
+      await page.setViewportSize({ width: 390, height: 800 });
+      const outs = [
+        () => page.locator('#close-export').click(),
+        () => page.mouse.click(195, 20),
+        () => page.keyboard.press('Escape'),
+      ];
+      for (const out of outs) {
+        await exportAs(page, 'share');
+        await expect(bar).toBeVisible();
+        await out();
+        await expect(menu).toBeHidden();
+        await expect(page.locator('#export-snackbar')).toBeEmpty();
+        await page.locator('#export').click();
+        await expect(menu).toBeVisible();
+        await expect(page.locator('#export-snackbar')).toBeEmpty();
+        expect(
+          await menu.evaluate((e) =>
+            e.style.getPropertyValue('--snackbar-room'),
+          ),
+        ).toBe('');
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
+      }
       for (const width of widths) {
         await page.setViewportSize({ width, height: 800 });
         // Phones show the status on the sheet's handle, in two lines.
@@ -1405,6 +1473,32 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
       await expect(page.locator('#print-document .print-qr-code')).toHaveCount(
         0,
       );
+    });
+
+  for (const language of ['en', 'pt'] as const)
+    test(`a short route still copies its link and closes Export (${language})`, async ({
+      page,
+      context,
+    }) => {
+      test.setTimeout(90000);
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      await setup(page);
+      await page.goto(twoPointLink(language));
+      await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.evaluate(() => navigator.clipboard.writeText('before'));
+        await exportAs(page, 'share');
+        await expect(page.locator('#status')).toHaveText(
+          language === 'pt' ? 'Link copiado.' : 'Link copied.',
+        );
+        await expect(page.locator('#export-menu')).toBeHidden();
+        await expect(page.locator('#export-snackbar')).toBeEmpty();
+        expect(await liveness(page, '#status')).toBe('polite');
+        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+          page.url(),
+        );
+      }
     });
 
   /**

@@ -547,6 +547,9 @@
               disabled
             ></button>
             <button id="close-export" type="button"></button>
+            <!-- Export's snackbar (src/snackbar.ts), inside the menu so it
+                 shows over the open sheet. -->
+            <div id="export-snackbar" class="snackbar" role="status"></div>
           </div>
           <div class="export-actions">
             <button id="activity-replay" class="primary" type="button" hidden>
@@ -961,8 +964,7 @@
         ><span id="share-image-message-hint" class="hint" hidden
           >The link opens the route with its start and destination.</span
         ><span id="share-image-link-long" class="hint" hidden
-          >This route is too long for a link. Share its GPX, TCX or FIT file
-          instead.</span
+          >This route is too long for a link. Share the file instead.</span
         ></label
       >
       <p class="hint">
