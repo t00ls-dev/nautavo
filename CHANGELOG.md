@@ -14,6 +14,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - The closed route panel shows the route's name on one line and its distance and time on the next.
 - Print route no longer says Printed without turns when its download or share is cancelled, and downloads say they started rather than that the file was saved.
 - Opening a saved route no longer shows a notice at the top of the screen, as the route on the map shows it: screen readers still say Saved route opened, once, and a notice already showing stays.
+- Opening a saved route keeps keyboard focus on that route so the next Tab reaches its Delete button.
 
 ## 2026-12-16
 

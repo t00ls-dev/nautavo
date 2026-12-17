@@ -257,6 +257,20 @@ export function setupLibrary(deps: {
     else if (readFailedShown) backupMessage('');
     readFailedShown = failed;
   }
+  // A saved route's controls may be replaced while its storage is read again.
+  const savedControls = new WeakMap<Element, { id: string; action: number }>();
+  const savedSummary = () =>
+    $('saved-list').parentElement?.querySelector('summary');
+  function openSaved(record: SavedRoute, button: HTMLButtonElement) {
+    const hadFocus = document.activeElement === button;
+    deps.open(record);
+    // Opening the first route can move the library below the route details,
+    // detaching and reinserting the same button before the list is read again.
+    if (hadFocus && document.activeElement === document.body) {
+      const target = button.getClientRects().length ? button : savedSummary();
+      target?.focus({ preventScroll: true });
+    }
+  }
   async function refreshSavedRoutes() {
     const version = ++libraryRevision;
     let rows: SavedRoute[];
@@ -271,12 +285,15 @@ export function setupLibrary(deps: {
     savedEntries = rows;
     $('saved-count').textContent = `(${rows.length})`;
     const list = $('saved-list');
+    // Only follow focus if it is still in a row when the read finishes.
+    const focus =
+      document.activeElement && savedControls.get(document.activeElement);
+    let target: HTMLButtonElement | undefined;
     list.replaceChildren();
     // Only a list read without error and holding nothing is empty.
     if (!rows.length) list.append(emptySavedRoutes());
     const locale = deps.state().language === 'pt' ? 'pt-BR' : 'en';
     for (const record of rows) {
-      const open = () => deps.open(record);
       const remove = () =>
         void deleteSavedRoute(record.id)
           .then((deleted) => {
@@ -303,7 +320,7 @@ export function setupLibrary(deps: {
         name: record.name,
         detail: `${distanceLabel(record.route.distance, distanceUnits(), locale)} · ${new Date(record.updatedAt).toLocaleDateString(locale)}`,
         primary: `Open saved route: ${record.name}`,
-        onPrimary: open,
+        onPrimary: () => openSaved(record, button),
         // Its files come from Export once it is open.
         actions: [
           {
@@ -313,9 +330,21 @@ export function setupLibrary(deps: {
           },
         ],
       });
-      row.querySelector<HTMLButtonElement>('.library-open')!.disabled =
-        deps.locked();
+      const button = row.querySelector<HTMLButtonElement>('.library-open')!;
+      button.disabled = deps.locked();
+      const controls = row.querySelectorAll<HTMLButtonElement>('button');
+      controls.forEach((control, action) =>
+        savedControls.set(control, { id: record.id, action }),
+      );
+      if (focus?.id === record.id) target = controls[focus.action];
       list.append(row);
+    }
+    if (focus) {
+      const restore =
+        target && !target.disabled && target.getClientRects().length
+          ? target
+          : savedSummary();
+      restore?.focus({ preventScroll: true });
     }
     updateBackupButton();
     updateSaveButton();
