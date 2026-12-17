@@ -4,11 +4,16 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
-## 2026-12-16
+## 2026-12-17
 
 ### Fixed
 
 - A route with many points and long names opens again after a reload, a change of language or a return from Help or What's new, instead of saying its link is invalid; when its link is too long to share, Copy link, Route image and Print route leave it out and say to share its GPX, TCX or FIT file instead.
+
+## 2026-12-16
+
+### Fixed
+
 - In Chrome on an iPhone, editing the message of Share image no longer leaves a blank band at the bottom of the screen after the keyboard closes.
 - On iPhones, the page with a route is no longer wider than the screen, so it can no longer be left shifted to the side with a blank strip at the right edge.
 
