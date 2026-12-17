@@ -173,7 +173,15 @@ export function setupLibrary(deps: {
                   kind: favorite.kind ?? 'place',
                   save: (next, kind, where, place) =>
                     editFavorite(favorite.id, next, kind, where, place).then(
-                      () => {
+                      async (saved) => {
+                        if (!saved) {
+                          // Gone meanwhile: the list drops it and the sheet
+                          // says why, with no success (#499).
+                          await refreshFavorites();
+                          throw new Error(
+                            'This favorite was deleted in another tab.',
+                          );
+                        }
                         favoriteSaved();
                         return refreshFavorites();
                       },

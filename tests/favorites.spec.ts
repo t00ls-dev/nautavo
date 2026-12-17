@@ -29,11 +29,13 @@ const start = '-22.930929, -43.238286',
   end = '-23.050160, -43.535240';
 
 test.afterEach(closeDevices);
-test.beforeEach(async ({ page }) => {
+/** Every external service of `page` answered by mocks. */
+async function mockServices(page: Page) {
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
   await mockBasemap(page);
   await mockRouting(page);
-});
+}
+test.beforeEach(({ page }) => mockServices(page));
 
 /** A routed pair of points, then the point menu of field `i` opened. */
 async function routed(page: Page) {
@@ -185,6 +187,106 @@ test('editing a favorite moves it by search or coordinates, and typing filters t
   await sheet.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(sheet).toBeHidden();
   await expect(home.locator('small')).toHaveText('-22.90000, -43.10000');
+});
+
+/**
+ * Saves Home in tab A, opens its edit there and types a new name; tab B, of
+ * the same browser, opens Favorite places too and deletes Home when `remove`
+ * is set. Returns the sheet in tab A, still open, and the favorite's id.
+ */
+async function editBesideTab(page: Page, language: string, remove: boolean) {
+  await routed(page);
+  await saveFavorite(page, 0, 'Home');
+  const { id } = (await libraryEntry(page, 'favorites', 'home')) as {
+    id: string;
+  };
+  // Its notice leaves first, so any notice after the edit is the edit's.
+  await page.locator('#snackbar .snackbar-dismiss').click();
+  await expect
+    .poll(() => snackbarShown(page, '#snackbar'))
+    .toEqual(SNACKBAR_GONE);
+  await setLanguage(page, language);
+  const pt = language === 'pt';
+  const edit = pt ? 'Editar favorito' : 'Edit favorite';
+  await page.locator('.favorites > summary').click();
+  await page.getByRole('button', { name: `${edit}: Home` }).click();
+  const sheet = page.getByRole('dialog', { name: edit });
+  await sheet.locator('#favorite-name').fill('My home');
+  const other = await page.context().newPage();
+  await mockServices(other);
+  await other.goto(base);
+  await setLanguage(other, language);
+  await other.locator('.favorites > summary').click();
+  await expect(other.locator('#favorite-count')).toHaveText('(1)');
+  if (remove) {
+    const label = pt ? 'Excluir favorito' : 'Delete favorite';
+    await other.getByRole('button', { name: `${label}: Home` }).click();
+    await expect(other.locator('#favorite-count')).toHaveText('(0)');
+  }
+  await other.close();
+  return { sheet, id, edit, save: pt ? 'Salvar' : 'Save' };
+}
+
+for (const [language, said, width] of [
+  ['en', 'This favorite was deleted in another tab.', 1280],
+  ['pt', 'Este favorito foi excluído em outra aba.', 320],
+] as const)
+  test(`saving the edit of a favorite another tab deleted says so and writes nothing (${language}, ${width} px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 640 });
+    const { sheet, id, edit, save } = await editBesideTab(page, language, true);
+    // Tab A saves: the sheet stays open with the reason, and no success.
+    await sheet.getByRole('button', { name: save, exact: true }).click();
+    const error = sheet.locator('#favorite-error');
+    await expect(error).toHaveText(said);
+    await expect(sheet).toBeVisible();
+    // The reason wraps inside the sheet, never past it.
+    const [box, within] = await Promise.all([
+      error.boundingBox(),
+      sheet.boundingBox(),
+    ]);
+    expect(box!.x).toBeGreaterThanOrEqual(within!.x);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(within!.x + within!.width);
+    expect(await error.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
+      true,
+    );
+    expect(await snackbarShown(page, '#snackbar')).toEqual(SNACKBAR_GONE);
+    // The list is read again: the deleted row leaves it.
+    await expect(page.locator('#favorite-count')).toHaveText('(0)');
+    await expect(
+      page.getByRole('button', { name: `${edit}: Home` }),
+    ).toHaveCount(0);
+    // Nothing was written: only the mark of the deletion stays, and the
+    // favorite does not come back on reload.
+    const onlyMark = async () =>
+      expect(await libraryEntry(page, 'favorites')).toEqual([
+        { id, deleted: true, changedAt: expect.any(String) as unknown },
+      ]);
+    await onlyMark();
+    await page.reload();
+    await page.locator('.favorites > summary').click();
+    await expect(page.locator('#favorite-count')).toHaveText('(0)');
+    await onlyMark();
+  });
+
+test('saving the edit of a favorite another tab left alone saves it under its id', async ({
+  page,
+}) => {
+  const { sheet, id, save } = await editBesideTab(page, 'en', false);
+  await sheet.getByRole('button', { name: save, exact: true }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+    'Favorite saved on this device.',
+  );
+  await expect(page.locator('#favorite-list .library-open strong')).toHaveText(
+    'My home',
+  );
+  expect(await libraryEntry(page, 'favorites', 'my home')).toMatchObject({
+    id,
+    name: 'My home',
+  });
+  expect(await libraryEntry(page, 'favorites', 'home')).toBeNull();
 });
 
 test('Add favorite in Favorite places starts an empty sheet, and the menu lists favorites in their own section', async ({
