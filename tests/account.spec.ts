@@ -1,4 +1,10 @@
-import { test, expect, type Page } from '@playwright/test';
+import {
+  test,
+  expect,
+  type Page,
+  type Request,
+  type Response,
+} from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import {
   CookieJar,
@@ -11,7 +17,7 @@ import {
 } from './account-browser';
 import type { Coord } from '../src/core';
 import { libraryKey, type SavedRoute } from '../src/saved-routes';
-import { SYNC_PATH } from '../src/sync-format';
+import { SYNC_PATH, type SyncResult } from '../src/sync-format';
 import {
   ask,
   count,
@@ -493,20 +499,56 @@ test('say which entries stay only on this device and why, not that all synced', 
   expect(await sendToAccount(cookie, filler)).toBe('accepted');
   // Weekend fits; Coast ride (about 0.9 MB) is over the account's room;
   // Long tour (about 1.7 MB) is over the 1.5 MB entry limit and never sent.
+  const weekend = record();
+  const coast = trackRoute('Coast ride', uuid(3), 54_000);
+  const uploads: Response[] = [];
+  let bothUploads!: Promise<unknown>;
+  const isUpload = (request: Request) =>
+    request.method() === 'POST' &&
+    new URL(request.url()).pathname === SYNC_PATH;
   const page = await device(browser, {
+    beforeReload(page) {
+      // Watch before the signed-in page can sync. These are its only two
+      // uploads before we delete the filler. The test timeout bounds the wait.
+      bothUploads = Promise.race([
+        page.waitForResponse(
+          (response) => {
+            if (!isUpload(response.request())) return false;
+            expect(response.status(), 'Sync upload HTTP status').toBe(200);
+            uploads.push(response);
+            return uploads.length === 2;
+          },
+          { timeout: 0 },
+        ),
+        page
+          .waitForEvent('requestfailed', { predicate: isUpload, timeout: 0 })
+          .then(() => {
+            throw new Error('Sync upload failed at the network layer.');
+          }),
+      ]);
+      // A fast failure can arrive while device() is still reloading.
+      void bothUploads.catch(() => undefined);
+    },
     jar: new CookieJar(cookie),
     sync: { active: true, email: ADDRESS },
     rows: {
-      routes: [
-        record(),
-        trackRoute('Coast ride', uuid(3), 54_000),
-        trackRoute('Long tour', uuid(4), 100_000),
-      ],
+      routes: [weekend, coast, trackRoute('Long tour', uuid(4), 100_000)],
     },
   });
   await openAccount(page);
   const synced = page.locator('#account-synced');
   const notice = onlyHere(page);
+  await bothUploads;
+  const results = await Promise.all(
+    uploads.map(async (response) => {
+      const { results } = (await response.json()) as { results: SyncResult[] };
+      return results.map(({ id, status }) => ({ id, status }));
+    }),
+  );
+  expect(results).toEqual([
+    [{ id: weekend.id, status: 'accepted' }],
+    [{ id: coast.id, status: 'quota' }],
+  ]);
   await expect(synced).toHaveText('Not everything synced');
   await expect(notice.count).toHaveText('2 routes only on this device');
   await expect(notice.toggle).toHaveText('See routes');
