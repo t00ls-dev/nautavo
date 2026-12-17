@@ -19,6 +19,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - In Print route, the elevation profile of a track in separate segments fills each segment down to its own base, with no slope joining them.
 - In Print route, a climb that ends where the next segment of a track starts is highlighted up to its summit, without a line climbing to the next segment.
 - Saving the edit of a favorite that another tab deleted no longer says Favorite saved: the edit stays open and says the favorite was deleted in another tab, and the favorite leaves the list without being saved again.
+- In Chrome on an iPhone, dragging in Sign in, Edit favorite, Save route or any other window that opens from the bottom of the screen while the keyboard is open no longer leaves a blank band at the bottom of the screen after the keyboard closes.
 
 ## 2026-12-16
 

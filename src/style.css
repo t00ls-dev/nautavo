@@ -5247,6 +5247,25 @@ dialog.nav-notice {
   color: var(--color-text);
   font-size: 16px;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+/* Every sheet keeps a vertical drag at its end inside it (contain, above).
+   In Chrome on an iPhone, a drag in a sheet with the keyboard open that
+   passed to the page left a blank band at the bottom of the screen once the
+   keyboard closed (#482 for Share image, which scrolls). The keyboard does
+   not shorten the page, so a sheet shorter than the screen still has
+   nothing to scroll with it open, and there contain alone kept nothing in
+   (compared on the device). This mark ends 1 px past the sheet's bottom,
+   out of the flow and unseen (the open sheet, fixed, holds it): every sheet
+   then scrolls by at least 1 px and keeps the drag, with no change to its
+   size, place or contents. A taller sheet scrolls as before. */
+dialog.nav-notice::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 1px;
+  height: 1px;
 }
 /* The notice itself takes focus when it opens, not its first control, the
    export the route link; it shows no ring for that. */
@@ -5367,13 +5386,6 @@ dialog.nav-notice::backdrop {
   min-height: var(--control);
   border: 0;
   background: none;
-}
-/* The sheet scrolls on its own (dialog.nav-notice) and keeps a drag at its
-   end, as other scrolling sheets do. Without it, in Chrome on an iPhone, a
-   drag at the end with the keyboard open left a blank band at the bottom of
-   the screen once the keyboard closed (#482, compared on the device). */
-#share-image-dialog {
-  overscroll-behavior-y: contain;
 }
 .share-image-preview {
   display: grid;

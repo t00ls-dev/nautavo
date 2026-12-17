@@ -1,11 +1,15 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { mapReady, mockBasemap, scriptedTouches, turnMap } from './map-helpers';
+import { mockTurnstile } from './account-browser';
 import {
   base,
   boxSettled,
+  exportAs,
   mockRegion,
+  mockRouting,
   pressMapTool,
   setLanguage,
+  twoPointLink,
 } from './app-helpers';
 test.use({ isMobile: true, hasTouch: true });
 test.beforeEach(async ({ page }) => {
@@ -415,3 +419,136 @@ for (const [width, height] of [
         await session.detach();
       }
     });
+
+/** A sheet from the bottom, how it opens, the field it focuses and its main
+ * button. */
+const SHEETS = [
+  {
+    sheet: '#account-sign-in-dialog',
+    open: (page: Page) => page.locator('#open-account').click(),
+    field: '#account-email',
+    button: '#account-send',
+  },
+  {
+    sheet: '#favorite-dialog',
+    open: async (page: Page) => {
+      await page.locator('.favorites > summary').click();
+      await page.locator('#add-favorite').click();
+    },
+    field: '#favorite-name',
+    button: '#favorite-save',
+  },
+  {
+    sheet: '#save-dialog',
+    open: (page: Page) => page.locator('#save-route').click(),
+    field: '#save-name',
+    button: '#save-confirm',
+  },
+  {
+    sheet: '#share-image-dialog',
+    open: (page: Page) => exportAs(page, 'share-image'),
+    field: '#share-image-message',
+    button: '#share-image-share',
+  },
+];
+for (const width of [320, 390]) {
+  test(`every sheet scrolls by itself and keeps a drag at its end at ${width}px`, async ({
+    page,
+  }) => {
+    await mockRouting(page);
+    await mockTurnstile(page);
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await page.goto(twoPointLink());
+    await setLanguage(page, 'en');
+    await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+    // The rule follows the sheet's class: Settings, the credits and the
+    // navigation screen keep their own scrolling.
+    for (const id of ['settings-dialog', 'map-credits-dialog', 'nav-screen'])
+      expect(
+        await page
+          .locator(`#${id}`)
+          .evaluate((d) => getComputedStyle(d).overscrollBehaviorY),
+        id,
+      ).toBe('auto');
+    for (const { sheet, open, field, button } of SHEETS) {
+      await open(page);
+      const dialog = page.locator(sheet);
+      await expect(dialog).toBeVisible();
+      if (sheet === '#share-image-dialog')
+        await expect(page.locator(button)).toBeEnabled({ timeout: 20000 });
+      await page.locator(field).click();
+      await expect(page.locator(field)).toBeFocused();
+      // The sheet's place, size and scroll without the 1 px mark, then with
+      // it: the same box, and a scroll of 1 px where there was none.
+      const sizes = await dialog.evaluate((d) => {
+        const mark = [...document.styleSheets]
+          .flatMap((sheet) => [...sheet.cssRules])
+          .find(
+            (rule): rule is CSSStyleRule =>
+              rule instanceof CSSStyleRule &&
+              rule.selectorText === 'dialog.nav-notice::after',
+          )!;
+        const measure = () => {
+          const box = d.getBoundingClientRect();
+          return {
+            top: Math.round(box.top),
+            height: Math.round(box.height),
+            range: d.scrollHeight - d.clientHeight,
+            sideways: d.scrollWidth - d.clientWidth,
+          };
+        };
+        const content = mark.style.content;
+        mark.style.content = 'none';
+        const without = measure();
+        mark.style.content = content;
+        return {
+          without,
+          with: measure(),
+          contain: getComputedStyle(d).overscrollBehaviorY,
+        };
+      });
+      expect(sizes.contain, sheet).toBe('contain');
+      expect([sizes.with.top, sizes.with.height], sheet).toEqual([
+        sizes.without.top,
+        sizes.without.height,
+      ]);
+      expect(sizes.with.range, sheet).toBe(
+        sizes.without.range > 0 ? sizes.without.range : 1,
+      );
+      expect(sizes.with.sideways, sheet).toBe(0);
+      // A drag in the sheet scrolls it to its end; the page stays put.
+      const box = (await dialog.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.wheel(0, 3000);
+      await expect
+        .poll(() => dialog.evaluate((d) => d.scrollTop), { message: sheet })
+        .toBe(sizes.with.range);
+      expect(
+        await page.evaluate(() => [
+          scrollX,
+          scrollY,
+          document.documentElement.scrollWidth - innerWidth,
+          document.documentElement.scrollHeight - innerHeight,
+        ]),
+        sheet,
+      ).toEqual([0, 0, 0, 0]);
+      // The main button is in view and nothing covers it.
+      await page.locator(button).scrollIntoViewIfNeeded();
+      expect(
+        await page.locator(button).evaluate((b) => {
+          const r = b.getBoundingClientRect();
+          const at = document.elementFromPoint(
+            r.x + r.width / 2,
+            r.y + r.height / 2,
+          );
+          return (
+            r.top >= 0 && r.bottom <= innerHeight && !!at && b.contains(at)
+          );
+        }),
+        sheet,
+      ).toBe(true);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+    }
+  });
+}
