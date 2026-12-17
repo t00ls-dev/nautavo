@@ -789,6 +789,7 @@ const pt: Record<string, string> = {
     'Esta rota é longa demais para um link. Compartilhe o arquivo.',
   'Link not copied: route too long. Share the file instead.':
     'Link não copiado: rota longa demais. Compartilhe o arquivo.',
+  'Dismiss notification': 'Dispensar aviso',
   'The link opens the route with its start and destination.':
     'O link abre a rota com o início e o destino.',
   'With its start and destination hidden, the route is too short to draw.':

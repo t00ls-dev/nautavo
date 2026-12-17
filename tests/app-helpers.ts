@@ -596,3 +596,193 @@ export async function liveness(page: Page, selector: string) {
     await session.detach();
   }
 }
+
+/** What a person can press or type into, for `controlsUnder`. */
+const CONTROLS =
+  'button, input, select, textarea, a[href], summary, label, [role="button"]';
+
+/**
+ * The geometry of `surface` (a sheet or dialog) and the page: its box, the
+ * box of each control in it, and the scroll position and height of the page
+ * and of every scroller in it, rounded to whole pixels. A snackbar that only
+ * floats over them leaves it as it was.
+ */
+export function surfaceLayout(page: Page, surface: string) {
+  return page.evaluate(
+    ([surface, controls]) => {
+      const root = document.querySelector<HTMLElement>(surface)!;
+      const box = (element: Element) => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+        return [left, top, width, height].map(Math.round).join(' ');
+      };
+      const scrollers = [
+        document.scrollingElement!,
+        root,
+        ...root.querySelectorAll('*'),
+      ].filter(
+        (element) =>
+          element === document.scrollingElement ||
+          /auto|scroll/.test(getComputedStyle(element).overflowY),
+      );
+      return {
+        surface: box(root),
+        controls: [...root.querySelectorAll(controls)]
+          .filter((element) => !element.closest('.snackbar'))
+          .map(box),
+        scroll: scrollers.map(
+          (element) => `${element.scrollTop} ${element.scrollHeight}`,
+        ),
+      };
+    },
+    [surface, CONTROLS] as const,
+  );
+}
+
+/**
+ * The visible controls of `surface` that `bar` covers, by their text or
+ * label, so a test can name what a snackbar hides.
+ */
+export function controlsUnder(page: Page, bar: string, surface: string) {
+  return page.evaluate(
+    ([bar, surface, controls]) => {
+      const over = document.querySelector(bar)!.getBoundingClientRect();
+      return [...document.querySelector(surface)!.querySelectorAll(controls)]
+        .filter((element) => {
+          if (element.closest('.snackbar')) return false;
+          const box = element.getBoundingClientRect();
+          return (
+            box.width > 0 &&
+            box.height > 0 &&
+            box.left < over.right &&
+            box.right > over.left &&
+            box.top < over.bottom &&
+            box.bottom > over.top
+          );
+        })
+        .map(
+          (element) =>
+            element.getAttribute('aria-label') ??
+            element.textContent.trim().slice(0, 40),
+        );
+    },
+    [bar, surface, CONTROLS] as const,
+  );
+}
+
+/**
+ * Where a tap on the snackbar of `region` lands: its × takes it (`dismiss`),
+ * and its words let it through to what is under them (`through`).
+ */
+export function snackbarTaps(page: Page, region: string) {
+  return page.evaluate((region) => {
+    const at = (element: Element) => {
+      const box = element.getBoundingClientRect();
+      return document.elementFromPoint(
+        box.left + box.width / 2,
+        box.top + box.height / 2,
+      );
+    };
+    const bar = document.querySelector(`${region} .snackbar-bar`)!;
+    const dismiss = bar.querySelector('.snackbar-dismiss')!;
+    return {
+      dismiss: dismiss.contains(at(dismiss)),
+      through: !bar.contains(at(bar.querySelector('.snackbar-message')!)),
+    };
+  }, region);
+}
+
+export interface Insets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+export const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+/**
+ * The screens a snackbar is checked on: the smallest phone, an iPhone with
+ * its notch and home bar as safe area, two more phone widths, and a desktop.
+ */
+export const SNACKBAR_SIZES = [
+  { width: 320, height: 568, insets: NO_INSETS },
+  { width: 360, height: 640, insets: NO_INSETS },
+  { width: 390, height: 844, insets: { ...NO_INSETS, top: 47, bottom: 34 } },
+  { width: 430, height: 932, insets: NO_INSETS },
+  { width: 1440, height: 900, insets: NO_INSETS },
+];
+
+/** Sets the screen's safe area, as `env(safe-area-inset-*)` reads it. */
+export async function safeArea(page: Page) {
+  const session = await page.context().newCDPSession(page);
+  return {
+    set: (insets: Insets) =>
+      session.send('Emulation.setSafeAreaInsetsOverride', { insets }),
+  };
+}
+
+/**
+ * Where the snackbar of `region` is: at the top below the safe area (with
+ * the `--safe-top` the page resolves, the height of `.top-edge`), centered
+ * on the screen, and clear of `surface` (a sheet or menu).
+ */
+export function snackbarPlace(page: Page, region: string, surface: string) {
+  return page.evaluate(
+    ([region, surface]) => {
+      const box = document
+        .querySelector(`${region} .snackbar-bar`)!
+        .getBoundingClientRect();
+      const around = document.querySelector(surface)!.getBoundingClientRect();
+      const safeTop =
+        document.querySelector('.top-edge')?.getBoundingClientRect().height ??
+        0;
+      return {
+        belowSafeArea: box.top >= safeTop + 8 - 0.5,
+        centered: Math.abs(box.left + box.width / 2 - innerWidth / 2) <= 1,
+        clear:
+          box.bottom <= around.top ||
+          box.top >= around.bottom ||
+          box.right <= around.left ||
+          box.left >= around.right,
+      };
+    },
+    [region, surface] as const,
+  );
+}
+
+/**
+ * What the snackbar of `region` shows (`bars`) and what its live region says
+ * (`said`): none and nothing once it has left.
+ */
+export function snackbarShown(page: Page, region: string) {
+  return page.evaluate(
+    (region) => ({
+      bars: document.querySelectorAll(`${region} .snackbar-bar`).length,
+      said: document.querySelector(`${region} [role="status"]`)!.textContent,
+    }),
+    region,
+  );
+}
+export const SNACKBAR_GONE = { bars: 0, said: '' };
+
+/**
+ * How a screen reader meets the snackbar of `region`: its live region says
+ * the words alone, the words on the bar are not said twice, and its ×, out
+ * of the live region, is a button named `dismiss`.
+ */
+export async function snackbarSpeech(
+  page: Page,
+  region: string,
+  dismiss: string,
+) {
+  return {
+    words: await liveness(page, `${region} [role="status"]`),
+    said: await page.locator(`${region} [role="status"]`).textContent(),
+    shownWords: await page
+      .locator(`${region} .snackbar-message`)
+      .getAttribute('aria-hidden'),
+    dismiss: await liveness(page, `${region} .snackbar-dismiss`),
+    named: await page
+      .locator(region)
+      .getByRole('button', { name: dismiss, exact: true })
+      .count(),
+  };
+}

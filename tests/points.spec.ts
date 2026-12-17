@@ -45,6 +45,16 @@ import {
   serverFailure,
   twoPointLink,
   liveness,
+  surfaceLayout,
+  controlsUnder,
+  snackbarTaps,
+  snackbarPlace,
+  safeArea,
+  SNACKBAR_SIZES,
+  NO_INSETS,
+  snackbarShown,
+  snackbarSpeech,
+  SNACKBAR_GONE,
 } from './app-helpers';
 import { OSRM_PATH } from '../src/routing-proxy-format';
 const start = '-22.930929, -43.238286',
@@ -1295,6 +1305,7 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
     en: 'This route is too long for a link. Share the file instead.',
     pt: 'Esta rota é longa demais para um link. Compartilhe o arquivo.',
   };
+  const DISMISS = { en: 'Dismiss notification', pt: 'Dispensar aviso' };
   const NOT_COPIED = {
     en: 'Link not copied: route too long. Share the file instead.',
     pt: 'Link não copiado: rota longa demais. Compartilhe o arquivo.',
@@ -1355,61 +1366,115 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
       page,
       context,
     }) => {
-      test.setTimeout(90000);
+      test.setTimeout(120000);
       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
       await setup(page);
       await page.goto(
         `${base}${language === 'pt' ? '?lang=pt' : ''}${encodeStateV1(route)}`,
       );
       await shown(page);
+      // Time moves on when the test says, so the snackbar shows for as long
+      // as each width's checks take.
+      await page.clock.install();
       const clipboard = () =>
         page.evaluate(() => navigator.clipboard.readText());
       await page.evaluate(() => navigator.clipboard.writeText('before'));
-      // A tap on Copy link: the warning snackbar over the open sheet, whole,
-      // in view and clear of Copy link; nothing copied.
-      const menu = page.locator('#export-menu'),
-        bar = page.locator('#export-snackbar .snackbar-bar');
-      for (const width of widths) {
-        await page.setViewportSize({ width, height: 800 });
-        await exportAs(page, 'share');
-        await expect(bar).toHaveText(NOT_COPIED[language]);
+      const sheet = '#export-menu',
+        menu = page.locator(sheet),
+        region = page.locator('#export-snackbar'),
+        bar = region.locator('.snackbar-bar');
+      const safe = await safeArea(page);
+      for (const size of SNACKBAR_SIZES) {
+        await page.setViewportSize(size);
+        await safe.set(size.insets);
+        if (await menu.isHidden()) await page.locator('#export').click();
+        const before = await surfaceLayout(page, sheet);
+        // A tap on Copy link: the warning snackbar, nothing copied, the
+        // sheet still open.
+        await page.locator('#share').click();
+        await expect(bar.locator('.snackbar-message')).toHaveText(
+          NOT_COPIED[language],
+        );
         await expect(bar).toHaveAttribute('data-kind', 'warning');
         await expect(menu).toBeVisible();
         await expect(page.locator('#status')).toHaveText(
           LINK_TOO_LONG[language],
         );
         expect(await clipboard()).toBe('before');
-        // Said once: by the snackbar, while the status line shows it unsaid.
-        expect(await liveness(page, '#export-snackbar')).toBe('polite');
+        // Said once: by the snackbar, while the status line shows it
+        // unsaid.
+        expect(
+          await snackbarSpeech(page, '#export-snackbar', DISMISS[language]),
+        ).toEqual({
+          words: 'polite',
+          said: NOT_COPIED[language],
+          shownWords: 'true',
+          dismiss: 'off',
+          named: 1,
+        });
         expect(await liveness(page, '#status')).toBe('off');
+        await bar.evaluate((e) =>
+          Promise.all(e.getAnimations().map((a) => a.finished)),
+        );
         expect(await fitsWidth(page, '#export-snackbar .snackbar-bar')).toEqual(
           { inside: true, whole: true, page: true },
         );
+        // At the top, centered, below the safe area, clear of the sheet or
+        // menu: it covers none of its controls, and Close still works;
+        // only its × takes a tap; the focus stays on Copy link; the sheet
+        // and the page keep their places, sizes and scrolling.
         await expect
-          .poll(() =>
-            bar.evaluate((e) => {
-              const box = e.getBoundingClientRect();
-              const over = document.elementFromPoint(
-                box.left + box.width / 2,
-                box.top + box.height / 2,
-              );
-              const share = document
-                .getElementById('share')!
-                .getBoundingClientRect();
-              return (
-                box.top >= 0 &&
-                box.bottom <= innerHeight &&
-                !!over &&
-                e.contains(over) &&
-                share.bottom <= box.top
-              );
-            }),
-          )
-          .toBe(true);
+          .poll(() => snackbarPlace(page, '#export-snackbar', sheet))
+          .toEqual({ belowSafeArea: true, centered: true, clear: true });
+        expect(await snackbarTaps(page, '#export-snackbar')).toEqual({
+          dismiss: true,
+          through: true,
+        });
+        await expect(page.locator('#share')).toBeFocused();
+        expect(
+          await controlsUnder(page, '#export-snackbar .snackbar-bar', sheet),
+        ).toEqual([]);
+        expect(await surfaceLayout(page, sheet)).toEqual(before);
+        // Gone after its time, with everything as it was.
+        await page.clock.runFor(8000);
+        await expect
+          .poll(() => snackbarShown(page, '#export-snackbar'))
+          .toEqual(SNACKBAR_GONE);
+        // Its leaving moves no focus.
+        await expect(page.locator('#share')).toBeFocused();
+        await expect(menu).toBeVisible();
+        expect(await surfaceLayout(page, sheet)).toEqual(before);
+        // Again, dismissed by its ×: gone at once, the sheet open as it
+        // was and the focus back on Copy link.
+        await page.locator('#share').click();
+        await page.locator('#export-snackbar .snackbar-dismiss').click();
+        expect(await snackbarShown(page, '#export-snackbar')).toEqual(
+          SNACKBAR_GONE,
+        );
+        await expect(menu).toBeVisible();
+        await expect(page.locator('#share')).toBeFocused();
+        expect(await surfaceLayout(page, sheet)).toEqual(before);
+        // On a phone, the sheet's Close works with the snackbar showing,
+        // and takes it away.
+        if (size.width < 760) {
+          await page.locator('#share').click();
+          await expect(bar).toBeVisible();
+          await page.locator('#close-export').click();
+          await expect(menu).toBeHidden();
+          expect(await snackbarShown(page, '#export-snackbar')).toEqual(
+            SNACKBAR_GONE,
+          );
+        } else await page.keyboard.press('Escape');
       }
+      await safe.set(NO_INSETS);
       // Each way out closes the sheet and takes the snackbar with it, so
-      // Export reopens without it and without the room kept for it.
+      // Export reopens as it was, without it (read at once, well within the
+      // snackbar's time).
       await page.setViewportSize({ width: 390, height: 800 });
+      if (await menu.isVisible()) await page.keyboard.press('Escape');
+      await page.locator('#export').click();
+      const opened = await surfaceLayout(page, sheet);
+      await page.keyboard.press('Escape');
       const outs = [
         () => page.locator('#close-export').click(),
         () => page.mouse.click(195, 20),
@@ -1420,15 +1485,15 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
         await expect(bar).toBeVisible();
         await out();
         await expect(menu).toBeHidden();
-        await expect(page.locator('#export-snackbar')).toBeEmpty();
+        expect(await snackbarShown(page, '#export-snackbar')).toEqual(
+          SNACKBAR_GONE,
+        );
         await page.locator('#export').click();
         await expect(menu).toBeVisible();
-        await expect(page.locator('#export-snackbar')).toBeEmpty();
-        expect(
-          await menu.evaluate((e) =>
-            e.style.getPropertyValue('--snackbar-room'),
-          ),
-        ).toBe('');
+        expect(await snackbarShown(page, '#export-snackbar')).toEqual(
+          SNACKBAR_GONE,
+        );
+        expect(await surfaceLayout(page, sheet)).toEqual(opened);
         await page.keyboard.press('Escape');
         await expect(menu).toBeHidden();
       }
@@ -1493,7 +1558,9 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
           language === 'pt' ? 'Link copiado.' : 'Link copied.',
         );
         await expect(page.locator('#export-menu')).toBeHidden();
-        await expect(page.locator('#export-snackbar')).toBeEmpty();
+        expect(await snackbarShown(page, '#export-snackbar')).toEqual(
+          SNACKBAR_GONE,
+        );
         expect(await liveness(page, '#status')).toBe('polite');
         expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
           page.url(),

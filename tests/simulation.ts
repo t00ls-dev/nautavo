@@ -99,7 +99,10 @@ function demonstrate(kind: SnackbarKind) {
         bar.show({
           kind,
           message: document.documentElement.lang.startsWith('pt') ? pt : en,
-          keepClear: document.getElementById('backup-routes')!,
+          keepClear: [
+            settings.querySelector<HTMLElement>('.dialog-header')!,
+            document.querySelector<HTMLElement>('.settings-backup')!,
+          ],
         }),
       600,
     );

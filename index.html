@@ -548,8 +548,8 @@
             ></button>
             <button id="close-export" type="button"></button>
             <!-- Export's snackbar (src/snackbar.ts), inside the menu so it
-                 shows over the open sheet. -->
-            <div id="export-snackbar" class="snackbar" role="status"></div>
+                 shows over the open sheet; it holds its own live region. -->
+            <div id="export-snackbar" class="snackbar"></div>
           </div>
           <div class="export-actions">
             <button id="activity-replay" class="primary" type="button" hidden>
@@ -791,9 +791,9 @@
           <div id="services-status" class="settings-card"></div>
         </section>
       </div>
-      <!-- Settings' snackbar (src/snackbar.ts), inside the dialog so its
-           action can be used while Settings is open. -->
-      <div id="settings-snackbar" class="snackbar" role="status"></div>
+      <!-- Settings' snackbar (src/snackbar.ts), inside the dialog so its ×
+           can be used while Settings is open; it holds its own live region. -->
+      <div id="settings-snackbar" class="snackbar"></div>
     </dialog>
     <dialog
       id="nav-notice"

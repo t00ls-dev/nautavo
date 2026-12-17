@@ -2814,7 +2814,7 @@ function exportElevations(route: Route) {
 const WITHOUT_ELEVATION = 'File saved without elevation.';
 const LINK_TOO_LONG =
   'This route is too long for a link. Share the file instead.';
-/** Export's snackbar, inside its menu so the menu stays open under it. */
+/** Export's snackbar, inside its menu so it floats over the open menu. */
 const exportSnackbar = snackbar($('export-snackbar'));
 // Closing Export takes its snackbar away, so it never shows again as the
 // menu reopens.
@@ -2932,7 +2932,9 @@ $('share').onclick = (event) => {
     exportSnackbar.show({
       kind: 'warning',
       message: 'Link not copied: route too long. Share the file instead.',
-      keepClear: $('share'),
+      // The sheet's Close, on a short phone, stays in view and works.
+      keepClear: [$('close-export')],
+      from: $('share'),
     });
     return;
   }

@@ -10,6 +10,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 - A route with many points and long names opens again after a reload, a change of language or a return from Help or What's new, instead of saying its link is invalid; when its link is too long to share, Copy link, Route image and Print route leave it out and say to share its GPX, TCX or FIT file instead.
 - Copy link on a route too long for a link now says Link not copied in a bar at the bottom of the screen, over Export, which stays open on the files to share.
+- The notices of Export and Settings now float at the top of the screen, centered, without moving, scrolling or resizing what is under them, and a × dismisses them at once.
 
 ## 2026-12-16
 

@@ -532,7 +532,14 @@ export function setupLibrary(deps: {
       settingsSnackbar.show({
         kind: 'error',
         message: 'Backup not saved',
-        keepClear: backupButton.closest('section')!,
+        // Settings' title and Close, and Backup, stay in view.
+        keepClear: [
+          backupButton
+            .closest('dialog')!
+            .querySelector<HTMLElement>('.dialog-header')!,
+          backupButton.closest('section')!,
+        ],
+        from: backupButton,
       });
       void Promise.all([refreshSavedRoutes(), refreshFavorites()]).then(() => {
         if (listRead.routes === true && listRead.favorites === true)
