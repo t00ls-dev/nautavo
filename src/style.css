@@ -1590,6 +1590,49 @@ div.step-item {
   border-color: transparent;
   background: none;
 }
+/* Saved routes: every card has one height, room for two lines of name and
+   the distance below it, whatever the name or a sync warning (#464); the
+   name and the distance sit centered in it. */
+#saved-list .library-open {
+  box-sizing: border-box;
+  justify-content: center;
+  gap: 2px;
+  height: calc(2 * 1.3em + 2px + 13px * 1.4 + 8px);
+  padding-block: 4px;
+}
+#saved-list .library-open small {
+  line-height: 1.4;
+}
+/* A sync warning: a triangle of its own between the name and Delete, and
+   its detail below the card, apart from it. */
+.library-row > .library-sync {
+  color: var(--color-warning);
+}
+.library-row > .library-sync[aria-expanded='true'] {
+  background: radial-gradient(
+    circle 16px,
+    var(--color-warning-bg) 15.5px,
+    transparent 16px
+  );
+}
+.library-sync-detail {
+  margin: -2px 0 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius-large);
+  background: var(--color-warning-bg);
+  color: var(--color-text);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.library-sync-detail p {
+  margin: 0;
+}
+.library-sync-detail .library-sync-checked {
+  margin-bottom: 2px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
 /* A deletion says so in its section, with Undo for a few seconds (#205). */
 #library-status,
 #favorite-status {

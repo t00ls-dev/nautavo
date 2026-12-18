@@ -19,10 +19,13 @@ import {
   portable,
   readFavorite,
   readRoute,
+  recordAnswers,
   setSyncActive,
   syncAccount,
   type LibraryRow,
+  type NotOnAccount,
   type SyncAccount,
+  type SyncAnswer,
   type SyncedChange,
   type UnreadEntry,
 } from './saved-routes';
@@ -246,10 +249,6 @@ async function recheck(): Promise<void> {
   }
 }
 
-/** Why the account did not take an entry of this device: over the entry
- * limit (never sent), the account full, the server near its limit, the
- * account's count of entries reached, or refused as invalid. */
-export type NotOnAccount = Exclude<SyncResult['status'], 'accepted' | 'stale'>;
 /** A saved route or favorite kept only on this device, and why. */
 export interface OnlyHere {
   kind: SyncKind;
@@ -307,7 +306,19 @@ const keptHere = (
  */
 async function push(read: string): Promise<'sent' | 'stale' | 'moved'> {
   const refused: OnlyHere[] = [];
-  const unread = (await syncAccount())?.unread ?? [];
+  const known = await syncAccount();
+  const unread = known?.unread ?? [];
+  // What the account answered for each entry, kept for the account it
+  // came from (`recordAnswers`), so the list shows it on a later page too.
+  const answers: SyncAnswer[] = [];
+  const keep = async () => {
+    if (known?.account && answers.length)
+      await recordAnswers(
+        known.account,
+        answers.splice(0),
+        new Date().toISOString(),
+      );
+  };
   const { cursor, pending } = await pendingEntries();
   if (cursor !== read) return 'moved';
   const sending = pending
@@ -325,9 +336,19 @@ async function push(read: string): Promise<'sent' | 'stale' | 'moved'> {
     // An entry over the limit stays on this device only.
     .filter(({ kind, row, entry }) => {
       const fits = !entry.body || base64Bytes(entry.body) <= ENTRY_BYTES;
-      if (!fits) refused.push(...keptHere(kind, row, 'too-large'));
+      if (!fits) {
+        refused.push(...keptHere(kind, row, 'too-large'));
+        // Never sent: the account did not say whether it holds a copy.
+        answers.push({
+          kind,
+          id: row.id,
+          changedAt: row.changedAt,
+          refusal: { reason: 'too-large' },
+        });
+      }
       return fits;
     });
+  await keep();
   let stale = false;
   for (const batch of batches(sending)) {
     const { results } = await call<{ results: SyncResult[] }>(
@@ -339,6 +360,23 @@ async function push(read: string): Promise<'sent' | 'stale' | 'moved'> {
       if (result.status === 'stale') stale = true;
       else if (sent && result.status !== 'accepted')
         refused.push(...keptHere(sent.kind, sent.row, result.status));
+      if (sent)
+        answers.push({
+          kind: sent.kind,
+          id: sent.row.id,
+          changedAt: sent.row.changedAt,
+          ...(result.status === 'accepted' || result.status === 'stale'
+            ? {}
+            : {
+                refusal: {
+                  reason: result.status,
+                  // The server's answer is untrusted: only a yes or no.
+                  ...(typeof result.held === 'boolean'
+                    ? { held: result.held }
+                    : {}),
+                },
+              }),
+        });
       return sent && result.status === 'accepted' && result.changedAt
         ? [
             {
@@ -351,6 +389,7 @@ async function push(read: string): Promise<'sent' | 'stale' | 'moved'> {
         : [];
     });
     await confirmSent(kept);
+    await keep();
   }
   onlyHere = refused;
   return stale ? 'stale' : 'sent';

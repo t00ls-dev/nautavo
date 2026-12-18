@@ -54,6 +54,11 @@ export interface SyncResult {
   status: SyncStatus;
   /** The time the server kept, when accepted (a clock ahead is cut back). */
   changedAt?: string;
+  /** For a change refused (too large, quota, full, limit, invalid): whether
+   * the account holds a copy of the entry that is not a deletion, as the
+   * account stood once this request's writes were done. Absent when the
+   * server cannot say (an unreadable change, or an older Worker). */
+  held?: boolean;
 }
 
 /** Whether `value` is an entry's id: a UUID, as the device makes them. */

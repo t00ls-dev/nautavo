@@ -248,7 +248,24 @@ export async function syncChanges(
     results.push({ id: change.id, status });
     if (status === 'accepted') kept.push(change);
   });
-  if (!kept.length) return json({ results });
+  // A refused change says whether the account holds a copy that is not a
+  // deletion; read with the writes below when there are any, so it is how
+  // the account stands after them.
+  const refused = results.filter(
+    (result) =>
+      result.id && result.status !== 'accepted' && result.status !== 'stale',
+  );
+  const holds = (held: Set<string>) => {
+    for (const result of refused) result.held = held.has(result.id);
+  };
+  if (!kept.length) {
+    holds(
+      new Set(
+        [...before.values()].flatMap((row) => (row.deleted ? [] : [row.id])),
+      ),
+    );
+    return json({ results });
+  }
 
   // The entry is written only when newer than what the server has by now
   // (another device may have written meanwhile); its parts follow it only
@@ -302,14 +319,29 @@ export async function syncChanges(
       ];
     }),
   ];
-  const outcome = await db.batch(statements);
+  if (refused.length)
+    statements.push(
+      db
+        .prepare(
+          `SELECT "id" FROM "sync_entry" WHERE "userId" = ?1 AND "deleted" = 0
+           AND "id" IN (SELECT "value" FROM json_each(?2))`,
+        )
+        .bind(account, JSON.stringify(refused.map((result) => result.id))),
+    );
+  const outcome = await db.batch<Record<string, unknown>>(statements);
+  if (refused.length)
+    holds(
+      new Set(
+        (outcome.at(-1)!.results as { id: string }[]).map((row) => row.id),
+      ),
+    );
   kept.forEach((change, index) => {
     const result = results.find((r) => r.id === change.id)!;
     if (outcome[1 + index * 3].meta.changes)
       result.changedAt = change.changedAt;
     else result.status = 'stale';
   });
-  const after = outcome.at(-1)?.meta.size_after;
+  const after = outcome[kept.length * 3].meta.size_after;
   if (after) await recordSize(db, after);
   return json({ results });
 }

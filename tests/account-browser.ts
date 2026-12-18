@@ -49,14 +49,22 @@ export class CookieJar {
   }
 }
 
+/** What the Worker answered a request to `path`, as a test changes it. */
+type Answer = (
+  path: string,
+  response: Response,
+) => Response | Promise<Response>;
+
 /**
  * Sends `page`'s account requests to the Worker with the cookies of `jar`;
- * `seen` hears each one's path and query.
+ * `seen` hears each one's path and query, and `change` may change what the
+ * Worker answers.
  */
 async function routeAccount(
   page: Page,
   jar: CookieJar,
   seen: (path: string) => void = () => undefined,
+  change: Answer = (_, response) => response,
 ): Promise<void> {
   for (const prefix of [AUTH_PATH, ACCOUNT_PATH])
     await page.route(`**${prefix}/**`, async (route) => {
@@ -66,7 +74,7 @@ async function routeAccount(
       const body = request.postData();
       const headers = await request.allHeaders();
       const cookie = jar.header();
-      const response = await ask(url.pathname + url.search, {
+      const asked = await ask(url.pathname + url.search, {
         method: request.method(),
         headers: Object.fromEntries(
           ['x-captcha-response', 'accept-language'].flatMap((name) =>
@@ -76,6 +84,7 @@ async function routeAccount(
         ...(cookie ? { cookie } : {}),
         ...(body !== null ? { body } : {}),
       });
+      const response = await change(url.pathname, asked);
       jar.take(response);
       const answer = new Headers(response.headers);
       answer.delete('Set-Cookie');
@@ -271,6 +280,8 @@ export async function device(
     rows?: { routes?: LibraryRow[]; favorites?: LibraryRow[] };
     sync?: Partial<SyncAccount>;
     seen?: (path: string) => void;
+    /** What the device gets instead of the Worker's answer. */
+    answer?: Answer;
     beforeReload?: (page: Page) => void;
     language?: string;
     viewport?: { width: number; height: number };
@@ -289,7 +300,12 @@ export async function device(
   await mockBasemap(context);
   const page = await context.newPage();
   if (options.now) await page.clock.setFixedTime(options.now);
-  await routeAccount(page, options.jar ?? new CookieJar(), options.seen);
+  await routeAccount(
+    page,
+    options.jar ?? new CookieJar(),
+    options.seen,
+    options.answer,
+  );
   await page.goto(base);
   await setLanguage(page, options.language ?? 'en');
   await libraryReady(page);

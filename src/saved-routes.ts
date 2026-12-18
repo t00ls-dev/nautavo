@@ -11,7 +11,12 @@ import {
   LIBRARY_VERSION,
   libraryHeader,
 } from './library-format';
-import { CLOCK_SLACK_MS, isEntryId, type SyncKind } from './sync-format';
+import {
+  CLOCK_SLACK_MS,
+  isEntryId,
+  type SyncKind,
+  type SyncResult,
+} from './sync-format';
 /**
  * What every saved route and favorite carries so it can be synced: an `id`
  * that stays through renames, its normalized name `key`, unique among the
@@ -72,6 +77,11 @@ const STORES = ['routes', 'favorites'] as const;
 const STORE_OF: Record<SyncKind, Store> = {
   route: 'routes',
   favorite: 'favorites',
+};
+/** The kind of entry each store holds. */
+const KIND_OF: Record<Store, SyncKind> = {
+  routes: 'route',
+  favorites: 'favorite',
 };
 /** What the device knows of the account it syncs with, in the `sync` store. */
 const SYNC_STORE = 'sync';
@@ -741,6 +751,35 @@ export interface SyncAccount {
   /** Where the last page read again for them started, so the next page load
    * goes on from the page after it. */
   recheckAfter?: string;
+  /** This device's entries the account last refused, each for the version
+   * refused and why, kept until the account answers that entry again, so a
+   * page opened offline still shows them (src/sync.ts). */
+  refused?: Refusal[];
+}
+/** Why the account did not take an entry of this device: over the entry
+ * limit (never sent), the account full, the server near its limit, the
+ * account's count of entries reached, or refused as invalid. */
+export type NotOnAccount = Exclude<SyncResult['status'], 'accepted' | 'stale'>;
+/** An entry the account refused: the version refused (`changedAt`), why,
+ * whether the account then held a copy that is not a deletion (`held`,
+ * absent when the server did not say), and when it answered (`at`). Never
+ * a name or a place. */
+export interface Refusal {
+  kind: SyncKind;
+  id: string;
+  changedAt: string;
+  reason: NotOnAccount;
+  held?: boolean;
+  at: string;
+}
+/** What the account answered for a version of an entry sent from here, or
+ * of one never sent (over the entry limit): its refusal, or none when the
+ * account took it or had a newer copy. */
+export interface SyncAnswer {
+  kind: SyncKind;
+  id: string;
+  changedAt: string;
+  refusal?: Pick<Refusal, 'reason' | 'held'>;
 }
 /** An entry of the account this version could not read: the version that
  * did not read, and where the page that brought it started (`from`), so it
@@ -965,6 +1004,68 @@ export function confirmSent(
       return () => undefined;
     },
     'synced',
+  );
+}
+/**
+ * Keeps what `account` answered for entries sent from here, as of `at`: a
+ * refusal replaces the one kept for that entry, and an answer that is not
+ * one takes it away, unless the one kept is for a later version (a late
+ * answer never settles a newer refusal). Nothing is written when the device
+ * now syncs with another account; refusals of entries gone are dropped.
+ */
+export function recordAnswers(
+  account: string,
+  answers: readonly SyncAnswer[],
+  at: string,
+): Promise<void> {
+  return readWrite(
+    [...STORES, SYNC_STORE],
+    (tx) => {
+      const sync = tx.objectStore(SYNC_STORE);
+      const all = STORES.map((name) => tx.objectStore(name).getAll());
+      const known = sync.get('account');
+      let ready = 0;
+      const apply = () => {
+        const old = known.result as SyncAccount | undefined;
+        if (!old || old.account !== account) return;
+        const kept = new Map(
+          (old.refused ?? []).map((entry) => [unreadKey(entry), entry]),
+        );
+        for (const answer of answers) {
+          const key = unreadKey(answer);
+          const before = kept.get(key);
+          if (before && before.changedAt > answer.changedAt) continue;
+          if (answer.refusal)
+            kept.set(key, {
+              kind: answer.kind,
+              id: answer.id,
+              changedAt: answer.changedAt,
+              ...answer.refusal,
+              at,
+            });
+          else kept.delete(key);
+        }
+        const here = new Set(
+          STORES.flatMap((name, index) =>
+            (all[index].result as LibraryRow[]).flatMap((row) =>
+              'deleted' in row ? [] : [`${KIND_OF[name]} ${row.id}`],
+            ),
+          ),
+        );
+        const refused = [...kept.values()].filter((entry) =>
+          here.has(unreadKey(entry)),
+        );
+        const next: SyncAccount = { ...old, refused };
+        if (!refused.length) delete next.refused;
+        sync.put(next);
+      };
+      for (const request of [...all, known])
+        request.onsuccess = () => {
+          if (++ready === all.length + 1) apply();
+        };
+      return () => undefined;
+    },
+    'account',
   );
 }
 /** The account's record with `unread`, the field left out when empty. */
