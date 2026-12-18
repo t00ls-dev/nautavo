@@ -1,7 +1,7 @@
 import { popupMenu } from './popup-menu';
 import type { PlannerMap } from './planner-map';
 import { type IconName, icon, iconControl } from './icons';
-import { byId as $, text } from './dom';
+import { byId as $, measureApart, text } from './dom';
 import { sharesFirst } from './share-file';
 import {
   PREFERENCE,
@@ -523,16 +523,17 @@ export function exportFormat(): ExportFormat {
  */
 function fitRouteActions() {
   const band = document.querySelector<HTMLElement>('.summary-head')!,
-    title = $('summary-title'),
     navigate = $('navigate');
-  const measure = (fit: RouteActionsFit) => {
-    band.dataset.fit = fit;
-    const overflows = [band, ...band.querySelectorAll('button')].some(
+  // Each fit is tried on a copy of the band (`measureApart`), so the band
+  // itself changes only to the fit chosen.
+  const measure = (copy: HTMLElement, fit: RouteActionsFit) => {
+    copy.dataset.fit = fit;
+    const overflows = [copy, ...copy.querySelectorAll('button')].some(
       (e) => e.scrollWidth > e.clientWidth + 0.5,
     );
     return {
-      letters: lettersInView(title),
-      height: band.getBoundingClientRect().height,
+      letters: lettersInView(copy.querySelector('#summary-title')!),
+      height: copy.getBoundingClientRect().height,
       overflows,
     };
   };
@@ -541,14 +542,20 @@ function fitRouteActions() {
       delete band.dataset.fit;
       return;
     }
-    const icons = measure('icons');
-    const fits = (fit: RouteActionsFit) => {
-      const m = measure(fit);
-      return (
-        !m.overflows && m.letters >= icons.letters && m.height <= icons.height
-      );
-    };
-    if (!fits('words') && !fits('navigate-word')) band.dataset.fit = 'icons';
+    band.dataset.fit = measureApart(band, (copy): RouteActionsFit => {
+      const icons = measure(copy, 'icons');
+      const fits = (fit: RouteActionsFit) => {
+        const m = measure(copy, fit);
+        return (
+          !m.overflows && m.letters >= icons.letters && m.height <= icons.height
+        );
+      };
+      return fits('words')
+        ? 'words'
+        : fits('navigate-word')
+          ? 'navigate-word'
+          : 'icons';
+    });
   };
   let frame = 0;
   const later = () => {

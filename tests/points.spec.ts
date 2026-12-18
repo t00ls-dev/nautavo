@@ -1998,28 +1998,37 @@ for (const language of ['en', 'pt'] as const)
     });
   });
 
+/** Two saved routes, Weekend route open, Saved routes shown: the button
+ * that opens Weekend route again. */
+async function twoSavedRoutes(
+  page: Page,
+  width: number,
+  language: 'en' | 'pt',
+) {
+  await page.setViewportSize({ width, height: 800 });
+  await setup(page);
+  await setLanguage(page, language);
+  await fillPair(page);
+  await saveRoute(page, 'Another route');
+  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  await page.goto(base);
+  await setLanguage(page, language);
+  await fillPair(page);
+  await saveRoute(page, 'Weekend route');
+  await expect(page.locator('#saved-count')).toHaveText('(2)');
+  await openSavedRoutes(page);
+  return page.getByRole('button', {
+    name: openTexts[language].open,
+    exact: true,
+  });
+}
+
 for (const width of [320, 360, 390, 430, 1280])
   for (const language of ['en', 'pt'] as const)
     test(`opening a saved route keeps keyboard focus at ${width} px in ${language}`, async ({
       page,
     }) => {
-      await page.setViewportSize({ width, height: 800 });
-      await setup(page);
-      await setLanguage(page, language);
-      await fillPair(page);
-      await saveRoute(page, 'Another route');
-      await expect(page.locator('#saved-count')).toHaveText('(1)');
-      await page.goto(base);
-      await setLanguage(page, language);
-      await fillPair(page);
-      await saveRoute(page, 'Weekend route');
-      await expect(page.locator('#saved-count')).toHaveText('(2)');
-      await openSavedRoutes(page);
-
-      const open = page.getByRole('button', {
-        name: openTexts[language].open,
-        exact: true,
-      });
+      const open = await twoSavedRoutes(page, width, language);
       await open.focus();
       const original = await open.elementHandle();
       const position = () =>
@@ -2054,6 +2063,60 @@ for (const width of [320, 360, 390, 430, 1280])
           exact: true,
         }),
       ).toBeFocused();
+    });
+
+// Opening fits the name field to the route's name again: the panel stays
+// where it was from every position the name field and the summary pass the
+// panel's top at, in a phone's sheet and on a wide screen (the field's fit
+// once moved it 6 px at 57 px on a wide screen in Portuguese).
+for (const width of [390, 1280])
+  for (const language of ['en', 'pt'] as const)
+    test(`opening a saved route keeps the panel's scroll from every position by the summary at ${width} px in ${language}`, async ({
+      page,
+    }) => {
+      // One opening per pixel of the summary.
+      test.setTimeout(90000);
+      await twoSavedRoutes(page, width, language);
+      const panel = page.locator('#route-panel');
+      const end = await panel.evaluate(
+        (panel, summary) =>
+          Math.min(
+            panel.scrollHeight - panel.clientHeight,
+            Math.ceil(
+              summary.getBoundingClientRect().bottom -
+                panel.getBoundingClientRect().top +
+                panel.scrollTop,
+            ),
+          ),
+        await page.locator('#summary').elementHandle(),
+      );
+      // In the page, so every position is tried within the test's time: the
+      // focused button activated as Enter does, then the list read again.
+      const moved = await page.evaluate(async (end) => {
+        const panel = document.querySelector<HTMLElement>('#route-panel')!;
+        const button = () =>
+          [
+            ...document.querySelectorAll<HTMLButtonElement>(
+              '#saved-list .library-open',
+            ),
+          ].find((open) => open.textContent?.startsWith('Weekend route'))!;
+        const frame = () => new Promise(requestAnimationFrame);
+        const moved: string[] = [];
+        for (let top = 0; top <= end; top++) {
+          panel.scrollTop = top;
+          const original = button();
+          original.focus({ preventScroll: true });
+          original.click();
+          while (original.isConnected) await frame();
+          await frame();
+          const after = panel.scrollTop;
+          if (document.activeElement !== button()) moved.push(`${top}: focus`);
+          if (after !== top) moved.push(`${top} -> ${after}`);
+        }
+        return moved;
+      }, end);
+      expect(end).toBeGreaterThan(0);
+      expect(moved).toEqual([]);
     });
 
 for (const width of [320, 1280])
