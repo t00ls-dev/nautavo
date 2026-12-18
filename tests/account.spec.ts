@@ -29,6 +29,7 @@ import {
   resetAccounts,
   sent,
   signedIn,
+  userId,
   startAccounts,
   stopAccounts,
 } from './account-harness';
@@ -675,6 +676,21 @@ test('mark in Saved routes a refused edit of a synced route and a route only her
     viewport: { width: 320, height: 800 },
   });
   await openSavedRoutes(page);
+  // The account's answers to both sends, kept for the revisions sent; the
+  // sync itself is bounded only by the test's own time.
+  await expect
+    .poll(
+      async () =>
+        (await syncState(page))?.refused?.map(({ id, changedAt }) => ({
+          id,
+          changedAt,
+        })),
+      { timeout: 0 },
+    )
+    .toEqual([
+      { id: serra.id, changedAt: serra.changedAt },
+      { id: travessia.id, changedAt: travessia.changedAt },
+    ]);
   await expect(page.locator('#saved-list .library-sync')).toHaveCount(2);
   await expect(warningOf(page, 'Weekend')).toHaveCount(0);
   await expect(warningOf(page, 'Serra')).toHaveAccessibleName(
@@ -771,13 +787,35 @@ test('mark in Saved routes a refused edit of a synced route and a route only her
   ]);
   const kept = (await syncState(page))?.refused?.map((entry) => entry.id);
   expect(kept).toEqual([travessia.id]);
+});
 
-  // Another account signs in: what this one answered is not its own, even
-  // before this device sends anything to it.
+test('drop on a sign-in to another account the warnings the first one answered, even before this device sends anything to it', async ({
+  browser,
+}) => {
+  // This device's record of Ana's account, with her answers to two routes:
+  // an edit of a route she has, and a route she has not.
+  await signedIn(ADDRESS);
+  const ana = await userId();
+  const serra = trackRoute('Serra dos Órgãos', uuid(3), 2);
+  const travessia = trackRoute('Travessia', uuid(4), 2);
+  const at = new Date().toISOString();
+  const refusal = (route: SavedRoute, held: boolean) => ({
+    kind: 'route' as const,
+    id: route.id,
+    changedAt: route.changedAt,
+    reason: 'quota' as const,
+    held,
+    at,
+  });
   const other = await signedIn('bob@example.com');
   const bob = await device(browser, {
     jar: new CookieJar(other),
-    sync: (await syncState(page))!,
+    sync: {
+      active: true,
+      account: ana,
+      email: ADDRESS,
+      refused: [refusal(serra, true), refusal(travessia, false)],
+    },
     rows: { routes: [record(), serra, travessia] },
     beforeReload: (page) =>
       void page.route(
@@ -789,9 +827,7 @@ test('mark in Saved routes a refused edit of a synced route and a route only her
       ),
   });
   await openSavedRoutes(bob);
-  await expect
-    .poll(async () => (await syncState(bob))?.account)
-    .not.toBe((await syncState(page))?.account);
+  await expect.poll(async () => (await syncState(bob))?.account).not.toBe(ana);
   await expect(bob.locator('#saved-list .library-row')).toHaveCount(3);
   await expect(bob.locator('#saved-list .library-sync')).toHaveCount(0);
   expect((await syncState(bob))?.refused).toBeUndefined();
