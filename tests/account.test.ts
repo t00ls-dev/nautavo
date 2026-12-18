@@ -505,6 +505,50 @@ describe('the sync', () => {
     expect(await statuses(cookie, [mark(ROUTE, at(9))])).toEqual(['accepted']);
   });
 
+  it('says of each refused change whether the account holds a copy that is not a deletion', async () => {
+    const cookie = await signedIn();
+    await push(cookie, [
+      entry(ROUTE, { body: bodyOf(ENTRY_BYTES) }),
+      mark(GONE),
+    ]);
+    const answered = (changes: SyncEntry[]) =>
+      results(cookie, changes).then((list) =>
+        list.map(({ id, status, held }) => ({ id, status, held })),
+      );
+    // No write in the request: an edit of a route the account has, over
+    // the entry limit, then a new place and a route the account holds only
+    // as a deletion, over the quota.
+    const tooLarge = bodyOf(ENTRY_BYTES + 3);
+    const overQuota = bodyOf(ACCOUNT_BYTES - ENTRY_BYTES + 3);
+    expect(
+      await answered([entry(ROUTE, { changedAt: at(2), body: tooLarge })]),
+    ).toEqual([{ id: ROUTE, status: 'too-large', held: true }]);
+    expect(
+      await answered([
+        entry(FAVORITE, { kind: 'favorite', body: overQuota }),
+        entry(GONE, { changedAt: at(2), body: overQuota }),
+      ]),
+    ).toEqual([
+      { id: FAVORITE, status: 'quota', held: false },
+      { id: GONE, status: 'quota', held: false },
+    ]);
+    // With a write in the same request, read in the same batch once the
+    // writes are done; accepted changes say nothing of it.
+    expect(
+      await answered([
+        entry(FAVORITE, { kind: 'favorite', body: 'AAAA' }),
+        entry(ROUTE, { changedAt: at(3), body: tooLarge }),
+      ]),
+    ).toEqual([
+      { id: FAVORITE, status: 'accepted', held: undefined },
+      { id: ROUTE, status: 'too-large', held: true },
+    ]);
+    // Nor do stale ones: the account has a newer copy.
+    expect(await answered([mark(ROUTE, at(0))])).toEqual([
+      { id: ROUTE, status: 'stale', held: undefined },
+    ]);
+  });
+
   it('keeps at most 10,000 rows an account', async () => {
     const cookie = await signedIn();
     await env.DB.prepare(

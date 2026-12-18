@@ -30,13 +30,8 @@ import {
 } from './saved-routes';
 import { exportFile, JSON_TYPES, sharesFirst } from './share-file';
 import type { SyncKind } from './sync-format';
-import {
-  syncNow,
-  syncOutcome,
-  type NotOnAccount,
-  type OnlyHere,
-  type SyncOutcome,
-} from './sync';
+import { syncNow, syncOutcome, type OnlyHere, type SyncOutcome } from './sync';
+import { notOnAccount, when } from './sync-words';
 import { visibleCheck, type VisibleCheck } from './turnstile';
 
 /** A sign-in this recent deletes the account without a new code; the
@@ -193,22 +188,6 @@ function showError(line: HTMLElement, message: string) {
   line.hidden = !message;
 }
 
-/** "14:05", with the date before it when it was not today. */
-function when(iso: string): { time: string; date?: string } {
-  const at = new Date(iso);
-  const locale = getLanguage() === 'pt' ? 'pt-BR' : 'en';
-  const time = at.toLocaleTimeString(locale, {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-  return at.toDateString() === new Date().toDateString()
-    ? { time }
-    : {
-        time,
-        date: at.toLocaleDateString(locale, { day: 'numeric', month: 'short' }),
-      };
-}
-
 /**
  * The account's sync line, as source text, and its icon: "Synced at" only
  * for a sync of this page that the account took whole; a time from before
@@ -238,20 +217,6 @@ function syncedLine(
     icon: 'clock',
   };
 }
-
-/** Why an entry is only on this device, as source text. */
-const NOT_ON_ACCOUNT: Record<NotOnAccount, string> = {
-  'too-large': 'Over the size limit for a route',
-  quota: 'No room on the account',
-  full: 'The server has no room for now',
-  limit: 'The account has reached its item limit',
-  invalid: 'The account refused it',
-};
-/** A place over the size limit says so as a place. */
-const reasonOf = ({ kind, reason }: OnlyHere) =>
-  kind === 'favorite' && reason === 'too-large'
-    ? 'Over the size limit for a place'
-    : NOT_ON_ACCOUNT[reason];
 
 /** "1 route …" or "N routes …" before `what`, named after what `entries`
  * hold: routes, places, or both as items. */
@@ -294,7 +259,7 @@ function onlyHereList(list: HTMLElement, entries: readonly OnlyHere[]) {
       title.title = entry.name;
       const why = document.createElement('span');
       why.className = 'account-only-why';
-      why.textContent = t(reasonOf(entry));
+      why.textContent = t(notOnAccount(entry.kind, entry.reason));
       item.append(title, why);
       return item;
     }),

@@ -6,6 +6,14 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ## 2026-12-18
 
+### Added
+
+- In Saved routes, a route the account did not take shows a warning sign beside its name; tapping it says, below the route, whether the account has an earlier version of it or the route is only on this device, and why. The warning stays after a reload, also with no connection, with the time it was last checked, until the account takes that route.
+
+### Changed
+
+- Every route in Saved routes takes the same height, with up to two lines of name and its distance below; the list no longer shows each route's date, which still orders it.
+
 ### Fixed
 
 - Opening a saved route no longer moves the route panel a few pixels up or down, which happened in Portuguese at some scroll positions, on wide screens and in the sheet on phones.

@@ -20,7 +20,9 @@ import {
   saveFavorite,
   saveNamedRoute,
   syncAccount,
+  type Refusal,
 } from './saved-routes';
+import { checkedLine, refusalWords } from './sync-words';
 import { JSON_TYPES, canShareFiles, exportFile } from './share-file';
 import { notify } from './snackbar';
 import { type IconName, icon, iconControl } from './icons';
@@ -266,7 +268,23 @@ export function setupLibrary(deps: {
     readFailedShown = failed;
   }
   // A saved route's controls may be replaced while its storage is read again.
-  const savedControls = new WeakMap<Element, { id: string; action: number }>();
+  type SavedControl = 'open' | 'warning' | 'delete';
+  const savedControls = new WeakMap<
+    Element,
+    { id: string; action: SavedControl }
+  >();
+  const controlOf = (button: HTMLButtonElement): SavedControl =>
+    button.classList.contains('library-open')
+      ? 'open'
+      : button.classList.contains('library-sync')
+        ? 'warning'
+        : 'delete';
+  /** The saved routes whose sync warning is open, in page memory, so a new
+   * read of the list keeps it open. */
+  const openWarnings = new Set<string>();
+  /** When this page started: a refusal answered before it is from an
+   * earlier check, and the warning says when. */
+  const pageStart = new Date().toISOString();
   const savedSummary = () =>
     $('saved-list').parentElement?.querySelector('summary');
   function openSaved(record: SavedRoute, button: HTMLButtonElement) {
@@ -282,8 +300,22 @@ export function setupLibrary(deps: {
   async function refreshSavedRoutes() {
     const version = ++libraryRevision;
     let rows: SavedRoute[];
+    let refused: Map<string, Refusal>;
     try {
-      rows = await listSavedRoutes();
+      const [listed, known] = await Promise.all([
+        listSavedRoutes(),
+        syncAccount().catch(() => undefined),
+      ]);
+      rows = listed;
+      // Only while a sign-in is current, and for the version refused: an
+      // edit since then waits for the account's answer to it.
+      refused = new Map(
+        known?.active
+          ? (known.refused ?? []).flatMap((entry) =>
+              entry.kind === 'route' ? [[entry.id, entry] as const] : [],
+            )
+          : [],
+      );
     } catch {
       if (version === libraryRevision) readEnded('routes', false);
       return;
@@ -323,12 +355,20 @@ export function setupLibrary(deps: {
             return refreshSavedRoutes();
           })
           .catch(() => libraryMessage('Could not access saved routes.', true));
+      const refusal = refused.get(record.id);
+      const warning =
+        refusal?.changedAt === record.changedAt
+          ? syncWarning(record, refusal)
+          : undefined;
       const row = libraryRow({
         icon: 'route',
         name: record.name,
-        detail: `${distanceLabel(record.route.distance, distanceUnits(), locale)} · ${new Date(record.updatedAt).toLocaleDateString(locale)}`,
+        // The list shows the distance only; the date stays in the entry
+        // and sorts it.
+        detail: distanceLabel(record.route.distance, distanceUnits(), locale),
         primary: `Open saved route: ${record.name}`,
         onPrimary: () => openSaved(record, button),
+        ...(warning ? { warning } : {}),
         // Its files come from Export once it is open.
         actions: [
           {
@@ -340,13 +380,24 @@ export function setupLibrary(deps: {
       });
       const button = row.querySelector<HTMLButtonElement>('.library-open')!;
       button.disabled = deps.locked();
-      const controls = row.querySelectorAll<HTMLButtonElement>('button');
-      controls.forEach((control, action) =>
-        savedControls.set(control, { id: record.id, action }),
-      );
-      if (focus?.id === record.id) target = controls[focus.action];
+      const controls = [...row.querySelectorAll<HTMLButtonElement>('button')];
+      for (const control of controls)
+        savedControls.set(control, {
+          id: record.id,
+          action: controlOf(control),
+        });
+      // A warning gone since keeps the focus in its row, on its name.
+      if (focus?.id === record.id)
+        target =
+          controls.find((control) => controlOf(control) === focus.action) ??
+          button;
       list.append(row);
+      if (warning) list.append(warning.detail);
     }
+    // A warning that went away is no longer kept open.
+    for (const id of openWarnings)
+      if (!list.querySelector(`[aria-controls="sync-detail-${id}"]`))
+        openWarnings.delete(id);
     if (focus) {
       const restore =
         target && !target.disabled && target.getClientRects().length
@@ -356,6 +407,28 @@ export function setupLibrary(deps: {
     }
     updateBackupButton();
     updateSaveButton();
+  }
+  /**
+   * A saved route's sync warning: its detail, below the route's card and
+   * shown only by the warning's button, says what the account holds of the
+   * route, as far as the server said, and why it was refused; one kept from
+   * an earlier page says when the account answered.
+   */
+  function syncWarning(
+    record: SavedRoute,
+    refusal: Refusal,
+  ): { label: string; detail: HTMLElement } {
+    const detail = document.createElement('div');
+    detail.id = `sync-detail-${record.id}`;
+    detail.className = 'library-sync-detail';
+    detail.hidden = !openWarnings.has(record.id);
+    const { copy, why } = refusalWords(refusal);
+    if (refusal.at < pageStart)
+      detail.append(text('p', checkedLine(refusal.at), 'library-sync-checked'));
+    const words = document.createElement('p');
+    words.append(text('span', copy), ' ', text('span', why), '.');
+    detail.append(words);
+    return { label: `Sync warning: ${record.name}`, detail };
   }
   /** Saved routes with none saved: Navi (decorative) and what the section is for. */
   function emptySavedRoutes(): HTMLElement {
@@ -438,6 +511,9 @@ export function setupLibrary(deps: {
     detail: string;
     primary: string;
     onPrimary: () => void;
+    /** A sync warning: its own button between the name and the actions,
+     * which shows `detail`, placed by the caller below the row. */
+    warning?: { label: string; detail: HTMLElement };
     actions: {
       icon: IconName;
       label: string;
@@ -456,6 +532,25 @@ export function setupLibrary(deps: {
     open.append(text('strong', row.name), text('small', row.detail));
     open.onclick = row.onPrimary;
     element.append(mark, open);
+    const warning = row.warning;
+    if (warning) {
+      element.classList.add('library-warned');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'library-sync';
+      iconControl(button, 'alert', warning.label, true);
+      button.setAttribute('aria-controls', warning.detail.id);
+      button.setAttribute('aria-expanded', String(!warning.detail.hidden));
+      button.onclick = () => {
+        const shown = warning.detail.hidden;
+        warning.detail.hidden = !shown;
+        button.setAttribute('aria-expanded', String(shown));
+        const id = warning.detail.id.slice('sync-detail-'.length);
+        if (shown) openWarnings.add(id);
+        else openWarnings.delete(id);
+      };
+      element.append(button);
+    }
     for (const action of row.actions) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -632,11 +727,13 @@ export function setupLibrary(deps: {
       });
   };
 
-  // Changes from the account (src/sync.ts) show in both lists.
+  // Changes from the account (src/sync.ts) show in both lists, and what it
+  // answered of the routes sent from here in Saved routes.
   libraryChanges.addEventListener('synced', () => {
     void refreshSavedRoutes();
     void refreshFavorites();
   });
+  libraryChanges.addEventListener('account', () => void refreshSavedRoutes());
   return {
     refreshSavedRoutes,
     refreshFavorites,

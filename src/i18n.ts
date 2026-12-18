@@ -411,6 +411,11 @@ const pt: Record<string, string> = {
   'The server has no room for now': 'O servidor está sem espaço no momento',
   'The account has reached its item limit': 'A conta atingiu o limite de itens',
   'Not everything synced': 'Nem tudo foi sincronizado',
+  'The account has an earlier version.': 'A conta tem uma versão anterior.',
+  'This route is only on this device.': 'Esta rota está só neste aparelho.',
+  'Could not confirm whether the account has a copy of this route.':
+    'Não foi possível confirmar se a conta tem uma cópia desta rota.',
+  'No room to sync the changes': 'Sem espaço para sincronizar as alterações',
   'Not synced yet': 'Ainda não sincronizado',
   '1 route only on this device': '1 rota só neste aparelho',
   '1 place only on this device': '1 lugar só neste aparelho',
@@ -1156,6 +1161,12 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
     /^(\d+) items on the account could not be read$/,
     (n) => `${n} itens da conta não puderam ser lidos`,
   ],
+  [/^Last checked at (.+)$/, (time) => `Última verificação às ${time}`],
+  [
+    /^Last checked on (.+) at (.+)$/,
+    (date, time) => `Última verificação em ${date} às ${time}`,
+  ],
+  [/^Sync warning: (.*?)$/, (n) => `Aviso de sincronização: ${n}`],
   [/^Last synced at (.+)$/, (time) => `Última sincronização às ${time}`],
   [
     /^Last synced on (.+) at (.+)$/,

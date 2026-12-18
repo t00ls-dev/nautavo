@@ -16,7 +16,11 @@ import {
   syncState,
 } from './account-browser';
 import type { Coord } from '../src/core';
-import { libraryKey, type SavedRoute } from '../src/saved-routes';
+import {
+  libraryKey,
+  type SavedRoute,
+  type SyncAnswer,
+} from '../src/saved-routes';
 import { SYNC_PATH, type SyncResult } from '../src/sync-format';
 import {
   ask,
@@ -28,7 +32,7 @@ import {
   startAccounts,
   stopAccounts,
 } from './account-harness';
-import { libraryEntry } from './app-helpers';
+import { libraryEntry, openSavedRoutes } from './app-helpers';
 import { bodyOf, favorite, record, uuid } from './library-fixture';
 
 // The optional account in Settings, on the real Worker with a local D1:
@@ -591,6 +595,428 @@ test('say which entries stay only on this device and why, not that all synced', 
     'Long tourOver the size limit for a route',
   ]);
   expect(await count('sync_entry')).toBe(3);
+  await page.context().close();
+});
+
+/** Saved routes' rows, each warning's button and the detail it shows. */
+const savedRows = (page: Page) => page.locator('#saved-list .library-row');
+const warningOf = (page: Page, name: string) =>
+  savedRows(page).filter({ hasText: name }).locator('.library-sync');
+const detailOf = async (page: Page, name: string) =>
+  page.locator(
+    `#${(await warningOf(page, name).getAttribute('aria-controls'))!}`,
+  );
+/** Every card of Saved routes has the same height. */
+const cardHeights = (page: Page) =>
+  savedRows(page).evaluateAll((rows) =>
+    rows.map((row) => Math.round(row.getBoundingClientRect().height)),
+  );
+/** A route the account took on another device, as this device's sends. */
+const routeChange = (route: SavedRoute) => ({
+  id: route.id,
+  kind: 'route',
+  changedAt: route.changedAt,
+  deleted: false,
+  body: bodyOf(JSON.stringify(route)),
+});
+/** Keeps in `page`, through the app's own module as the development
+ * server gives it, what `account` answered for entries sent from there. */
+async function recordAnswers(
+  page: Page,
+  account: string,
+  answers: SyncAnswer[],
+) {
+  await page.evaluate(
+    async ([account, answers]) => {
+      const path: string = '/src/saved-routes.ts';
+      const library = (await import(
+        /* @vite-ignore */ path
+      )) as typeof import('../src/saved-routes');
+      await library.recordAnswers(account, answers, new Date().toISOString());
+    },
+    [account, answers] as const,
+  );
+}
+/** Leaves `page`'s sync requests without an answer, as with no
+ * connection, until the function it gives is called. */
+async function unreachable(page: Page) {
+  const isSync = (url: URL) => url.pathname === SYNC_PATH;
+  await page.route(isSync, (route) => route.abort('internetdisconnected'));
+  return () => page.unroute(isSync);
+}
+
+test('mark in Saved routes a refused edit of a synced route and a route only here, kept across a reload with no connection, until each is accepted', async ({
+  browser,
+}) => {
+  const cookie = await signedIn(ADDRESS);
+  // Another device filled 1.3 MB of the account's 2 MB.
+  const filler = trackRoute('Filler', uuid(50), 77_600);
+  filler.changedAt = '2026-12-01T00:00:00.000Z';
+  expect(await sendToAccount(cookie, routeChange(filler))).toBe('accepted');
+  // Serra dos Órgãos synced before; this device made it about 0.9 MB since.
+  const serraBefore = trackRoute('Serra dos Órgãos', uuid(3), 10);
+  serraBefore.changedAt = '2026-12-02T00:00:00.000Z';
+  expect(await sendToAccount(cookie, routeChange(serraBefore))).toBe(
+    'accepted',
+  );
+  const serra = {
+    ...trackRoute('Serra dos Órgãos', uuid(3), 54_000),
+    changedAt: '2026-12-03T00:00:00.000Z',
+    syncedAt: serraBefore.changedAt,
+  };
+  // A long name never synced, also about 0.9 MB; Weekend fits.
+  const long =
+    'Travessia completa de Petrópolis a Teresópolis pela estrada velha';
+  const travessia = trackRoute(long, uuid(4), 54_000);
+  const page = await device(browser, {
+    jar: new CookieJar(cookie),
+    sync: { active: true, email: ADDRESS },
+    rows: { routes: [record(), serra, travessia] },
+    viewport: { width: 320, height: 800 },
+  });
+  await openSavedRoutes(page);
+  await expect(page.locator('#saved-list .library-sync')).toHaveCount(2);
+  await expect(warningOf(page, 'Weekend')).toHaveCount(0);
+  await expect(warningOf(page, 'Serra')).toHaveAccessibleName(
+    'Sync warning: Serra dos Órgãos',
+  );
+  await expect(warningOf(page, 'Travessia')).toHaveAccessibleName(
+    `Sync warning: ${long}`,
+  );
+  // One height for every card, warning or not, short name or long.
+  const heights = await cardHeights(page);
+  expect(new Set(heights).size).toBe(1);
+
+  // The triangle shows its route's detail only, below the card, and never
+  // opens the route.
+  const address = page.url();
+  const serraDetail = await detailOf(page, 'Serra');
+  const travessiaDetail = await detailOf(page, 'Travessia');
+  await expect(serraDetail).toBeHidden();
+  await warningOf(page, 'Serra').click();
+  await expect(serraDetail).toHaveText(
+    'The account has an earlier version. No room to sync the changes.',
+  );
+  await expect(warningOf(page, 'Serra')).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await expect(travessiaDetail).toBeHidden();
+  expect(page.url()).toBe(address);
+  expect(await cardHeights(page)).toEqual(heights);
+  expect(
+    await serraDetail.evaluate((detail) => !!detail.closest('.library-row')),
+  ).toBe(false);
+  await warningOf(page, 'Travessia').click();
+  await expect(travessiaDetail).toHaveText(
+    'This route is only on this device. No room on the account.',
+  );
+  const refused = (await syncState(page))?.refused;
+  expect(
+    refused?.map(({ id, changedAt, reason, held }) => ({
+      id,
+      changedAt,
+      reason,
+      held,
+    })),
+  ).toEqual([
+    { id: serra.id, changedAt: serra.changedAt, reason: 'quota', held: true },
+    {
+      id: travessia.id,
+      changedAt: travessia.changedAt,
+      reason: 'quota',
+      held: false,
+    },
+  ]);
+
+  // A page opened again while the account cannot be reached shows what it
+  // last answered, as the last check.
+  const reachable = await unreachable(page);
+  await page.reload();
+  await openSavedRoutes(page);
+  await expect(page.locator('#saved-list .library-sync')).toHaveCount(2);
+  await warningOf(page, 'Travessia').click();
+  await expect(await detailOf(page, 'Travessia')).toHaveText(
+    /^Last checked at \d\d:\d\d( [AP]M)?This route is only on this device\. No room on the account\.$/,
+  );
+  await reachable();
+
+  // Room for one: the account takes the edit of Serra dos Órgãos, and only
+  // Travessia keeps its warning, answered again.
+  filler.changedAt = '2026-12-04T00:00:00.000Z';
+  filler.route = trackRoute('Filler', uuid(50), 35_000).route;
+  expect(await sendToAccount(cookie, routeChange(filler))).toBe('accepted');
+  await page.reload();
+  await openSavedRoutes(page);
+  await expect(warningOf(page, 'Serra')).toHaveCount(0);
+  await expect(warningOf(page, 'Travessia')).toHaveCount(1);
+  await warningOf(page, 'Travessia').click();
+  await expect(await detailOf(page, 'Travessia')).toHaveText(
+    'This route is only on this device. No room on the account.',
+  );
+  expect(await cardHeights(page)).toEqual(heights);
+
+  // An answer for another route, an earlier version or another account
+  // leaves Travessia's warning as it is.
+  const account = (await syncState(page))!.account!;
+  const older = '2025-12-31T00:00:00.000Z';
+  await recordAnswers(page, account, [
+    { kind: 'route', id: record().id, changedAt: older },
+  ]);
+  await recordAnswers(page, account, [
+    { kind: 'route', id: travessia.id, changedAt: older },
+  ]);
+  await recordAnswers(page, 'another-account', [
+    { kind: 'route', id: travessia.id, changedAt: '2099-01-01T00:00:00.000Z' },
+  ]);
+  const kept = (await syncState(page))?.refused?.map((entry) => entry.id);
+  expect(kept).toEqual([travessia.id]);
+
+  // Another account signs in: what this one answered is not its own, even
+  // before this device sends anything to it.
+  const other = await signedIn('bob@example.com');
+  const bob = await device(browser, {
+    jar: new CookieJar(other),
+    sync: (await syncState(page))!,
+    rows: { routes: [record(), serra, travessia] },
+    beforeReload: (page) =>
+      void page.route(
+        (url) => url.pathname === SYNC_PATH,
+        (route) =>
+          route.request().method() === 'POST'
+            ? route.abort('internetdisconnected')
+            : route.fallback(),
+      ),
+  });
+  await openSavedRoutes(bob);
+  await expect
+    .poll(async () => (await syncState(bob))?.account)
+    .not.toBe((await syncState(page))?.account);
+  await expect(bob.locator('#saved-list .library-row')).toHaveCount(3);
+  await expect(bob.locator('#saved-list .library-sync')).toHaveCount(0);
+  expect((await syncState(bob))?.refused).toBeUndefined();
+});
+
+for (const { language, width } of [
+  { language: 'en', width: 320 },
+  { language: 'en', width: 390 },
+  { language: 'pt', width: 320 },
+  { language: 'pt', width: 390 },
+]) {
+  test(`keep every Saved routes card one height with its warnings, ${language} at ${width} px`, async ({
+    browser,
+  }) => {
+    const short = trackRoute('Volta da Lagoa', uuid(1), 2);
+    const edited = trackRoute('Serra dos Órgãos', uuid(3), 2);
+    const longName =
+      'Contorno da Lagoa Rodrigo de Freitas pela ciclovia, sentido Ipanema';
+    const long = trackRoute(longName, uuid(4), 2);
+    const onlyHereName =
+      'Travessia completa de Petrópolis a Teresópolis pela estrada velha';
+    const onlyHere = trackRoute(onlyHereName, uuid(5), 2);
+    const unknown = trackRoute('Circuito de Itaipava', uuid(6), 2);
+    const at = new Date().toISOString();
+    const refusal = (route: SavedRoute, held?: boolean) => ({
+      kind: 'route' as const,
+      id: route.id,
+      changedAt: route.changedAt,
+      reason: 'quota' as const,
+      ...(held === undefined ? {} : { held }),
+      at,
+    });
+    const page = await device(browser, {
+      language,
+      viewport: { width, height: 900 },
+      touch: true,
+      rows: { routes: [short, edited, long, onlyHere, unknown] },
+      sync: {
+        active: true,
+        account: 'account',
+        email: ADDRESS,
+        refused: [
+          refusal(edited, true),
+          refusal(onlyHere, false),
+          refusal(unknown),
+        ],
+      },
+      // No answer from the account: the warnings stay as kept.
+      beforeReload: (page) => void unreachable(page),
+    });
+    await openSavedRoutes(page);
+    await expect(page.locator('#saved-list .library-sync')).toHaveCount(3);
+    const label = language === 'pt' ? 'Aviso de sincronização' : 'Sync warning';
+    await expect(warningOf(page, 'Travessia')).toHaveAccessibleName(
+      `${label}: ${onlyHereName}`,
+    );
+    await expect(
+      savedRows(page).filter({ hasText: 'Contorno' }).locator('.library-open'),
+    ).toHaveAccessibleName(
+      `${language === 'pt' ? 'Abrir rota salva' : 'Open saved route'}: ${longName}`,
+    );
+    const layout = () =>
+      savedRows(page).evaluateAll((rows) =>
+        rows.map((row) => {
+          const box = (element: Element) => element.getBoundingClientRect();
+          const open = row.querySelector('.library-open')!;
+          const name = open.querySelector('strong')!;
+          const distance = open.querySelector('small')!;
+          const lines = Math.round(
+            box(name).height / parseFloat(getComputedStyle(name).lineHeight),
+          );
+          const warning = row.querySelector('.library-sync');
+          const remove = row.lastElementChild!;
+          return {
+            height: Math.round(box(row).height),
+            lines,
+            distanceWhole: distance.scrollWidth <= distance.clientWidth,
+            // Name and distance centered in the card, to a pixel.
+            centered:
+              Math.abs(
+                (box(name).top + box(distance).bottom) / 2 -
+                  (box(row).top + box(row).bottom) / 2,
+              ) <= 1,
+            targets: [warning, remove].flatMap((target) =>
+              target
+                ? [[box(target).width, box(target).height].map(Math.round)]
+                : [],
+            ),
+            apart: !warning || box(warning).right <= box(remove).left,
+            inside: box(row).right <= innerWidth,
+          };
+        }),
+      );
+    const closed = await layout();
+    expect(new Set(closed.map((row) => row.height)).size).toBe(1);
+    for (const row of closed) {
+      expect(row.lines).toBeLessThanOrEqual(2);
+      expect(row).toMatchObject({
+        distanceWhole: true,
+        centered: true,
+        apart: true,
+        inside: true,
+      });
+      for (const target of row.targets) expect(target).toEqual([44, 44]);
+    }
+    expect(closed.map((row) => row.lines)).toContain(1);
+    expect(closed.map((row) => row.lines)).toContain(2);
+
+    // Each detail below its own card, which keeps its height.
+    const words =
+      language === 'pt'
+        ? [
+            'A conta tem uma versão anterior. Sem espaço para sincronizar as alterações.',
+            'Esta rota está só neste aparelho. Sem espaço na conta.',
+            'Não foi possível confirmar se a conta tem uma cópia desta rota. Sem espaço na conta.',
+          ]
+        : [
+            'The account has an earlier version. No room to sync the changes.',
+            'This route is only on this device. No room on the account.',
+            'Could not confirm whether the account has a copy of this route. No room on the account.',
+          ];
+    for (const [name, said] of [
+      ['Serra', words[0]],
+      ['Travessia', words[1]],
+      ['Itaipava', words[2]],
+    ] as const) {
+      await warningOf(page, name).click();
+      const detail = await detailOf(page, name);
+      // Kept from before this page opened, so it says when it was checked.
+      await expect(detail).toHaveText(
+        new RegExp(
+          `^(Last checked at|Última verificação às) \\d\\d:\\d\\d( [AP]M)?${said.replace(/[.]/g, '\\.')}$`,
+        ),
+      );
+      const card = savedRows(page).filter({ hasText: name });
+      const [cardBox, detailBox] = [
+        (await card.boundingBox())!,
+        (await detail.boundingBox())!,
+      ];
+      expect(detailBox.y).toBeGreaterThanOrEqual(cardBox.y + cardBox.height);
+      expect(detailBox.x + detailBox.width).toBeLessThanOrEqual(width);
+    }
+    expect((await layout()).map((row) => row.height)).toEqual(
+      closed.map((row) => row.height),
+    );
+  });
+}
+
+test('say neither that the account has a copy nor that it has none when its answer does not say, as an older server', async ({
+  browser,
+}) => {
+  const cookie = await signedIn(ADDRESS);
+  // Another device filled 1.3 MB of the account's 2 MB.
+  const filler = trackRoute('Filler', uuid(50), 77_600);
+  filler.changedAt = '2026-12-01T00:00:00.000Z';
+  expect(await sendToAccount(cookie, routeChange(filler))).toBe('accepted');
+  const travessia = trackRoute('Travessia', uuid(4), 54_000);
+  const page = await device(browser, {
+    jar: new CookieJar(cookie),
+    sync: { active: true, email: ADDRESS },
+    rows: { routes: [travessia] },
+    // The account's answers, without what a server before #464 left out.
+    answer: async (path, response) => {
+      if (path !== SYNC_PATH || !response.ok) return response;
+      const answer = (await response.clone().json()) as {
+        results?: { held?: boolean }[];
+      };
+      if (!answer.results) return response;
+      for (const result of answer.results) delete result.held;
+      return new Response(JSON.stringify(answer), response);
+    },
+  });
+  await openSavedRoutes(page);
+  await warningOf(page, 'Travessia').click();
+  await expect(await detailOf(page, 'Travessia')).toHaveText(
+    'Could not confirm whether the account has a copy of this route. No room on the account.',
+  );
+  const [refusal] = (await syncState(page))!.refused!;
+  expect(refusal).toMatchObject({ id: travessia.id, reason: 'quota' });
+  expect(refusal).not.toHaveProperty('held');
+  await page.context().close();
+});
+
+test('keep the focus in its saved route as its sync warning comes and goes: Delete stays Delete, a warning gone gives way to its route', async ({
+  browser,
+}) => {
+  const serra = trackRoute('Serra dos Órgãos', uuid(3), 2);
+  const weekend = trackRoute('Volta da Lagoa', uuid(1), 2);
+  const page = await device(browser, {
+    rows: { routes: [weekend, serra] },
+    sync: { active: true, account: 'account', email: ADDRESS },
+    beforeReload: (page) => void unreachable(page),
+  });
+  await openSavedRoutes(page);
+  const row = () => savedRows(page).filter({ hasText: 'Serra' });
+  const remove = () =>
+    page.getByRole('button', {
+      name: `Delete saved route: ${serra.name}`,
+      exact: true,
+    });
+  const open = () =>
+    page.getByRole('button', {
+      name: `Open saved route: ${serra.name}`,
+      exact: true,
+    });
+  await remove().focus();
+  const refused = {
+    kind: 'route' as const,
+    id: serra.id,
+    changedAt: serra.changedAt,
+  };
+  await recordAnswers(page, 'account', [
+    { ...refused, refusal: { reason: 'quota', held: true } },
+  ]);
+  await expect(warningOf(page, 'Serra')).toBeVisible();
+  await expect(remove()).toBeFocused();
+  await expect(row().locator('button').last()).toBeFocused();
+
+  // The warning focused goes: the focus moves to its route's name, never
+  // to Delete beside it.
+  await warningOf(page, 'Serra').focus();
+  await recordAnswers(page, 'account', [refused]);
+  await expect(warningOf(page, 'Serra')).toHaveCount(0);
+  await expect(open()).toBeFocused();
+  await expect(remove()).not.toBeFocused();
   await page.context().close();
 });
 
