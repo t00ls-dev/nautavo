@@ -20,6 +20,7 @@ import {
   readFavorite,
   readRoute,
   recordAnswers,
+  recordSpace,
   setSyncActive,
   syncAccount,
   type LibraryRow,
@@ -34,11 +35,12 @@ import {
   ENTRY_BYTES,
   PAGE_BYTES,
   PUSH_CHANGES,
+  readSpace,
   SYNC_PATH,
   type SyncEntry,
   type SyncKind,
   type SyncPage,
-  type SyncResult,
+  type SyncReply,
 } from './sync-format';
 
 /** The longest an entry may be once decompressed, as for a backup: a body
@@ -185,8 +187,18 @@ async function pull(): Promise<string> {
       continue;
     }
     cursor = page.cursor;
-    if (!page.more) return cursor;
+    if (!page.more) {
+      await keepSpace(page.account, page.space);
+      return cursor;
+    }
   }
+}
+
+/** Keeps the space the server gave `account` in an answer, unless the
+ * answer has none (an older Worker): the last one kept stays. */
+async function keepSpace(account: string, value: unknown): Promise<void> {
+  const space = readSpace(value);
+  if (space) await recordSpace(account, space);
 }
 
 /** Orders two cursors as the account orders its changes: by revision,
@@ -351,7 +363,7 @@ async function push(read: string): Promise<'sent' | 'stale' | 'moved'> {
   await keep();
   let stale = false;
   for (const batch of batches(sending)) {
-    const { results } = await call<{ results: SyncResult[] }>(
+    const { results, space } = await call<SyncReply>(
       SYNC_PATH,
       JSON.stringify({ changes: batch.map(({ entry }) => entry) }),
     );
@@ -390,6 +402,8 @@ async function push(read: string): Promise<'sent' | 'stale' | 'moved'> {
     });
     await confirmSent(kept);
     await keep();
+    // The account's space once this request's writes were done.
+    if (known?.account) await keepSpace(known.account, space);
   }
   onlyHere = refused;
   return stale ? 'stale' : 'sent';

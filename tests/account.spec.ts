@@ -21,7 +21,12 @@ import {
   type SavedRoute,
   type SyncAnswer,
 } from '../src/saved-routes';
-import { SYNC_PATH, type SyncResult } from '../src/sync-format';
+import {
+  ACCOUNT_BYTES,
+  SYNC_PATH,
+  type AccountSpace,
+  type SyncResult,
+} from '../src/sync-format';
 import {
   ask,
   count,
@@ -137,7 +142,7 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
   await expect(page.locator('.account-who > svg.icon-person')).toBeVisible();
   const icons = await page
     .locator(
-      '.account-who > svg, #account-sign-out > svg, #account-export > svg, #account-delete > svg',
+      '.account-who > svg, .account-space > svg, #account-sign-out > svg, #account-export > svg, #account-delete > svg',
     )
     .evaluateAll((svgs) =>
       svgs.map((svg) => {
@@ -150,7 +155,7 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
         };
       }),
     );
-  expect(icons).toHaveLength(4);
+  expect(icons).toHaveLength(5);
   for (const each of icons.slice(1)) expect(each).toEqual(icons[0]);
   await expect(page.locator('#account-synced')).toContainText(
     'Sincronizado às',
@@ -1009,6 +1014,465 @@ test('say neither that the account has a copy nor that it has none when its answ
   expect(refusal).toMatchObject({ id: travessia.id, reason: 'quota' });
   expect(refusal).not.toHaveProperty('held');
   await page.context().close();
+});
+
+/** The bytes the account `user` holds as its quota counts them. */
+const usedOnAccount = async (user: string) =>
+  (await env.DB.prepare(
+    `SELECT COALESCE(SUM(CASE WHEN "deleted" = 0 THEN "size" END), 0) AS "used"
+     FROM "sync_entry" WHERE "userId" = ?1`,
+  )
+    .bind(user)
+    .first<{ used: number }>())!.used;
+/** My account's space as the page shows it: its words, the meter's
+ * attributes, the bar's fill and track, and its accessible text. */
+const shownSpace = (page: Page) =>
+  page.locator('.account-space').evaluate((row) => {
+    const meter = row.querySelector('#account-space')!;
+    const bar = row.querySelector<HTMLElement>('#account-space-bar')!;
+    const fill = bar.firstElementChild!;
+    const attribute = (name: string) => meter.getAttribute(name);
+    return {
+      value: row.querySelector('#account-space-value')!.textContent,
+      role: attribute('role'),
+      valuetext: attribute('aria-valuetext'),
+      valuenow: attribute('aria-valuenow'),
+      valuemax: attribute('aria-valuemax'),
+      bar: !bar.hidden,
+      fill: getComputedStyle(fill).backgroundColor,
+      short:
+        bar.getBoundingClientRect().width - fill.getBoundingClientRect().width,
+      unknown: !row.querySelector<HTMLElement>('#account-space-unknown')!
+        .hidden,
+    };
+  });
+/** `bytes` as My account writes them in English: whole kilobytes, cut
+ * down, of the account's 2,000, and "< 1 KB" under one. */
+const inKilobytes = (bytes: number) =>
+  `${bytes > 0 && bytes < 1_000 ? '< 1' : Math.floor(bytes / 1_000).toLocaleString('en')} KB of 2,000 KB`;
+/** The fills of the space's bar: green, orange from 70%, red from 90%. */
+const FILL = {
+  normal: 'rgb(15, 122, 107)',
+  high: 'rgb(180, 83, 9)',
+  critical: 'rgb(163, 38, 43)',
+};
+/** Changes the account's answers to give `space()` as its space. */
+const withSpace =
+  (space: () => AccountSpace | undefined) =>
+  async (path: string, response: globalThis.Response) => {
+    if (path !== SYNC_PATH || !response.ok) return response;
+    const answer = (await response.clone().json()) as { space?: unknown };
+    const given = space();
+    if (given) answer.space = given;
+    else delete answer.space;
+    return new Response(JSON.stringify(answer), response);
+  };
+
+for (const { language, width } of [
+  { language: 'en', width: 320 },
+  { language: 'en', width: 390 },
+  { language: 'pt', width: 320 },
+  { language: 'pt', width: 390 },
+]) {
+  test(`show the account's space as a meter, green, orange from 70% and red from 90%, full only at the limit, ${language} at ${width} px`, async ({
+    browser,
+  }) => {
+    const cookie = await signedIn(ADDRESS);
+    const account = await userId();
+    let used = 0;
+    const page = await device(browser, {
+      jar: new CookieJar(cookie),
+      language,
+      viewport: { width, height: 800 },
+      sync: { active: true, account, email: LONG_ADDRESS },
+      answer: withSpace(() => ({ used, limit: ACCOUNT_BYTES })),
+    });
+    const pt = language === 'pt';
+    const of = pt ? 'de 2.000 KB' : 'of 2,000 KB';
+    const under = pt ? `menos de 1 KB ${of}` : `less than 1 KB ${of}`;
+    for (const [bytes, words, spoken, level] of [
+      [0, `0 KB ${of}`, `0 KB ${of}`, 'normal'],
+      [1, `< 1 KB ${of}`, under, 'normal'],
+      [999, `< 1 KB ${of}`, under, 'normal'],
+      [1_000, `1 KB ${of}`, `1 KB ${of}`, 'normal'],
+      [1_399_999, pt ? `1.399 KB ${of}` : `1,399 KB ${of}`, '', 'normal'],
+      [1_400_000, pt ? `1.400 KB ${of}` : `1,400 KB ${of}`, '', 'high'],
+      [1_800_000, pt ? `1.800 KB ${of}` : `1,800 KB ${of}`, '', 'critical'],
+      [1_999_999, pt ? `1.999 KB ${of}` : `1,999 KB ${of}`, '', 'critical'],
+      [ACCOUNT_BYTES, pt ? `2.000 KB ${of}` : `2,000 KB ${of}`, '', 'critical'],
+    ] as const) {
+      used = bytes;
+      await page.reload();
+      await openAccount(page);
+      await expect(page.locator('#account-synced')).toHaveText(
+        /^(Synced at|Sincronizado às) /,
+      );
+      await expect(page.locator('#account-space-value')).toHaveText(words);
+      const shown = await shownSpace(page);
+      expect(shown, `${bytes} bytes`).toMatchObject({
+        role: 'meter',
+        valuetext: spoken || words,
+        valuenow: String(bytes),
+        valuemax: String(ACCOUNT_BYTES),
+        bar: true,
+        unknown: false,
+      });
+      if (bytes) expect(shown.fill, `${bytes} bytes`).toBe(FILL[level]);
+      // Full only at the limit; short of the end below it.
+      if (bytes === ACCOUNT_BYTES) expect(shown.short).toBeLessThan(0.5);
+      else expect(shown.short, `${bytes} bytes`).toBeGreaterThanOrEqual(3.5);
+      expect(await layoutProblems(page), `${bytes} bytes`).toEqual([]);
+      // Read once, as a meter named for the account's space: its words are
+      // its value, not a text of their own.
+      await expect(page.locator('.account-space')).toMatchAriaSnapshot(
+        `- meter "${pt ? 'Espaço na conta' : 'Account space'}"`,
+      );
+      const tree = await page.locator('#account-dialog').ariaSnapshot();
+      expect(tree.split(of).length - 1, `${bytes} bytes`).toBeLessThanOrEqual(
+        1,
+      );
+      expect(tree, `${bytes} bytes`).not.toContain('< 1 KB');
+    }
+    // One line each, under the address, the bar as wide as its words' room.
+    const box = await page.locator('.account-space').evaluate((row) => {
+      const line = (id: string) =>
+        row.querySelector(id)!.getClientRects().length;
+      const text = row.querySelector('#account-space')!.getBoundingClientRect();
+      const bar = row
+        .querySelector('#account-space-bar')!
+        .getBoundingClientRect();
+      return {
+        lines: [line('#account-space-label'), line('#account-space-value')],
+        bar: Math.round(text.width - bar.width),
+      };
+    });
+    expect(box).toEqual({ lines: [1, 1], bar: 0 });
+  });
+}
+
+test("count the account's space on the server: what it took, not what it refused or what waits here, and less once a route is deleted", async ({
+  browser,
+}) => {
+  const cookie = await signedIn(ADDRESS);
+  const account = await userId();
+  // Another device filled about 1.3 MB of the account's 2 MB.
+  const filler = trackRoute('Filler', uuid(50), 77_600);
+  filler.changedAt = '2026-12-01T00:00:00.000Z';
+  expect(await sendToAccount(cookie, routeChange(filler))).toBe('accepted');
+  // This device has a small route the account takes and a large one it
+  // refuses for its quota.
+  const small = trackRoute('Serra dos Órgãos', uuid(3), 10);
+  const large = trackRoute('Travessia', uuid(4), 54_000);
+  // While `sends` is off, this device reads the account and sends nothing.
+  let sends = true;
+  const page = await device(browser, {
+    jar: new CookieJar(cookie),
+    sync: { active: true, account, email: ADDRESS },
+    rows: { routes: [small, large] },
+    beforeReload: (page) =>
+      void page.route(
+        (url) => url.pathname === SYNC_PATH,
+        (route) =>
+          !sends && route.request().method() === 'POST'
+            ? route.abort('internetdisconnected')
+            : route.fallback(),
+      ),
+  });
+  await openAccount(page);
+  await expect(page.locator('#account-only-here')).toBeVisible();
+  const taken = await usedOnAccount(account);
+  expect(await count('sync_entry')).toBe(2);
+  await expect
+    .poll(async () => (await syncState(page))?.space)
+    .toEqual({ used: taken, limit: ACCOUNT_BYTES });
+  await expect(page.locator('#account-space-value')).toHaveText(
+    inKilobytes(taken),
+  );
+  expect((await shownSpace(page)).valuenow).toBe(String(taken));
+  // The other device deletes its route: this device's next read gives
+  // the space without it, the refused route, still waiting here, not
+  // counted.
+  expect(
+    await sendToAccount(cookie, {
+      id: filler.id,
+      kind: 'route',
+      changedAt: '2026-12-02T00:00:00.000Z',
+      deleted: true,
+    }),
+  ).toBe('accepted');
+  sends = false;
+  await page.reload();
+  await openAccount(page);
+  const left = await usedOnAccount(account);
+  expect(left).toBeLessThan(1_000);
+  await expect
+    .poll(async () => (await syncState(page))?.space?.used)
+    .toBe(left);
+  await expect(page.locator('#account-space-value')).toHaveText(
+    inKilobytes(left),
+  );
+  // With room again, the large route goes and counts once the account
+  // took it.
+  sends = true;
+  await page.reload();
+  await openAccount(page);
+  await expect(page.locator('#account-synced')).toHaveText(/^Synced at /);
+  const all = await usedOnAccount(account);
+  expect(all).toBeGreaterThan(left + 800_000);
+  await expect.poll(async () => (await syncState(page))?.space?.used).toBe(all);
+  await expect(page.locator('#account-space-value')).toHaveText(
+    inKilobytes(all),
+  );
+});
+
+test("keep the account's last space while a sync runs and offline, with a dash and no bar or meter when none is known, and no error from a server that does not say", async ({
+  browser,
+}) => {
+  const cookie = await signedIn(ADDRESS);
+  const account = await userId();
+  // A sync under way: the answers do not come, the space kept shows.
+  let offline = false;
+  const page = await device(browser, {
+    jar: new CookieJar(cookie),
+    language: 'pt',
+    sync: {
+      active: true,
+      account,
+      email: ADDRESS,
+      space: { used: 1_500_000, limit: ACCOUNT_BYTES },
+    },
+    beforeReload: (page) =>
+      void page.route(
+        (url) => url.pathname === SYNC_PATH,
+        (route) =>
+          offline
+            ? route.abort('internetdisconnected')
+            : new Promise<void>(() => {}),
+      ),
+  });
+  await openAccount(page);
+  await expect(page.locator('#account-synced')).toHaveText('Sincronizando…');
+  await expect(page.locator('#account-space-value')).toHaveText(
+    '1.500 KB de 2.000 KB',
+  );
+  expect(await shownSpace(page)).toMatchObject({
+    role: 'meter',
+    bar: true,
+    fill: FILL.high,
+  });
+  // Offline after a reload: the same, from this device's record.
+  offline = true;
+  await page.reload();
+  await openAccount(page);
+  await expect(page.locator('#account-synced')).not.toHaveText(
+    'Sincronizando…',
+  );
+  await expect(page.locator('#account-space-value')).toHaveText(
+    '1.500 KB de 2.000 KB',
+  );
+  await page.context().close();
+  // None known, offline: a dash, no bar, no meter, and words for screen
+  // readers.
+  const none = await device(browser, {
+    jar: new CookieJar(cookie),
+    language: 'pt',
+    sync: { active: true, account, email: ADDRESS },
+    beforeReload: (page) =>
+      void page.route(
+        (url) => url.pathname === SYNC_PATH,
+        (route) => route.abort('internetdisconnected'),
+      ),
+  });
+  await openAccount(none);
+  await expect(none.locator('#account-space-value')).toHaveText('–');
+  expect(await shownSpace(none)).toMatchObject({
+    role: null,
+    valuetext: null,
+    bar: false,
+    unknown: true,
+  });
+  await expect(none.locator('.account-space')).toMatchAriaSnapshot(
+    `- text: Espaço na conta Ainda não disponível`,
+  );
+  await none.context().close();
+
+  // A server that gives no space: the sync ends as usual, the last space
+  // kept stays, and none known stays a dash.
+  for (const space of [{ used: 1_500_000, limit: ACCOUNT_BYTES }, undefined]) {
+    const older = await device(browser, {
+      jar: new CookieJar(cookie),
+      sync: {
+        active: true,
+        account,
+        email: ADDRESS,
+        ...(space ? { space } : {}),
+      },
+      rows: { routes: [record()] },
+      answer: withSpace(() => undefined),
+    });
+    await openAccount(older);
+    await expect(older.locator('#account-synced')).toHaveText(/^Synced at /);
+    expect(await count('sync_entry')).toBe(1);
+    await expect(older.locator('#account-space-value')).toHaveText(
+      space ? '1,500 KB of 2,000 KB' : '–',
+    );
+    expect((await syncState(older))?.space).toEqual(space);
+    await older.context().close();
+  }
+});
+
+test("drop the account's space on a sign-in to another account, and never keep a late answer of the first one", async ({
+  browser,
+}) => {
+  const cookie = await signedIn(ADDRESS);
+  const ana = await userId();
+  let held = false;
+  const page = await device(browser, {
+    jar: new CookieJar(cookie),
+    sync: {
+      active: true,
+      account: ana,
+      email: ADDRESS,
+      space: { used: 1_900_000, limit: ACCOUNT_BYTES },
+    },
+    beforeReload: (page) =>
+      void page.route(
+        (url) => url.pathname === SYNC_PATH,
+        (route) => (held ? new Promise<void>(() => {}) : route.fallback()),
+      ),
+  });
+  await mockTurnstile(page);
+  await page.reload();
+  await openAccount(page);
+  await expect(page.locator('#account-space-value')).toHaveText(
+    '0 KB of 2,000 KB',
+  );
+  // Ana signs out, Bob signs in; his first answers do not come yet.
+  await page.locator('#account-sign-out').click();
+  await page.locator('#close-account').click();
+  held = true;
+  await signIn(page, 'bob@example.com');
+  const bob = await userId();
+  expect(bob).not.toBe(ana);
+  await expect(page.locator('#account-in-email')).toHaveText('bob@example.com');
+  await expect(page.locator('#account-space-value')).toHaveText('–');
+  expect((await syncState(page))?.space).toBeUndefined();
+  // A late answer of Ana's account is not kept for Bob's.
+  await page.evaluate(async (ana) => {
+    const path: string = '/src/saved-routes.ts';
+    const library = (await import(
+      /* @vite-ignore */ path
+    )) as typeof import('../src/saved-routes');
+    await library.recordSpace(ana, { used: 1_900_000, limit: 2_000_000 });
+  }, ana);
+  expect((await syncState(page))?.space).toBeUndefined();
+  await expect(page.locator('#account-space-value')).toHaveText('–');
+  // Bob's own answer comes: his account is empty.
+  held = false;
+  await page.reload();
+  await openAccount(page);
+  await expect(page.locator('#account-space-value')).toHaveText(
+    '0 KB of 2,000 KB',
+  );
+  expect((await syncState(page))?.space).toEqual({
+    used: 0,
+    limit: ACCOUNT_BYTES,
+  });
+});
+
+test("show the account's space on a device already up to date that kept none, without reading the account again or sending anything", async ({
+  browser,
+}) => {
+  // An account in use, and a device that synced it before this version:
+  // its cursor at the account's last change, its route confirmed, and no
+  // space kept.
+  const cookie = await signedIn(ADDRESS);
+  const account = await userId();
+  const route = trackRoute('Serra dos Órgãos', uuid(3), 20_000);
+  route.changedAt = '2026-12-01T00:00:00.000Z';
+  expect(await sendToAccount(cookie, routeChange(route))).toBe('accepted');
+  const last = (await env.DB.prepare(
+    `SELECT "revision", "id" FROM "sync_entry" WHERE "userId" = ?1`,
+  )
+    .bind(account)
+    .first<{ revision: number; id: string }>())!;
+  const cursor = `${last.revision}:${last.id}`;
+  // The device's sync requests, and how many changes each read gave.
+  const asked: string[] = [];
+  const read: number[] = [];
+  const page = await device(browser, {
+    jar: new CookieJar(cookie),
+    sync: { active: true, account, email: ADDRESS, cursor },
+    rows: { routes: [{ ...route, syncedAt: route.changedAt }] },
+    answer: async (path, response) => {
+      if (path === SYNC_PATH && response.ok) {
+        const answer = (await response.clone().json()) as {
+          entries?: unknown[];
+        };
+        if (answer.entries) read.push(answer.entries.length);
+      }
+      return response;
+    },
+    beforeReload: (page) =>
+      void page.on('request', (request) => {
+        const url = new URL(request.url());
+        if (url.pathname === SYNC_PATH)
+          asked.push(`${request.method()} ${url.search}`);
+      }),
+  });
+  await openAccount(page);
+  await expect(page.locator('#account-synced')).toHaveText(/^Synced at /);
+  const used = await usedOnAccount(account);
+  expect(used).toBeGreaterThan(300_000);
+  await expect(page.locator('#account-space-value')).toHaveText(
+    inKilobytes(used),
+  );
+  // One read from the device's own cursor, with no change in it, and no
+  // send; the cursor stays.
+  expect(asked).toEqual([`GET ?after=${encodeURIComponent(cursor)}`]);
+  expect(read).toEqual([0]);
+  expect(await syncState(page)).toMatchObject({
+    cursor,
+    space: { used, limit: ACCOUNT_BYTES },
+  });
+});
+
+test('keep the space the account confirmed for a request taken when the next one fails, without the one that failed', async ({
+  browser,
+}) => {
+  const cookie = await signedIn(ADDRESS);
+  const account = await userId();
+  // Two routes of about 180 KB each: more than one request takes.
+  const serra = trackRoute('Serra dos Órgãos', uuid(3), 10_600);
+  const travessia = trackRoute('Travessia', uuid(4), 10_600);
+  let posts = 0;
+  const page = await device(browser, {
+    jar: new CookieJar(cookie),
+    sync: { active: true, account, email: ADDRESS },
+    rows: { routes: [serra, travessia] },
+    beforeReload: (page) =>
+      void page.route(
+        (url) => url.pathname === SYNC_PATH,
+        (route) =>
+          route.request().method() === 'POST' && ++posts === 2
+            ? route.abort('internetdisconnected')
+            : route.fallback(),
+      ),
+  });
+  await openAccount(page);
+  await expect(page.locator('#account-synced')).not.toHaveText('Syncing…');
+  expect(posts).toBe(2);
+  // The account took the first request's route alone.
+  expect(await count('sync_entry')).toBe(1);
+  const used = await usedOnAccount(account);
+  expect(used).toBeGreaterThan(150_000);
+  expect(used).toBeLessThan(250_000);
+  await expect
+    .poll(async () => (await syncState(page))?.space)
+    .toEqual({ used, limit: ACCOUNT_BYTES });
+  await expect(page.locator('#account-space-value')).toHaveText(
+    inKilobytes(used),
+  );
 });
 
 test('keep the focus in its saved route as its sync warning comes and goes: Delete stays Delete, a warning gone gives way to its route', async ({

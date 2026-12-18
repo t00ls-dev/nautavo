@@ -26,6 +26,7 @@ The project was called route-gpx until 2026-11; identifiers stored in browsers a
 | Focus ring              | `--color-focus`          | `#0b72c6` |
 | Errors                  | `--color-danger`         | `#a3262b` |
 | Warnings                | `--color-warning`        | `#74420b` |
+| Caution, a meter's fill | `--color-caution`        | `#b45309` |
 
 Snackbars (`src/snackbar.ts`), one notice at a time in a compact bar fixed at the top of the screen, 8px below the safe area, 8px from the sides on phones and, from 760px wide, centered and 344px to 560px wide, over the screen or its open dialog: 14px words that say what happened (such as Link copied or Backup not saved) and a discreet × (Dismiss notification), its only action and the only part that takes a tap. Every kind (success, information, attention, error) looks the same, with no icon or color of its own: `--color-text` behind `--color-surface` words, the × in the same color. Nothing under it moves, scrolls or changes size; it may cover what is at the top of the screen (Settings' Close) for the 8 seconds it shows, or until its ×. An outcome the screen itself shows, such as a saved route opened, shows no bar: its words go to screen readers alone (`say`), once, and a bar already showing stays.
 

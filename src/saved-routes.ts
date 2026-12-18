@@ -14,6 +14,7 @@ import {
 import {
   CLOCK_SLACK_MS,
   isEntryId,
+  type AccountSpace,
   type SyncKind,
   type SyncResult,
 } from './sync-format';
@@ -755,6 +756,10 @@ export interface SyncAccount {
    * refused and why, kept until the account answers that entry again, so a
    * page opened offline still shows them (src/sync.ts). */
   refused?: Refusal[];
+  /** The account's space as the server last answered it, after the
+   * operations it confirmed (src/sync.ts), so a sync under way or a page
+   * opened offline shows it; never counted here. */
+  space?: AccountSpace;
 }
 /** Why the account did not take an entry of this device: over the entry
  * limit (never sent), the account full, the server near its limit, the
@@ -879,9 +884,40 @@ export const stopSync = (deleted = false): Promise<void> =>
     const next: SyncAccount = { ...old, active: false };
     delete next.signedInAt;
     delete next.lastSync;
-    if (deleted) delete next.email;
+    if (deleted) {
+      delete next.email;
+      delete next.space;
+    }
     return next;
   });
+/**
+ * Keeps the space `account` answered with; nothing is written, and no view
+ * told, when the device now syncs with another account (a late answer to
+ * the last sign-in), or the space is the one kept.
+ */
+export async function recordSpace(
+  account: string,
+  space: AccountSpace,
+): Promise<void> {
+  const takes = (old: SyncAccount | undefined): old is SyncAccount =>
+    old?.account === account &&
+    (old.space?.used !== space.used || old.space.limit !== space.limit);
+  if (!takes(await syncAccount())) return;
+  return readWrite(
+    [SYNC_STORE],
+    (tx) => {
+      const store = tx.objectStore(SYNC_STORE);
+      const read = store.get('account');
+      read.onsuccess = () => {
+        const old = read.result as SyncAccount | undefined;
+        // Checked again in the transaction: a sign-in may have come since.
+        if (takes(old)) store.put({ ...old, space });
+      };
+      return () => undefined;
+    },
+    'account',
+  );
+}
 /** Records a sync done with the account. */
 export const markSynced = (at: string): Promise<void> =>
   changeSyncAccount((old) => ({ ...old, lastSync: at }));

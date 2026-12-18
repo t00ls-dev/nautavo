@@ -37,6 +37,16 @@ export interface SyncEntry {
   deleted: boolean;
   body?: string;
 }
+/**
+ * The account's space as its quota counts it, when the server answered:
+ * the compressed bytes of its routes and favorites that are not deletions
+ * (`used`) and the most it may hold (`limit`, `ACCOUNT_BYTES`). Absent
+ * from an older Worker's answers.
+ */
+export interface AccountSpace {
+  used: number;
+  limit: number;
+}
 /** What the account has changed since a cursor, one page of it. */
 export interface SyncPage {
   /** The account's id, so a device knows when another account signed in. */
@@ -45,6 +55,8 @@ export interface SyncPage {
   /** Where the next page starts; the device keeps it once applied. */
   cursor: string;
   more: boolean;
+  /** The account's space as it stood when the page was read. */
+  space?: AccountSpace;
 }
 /** What became of a change the device sent. */
 type SyncStatus =
@@ -59,6 +71,25 @@ export interface SyncResult {
    * account stood once this request's writes were done. Absent when the
    * server cannot say (an unreadable change, or an older Worker). */
   held?: boolean;
+}
+
+/** What the account answered to the changes a device sent: each one's
+ * result, and its space once this request's writes were done. */
+export interface SyncReply {
+  results: SyncResult[];
+  space?: AccountSpace;
+}
+
+/** The space in an answer, or none when it is absent or not two whole
+ * numbers of bytes with a limit above zero (the answer is untrusted). */
+export function readSpace(value: unknown): AccountSpace | undefined {
+  const space = (value ?? {}) as Partial<AccountSpace>;
+  return Number.isSafeInteger(space.used) &&
+    Number.isSafeInteger(space.limit) &&
+    space.used! >= 0 &&
+    space.limit! > 0
+    ? { used: space.used!, limit: space.limit! }
+    : undefined;
 }
 
 /** Whether `value` is an entry's id: a UUID, as the device makes them. */

@@ -14,12 +14,13 @@ import { consume, limitKey, LIMITS } from '../src/rate-limit';
 import {
   ACCOUNT_BYTES,
   ACCOUNT_ROWS,
+  base64Bytes,
   CLOCK_SLACK_MS,
   ENTRY_BYTES,
   SYNC_PATH,
   type SyncEntry,
   type SyncPage,
-  type SyncResult,
+  type SyncReply,
 } from '../src/sync-format';
 import { RESERVE_BYTES } from '../src/sync-server';
 import { CLEANUP, cleanUp } from '../src/account-cleanup';
@@ -81,8 +82,7 @@ const pull = (after: string, cookie?: string) =>
 const page = async (cookie: string, after = '') =>
   (await (await pull(after, cookie)).json()) as SyncPage;
 const results = async (cookie: string, changes: SyncEntry[]) =>
-  ((await (await push(cookie, changes)).json()) as { results: SyncResult[] })
-    .results;
+  ((await (await push(cookie, changes)).json()) as SyncReply).results;
 const statuses = async (cookie: string, changes: SyncEntry[]) =>
   (await results(cookie, changes)).map((result) => result.status);
 
@@ -547,6 +547,39 @@ describe('the sync', () => {
     expect(await answered([mark(ROUTE, at(0))])).toEqual([
       { id: ROUTE, status: 'stale', held: undefined },
     ]);
+  });
+
+  it("gives the account's space as its quota counts it, after the request's writes", async () => {
+    const cookie = await signedIn();
+    const reply = async (changes: SyncEntry[]) =>
+      ((await (await push(cookie, changes)).json()) as SyncReply).space;
+    const space = (used: number) => ({ used, limit: ACCOUNT_BYTES });
+    expect((await page(cookie)).space).toEqual(space(0));
+    const route = bodyOf(1_000_000);
+    expect(await reply([entry(ROUTE, { body: route })])).toEqual(
+      space(base64Bytes(route)),
+    );
+    // A refused change adds nothing, with a write in the request or none.
+    const overQuota = bodyOf(ACCOUNT_BYTES - 1_000_000 + 10);
+    expect(
+      await reply([entry(FAVORITE, { kind: 'favorite', body: overQuota })]),
+    ).toEqual(space(base64Bytes(route)));
+    expect(
+      await reply([
+        entry(GONE, { body: 'AAAA' }),
+        entry(FAVORITE, { kind: 'favorite', body: overQuota }),
+      ]),
+    ).toEqual(space(base64Bytes(route) + 3));
+    // Nor does a stale one, and a deletion mark weighs nothing.
+    expect(await reply([entry(ROUTE, { changedAt: at(0) })])).toEqual(
+      space(base64Bytes(route) + 3),
+    );
+    expect(await reply([mark(ROUTE, at(2))])).toEqual(space(3));
+    expect((await page(cookie)).space).toEqual(space(3));
+    // Each account counts its own.
+    expect((await page(await signedIn('bob@example.com'))).space).toEqual(
+      space(0),
+    );
   });
 
   it('keeps at most 10,000 rows an account', async () => {

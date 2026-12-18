@@ -2,13 +2,15 @@
 // My account (src/account-ui.ts) and Saved routes (src/library-ui.ts).
 import { getLanguage } from './i18n';
 import type { NotOnAccount, Refusal } from './saved-routes';
-import type { SyncKind } from './sync-format';
+import type { AccountSpace, SyncKind } from './sync-format';
+
+/** The page's locale for times and numbers. */
+const locale = () => (getLanguage() === 'pt' ? 'pt-BR' : 'en');
 
 /** "14:05", with the date before it when it was not today. */
 export function when(iso: string): { time: string; date?: string } {
   const at = new Date(iso);
-  const locale = getLanguage() === 'pt' ? 'pt-BR' : 'en';
-  const time = at.toLocaleTimeString(locale, {
+  const time = at.toLocaleTimeString(locale(), {
     hour: '2-digit',
     minute: '2-digit',
   });
@@ -16,7 +18,10 @@ export function when(iso: string): { time: string; date?: string } {
     ? { time }
     : {
         time,
-        date: at.toLocaleDateString(locale, { day: 'numeric', month: 'short' }),
+        date: at.toLocaleDateString(locale(), {
+          day: 'numeric',
+          month: 'short',
+        }),
       };
 }
 
@@ -63,4 +68,47 @@ export function checkedLine(at: string): string {
   return date
     ? `Last checked on ${date} at ${time}`
     : `Last checked at ${time}`;
+}
+
+/** The bytes of a kilobyte, decimal, as My account writes the space. */
+const KILOBYTE = 1_000;
+/** The shares of the account's limit from which its bar turns orange, then
+ * red (the maintainer's decision, #464). */
+const SPACE_HIGH = 0.7;
+const SPACE_CRITICAL = 0.9;
+/** How full the account is: under 70%, from 70% and from 90%. */
+type SpaceLevel = 'normal' | 'high' | 'critical';
+
+/**
+ * The account's space, as source text in whole kilobytes, cut down, so the
+ * limit shows only once it is reached ("2,000 KB of 2,000 KB"), and under
+ * one "< 1 KB", which a screen reader reads as words (`spoken`); the share
+ * and level its bar shows come from the exact bytes, the bar full only at
+ * the limit (`full`).
+ */
+export function spaceWords(space: AccountSpace): {
+  text: string;
+  spoken: string;
+  share: number;
+  level: SpaceLevel;
+  full: boolean;
+} {
+  const { used, limit } = space;
+  const number = (bytes: number) =>
+    Math.floor(bytes / KILOBYTE).toLocaleString(locale());
+  const of = `of ${number(limit)} KB`;
+  const under = used > 0 && used < KILOBYTE;
+  const share = used / limit;
+  return {
+    text: under ? `< 1 KB ${of}` : `${number(used)} KB ${of}`,
+    spoken: under ? `less than 1 KB ${of}` : `${number(used)} KB ${of}`,
+    share: Math.min(share, 1),
+    level:
+      share >= SPACE_CRITICAL
+        ? 'critical'
+        : share >= SPACE_HIGH
+          ? 'high'
+          : 'normal',
+    full: used >= limit,
+  };
 }

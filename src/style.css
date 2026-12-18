@@ -29,6 +29,7 @@
   --color-warning: #74420b;
   --color-warning-bg: #fff5e1;
   --color-warning-border: #d9a85a;
+  --color-caution: #b45309;
   /* Recorded values of an activity (#156): its charts, peaks on the map and
      replay notices, one color each, 6:1 or more on white. */
   --color-speed: #0b5ea8;
@@ -2226,6 +2227,46 @@ dialog.settings .dialog-body {
 }
 .account-synced.account-not-synced > svg {
   color: var(--color-warning);
+}
+/* The account's space under the address: its words over a thin bar whose
+   fill is green, orange from 70% and red from 90% of the limit, and
+   short of the end until the limit is reached; with nothing known yet, a
+   dash and no bar. Each fill keeps 3:1 against the bar's track. */
+.settings-card > .account-space {
+  align-items: flex-start;
+  padding-block: 10px;
+}
+.account-space > svg {
+  margin-top: 1px;
+}
+.account-space .account-row-text {
+  gap: 4px;
+}
+.account-space-value {
+  font-size: 15px;
+}
+.account-space-bar {
+  display: block;
+  height: 6px;
+  margin-block: 2px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--color-border);
+}
+.account-space-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--color-primary);
+}
+.account-space-bar:not(.account-space-full) > span {
+  max-width: calc(100% - 4px);
+}
+.account-space-bar.account-space-high > span {
+  background: var(--color-caution);
+}
+.account-space-bar.account-space-critical > span {
+  background: var(--color-danger);
 }
 /* The entries the account did not take: a card of its own between the
    account's card and Privacy, its count and control in one line and, on
