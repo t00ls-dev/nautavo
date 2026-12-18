@@ -382,6 +382,8 @@ const pt: Record<string, string> = {
   'Download my account data': 'Baixar meus dados da conta',
   'Sign out': 'Sair',
   'Routes stay on this device': 'As rotas continuam neste aparelho',
+  'Account space': 'Espaço na conta',
+  'Not known yet': 'Ainda não disponível',
   'Delete account': 'Excluir conta',
   'Delete account?': 'Excluir a conta?',
   'Removed from the account': 'Sai da conta',
@@ -1138,6 +1140,14 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
   [/^Recalculate in (\d+) s$/, (n) => `Recalcular em ${n} s`],
   // The account's last sync and its request limits (src/account-ui.ts).
   [/^Synced at (.+)$/, (time) => `Sincronizado às ${time}`],
+  [
+    /^([\d.,]+|< 1) KB of ([\d.,]+) KB$/,
+    (used, limit) => `${used} KB de ${limit} KB`,
+  ],
+  [
+    /^less than 1 KB of ([\d.,]+) KB$/,
+    (limit) => `menos de 1 KB de ${limit} KB`,
+  ],
   [
     /^(\d+) items could not be read here and are in the file as stored\.$/,
     (n) =>

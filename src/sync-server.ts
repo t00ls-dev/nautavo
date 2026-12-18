@@ -8,6 +8,7 @@ import { cappedText } from './request-body.ts';
 import {
   ACCOUNT_BYTES,
   ACCOUNT_ROWS,
+  type AccountSpace,
   base64Bytes,
   CLOCK_SLACK_MS,
   ENTRY_BYTES,
@@ -18,6 +19,7 @@ import {
   type SyncEntry,
   type SyncKind,
   type SyncPage,
+  type SyncReply,
   type SyncResult,
 } from './sync-format.ts';
 
@@ -36,6 +38,22 @@ const PAGE_ROWS = 500;
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
+
+/** The bytes the account's quota counts: its entries that are not
+ * deletion marks, as compressed on the device. */
+const USED_BYTES = `COALESCE(SUM(CASE WHEN "deleted" = 0 THEN "size" END), 0)`;
+/** The account's space, read as one statement of a batch. */
+const spaceOf = (db: D1Database, account: string) =>
+  db
+    .prepare(
+      `SELECT ${USED_BYTES} AS "used" FROM "sync_entry" WHERE "userId" = ?1`,
+    )
+    .bind(account);
+/** The space a statement of `spaceOf` read. */
+const spaceRead = (rows: unknown[]): AccountSpace => ({
+  used: (rows[0] as { used: number } | undefined)?.used ?? 0,
+  limit: ACCOUNT_BYTES,
+});
 
 /** A cursor: the revision and id of the last entry a device applied. */
 function readCursor(text: string): [number, string] | null {
@@ -109,18 +127,24 @@ export async function syncPage(
   const [revision, id] = cursor;
   // Entries in order up to the page's bytes, the first one always; the
   // window counts what is left, so the device knows whether to ask again.
-  const rows = await db
-    .prepare(
-      `SELECT "id", "kind", "changedAt", "deleted", "revision", "left" FROM (
-         SELECT *, SUM("size") OVER (ORDER BY "revision", "id") AS "total",
-           COUNT(*) OVER () AS "left"
-         FROM "sync_entry"
-         WHERE "userId" = ?1 AND ("revision" > ?2 OR ("revision" = ?2 AND "id" > ?3))
-       ) WHERE "total" - "size" < ?4 ORDER BY "revision", "id" LIMIT ?5`,
-    )
-    .bind(account, revision, id, PAGE_BYTES, PAGE_ROWS)
-    .all<EntryRow & { revision: number; left: number }>();
-  const listed = rows.results;
+  // The account's space is read in the same batch, as the page found it.
+  const [rows, space] = await db.batch<Record<string, unknown>>([
+    db
+      .prepare(
+        `SELECT "id", "kind", "changedAt", "deleted", "revision", "left" FROM (
+           SELECT *, SUM("size") OVER (ORDER BY "revision", "id") AS "total",
+             COUNT(*) OVER () AS "left"
+           FROM "sync_entry"
+           WHERE "userId" = ?1 AND ("revision" > ?2 OR ("revision" = ?2 AND "id" > ?3))
+         ) WHERE "total" - "size" < ?4 ORDER BY "revision", "id" LIMIT ?5`,
+      )
+      .bind(account, revision, id, PAGE_BYTES, PAGE_ROWS),
+    spaceOf(db, account),
+  ]);
+  const listed = rows.results as unknown as (EntryRow & {
+    revision: number;
+    left: number;
+  })[];
   const entries = await withBodies(db, account, listed);
   const last = listed.at(-1);
   const page: SyncPage = {
@@ -130,6 +154,7 @@ export async function syncPage(
       ? `${last.revision}:${last.id}`
       : (url.searchParams.get('after') ?? ''),
     more: listed.length < (listed[0]?.left ?? 0),
+    space: spaceRead(space.results),
   };
   return json(page);
 }
@@ -201,8 +226,8 @@ export async function syncChanges(
       .bind(account, JSON.stringify(ids)),
     db
       .prepare(
-        `SELECT COALESCE(SUM(CASE WHEN "deleted" = 0 THEN "size" END), 0) AS "bytes",
-           COUNT(*) AS "rows" FROM "sync_entry" WHERE "userId" = ?1`,
+        `SELECT ${USED_BYTES} AS "bytes", COUNT(*) AS "rows"
+         FROM "sync_entry" WHERE "userId" = ?1`,
       )
       .bind(account),
     db.prepare(`SELECT "value" FROM "sync_meta" WHERE "name" = 'size'`),
@@ -219,6 +244,8 @@ export async function syncChanges(
     ).map((row) => [row.id, row]),
   );
   let { bytes, rows } = totals.results[0] as { bytes: number; rows: number };
+  /** The account's space before any write of this request. */
+  const space: AccountSpace = { used: bytes, limit: ACCOUNT_BYTES };
   const full =
     ((size.results[0] as { value: number } | undefined)?.value ?? 0) >
     RESERVE_BYTES;
@@ -264,7 +291,7 @@ export async function syncChanges(
         [...before.values()].flatMap((row) => (row.deleted ? [] : [row.id])),
       ),
     );
-    return json({ results });
+    return json({ results, space } satisfies SyncReply);
   }
 
   // The entry is written only when newer than what the server has by now
@@ -319,6 +346,9 @@ export async function syncChanges(
       ];
     }),
   ];
+  // The space once the writes are done, a write that lost the race to
+  // another device's included as the account now has it.
+  statements.push(spaceOf(db, account));
   if (refused.length)
     statements.push(
       db
@@ -343,7 +373,10 @@ export async function syncChanges(
   });
   const after = outcome[kept.length * 3].meta.size_after;
   if (after) await recordSize(db, after);
-  return json({ results });
+  return json({
+    results,
+    space: spaceRead(outcome[kept.length * 3 + 1].results),
+  } satisfies SyncReply);
 }
 
 /** Keeps the database's size as D1 last gave it, for the reserve

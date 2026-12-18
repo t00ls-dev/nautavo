@@ -8,6 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Added
 
+- My account shows the account's space, such as "100 KB of 2,000 KB", with a bar that turns orange from 70% and red from 90%. It is the space the account itself confirmed for its saved routes and places, kept while a sync runs and with no connection, and a dash until the account first answers.
 - In Saved routes, a route the account did not take shows a warning sign beside its name; tapping it says, below the route, whether the account has an earlier version of it or the route is only on this device, and why. The warning stays after a reload, also with no connection, with the time it was last checked, until the account takes that route.
 
 ### Changed

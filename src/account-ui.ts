@@ -29,9 +29,9 @@ import {
   type SyncAccount,
 } from './saved-routes';
 import { exportFile, JSON_TYPES, sharesFirst } from './share-file';
-import type { SyncKind } from './sync-format';
+import type { AccountSpace, SyncKind } from './sync-format';
 import { syncNow, syncOutcome, type OnlyHere, type SyncOutcome } from './sync';
-import { notOnAccount, when } from './sync-words';
+import { notOnAccount, spaceWords, when } from './sync-words';
 import { visibleCheck, type VisibleCheck } from './turnstile';
 
 /** A sign-in this recent deletes the account without a new code; the
@@ -46,6 +46,15 @@ const MOUSE = '(pointer: fine) and (hover: hover)';
 /** A field in a card: its label above, the input below. */
 const field = (id: string, label: string, attributes: string) =>
   `<div class="settings-card"><div class="settings-field"><label for="${id}">${label}</label><input id="${id}" ${attributes} /></div></div>`;
+/** The attributes that make My account's space a meter, while one is known. */
+const METER = [
+  'role',
+  'aria-labelledby',
+  'aria-valuemin',
+  'aria-valuemax',
+  'aria-valuenow',
+  'aria-valuetext',
+] as const;
 const CODE_INPUT =
   'type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" class="code-input"';
 
@@ -54,6 +63,7 @@ const PANEL = `<div class="dialog-header"><h2 id="account-title">My account</h2>
 <div id="account-in" hidden>
   <div class="settings-card">
     <div class="settings-row account-who"><span class="account-row-text"><span id="account-in-email" class="account-address"></span><span class="account-sub account-synced"><span id="account-synced"></span></span></span></div>
+    <div class="settings-row account-space"><div id="account-space" class="account-row-text"><span id="account-space-label" class="account-sub">Account space</span><span id="account-space-value" class="account-space-value" aria-hidden="true"></span><span id="account-space-bar" class="account-space-bar" aria-hidden="true"><span></span></span><span id="account-space-unknown" class="sr-only">Not known yet</span></div></div>
     <button id="account-sign-out" class="settings-row" type="button"><span class="account-row-text"><span>Sign out</span><span class="account-sub">Routes stay on this device</span></span></button>
   </div>
   <details id="account-only-here" class="account-only-here" hidden><summary><span id="account-only-count" class="account-only-count"></span><span id="account-only-toggle" class="account-only-toggle"></span></summary><ul id="account-only-list" class="account-only-list"></ul><p class="account-only-backup">To keep a copy, go to Settings and tap Save backup.</p></details>
@@ -337,6 +347,7 @@ export function setupAccount(): { open: () => Promise<void> } {
   panel.querySelector('.account-who')!.prepend(icon('person'));
   const syncLine = panel.querySelector('.account-synced')!;
   syncLine.prepend(icon('clock'));
+  panel.querySelector('.account-space')!.prepend(icon('storage'));
   const onlyHere = $<HTMLDetailsElement>('account-only-here');
   onlyHere.querySelector('summary')!.prepend(icon('alert'));
   /** The notice's control: what it shows, or Hide while open. */
@@ -384,6 +395,7 @@ export function setupAccount(): { open: () => Promise<void> } {
       syncLine.firstElementChild!.replaceWith(icon(line.icon));
       syncLine.classList.toggle('account-not-synced', line.icon === 'alert');
       syncLine.classList.toggle('account-synced-ok', line.icon === 'check');
+      showSpace(known?.space);
       // Entries the account did not take: how many, and on demand which
       // and why, apart from the account's card.
       const here = outcome.onlyHere;
@@ -405,6 +417,39 @@ export function setupAccount(): { open: () => Promise<void> } {
           counted(unread, 'on the account could not be read'),
         );
     }
+  }
+
+  /**
+   * The account's space as the server last answered it, kept while a sync
+   * runs or the page is offline: a meter of its bytes, read once as its
+   * words; none known yet, a dash with no bar and no meter.
+   */
+  function showSpace(space: AccountSpace | undefined) {
+    const meter = $('account-space');
+    const bar = $('account-space-bar');
+    bar.hidden = !space;
+    $('account-space-unknown').hidden = !!space;
+    if (!space) {
+      $('account-space-value').textContent = '–';
+      for (const name of METER) meter.removeAttribute(name);
+      return;
+    }
+    const words = spaceWords(space);
+    $('account-space-value').textContent = t(words.text);
+    meter.setAttribute('role', 'meter');
+    meter.setAttribute('aria-labelledby', 'account-space-label');
+    meter.setAttribute('aria-valuemin', '0');
+    meter.setAttribute('aria-valuemax', String(space.limit));
+    meter.setAttribute(
+      'aria-valuenow',
+      String(Math.min(space.used, space.limit)),
+    );
+    meter.setAttribute('aria-valuetext', t(words.spoken));
+    (bar.firstElementChild as HTMLElement).style.width =
+      `${words.share * 100}%`;
+    bar.classList.toggle('account-space-high', words.level === 'high');
+    bar.classList.toggle('account-space-critical', words.level === 'critical');
+    bar.classList.toggle('account-space-full', words.full);
   }
 
   /** Shows the sheet's step: the email, or the code sent to `codeEmail`. */

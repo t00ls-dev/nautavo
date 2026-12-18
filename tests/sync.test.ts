@@ -2,7 +2,13 @@ import { deflateSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { toBase64Url } from '../src/core';
 import type { SavedRoute } from '../src/saved-routes';
-import { ENTRY_BYTES, PUSH_CHANGES } from '../src/sync-format';
+import { setLanguage, translate } from '../src/i18n';
+import {
+  ACCOUNT_BYTES,
+  ENTRY_BYTES,
+  PUSH_CHANGES,
+  readSpace,
+} from '../src/sync-format';
 import {
   batches,
   compareCursors,
@@ -10,6 +16,7 @@ import {
   rechecks,
   syncEntry,
 } from '../src/sync';
+import { spaceWords } from '../src/sync-words';
 import { bodyOf, favorite, record, uuid } from './library-fixture';
 
 describe('synced entries', () => {
@@ -127,5 +134,86 @@ describe('reading again', () => {
       page(1),
     ]);
     expect(rechecks([])).toEqual([]);
+  });
+});
+
+describe("the account's space", () => {
+  const shown = (used: number) => {
+    const words = spaceWords({ used, limit: ACCOUNT_BYTES });
+    return [words.text, words.level];
+  };
+
+  it('turns orange at 70% and red at 90% of the exact bytes, whatever the kilobytes shown', () => {
+    expect(shown(1_300_000)).toEqual(['1,300 KB of 2,000 KB', 'normal']);
+    // 69.99% shows 1,399 KB, still green; 70% exactly turns orange.
+    expect(shown(1_399_999)).toEqual(['1,399 KB of 2,000 KB', 'normal']);
+    expect(shown(1_400_000)).toEqual(['1,400 KB of 2,000 KB', 'high']);
+    expect(shown(1_799_999)).toEqual(['1,799 KB of 2,000 KB', 'high']);
+    expect(shown(1_800_000)).toEqual(['1,800 KB of 2,000 KB', 'critical']);
+    expect(shown(ACCOUNT_BYTES)).toEqual(['2,000 KB of 2,000 KB', 'critical']);
+  });
+
+  it('writes whole kilobytes cut down, under one as "< 1 KB" read in words, the limit only once reached', () => {
+    const words = (used: number) => spaceWords({ used, limit: ACCOUNT_BYTES });
+    expect(
+      [0, 1, 999, 1_000, 1_999_999, ACCOUNT_BYTES].map((used) => {
+        const { text, spoken, full } = words(used);
+        return [text, spoken, full];
+      }),
+    ).toEqual([
+      ['0 KB of 2,000 KB', '0 KB of 2,000 KB', false],
+      ['< 1 KB of 2,000 KB', 'less than 1 KB of 2,000 KB', false],
+      ['< 1 KB of 2,000 KB', 'less than 1 KB of 2,000 KB', false],
+      ['1 KB of 2,000 KB', '1 KB of 2,000 KB', false],
+      ['1,999 KB of 2,000 KB', '1,999 KB of 2,000 KB', false],
+      ['2,000 KB of 2,000 KB', '2,000 KB of 2,000 KB', true],
+    ]);
+    expect(words(0).share).toBe(0);
+    expect(words(1_300_000).share).toBe(0.65);
+    // An account over a lowered limit fills the bar and no more.
+    expect(words(2_100_000)).toEqual({
+      text: '2,100 KB of 2,000 KB',
+      spoken: '2,100 KB of 2,000 KB',
+      share: 1,
+      level: 'critical',
+      full: true,
+    });
+  });
+
+  it('reads in Portuguese with its thousands dot', () => {
+    setLanguage('pt');
+    try {
+      const pt = (used: number) => {
+        const { text, spoken } = spaceWords({ used, limit: ACCOUNT_BYTES });
+        return [translate(text, 'pt'), translate(spoken, 'pt')];
+      };
+      expect(pt(0)).toEqual(['0 KB de 2.000 KB', '0 KB de 2.000 KB']);
+      expect(pt(999)).toEqual([
+        '< 1 KB de 2.000 KB',
+        'menos de 1 KB de 2.000 KB',
+      ]);
+      expect(pt(100_000)).toEqual(['100 KB de 2.000 KB', '100 KB de 2.000 KB']);
+      expect(pt(1_999_999)[0]).toBe('1.999 KB de 2.000 KB');
+      expect(pt(ACCOUNT_BYTES)[0]).toBe('2.000 KB de 2.000 KB');
+    } finally {
+      setLanguage('en');
+    }
+  });
+
+  it('takes from an answer only two whole numbers of bytes', () => {
+    expect(readSpace({ used: 10, limit: ACCOUNT_BYTES })).toEqual({
+      used: 10,
+      limit: ACCOUNT_BYTES,
+    });
+    for (const value of [
+      undefined,
+      null,
+      {},
+      { used: -1, limit: 2 },
+      { used: 1, limit: 0 },
+      { used: 1.5, limit: 2 },
+      { used: '1', limit: 2 },
+    ])
+      expect(readSpace(value)).toBeUndefined();
   });
 });
