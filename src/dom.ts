@@ -4,7 +4,8 @@
  * absent (created later, or on another page); `text` creates an element
  * with its text, `classVariable` reads a custom property a class sets,
  * `whenIdle` runs a task once the page has loaded and the browser is idle,
- * and `SVG_NS` is the namespace of every SVG element made in code.
+ * `measureApart` measures a layout on a copy out of the page's flow, and
+ * `SVG_NS` is the namespace of every SVG element made in code.
  */
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 export const byId = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -32,6 +33,35 @@ export function classVariable(className: string, property: string): string {
   const value = getComputedStyle(probe).getPropertyValue(property).trim();
   probe.remove();
   return value;
+}
+
+/**
+ * What `measure` reads of a hidden copy of `element`, placed beside it out of
+ * the page's flow and as wide as it, so trying a size or a layout on it never
+ * moves what follows: the scroll anchoring of the panel holding it would keep
+ * that move once the element was put back as it was. The copy keeps the ids
+ * the stylesheet sizes it by, and is gone again before `measureApart`
+ * returns.
+ */
+export function measureApart<T, E extends HTMLElement>(
+  element: E,
+  measure: (copy: E) => T,
+): T {
+  const copy = element.cloneNode(true) as E;
+  copy.setAttribute('aria-hidden', 'true');
+  copy.inert = true;
+  Object.assign(copy.style, {
+    position: 'absolute',
+    visibility: 'hidden',
+    boxSizing: 'border-box',
+    width: `${element.offsetWidth}px`,
+  });
+  element.after(copy);
+  try {
+    return measure(copy);
+  } finally {
+    copy.remove();
+  }
 }
 
 /** Runs `task` once the page has loaded and the browser is idle. */

@@ -206,7 +206,7 @@ import {
 import { activityColorings } from './activity-colorings';
 import { icon, iconControl, type IconName } from './icons';
 import { coordText, FAVORITE_ICONS } from './favorite-dialog';
-import { byId as $, optionalById, text, whenIdle } from './dom';
+import { byId as $, measureApart, optionalById, text, whenIdle } from './dom';
 import { setupServices } from './services-ui';
 import { mapServiceUrl } from './basemap';
 import { DEFAULT_WEATHER_URL } from './weather';
@@ -2795,12 +2795,13 @@ function setAvoidUnpaved(avoid: boolean) {
  */
 function fitRouteName() {
   const field = $<HTMLTextAreaElement>('route-name');
-  // Unnamed, it is as tall as the route's ends it shows.
-  const empty = !field.value;
-  if (empty) field.value = field.placeholder;
-  field.style.height = '';
-  field.style.height = `${field.scrollHeight + 2}px`;
-  if (empty) field.value = '';
+  const height = measureApart(field, (copy) => {
+    copy.style.height = '';
+    // Unnamed, it is as tall as the route's ends it shows.
+    copy.value = field.value || field.placeholder;
+    return copy.scrollHeight;
+  });
+  field.style.height = `${height + 2}px`;
 }
 function showRouteName(name: string) {
   $<HTMLTextAreaElement>('route-name').value = name;
