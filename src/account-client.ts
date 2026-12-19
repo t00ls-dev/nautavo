@@ -17,8 +17,9 @@ import { turnstilePass, type VisibleCheck } from './turnstile';
 const DEADLINE_MS = 30_000;
 /** What an account request without a connection says, as elsewhere. */
 const OFFLINE = 'This needs a connection. Try again when you are back online.';
-/** Without a Retry-After, a refused request waits this long. */
-const DEFAULT_WAIT_MS = 60_000;
+/** The longest wait an answer is believed to ask for, in seconds: a day,
+ * well over any limit of the Worker's (src/rate-limit.ts). */
+const LONGEST_WAIT = 24 * 60 * 60;
 
 /** The request left but no answer came back (a lost connection, the
  * deadline): what it did on the Worker is not known. */
@@ -32,31 +33,47 @@ export class AccountError extends Error {
     readonly code?: string,
     /** The answer's status, when there was one. */
     readonly status?: number,
+    /** How long a limit reached asks to wait, in ms, when it says so. */
+    readonly wait?: number,
   ) {
     super(message);
     this.name = 'AccountError';
   }
 }
 
-/** What a refused answer means, as source text. */
+/**
+ * How long a refused request is asked to wait, in ms, or null when the answer
+ * does not say it in whole seconds: the Worker's own limits send
+ * `Retry-After`, Better Auth's `X-Retry-After`.
+ */
+export function retryWait(headers: Headers): number | null {
+  for (const name of ['Retry-After', 'X-Retry-After']) {
+    const value = headers.get(name) ?? '';
+    const seconds = /^\d+$/.test(value) ? Number(value) : 0;
+    if (seconds > 0 && seconds <= LONGEST_WAIT) return seconds * 1000;
+  }
+  return null;
+}
+
+/** What a limit reached is said to be, before when to try again. */
+const TOO_MANY = 'Too many attempts.';
+export const TOO_MANY_CODES = 'Too many codes were requested.';
+
+/** What a refused answer means, as source text; `limited` is what a limit
+ * reached (429) says before when to try again, known only with `wait`. */
 export function refusal(
   status: number,
   code: string | undefined,
-  retryAfter: string | null,
+  wait: number | null,
+  limited = TOO_MANY,
 ): string {
   if (code === 'INVALID_OTP') return 'Wrong code. Check it and try again.';
   if (code === 'OTP_EXPIRED')
     return 'This code has expired. Ask for a new one.';
   if (code === 'TOO_MANY_ATTEMPTS')
     return 'Too many tries. Ask for a new code.';
-  if (status === 429) {
-    const seconds = Number(retryAfter);
-    const wait =
-      Number.isFinite(seconds) && seconds > 0
-        ? seconds * 1000
-        : DEFAULT_WAIT_MS;
-    return `Too many attempts. ${retryIn(wait)}`;
-  }
+  if (status === 429)
+    return `${limited} ${wait === null ? 'Try again later.' : retryIn(wait)}`;
   if (status === 401) return 'Your session ended. Sign in again.';
   if (status === 403) return 'The check did not pass. Try again.';
   if (status === 503) return 'The code could not be sent. Try again later.';
@@ -68,6 +85,7 @@ async function call(
   path: string,
   body?: object,
   headers: Record<string, string> = {},
+  limited?: string,
 ): Promise<Response> {
   if (!navigator.onLine) throw new AccountError(OFFLINE);
   let response: Response;
@@ -92,21 +110,26 @@ async function call(
   const answer = (await response.json().catch(() => undefined)) as
     { code?: unknown } | undefined;
   const code = typeof answer?.code === 'string' ? answer.code : undefined;
+  const wait = response.status === 429 ? retryWait(response.headers) : null;
   throw new AccountError(
-    refusal(response.status, code, response.headers.get('Retry-After')),
+    refusal(response.status, code, wait, limited),
     code,
     response.status,
+    wait ?? undefined,
   );
 }
 
 /**
  * Sends a sign-in code to `email`, in the page's language, with a
  * Turnstile pass: from `check`, the sheet's widget in view, or else from a
- * widget in `check` that shows only when Cloudflare asks something.
+ * widget in `check` that shows only when Cloudflare asks something. The pass
+ * may take a while; `sending` is called once it is there and the code is
+ * asked for.
  */
 export async function askCode(
   email: string,
-  check: HTMLElement | VisibleCheck,
+  check: HTMLElement | Pick<VisibleCheck, 'pass'>,
+  sending: () => void = () => undefined,
 ): Promise<void> {
   if (!navigator.onLine) throw new AccountError(OFFLINE);
   let token: string;
@@ -117,6 +140,7 @@ export async function askCode(
   } catch {
     throw new AccountError('The check did not pass. Try again.');
   }
+  sending();
   await call(
     `${AUTH_PATH}/email-otp/send-verification-otp`,
     { email, type: 'sign-in' },
@@ -124,6 +148,7 @@ export async function askCode(
       [TURNSTILE_HEADER]: token,
       'Accept-Language': getLanguage() === 'pt' ? 'pt-BR' : 'en',
     },
+    TOO_MANY_CODES,
   );
 }
 

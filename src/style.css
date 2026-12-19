@@ -62,6 +62,10 @@
    settings still work. */
 html {
   touch-action: manipulation;
+  /* Text keeps its size whatever its column's width: iOS enlarges the text of
+     a column wider than the phone held upright. Zoom is not changed. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 body.planner:not(.page-zoomed) {
   touch-action: pan-x pan-y;
@@ -411,8 +415,17 @@ header button.icon-control {
   border-color: transparent;
 }
 
-/* The planner: a panel beside (or over) a map that fills the viewport. */
+/* The planner: a panel beside (or over) a map that fills the viewport,
+   less the main navigation (src/app-areas.ts): a rail on the left on wide
+   screens, a bar at the bottom on phones. `--nav-block` is the bar's height
+   with the home indicator's safe area, which the bar takes, so what is drawn
+   above it keeps only `--main-safe-bottom`; `--app-h` is the height left. */
 .planner {
+  --nav-rail: 0px;
+  --nav-block: 0px;
+  --app-h: calc(100dvh - var(--nav-block));
+  --main-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --panel-width: 400px;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
@@ -420,7 +433,8 @@ header button.icon-control {
 .planner main {
   position: relative;
   display: flex;
-  height: 100%;
+  height: calc(100% - var(--nav-block));
+  margin-left: var(--nav-rail);
 }
 .sheet {
   position: relative;
@@ -428,7 +442,7 @@ header button.icon-control {
   display: flex;
   flex: none;
   flex-direction: column;
-  width: 400px;
+  width: var(--panel-width);
   min-height: 0;
   border-right: 1px solid var(--color-border);
   background: var(--color-surface);
@@ -474,6 +488,406 @@ header button.icon-control {
   z-index: 1000;
   width: 100%;
   height: 100dvh;
+}
+
+/* The main navigation (src/app-nav.ts): Plan, Saved, My account and More on
+   phones, on wide screens every area and no More; also on Help and What's new
+   opened on their own. Fixed and before the page's other parts, with no
+   layer of its own, so what opens from the planner over the
+   whole screen (the Export and Map layers sheets, full screen, dialogs)
+   covers it; nothing else reaches it, since the planner stops where it
+   starts. */
+.app-nav {
+  position: fixed;
+  display: none;
+  background: var(--color-subtle);
+}
+.app-nav :is(button, a) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: var(--radius-large);
+  background: none;
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.app-nav button:hover {
+  background: none;
+}
+/* Only a pointer that hovers: a touch leaves the hover on what it tapped,
+   which would hide the mark of the area shown. */
+@media (hover: hover) {
+  .app-nav :is(button, a):not([aria-current]):hover .button-icon {
+    background: var(--color-border);
+  }
+}
+/* The icon in a pill, filled for the area shown. */
+.app-nav .button-icon {
+  flex: none;
+  box-sizing: content-box;
+  width: 22px;
+  height: 22px;
+  padding: 5px 17px;
+  border-radius: 16px;
+}
+.app-nav [aria-current] {
+  color: var(--color-primary-strong);
+}
+.app-nav [aria-current] .button-icon {
+  background: var(--color-soft);
+  color: var(--color-primary-strong);
+}
+.app-nav .button-label {
+  white-space: nowrap;
+}
+/* More's menu: over the areas and beside its button. */
+.more-menu {
+  position: fixed;
+  z-index: 800;
+  box-sizing: border-box;
+  min-width: 200px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+}
+.more-menu > :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.more-menu > :is(button, a):hover {
+  background: var(--color-subtle);
+}
+.more-menu > [aria-current] {
+  background: var(--color-soft);
+  color: var(--color-primary-strong);
+}
+/* Wide screens: a rail on the left with room for everything, so no More: the
+   app's own areas, then Help and What's new at its foot. */
+@media (min-width: 760px) and (min-height: 501px) {
+  .planner,
+  .help-page {
+    --nav-rail: 96px;
+  }
+  .help-page:has(> .app-nav) {
+    padding-left: var(--nav-rail);
+  }
+  :is(.planner, .help-page) .app-nav {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: var(--nav-rail);
+    padding: 12px 4px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-right: 1px solid var(--color-border);
+  }
+  .app-nav :is(button, a) {
+    min-height: 64px;
+  }
+  .app-nav #nav-help {
+    margin-top: auto;
+  }
+  .app-nav #nav-more,
+  .more-menu {
+    display: none;
+  }
+}
+/* Phones: a bar at the bottom, More at its right end with Settings, Help and
+   What's new in its menu, above it; where the bar has room for one more
+   (600 px), Settings leaves the menu for it. It takes the home indicator's
+   safe area. Moving a point with the crosshair folds it away, giving the map
+   its room; while the on-screen keyboard is open (`keyboard-open`,
+   src/app-areas.ts), the field being typed in hides it in place, behind the
+   keyboard, so nothing moves while the keyboard opens, except on
+   a phone held sideways, where the panel beside the map is too short to
+   spare the bar's room and gets it back (`--nav-typing-block`). */
+@media (max-width: 759px), (max-height: 500px) {
+  .planner,
+  .help-page {
+    --nav-bar: calc(64px + env(safe-area-inset-bottom, 0px));
+    --nav-block: var(--nav-bar);
+    --main-safe-bottom: 0px;
+  }
+  :is(.planner, .help-page) .app-nav {
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    height: var(--nav-block);
+    visibility: var(--nav-visibility, visible);
+    padding: 4px calc(4px + env(safe-area-inset-right, 0px))
+      env(safe-area-inset-bottom, 0px)
+      calc(4px + env(safe-area-inset-left, 0px));
+    border-top: 1px solid var(--color-border);
+  }
+  .help-page:has(> .app-nav) {
+    padding-bottom: var(--nav-bar);
+  }
+  .app-nav :is(#nav-help, #nav-changelog) {
+    display: none;
+  }
+  :is([data-area='help'], [data-area='changelog']) #nav-more {
+    color: var(--color-primary-strong);
+  }
+  :is([data-area='help'], [data-area='changelog']) #nav-more .button-icon {
+    background: var(--color-soft);
+  }
+  .more-menu {
+    right: calc(8px + env(safe-area-inset-right, 0px));
+    bottom: calc(var(--nav-bar) + 8px);
+    max-height: calc(100dvh - var(--nav-bar) - 16px);
+  }
+  .app-nav :is(button, a) {
+    flex: 1 1 0;
+    height: 56px;
+    padding-inline: 0;
+  }
+  .app-nav .button-icon {
+    padding-inline: 14px;
+  }
+  .planner.placing-point {
+    --nav-block: 0px;
+    --main-safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .planner.placing-point .app-nav {
+    display: none;
+  }
+  .planner.keyboard-open:has(
+      main
+        :is(
+          input:not([type]),
+          input[type='text'],
+          input[type='email'],
+          input[type='search'],
+          input[type='number'],
+          textarea
+        ):focus
+    ) {
+    --nav-block: var(--nav-typing-block, var(--nav-bar));
+    --main-safe-bottom: var(--nav-typing-safe, 0px);
+    --nav-visibility: hidden;
+  }
+}
+@media (max-width: 599px) {
+  .app-nav #nav-settings {
+    display: none;
+  }
+  [data-area='settings'] #nav-more {
+    color: var(--color-primary-strong);
+  }
+  [data-area='settings'] #nav-more .button-icon {
+    background: var(--color-soft);
+  }
+}
+@media (min-width: 600px) {
+  #more-settings {
+    display: none;
+  }
+}
+.help-page .app-nav {
+  z-index: 2;
+}
+@media (max-height: 500px) {
+  .planner {
+    --nav-typing-block: 0px;
+    --nav-typing-safe: env(safe-area-inset-bottom, 0px);
+  }
+}
+/* Phones held sideways: a compact bar, its 44 px targets and border, each icon
+   beside its label, so the map and the panel beside it keep more of their
+   height. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .planner,
+  .help-page {
+    --nav-bar: calc(45px + env(safe-area-inset-bottom, 0px));
+  }
+  :is(.planner, .help-page) .app-nav {
+    padding-top: 0;
+  }
+  .app-nav :is(button, a) {
+    flex-direction: row;
+    gap: 4px;
+    height: 44px;
+    padding-block: 0;
+  }
+  .app-nav .button-icon {
+    padding: 3px 6px;
+  }
+}
+/* Under 375 px tall, what the map has no height left for. */
+@media (orientation: landscape) and (max-height: 374px) {
+  /* The closed panel rises over the bar, so with no hint above it a map
+     notice takes the hint's place, clear of the panel. */
+  .planner.panel-closed #map-note[hidden] ~ .map-notice {
+    top: calc(60px + var(--safe-top));
+  }
+  /* Beside the open panel, where the map tools take two rows (a notch's
+     safe areas) and the route is locked, so Undo and Redo are away, the map
+     above the bar is too short for the hint, a notice and the credits in one
+     column: the credits join the tools' corner, at the free end of the
+     second row (keepCreditsClear, src/map-credits.ts), and the notice
+     stands below the hint (three lines of Portuguese at most), the two set
+     a little tighter. */
+  .planner:not(.panel-closed) .map-top-right > .map-credits {
+    top: calc(var(--control) + 6px);
+    right: 0;
+    bottom: auto;
+  }
+  .planner.map-tools-wrapped:not(.panel-closed):not(.map-fullscreen):not(
+      :has(.map-history > :enabled)
+    )
+    :is(.map-note, .map-notice) {
+    padding: 6px 12px;
+    line-height: 1.3;
+  }
+  .planner.map-tools-wrapped:not(.panel-closed):not(.map-fullscreen):not(
+      :has(.map-history > :enabled)
+    )
+    .map-notice {
+    top: calc(179px + var(--safe-top));
+  }
+}
+@media print {
+  .help-page > .app-nav {
+    display: none;
+  }
+}
+/* Saved, Settings and My account: areas over the planner, which stays laid
+   out beneath them, inert. On wide screens each takes the panel's place,
+   the map beside it in view; on phones, the whole screen above the bar. */
+.app-area {
+  position: absolute;
+  z-index: 700;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: var(--panel-width);
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+/* The brand heads each area as it heads Plan's panel. */
+.area-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 56px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+.area-body {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.area-title {
+  margin: 0 0 12px;
+}
+.area-title:focus {
+  outline: none;
+}
+.area-title:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+/* Help and What's new: their pages' text, with the area's own title and no
+   header over it to clear. */
+.page-content h2 {
+  scroll-margin-top: 0;
+}
+.page-content > article > :first-child {
+  margin-top: 0;
+}
+/* Settings and My account: titled cards on a light ground. */
+.settings-body {
+  padding: 16px 12px 20px;
+  background: var(--color-subtle);
+}
+.settings-body > .area-title {
+  margin: 0 4px 4px;
+}
+/* Saved: its two lists, as tabs. */
+.area-tabs {
+  display: flex;
+  gap: 2px;
+  margin: 0 -16px 12px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--color-border);
+}
+#saved-places-panel .hint {
+  margin: 0 0 10px;
+}
+/* A content still being read: pale bars in its place, shown only when it takes
+   long enough to be noticed, so one ready at once never flashes them. */
+.skeleton {
+  display: grid;
+  gap: 10px;
+  opacity: 0;
+  animation: skeleton-in 200ms 250ms forwards;
+}
+.skeleton > span:not(.sr-only) {
+  height: 64px;
+  border-radius: var(--radius-large);
+  background: var(--color-border);
+  opacity: 0.6;
+  animation: skeleton-pulse 1.6s 450ms ease-in-out infinite alternate;
+}
+@keyframes skeleton-in {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes skeleton-pulse {
+  to {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton > span:not(.sr-only) {
+    animation: none;
+  }
+}
+@media (max-width: 759px), (max-height: 500px) {
+  .app-area {
+    right: 0;
+    width: auto;
+    padding: var(--safe-top) env(safe-area-inset-right, 0px) 0
+      env(safe-area-inset-left, 0px);
+    border: 0;
+  }
+  .area-head {
+    height: 52px;
+  }
 }
 /* Wide screens: the toggle collapses the sidebar from its header. */
 #panel-toggle {
@@ -1322,9 +1736,7 @@ header button.icon-control {
   cursor: pointer;
 }
 #route-details > details,
-#itinerary > details,
-.saved-routes,
-.favorites {
+#itinerary > details {
   border-top: 1px solid var(--color-border);
 }
 .summary-head #travel-route {
@@ -1335,25 +1747,11 @@ header button.icon-control {
   display: none;
 }
 #route-details > details[open],
-#itinerary > details[open],
-.saved-routes[open],
-.favorites[open] {
+#itinerary > details[open] {
   padding-bottom: 10px;
 }
 #itinerary:empty {
   display: none;
-}
-.saved-routes,
-.favorites {
-  border-bottom: 1px solid var(--color-border);
-}
-/* Favorite places sit right below Saved routes: one line between them. */
-.saved-routes + .favorites {
-  margin-top: -12px;
-  border-top: 0;
-}
-#route-details:not([hidden]) + .saved-routes {
-  margin-top: -12px;
 }
 .chips {
   display: flex;
@@ -1479,19 +1877,6 @@ div.step-item {
   color: var(--color-warning);
 }
 
-/* Saved routes. */
-.saved-routes #saved-count {
-  font-weight: 450;
-  color: var(--color-text-muted);
-}
-/* Favorite places (#52), listed like the saved routes. */
-.favorites #favorite-count {
-  font-weight: 450;
-  color: var(--color-text-muted);
-}
-.favorites .hint {
-  margin: 0 0 10px;
-}
 #add-favorite {
   width: 100%;
 }
@@ -1650,29 +2035,6 @@ div.step-item {
 #backup-status {
   margin: 8px 0 0;
 }
-/* Help, What's new and GitHub, centered under the panel's sections. */
-.planner footer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  margin-top: auto;
-  padding-top: 4px;
-  font-size: 13px;
-  color: var(--color-text-muted);
-}
-.planner footer a {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: var(--control);
-}
-.planner footer .button-icon {
-  width: 16px;
-  height: 16px;
-  flex: 0 0 16px;
-}
-
 /* Route actions, always in view below the scrolling panel (#301): the route
    name, then Save route and Export, whose menu opens above the bar. */
 .action-bar {
@@ -1924,66 +2286,10 @@ body.plan-empty .import-button .button-label {
   display: none;
 }
 
-/* Settings dialog. */
-dialog.settings {
-  width: min(480px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
-  padding: 0;
-  border: 0;
-  border-radius: 16px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: var(--shadow-raised);
-}
-dialog.settings[open] {
-  display: flex;
-  flex-direction: column;
-}
-dialog.settings::backdrop {
-  background: #1b293466;
-}
-.dialog-header {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px 10px 20px;
-}
-.dialog-header {
-  border-bottom: 1px solid var(--color-border);
-}
-.dialog-header h2 {
-  font-size: 18px;
-}
-.dialog-header button {
-  border-color: transparent;
-}
-.dialog-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: 6px 20px 12px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
 /* Settings in sections (#211): every choice applies at once. Each is a title
    over a card whose rows hold a name, then its value, switch or status at
    the row's end. */
-dialog.settings .dialog-body {
-  padding: 4px 12px 20px;
-  background: var(--color-subtle);
-}
-/* On the narrowest phones My account takes the width less 8 px a side,
-   past the browser's own limit for a dialog (100% less 2em and 6 px), so
-   Download my account data keeps to one line at its usual size; Settings
-   keep the browser's width. */
-@media (max-width: 340px) {
-  #account-dialog {
-    width: calc(100vw - 16px);
-    max-width: none;
-  }
-}
-.settings-section h3 {
+.settings-section > h2 {
   margin: 16px 4px 8px;
   font-size: 14px;
   font-weight: 650;
@@ -2389,7 +2695,7 @@ dialog.settings .dialog-body {
   gap: 8px;
   margin: -8px 0 12px;
 }
-.account-dialog .account-sheet-head h2 {
+.account-flow .account-sheet-head h2 {
   margin: 0;
   font-size: 20px;
   text-align: center;
@@ -2399,12 +2705,12 @@ dialog.settings .dialog-body {
   background: none;
   box-shadow: none;
 }
-.account-dialog > div:not(.account-sheet-head) > * + *,
-.account-dialog form > * + * {
+.account-flow > div:not(.account-sheet-head) > * + *,
+.account-flow form > * + * {
   margin-top: 12px;
 }
-.account-dialog form > p,
-.account-dialog > div > p {
+.account-flow form > p,
+.account-flow > div > p {
   margin-bottom: 0;
 }
 .settings-field {
@@ -2454,6 +2760,42 @@ dialog.settings .dialog-body {
   color: var(--color-primary);
   font-weight: 600;
 }
+/* Takes no tap for now (src/account-ui.ts), as a disabled button looks, but
+   keeps the focus. */
+.account-flow .account-action[aria-disabled='true'] {
+  border-color: var(--color-border);
+  background: #e8edf1;
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
+}
+/* At work: a turning ring before its words. */
+.account-action.working {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.account-action.working::before {
+  flex: none;
+  box-sizing: border-box;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentcolor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  content: '';
+  animation: account-work 0.8s linear infinite;
+}
+@keyframes account-work {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-action.working::before {
+    animation: none;
+  }
+}
 /* Turnstile's widget, shown only when Cloudflare asks something. */
 .account-check:empty:not(.account-check-shown) {
   display: none;
@@ -2462,12 +2804,12 @@ dialog.settings .dialog-body {
   display: flex;
   justify-content: center;
 }
-.account-dialog .account-terms {
+.account-flow .account-terms {
   font-size: 13px;
   text-align: center;
 }
 /* "Sent to" and the address on one centered line, the address cut. */
-.account-dialog .account-sent {
+.account-flow .account-sent {
   display: flex;
   justify-content: center;
   gap: 0.3em;
@@ -2477,6 +2819,33 @@ dialog.settings .dialog-body {
 }
 .account-sent span {
   flex: none;
+}
+/* The address a code went to, all of it the way back to correct it. */
+.account-flow .account-edit-label {
+  margin: 0 4px 6px;
+  color: var(--color-text-muted);
+  font-size: 15px;
+}
+.account-edit {
+  gap: 10px;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  padding-inline: 12px;
+  border-color: color-mix(in srgb, var(--color-primary) 35%, transparent);
+  border-radius: var(--radius-large);
+  background: var(--color-soft);
+  color: var(--color-primary-strong);
+  font-weight: 600;
+  text-align: left;
+}
+.account-edit .account-address {
+  flex: 1;
+  min-width: 0;
+}
+.account-edit[aria-disabled='true'] {
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
 }
 .account-sent strong {
   min-width: 0;
@@ -2495,14 +2864,14 @@ dialog.settings .dialog-body {
   gap: 8px;
 }
 /* What leaves the account and what stays: a name over its line. */
-.account-dialog .account-delete-what strong,
-.account-dialog .account-delete-what span {
+.account-flow .account-delete-what strong,
+.account-flow .account-delete-what span {
   display: block;
 }
-.account-dialog .account-delete-what span {
+.account-flow .account-delete-what span {
   color: var(--color-text-muted);
 }
-.account-dialog .account-delete-why {
+.account-flow .account-delete-why {
   margin: 0;
   font-size: 15px;
 }
@@ -2520,37 +2889,34 @@ dialog.settings .dialog-body {
 .account-check-shown {
   min-height: 65px;
 }
-.account-check-shown > * {
+.account-check-shown > *,
+#account-code-check > * {
   flex: 1;
+}
+/* New code, under the filled Confirm code: light, with a quiet edge. */
+.account-sign-in .account-secondary {
+  border-color: var(--color-border);
 }
 /* At 320 px the sheet's sides narrow to 10 px, so the field, Turnstile
    (300 px at least) and the button share one width. */
-dialog.nav-notice.account-dialog {
+dialog.nav-notice.account-flow {
   padding-inline: clamp(10px, calc((100vw - 300px) / 2), 16px);
 }
-/* Sign in opened with show() where the main pointer is a mouse
-   (showAsModal in src/account-ui.ts): fixed over everything as a modal
-   would be, its shadow dimming the page as the other sheets' backdrop
-   does. */
-#account-sign-in-dialog:not(:modal) {
-  position: fixed;
-  z-index: 5001;
-  box-shadow: 0 0 0 100vmax #1b293480;
+/* Signed out, My account's area holds the sign-in, under its title. At
+   320 px its sides narrow to 10 px, so the field, Turnstile (300 px at
+   least) and the button share one width. */
+.account-sign-in > * + * {
+  margin-top: 12px;
 }
-/* On wide screens with a mouse Sign in is a card in the middle of the
-   screen; touch screens, a phone held sideways included, keep the sheet
-   from the bottom. */
-@media (min-width: 760px) and (pointer: fine) and (hover: hover) {
-  dialog#account-sign-in-dialog {
-    max-width: 440px;
-    max-height: calc(100dvh - 48px);
-    margin: auto;
-    padding-bottom: 16px;
-    border-radius: 16px;
-  }
+.account-sign-in > h2 {
+  margin: 4px 4px 0;
+  font-size: 18px;
+}
+#account-body {
+  padding-inline: clamp(10px, calc((100vw - 300px) / 2), 12px);
 }
 /* The terms keep the sheet's gap under the button. */
-.account-dialog .account-terms {
+.account-flow .account-terms {
   margin: 12px 0 0;
 }
 .account-confirm {
@@ -2563,15 +2929,18 @@ dialog.nav-notice.account-dialog {
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
-.account-dialog .dialog-error {
+.account-flow .dialog-error {
   margin: 0;
 }
-.account-dialog .account-sheet-status {
-  margin: 4px 0 0;
-  text-align: center;
+/* A field that was refused marks its card, not a second box inside it. */
+.account-sign-in .settings-field input[aria-invalid='true'] {
+  outline: none;
 }
-.account-sheet-status:empty {
-  display: none;
+.account-sign-in .settings-card:has(input[aria-invalid='true']) {
+  border-color: var(--color-danger);
+}
+.account-sign-in .settings-field label {
+  text-wrap: balance;
 }
 /* Services in Settings (#51): each group a row, with a mark
    whose shape and color both say its worst status (a circle answered, a
@@ -2782,7 +3151,9 @@ dialog.nav-notice.account-dialog {
   z-index: 1001;
 }
 .map-bottom-left {
-  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(
+    10px + var(--main-safe-bottom, env(safe-area-inset-bottom, 0px))
+  );
   left: calc(10px + env(safe-area-inset-left, 0px));
   align-items: flex-start;
 }
@@ -2912,7 +3283,7 @@ dialog.nav-notice.account-dialog {
   display: grid;
   gap: 4px;
   width: 360px;
-  max-height: min(520px, calc(100dvh - 90px));
+  max-height: min(520px, calc(var(--app-h, 100dvh) - 90px));
   padding: 8px;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -3046,7 +3417,7 @@ dialog.nav-notice.account-dialog {
   position: absolute;
   z-index: 800;
   right: calc(10px + env(safe-area-inset-right, 0px));
-  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(10px + var(--main-safe-bottom));
   width: fit-content;
   height: 44px;
 }
@@ -3083,7 +3454,10 @@ dialog.nav-notice.account-dialog {
     line-height: 1.5;
   }
   .planner {
-    --sheet-half: min(55dvh, max(260px, calc(100dvh - 310px)));
+    --sheet-half: min(
+      calc(0.55 * var(--app-h)),
+      max(276px, calc(var(--app-h) - 310px))
+    );
   }
   .planner main {
     display: block;
@@ -3107,7 +3481,7 @@ dialog.nav-notice.account-dialog {
   /* Full height stops 8 px below the floating header, which sits below the
      top safe area (status bar, notch or Dynamic Island). */
   .planner.sheet-full .sheet {
-    height: calc(100dvh - 60px - var(--safe-top));
+    height: calc(var(--app-h) - 60px - var(--safe-top));
   }
   .planner.panel-closed .sheet {
     height: auto;
@@ -3131,7 +3505,7 @@ dialog.nav-notice.account-dialog {
     gap: 0;
     width: max-content;
     height: 44px;
-    padding: 0 0 0 8px;
+    padding: 0 8px;
     border: 0;
     border-radius: 10px;
     box-shadow: var(--shadow-control);
@@ -3275,7 +3649,7 @@ dialog.nav-notice.account-dialog {
   .action-bar,
   .planner.panel-closed .action-bar {
     display: flex;
-    padding: 10px 16px max(12px, env(safe-area-inset-bottom, 0px));
+    padding: 10px 16px max(12px, var(--main-safe-bottom));
   }
   /* The name is asked when saving, in its own sheet; the summary shows it
      as its title. */
@@ -3364,8 +3738,19 @@ dialog.nav-notice.account-dialog {
    phones upright, and the narrowest in landscape, where the tools stand in
    one row beside the header (568 px). */
 @media (max-width: 339px), (max-width: 599px) and (max-height: 500px) {
-  .planner .brand-name {
+  .planner .sheet .brand-name {
     display: none;
+  }
+  /* The mark alone, centered in a square as large as a map tool. */
+  .planner .sheet > header,
+  .planner.panel-closed .sheet > header {
+    justify-content: center;
+    width: var(--control);
+    padding: 0;
+  }
+  .planner .sheet .brand,
+  .planner .sheet .brand-icon {
+    margin-right: 0;
   }
 }
 /* Touch rows keep a 44px target. */
@@ -3418,6 +3803,54 @@ dialog.nav-notice.account-dialog {
   }
   .map-history:has(> :disabled) > :enabled {
     border-radius: 10px;
+  }
+}
+/* Short upright phones, under 634 px tall: the whole column of map tools
+   would reach the half sheet, which keeps its summary whole, so Compass,
+   Undo and Redo stand side by side in a strip at the top of the map,
+   between the brand and the column of Locate, Layers and More; they come
+   first in the page there too (TOOL_STRIP, src/map-controls.ts), so the
+   keyboard follows the strip, then the column. */
+@media (max-width: 759px) and (min-height: 501px) and (max-height: 633px) {
+  .map-corner > .map-action-control {
+    grid-template-columns: auto auto var(--control);
+    grid-template-rows: var(--control) var(--control) auto;
+    grid-template-areas:
+      'compass history tools'
+      '. . tools'
+      '. . more';
+    gap: 0 8px;
+    width: auto;
+    pointer-events: none;
+  }
+  .map-corner > .map-action-control > * {
+    pointer-events: auto;
+  }
+  .map-action-control > .map-tool-group:not(.map-history) {
+    grid-area: tools;
+  }
+  .map-action-control > .map-history {
+    grid-area: history;
+  }
+  .map-action-control > .map-history:has(> :enabled) {
+    display: flex;
+  }
+  .map-history > :first-child {
+    border-radius: 10px 0 0 10px;
+  }
+  .map-history > :last-child {
+    border-radius: 0 10px 10px 0;
+  }
+  .map-action-control > .map-more {
+    grid-area: more;
+    margin-top: 10px;
+  }
+  .map-action-control > #compass {
+    grid-area: compass;
+  }
+  /* More map tools opens beside the column, as elsewhere on phones. */
+  .map-more > .map-more-menu {
+    right: calc(var(--control) + 10px);
   }
 }
 /* Upright phones. */
@@ -3545,7 +3978,7 @@ dialog.nav-notice.account-dialog {
   }
   .planner:not(.panel-closed) .map-bottom-left,
   .planner .map-credits {
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(10px + var(--main-safe-bottom));
   }
   .planner:not(.panel-closed) .map-credits {
     right: calc(10px + env(safe-area-inset-right, 0px));
@@ -3565,7 +3998,7 @@ dialog.nav-notice.account-dialog {
       360px,
       calc(100vw - var(--side-panel) - 18px - env(safe-area-inset-right, 0px))
     );
-    max-height: calc(100dvh - 76px);
+    max-height: calc(var(--app-h) - 76px);
   }
   .planner.map-fullscreen #layers-menu {
     width: min(
@@ -3594,7 +4027,7 @@ dialog.nav-notice.account-dialog {
   }
   .planner.map-tools-wrapped:not(.panel-closed):not(.map-fullscreen)
     #layers-menu {
-    max-height: calc(100dvh - 126px);
+    max-height: calc(var(--app-h) - 126px);
   }
 }
 /* The narrowest of them, under 620 px wide. */
@@ -3641,9 +4074,10 @@ dialog.nav-notice.account-dialog {
   white-space: nowrap;
 }
 /* Narrow phones keep the logo and drop the brand text, so the language and
-   Back to map (Voltar ao mapa) fit on one line. */
+   Back to map (Voltar ao mapa) fit on one line; Help and What's new have
+   neither. */
 @media (max-width: 379px) {
-  .help-page .brand-name {
+  .help-page:not(:has(> .app-nav)) .brand-name {
     display: none;
   }
 }
@@ -3651,13 +4085,40 @@ dialog.nav-notice.account-dialog {
   margin: 12px 0 22px;
   font-size: 28px;
 }
-.help-page h2 {
+:is(.help-page, .page-content) h2 {
   margin: 32px 0 8px;
   padding-top: 20px;
   border-top: 1px solid var(--color-border);
   font-size: 20px;
   /* A section opened from the index shows below the sticky header. */
   scroll-margin-top: 72px;
+}
+/* Help and What's new on their own (reloaded, or by their address) look as the
+   planner's area of the same text (`.page-area`). */
+.help-page:has(> .app-nav) h1 {
+  margin: 0 0 12px;
+  font-size: 22px;
+}
+.help-page:has(> .app-nav) h1 + * {
+  margin-top: 0;
+}
+@media (max-width: 759px), (max-height: 500px) {
+  .help-page:has(> .app-nav) main {
+    max-width: none;
+    padding: 16px;
+  }
+  .help-page:has(> .app-nav) header {
+    height: 52px;
+  }
+  .help-page:has(> .app-nav) .brand-icon {
+    width: 26px;
+    height: 26px;
+    margin-right: 6px;
+  }
+  .help-page:has(> .app-nav) .brand-name {
+    width: auto;
+    height: 19px;
+  }
 }
 /* Navi, the mascot, greets beside Create a route: a card with the section's
    title and a short lead, her picture at the side. The picture keeps its
@@ -3674,7 +4135,7 @@ dialog.nav-notice.account-dialog {
   border-radius: var(--radius-large);
   background: var(--color-soft);
 }
-.help-page .help-navi h2 {
+:is(.help-page, .page-content) .help-navi h2 {
   margin: 4px 0 6px;
   padding-top: 0;
   border-top: 0;
@@ -3683,7 +4144,7 @@ dialog.nav-notice.account-dialog {
   /* Opened from the index, the greeting above the title stays in view. */
   scroll-margin-top: 120px;
 }
-.help-page .help-navi-hello {
+:is(.help-page, .page-content) .help-navi-hello {
   margin: 0;
   font-size: 13px;
   font-weight: 700;
@@ -3692,7 +4153,7 @@ dialog.nav-notice.account-dialog {
   text-transform: uppercase;
   color: var(--color-primary-strong);
 }
-.help-page .help-navi-lead {
+:is(.help-page, .page-content) .help-navi-lead {
   margin: 0;
 }
 .help-navi-art {
@@ -3703,10 +4164,10 @@ dialog.nav-notice.account-dialog {
   .help-navi {
     padding: 16px 12px 16px 16px;
   }
-  .help-page .help-navi h2 {
+  :is(.help-page, .page-content) .help-navi h2 {
     font-size: 21px;
   }
-  .help-page .help-navi-hello {
+  :is(.help-page, .page-content) .help-navi-hello {
     letter-spacing: 0.06em;
   }
   .help-navi-art {
@@ -3878,7 +4339,7 @@ dialog.nav-notice.account-dialog {
   margin: 0;
   padding-left: 20px;
 }
-.help-page .help-index li {
+:is(.help-page, .page-content) .help-index li {
   break-inside: avoid;
   line-height: 1.5;
   padding: 3px 0;
@@ -3888,8 +4349,7 @@ dialog.nav-notice.account-dialog {
     columns: 1;
   }
 }
-.help-page p,
-.help-page li {
+:is(.help-page, .page-content) :is(p, li) {
   /* Long URLs and terms such as one-request/second break at 320 px. */
   overflow-wrap: break-word;
   font-size: 16px;
@@ -3968,7 +4428,7 @@ dialog.nav-notice.account-dialog {
     font-size: 13px;
   }
 }
-.help-page pre {
+:is(.help-page, .page-content) pre {
   padding: 14px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -5684,10 +6144,8 @@ html.ios-web-app {
   height: var(--safe-top);
   background: #fff;
 }
-/* Modal cards, and Sign in, which acts as one, stay between that strip and
-   the home indicator. */
-dialog:modal:not(.nav-screen),
-#account-sign-in-dialog {
+/* Modal cards stay between that strip and the home indicator. */
+dialog:modal:not(.nav-screen) {
   inset: var(--safe-top) 0 env(safe-area-inset-bottom, 0px);
   max-height: calc(
     100dvh - var(--safe-top) - env(safe-area-inset-bottom, 0px) - 24px
@@ -7125,7 +7583,8 @@ body.route-shown .route-tabs {
   scrollbar-width: none;
   border-bottom: 1px solid var(--color-border);
 }
-.route-tabs button {
+.route-tabs button,
+.area-tabs button {
   flex: none;
   min-height: var(--control);
   padding: 0 10px;
@@ -7137,7 +7596,8 @@ body.route-shown .route-tabs {
   font-weight: 600;
   white-space: nowrap;
 }
-.route-tabs button[aria-selected='true'] {
+.route-tabs button[aria-selected='true'],
+.area-tabs button[aria-selected='true'] {
   border-bottom-color: var(--color-primary);
   color: var(--color-primary-strong);
   font-weight: 700;
@@ -7380,19 +7840,6 @@ body.route-shown #itinerary ul {
   .switch,
   .switch::before {
     transition: none;
-  }
-}
-
-/* On phones the header is a floating card: a short rule parts the logo
-   from Settings. */
-@media (max-width: 759px), (max-height: 500px) {
-  .planner .brand::after {
-    content: '';
-    align-self: center;
-    width: 1px;
-    height: 24px;
-    margin-left: 12px;
-    background: var(--color-border);
   }
 }
 

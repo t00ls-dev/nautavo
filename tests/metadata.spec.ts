@@ -8,7 +8,6 @@ import {
   setLanguage,
   overlapping,
   pagePaths,
-  separatePages,
   contentPages,
 } from './app-helpers';
 test('SEO metadata stays localized and excludes private route state', async ({
@@ -184,19 +183,17 @@ test('help switches language and metadata while preserving the route in its retu
   await expect(page.locator('#help-pt')).toBeVisible();
   await expect(page.locator('#help-en')).toBeHidden();
   await expect(page).toHaveTitle(/Ajuda/);
-  await expect(page.locator('#back')).toHaveAttribute('href', './' + hash);
-  await setLanguage(page, 'en');
+  await expect(page.locator('#nav-plan')).toHaveAttribute('href', './' + hash);
+  await expect(page.locator('#nav-plan')).toHaveText('Planejar');
+  await page.goto(base + 'help?lang=en' + hash);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('#help-en')).toBeVisible();
   await expect(page.locator('#help-pt')).toBeHidden();
   await expect(page).toHaveTitle(/Route Planning/);
-  await expect(page.locator('#back')).toHaveAttribute('href', './' + hash);
+  await expect(page.locator('#nav-plan')).toHaveAttribute('href', './' + hash);
   expect(new URL(page.url()).hash).toBe(hash);
-  // English chosen and remembered is the canonical bare URL.
+  // English, the device's language, is the canonical bare URL.
   expect(new URL(page.url()).search).toBe('');
-  await setLanguage(page, 'pt');
-  await expect(page.locator('#help-pt')).toBeVisible();
-  await expect(page.locator('#back')).toHaveText('Voltar ao mapa');
 });
 
 test('English pages keep ?lang=en only where the device would open the bare URL in Portuguese', async ({
@@ -209,11 +206,11 @@ test('English pages keep ?lang=en only where the device would open the bare URL 
   const hash = encodeState({ ...defaults(), language: 'en' });
   await page.goto(base + hash);
   await expect(page.locator('#language')).toHaveValue('en');
-  await expect(page.locator('#help')).toHaveAttribute(
+  await expect(page.locator('#nav-help')).toHaveAttribute(
     'href',
     /^\.\/help\?lang=en#v2=/,
   );
-  await expect(page.locator('#changelog')).toHaveAttribute(
+  await expect(page.locator('#nav-changelog')).toHaveAttribute(
     'href',
     /^\.\/changelog\?lang=en#v2=/,
   );
@@ -223,7 +220,7 @@ test('English pages keep ?lang=en only where the device would open the bare URL 
   await expect(
     page.locator('#help-en a[data-page-link][href^="./changelog"]'),
   ).toHaveAttribute('href', './changelog?lang=en#v2=abc');
-  await expect(page.locator('#back')).toHaveAttribute('href', './#v2=abc');
+  await expect(page.locator('#nav-plan')).toHaveAttribute('href', './#v2=abc');
 });
 
 test('an old ?lang=en link opens in English at its section and drops the redundant query', async ({
@@ -237,16 +234,16 @@ test('an old ?lang=en link opens in English at its section and drops the redunda
   await expect(
     page.locator('#help-en a[data-page-link][href^="./changelog"]'),
   ).toHaveAttribute('href', './changelog#v2=abc');
-  await expect(page.locator('#back')).toHaveAttribute('href', './#v2=abc');
+  await expect(page.locator('#nav-plan')).toHaveAttribute('href', './#v2=abc');
 });
 
-test('help opens at a linked section and keeps the route hash for Back to map', async ({
+test('help opens at a linked section and keeps the route hash for the planner', async ({
   page,
 }) => {
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
   await page.goto(`${base}help?lang=pt&section=elevation#v2=abc`);
   await expect(page.locator('#elevation-pt')).toBeInViewport();
-  await expect(page.locator('#back')).toHaveAttribute('href', './#v2=abc');
+  await expect(page.locator('#nav-plan')).toHaveAttribute('href', './#v2=abc');
 });
 
 for (const language of ['en', 'pt'] as const)
@@ -265,7 +262,7 @@ for (const language of ['en', 'pt'] as const)
     });
     await expect(link).toHaveAttribute(
       'href',
-      `?${language === 'pt' ? 'lang=pt&' : ''}section=attention#v2=abc`,
+      `./help?${language === 'pt' ? 'lang=pt&' : ''}section=attention#v2=abc`,
     );
     await link.click();
     const section = page.locator(`#attention-${language}`);
@@ -357,7 +354,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
     expect(await file()).toBe(still);
   });
 
-test("What's new switches language and metadata and keeps the route for Back to map", async ({
+test("What's new has each language and its metadata and keeps the route for the planner", async ({
   page,
 }) => {
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
@@ -370,8 +367,8 @@ test("What's new switches language and metadata and keeps the route for Back to 
     'href',
     'https://nautavo.com/changelog?lang=pt',
   );
-  await expect(page.locator('#back')).toHaveAttribute('href', './#v2=abc');
-  await setLanguage(page, 'en');
+  await expect(page.locator('#nav-plan')).toHaveAttribute('href', './#v2=abc');
+  await page.goto(base + 'changelog?lang=en#v2=abc');
   await expect(page.locator('#changelog-en')).toBeVisible();
   await expect(page).toHaveTitle("Nautavo: What's New");
   await expect(page.locator('meta[name=description]')).toHaveAttribute(
@@ -394,13 +391,13 @@ test("What's new switches language and metadata and keeps the route for Back to 
   );
 });
 
-test("the panel footer and the help page link to What's new in the chosen language", async ({
+test("the main navigation's More and the help page link to What's new in the chosen language", async ({
   page,
 }) => {
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
   await page.goto(base);
   await setLanguage(page, 'pt');
-  const link = page.locator('#changelog');
+  const link = page.locator('#more-changelog');
   await expect(link).toHaveText('Novidades');
   await expect(link).toHaveAttribute('href', /^\.\/changelog\?lang=pt#/);
   await page.goto(base + 'help?lang=pt#v2=abc');
@@ -411,7 +408,7 @@ test("the panel footer and the help page link to What's new in the chosen langua
 
 // One test per page, each in both languages at every width: 80 page loads in
 // one test came close to its 30 s limit on the CI runners.
-for (const path of separatePages)
+for (const path of contentPages)
   test(`the header of ${path} fits on one line from 320 px`, async ({
     page,
   }) => {

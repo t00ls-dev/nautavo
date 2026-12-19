@@ -1,5 +1,12 @@
 import { byId as $, text } from './dom';
-import { type Coord, type Point, type Route, type State, meters } from './core';
+import {
+  type Coord,
+  type Point,
+  type Route,
+  type State,
+  encodeState,
+  meters,
+} from './core';
 import { FAVORITE_ICONS, coordText, favoriteDialog } from './favorite-dialog';
 import {
   type Favorite,
@@ -28,6 +35,8 @@ import { notify } from './snackbar';
 import { type IconName, icon, iconControl } from './icons';
 import type { PlannerMap } from './planner-map';
 import { compactLayout } from './panel';
+import { showArea } from './app-areas';
+import { tabKeys } from './route-tabs';
 import { distanceLabel } from './units';
 import { distanceUnits } from './unit-preferences';
 import { getPosition, gpsPoint, positionView } from './location';
@@ -51,8 +60,8 @@ export function setupLibrary(deps: {
   editBlocked: () => boolean;
   /** Returns what takes the status back to Route ready (main.ts). */
   status: (message: string, error?: boolean) => () => void;
-  /** Opens a saved route on screen. */
-  open: (record: SavedRoute) => void;
+  /** Opens a saved route on screen; false when editing is blocked. */
+  open: (record: SavedRoute) => boolean;
   pointValue: (point: Point) => string;
   /** The route takes this name, as the Route name field gives it. */
   rename: (name: string) => void;
@@ -144,7 +153,6 @@ export function setupLibrary(deps: {
     if (version !== favoriteRevision) return;
     favoriteEntries = rows;
     readEnded('favorites', true);
-    $('favorite-count').textContent = `(${favoriteEntries.length})`;
     const list = $('favorite-list');
     list.replaceChildren();
     if (!favoriteEntries.length)
@@ -156,10 +164,14 @@ export function setupLibrary(deps: {
           name: favorite.name,
           detail: favorite.place ?? coordText(favorite.coord),
           primary: `${t('Show on map')}: ${favorite.name}`,
-          // A tap on the name shows the place on the map.
+          // A tap on the name shows the place on the map, in Plan; it
+          // changes no point.
           onPrimary: () => {
-            if (!$('route-panel').hidden && compactLayout())
+            showArea('plan');
+            if (!$('route-panel').hidden && compactLayout()) {
               $('panel-toggle').click();
+              $('panel-toggle').focus({ preventScroll: true });
+            }
             deps.map.panTo(favorite.coord);
           },
           actions: [
@@ -225,8 +237,8 @@ export function setupLibrary(deps: {
   }
   /**
    * Whether each list's last read went well, undefined until its first one
-   * ends. A failed read keeps the last list read on screen, and a list never
-   * read shows no count rather than none (#453).
+   * ends, while its place is held (`skeleton`). A failed read keeps the last
+   * list read on screen (#453).
    */
   const listRead: Record<'routes' | 'favorites', boolean | undefined> = {
     routes: undefined,
@@ -237,10 +249,8 @@ export function setupLibrary(deps: {
   const READ_AGAIN = 'All data was read. Tap Save backup again.';
   function readEnded(list: 'routes' | 'favorites', ok: boolean) {
     const say = list === 'routes' ? libraryMessage : favoriteMessage;
+    $(list === 'routes' ? 'saved-loading' : 'favorites-loading').hidden = true;
     if (!ok) {
-      if (listRead[list] === undefined)
-        $(list === 'routes' ? 'saved-count' : 'favorite-count').textContent =
-          '';
       say(
         list === 'routes'
           ? 'Local route storage is unavailable in this browser.'
@@ -285,17 +295,58 @@ export function setupLibrary(deps: {
   /** When this page started: a refusal answered before it is from an
    * earlier check, and the warning says when. */
   const pageStart = new Date().toISOString();
-  const savedSummary = () =>
-    $('saved-list').parentElement?.querySelector('summary');
-  function openSaved(record: SavedRoute, button: HTMLButtonElement) {
-    const hadFocus = document.activeElement === button;
-    deps.open(record);
-    // Opening the first route can move the library below the route details,
-    // detaching and reinserting the same button before the list is read again.
-    if (hadFocus && document.activeElement === document.body) {
-      const target = button.getClientRects().length ? button : savedSummary();
-      target?.focus({ preventScroll: true });
+  /** A route's state as a link holds it, without the language. */
+  function routeKey(state: State) {
+    const route = { ...state };
+    delete route.language;
+    return encodeState(route);
+  }
+  /**
+   * Whether the route on screen holds work kept nowhere else: points set,
+   * and neither the saved route last opened or saved as it was then (an edit
+   * since, even undone and redone, moves the undo step) nor the same as a
+   * saved route (one opened from its link); or text typed in a point's
+   * field. A saved route opened and left as it was holds none.
+   */
+  function unsavedWork(): boolean {
+    if (deps.pending()) return true;
+    const state = deps.state();
+    if (!state.points.some((point) => point.coord)) return false;
+    if (
+      opened &&
+      opened.mark === deps.undoMark() &&
+      savedEntries.some((r) => r.id === opened!.id)
+    )
+      return false;
+    const key = routeKey(state);
+    return !savedEntries.some((r) => routeKey(r.state) === key);
+  }
+  /** Asks before another route replaces unsaved work: true to open it. */
+  function confirmReplace(): Promise<boolean> {
+    const sheet = $<HTMLDialogElement>('replace-dialog');
+    return new Promise((resolve) => {
+      sheet.returnValue = '';
+      sheet.addEventListener(
+        'close',
+        () => resolve(sheet.returnValue === 'open'),
+        { once: true },
+      );
+      sheet.showModal();
+      // The sheet itself, so its title and words are read first.
+      sheet.focus();
+    });
+  }
+  async function openSaved(record: SavedRoute) {
+    if (deps.editBlocked()) {
+      // Said in Plan's status, and here beside the list.
+      if (deps.locked())
+        libraryMessage('Route locked. Unlock editing to change it.', true);
+      return;
     }
+    // Cancel leaves everything as it was, the focus back on the route.
+    if (unsavedWork() && !(await confirmReplace())) return;
+    // Plan shows it, from its title.
+    if (deps.open(record)) showArea('plan', { restore: false });
   }
   async function refreshSavedRoutes() {
     const version = ++libraryRevision;
@@ -323,7 +374,6 @@ export function setupLibrary(deps: {
     if (version !== libraryRevision) return;
     readEnded('routes', true);
     savedEntries = rows;
-    $('saved-count').textContent = `(${rows.length})`;
     const list = $('saved-list');
     // Only follow focus if it is still in a row when the read finishes.
     const focus =
@@ -367,7 +417,7 @@ export function setupLibrary(deps: {
         // and sorts it.
         detail: distanceLabel(record.route.distance, distanceUnits(), locale),
         primary: `Open saved route: ${record.name}`,
-        onPrimary: () => openSaved(record, button),
+        onPrimary: () => void openSaved(record),
         ...(warning ? { warning } : {}),
         // Its files come from Export once it is open.
         actions: [
@@ -402,8 +452,8 @@ export function setupLibrary(deps: {
       const restore =
         target && !target.disabled && target.getClientRects().length
           ? target
-          : savedSummary();
-      restore?.focus({ preventScroll: true });
+          : $('saved-tab-routes');
+      restore.focus({ preventScroll: true });
     }
     updateBackupButton();
     updateSaveButton();
@@ -729,6 +779,7 @@ export function setupLibrary(deps: {
 
   // Changes from the account (src/sync.ts) show in both lists, and what it
   // answered of the routes sent from here in Saved routes.
+  setupSavedArea();
   libraryChanges.addEventListener('synced', () => {
     void refreshSavedRoutes();
     void refreshFavorites();
@@ -768,4 +819,40 @@ export function setupLibrary(deps: {
         .forEach((button) => (button.disabled = deps.locked()));
     },
   };
+}
+
+/**
+ * Saved (src/app-areas.ts): Routes and Favorite places, one shown at a time.
+ * The tab last chosen stays while the page is open.
+ */
+function setupSavedArea() {
+  const tabs = [
+    {
+      tab: $('saved-tab-routes'),
+      panel: $('saved-routes-panel'),
+    },
+    {
+      tab: $('saved-tab-places'),
+      panel: $('saved-places-panel'),
+    },
+  ];
+  type Tab = (typeof tabs)[number];
+  let selected = tabs[0];
+  function select(chosen: Tab, focus = false) {
+    selected = chosen;
+    for (const entry of tabs) {
+      const on = entry === chosen;
+      entry.tab.setAttribute('aria-selected', String(on));
+      entry.tab.tabIndex = on ? 0 : -1;
+      entry.panel.hidden = !on;
+    }
+    if (focus) chosen.tab.focus();
+  }
+  for (const entry of tabs) entry.tab.onclick = () => select(entry);
+  tabKeys(
+    $('saved-tabs'),
+    () => tabs,
+    () => selected,
+    (entry) => select(entry, true),
+  );
 }

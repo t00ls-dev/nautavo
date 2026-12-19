@@ -15,6 +15,7 @@ import {
   openTab,
   travelRoute,
   serverFailure,
+  openArea,
 } from './app-helpers';
 import { BASEMAP_STYLE, chooseColoring, scriptedTouches } from './map-helpers';
 import { encodeState } from '../src/core';
@@ -439,13 +440,13 @@ test.describe('phone navigation', () => {
     await expect(page.locator('#nav-screen')).toBeVisible();
     await expect(page.locator('#nav-notice')).toBeHidden();
     await page.locator('#nav-stop').click();
-    await page.locator('#open-settings').click();
+    await openArea(page, 'settings');
     const setting = page
-      .locator('#settings-dialog')
+      .locator('#settings-area')
       .getByLabel('Show the start notice');
     await expect(setting).not.toBeChecked();
     await setting.check();
-    await page.keyboard.press('Escape');
+    await page.locator('#nav-plan').click();
     await page.locator('#navigate').click();
     await expect(page.locator('#nav-notice')).toBeVisible();
   });
@@ -1267,9 +1268,9 @@ test.describe('phone navigation', () => {
     expect(
       await page.evaluate(() => localStorage.getItem('auto-reroute')),
     ).toBe('off');
-    await page.locator('#open-settings').click();
+    await openArea(page, 'settings');
     const setting = page
-      .locator('#settings-dialog')
+      .locator('#settings-area')
       .getByLabel('Recalculate off route');
     await expect(setting).not.toBeChecked();
     await setting.check();
@@ -2318,7 +2319,7 @@ test.describe('phone navigation', () => {
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'false');
     await page.locator('#nav-stop').click();
-    await page.locator('#open-settings').click();
+    await openArea(page, 'settings');
     await expect(page.locator('#voice-setting')).not.toBeChecked();
   });
 

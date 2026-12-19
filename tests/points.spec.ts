@@ -58,6 +58,8 @@ import {
   snackbarShown,
   snackbarSpeech,
   SNACKBAR_GONE,
+  openArea,
+  expectSaved,
 } from './app-helpers';
 import { OSRM_PATH } from '../src/routing-proxy-format';
 const start = '-22.930929, -43.238286',
@@ -1306,7 +1308,7 @@ test.describe('a browser set to American English', () => {
     await fillPair(page);
     await expect(page.locator('#summary')).toContainText('26.1 mi');
     await expect(page.locator('#speed-unit')).toHaveText('mph');
-    await page.locator('#open-settings').click();
+    await openArea(page, 'settings');
     await expect(page.locator('#distance-units')).toHaveValue('auto');
     await expect(page.locator('#distance-units option[value=auto]')).toHaveText(
       'Auto (mi)',
@@ -1315,10 +1317,10 @@ test.describe('a browser set to American English', () => {
       page.locator('#temperature-units option[value=auto]'),
     ).toHaveText('Auto (°F)');
     await page.locator('#distance-units').selectOption('metric');
-    await page.locator('#close-settings').click();
+    await page.locator('#nav-plan').click();
     await expect(page.locator('#summary')).toContainText('42 km');
     await setLanguage(page, 'pt');
-    await page.locator('#open-settings').click();
+    await openArea(page, 'settings');
     await expect(page.locator('#distance-units option[value=auto]')).toHaveText(
       'Auto (mi)',
     );
@@ -1337,7 +1339,7 @@ test.describe('a browser set to British English in Australia', () => {
     await fillPair(page);
     await expect(page.locator('#summary')).toContainText('42 km');
     await expect(page.locator('#speed-unit')).toHaveText('km/h');
-    await page.locator('#open-settings').click();
+    await openArea(page, 'settings');
     await expect(page.locator('#distance-units option[value=auto]')).toHaveText(
       'Auto (km)',
     );
@@ -1436,14 +1438,13 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
     await expect(page).toHaveURL(/\?lang=pt#v2=/);
     await page.reload();
     await shown(page);
-    // Help and What's new open in a new tab; here in the same one, with the
-    // page's mocks.
+    // Help and What's new opened on their own, from their links' address.
     for (const link of ['help', 'changelog']) {
-      const href = await page.locator(`#${link}`).getAttribute('href');
+      const href = await page.locator(`#nav-${link}`).getAttribute('href');
       expect(href).toMatch(/#v2=/);
       await page.goto(new URL(href!, page.url()).href);
-      await expect(page.locator('#back')).toHaveAttribute('href', /#v2=/);
-      await page.locator('#back').click();
+      await expect(page.locator('#nav-plan')).toHaveAttribute('href', /#v2=/);
+      await page.locator('#nav-plan').click();
       await shown(page);
     }
   });
@@ -1734,7 +1735,7 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
       // seems to keep it, and no link is offered.
       await expect(page.locator('#route-name')).toHaveValue(route.name);
       expect(new URL(page.url()).hash).toBe('');
-      await expect(page.locator('#help')).not.toHaveAttribute('href', /#/);
+      await expect(page.locator('#nav-help')).not.toHaveAttribute('href', /#/);
       await page.evaluate(() => navigator.clipboard.writeText('before'));
       await exportAs(page, 'share');
       await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
@@ -1935,10 +1936,11 @@ test('the edit lock disables and enables opening saved routes, however the list 
   await fillPair(page);
   await page.locator('#route-name').fill('Locked route');
   await saveRoute(page);
-  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  await expectSaved(page, { routes: 1 });
   await openSavedRoutes(page);
   const open = page.locator('#saved-list .library-open');
   await expect(open).toBeEnabled();
+  await openArea(page, 'plan');
   await pressMapTool(page, 'lock');
   await expect(open).toBeDisabled();
   // A language change while locked draws the list again, still disabled.
@@ -1989,7 +1991,7 @@ for (const language of ['en', 'pt'] as const)
     // The save is said once, at the top (#213).
     await expect(message).toBeEmpty();
     await page.getByRole('button', { name: say.delete, exact: true }).click();
-    await expect(page.locator('#saved-count')).toHaveText('(0)');
+    await expectSaved(page, { routes: 0 });
     expect(await libraryEntry(page, 'routes', 'weekend route')).toBeNull();
     // Only the mark of the deletion stays: no name, points or geometry.
     const [mark] = (await libraryEntry(page, 'routes')) as {
@@ -2005,7 +2007,7 @@ for (const language of ['en', 'pt'] as const)
     await expect(message).toContainText(say.deleted);
     await message.getByRole('button', { name: say.undo }).click();
     await expect(message).toHaveText(say.restored);
-    await expect(page.locator('#saved-count')).toHaveText('(1)');
+    await expectSaved(page, { routes: 1 });
     // Back with its id, changed after its deletion.
     const restored = (await libraryEntry(page, 'routes', 'weekend route')) as {
       changedAt: string;
@@ -2063,6 +2065,7 @@ for (const language of ['en', 'pt'] as const)
     // With no notice showing, opening shows none.
     await page.getByRole('button', { name: say.dismiss, exact: true }).click();
     expect(await snackbarShown(page, '#snackbar')).toEqual(SNACKBAR_GONE);
+    await openSavedRoutes(page);
     await page.getByRole('button', { name: say.open, exact: true }).click();
     await expect(page.locator('#snackbar [role="status"]')).toHaveText(
       say.opened,
@@ -2086,39 +2089,32 @@ for (const language of ['en', 'pt'] as const)
     });
   });
 
-/** Two saved routes, Weekend route open, Saved routes shown: the button
- * that opens Weekend route again. */
+/** Two saved routes, Weekend route open in Plan. */
 async function twoSavedRoutes(
   page: Page,
   width: number,
+  height: number,
   language: 'en' | 'pt',
 ) {
-  await page.setViewportSize({ width, height: 800 });
+  await page.setViewportSize({ width, height });
   await setup(page);
   await setLanguage(page, language);
   await fillPair(page);
   await saveRoute(page, 'Another route');
-  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  await expectSaved(page, { routes: 1 });
   await page.goto(base);
   await setLanguage(page, language);
   await fillPair(page);
   await saveRoute(page, 'Weekend route');
-  await expect(page.locator('#saved-count')).toHaveText('(2)');
-  await openSavedRoutes(page);
-  return page.getByRole('button', {
-    name: openTexts[language].open,
-    exact: true,
-  });
+  await expectSaved(page, { routes: 2 });
 }
 
 for (const width of [320, 360, 390, 430, 1280])
   for (const language of ['en', 'pt'] as const)
-    test(`opening a saved route keeps keyboard focus at ${width} px in ${language}`, async ({
+    test(`opening a saved route with the keyboard goes to the title of Plan, its panel as it was, at ${width} px in ${language}`, async ({
       page,
     }) => {
-      const open = await twoSavedRoutes(page, width, language);
-      await open.focus();
-      const original = await open.elementHandle();
+      await twoSavedRoutes(page, width, 800, language);
       const position = () =>
         page.locator('#route-panel').evaluate((panel) => ({
           scroll: panel.scrollTop,
@@ -2127,12 +2123,12 @@ for (const width of [320, 360, 390, 430, 1280])
             .height,
         }));
       const before = await position();
+      await openSavedRoutes(page);
+      await page
+        .getByRole('button', { name: openTexts[language].open, exact: true })
+        .focus();
       await page.keyboard.press('Enter');
-      // Wait for the new row, not the original button just after Enter.
-      await expect
-        .poll(() => original.evaluate((el) => el.isConnected))
-        .toBe(false);
-      await expect(open).toBeFocused();
+      await expect(page.locator('#route-panel > h1')).toBeFocused();
       expect(await position()).toEqual(before);
       // Said as #498 does, with no bar of its own: the save's notice stays.
       await expect(page.locator('#snackbar [role="status"]')).toHaveText(
@@ -2144,13 +2140,6 @@ for (const width of [320, 360, 390, 430, 1280])
           hasText: openTexts[language].opened,
         }),
       ).toHaveCount(0);
-      await page.keyboard.press('Tab');
-      await expect(
-        page.getByRole('button', {
-          name: saveTexts[language].delete,
-          exact: true,
-        }),
-      ).toBeFocused();
     });
 
 // Opening fits the name field to the route's name again: the panel stays
@@ -2168,7 +2157,8 @@ for (const width of [390, 1280])
       }) => {
         // One opening per pixel of the summary in this group.
         test.setTimeout(90000);
-        await twoSavedRoutes(page, width, language);
+        // Short enough on a wide screen for the panel to scroll.
+        await twoSavedRoutes(page, width, width < 760 ? 800 : 560, language);
         const panel = page.locator('#route-panel');
         const end = await panel.evaluate(
           (panel, summary) =>
@@ -2183,7 +2173,7 @@ for (const width of [390, 1280])
           await page.locator('#summary').elementHandle(),
         );
         // In the page, so every position is tried within the test's time: the
-        // focused button activated as Enter does, then the list read again.
+        // route opened from Saved, then its list read again.
         const moved = await page.evaluate(
           async ([end, group, groups]) => {
             const panel = document.querySelector<HTMLElement>('#route-panel')!;
@@ -2197,13 +2187,13 @@ for (const width of [390, 1280])
             const moved: string[] = [];
             for (let top = group; top <= end; top += groups) {
               panel.scrollTop = top;
+              document.getElementById('nav-saved')!.click();
               const original = button();
-              original.focus({ preventScroll: true });
               original.click();
               while (original.isConnected) await frame();
               await frame();
               const after = panel.scrollTop;
-              if (document.activeElement !== button())
+              if (document.activeElement !== panel.querySelector(':scope > h1'))
                 moved.push(`${top}: focus`);
               if (after !== top) moved.push(`${top} -> ${after}`);
             }
@@ -2216,51 +2206,6 @@ for (const width of [390, 1280])
         expect(moved).toEqual([]);
       });
 
-for (const width of [320, 1280])
-  for (const language of ['en', 'pt'] as const)
-    test(`opening the first saved route keeps focus when the library moves, and a later move wins, at ${width} px in ${language}`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: 800 });
-      await setup(page);
-      await setLanguage(page, language);
-      await fillPair(page);
-      await saveRoute(page, 'Weekend route');
-      await expect(page.locator('#saved-count')).toHaveText('(1)');
-      await page.goto(base);
-      await setLanguage(page, language);
-      await expect(page.locator('body')).toHaveClass(/plan-empty/);
-      await openSavedRoutes(page);
-      await page.locator('.saved-routes > summary').focus();
-      await page.keyboard.press('Tab');
-      const open = page.getByRole('button', {
-        name: openTexts[language].open,
-        exact: true,
-      });
-      await expect(open).toBeFocused();
-      const original = await open.elementHandle();
-      await page.keyboard.press('Enter');
-      await expect(page.locator('body')).not.toHaveClass(/plan-empty/);
-      await expect
-        .poll(() => original.evaluate((el) => el.isConnected))
-        .toBe(false);
-      await expect(open).toBeFocused();
-
-      const current = await open.elementHandle();
-      await open.evaluate((button) => {
-        button.addEventListener(
-          'click',
-          () => button.closest('details')!.querySelector('summary')!.focus(),
-          { once: true },
-        );
-      });
-      await page.keyboard.press('Enter');
-      await expect
-        .poll(() => current.evaluate((el) => el.isConnected))
-        .toBe(false);
-      await expect(page.locator('.saved-routes > summary')).toBeFocused();
-    });
-
 test('Undo never overwrites a route saved again under the same name', async ({
   page,
 }) => {
@@ -2268,15 +2213,17 @@ test('Undo never overwrites a route saved again under the same name', async ({
   await setup(page);
   await fillPair(page);
   await saveRoute(page, 'Weekend route');
-  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  await expectSaved(page, { routes: 1 });
   await openSavedRoutes(page);
   await page
     .getByRole('button', { name: 'Delete saved route: Weekend route' })
     .click();
-  await expect(page.locator('#saved-count')).toHaveText('(0)');
+  await expectSaved(page, { routes: 0 });
+  await openArea(page, 'plan');
   await saveRoute(page);
-  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  await expectSaved(page, { routes: 1 });
   const again = await libraryEntry(page, 'routes', 'weekend route');
+  await openSavedRoutes(page);
   await page
     .locator('#library-status')
     .getByRole('button', { name: 'Undo' })
@@ -2292,7 +2239,7 @@ test('only explicitly saved named routes persist, and reopening does not reroute
 }) => {
   await setup(page);
   await fillPair(page);
-  await expect(page.locator('#saved-count')).toHaveText('(0)');
+  await expectSaved(page, { routes: 0 });
   // The save sheet asks for a name (#301): none, and nothing is saved.
   await page.locator('#save-route').click();
   await page.locator('#save-confirm').click();
@@ -2301,9 +2248,9 @@ test('only explicitly saved named routes persist, and reopening does not reroute
   );
   await page.locator('#save-cancel').click();
   await page.locator('#route-name').fill('Weekend route');
-  await expect(page.locator('#saved-count')).toHaveText('(0)');
+  await expectSaved(page, { routes: 0 });
   await saveRoute(page);
-  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  await expectSaved(page, { routes: 1 });
   // The same name again replaces it, and the sheet says so.
   await page.locator('#save-route').click();
   await expect(page.locator('#save-name')).toHaveValue('Weekend route');
@@ -2312,7 +2259,7 @@ test('only explicitly saved named routes persist, and reopening does not reroute
   await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
     'Route saved on this device.',
   );
-  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  await expectSaved(page, { routes: 1 });
   await page.goto(base);
   await openSavedRoutes(page);
   await expect(page.locator('#saved-list strong')).toHaveText('Weekend route');
@@ -2330,6 +2277,7 @@ test('only explicitly saved named routes persist, and reopening does not reroute
   await expect(page.locator('#route-name')).toHaveValue('Weekend route');
   await expect(page.locator('#summary')).toContainText('42 km');
   expect(requests).toBe(0);
+  await openSavedRoutes(page);
   // Its row only opens and deletes it; its files come from Export.
   await expect(page.locator('#saved-list .library-row button')).toHaveCount(2);
   await expect(
@@ -2338,6 +2286,7 @@ test('only explicitly saved named routes persist, and reopening does not reroute
       exact: true,
     }),
   ).toBeVisible();
+  await openArea(page, 'plan');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     exportAs(page, 'download'),
@@ -2429,7 +2378,7 @@ test('Update saved route writes over the route on screen, renamed or not', async
   await expect(confirm).toHaveText('Save');
   await name.fill('Weekend route');
   await confirm.click();
-  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  await expectSaved(page, { routes: 1 });
   const { id, createdAt } = (await libraryEntry(
     page,
     'routes',
@@ -2463,7 +2412,7 @@ test('Update saved route writes over the route on screen, renamed or not', async
   await page.locator('#save-route').click();
   await expect(confirm).toHaveText('Save');
   await confirm.click();
-  await expect(page.locator('#saved-count')).toHaveText('(2)');
+  await expectSaved(page, { routes: 2 });
   // It never takes another saved route's name.
   await page.locator('#save-route').click();
   await name.fill('sunday ride');
@@ -2510,7 +2459,7 @@ test('the save sheet keeps each button on one line at 320 px', async ({
   await setLanguage(page, 'pt');
   await fillPair(page);
   await saveRoute(page, 'Volta longa pela orla e pelas montanhas da cidade');
-  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  await expectSaved(page, { routes: 1 });
   await page.locator('#save-route').click();
   const { width } = (await page.locator('#save-name').boundingBox())!;
   let above = 0;
@@ -2530,9 +2479,9 @@ test('route backups restore deleted routes and skip existing names', async ({
   await fillPair(page);
   await page.locator('#route-name').fill('Backup test');
   await saveRoute(page);
-  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  await expectSaved(page, { routes: 1 });
   // The backup lives in Settings.
-  await page.locator('#open-settings').click();
+  await openArea(page, 'settings');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.locator('#backup-routes').click(),
@@ -2542,7 +2491,7 @@ test('route backups restore deleted routes and skip existing names', async ({
     routes: { id: string }[];
   };
   expect(routes).toHaveLength(1);
-  await page.locator('#close-settings').click();
+  await page.locator('#nav-plan').click();
   await openSavedRoutes(page);
   await page
     .getByRole('button', {
@@ -2550,21 +2499,21 @@ test('route backups restore deleted routes and skip existing names', async ({
       exact: true,
     })
     .click();
-  await expect(page.locator('#saved-count')).toHaveText('(0)');
-  await page.locator('#open-settings').click();
+  await expectSaved(page, { routes: 0 });
+  await openArea(page, 'settings');
   for (let i = 0; i < 2; i++) {
     await page.locator('#restore-routes').setInputFiles({
       name: 'backup.json',
       mimeType: 'application/json',
       buffer: backup,
     });
-    await expect(page.locator('#saved-count')).toHaveText('(1)');
+    await expectSaved(page, { routes: 1 });
     await expect(page.locator('#restore-routes')).toHaveValue('');
   }
   await expect(page.locator('#backup-status')).toContainText(
     'Existing names were kept.',
   );
-  await page.locator('#close-settings').click();
+  await page.locator('#nav-plan').click();
   await expect(page.locator('#saved-list strong')).toHaveText('Backup test');
   // It comes back with its id, in place of the mark its deletion left.
   expect(await libraryEntry(page, 'routes')).toEqual([
@@ -2631,8 +2580,8 @@ test('saved routes and favorites of database version 1 keep everything, each wit
   );
   await page.goto(base);
   await setLanguage(page, 'en');
-  await expect(page.locator('#saved-count')).toHaveText('(1)');
-  await expect(page.locator('#favorite-count')).toHaveText('(1)');
+  await expectSaved(page, { routes: 1 });
+  await expectSaved(page, { places: 1 });
   const id = expect.stringMatching(
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
   ) as unknown;
@@ -3276,5 +3225,5 @@ test('the chosen language survives the logo link, reloads and shared links', asy
   await page.goto(base);
   await expect(page.locator('#language')).toHaveValue('pt');
   await page.goto(base + 'help');
-  await expect(page.locator('#language')).toHaveValue('pt');
+  await expect(page.locator('#help-pt')).toBeVisible();
 });

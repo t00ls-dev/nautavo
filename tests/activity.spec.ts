@@ -253,9 +253,13 @@ for (const [width, height] of [
           '#activity-stats > div',
         ]),
       ).toEqual([]);
-      // The panel scrolls: its last buttons in view, nothing covers them.
-      await page.locator('#activity-close').scrollIntoViewIfNeeded();
-      expect(await coveredControls(page, '#activity')).toEqual([]);
+      // The panel scrolls: each of its last buttons in view, nothing covers
+      // it (the half sheet, above the main navigation, holds one at a time
+      // at 320 px).
+      for (const id of ['#activity-share', '#activity-close']) {
+        await page.locator(id).scrollIntoViewIfNeeded();
+        expect(await coveredControls(page, id)).toEqual([]);
+      }
       await page.locator('#activity-replay').click();
       await expect(page.locator('#nav-activity')).toBeVisible();
       expect(

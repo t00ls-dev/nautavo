@@ -18,6 +18,8 @@ import {
   geocodeRoute,
   shareMock,
   sharedFiles,
+  openArea,
+  expectSaved,
 } from './app-helpers';
 const features = {
   features: [
@@ -626,14 +628,14 @@ for (const language of ['en', 'pt'] as const)
     // Saving names the route (#301); the shared file takes that name, and
     // Share GPX merged into the menu's first choice.
     await saveRoute(page, 'Shared ride');
-    await expect(page.locator('#saved-count')).toHaveText('(1)');
+    await expectSaved(page, { routes: 1 });
     await exportAs(page, 'download');
     await expect(page.locator('#share-file')).toBeHidden();
     await expect
       .poll(() => sharedFiles(page))
       .toEqual(['shared-ride.gpx application/gpx+xml']);
     // The backup shares too.
-    await page.locator('#open-settings').click();
+    await openArea(page, 'settings');
     await expect(page.locator('#backup-routes')).toHaveText(
       language === 'pt' ? 'Salvar backup' : 'Save backup',
     );
@@ -722,7 +724,7 @@ for (const width of [320, 360, 390, 430, 760])
       for (const id of ['#save-route', '#export'])
         expect(await fits(page.locator(id)), id).toBe(true);
       await page.keyboard.press('Escape');
-      await page.locator('#open-settings').click();
+      await openArea(page, 'settings');
       await expect(page.locator('#backup-routes')).toBeVisible();
       expect(await fits(page.locator('#backup-routes'))).toBe(true);
       await context.close();

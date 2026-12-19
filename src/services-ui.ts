@@ -130,7 +130,7 @@ function mark(state: State) {
 }
 
 export function setupServices(deps: ServicesDeps): void {
-  const dialog = $<HTMLDialogElement>('settings-dialog');
+  const area = $('settings-area');
   const list = $('services-status');
   // Built once; each refresh changes only the text, so open groups stay
   // open and focus stays where it is.
@@ -279,7 +279,7 @@ export function setupServices(deps: ServicesDeps): void {
     });
   }
 
-  // Refreshed while Settings is open: on each new result, coalesced into one
+  // Refreshed while Settings shows: on each new result, coalesced into one
   // frame, and once a second for the usage-limit countdowns.
   let frame = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -289,13 +289,13 @@ export function setupServices(deps: ServicesDeps): void {
     refreshers.forEach((update) => update(now));
   };
   onServiceChange(() => {
-    if (dialog.open && !frame) frame = requestAnimationFrame(refresh);
+    if (!area.hidden && !frame) frame = requestAnimationFrame(refresh);
   });
   new MutationObserver(() => {
     clearInterval(timer);
-    if (!dialog.open) return;
+    if (area.hidden) return;
     refresh();
     timer = setInterval(refresh, 1000);
-  }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
+  }).observe(area, { attributes: true, attributeFilter: ['hidden'] });
   refresh();
 }

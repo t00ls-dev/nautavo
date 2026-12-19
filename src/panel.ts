@@ -25,6 +25,9 @@ const SIDE_SHEET = '(orientation: landscape) and (max-height: 500px)';
 /** The open sheet covers the map: showing a place there closes it first. */
 export const sheetCoversMap = (): boolean =>
   compactLayout() && !matchMedia(SIDE_SHEET).matches;
+/** A phone held sideways under 375 px tall (#252). */
+export const lowLandscape = (): boolean =>
+  matchMedia('(orientation: landscape) and (max-height: 374px)').matches;
 /**
  * A phone held upright, where menus over the route panel (Layers and analyses, #308,
  * and Export) open as sheets from the bottom of the screen.
@@ -45,27 +48,16 @@ export function visibleMapHeight(container: HTMLElement): number {
   return Math.min(box.height, Math.max(0, top));
 }
 
-/**
- * With no point set, Saved routes and Favorite places come right below the
- * points, where a visit starts (#213); once one is set, they return below
- * the route details. Moved in the page, so the focus order follows.
- */
-export function placeLibrary(first: boolean): void {
-  const lists = document.querySelectorAll('.saved-routes, .favorites');
-  const anchor = $(first ? 'start-options' : 'route-details');
-  // Moving an already placed section would also remove focus from within it.
-  if (anchor.nextElementSibling !== lists[0]) anchor.after(...lists);
-}
-
 type SheetSize = 'half' | 'full';
 /** Snap heights of the open sheet; the same numbers are in `style.css`. */
 function sheetHeights(): Record<SheetSize, number> {
-  const view = window.innerHeight;
+  // The planner's height: the screen's, less the main navigation's bar.
+  const view = $('sheet').parentElement!.clientHeight;
   // `--safe-top` as the stylesheet resolves it: the status strip is that tall.
   const safeTop =
     document.querySelector('.top-edge')?.getBoundingClientRect().height ?? 0;
   return {
-    half: Math.min(0.55 * view, Math.max(260, view - 310)),
+    half: Math.min(0.55 * view, Math.max(276, view - 310)),
     full: view - 60 - safeTop,
   };
 }
@@ -78,7 +70,7 @@ const OWN_GESTURES =
  * The route panel around the map: a sidebar on wide screens and a bottom
  * sheet on phones. The sheet is closed (status and export actions only), half
  * or full height; the handle toggles it and can be dragged between heights.
- * Also the panel's icons, the More actions disclosure and the Settings dialog.
+ * Also the panel's icons and the More actions disclosure.
  */
 export function setupPanel(map: PlannerMap): void {
   iconControl($('add'), 'plus', 'Add stop');
@@ -135,9 +127,6 @@ export function setupPanel(map: PlannerMap): void {
   setupExportFormat();
   iconControl($('save-route'), 'bookmark', 'Save route');
   iconControl($('export'), exportIcon, 'Export');
-  iconControl($('open-account'), 'person', 'Account', true);
-  iconControl($('open-settings'), 'settings', 'Settings', true);
-  iconControl($('close-settings'), 'close', 'Close settings', true);
   // Import, always in the action bar (an icon; its input carries the name).
   document.querySelector('.import-button')!.prepend(icon('upload'));
   // The road options' switches (#38), each with the road it keeps to.
@@ -490,16 +479,6 @@ export function setupPanel(map: PlannerMap): void {
     attributeFilter: ['class', 'data-empty-prompt', 'data-quiet'],
   });
   mirror();
-
-  const dialog = $<HTMLDialogElement>('settings-dialog');
-  $('open-settings').onclick = () => {
-    dialog.showModal();
-  };
-  $('close-settings').onclick = () => dialog.close();
-  dialog.addEventListener('click', (event) => {
-    if (event.target === dialog) dialog.close();
-  });
-  dialog.addEventListener('close', () => $('open-settings').focus());
 }
 
 export type ExportFormat = 'gpx' | 'tcx' | 'fit';

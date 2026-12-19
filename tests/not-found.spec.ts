@@ -28,9 +28,9 @@ test('a missing page answers 404 at its own address, and Plan a route opens the 
   await expect(page.locator('.brand')).toHaveAttribute('href', '/?lang=pt');
   await back.click();
   await expect(page).toHaveURL(`${previewBase}?lang=pt`);
-  await expect(page.locator('#open-settings')).toHaveAttribute(
+  await expect(page.locator('#nav-settings')).toHaveAttribute(
     'aria-label',
-    'Configurações',
+    'Ajustes',
   );
 });
 

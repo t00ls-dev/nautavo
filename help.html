@@ -99,14 +99,8 @@
           width="109"
           height="20"
           alt=""
-          aria-hidden="true" /></a
-      ><label class="language-control"
-        ><span class="sr-only">Language / Idioma</span
-        ><select id="language" aria-label="Language / Idioma">
-          <option value="en">EN</option>
-          <option value="pt">PT</option>
-        </select></label
-      ><a id="back" href="./">Back to map</a>
+          aria-hidden="true"
+      /></a>
     </header>
     <main>
       <article lang="en" id="help-en">
@@ -299,9 +293,9 @@
           labels and markers stay upright, and Fit route keeps the turn. Fit
           route frames the whole route; editing points keeps the map where it
           is, and only opening a route (link, file, saved route) frames it on
-          its own. Help, at the bottom of the route panel next to What's new and
-          GitHub, opens these instructions; address fields suggest places as you
-          type; the pin icon selects the point on the map.
+          its own. Help, in the main navigation (in More, on phones), opens
+          these instructions; address fields suggest places as you type; the pin
+          icon selects the point on the map.
         </p>
         <h2 id="layers-en">Layers and analyses</h2>
         <p>
@@ -363,11 +357,8 @@
           limits; no availability is guaranteed. The device remembers your
           choice outside shared routes; changing layers leaves the complete GPX
           untouched. Use arrows and Enter in the layer menu, or Escape to close
-          it. Sources and license links are listed in the
-          <a
-            href="https://github.com/t00ls-dev/nautavo/blob/main/docs/SERVICES.md"
-            >services and privacy details</a
-          >.
+          it. Sources and license links are listed in the map's credits, behind
+          the i button.
         </p>
         <h2 id="touch-en">Touch, suggestions and GPX sharing</h2>
         <p>
@@ -406,6 +397,25 @@
         </p>
         <h2 id="map-en">Map and location</h2>
         <p>
+          Nautavo has four areas: Plan, Saved, Settings and My account. On
+          phones, a bar at the bottom of the screen has Plan, Saved, My account
+          and More, each icon above its name (beside it with the phone
+          sideways); More opens a menu with Settings, Help and What's new, and
+          where the bar has room Settings is in it instead. On wide screens a
+          rail on the left has the four areas at the top and Help and What's new
+          at its foot. Plan is the route panel and the map. Another area shows
+          in their place and leaves the route, its points, the map and the panel
+          as they were, so going back to Plan continues where you left off.
+          Reloading the page opens the same area again. The bar steps aside
+          while the keyboard is open or you place a point with the crosshair,
+          and the navigation screen covers it. Help and What's new open in the
+          same place: Plan, or your browser's Back, returns to the route you
+          were editing, with what you had typed. If you opened Help or What's
+          new from its own address, or reloaded it, the planner opens with the
+          route in that address, calculated again. My account shows only where
+          accounts are offered.
+        </p>
+        <p>
           The route panel is a side panel on wide screens, with a button in its
           header to hide it, and a bottom sheet on phones. Tap the handle of the
           sheet to open or close it, or drag it, or the panel itself, to half or
@@ -422,10 +432,11 @@
           Import GPX, FIT or TCX is always the last button of the action bar,
           with or without a route. With no point set, the panel shows Plan a
           route with the ways to start: Choose on map (the crosshair places the
-          start) and Import, with Saved routes and Favorite places listed below;
-          Save route and Export appear once the route is ready. The panel state
-          is remembered in this tab session. Full screen expands the map; press
-          it again or Escape to leave.
+          start) and Import; Save route and Export appear once the route is
+          ready. Your saved routes and favorite places are in Saved, and a
+          favorite is also in every point's menu. The panel state is remembered
+          in this tab session. Full screen expands the map; press it again or
+          Escape to leave.
         </p>
         <p>
           Use my location requests your position directly. The browser asks for
@@ -501,30 +512,32 @@
           Routes are never saved automatically. A route you opened from Saved
           routes, or saved, is updated by Update saved route, under a new name
           if you change it. Another route given a saved route's name updates
-          that one, and the save sheet says so. Saved routes, below the route
-          summary (right below the points while no point is set), lists each
-          route with its distance and date: tap its name to open the original
-          geometry, whose files then come from Export, and the bin to delete it,
-          with Undo for a few seconds. After opening a route with the keyboard,
-          the next Tab reaches its Delete button. Backup, in Settings, exports
-          your saved routes and favorite places in one file and restores them on
-          this or another device. To keep a place you use often, use Add
-          favorite in Favorite places and search the place; name it and pick its
-          icon (Home, Work or Favorite). Your favorites then appear in every
-          point's menu, in their own section below My location and Choose on
-          map, with their address and distance, Home and Work first (typing
-          filters them by name), set the point with one tap and work offline.
-          Favorite places, right below Saved routes, shows each one with its
-          address; tap the name to see it on the map, the pencil to change its
-          name, icon or place (search it, paste coordinates or use My location)
-          and the bin to delete it, with Undo for a few seconds. Backups include
-          favorites. They stay in this browser profile unless you sign in to an
-          account (below). Clearing browser data can remove them; keep a backup.
-          Matching names in a backup keep your existing saved route. If saved
-          routes or favorite places cannot be read, they keep the last list
-          shown and Settings says no backup was saved. Save backup then saves
-          nothing, shows Backup not saved at the top of the screen and reads
-          them again; once they are read, tap Save backup again.
+          that one, and the save sheet says so. Saved, in the main navigation,
+          has two tabs, Routes and Favorite places. Routes lists each saved
+          route with its distance: tap its name to open the original geometry in
+          Plan, whose files then come from Export, and the bin to delete it,
+          with Undo for a few seconds. If the route on screen has changes no
+          saved route keeps, opening another one first asks, and Undo brings the
+          replaced route back; with editing locked, a saved route does not open.
+          Backup, in Settings, exports your saved routes and favorite places in
+          one file and restores them on this or another device. To keep a place
+          you use often, use Add favorite in Favorite places and search the
+          place; name it and pick its icon (Home, Work or Favorite). Your
+          favorites then appear in every point's menu, in their own section
+          below My location and Choose on map, with their address and distance,
+          Home and Work first (typing filters them by name), set the point with
+          one tap and work offline. Favorite places shows each one with its
+          address; tap the name to see it on the map in Plan, which changes no
+          point, the pencil to change its name, icon or place (search it, paste
+          coordinates or use My location) and the bin to delete it, with Undo
+          for a few seconds. Backups include favorites. They stay in this
+          browser profile unless you sign in to an account (below). Clearing
+          browser data can remove them; keep a backup. Matching names in a
+          backup keep your existing saved route. If saved routes or favorite
+          places cannot be read, they keep the last list shown and Settings says
+          no backup was saved. Save backup then saves nothing, shows Backup not
+          saved at the top of the screen and reads them again; once they are
+          read, tap Save backup again.
         </p>
         <p>
           Nautavo needs a connection to open. A page already open keeps working
@@ -540,44 +553,45 @@
         <h2 id="account-en">Account and sync</h2>
         <p>
           An account is optional and syncs your saved routes and favorite places
-          between your devices; preferences stay on each device. Tap the profile
-          icon beside Settings in the header, enter your email and Send code,
-          then type the 6-digit code sent to you; there is no password. A short
-          check by Cloudflare Turnstile shows in the sheet. My account, behind
-          the same icon, then shows your address and when it last synced;
-          changes sync on their own while you are online. Account space says how
-          many of the account's 2,000 KB its saved routes and places take, as
-          the account last confirmed it, also while a sync runs or with no
-          connection (a dash until it first answers); its bar turns orange from
-          70% and red from 90%, and a change waiting on this device or one the
-          account did not take does not count. Synced at means this visit's sync
-          is done; Last synced gives the time of one from before. When the
-          account does not take a saved route or place, such as one over the
-          size limit or with no room left on the account, a notice below the
-          account says how many are only on this device, and See routes lists
-          each with why; Save backup keeps a copy. In Saved routes, a warning
-          sign beside such a route opens why: either the account has an earlier
-          version of it, or the route is only on this device; it stays after a
-          reload, also with no connection, with the time it was last checked,
-          until the account takes the route. A saved route or place on the
-          account that this version cannot read, such as one from a newer
-          version, keeps the copy on this device, and another notice says how
-          many; Nautavo tries again when you reopen the app, as after an update.
-          Download my account data, under Privacy in My account, downloads what
-          the account keeps, synced entries included, as a backup file that
-          Import backup reads; an entry this version cannot read stays in the
-          file as stored, and the page says how many. Import backup keeps the
-          date each entry has in the backup: a newer change on the account, a
-          deletion included, wins over it, also when you sign in later, and an
-          entry with no date never wins over the account's copy. Sign out stops
-          syncing on that device and keeps its routes. Session ended means the
-          device must sign in again to sync. Delete account, also under Privacy,
-          first says what leaves the account and what stays, and offers to
-          download your data; then type DELETE and tap Delete account. If you
-          signed in more than 15 minutes ago, tap Send code and type the code
-          first. The routes on your devices stay, and the server's recovery
-          copies are erased within 7 days. The account is for people 18 or
-          older; the
+          between your devices; preferences stay on each device. Open My account
+          in the main navigation, enter your email and tap Sign in, then type or
+          paste the 6-digit code sent to you and tap Confirm code; there is no
+          password. A short check by Cloudflare Turnstile shows in My account
+          while it asks for your email or code, and goes when you leave it. My
+          account then shows your address and when it last synced; changes sync
+          on their own while you are online. Account space says how many of the
+          account's 2,000 KB its saved routes and places take, as the account
+          last confirmed it, also while a sync runs or with no connection (a
+          dash until it first answers); its bar turns orange from 70% and red
+          from 90%, and a change waiting on this device or one the account did
+          not take does not count. Synced at means this visit's sync is done;
+          Last synced gives the time of one from before. When the account does
+          not take a saved route or place, such as one over the size limit or
+          with no room left on the account, a notice below the account says how
+          many are only on this device, and See routes lists each with why; Save
+          backup keeps a copy. In Saved routes, a warning sign beside such a
+          route opens why: either the account has an earlier version of it, or
+          the route is only on this device; it stays after a reload, also with
+          no connection, with the time it was last checked, until the account
+          takes the route. A saved route or place on the account that this
+          version cannot read, such as one from a newer version, keeps the copy
+          on this device, and another notice says how many; Nautavo tries again
+          when you reopen the app, as after an update. Download my account data,
+          under Privacy in My account, downloads what the account keeps, synced
+          entries included, as a backup file that Import backup reads; an entry
+          this version cannot read stays in the file as stored, and the page
+          says how many. Import backup keeps the date each entry has in the
+          backup: a newer change on the account, a deletion included, wins over
+          it, also when you sign in later, and an entry with no date never wins
+          over the account's copy. Sign out stops syncing on that device and
+          keeps its routes. If My account asks for your email again without you
+          signing out, the session ended: sign in again to sync. Delete account,
+          also under Privacy, first says what leaves the account and what stays,
+          and offers to download your data; then type DELETE and tap Delete
+          account. If you signed in more than 15 minutes ago, tap Send code and
+          type the code first. The routes on your devices stay, and the server's
+          recovery copies are erased within 7 days. The account is for people 18
+          or older; the
           <a href="./privacy" data-page-link>privacy</a> page says what it
           keeps.
         </p>
@@ -1236,19 +1250,15 @@
         </p>
         <h2 id="settings-en">Settings</h2>
         <p>
-          Open Settings with the gear icon in the header. General (language,
-          distance and temperature), Map and points, Navigation and Backup apply
-          at once; the account has its own icon beside it (above). Services
-          shows, for each group of services (routes, search, weather and map),
-          the last result this page got, the requests it sent and the limit each
-          service publishes, with Open-Meteo's budget of coordinates; nothing
-          there is stored or sent, and the counts are this page's only, while
-          the limits apply to your whole connection. The app chooses the
-          servers; provider behavior and usage limits are described in the
-          <a
-            href="https://github.com/t00ls-dev/nautavo/blob/main/docs/SERVICES.md"
-            >services and privacy details</a
-          >.
+          Open Settings in the main navigation (in More, on phones). General
+          (language, distance and temperature), Map and points, Navigation and
+          Backup apply at once; the account has its own area, My account
+          (above). Services shows, for each group of services (routes, search,
+          weather and map), the last result this page got, the requests it sent
+          and the limit each service publishes, with Open-Meteo's budget of
+          coordinates; nothing there is stored or sent, and the counts are this
+          page's only, while the limits apply to your whole connection. The app
+          chooses the servers.
         </p>
         <h2 id="privacy-en">Public services and privacy</h2>
         <p>
@@ -1340,10 +1350,8 @@
         </p>
         <h2 id="open-source-en">Open source</h2>
         <p>
-          <a href="https://github.com/t00ls-dev/nautavo"
-            >Code, full documentation and issues</a
-          >. MIT license. MapLibre GL JS and maplibre-contour use BSD 3-Clause
-          and fflate MIT; see the
+          Nautavo's code is open source under the MIT license. MapLibre GL JS
+          and maplibre-contour use BSD 3-Clause and fflate MIT; see the
           <a href="./THIRD_PARTY_NOTICES.txt">complete third-party notice</a>.
           Map data ©
           <a href="https://www.openstreetmap.org/copyright"
@@ -1354,11 +1362,8 @@
           Open-Meteo (CC BY 4.0); elevation data from the Copernicus DEM GLO-90
           via Open-Meteo. Compass headings are corrected to true north with the
           World Magnetic Model (NOAA NCEI and BGS, public domain). Source and
-          license links appear in the respective sections above and in the
-          <a
-            href="https://github.com/t00ls-dev/nautavo/blob/main/docs/SERVICES.md"
-            >services and privacy details</a
-          >.
+          license links appear in the respective sections above and in the map's
+          credits.
         </p>
       </article>
       <article lang="pt-BR" id="help-pt" hidden>
@@ -1479,9 +1484,7 @@
               <a href="?section=lock" data-section="lock">Bloquear edição</a>
             </li>
             <li>
-              <a href="?section=settings" data-section="settings"
-                >Configurações</a
-              >
+              <a href="?section=settings" data-section="settings">Ajustes</a>
             </li>
             <li>
               <a href="?section=privacy" data-section="privacy"
@@ -1528,15 +1531,15 @@
           marcadores para ajustar: um ponto com nome de lugar passa a ter o nome
           do novo lugar, ou mostra as coordenadas se não houver um; em telas de
           toque, uma lupa acima do dedo mostra o ponto exato sob o marcador
-          enquanto você arrasta. Em Configurações, Mover pontos pode ser Mira:
-          toque num marcador, mova o mapa sob o marcador fixo no centro e
-          escolha Confirmar, ou Cancelar para deixar o ponto onde estava. Para a
-          rota passar por outra via, arraste a linha dela: no computador, uma
-          alça aparece onde o ponteiro chega perto da linha; em telas de toque,
-          toque na linha para mostrar a alça e arraste-a, ou toque nela para
-          adicionar uma parada ali mesmo (com Mira, o toque posiciona a parada
-          desse jeito). A nova parada entra entre os dois pontos daquele trecho
-          da rota. Com três pontos ou mais, também dá para remover um pelo mapa:
+          enquanto você arrasta. Em Ajustes, Mover pontos pode ser Mira: toque
+          num marcador, mova o mapa sob o marcador fixo no centro e escolha
+          Confirmar, ou Cancelar para deixar o ponto onde estava. Para a rota
+          passar por outra via, arraste a linha dela: no computador, uma alça
+          aparece onde o ponteiro chega perto da linha; em telas de toque, toque
+          na linha para mostrar a alça e arraste-a, ou toque nela para adicionar
+          uma parada ali mesmo (com Mira, o toque posiciona a parada desse
+          jeito). A nova parada entra entre os dois pontos daquele trecho da
+          rota. Com três pontos ou mais, também dá para remover um pelo mapa:
           arraste-o até a lixeira que aparece embaixo do mapa, ou toque nele
           (clique direito no computador) e escolha Remover parada; com Mira, o
           mesmo toque oferece Mover ponto. Um ponto em foco também sai com a
@@ -1566,9 +1569,9 @@
           para cima; rótulos e marcadores ficam em pé, e Ver rota mantém o giro.
           Ver rota enquadra a rota inteira; editar pontos mantém o mapa onde
           está, e só abrir uma rota (link, arquivo, rota salva) a enquadra
-          sozinho. Ajuda, no fim do painel da rota ao lado de Novidades e
-          GitHub, abre estas instruções; os campos de endereço sugerem locais ao
-          digitar; o ícone de pin seleciona o ponto no mapa.
+          sozinho. Ajuda, na navegação principal (em Mais, no celular), abre
+          estas instruções; os campos de endereço sugerem locais ao digitar; o
+          ícone de pin seleciona o ponto no mapa.
         </p>
         <h2 id="layers-pt">Camadas e análises</h2>
         <p>
@@ -1631,12 +1634,8 @@
           limites de uso justo; não há garantia de disponibilidade. O aparelho
           lembra sua escolha fora das rotas compartilhadas; trocar camadas
           mantém o GPX completo intacto. Use setas e Enter no menu ou Escape
-          para fechá-lo. Fontes e links das licenças estão nos
-          <a
-            href="https://github.com/t00ls-dev/nautavo/blob/main/docs/SERVICES.md"
-            >detalhes de serviços e privacidade</a
-          >
-          (em inglês).
+          para fechá-lo. Fontes e links das licenças estão nos créditos do mapa,
+          no botão i.
         </p>
         <h2 id="touch-pt">Toque, sugestões e compartilhamento de GPX</h2>
         <p>
@@ -1666,17 +1665,35 @@
           Num celular ou tablet cujo navegador permite compartilhar arquivos,
           Baixar GPX vira Compartilhar GPX: abre a janela de compartilhamento do
           sistema com o arquivo nomeado pela rota, de onde você pode enviá-lo ou
-          salvá-lo em Arquivos. Do mesmo jeito, Salvar backup, nas
-          Configurações, abre a janela de compartilhamento. Assim o nome do
-          arquivo se mantém em navegadores que salvariam o download com um nome
-          aleatório, como o Firefox no iPhone. Num computador que permite
-          compartilhar arquivos, Compartilhar fica ao lado do download. O
-          compartilhamento usa o mesmo traçado completo e nome do download;
-          cancelar não mostra erro, e, se o compartilhamento falhar, o arquivo é
-          baixado. Apenas o desenho no mapa é simplificado a cada zoom;
-          exportações e rotas salvas mantêm todos os pontos.
+          salvá-lo em Arquivos. Do mesmo jeito, Salvar backup, em Ajustes, abre
+          a janela de compartilhamento. Assim o nome do arquivo se mantém em
+          navegadores que salvariam o download com um nome aleatório, como o
+          Firefox no iPhone. Num computador que permite compartilhar arquivos,
+          Compartilhar fica ao lado do download. O compartilhamento usa o mesmo
+          traçado completo e nome do download; cancelar não mostra erro, e, se o
+          compartilhamento falhar, o arquivo é baixado. Apenas o desenho no mapa
+          é simplificado a cada zoom; exportações e rotas salvas mantêm todos os
+          pontos.
         </p>
         <h2 id="map-pt">Mapa e localização</h2>
+        <p>
+          O Nautavo tem quatro áreas: Planejar, Salvos, Ajustes e Minha conta.
+          No celular, uma barra embaixo da tela tem Planejar, Salvos, Minha
+          conta e Mais, cada ícone acima do nome (ao lado dele com o celular
+          deitado); Mais abre um menu com Ajustes, Ajuda e Novidades, e onde a
+          barra tem espaço Ajustes fica nela. Em telas largas, um trilho à
+          esquerda tem as quatro áreas no topo e Ajuda e Novidades no pé.
+          Planejar é o painel da rota e o mapa. Outra área aparece no lugar
+          deles e deixa a rota, os pontos, o mapa e o painel como estavam, e
+          voltar a Planejar continua de onde você parou. Recarregar a página
+          abre a mesma área de novo. A barra sai do caminho enquanto o teclado
+          está aberto ou você marca um ponto com a mira, e a tela de navegação a
+          cobre. Ajuda e Novidades abrem no mesmo lugar: Planejar, ou o Voltar
+          do navegador, leva de volta à rota que você estava editando, com o que
+          você tinha digitado. Se você abriu Ajuda ou Novidades pelo endereço
+          próprio, ou recarregou a página, o planejador abre com a rota desse
+          endereço, calculada de novo. Minha conta só aparece onde há contas.
+        </p>
         <p>
           O painel da rota é um painel lateral em telas largas, com um botão no
           cabeçalho para ocultá-lo, e uma folha inferior no celular. Toque na
@@ -1693,11 +1710,12 @@
           vista, e ela volta a descer quando você sai do campo. Importar GPX,
           FIT ou TCX é sempre o último botão da barra de ações, com ou sem rota.
           Sem nenhum ponto, o painel mostra Planeje uma rota com os jeitos de
-          começar: Escolher no mapa (a mira marca o início) e Importar, com
-          Rotas salvas e Lugares favoritos listados abaixo; Salvar rota e
-          Exportar aparecem quando a rota estiver pronta. O estado do painel é
-          lembrado durante a sessão desta aba. Tela cheia expande o mapa; toque
-          novamente ou pressione Escape para sair.
+          começar: Escolher no mapa (a mira marca o início) e Importar; Salvar
+          rota e Exportar aparecem quando a rota estiver pronta. Suas rotas
+          salvas e seus lugares favoritos ficam em Salvos, e um favorito também
+          aparece no menu de todos os pontos. O estado do painel é lembrado
+          durante a sessão desta aba. Tela cheia expande o mapa; toque novamente
+          ou pressione Escape para sair.
         </p>
         <p>
           Usar minha localização solicita a posição diretamente. O navegador
@@ -1731,12 +1749,12 @@
           só no aparelho e nunca são enviados); com a localização negada, ou sem
           essa última vista, usa a região aproximada por IP e depois o
           fuso/idioma do navegador. O app nunca pede a localização sozinho. Para
-          impedir consultas por IP, abra Configurações › Mapa e pontos e
-          desative Abrir perto de mim. O próprio servidor do site estima a
-          região pelo seu endereço IP e não guarda nada. O ponto de localização
-          nunca é guardado nem enviado; o GPS só sai do aparelho como um ponto
-          da rota que você escolheu ou como a posição atual num recálculo da
-          navegação; as requisições de tiles revelam a área visível.
+          impedir consultas por IP, abra Ajustes › Mapa e pontos e desative
+          Abrir perto de mim. O próprio servidor do site estima a região pelo
+          seu endereço IP e não guarda nada. O ponto de localização nunca é
+          guardado nem enviado; o GPS só sai do aparelho como um ponto da rota
+          que você escolheu ou como a posição atual num recálculo da navegação;
+          as requisições de tiles revelam a área visível.
         </p>
         <h2 id="main-roads-pt">Escolher vias principais</h2>
         <p>
@@ -1776,33 +1794,34 @@
           Nenhuma rota é salva automaticamente. Uma rota aberta em Rotas salvas,
           ou já salva, é atualizada por Atualizar rota, com o novo nome se você
           o mudar. Outra rota com o nome de uma rota salva atualiza essa rota, e
-          a janela de salvar avisa isso. Rotas salvas, abaixo do resumo da rota
-          (logo abaixo dos pontos enquanto nenhum ponto está definido), mostra
-          cada rota com a distância e a data: toque no nome para reabrir a
-          geometria original, cujos arquivos saem então de Exportar, e na
-          lixeira para excluir, com Desfazer por alguns segundos. Ao abrir uma
-          rota pelo teclado, o próximo Tab leva ao botão Excluir dessa rota.
-          Dados e backup, nas Configurações, exporta suas rotas salvas e seus
-          lugares favoritos em um arquivo e os restaura neste ou em outro
+          a janela de salvar avisa isso. Salvos, na navegação principal, tem
+          duas abas, Rotas e Lugares favoritos. Rotas mostra cada rota salva com
+          a distância: toque no nome para reabrir a geometria original em
+          Planejar, cujos arquivos saem então de Exportar, e na lixeira para
+          excluir, com Desfazer por alguns segundos. Se a rota na tela tem
+          mudanças que nenhuma rota salva guarda, abrir outra pergunta antes, e
+          Desfazer traz de volta a rota substituída; com a edição travada, uma
+          rota salva não abre. Backup, em Ajustes, exporta suas rotas salvas e
+          seus lugares favoritos em um arquivo e os restaura neste ou em outro
           aparelho. Para guardar um lugar que você usa sempre, use Adicionar
           favorito em Lugares favoritos e busque o lugar; dê um nome e escolha o
           ícone (Casa, Trabalho ou Favorito). Os favoritos passam a aparecer no
           menu de todos os pontos, em uma seção própria abaixo de Minha
           localização e Escolher no mapa, com o endereço e a distância, Casa e
           Trabalho primeiro (digitar filtra pelo nome), definem o ponto com um
-          toque e funcionam sem conexão. Lugares favoritos, logo abaixo de Rotas
-          salvas, mostra cada um com o endereço; toque no nome para vê-lo no
-          mapa, no lápis para mudar nome, ícone ou lugar (busque, cole
+          toque e funcionam sem conexão. Lugares favoritos mostra cada um com o
+          endereço; toque no nome para vê-lo no mapa em Planejar, sem mudar
+          nenhum ponto, no lápis para mudar nome, ícone ou lugar (busque, cole
           coordenadas ou use Minha localização) e na lixeira para excluir, com
           Desfazer por alguns segundos. O backup inclui os favoritos. Eles ficam
           neste perfil do navegador, a não ser que você entre numa conta
           (abaixo). Limpar os dados do navegador pode apagá-los; guarde um
           backup. Nomes iguais no backup mantêm a rota que já está salva. Se as
           rotas salvas ou os lugares favoritos não puderem ser lidos, a última
-          lista mostrada fica na tela e as Configurações avisam que nenhum
-          backup foi salvo. Salvar backup então não salva nada, mostra Backup
-          não salvo no topo da tela e os lê de novo; depois de lidos, toque em
-          Salvar backup novamente.
+          lista mostrada fica na tela e Ajustes avisa que nenhum backup foi
+          salvo. Salvar backup então não salva nada, mostra Backup não salvo no
+          topo da tela e os lê de novo; depois de lidos, toque em Salvar backup
+          novamente.
         </p>
         <p>
           O Nautavo precisa de conexão para abrir. Uma página já aberta continua
@@ -1819,19 +1838,20 @@
         <h2 id="account-pt">Conta e sincronização</h2>
         <p>
           A conta é opcional e sincroniza as rotas salvas e os lugares favoritos
-          entre os seus aparelhos; as preferências ficam em cada aparelho. Toque
-          no ícone de perfil ao lado das Configurações, no cabeçalho, digite o
-          seu e-mail e toque em Enviar código, depois digite o código de 6
-          dígitos que você recebeu; não há senha. Uma verificação rápida do
-          Cloudflare Turnstile aparece na folha. Minha conta, no mesmo ícone,
-          passa a mostrar o seu e-mail e quando sincronizou pela última vez; as
-          mudanças sincronizam sozinhas enquanto você está on-line. Espaço na
-          conta diz quantos dos 2.000 KB da conta as rotas salvas e os lugares
-          ocupam, como a conta confirmou pela última vez, também durante a
-          sincronização ou sem conexão (um traço até ela responder pela primeira
-          vez); a barra fica laranja a partir de 70% e vermelha a partir de 90%,
-          e uma alteração que espera neste aparelho ou que a conta não aceitou
-          não conta. Sincronizado às quer dizer que a sincronização desta visita
+          entre os seus aparelhos; as preferências ficam em cada aparelho. Abra
+          Minha conta na navegação principal, digite o seu e-mail e toque em
+          Entrar, depois digite ou cole o código de 6 dígitos que você recebeu e
+          toque em Confirmar código; não há senha. Uma verificação rápida do
+          Cloudflare Turnstile aparece em Minha conta enquanto ela pede o e-mail
+          ou o código, e sai quando você deixa a área. Minha conta passa então a
+          mostrar o seu e-mail e quando sincronizou pela última vez; as mudanças
+          sincronizam sozinhas enquanto você está on-line. Espaço na conta diz
+          quantos dos 2.000 KB da conta as rotas salvas e os lugares ocupam,
+          como a conta confirmou pela última vez, também durante a sincronização
+          ou sem conexão (um traço até ela responder pela primeira vez); a barra
+          fica laranja a partir de 70% e vermelha a partir de 90%, e uma
+          alteração que espera neste aparelho ou que a conta não aceitou não
+          conta. Sincronizado às quer dizer que a sincronização desta visita
           terminou; Última sincronização dá a hora de uma anterior. Quando a
           conta não aceita uma rota salva ou um lugar, como um acima do limite
           de tamanho ou sem espaço na conta, um aviso abaixo da conta diz
@@ -1851,14 +1871,15 @@
           a data de cada item no backup: uma alteração mais recente da conta,
           inclusive uma exclusão, prevalece sobre ele, também se você entrar
           depois, e um item sem data nunca prevalece sobre a cópia da conta.
-          Sair para a sincronização naquele aparelho e mantém as rotas dele.
-          Sessão encerrada quer dizer que o aparelho precisa entrar de novo para
-          sincronizar. Excluir conta, também em Privacidade, primeiro diz o que
-          sai da conta e o que fica, e oferece baixar os seus dados; depois
-          digite EXCLUIR e toque em Excluir conta. Se você entrou há mais de 15
-          minutos, toque antes em Enviar código e digite o código. As rotas nos
-          seus aparelhos continuam, e as cópias de recuperação do servidor são
-          apagadas em até 7 dias. A conta é para maiores de 18 anos; a página de
+          Sair para a sincronização naquele aparelho e mantém as rotas dele. Se
+          Minha conta pedir o seu e-mail de novo sem você ter saído, a sessão
+          terminou: entre de novo para sincronizar. Excluir conta, também em
+          Privacidade, primeiro diz o que sai da conta e o que fica, e oferece
+          baixar os seus dados; depois digite EXCLUIR e toque em Excluir conta.
+          Se você entrou há mais de 15 minutos, toque antes em Enviar código e
+          digite o código. As rotas nos seus aparelhos continuam, e as cópias de
+          recuperação do servidor são apagadas em até 7 dias. A conta é para
+          maiores de 18 anos; a página de
           <a href="./privacy" data-page-link>privacidade</a> diz o que ela
           guarda.
         </p>
@@ -2323,7 +2344,7 @@
           Um aviso curto de segurança aparece sempre que a navegação começa:
           evite mexer no celular em movimento, prenda-o num suporte à vista e
           confira a rota antes de sair. Marque Não exibir mais este aviso para
-          pulá-lo e religue-o nas Configurações.
+          pulá-lo e religue-o em Ajustes.
         </p>
         <p>
           Deixe a aba aberta e a tela acesa: os navegadores param de acompanhar
@@ -2347,28 +2368,28 @@
           na hora, dentro do mesmo limite. O novo caminho vale só nesta
           navegação; a rota planejada não muda. Para seguir exatamente o trajeto
           planejado, como numa prova, desmarque Recalcular a rota
-          automaticamente no aviso inicial ou nas Configurações, ou toque em
-          Desativar no lembrete que aparece ao iniciar a navegação sem o aviso;
-          Recalcular rota continua pedindo quando você toca. Toque ou arraste
-          para cima a barra inferior (uma folha com alça, como o painel da rota)
-          para ver as próximas curvas e os pontos da rota, com a distância e,
-          nos pontos, o horário de chegada; a via em que você está vem primeiro,
-          destacada, com a etapa do trajeto (Etapa 2 de 6). Arraste para baixo,
-          toque de novo ou pressione Esc para fechar, com a navegação
-          continuando por baixo. Para ouvir as instruções, marque Falar as
-          instruções no aviso inicial ou nas Configurações, ou toque no botão de
-          alto-falante na tela de navegação: a própria voz do celular fala cada
-          curva adiante, a chegada, quando você sai da rota e um recálculo, no
-          idioma da interface, sem nenhuma consulta e sem conexão; vem desligada
-          e fica em silêncio com a página oculta. No iPhone, a voz do navegador
-          obedece à chave do modo silencioso, então desligue o modo silencioso
-          para ouvir, e ela pausa a música ou o podcast tocando em outros apps;
-          só apps nativos conseguem misturar a voz com eles. Um selo redondo no
-          canto inferior esquerdo mostra a sua velocidade atual (0 parado,
-          escondido com sinal fraco). O tempo restante e a chegada começam pela
-          sua velocidade média e, nos primeiros 10 minutos, passam a seguir a
-          média da própria viagem, com as paradas, medida no seu aparelho. O
-          clima aparece no planejador, onde está atualizado, e não durante a
+          automaticamente no aviso inicial ou em Ajustes, ou toque em Desativar
+          no lembrete que aparece ao iniciar a navegação sem o aviso; Recalcular
+          rota continua pedindo quando você toca. Toque ou arraste para cima a
+          barra inferior (uma folha com alça, como o painel da rota) para ver as
+          próximas curvas e os pontos da rota, com a distância e, nos pontos, o
+          horário de chegada; a via em que você está vem primeiro, destacada,
+          com a etapa do trajeto (Etapa 2 de 6). Arraste para baixo, toque de
+          novo ou pressione Esc para fechar, com a navegação continuando por
+          baixo. Para ouvir as instruções, marque Falar as instruções no aviso
+          inicial ou em Ajustes, ou toque no botão de alto-falante na tela de
+          navegação: a própria voz do celular fala cada curva adiante, a
+          chegada, quando você sai da rota e um recálculo, no idioma da
+          interface, sem nenhuma consulta e sem conexão; vem desligada e fica em
+          silêncio com a página oculta. No iPhone, a voz do navegador obedece à
+          chave do modo silencioso, então desligue o modo silencioso para ouvir,
+          e ela pausa a música ou o podcast tocando em outros apps; só apps
+          nativos conseguem misturar a voz com eles. Um selo redondo no canto
+          inferior esquerdo mostra a sua velocidade atual (0 parado, escondido
+          com sinal fraco). O tempo restante e a chegada começam pela sua
+          velocidade média e, nos primeiros 10 minutos, passam a seguir a média
+          da própria viagem, com as paradas, medida no seu aparelho. O clima
+          aparece no planejador, onde está atualizado, e não durante a
           navegação. Quando o sol se põe ou nasce antes da sua chegada, dentro
           de uma hora, um chip no topo à esquerda avisa (Sol se põe em 40 min);
           ele é calculado no seu aparelho a partir da rota e da sua velocidade,
@@ -2520,20 +2541,20 @@
         </p>
         <h2 id="units-pt">Unidades e desfazer</h2>
         <p>
-          Em Configurações, escolha Distância (quilômetros ou milhas:
-          distâncias, velocidades, vento e altitude) e Temperatura (Celsius ou
-          Fahrenheit: temperatura do clima, com a chuva em milímetros ou
-          polegadas). Cada uma começa em Auto, que segue o fuso horário do
-          aparelho ou, quando o fuso não indica um lugar (como UTC), a região do
-          idioma do navegador, e mostra o que escolheu, por exemplo Auto (km).
-          As unidades ficam guardadas neste aparelho e valem na hora,
-          independente do idioma; links e rotas salvas não as levam, então uma
-          rota compartilhada abre nas unidades de quem a abre. As coordenadas do
-          GPX permanecem iguais. Desfazer recupera até 50 alterações nesta aba,
-          incluindo pontos movidos, removidos ou reordenados, e Refazer traz de
-          volta o que Desfazer tirou, até a próxima alteração. Ctrl+Z ou ⌘Z, e
-          Ctrl+Shift+Z, Ctrl+Y ou ⇧⌘Z para refazer, funcionam fora dos campos de
-          texto, que mantêm a função de desfazer a digitação.
+          Em Ajustes, escolha Distância (quilômetros ou milhas: distâncias,
+          velocidades, vento e altitude) e Temperatura (Celsius ou Fahrenheit:
+          temperatura do clima, com a chuva em milímetros ou polegadas). Cada
+          uma começa em Auto, que segue o fuso horário do aparelho ou, quando o
+          fuso não indica um lugar (como UTC), a região do idioma do navegador,
+          e mostra o que escolheu, por exemplo Auto (km). As unidades ficam
+          guardadas neste aparelho e valem na hora, independente do idioma;
+          links e rotas salvas não as levam, então uma rota compartilhada abre
+          nas unidades de quem a abre. As coordenadas do GPX permanecem iguais.
+          Desfazer recupera até 50 alterações nesta aba, incluindo pontos
+          movidos, removidos ou reordenados, e Refazer traz de volta o que
+          Desfazer tirou, até a próxima alteração. Ctrl+Z ou ⌘Z, e Ctrl+Shift+Z,
+          Ctrl+Y ou ⇧⌘Z para refazer, funcionam fora dos campos de texto, que
+          mantêm a função de desfazer a digitação.
         </p>
         <h2 id="lock-pt">Bloquear edição</h2>
         <p>
@@ -2545,23 +2566,17 @@
           continuam funcionando. O bloqueio dura até você desbloquear ou
           recarregar a página.
         </p>
-        <h2 id="settings-pt">Configurações</h2>
+        <h2 id="settings-pt">Ajustes</h2>
         <p>
-          Abra as Configurações pelo ícone de engrenagem no cabeçalho. Geral
+          Abra Ajustes na navegação principal (em Mais, no celular). Geral
           (idioma, distância e temperatura), Mapa e pontos, Navegação e Backup
-          valem na hora; a conta tem o seu próprio ícone ao lado (acima).
+          valem na hora; a conta tem a sua própria área, Minha conta (acima).
           Serviços mostra, para cada grupo de serviços (rotas, busca, clima e
           mapa), o último resultado que esta página recebeu, os pedidos que ela
           fez e o limite que cada serviço publica, com o orçamento de
           coordenadas do Open-Meteo; nada ali é salvo nem enviado, e as
           contagens são só desta página, enquanto os limites valem para toda a
-          sua conexão. O app escolhe os servidores; os
-          <a
-            href="https://github.com/t00ls-dev/nautavo/blob/main/docs/SERVICES.md"
-            >detalhes de serviços e privacidade</a
-          >
-          (em inglês) descrevem o comportamento e os limites de uso dos
-          provedores.
+          sua conexão. O app escolhe os servidores.
         </p>
         <h2 id="privacy-pt">Serviços públicos e privacidade</h2>
         <p>
@@ -2659,10 +2674,8 @@
         </p>
         <h2 id="open-source-pt">Código aberto</h2>
         <p>
-          <a href="https://github.com/t00ls-dev/nautavo"
-            >Código, documentação e relatos de problemas</a
-          >. Licença MIT. MapLibre GL JS e maplibre-contour usam BSD de 3
-          cláusulas e fflate MIT; veja o
+          O código do Nautavo é aberto, sob a licença MIT. MapLibre GL JS e
+          maplibre-contour usam BSD de 3 cláusulas e fflate MIT; veja o
           <a href="./THIRD_PARTY_NOTICES.txt">aviso completo de terceiros</a>.
           Dados ©
           <a href="https://www.openstreetmap.org/copyright"
@@ -2673,15 +2686,34 @@
           4.0); dados de elevação do Copernicus DEM GLO-90 via Open-Meteo. A
           bússola é corrigida para o norte verdadeiro com o World Magnetic Model
           (NOAA NCEI e BGS, domínio público). Links das fontes e licenças estão
-          nas respectivas seções acima e nos
-          <a
-            href="https://github.com/t00ls-dev/nautavo/blob/main/docs/SERVICES.md"
-            >detalhes de serviços e privacidade</a
-          >
-          (em inglês).
+          nas respectivas seções acima e nos créditos do mapa.
         </p>
       </article>
     </main>
+    <!-- The planner's main navigation (src/app-nav.ts). -->
+    <nav id="app-nav" class="app-nav" aria-label="Main">
+      <a id="nav-plan" data-area-link href="./">Plan</a
+      ><a id="nav-saved" data-area-link href="./">Saved</a
+      ><a id="nav-account" data-area-link href="./" hidden>My account</a
+      ><a id="nav-settings" data-area-link href="./">Settings</a
+      ><a id="nav-help" data-page-link href="./help" aria-current="page">Help</a
+      ><a id="nav-changelog" data-page-link href="./changelog">What's new</a
+      ><button
+        id="nav-more"
+        type="button"
+        aria-current="true"
+        aria-expanded="false"
+        aria-controls="more-menu"
+      >
+        More
+      </button>
+    </nav>
+    <div id="more-menu" class="more-menu" role="group" aria-label="More" hidden>
+      <a id="more-settings" data-area-link href="./">Settings</a
+      ><a id="more-help" data-page-link href="./help" aria-current="page"
+        >Help</a
+      ><a id="more-changelog" data-page-link href="./changelog">What's new</a>
+    </div>
     <script type="module" src="/src/help.ts"></script>
   </body>
 </html>

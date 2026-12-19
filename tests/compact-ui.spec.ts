@@ -10,6 +10,8 @@ import {
   pressMapTool,
   setLanguage,
   twoPointLink,
+  openArea,
+  openFavorites,
 } from './app-helpers';
 test.use({ isMobile: true, hasTouch: true });
 test.beforeEach(async ({ page }) => {
@@ -82,9 +84,6 @@ for (const width of [320, 360, 390, 430]) {
         (await page.locator('#route-panel').boundingBox())!.y,
       );
       expect((await page.locator('header').boundingBox())!.height).toBe(44);
-      await expect(page.locator('#help')).toHaveAccessibleName(
-        language === 'pt' ? 'Ajuda' : 'Help',
-      );
       await page.locator('#layers-toggle').tap();
       await page.locator('[data-layer=satellite]').tap();
       await page.locator('#layers-toggle').tap();
@@ -261,13 +260,25 @@ for (const [width, height] of [
       const check = async (history: string[]) => {
         for (const rotated of [false, true]) {
           await turnMap(page, rotated ? 45 : 0);
-          const order = [
-            'locate',
-            'layers-toggle',
-            ...history,
-            'map-more',
-            ...(rotated ? ['compass'] : []),
-          ];
+          const compassShown = rotated ? ['compass'] : [];
+          // On the shortest upright phone Compass, Undo and Redo lead, in a
+          // strip at the top of the map, and the column follows.
+          const order =
+            width === 320
+              ? [
+                  ...compassShown,
+                  ...history,
+                  'locate',
+                  'layers-toggle',
+                  'map-more',
+                ]
+              : [
+                  'locate',
+                  'layers-toggle',
+                  ...history,
+                  'map-more',
+                  ...compassShown,
+                ];
           const positions = await page
             .locator('.map-action-control button')
             .evaluateAll((buttons) =>
@@ -294,7 +305,7 @@ for (const [width, height] of [
             expect(
               (await page.locator('.map-action-control').boundingBox())!.height,
             ).toBe(positions.at(-1)!.y + 44 - positions[0].y);
-          await locate.focus();
+          await page.locator(`#${order[0]}`).focus();
           for (const id of order.slice(1)) {
             await page.keyboard.press('Tab');
             await expect(page.locator(`#${id}`)).toBeFocused();
@@ -424,15 +435,9 @@ for (const [width, height] of [
  * button. */
 const SHEETS = [
   {
-    sheet: '#account-sign-in-dialog',
-    open: (page: Page) => page.locator('#open-account').click(),
-    field: '#account-email',
-    button: '#account-send',
-  },
-  {
     sheet: '#favorite-dialog',
     open: async (page: Page) => {
-      await page.locator('.favorites > summary').click();
+      await openFavorites(page);
       await page.locator('#add-favorite').click();
     },
     field: '#favorite-name',
@@ -440,7 +445,10 @@ const SHEETS = [
   },
   {
     sheet: '#save-dialog',
-    open: (page: Page) => page.locator('#save-route').click(),
+    open: async (page: Page) => {
+      await openArea(page, 'plan');
+      await page.locator('#save-route').click();
+    },
     field: '#save-name',
     button: '#save-confirm',
   },
@@ -461,9 +469,9 @@ for (const width of [320, 390]) {
     await page.goto(twoPointLink());
     await setLanguage(page, 'en');
     await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
-    // The rule follows the sheet's class: Settings, the credits and the
-    // navigation screen keep their own scrolling.
-    for (const id of ['settings-dialog', 'map-credits-dialog', 'nav-screen'])
+    // The rule follows the sheet's class: the credits and the navigation
+    // screen keep their own scrolling.
+    for (const id of ['map-credits-dialog', 'nav-screen'])
       expect(
         await page
           .locator(`#${id}`)

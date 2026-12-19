@@ -1,9 +1,8 @@
-// The optional account (docs/ACCOUNTS.md), opened from its icon in the
-// header, apart from Settings: signed out, the sign-in sheet (an email with
-// Turnstile in view, then the code sent to it), whose title says when a
-// session ended; signed in, My account, in rows like Settings: the address,
-// its last sync and the sign-out, then under Privacy the download of its
-// data and the deletion, confirmed in two steps of its own sheet.
+// The optional account (docs/ACCOUNTS.md), My account, an area of its own in
+// the main navigation (src/app-areas.ts): signed out, its sign-in (an email
+// with Turnstile in view, then the code sent to it); signed in, in rows like Settings: the address, its last
+// sync and the sign-out, then under Privacy the download of its data and the
+// deletion, confirmed in two steps of its own sheet.
 // Loaded only by a build for an environment with accounts (vite.config.ts);
 // the requests are in src/account-client.ts.
 import {
@@ -12,8 +11,10 @@ import {
   deleteAccount,
   exportAccount,
   NO_ANSWER,
+  refusal,
   signIn,
   signOut,
+  TOO_MANY_CODES,
 } from './account-client';
 import { track } from './analytics';
 import { byId as $ } from './dom';
@@ -29,19 +30,26 @@ import {
   type SyncAccount,
 } from './saved-routes';
 import { exportFile, JSON_TYPES, sharesFirst } from './share-file';
+import { notify, type SnackbarKind } from './snackbar';
 import type { AccountSpace, SyncKind } from './sync-format';
 import { syncNow, syncOutcome, type OnlyHere, type SyncOutcome } from './sync';
 import { notOnAccount, spaceWords, when } from './sync-words';
-import { visibleCheck, type VisibleCheck } from './turnstile';
+import {
+  dropPass,
+  turnstilePass,
+  visibleCheck,
+  type VisibleCheck,
+} from './turnstile';
 
 /** A sign-in this recent deletes the account without a new code; the
  * Worker allows 15 minutes, and a minute is left for the clocks. */
 const FRESH_MS = 14 * 60_000;
 const CODE = /^\d{6}$/;
-/** A main pointer that is precise and can hover (a mouse or trackpad):
- * there Sign in opens with `show()` (showAsModal), at any width; touch
- * screens keep the browser's modal. Its look is the CSS's alone. */
-const MOUSE = '(pointer: fine) and (hover: hover)';
+/** Enter held down repeats well within this. */
+const REPEAT_MS = 1000;
+/** What a code pasted from an email may hold between its digits: spaces,
+ * no-break and thin ones included, and the zero-width characters. */
+const SPACES = /[\s\u200b-\u200d\u2060]+/g;
 
 /** A field in a card: its label above, the input below. */
 const field = (id: string, label: string, attributes: string) =>
@@ -56,10 +64,11 @@ const METER = [
   'aria-valuetext',
 ] as const;
 const CODE_INPUT =
-  'type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" class="code-input"';
+  'type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" class="code-input"';
 
-const PANEL = `<div class="dialog-header"><h2 id="account-title">My account</h2><button id="close-account" type="button">Close</button></div>
-<div class="dialog-body"><section class="settings-section account-section" aria-labelledby="account-title">
+/** My account in its area, under the area's title (index.html): signed in,
+ * the account's rows; signed out, the sign-in. */
+const PANEL = `<section class="settings-section account-section" aria-labelledby="account-title">
 <div id="account-in" hidden>
   <div class="settings-card">
     <div class="settings-row account-who"><span class="account-row-text"><span id="account-in-email" class="account-address"></span><span class="account-sub account-synced"><span id="account-synced"></span></span></span></div>
@@ -68,38 +77,35 @@ const PANEL = `<div class="dialog-header"><h2 id="account-title">My account</h2>
   </div>
   <details id="account-only-here" class="account-only-here" hidden><summary><span id="account-only-count" class="account-only-count"></span><span id="account-only-toggle" class="account-only-toggle"></span></summary><ul id="account-only-list" class="account-only-list"></ul><p class="account-only-backup">To keep a copy, go to Settings and tap Save backup.</p></details>
   <div id="account-unread" class="account-unread" hidden><span class="account-unread-text"><span id="account-unread-count"></span><span class="account-unread-why">We'll try again when you reopen the app.</span></span></div>
-  <h4 id="account-privacy-title" class="settings-subtitle">Privacy</h4>
+  <h3 id="account-privacy-title" class="settings-subtitle">Privacy</h3>
   <div class="settings-card" role="group" aria-labelledby="account-privacy-title">
     <button id="account-export" class="settings-row" type="button">Download my account data</button>
     <button id="account-delete" class="settings-row account-danger" type="button">Delete account</button>
   </div>
 </div>
-<p id="account-status" class="hint" role="status" tabindex="-1"></p>
-</section></div>`;
+<div id="account-out" class="account-flow account-sign-in" hidden>
+<h2 id="account-sign-in-title">Sign in</h2>
+<form id="account-email-step" novalidate>
+  ${field('account-email', 'Email', 'type="email" autocomplete="email" maxlength="254" enterkeyhint="send"')}
+  <div id="account-out-check" class="account-check account-check-shown"></div>
+  <button id="account-send" class="primary account-action" type="submit">Sign in</button>
+  <p class="hint account-terms"><span>By signing in you accept the</span> <a id="account-terms" target="_blank" rel="noopener">Terms</a> <span>and the</span> <a id="account-privacy" target="_blank" rel="noopener">Privacy notice</a><span>.</span></p>
+</form>
+<form id="account-code-step" novalidate hidden>
+  <div><p id="account-sent" class="account-edit-label">Sent to</p><button id="account-edit-email" class="account-edit" type="button"><span class="sr-only">Edit email</span> <span id="account-code-email" class="account-address"></span></button></div>
+  ${field('account-otp', 'Enter the code we sent to your email', `${CODE_INPUT} enterkeyhint="go" aria-describedby="account-sent account-code-email"`)}
+  <div id="account-code-check" class="account-check"></div>
+  <button id="account-sign-in" class="primary account-action" type="submit">Confirm code</button>
+  <button id="account-resend" class="account-action account-secondary" type="button">New code</button>
+</form>
+<p id="account-progress" class="sr-only" role="status"></p>
+</div>
+<p id="account-status" class="hint" role="status"></p>
+</section>`;
 
 /** A sheet's title, centered between a space and its close button. */
 const head = (id: string, title: string) =>
   `<div class="account-sheet-head"><span></span><h2 id="${id}">${title}</h2><button class="account-sheet-close" type="button">Close</button></div>`;
-
-const SIGN_IN = `${head('account-sheet-title', 'Sign in')}
-<form id="account-email-step" novalidate>
-  ${field('account-email', 'Email', 'type="email" autocomplete="email" maxlength="254" enterkeyhint="send"')}
-  <div id="account-out-check" class="account-check account-check-shown"></div>
-  <button id="account-send" class="primary account-action" type="submit">Send code</button>
-  <p class="hint account-terms"><span>By signing in you accept the</span> <a id="account-terms" target="_blank" rel="noopener">Terms</a> <span>and the</span> <a id="account-privacy" target="_blank" rel="noopener">Privacy notice</a><span>.</span></p>
-</form>
-<form id="account-code-step" novalidate hidden>
-  <p class="account-sent"><span>Sent to</span><strong id="account-code-email" class="account-address"></strong></p>
-  ${field('account-otp', 'Code', `${CODE_INPUT} enterkeyhint="go"`)}
-  <div id="account-code-check" class="account-check"></div>
-  <button id="account-sign-in" class="primary account-action" type="submit">Sign in</button>
-  <div class="account-pair">
-    <button id="account-change" class="account-action account-secondary" type="button">Change email</button>
-    <button id="account-resend" class="account-action account-secondary" type="button">New code</button>
-  </div>
-  <p id="account-sheet-status" class="hint account-sheet-status" role="status"></p>
-</form>
-<p id="account-sheet-error" class="dialog-error" role="alert" hidden></p>`;
 
 const DELETE = `${head('account-delete-title', 'Delete account?')}
 <div id="account-delete-intro">
@@ -118,7 +124,7 @@ const DELETE = `${head('account-delete-title', 'Delete account?')}
     <p class="account-delete-why">For your safety, deleting the account needs a sign-in from the last 15 minutes. Confirm it is you with a code sent to your email.</p>
     <div id="account-delete-entry" class="account-confirm-entry" hidden>
       <p class="account-sent"><span>Code sent to</span><strong id="account-delete-email" class="account-address"></strong></p>
-      ${field('account-delete-otp', 'Code', `${CODE_INPUT} enterkeyhint="done"`)}
+      ${field('account-delete-otp', 'Code', `${CODE_INPUT} maxlength="6" enterkeyhint="done"`)}
     </div>
     <div id="account-delete-check" class="account-check"></div>
     <button id="account-delete-send" class="account-action account-secondary" type="button">Send code</button>
@@ -135,55 +141,12 @@ const DELETE = `${head('account-delete-title', 'Delete account?')}
 function sheet(id: string, title: string, html: string): HTMLDialogElement {
   const dialog = document.createElement('dialog');
   dialog.id = id;
-  dialog.className = 'nav-notice account-dialog';
+  dialog.className = 'nav-notice account-flow';
   dialog.setAttribute('aria-labelledby', title);
   dialog.tabIndex = -1;
   dialog.innerHTML = html;
   document.body.append(dialog);
   return dialog;
-}
-
-/**
- * Opens a sheet with `show()` and keeps a modal's ways: the rest of the page
- * inert, Escape closing it (as a close request where the browser knows
- * `closedby`, else by its key) and, once closed by any means, the
- * page usable again and the focus back where it was. A modal dialog would
- * do all this itself, but a password manager filling a field in one counts
- * each dialog of the page as a layer to stay above, and with eight or more
- * it turns its suggestions off for the page.
- */
-function showAsModal(dialog: HTMLDialogElement) {
-  if (dialog.open) return;
-  const opener = document.activeElement;
-  const held = [...document.body.children].filter(
-    (element): element is HTMLElement =>
-      element instanceof HTMLElement && element !== dialog && !element.inert,
-  );
-  for (const element of held) element.inert = true;
-  dialog.setAttribute('closedby', 'closerequest');
-  const escape = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || event.isComposing) return;
-    event.preventDefault();
-    dialog.close();
-  };
-  const closeRequests = 'closedBy' in HTMLDialogElement.prototype;
-  if (!closeRequests) document.addEventListener('keydown', escape);
-  dialog.addEventListener(
-    'close',
-    () => {
-      document.removeEventListener('keydown', escape);
-      for (const element of held) element.inert = false;
-      const focused = document.activeElement;
-      if (
-        opener instanceof HTMLElement &&
-        (!focused || focused === document.body || dialog.contains(focused))
-      )
-        opener.focus();
-    },
-    { once: true },
-  );
-  dialog.setAttribute('aria-modal', 'true');
-  dialog.show();
 }
 
 /** The message of a refusal, or the general one. */
@@ -294,6 +257,13 @@ async function busy<T>(
   }
 }
 
+/** A limit reached: until when, as its answer said, and for a code asked
+ * for, the address it was for. */
+interface Limit {
+  until: number;
+  email?: string;
+}
+
 /** A button's text in a span, after its icon. */
 function withIcon(button: HTMLElement, name: IconName) {
   const label = document.createElement('span');
@@ -302,45 +272,38 @@ function withIcon(button: HTMLElement, name: IconName) {
   button.replaceChildren(icon(name), label);
 }
 
-/** The account, opened from its icon in the header: the sign-in sheet
- * while signed out, else My account. Nothing opens it but that icon. */
-export function setupAccount(): { open: () => Promise<void> } {
-  const panel = document.createElement('dialog');
-  panel.id = 'account-dialog';
-  panel.className = 'settings';
-  panel.setAttribute('aria-labelledby', 'account-title');
-  panel.innerHTML = PANEL;
-  document.body.append(panel);
-  iconControl($('close-account'), 'close', 'Close', true);
-  $('close-account').onclick = () => panel.close();
-  panel.addEventListener('click', (event) => {
-    if (event.target === panel) panel.close();
-  });
-  const signInSheet = sheet(
-    'account-sign-in-dialog',
-    'account-sheet-title',
-    SIGN_IN,
-  );
+/** My account, in its area: `enter` when the area shows (the sign-in while
+ * signed out, else the account), `leave` when another one does. */
+export function setupAccount(): {
+  enter: () => Promise<void>;
+  leave: () => void;
+} {
+  const panel = $('account-body');
+  panel.insertAdjacentHTML('beforeend', PANEL);
+  /** Whether the area shows: only then is Turnstile in view. */
+  let shown = false;
   const deleteSheet = sheet(
     'account-delete-dialog',
     'account-delete-title',
     DELETE,
   );
-  for (const dialog of [signInSheet, deleteSheet]) {
-    const close = dialog.querySelector<HTMLElement>('.account-sheet-close')!;
-    iconControl(close, 'close', 'Close', true);
-    close.onclick = () => dialog.close();
-  }
+  const close = deleteSheet.querySelector<HTMLElement>('.account-sheet-close')!;
+  iconControl(close, 'close', 'Close', true);
+  close.onclick = () => deleteSheet.close();
 
   const signedIn = $('account-in'),
     emailStep = $<HTMLFormElement>('account-email-step'),
     codeStep = $<HTMLFormElement>('account-code-step'),
     email = $<HTMLInputElement>('account-email'),
     otp = $<HTMLInputElement>('account-otp'),
-    sheetError = $('account-sheet-error'),
-    sheetStatus = $('account-sheet-status'),
+    send = $('account-send'),
+    confirm = $('account-sign-in'),
+    resend = $('account-resend'),
+    edit = $('account-edit-email'),
+    signedOut = $('account-out'),
     status = $('account-status');
   withIcon($('account-export'), 'download');
+  edit.append(icon('edit'));
   withIcon($('account-sign-out'), 'logout');
   withIcon($('account-delete'), 'trash');
   // The header's profile icon, in the column of the rows' icons below.
@@ -361,19 +324,148 @@ export function setupAccount(): { open: () => Promise<void> } {
 
   /** What the device knows of the account, as last read. */
   let known: SyncAccount | undefined;
-  /** The address a code was sent to, while the sheet asks for it. */
+  /** The address a code was sent to, while the sign-in asks for it. */
   let codeEmail: string | null = null;
-  /** Turnstile in the open sheet, ready with the first code's pass. */
+  /** Turnstile in the sign-in in view, ready with the first code's pass. */
   let check: VisibleCheck | null = null;
   const say = (message: string) => {
     status.textContent = message ? t(message) : '';
   };
-  /** The sheet's lines: why a request failed, or that a code went out. */
-  const tell = (error: string, note = '') => {
-    showError(sheetError, error);
-    sheetStatus.textContent = note ? t(note) : '';
+  /** Takes the sign-in's last notice away, if it still shows. */
+  let dropNotice = () => {};
+  /** What that notice is about and when it was last to be said. */
+  let lastTold: { about: unknown; at: number } | null = null;
+  /** The limit it speaks of. */
+  let told: Limit | null = null;
+  const clearNotice = () => {
+    dropNotice();
+    dropNotice = () => {};
+    lastTold = null;
+    told = null;
   };
-  const fail = (error: unknown) => tell(reason(error));
+  /**
+   * Says an outcome of the sign-in in the snackbar, its only place, so the
+   * form moves nothing and a screen reader says it once; `from` gets the
+   * focus back from its ×. Enter held down says
+   * what it is `about` only once.
+   */
+  const tell = (
+    kind: SnackbarKind,
+    message: string,
+    from: HTMLElement,
+    about: unknown = message,
+  ) => {
+    const now = Date.now();
+    const repeated =
+      lastTold !== null &&
+      lastTold.about === about &&
+      now - lastTold.at < REPEAT_MS;
+    lastTold = { about, at: now };
+    if (repeated) return;
+    told = null;
+    dropNotice = notify({ kind, message, from });
+  };
+
+  /** The sign-in's buttons whose request is under way. */
+  const working = new Set<HTMLElement>();
+  /** The limits reached by asking for a code and by signing in. */
+  let codeLimit: Limit | null = null;
+  let signInLimit: Limit | null = null;
+  let limitTimer: number | undefined;
+  const typed = () => email.value.trim().toLowerCase();
+  /** The limit that holds `button` now: a code's only for its address, so
+   * one typed wrong can be corrected meanwhile. */
+  const limitOf = (button: HTMLElement) => {
+    const limit = button === confirm ? signInLimit : codeLimit;
+    if (!limit || limit.until <= Date.now()) return null;
+    const address = button === send ? typed() : codeEmail;
+    return button === confirm || limit.email === address ? limit : null;
+  };
+  /**
+   * Draws which of the sign-in's buttons take a tap: not one whose request
+   * is under way, nor the code step's other one meanwhile, nor one a limit
+   * holds, until its time is up. Such a button is marked `aria-disabled`,
+   * not disabled, so it keeps the focus and a screen reader stays there.
+   */
+  const buttons = () => {
+    const codeStepBusy = working.has(confirm) || working.has(resend);
+    for (const button of idle.keys()) {
+      button.classList.toggle('working', working.has(button));
+      const busy = button === send ? working.has(send) : codeStepBusy;
+      if (busy || limitOf(button)) button.setAttribute('aria-disabled', 'true');
+      else button.removeAttribute('aria-disabled');
+    }
+    // The code being checked is of this address.
+    if (working.has(confirm)) edit.setAttribute('aria-disabled', 'true');
+    else edit.removeAttribute('aria-disabled');
+    clearTimeout(limitTimer);
+    const next = Math.min(
+      ...[codeLimit, signInLimit].flatMap((limit) =>
+        limit && limit.until > Date.now() ? [limit.until] : [],
+      ),
+    );
+    if (next < Infinity)
+      limitTimer = window.setTimeout(() => {
+        if (told && told.until <= Date.now()) clearNotice();
+        buttons();
+      }, next - Date.now());
+  };
+  /** Says the limit that holds `button`, if any, with the time left. */
+  const tellLimit = (button: HTMLElement) => {
+    const limit = limitOf(button);
+    if (!limit) return;
+    tell(
+      'error',
+      refusal(
+        429,
+        undefined,
+        limit.until - Date.now(),
+        button === confirm ? undefined : TOO_MANY_CODES,
+      ),
+      button,
+      limit,
+    );
+    told = limit;
+  };
+  /** Whether `button` takes no tap now; one a limit holds says why. */
+  const held = (button: HTMLElement) => {
+    // The timer may be late, as on a phone that was locked.
+    buttons();
+    if (!button.hasAttribute('aria-disabled')) return false;
+    if (!working.size) tellLimit(button);
+    return true;
+  };
+  /** Says why `button`'s request failed, and holds it for as long as a limit
+   * reached asks, whether or not the notice still shows. */
+  const refused = (
+    button: HTMLElement,
+    error: unknown,
+    address: string,
+    from = button,
+  ) => {
+    tell('error', reason(error), from);
+    if (!(error instanceof AccountError) || !error.wait) return;
+    const limit = { until: Date.now() + error.wait, email: address };
+    if (button === confirm) signInLimit = limit;
+    else codeLimit = limit;
+    told = limit;
+    buttons();
+  };
+  /** The sign-in's buttons, each with its own words. */
+  const idle = new Map([
+    [send, 'Sign in'],
+    [confirm, 'Confirm code'],
+    [resend, 'New code'],
+  ]);
+  /** What `button` is doing, in its place and to a screen reader; none, its
+   * own words again. */
+  const progress = (button: HTMLElement, doing = '') => {
+    if (doing) working.add(button);
+    else working.delete(button);
+    buttons();
+    button.textContent = t(doing || idle.get(button)!);
+    $('account-progress').textContent = doing ? t(doing) : '';
+  };
   const links = () => {
     const query = pageQuery(getLanguage());
     $<HTMLAnchorElement>('account-terms').href = `./terms${query}`;
@@ -384,6 +476,9 @@ export function setupAccount(): { open: () => Promise<void> } {
     known = await syncAccount().catch(() => undefined);
     const active = known?.active === true;
     signedIn.hidden = !active;
+    signedOut.hidden = active;
+    $('account-loading').hidden = true;
+    signInView(shown && !active);
     links();
     if (active) {
       const address = known?.email ?? '';
@@ -457,103 +552,204 @@ export function setupAccount(): { open: () => Promise<void> } {
     const code = codeEmail !== null;
     emailStep.hidden = code;
     codeStep.hidden = !code;
-    // A session the Worker refused keeps the sign-in's time.
-    const ended = known?.active !== true && Boolean(known?.signedInAt);
-    $('account-sheet-title').textContent = t(
-      code ? 'Enter the code' : ended ? 'Session ended' : 'Sign in',
-    );
     if (code) {
       $('account-code-email').textContent = codeEmail;
       $('account-code-email').title = codeEmail ?? '';
     }
-    // The error line sits above the step's main button.
-    $(code ? 'account-sign-in' : 'account-send').before(sheetError);
+    buttons();
   }
 
-  // The sheet opens with no field focused, so no keyboard comes up by
-  // itself; Turnstile starts its check as it opens.
-  const openSignIn = () => {
-    tell('');
+  /** Whether the sign-in is in view: the area shows, signed out. */
+  let signingIn = false;
+  // The sign-in comes into view with no field focused, so no keyboard comes
+  // up by itself; Turnstile starts its check as it does, and goes with it.
+  function signInView(on: boolean) {
+    if (on === signingIn) return;
+    signingIn = on;
+    if (!on) {
+      check?.remove();
+      check = null;
+      // A code still waiting for that check is not asked for any more; one
+      // already asked for goes on.
+      if (request && !request.sending) {
+        request = null;
+        progress(send);
+      }
+      return;
+    }
     if (!codeEmail && !email.value && known?.email) email.value = known.email;
-    links();
     step();
-    if (matchMedia(MOUSE).matches) showAsModal(signInSheet);
-    else signInSheet.showModal();
-    signInSheet.focus();
     check ??= visibleCheck($('account-out-check'));
-  };
-  signInSheet.addEventListener('close', () => {
-    check?.remove();
-    check = null;
-  });
+  }
 
+  /** The first code's request under way. */
+  let request: { sending: boolean } | null = null;
   emailStep.onsubmit = (event) => {
     event.preventDefault();
-    const address = email.value.trim().toLowerCase();
+    if (held(send)) return;
+    const address = typed();
     if (!email.checkValidity() || !address.includes('@')) {
-      tell('Enter a valid email address.');
+      tell('error', 'Enter a valid email address.', email);
       email.focus();
       return;
     }
-    tell('');
+    clearNotice();
     check ??= visibleCheck($('account-out-check'));
-    const pass = check;
-    void busy($<HTMLButtonElement>('account-send'), t('Sending code…'), () =>
-      askCode(address, pass),
-    ).then(() => {
-      codeEmail = address;
-      otp.value = '';
-      step();
-      otp.focus();
-    }, fail);
+    const own = { sending: false };
+    request = own;
+    // Answers the tap at once. With the check's pass ready, as it mostly is,
+    // the code is asked for before this is drawn.
+    progress(send, 'Wait for the check…');
+    // Still waiting: the field lets its keyboard go, which would cover what
+    // the check may ask.
+    setTimeout(() => {
+      if (request === own && !own.sending && document.activeElement === email)
+        send.focus({ preventScroll: true });
+    });
+    const settled = (then: () => void) => {
+      if (request !== own) return;
+      request = null;
+      progress(send);
+      then();
+    };
+    void askCode(address, check, () => {
+      own.sending = true;
+      progress(send, 'Sending code…');
+    }).then(
+      () =>
+        settled(() => {
+          codeEmail = address;
+          otp.value = '';
+          otp.removeAttribute('aria-invalid');
+          step();
+          if (signingIn) otp.focus();
+          tell('success', 'Code sent.', otp);
+        }),
+      (error: unknown) =>
+        settled(() => {
+          // The pass went with this request: another try needs its own.
+          check?.renew();
+          refused(send, error, address);
+        }),
+    );
+  };
+  // Another address: a limit the last one reached does not hold it.
+  email.addEventListener('input', () => {
+    if (told && !limitOf(send)) clearNotice();
+    buttons();
+  });
+
+  // A code is pasted or filled in as the email shows it, spaces included:
+  // they go before its six digits are counted.
+  const readCode = () => otp.value.replace(SPACES, '').slice(0, 6);
+  otp.addEventListener('input', () => {
+    otp.removeAttribute('aria-invalid');
+    const code = readCode();
+    if (otp.value !== code) otp.value = code;
+  });
+  /** Back to the code, selected, so typing replaces it. */
+  const correct = () => {
+    otp.setAttribute('aria-invalid', 'true');
+    otp.focus();
+    otp.select();
   };
 
   codeStep.onsubmit = (event) => {
     event.preventDefault();
-    const code = otp.value.trim();
+    if (held(confirm)) return;
+    const code = readCode();
     if (!CODE.test(code) || !codeEmail) {
-      tell('Enter the 6-digit code.');
-      otp.focus();
+      correct();
+      tell('error', 'Enter the 6-digit code.', otp);
       return;
     }
     const address = codeEmail;
-    tell('');
-    void busy($<HTMLButtonElement>('account-sign-in'), t('Signing in…'), () =>
-      signIn(address, code),
-    ).then(async (user) => {
-      codeEmail = null;
-      signInSheet.close();
-      track('account_used', { action: 'signed_in' });
-      await bindSyncAccount(user.id, {
-        active: true,
-        email: user.email,
-        signedInAt: new Date().toISOString(),
-      });
-      // Signed in: My account shows the address and the first sync.
-      say('');
-      await render();
-      panel.showModal();
-      await syncNow();
-      await render();
-    }, fail);
+    clearNotice();
+    progress(confirm, 'Signing in…');
+    void signIn(address, code).then(
+      async (user) => {
+        codeEmail = null;
+        track('account_used', { action: 'signed_in' });
+        await bindSyncAccount(user.id, {
+          active: true,
+          email: user.email,
+          signedInAt: new Date().toISOString(),
+        });
+        // Signed in: My account shows the address and the first sync, from
+        // its title, as the sign-in's button is gone.
+        say('');
+        await render();
+        progress(confirm);
+        $('account-title').focus({ preventScroll: true });
+        await syncNow();
+        await render();
+      },
+      (error: unknown) => {
+        progress(confirm);
+        // The field first: what is said after the focus moves is not cut.
+        const wrong =
+          error instanceof AccountError && error.code === 'INVALID_OTP';
+        if (wrong) correct();
+        refused(confirm, error, address, wrong ? otp : confirm);
+      },
+    );
   };
 
-  $('account-resend').onclick = () => {
-    if (!codeEmail) return;
+  /** New code's request under way, until its address is edited. */
+  let resending: object | null = null;
+  resend.onclick = () => {
+    if (!codeEmail || held(resend)) return;
     const address = codeEmail;
-    tell('');
-    void busy($<HTMLButtonElement>('account-resend'), t('Sending code…'), () =>
-      askCode(address, $('account-code-check')),
-    ).then(() => {
-      tell('', 'We sent a new code.');
-      otp.value = '';
-    }, fail);
+    clearNotice();
+    progress(resend, 'Wait for the check…');
+    const own = {};
+    resending = own;
+    const settled = (then: () => void) => {
+      if (resending !== own) return;
+      resending = null;
+      progress(resend);
+      then();
+    };
+    const check = {
+      pass: () => turnstilePass($('account-code-check'), true),
+    };
+    void askCode(address, check, () => progress(resend, 'Sending code…')).then(
+      () =>
+        settled(() => {
+          otp.value = '';
+          otp.removeAttribute('aria-invalid');
+          tell('success', 'Code sent.', resend);
+        }),
+      (error: unknown) => settled(() => refused(resend, error, address)),
+    );
   };
-  $('account-change').onclick = () => {
-    if (codeEmail) email.value = codeEmail;
+  // Back to the email step with the address to correct: nothing is sent until
+  // Sign in, not even a new code still waiting for its check.
+  edit.onclick = () => {
+    if (!codeEmail || working.has(confirm)) return;
+    if (resending) {
+      resending = null;
+      dropPass();
+      progress(resend);
+    }
+    clearNotice();
+    // Set anew, so the caret is at its end.
+    email.value = '';
+    email.value = codeEmail;
     codeEmail = null;
-    tell('');
     step();
+    // In the tap itself, so a phone brings its keyboard up.
+    email.focus();
+    check?.renew();
+  };
+
+  /** Shows the sign-in, the account signed out or deleted, and says so. */
+  const left = async (message: string) => {
+    say('');
+    await render();
+    // The button pressed is gone: the area's title, with no keyboard.
+    $('account-title').focus({ preventScroll: true });
+    tell('success', message, $('account-title'));
   };
 
   // Offline, the session ends on the Worker once the connection returns;
@@ -563,11 +759,9 @@ export function setupAccount(): { open: () => Promise<void> } {
     const end = () => void signOut().catch(() => undefined);
     if (!waitOnline(end)) end();
     track('account_used', { action: 'signed_out' });
-    void stopSync().then(async () => {
-      say('Signed out. Your routes stay on this device.');
-      await render();
-      status.focus();
-    });
+    void stopSync().then(() =>
+      left('Signed out. Your routes stay on this device.'),
+    );
   };
 
   /** Downloads the account's data with `button` busy, telling `report`
@@ -607,25 +801,30 @@ export function setupAccount(): { open: () => Promise<void> } {
   $('account-export').onclick = () =>
     downloadData($<HTMLButtonElement>('account-export'), say);
 
-  setupDeletion(deleteSheet, render, say, downloadData);
+  setupDeletion(
+    deleteSheet,
+    render,
+    () => left('Account deleted. Your routes stay on this device.'),
+    downloadData,
+  );
 
   libraryChanges.addEventListener('account', () => void render());
   libraryChanges.addEventListener('synced', () => void render());
-  panel.addEventListener('toggle', () => void render());
   $('language').addEventListener('change', () => {
-    step();
+    for (const button of idle.keys())
+      if (!working.has(button)) progress(button);
     void render();
   });
   void render();
   return {
-    async open() {
-      await render();
-      if (known?.active !== true) {
-        openSignIn();
-        return;
-      }
+    async enter() {
+      shown = true;
       say('');
-      panel.showModal();
+      await render();
+    },
+    leave() {
+      shown = false;
+      signInView(false);
     },
   };
 }
@@ -643,7 +842,7 @@ export function setupAccount(): { open: () => Promise<void> } {
 function setupDeletion(
   dialog: HTMLDialogElement,
   render: () => Promise<void>,
-  say: (message: string) => void,
+  deleted: () => Promise<void>,
   downloadData: (
     button: HTMLButtonElement,
     report: (message: string) => void,
@@ -800,9 +999,7 @@ function setupDeletion(
         track('account_used', { action: 'deleted' });
         await stopSync(true);
         dialog.close();
-        say('Account deleted. Your routes stay on this device.');
-        await render();
-        $('account-status').focus();
+        await deleted();
       },
       (problem: unknown) => {
         deleting = false;

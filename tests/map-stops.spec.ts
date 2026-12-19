@@ -7,6 +7,7 @@ import {
   routedPoints,
   setLanguage,
   pressMapTool,
+  openArea,
 } from './app-helpers';
 
 const start: Coord = [-22.930929, -43.238286];
@@ -302,9 +303,9 @@ test.describe('phone', () => {
     page,
   }) => {
     await setup(page, { stop: true });
-    await page.locator('#open-settings').click();
+    await openArea(page, 'settings');
     await page.locator('#point-placement').selectOption({ label: 'Crosshair' });
-    await page.locator('#close-settings').click();
+    await page.locator('#nav-plan').click();
     await closePanel(page);
     await markers(page).nth(1).tap();
     await popup(page).getByRole('button', { name: 'Move point' }).tap();

@@ -1,9 +1,12 @@
 import {
   test,
   expect,
+  type Browser,
+  type Locator,
   type Page,
   type Request,
   type Response,
+  type Route,
 } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import {
@@ -13,6 +16,7 @@ import {
   mockTurnstile,
   openAccount,
   patchSyncState,
+  putRows,
   syncState,
 } from './account-browser';
 import type { Coord } from '../src/core';
@@ -38,10 +42,15 @@ import {
   startAccounts,
   stopAccounts,
 } from './account-harness';
-import { libraryEntry, openSavedRoutes } from './app-helpers';
+import {
+  libraryEntry,
+  openArea,
+  openSavedRoutes,
+  snackbarSpeech,
+} from './app-helpers';
 import { bodyOf, favorite, record, uuid } from './library-fixture';
 
-// The optional account in Settings, on the real Worker with a local D1:
+// The optional account in My account, on the real Worker with a local D1:
 // signing in with a code by email, the sync it turns on, the export, the
 // sign-out and the deletion, and what each refusal says.
 
@@ -57,11 +66,19 @@ const LONG_ADDRESS = 'maria.fernanda.albuquerque@example.com';
 /** The code of the last email sent. */
 const lastCode = () => /\b(\d{6})\b/.exec(sent.at(-1)!.text)![1];
 
-/** Opens the sign-in sheet from the account's icon, signed out: no field
- * takes the focus, so no keyboard comes up by itself. */
+/** Shows My account, signed out: its sign-in, in the area itself, from the
+ * area's title; no field takes the focus, so no keyboard comes up by
+ * itself. */
 async function openSignIn(page: Page) {
-  await page.locator('#open-account').click();
-  await expect(page.locator('#account-sign-in-dialog')).toBeVisible();
+  await page.locator('#nav-account').click();
+  await expect(page.locator('#account-out')).toBeVisible();
+  // The area's title the first time; where the focus was when it was left
+  // after that.
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.activeElement?.closest('#account-area')?.id),
+    )
+    .toBe('account-area');
   await expect(page.locator('#account-email')).not.toBeFocused();
 }
 
@@ -90,7 +107,7 @@ const ageSession = () =>
     .bind(new Date(Date.now() - 16 * 60_000).toISOString())
     .run();
 
-/** Signs in through Settings with a code sent to `address`. */
+/** Signs in through My account with a code sent to `address`. */
 async function signIn(page: Page, address = ADDRESS) {
   await openSignIn(page);
   await page.locator('#account-email').fill(address);
@@ -110,8 +127,8 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
   });
   const turnstile = await mockTurnstile(page);
   await page.reload();
-  // Turnstile loads with the sheet, never with the page, and its widget
-  // shows and checks at once.
+  // Turnstile loads with the sign-in in view, never with the page, and its
+  // widget shows and checks at once.
   expect(await page.evaluate(() => 'turnstile' in window)).toBe(false);
   await openSignIn(page);
   await expect(
@@ -120,23 +137,28 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
   await expect.poll(() => turnstile.asked).toBe(1);
   await page.locator('#account-email').fill(ADDRESS);
   await page.locator('#account-send').click();
-  await expect(page.locator('#account-sheet-title')).toHaveText(
-    'Digite o código',
+  await expect(page.locator('#account-sign-in-title')).toHaveText('Entrar');
+  await expect(page.locator('label[for="account-otp"]')).toHaveText(
+    'Digite o código que enviamos para seu e-mail',
   );
   await expect(page.locator('#account-code-email')).toHaveText(ADDRESS);
   await expect(page.locator('#account-otp')).toBeFocused();
-  // The pass ready on opening sent the code; the widget gets a fresh one.
-  await expect.poll(() => turnstile.asked).toBe(2);
+  // The pass ready on opening sent the code; no other is needed.
+  expect(turnstile.asked).toBe(1);
   // The email speaks the page's language.
   expect(sent[0].subject).toMatch(/código/i);
   await page.locator('#account-otp').fill(lastCode());
   await page.locator('#account-sign-in').click();
-  await expect(page.locator('#account-sign-in-dialog')).toBeHidden();
-  // Signed in, My account opens with the address and the first sync.
-  await expect(page.locator('#account-dialog')).toBeVisible();
+  // Signed in, the same area shows the address and the first sync, from
+  // its title, with no sheet; Turnstile went with the sign-in.
+  await expect(page.locator('#account-out')).toBeHidden();
+  await expect(page.locator('#account-in')).toBeVisible();
+  await expect(page.locator('#account-title')).toBeFocused();
   await expect(page.locator('#account-title')).toHaveText('Minha conta');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(page.locator('#account-out-check')).toBeEmpty();
   await expect(page.locator('#account-in-email')).toHaveText(ADDRESS);
-  // The profile icon of the header's Account button, never an initial,
+  // The profile icon of My account in the navigation, never an initial,
   // in the column of the icons of Sign out and the Privacy rows: the same
   // size, color and stroke, centered on the same line.
   await expect(page.locator('.account-who > svg.icon-person')).toBeVisible();
@@ -167,16 +189,15 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
   });
 
   await page.locator('#account-sign-out').click();
-  await expect(page.locator('#account-status')).toHaveText(
-    'Você saiu. As rotas continuam neste aparelho.',
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+    'Você saiu. Suas rotas continuam neste aparelho.',
   );
-  await expect(page.locator('#account-status')).toBeFocused();
+  await expect(page.locator('#account-status')).toHaveText('');
+  await expect(page.locator('#account-title')).toBeFocused();
   await expect(page.locator('#account-in')).toBeHidden();
-  // Closed, the focus is back on the icon, which now opens the sign-in.
-  await page.locator('#close-account').click();
-  await expect(page.locator('#open-account')).toBeFocused();
-  await openSignIn(page);
-  await expect(page.locator('#account-sheet-title')).toHaveText('Entrar');
+  // Signed out, the area shows the sign-in again, in place.
+  await expect(page.locator('#account-out')).toBeVisible();
+  await expect(page.locator('#account-sign-in-title')).toHaveText('Entrar');
   await expect(page.locator('#account-email')).toHaveValue(ADDRESS);
   await expect.poll(() => count('session')).toBe(0);
   const state = await syncState(page);
@@ -185,7 +206,7 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
   expect(await libraryEntry(page, 'routes')).toHaveLength(1);
 });
 
-test('a notice that shows as Sign in opens stays reachable by tap and keyboard, in the sheet alone', async ({
+test('a notice that shows as the sign-in comes into view stays reachable by tap and keyboard', async ({
   browser,
 }) => {
   const page = await device(browser, {
@@ -206,9 +227,7 @@ test('a notice that shows as Sign in opens stays reachable by tap and keyboard, 
   const bar = page.locator('#snackbar .snackbar-bar');
   await expect(bar).toBeVisible();
   await openSignIn(page);
-  // In the sheet, whose outside is inert: shown over it, its × takes a tap.
-  const sheet = page.locator('#account-sign-in-dialog');
-  await expect(sheet.locator('#snackbar .snackbar-bar')).toBeVisible();
+  // Over My account, which is no layer: its × takes a tap.
   const dismiss = page.locator('#snackbar .snackbar-dismiss');
   expect(
     await dismiss.evaluate((button) => {
@@ -218,37 +237,32 @@ test('a notice that shows as Sign in opens stays reachable by tap and keyboard, 
       );
     }),
   ).toBe(true);
-  // Tab reaches it, and never a control of the page under the sheet.
-  const outside: string[] = [];
-  for (let i = 0; i < 30; i++) {
+  // Tab reaches it, never a control of the planner beneath the area.
+  const beneath: string[] = [];
+  for (let i = 0; i < 40; i++) {
     await page.keyboard.press('Tab');
     const where = await page.evaluate(() => {
       const focused = document.activeElement!;
       return {
         dismiss: focused.matches('.snackbar-dismiss'),
-        inSheet: !!focused.closest('#account-sign-in-dialog'),
+        beneath: !!focused.closest('#sheet, .map-container'),
         id: focused.id || focused.tagName,
       };
     });
-    if (!where.inSheet) outside.push(where.id);
+    if (where.beneath) beneath.push(where.id);
     if (where.dismiss) break;
   }
   await expect(dismiss).toBeFocused();
-  expect(outside).toEqual([]);
-  // Enter dismisses it; the focus stays in the sheet.
+  expect(beneath).toEqual([]);
+  // Enter dismisses it; My account stays.
   await page.keyboard.press('Enter');
   await expect(bar).toHaveCount(0);
-  expect(
-    await page.evaluate(
-      () => !!document.activeElement?.closest('#account-sign-in-dialog'),
-    ),
-  ).toBe(true);
-  await expect(sheet).toBeVisible();
+  await expect(page.locator('#account-out')).toBeVisible();
   await page.context().close();
 });
 
 for (const language of ['en', 'pt'])
-  test(`the account has its own icon beside Settings, opened only by a tap (${language})`, async ({
+  test(`My account is the third area of the main navigation, shown only by a tap (${language})`, async ({
     browser,
   }) => {
     const page = await device(browser, {
@@ -257,69 +271,62 @@ for (const language of ['en', 'pt'])
     });
     await mockTurnstile(page);
     await page.reload();
-    const icon = page.locator('#open-account');
-    await expect(icon).toHaveAccessibleName(
-      language === 'pt' ? 'Conta' : 'Account',
+    const button = page.locator('#nav-account');
+    await expect(button).toHaveAccessibleName(
+      language === 'pt' ? 'Minha conta' : 'My account',
     );
-    // Nothing opens by itself on a first visit.
+    // Nothing shows by itself on a first visit, and Turnstile is not asked.
     await page.waitForTimeout(1500);
     await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await expect(page.locator('#account-area')).toBeHidden();
+    expect(await page.evaluate(() => 'turnstile' in window)).toBe(false);
+    // After Plan and Saved on every screen: four places in the bar of phones,
+    // with the rest in More, and six in the rail of wide screens.
     for (const width of [320, 360, 390, 430, 1280]) {
       await page.setViewportSize({ width, height: 640 });
-      const problems = await page.evaluate(() => {
-        const out: string[] = [];
-        const rect = (selector: string) =>
-          document.querySelector(selector)!.getBoundingClientRect();
-        const account = rect('#open-account'),
-          settings = rect('#open-settings'),
-          brand = rect('.brand-icon'),
-          header = rect('header');
-        const apart = (a: DOMRect, b: DOMRect) =>
-          a.right <= b.left + 0.5 ||
-          b.right <= a.left + 0.5 ||
-          a.bottom <= b.top + 0.5 ||
-          b.bottom <= a.top + 0.5;
-        for (const [name, target] of [
-          ['account', account],
-          ['settings', settings],
-        ] as const) {
-          if (target.width < 44 || target.height < 44)
-            out.push(`${name} under 44 px`);
-          if (target.right > header.right + 0.5) out.push(`${name} outside`);
-        }
-        if (!apart(account, settings)) out.push('icons overlap');
-        if (!apart(brand, account)) out.push('brand under the icon');
-        for (const control of document.querySelectorAll('.map-control'))
-          if (
-            control.getClientRects().length &&
-            !apart(control.getBoundingClientRect(), header)
-          )
-            out.push(`header over ${control.className}`);
-        return out;
-      });
-      expect(problems, `${width}px`).toEqual([]);
+      const places = await page
+        .locator('#app-nav :is(button, a)')
+        .evaluateAll((controls) =>
+          controls
+            .filter((b) => b.checkVisibility())
+            .map((b) => {
+              const r = b.getBoundingClientRect();
+              return { id: b.id, x: r.left, y: r.top, w: r.width, h: r.height };
+            }),
+        );
+      expect(places, `${width}px`).toHaveLength(width < 760 ? 4 : 6);
+      expect(places[2].id).toBe('nav-account');
+      const along = width < 760 ? 'x' : 'y';
+      for (const [i, place] of places.entries()) {
+        expect(place.w, `${width}px ${i}`).toBeGreaterThanOrEqual(44);
+        expect(place.h, `${width}px ${i}`).toBeGreaterThanOrEqual(44);
+        if (i) expect(place[along]).toBeGreaterThan(places[i - 1][along]);
+      }
     }
-    // Signed out, the icon opens the sign-in; closed, the focus is back on it.
+    // Signed out, it shows the sign-in; leaving takes Turnstile's widget
+    // with it.
     await page.setViewportSize({ width: 390, height: 800 });
     await openSignIn(page);
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#account-sign-in-dialog')).toBeHidden();
-    await expect(icon).toBeFocused();
-    // Settings hold no account: preferences, the backup and services.
-    await page.locator('#open-settings').click();
     await expect(
-      page.locator('#settings-dialog .settings-section h3'),
+      page.locator('#account-out-check .turnstile-stub'),
+    ).toBeVisible();
+    await page.locator('#nav-plan').click();
+    await expect(page.locator('#account-area')).toBeHidden();
+    await expect(page.locator('#account-out-check')).toBeEmpty();
+    // Settings hold no account: preferences, the backup and services.
+    await openArea(page, 'settings');
+    await expect(
+      page.locator('#settings-area .settings-section > h2'),
     ).toHaveText(
       language === 'pt'
         ? ['Geral', 'Mapa e pontos', 'Navegação', 'Backup', 'Serviços']
         : ['General', 'Map and points', 'Navigation', 'Backup', 'Services'],
     );
-    await expect(page.locator('#settings-dialog #account-in')).toHaveCount(0);
-    // Signed in, it opens My account, and closing it returns there too.
-    await page.locator('#close-settings').click();
+    await expect(page.locator('#settings-area #account-in')).toHaveCount(0);
+    // Signed in, it shows the account, also after leaving and coming back.
+    await page.locator('#nav-plan').click();
     await signIn(page);
-    await page.locator('#close-account').click();
-    await expect(icon).toBeFocused();
+    await page.locator('#nav-plan').click();
     await openAccount(page);
     await expect(page.locator('#account-in-email')).toHaveText(ADDRESS);
   });
@@ -331,14 +338,10 @@ test('say why a code or a sign-in was refused', async ({ browser }) => {
   await openSignIn(page);
   await page.locator('#account-email').fill('not an address');
   await page.locator('#account-send').click();
-  await expect(page.locator('#account-sheet-error')).toHaveText(
-    'Enter a valid email address.',
-  );
+  await expect(noticeOf(page)).toHaveText('Enter a valid email address.');
   await page.locator('#account-email').fill(ADDRESS);
   await page.locator('#account-send').click();
-  await expect(page.locator('#account-sheet-error')).toHaveText(
-    'The check did not pass. Try again.',
-  );
+  await expect(noticeOf(page)).toHaveText('The check did not pass. Try again.');
   expect(sent).toHaveLength(0);
 
   const passing = await device(browser);
@@ -349,22 +352,865 @@ test('say why a code or a sign-in was refused', async ({ browser }) => {
   await passing.locator('#account-send').click();
   await passing.locator('#account-otp').fill('000000');
   await passing.locator('#account-sign-in').click();
-  await expect(passing.locator('#account-sheet-error')).toHaveText(
+  await expect(noticeOf(passing)).toHaveText(
     'Wrong code. Check it and try again.',
   );
   // Three codes an address in 15 minutes: the fourth waits.
   for (let i = 0; i < 2; i++) {
     await passing.locator('#account-resend').click();
-    await expect(passing.locator('#account-sheet-status')).toHaveText(
-      'We sent a new code.',
-    );
-    await expect(passing.locator('#account-sheet-error')).toBeHidden();
+    await expect.poll(() => sent.length).toBe(i + 2);
+    await expect(noticeOf(passing)).toHaveText('Code sent.');
   }
   await passing.locator('#account-resend').click();
-  await expect(passing.locator('#account-sheet-status')).toBeHidden();
-  await expect(passing.locator('#account-sheet-error')).toHaveText(
-    /^Too many attempts\. Try again in 1[45] min\.$/,
+  await expect(noticeOf(passing)).toHaveText(
+    /^Too many codes were requested\. Try again in 1[45] min\.$/,
   );
+});
+
+/** The sign-in's outcomes: the snackbar's words, the only place they show. */
+const noticeOf = (page: Page) => page.locator('#snackbar .snackbar-message');
+
+/** How a screen reader meets a notice of `words` (`snackbarSpeech`). */
+const spokenOnce = (words: string) => ({
+  words: 'polite',
+  said: words,
+  shownWords: 'true',
+  dismiss: 'off',
+  named: 1,
+});
+
+const SEND_PATH = '**/send-verification-otp';
+const SIGN_IN_PATH = '**/sign-in/email-otp';
+
+/** My account's sign-in on a device, with an email typed, and the codes asked
+ * for and sign-ins tried, each answered by `answer` with no Worker and no
+ * email. */
+async function simulatedSignIn(
+  browser: Browser,
+  options: Parameters<typeof device>[1] & { challenge?: boolean } = {},
+) {
+  const page = await device(browser, options);
+  await mockTurnstile(page, undefined, { challenge: options.challenge });
+  await page.reload();
+  type Reply = NonNullable<Parameters<Route['fulfill']>[0]>;
+  const replies = {
+    code: (): Reply | 'lost' | Promise<Reply | 'lost'> => ({
+      json: { success: true },
+    }),
+    signIn: (): Reply | Promise<Reply> => ({
+      status: 400,
+      json: { code: 'INVALID_OTP' },
+    }),
+  };
+  const codes: string[] = [];
+  const signIns: string[] = [];
+  await page.route(SEND_PATH, async (route) => {
+    codes.push((route.request().postDataJSON() as { email: string }).email);
+    const reply = await replies.code();
+    if (reply === 'lost') await route.abort();
+    else await route.fulfill(reply);
+  });
+  await page.route(SIGN_IN_PATH, async (route) => {
+    signIns.push((route.request().postDataJSON() as { otp: string }).otp);
+    await route.fulfill(await replies.signIn());
+  });
+  await openSignIn(page);
+  await page.locator('#account-email').fill(ADDRESS);
+  return {
+    page,
+    replies,
+    codes,
+    signIns,
+    send: page.locator('#account-send'),
+    otp: page.locator('#account-otp'),
+    confirm: page.locator('#account-sign-in'),
+    notice: noticeOf(page),
+    said: page.locator('#account-progress'),
+    verify: page.getByRole('button', { name: 'Verify' }),
+  };
+}
+
+/** An answer held until `give` is called. */
+function held<T>(value: T) {
+  let give = () => {};
+  const answer = new Promise<T>((resolve) => (give = () => resolve(value)));
+  return { answer, give: () => give() };
+}
+
+for (const { language, width, words } of [
+  {
+    language: 'pt',
+    width: 320,
+    words: {
+      start: 'Entrar',
+      check: 'Aguarde a verificação…',
+      sending: 'Enviando código…',
+      label: 'Digite o código que enviamos para seu e-mail',
+      confirm: 'Confirmar código',
+      again: 'Novo código',
+      sent: 'Código enviado.',
+      wrong: 'Código incorreto. Confira e tente de novo.',
+      dismiss: 'Dispensar aviso',
+    },
+  },
+  {
+    language: 'en',
+    width: 390,
+    words: {
+      start: 'Sign in',
+      check: 'Wait for the check…',
+      sending: 'Sending code…',
+      label: 'Enter the code we sent to your email',
+      confirm: 'Confirm code',
+      again: 'New code',
+      sent: 'Code sent.',
+      wrong: 'Wrong code. Check it and try again.',
+      dismiss: 'Dismiss notification',
+    },
+  },
+])
+  test(`the sign-in says when it waits for the check and when it sends, asks for one code whatever the taps, and only then for the code (${language}, ${width} px)`, async ({
+    browser,
+  }) => {
+    const { page, replies, codes, send, otp, confirm, said, notice, verify } =
+      await simulatedSignIn(browser, {
+        language,
+        viewport: { width, height: 640 },
+        touch: true,
+        challenge: true,
+      });
+    const reply = held({ json: { success: true } });
+    replies.code = () => reply.answer;
+    await expect(send).toHaveText(words.start);
+    await send.tap();
+    await expect(send).toHaveText(words.check);
+    await expect(said).toHaveText(words.check);
+    await expect(send).toHaveAttribute('aria-disabled', 'true');
+    expect(await layoutProblems(page)).toEqual([]);
+    for (let i = 0; i < 3; i++) await send.tap({ force: true });
+    expect(codes).toEqual([]);
+    // The check can be answered, with the button at work below it.
+    await verify.tap();
+    await expect(send).toHaveText(words.sending);
+    await expect(said).toHaveText(words.sending);
+    expect(await layoutProblems(page)).toEqual([]);
+    for (let i = 0; i < 3; i++) await send.tap({ force: true });
+    await expect(page.locator('#account-code-step')).toBeHidden();
+    await expect(notice).toHaveCount(0);
+    reply.give();
+    await expect(otp).toBeFocused();
+    // Sent is said once the answer says so, by the snackbar alone.
+    await expect(notice).toHaveText(words.sent);
+    expect(await snackbarSpeech(page, '#snackbar', words.dismiss)).toEqual(
+      spokenOnce(words.sent),
+    );
+    await expect(otp).toHaveAccessibleName(words.label);
+    await expect(otp).toHaveAccessibleDescription(new RegExp(ADDRESS));
+    await expect(confirm).toHaveText(words.confirm);
+    await expect(said).toHaveText('');
+    expect(await layoutProblems(page)).toEqual([]);
+    expect(codes).toEqual([ADDRESS]);
+    // A wrong code moves nothing; New code at work fits, in its own height.
+    const resend = page.locator('#account-resend');
+    const place = await resend.boundingBox();
+    await otp.fill('123456');
+    await confirm.tap();
+    await expect(notice).toHaveText(words.wrong);
+    expect(await resend.boundingBox()).toEqual(place);
+    expect(await layoutProblems(page)).toEqual([]);
+    const again = held({ json: { success: true } });
+    replies.code = () => again.answer;
+    const fits = () =>
+      resend.evaluate((e) => ({
+        height: e.getBoundingClientRect().height,
+        cut: e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight,
+      }));
+    const idle = await fits();
+    expect(idle.cut).toBe(false);
+    await resend.tap();
+    await expect(resend).toHaveText(words.check);
+    await expect(said).toHaveText(words.check);
+    await expect(notice).toHaveCount(0);
+    expect(await fits()).toEqual(idle);
+    expect(await layoutProblems(page)).toEqual([]);
+    await page.locator('#account-code-check').getByRole('button').tap();
+    await expect(resend).toHaveText(words.sending);
+    await expect(said).toHaveText(words.sending);
+    await expect(notice).toHaveCount(0);
+    expect(await fits()).toEqual(idle);
+    expect(await layoutProblems(page)).toEqual([]);
+    again.give();
+    await expect(notice).toHaveText(words.sent);
+    await expect(resend).toHaveText(words.again);
+    await expect(otp).toHaveValue('');
+    expect(await resend.boundingBox()).toEqual(place);
+  });
+
+for (const width of [320, 390, 402, 430])
+  test(`Turnstile has the same size for New code as for the sign-in, with Confirm code the one filled button (${width} px)`, async ({
+    browser,
+  }) => {
+    const { page, codes, signIns, send, otp, confirm, notice, verify } =
+      await simulatedSignIn(browser, {
+        viewport: { width, height: 700 },
+        touch: true,
+        challenge: true,
+      });
+    const resend = page.locator('#account-resend');
+    /** The widget in `check`: its box, and whether the room holds it. */
+    const widget = (check: string) =>
+      page.locator(`${check} .turnstile-stub`).evaluate((stub) => {
+        const box = stub.getBoundingClientRect();
+        const form = stub.closest('form')!.getBoundingClientRect();
+        return {
+          left: box.left,
+          width: box.width,
+          height: box.height,
+          form: form.width,
+          inside: box.left >= form.left && box.right <= form.right,
+        };
+      });
+    const first = await widget('#account-out-check');
+    expect(first).toMatchObject({
+      width: first.form,
+      height: 65,
+      inside: true,
+    });
+    await send.tap();
+    await verify.tap();
+    await expect(otp).toBeFocused();
+    await expect(
+      page.getByRole('button', { name: 'Change email' }),
+    ).toHaveCount(0);
+    const fill = (button: Locator) =>
+      button.evaluate((e) => getComputedStyle(e).backgroundColor);
+    expect(await fill(confirm)).toBe('rgb(15, 122, 107)');
+    expect(await fill(resend)).toBe('rgb(255, 255, 255)');
+    await resend.tap();
+    await expect(verify).toBeVisible();
+    expect(await widget('#account-code-check')).toEqual(first);
+    expect(await layoutProblems(page)).toEqual([]);
+    expect(codes).toHaveLength(1);
+    await verify.tap();
+    await expect(notice).toHaveText('Code sent.');
+    expect(codes).toHaveLength(2);
+    await otp.fill('123456');
+    await confirm.tap();
+    await expect(notice).toHaveText('Wrong code. Check it and try again.');
+    expect(signIns).toEqual(['123456']);
+  });
+
+for (const { language, name, start } of [
+  { language: 'pt', name: 'Editar e-mail', start: 'Entrar' },
+  { language: 'en', name: 'Edit email', start: 'Sign in' },
+])
+  test(`the address a code was sent to opens the email to correct it, sending nothing until Sign in (${language}, 320 px)`, async ({
+    browser,
+  }) => {
+    const { page, replies, codes, signIns, ...form } = await simulatedSignIn(
+      browser,
+      {
+        language,
+        viewport: { width: 320, height: 568 },
+        touch: true,
+        challenge: true,
+      },
+    );
+    const { send, otp, confirm, notice, verify } = form;
+    const email = page.locator('#account-email');
+    const resend = page.locator('#account-resend');
+    /** What an answer or a tap sets off is done, two frames later. */
+    const drawn = () =>
+      page.evaluate(
+        () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          ),
+      );
+    const signInTo = async (address: string) => {
+      await email.fill(address);
+      await send.tap();
+      await verify.tap();
+      await expect(otp).toBeFocused();
+    };
+    await signInTo(LONG_ADDRESS);
+    const edit = page.getByRole('button', {
+      name: `${name} ${LONG_ADDRESS}`,
+      exact: true,
+    });
+    await expect(edit).toHaveAttribute('id', 'account-edit-email');
+    await expect(otp).toHaveAccessibleDescription(
+      new RegExp(`${LONG_ADDRESS}$`),
+    );
+    expect(await layoutProblems(page)).toEqual([]);
+    // The whole line takes the tap, its ends included.
+    const line = (await edit.boundingBox())!;
+    expect(line.height).toBeGreaterThanOrEqual(44);
+    expect(line.width).toBe((await confirm.boundingBox())!.width);
+    for (const x of [4, line.width - 4]) {
+      await edit.tap({ position: { x, y: line.height / 2 } });
+      await expect(page.locator('#account-code-step')).toBeHidden();
+      await expect(email).toHaveValue(LONG_ADDRESS);
+      await expect(email).toBeFocused();
+      await expect(notice).toHaveCount(0);
+      await expect(send).toHaveText(start);
+      await expect(send).not.toHaveAttribute('aria-disabled');
+      expect(await layoutProblems(page)).toEqual([]);
+      const asked = codes.length;
+      await verify.waitFor();
+      await drawn();
+      expect(codes).toHaveLength(asked);
+      await signInTo(LONG_ADDRESS);
+    }
+    expect(codes).toHaveLength(3);
+
+    // New code waiting for its check is given up: that check is gone, and
+    // only Sign in sends, to the address corrected at its end.
+    await resend.tap();
+    await expect(verify).toBeVisible();
+    await edit.tap();
+    await expect(page.locator('#account-code-check > *')).toHaveCount(0);
+    await expect(email).toBeFocused();
+    await page.keyboard.type('.br');
+    await expect(email).toHaveValue(`${LONG_ADDRESS}.br`);
+    await drawn();
+    expect(codes).toHaveLength(3);
+    await send.tap();
+    await verify.tap();
+    await expect(otp).toBeFocused();
+    expect(codes.at(-1)).toBe(`${LONG_ADDRESS}.br`);
+    expect(codes).toHaveLength(4);
+    await expect(resend).not.toHaveAttribute('aria-disabled');
+
+    const address = page.locator('#account-edit-email');
+    // One already on its way says nothing more here.
+    const late = held({ status: 500, json: {} });
+    replies.code = () => late.answer;
+    await resend.tap();
+    await verify.tap();
+    await expect.poll(() => codes.length).toBe(5);
+    await address.tap();
+    const answered = page.waitForResponse(SEND_PATH);
+    late.give();
+    await answered;
+    await drawn();
+    await expect(notice).toHaveCount(0);
+    await expect(send).toHaveText(start);
+
+    // A code being checked is of its address: no edit until it answers.
+    replies.code = () => ({ json: { success: true } });
+    await signInTo(ADDRESS);
+    const checking = held({ status: 400, json: { code: 'INVALID_OTP' } });
+    replies.signIn = () => checking.answer;
+    await otp.fill('123456');
+    await confirm.tap();
+    await expect(address).toHaveAttribute('aria-disabled', 'true');
+    await address.tap({ force: true });
+    await expect(page.locator('#account-code-step')).toBeVisible();
+    checking.give();
+    await expect(otp).toBeFocused();
+    await address.press('Enter');
+    await expect(email).toBeFocused();
+    await expect(email).toHaveValue(ADDRESS);
+    expect(signIns).toEqual(['123456']);
+  });
+
+test('with a pass ready the sign-in goes straight to sending, and a failure keeps the focus and allows another try', async ({
+  browser,
+}) => {
+  const { page, replies, codes, send, otp, notice } =
+    await simulatedSignIn(browser);
+  await expect(
+    page.locator('#account-out-check .turnstile-stub'),
+  ).toBeVisible();
+  await page.waitForFunction(() =>
+    new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    ).then(() => true),
+  );
+  // What is drawn in each frame from the tap on.
+  await page.evaluate(() => {
+    const drawn = new Set<string>();
+    Object.assign(window, { drawn });
+    const button = document.getElementById('account-send')!;
+    const look = () => {
+      drawn.add(button.textContent);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  for (const [reply, says] of [
+    [{ status: 503, json: {} }, 'The code could not be sent. Try again later.'],
+    [{ status: 500, json: {} }, 'Something went wrong. Try again.'],
+    ['lost', 'Something went wrong. Try again.'],
+  ] as const) {
+    const answer = held(reply);
+    replies.code = () => answer.answer;
+    await send.focus();
+    await page.keyboard.press('Enter');
+    await expect(send).toHaveText('Sending code…');
+    await expect(notice).toBeHidden();
+    answer.give();
+    await expect(notice).toHaveText(says);
+    await expect(send).toBeFocused();
+    await expect(send).toHaveText('Sign in');
+    await expect(page.locator('#account-code-step')).toBeHidden();
+  }
+  expect(
+    await page.evaluate(() => [
+      ...(window as unknown as { drawn: Set<string> }).drawn,
+    ]),
+  ).toEqual(['Sign in', 'Sending code…']);
+  replies.code = () => ({ json: { success: true } });
+  await send.click();
+  await expect(otp).toBeFocused();
+  expect(codes).toHaveLength(4);
+});
+
+test('a limit says when to try again only when the answer does, and names the codes only for a code asked for', async ({
+  browser,
+}) => {
+  const { page, replies, send, otp, confirm, notice } =
+    await simulatedSignIn(browser);
+  const limit = (headers: Record<string, string>) => ({
+    status: 429,
+    headers,
+    json: {},
+  });
+  const CODES = 'Too many codes were requested. ';
+  for (const [headers, when] of [
+    [{ 'Retry-After': '720' }, 'Try again in 12 min.'],
+    [{ 'X-Retry-After': '3600' }, 'Try again in 1 h.'],
+    [{}, 'Try again later.'],
+    [{ 'Retry-After': 'soon', 'X-Retry-After': '0' }, 'Try again later.'],
+  ] as const) {
+    // Another address each time, as a limit holds its own.
+    await page.locator('#account-email').fill(`${when.length}${ADDRESS}`);
+    replies.code = () => limit(headers);
+    await send.click();
+    await expect(notice).toHaveText(CODES + when);
+    if (when === 'Try again later.')
+      await expect(send).not.toHaveAttribute('aria-disabled');
+    else await expect(send).toHaveAttribute('aria-disabled', 'true');
+    await expect(send).toBeFocused();
+  }
+  replies.code = () => ({ json: { success: true } });
+  await send.click();
+  await otp.fill('123456');
+  for (const [headers, when] of [
+    [{}, 'Try again later.'],
+    [{ 'X-Retry-After': '90' }, 'Try again in 90s.'],
+  ] as const) {
+    replies.signIn = () => limit(headers);
+    await confirm.click();
+    await expect(notice).toHaveText(`Too many attempts. ${when}`);
+    await expect(confirm).toBeFocused();
+    await expect(otp).toHaveValue('123456');
+  }
+  replies.code = () => limit({});
+  await page.locator('#account-resend').click();
+  await expect(notice).toHaveText(`${CODES}Try again later.`);
+});
+
+for (const { language, width, says, refused, dismiss } of [
+  {
+    language: 'pt',
+    width: 320,
+    says: 'Você saiu. Suas rotas continuam neste aparelho.',
+    refused: 'Algo deu errado. Tente de novo.',
+    dismiss: 'Dispensar aviso',
+  },
+  {
+    language: 'en',
+    width: 1280,
+    says: 'Signed out. Your routes stay on this device.',
+    refused: 'Something went wrong. Try again.',
+    dismiss: 'Dismiss notification',
+  },
+])
+  test(`signing out says so in the snackbar, moving nothing, only then and until another sign-in starts (${language}, ${width} px)`, async ({
+    browser,
+  }) => {
+    const { page, replies, send, notice, otp } = await simulatedSignIn(
+      browser,
+      {
+        language,
+        viewport: { width, height: 640 },
+      },
+    );
+    // Signed in as far as the device knows: no answer ends the session.
+    await page.route(`**${SYNC_PATH}**`, (route) =>
+      route.fulfill({ status: 503, json: {} }),
+    );
+    const bar = page.locator('#snackbar .snackbar-bar');
+    await expect(send).toBeVisible();
+    await expect(bar).toHaveCount(0);
+    const place = () => page.locator('#account-email').boundingBox();
+    const before = await place();
+    const leave = async () => {
+      await putRows(page, {}, { active: true, email: ADDRESS });
+      await page.reload();
+      await page.locator('#account-sign-out').click();
+      await expect(page.locator('#account-out')).toBeVisible();
+      await expect(bar).toBeVisible();
+    };
+    await leave();
+    await expect(bar.locator('.snackbar-message')).toHaveText(says);
+    await expect(page.locator('#account-status')).toHaveText('');
+    expect(await place()).toEqual(before);
+    expect(await layoutProblems(page)).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    // Its × takes it away.
+    await page.getByRole('button', { name: dismiss }).click();
+    await expect(bar).toHaveCount(0);
+    expect(await place()).toEqual(before);
+    // Another sign-in takes it away too, and the code's step never shows it.
+    await leave();
+    replies.code = () => ({ status: 500, json: {} });
+    await send.click();
+    await expect(notice).toHaveText(refused);
+    replies.code = () => ({ json: { success: true } });
+    await send.click();
+    await expect(otp).toBeVisible();
+    await expect(notice).not.toHaveText(says);
+    // Nor a reload or an area change, with no sign-out.
+    await page.reload();
+    await page.locator('#nav-saved').click();
+    await page.locator('#nav-account').click();
+    await expect(send).toBeVisible();
+    await expect(bar).toHaveCount(0);
+  });
+
+test("Turnstile's check stays passed while its code is sent, and checks again only for another code, each with a pass of its own", async ({
+  browser,
+}) => {
+  const { page, replies, codes, send, otp, notice } =
+    await simulatedSignIn(browser);
+  const widget = page.locator('#account-out-check .turnstile-stub');
+  const checked = async (state: string, checks: number) => {
+    await expect(widget).toHaveAttribute('data-state', state);
+    await expect(widget).toHaveAttribute('data-checks', String(checks));
+  };
+  // A pass names its check, so one used twice would show.
+  await page.evaluate(() => {
+    const { turnstile } = window as unknown as {
+      turnstile: {
+        widgets: Record<string, { options: { callback(token: string): void } }>;
+      };
+    };
+    let given = 1;
+    for (const { options } of Object.values(turnstile.widgets)) {
+      const callback = options.callback.bind(options);
+      options.callback = () => callback(`pass ${++given}`);
+    }
+  });
+  const passes: (string | undefined)[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/send-verification-otp'))
+      passes.push(request.headers()['x-captcha-response']);
+  });
+  await checked('success', 1);
+  const failure = held({ status: 500, json: {} });
+  replies.code = () => failure.answer;
+  await send.click();
+  await expect(send).toHaveText('Sending code…');
+  await page.waitForTimeout(300);
+  await checked('success', 1);
+  failure.give();
+  // Its pass was used: the check runs again, for the next try.
+  await expect(notice).toBeVisible();
+  await checked('success', 2);
+  const success = held({ json: { success: true } });
+  replies.code = () => success.answer;
+  await send.click();
+  await expect(send).toHaveText('Sending code…');
+  await checked('success', 2);
+  success.give();
+  await expect(otp).toBeVisible();
+  await checked('success', 2);
+  expect(codes).toHaveLength(2);
+  expect(new Set(passes).size).toBe(2);
+});
+
+test('a check that has to run again is waited for, and said, before another code is sent', async ({
+  browser,
+}) => {
+  const { page, replies, codes, send, otp, notice, verify } =
+    await simulatedSignIn(browser, { challenge: true });
+  const widget = page.locator('#account-out-check .turnstile-stub');
+  await verify.click();
+  await expect(widget).toHaveAttribute('data-state', 'success');
+  replies.code = () => ({ status: 503, json: {} });
+  await send.click();
+  await expect(notice).toBeVisible();
+  await expect(widget).toHaveAttribute('data-state', 'verifying');
+  await expect(send).not.toHaveAttribute('aria-disabled');
+  replies.code = () => ({ json: { success: true } });
+  await send.click();
+  await expect(send).toHaveText('Wait for the check…');
+  await page.waitForTimeout(300);
+  expect(codes).toHaveLength(1);
+  await verify.click();
+  await expect(otp).toBeVisible();
+  expect(codes).toHaveLength(2);
+});
+
+test('each button of the sign-in looks and is off while its request runs, for double taps and Enter held alike', async ({
+  browser,
+}) => {
+  const { page, replies, codes, signIns, send, otp, confirm } =
+    await simulatedSignIn(browser, {
+      viewport: { width: 320, height: 568 },
+      touch: true,
+    });
+  const resend = page.locator('#account-resend');
+  const look = (button: Locator) =>
+    button.evaluate((e) => {
+      const style = getComputedStyle(e);
+      return {
+        off: e.getAttribute('aria-disabled') === 'true',
+        color: style.color,
+        background: style.backgroundColor,
+      };
+    });
+  const off = {
+    off: true,
+    color: 'rgb(88, 102, 115)',
+    background: 'rgb(232, 237, 241)',
+  };
+  const on = await look(send);
+  expect(on.off).toBe(false);
+  const enters = async () => {
+    await page.keyboard.down('Enter');
+    for (let i = 0; i < 4; i++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+  };
+  const codeSent = held({ json: { success: true } });
+  replies.code = () => codeSent.answer;
+  await page.locator('#account-email').focus();
+  await enters();
+  await expect(send).toHaveText('Sending code…');
+  expect(await look(send)).toEqual(off);
+  await send.dblclick({ force: true });
+  codeSent.give();
+  await expect(otp).toBeFocused();
+  expect(codes).toHaveLength(1);
+
+  await otp.fill('123456');
+  const checked = held({ status: 400, json: { code: 'INVALID_OTP' } });
+  replies.signIn = () => checked.answer;
+  await enters();
+  await expect(confirm).toHaveText('Signing in…');
+  // New code would end the code being checked.
+  for (const button of [confirm, resend]) {
+    expect(await look(button)).toEqual(off);
+    await button.dblclick({ force: true });
+  }
+  checked.give();
+  await expect(otp).toBeFocused();
+  expect(await look(confirm)).toEqual(on);
+  expect(signIns).toHaveLength(1);
+  expect(codes).toHaveLength(1);
+
+  const again = held({ json: { success: true } });
+  replies.code = () => again.answer;
+  await resend.dblclick();
+  for (const button of [confirm, resend])
+    expect(await look(button)).toEqual(off);
+  await otp.focus();
+  await enters();
+  again.give();
+  await expect(noticeOf(page)).toHaveText('Code sent.');
+  expect(await look(confirm)).toEqual(on);
+  expect(codes).toHaveLength(2);
+  expect(signIns).toHaveLength(1);
+});
+
+test('a limit with a time holds its button until then, for its address only, and lets another be typed', async ({
+  browser,
+}) => {
+  const { page, replies, codes, send, otp, notice } =
+    await simulatedSignIn(browser);
+  await page.clock.install();
+  const email = page.locator('#account-email');
+  replies.code = () => ({
+    status: 429,
+    headers: { 'Retry-After': '600' },
+    json: {},
+  });
+  await send.click();
+  await expect(notice).toHaveText(
+    'Too many codes were requested. Try again in 10 min.',
+  );
+  await expect(send).toHaveAttribute('aria-disabled', 'true');
+  // Dismissing the notice does not end the limit.
+  await page.getByRole('button', { name: 'Dismiss notification' }).click();
+  await expect(notice).toHaveCount(0);
+  await expect(send).toHaveAttribute('aria-disabled', 'true');
+  await expect(send).toBeFocused();
+  // A tap meanwhile asks nothing and says the time left, also after
+  // another area, which says nothing by itself.
+  await page.clock.runFor(5 * 60_000);
+  await send.click({ force: true });
+  await expect(notice).toHaveText(/Try again in 5 min\.$/);
+  await page.locator('#nav-saved').click();
+  await page.locator('#nav-account').click();
+  await page.clock.runFor(10_000);
+  await expect(notice).toHaveCount(0);
+  await expect(send).toHaveAttribute('aria-disabled', 'true');
+  await send.click({ force: true });
+  await expect(notice).toHaveText(/Try again in 5 min\.$/);
+  // Another address is free; the first one again is not.
+  await email.fill('outra@example.com');
+  await expect(notice).toBeHidden();
+  await expect(send).not.toHaveAttribute('aria-disabled');
+  await email.fill(ADDRESS);
+  await expect(send).toHaveAttribute('aria-disabled', 'true');
+  await email.press('Enter');
+  await expect(notice).toHaveText(/Try again in 5 min\.$/);
+  expect(codes).toHaveLength(1);
+  // Its time up, the button is back by itself and the error gone.
+  await page.clock.runFor(5 * 60_000);
+  await expect(send).not.toHaveAttribute('aria-disabled');
+  await expect(notice).toBeHidden();
+  replies.code = () => ({ json: { success: true } });
+  await send.click();
+  await page.clock.runFor(100);
+  await expect(otp).toBeVisible();
+  expect(codes).toHaveLength(2);
+});
+
+test('a wrong code is selected to type over, one spent or a failure leaves the focus', async ({
+  browser,
+}) => {
+  const { page, replies, signIns, send, otp, confirm, notice } =
+    await simulatedSignIn(browser);
+  await send.click();
+  await otp.fill('123456');
+  await confirm.click();
+  await expect(notice).toHaveText('Wrong code. Check it and try again.');
+  await expect(otp).toBeFocused();
+  await expect(otp).toHaveAttribute('aria-invalid', 'true');
+  // Dismissing it leaves the code selected, ready to type over.
+  await page.getByRole('button', { name: 'Dismiss notification' }).click();
+  await expect(notice).toHaveCount(0);
+  await expect(otp).toBeFocused();
+  expect(
+    await otp.evaluate((input: HTMLInputElement) => [
+      input.selectionStart,
+      input.selectionEnd,
+    ]),
+  ).toEqual([0, 6]);
+  await page.keyboard.type('654321');
+  await expect(otp).toHaveValue('654321');
+  await expect(otp).not.toHaveAttribute('aria-invalid');
+  for (const [code, says] of [
+    ['OTP_EXPIRED', 'This code has expired. Ask for a new one.'],
+    ['TOO_MANY_ATTEMPTS', 'Too many tries. Ask for a new code.'],
+  ]) {
+    replies.signIn = () => ({ status: 403, json: { code } });
+    await confirm.click();
+    await expect(notice).toHaveText(says);
+    await expect(confirm).toBeFocused();
+    await expect(confirm).toHaveText('Confirm code');
+  }
+  expect(signIns).toEqual(['123456', '654321', '654321']);
+});
+
+test('a code pasted with spaces keeps its six digits and waits for Confirm code', async ({
+  browser,
+}) => {
+  const { page, signIns, send, otp, confirm, notice } =
+    await simulatedSignIn(browser);
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await send.click();
+  for (const pasted of [
+    '012 345',
+    '012\u00a0345',
+    ' 0 1 2 3 4 5 ',
+    '012\u202f345\n',
+    '012 345 678',
+  ]) {
+    await otp.fill('');
+    await page.evaluate((text) => navigator.clipboard.writeText(text), pasted);
+    await otp.press('ControlOrMeta+V');
+    await expect(otp, JSON.stringify(pasted)).toHaveValue('012345');
+  }
+  // As typed, no more than six.
+  await page.keyboard.type('9');
+  await expect(otp).toHaveValue('012345');
+  expect(signIns).toEqual([]);
+  await confirm.click();
+  await expect(notice).toBeVisible();
+  expect(signIns).toEqual(['012345']);
+  // Letters are still no code.
+  await otp.fill('01a 345');
+  await confirm.click();
+  await expect(notice).toHaveText('Enter the 6-digit code.');
+  expect(signIns).toHaveLength(1);
+  // The deletion's field stays as it was.
+  await expect(page.locator('#account-delete-otp')).toHaveAttribute(
+    'maxlength',
+    '6',
+  );
+});
+
+test('leaving My account while the check is awaited asks for no code, and the sign-in starts again on return', async ({
+  browser,
+}) => {
+  const { page, codes, send, otp, notice, verify } = await simulatedSignIn(
+    browser,
+    { challenge: true },
+  );
+  // Sent from the field: while it waits the focus leaves it, and with it the
+  // keyboard over the check.
+  await page.locator('#account-email').press('Enter');
+  await expect(send).toHaveText('Wait for the check…');
+  await expect(send).toBeFocused();
+  await page.locator('#nav-plan').click();
+  await page.locator('#nav-account').click();
+  await expect(send).toHaveText('Sign in');
+  await expect(send).not.toHaveAttribute('aria-disabled');
+  await expect(notice).toBeHidden();
+  await expect(page.locator('#account-email')).toHaveValue(ADDRESS);
+  await verify.click();
+  expect(codes).toEqual([]);
+  await send.click();
+  await expect(otp).toBeFocused();
+  expect(codes).toEqual([ADDRESS]);
+});
+
+test('New code says its steps once whatever the taps, and why it failed', async ({
+  browser,
+}) => {
+  const { page, replies, codes, send, otp, notice } =
+    await simulatedSignIn(browser);
+  const resend = page.locator('#account-resend');
+  await send.click();
+  await otp.fill('123');
+  const reply = held({ json: { success: true } });
+  replies.code = () => reply.answer;
+  await resend.click();
+  await expect(resend).toHaveText('Sending code…');
+  await expect(notice).toHaveCount(0);
+  for (let i = 0; i < 3; i++) await resend.click({ force: true });
+  reply.give();
+  await expect(notice).toHaveText('Code sent.');
+  await expect(otp).toHaveValue('');
+  expect(codes).toHaveLength(2);
+  const refused = held({ status: 500, json: {} });
+  replies.code = () => refused.answer;
+  await resend.click();
+  await expect(resend).toHaveText('Sending code…');
+  await expect(notice).toHaveCount(0);
+  refused.give();
+  await expect(notice).toHaveText('Something went wrong. Try again.');
+  await expect(resend).not.toHaveAttribute('aria-disabled');
+  await expect(resend).toHaveText('New code');
 });
 
 test('export the account as a readable backup', async ({ browser }) => {
@@ -386,7 +1232,7 @@ test('export the account as a readable backup', async ({ browser }) => {
     page.locator('.account-section .settings-card:has(.account-who) button'),
   ).toHaveText([/^Sign out/]);
   // Settings keeps no account action, only this browser's backup.
-  await expect(page.locator('#settings-dialog #account-export')).toHaveCount(0);
+  await expect(page.locator('#settings-area #account-export')).toHaveCount(0);
   const download = page.waitForEvent('download');
   await page.locator('#account-export').click();
   const file = await download;
@@ -612,10 +1458,14 @@ const detailOf = async (page: Page, name: string) =>
   page.locator(
     `#${(await warningOf(page, name).getAttribute('aria-controls'))!}`,
   );
-/** Every card of Saved routes has the same height. */
+/** Every card of Saved routes has the same height. Found and measured in one
+ * step of the page: each answer of the sync puts new rows in the list, and
+ * `evaluateAll`, which finds them first, can measure rows already gone. */
 const cardHeights = (page: Page) =>
-  savedRows(page).evaluateAll((rows) =>
-    rows.map((row) => Math.round(row.getBoundingClientRect().height)),
+  page.evaluate(() =>
+    [...document.querySelectorAll('#saved-list .library-row')].map((row) =>
+      Math.round(row.getBoundingClientRect().height),
+    ),
   );
 /** A route the account took on another device, as this device's sends. */
 const routeChange = (route: SavedRoute) => ({
@@ -774,6 +1624,12 @@ test('mark in Saved routes a refused edit of a synced route and a route only her
   await warningOf(page, 'Travessia').click();
   await expect(await detailOf(page, 'Travessia')).toHaveText(
     'This route is only on this device. No room on the account.',
+  );
+  // The sync is over, bounded only by the test's own time: its last word is
+  // followed by the list's last redraw.
+  await expect(page.locator('#account-synced')).toHaveText(
+    'Not everything synced',
+    { timeout: 0 },
   );
   expect(await cardHeights(page)).toEqual(heights);
 
@@ -1127,7 +1983,7 @@ for (const { language, width } of [
       await expect(page.locator('.account-space')).toMatchAriaSnapshot(
         `- meter "${pt ? 'Espaço na conta' : 'Account space'}"`,
       );
-      const tree = await page.locator('#account-dialog').ariaSnapshot();
+      const tree = await page.locator('#account-area').ariaSnapshot();
       expect(tree.split(of).length - 1, `${bytes} bytes`).toBeLessThanOrEqual(
         1,
       );
@@ -1349,7 +2205,7 @@ test("drop the account's space on a sign-in to another account, and never keep a
   );
   // Ana signs out, Bob signs in; his first answers do not come yet.
   await page.locator('#account-sign-out').click();
-  await page.locator('#close-account').click();
+  await page.locator('#nav-plan').click();
   held = true;
   await signIn(page, 'bob@example.com');
   const bob = await userId();
@@ -1632,11 +2488,10 @@ test('delete the account in two steps, from its final button only', async ({
   expect(await count('user')).toBe(1);
   await page.locator('#account-delete-confirm').click();
   await expect(page.locator('#account-delete-dialog')).toBeHidden();
-  const status = page.locator('#account-status');
-  await expect(status).toHaveText(
+  await expect(noticeOf(page)).toHaveText(
     'Account deleted. Your routes stay on this device.',
   );
-  await expect(status).toBeFocused();
+  await expect(page.locator('#account-title')).toBeFocused();
   expect(asked.count('/delete-user')).toBe(1);
   expect(await count('user')).toBe(0);
   expect(await libraryEntry(page, 'routes')).toHaveLength(1);
@@ -1739,7 +2594,7 @@ test('a slow deletion offers no way back, and a lost answer says it is not known
   expect(asked.count('/sign-in/email-otp')).toBe(1);
   await page.locator('#account-delete-done').click();
   await expect(page.locator('#account-delete-dialog')).toBeHidden();
-  await expect(page.locator('#account-status')).toHaveText('');
+  await expect(noticeOf(page)).toHaveCount(0);
   await page.unroute('**/delete-user');
 
   // Slow: the button says so, and neither Back, the close button nor
@@ -1760,11 +2615,88 @@ test('a slow deletion offers no way back, and a lost answer says it is not known
   await page.keyboard.press('Escape');
   await expect(page.locator('#account-delete-dialog')).toBeVisible();
   await expect(page.locator('#account-delete-dialog')).toBeHidden();
-  await expect(page.locator('#account-status')).toBeFocused();
+  await expect(page.locator('#account-title')).toBeFocused();
   expect(await count('user')).toBe(0);
 });
 
-test('an ended session says so and stops syncing', async ({ browser }) => {
+for (const { language, word, failed, deleted, dismiss } of [
+  {
+    language: 'pt',
+    word: 'EXCLUIR',
+    failed: 'Algo deu errado. Tente de novo.',
+    deleted: 'Conta excluída. As rotas continuam neste aparelho.',
+    dismiss: 'Dispensar aviso',
+  },
+  {
+    language: 'en',
+    word: 'DELETE',
+    failed: 'Something went wrong. Try again.',
+    deleted: 'Account deleted. Your routes stay on this device.',
+    dismiss: 'Dismiss notification',
+  },
+])
+  test(`the snackbar says the account was deleted only once the answer does, moving nothing (${language}, 320 px)`, async ({
+    browser,
+  }) => {
+    // Every answer simulated: no account is there to delete.
+    const { page } = await simulatedSignIn(browser, {
+      language,
+      viewport: { width: 320, height: 640 },
+    });
+    await page.route(`**${SYNC_PATH}**`, (route) =>
+      route.fulfill({ status: 503, json: {} }),
+    );
+    let answer: Parameters<Route['fulfill']>[0] = { status: 500, json: {} };
+    let gate = held(null);
+    let asked = 0;
+    await page.route('**/delete-user', async (route) => {
+      asked++;
+      await gate.answer;
+      await route.fulfill(answer);
+    });
+    const notice = noticeOf(page);
+    const place = () => page.locator('#account-email').boundingBox();
+    const before = await place();
+    await putRows(
+      page,
+      {},
+      { active: true, email: ADDRESS, signedInAt: new Date().toISOString() },
+    );
+    await page.reload();
+    await confirmDeletion(page, word);
+    const confirm = page.locator('#account-delete-confirm');
+    await confirm.click();
+    gate.give();
+    await expect(page.locator('#account-delete-error')).toHaveText(failed);
+    await expect(page.locator('#account-delete-dialog')).toBeVisible();
+    await expect(notice).toHaveCount(0);
+    expect((await syncState(page))?.active).toBe(true);
+
+    answer = { json: { success: true } };
+    gate = held(null);
+    await confirm.click();
+    await expect.poll(() => asked).toBe(2);
+    await expect(notice).toHaveCount(0);
+    gate.give();
+    await expect(notice).toHaveText(deleted);
+    await expect(page.locator('#account-delete-dialog')).toBeHidden();
+    await expect(page.locator('#account-title')).toBeFocused();
+    // Nowhere else: not in the area, and said once.
+    await expect(page.locator('#account-status')).toHaveText('');
+    await expect(page.locator('#account-area')).not.toContainText(deleted);
+    expect(await snackbarSpeech(page, '#snackbar', dismiss)).toEqual(
+      spokenOnce(deleted),
+    );
+    expect(await place()).toEqual(before);
+    expect(await layoutProblems(page)).toEqual([]);
+    await page.getByRole('button', { name: dismiss }).click();
+    await expect(notice).toHaveCount(0);
+    expect(asked).toBe(2);
+  });
+
+test('an ended session asks to sign in again, with its address, and stops syncing', async ({
+  browser,
+}) => {
   const page = await device(browser, {
     jar: new CookieJar(),
     sync: {
@@ -1776,9 +2708,7 @@ test('an ended session says so and stops syncing', async ({ browser }) => {
   });
   await expect.poll(async () => (await syncState(page))?.active).toBe(false);
   await openSignIn(page);
-  await expect(page.locator('#account-sheet-title')).toHaveText(
-    'Session ended',
-  );
+  await expect(page.locator('#account-sign-in-title')).toHaveText('Sign in');
   await expect(page.locator('#account-email')).toHaveValue(ADDRESS);
 });
 
@@ -1790,10 +2720,14 @@ test('an ended session says so and stops syncing', async ({ browser }) => {
 const layoutProblems = (page: Page) =>
   page.evaluate(() => {
     const out: string[] = [];
-    const sheet = document.querySelector<HTMLElement>('.account-dialog[open]');
-    const roots = sheet
-      ? [sheet]
-      : [document.querySelector<HTMLElement>('#account-dialog[open]')!];
+    const sheet = document.querySelector<HTMLElement>(
+      'dialog.account-flow[open]',
+    );
+    const roots = sheet ? [sheet] : [document.getElementById('account-area')!];
+    // The steps of the open sheet, or of the sign-in in the area.
+    const flow =
+      sheet ??
+      document.querySelector<HTMLElement>('#account-out:not([hidden])');
     const shown = (element: Element) =>
       element.getClientRects().length > 0 &&
       getComputedStyle(element).visibility !== 'hidden';
@@ -1810,9 +2744,9 @@ const layoutProblems = (page: Page) =>
     }
     const inRoots = (element: Element | null) =>
       Boolean(element) && roots.some((root) => root.contains(element));
-    // In a sheet, the blocks of each step keep a gap between them and share
-    // one width, Turnstile's widget included.
-    for (const group of sheet?.querySelectorAll<HTMLElement>(
+    // In a sheet or the sign-in, the blocks of each step keep a gap between
+    // them and share one width, Turnstile's widget included.
+    for (const group of flow?.querySelectorAll<HTMLElement>(
       'form, :scope > div:not(.account-sheet-head)',
     ) ?? []) {
       if (!shown(group)) continue;
@@ -1850,10 +2784,9 @@ const layoutProblems = (page: Page) =>
       'account-send',
       'account-sign-in',
       'account-resend',
-      'account-change',
       'account-export',
       'account-delete',
-      'account-sheet-title',
+      'account-sign-in-title',
       'account-delete-title',
       'account-delete-keep',
       'account-delete-next',
@@ -1901,126 +2834,40 @@ const layoutProblems = (page: Page) =>
     return out;
   });
 
-test('Sign in acts as a modal: the page inert, the focus kept, Escape and Close give it back', async ({
-  browser,
-}) => {
-  const page = await device(browser, {
-    viewport: { width: 1024, height: 700 },
-  });
-  await mockTurnstile(page);
-  await page.reload();
-  const sheet = page.locator('#account-sign-in-dialog');
-  const icon = page.locator('#open-account');
-  /** Whether everything but the sheet is inert. */
-  const pageInert = () =>
-    page.evaluate(() =>
-      [...document.body.children]
-        .filter((element) => element.id !== 'account-sign-in-dialog')
-        .every((element) => (element as HTMLElement).inert),
-    );
-  for (const close of ['Escape', 'Close'] as const) {
-    await openSignIn(page);
-    await expect(sheet).toHaveAttribute('aria-modal', 'true');
-    expect(await pageInert()).toBe(true);
-    // Tab and Shift+Tab never leave the sheet.
-    for (const key of ['Tab', 'Shift+Tab']) {
-      await page.locator('#account-email').focus();
-      for (let step = 0; step < 8; step++) {
-        await page.keyboard.press(key);
-        const inside = await page.evaluate(() => {
-          const focused = document.activeElement;
-          return (
-            focused === document.body ||
-            focused?.closest('#account-sign-in-dialog') !== null
-          );
-        });
-        expect(inside, `${key} ${step}`).toBe(true);
-      }
-    }
-    if (close === 'Escape') await page.keyboard.press('Escape');
-    else await sheet.locator('.account-sheet-close').click();
-    await expect(sheet).toBeHidden();
-    await expect(icon).toBeFocused();
-    expect(
-      await page.evaluate(() =>
-        [...document.body.children].some(
-          (element) => (element as HTMLElement).inert,
-        ),
-      ),
-    ).toBe(false);
-  }
-  // The page works again: Settings opens.
-  await page.locator('#open-settings').click();
-  await expect(page.locator('#settings-dialog')).toBeVisible();
-  await page.context().close();
-});
-
-test('Sign in is a card in the middle on a computer, a sheet from the bottom on a touch screen', async ({
-  browser,
-}) => {
-  const viewport = { width: 1024, height: 700 };
-  /** Whether the sheet is the browser's modal, and whether the page behind
-   * it was made inert by hand. */
-  const modal = (page: Page) =>
-    page.evaluate(() => ({
-      modal: document
-        .getElementById('account-sign-in-dialog')!
-        .matches(':modal'),
-      inert: [...document.body.children].some(
-        (element) => (element as HTMLElement).inert,
-      ),
-    }));
-  /** Where the sheet sits in the window, after its first paint. */
-  const place = async (page: Page) => {
-    await openSignIn(page);
-    return page.evaluate(() => {
-      const box = document
-        .getElementById('account-sign-in-dialog')!
-        .getBoundingClientRect();
-      return {
-        width: box.width,
-        above: box.top,
-        below: innerHeight - box.bottom,
-        left: box.left,
-        right: innerWidth - box.right,
-      };
+for (const touch of [false, true])
+  test(`the sign-in is My account's own area, no layer, on a ${touch ? 'touch screen' : 'computer'}`, async ({
+    browser,
+  }) => {
+    const page = await device(browser, {
+      viewport: { width: 1024, height: 700 },
+      ...(touch ? { touch: true } : {}),
     });
-  };
-  // A mouse, which can hover: a 440 px card, as far from each edge as its
-  // opposite.
-  const computer = await device(browser, { viewport });
-  await mockTurnstile(computer);
-  await computer.reload();
-  const card = await place(computer);
-  // With a mouse it opens with show(), so a password manager's fill does
-  // not count the page's dialogs (showAsModal).
-  expect(await modal(computer)).toEqual({ modal: false, inert: true });
-  expect(card.width).toBe(440);
-  expect(card.above).toBeGreaterThan(0);
-  expect(Math.abs(card.above - card.below)).toBeLessThanOrEqual(1);
-  expect(Math.abs(card.left - card.right)).toBeLessThanOrEqual(1);
-  // A narrow window with a mouse: the sheet from the bottom, still opened
-  // with show().
-  await computer.keyboard.press('Escape');
-  await computer.setViewportSize({ width: 700, height: 700 });
-  const narrow = await place(computer);
-  expect(await modal(computer)).toEqual({ modal: false, inert: true });
-  expect(narrow.below).toBe(0);
-  expect(narrow.width).toBe(560);
-  await computer.context().close();
-  // A touch screen as wide, a tablet or a phone held sideways: the sheet
-  // from the bottom.
-  const touch = await device(browser, { viewport, touch: true });
-  await mockTurnstile(touch);
-  await touch.reload();
-  const sheet = await place(touch);
-  // A touch screen keeps the browser's modal, a phone held sideways too.
-  expect(await modal(touch)).toEqual({ modal: true, inert: false });
-  expect(sheet.below).toBe(0);
-  expect(sheet.above).toBeGreaterThan(0);
-  expect(sheet.width).toBe(560);
-  await touch.context().close();
-});
+    await mockTurnstile(page);
+    await page.reload();
+    await openSignIn(page);
+    // No dialog: only the planner beneath is inert, the navigation is not.
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    expect(
+      await page.evaluate(() => ({
+        plan: [
+          document.getElementById('sheet')!,
+          document.querySelector<HTMLElement>('.map-container')!,
+        ].every((e) => e.inert),
+        nav: (document.getElementById('app-nav') as HTMLElement).inert,
+        area: document.getElementById('account-area')!.closest('[inert]'),
+      })),
+    ).toEqual({ plan: true, nav: false, area: null });
+    // In the panel's place, beside the map, below the header's band.
+    const area = (await page.locator('#account-area').boundingBox())!;
+    expect(area).toMatchObject({ x: 96, y: 0, width: 400, height: 700 });
+    // Shift+Tab from its title reaches the navigation's last button, the
+    // area's way out; Escape leaves it as it is.
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator('#nav-changelog')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#account-out')).toBeVisible();
+    await page.context().close();
+  });
 
 for (const width of [320, 360, 390, 430])
   test(`the account's section and sheets fit at ${width}px in both languages`, async ({
