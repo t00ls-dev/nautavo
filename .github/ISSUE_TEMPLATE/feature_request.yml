@@ -1,6 +1,10 @@
 name: Feature request
 description: Suggest an improvement or a new feature.
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Nautavo has a static interface and a small backend on Cloudflare Workers, with limits on privacy, services and costs. See [Architecture and boundaries](https://github.com/t00ls-dev/nautavo/blob/main/CONTRIBUTING.md#architecture-and-boundaries) for what fits the project.
   - type: textarea
     id: problem
     attributes:
@@ -18,10 +22,3 @@ body:
     id: alternatives
     attributes:
       label: Alternatives considered
-  - type: checkboxes
-    id: boundaries
-    attributes:
-      label: Project boundaries
-      options:
-        - label: I understand Nautavo is a static site with a small server of its own (the approximate region, proxies for routing, search and terrain tiles, and an optional account that syncs only saved routes and favorite places), no paid services and no stored visitor data beyond that account, and this request fits within those limits.
-          required: true

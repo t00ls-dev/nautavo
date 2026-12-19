@@ -6,6 +6,6 @@ contact_links:
   - name: Security vulnerability
     url: https://github.com/t00ls-dev/nautavo/security/policy
     about: Report vulnerabilities privately, never in public issues.
-  - name: Map data error
+  - name: Confirmed error in OpenStreetMap data
     url: https://www.openstreetmap.org/fixthemap
-    about: Wrong roads, names or places come from OpenStreetMap and are fixed there.
+    about: A road, name or place you confirmed is wrong in OpenStreetMap is fixed there. For a search or route that fails without a known cause, use the bug report.
