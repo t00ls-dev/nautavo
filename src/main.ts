@@ -134,12 +134,7 @@ import {
 } from './crossings';
 import { elevationStats, gradeRanges, trackElevations } from './elevation';
 import { setupRouteOverlays } from './route-overlays';
-import {
-  repeatsFor,
-  routePieces,
-  setupRouteMarks,
-  splitByRepeat,
-} from './route-marks';
+import { passesFor, setupRouteMarks, splitByRepeat } from './route-marks';
 import {
   highlightLayers,
   lineFeature,
@@ -160,7 +155,6 @@ import {
   setupFerryAlert,
 } from './summary-ui';
 import { checkTrack, type TrackCheck } from './track-check';
-import { PASS_OFFSET } from './route-overlays';
 import { daylightOf } from './daylight';
 import {
   ATTENTION_KINDS,
@@ -400,34 +394,27 @@ const setOffTrack = map.overlay('rg-unfollowable', RANK.highlight, () =>
   highlightLayers('rg-unfollowable-line'),
 );
 /** The route line: a white casing under the route color, per base map. */
-const setRouteLine = map.overlay('rg-route', RANK.route, () => {
-  // Out-and-back stretches are thinner lines offset to the right of travel.
-  const pass = (repeated: number, normal: number) =>
-    ['case', ['get', 'repeated'], repeated, normal] as unknown as number;
-  return [
-    {
-      id: 'rg-route-casing',
-      type: 'line',
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: {
-        'line-color': '#fff',
-        'line-opacity': 0.95,
-        'line-width': pass(6, 8),
-        'line-offset': pass(PASS_OFFSET, 0),
-      },
+const setRouteLine = map.overlay('rg-route', RANK.route, () => [
+  {
+    id: 'rg-route-casing',
+    type: 'line',
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': '#fff',
+      'line-opacity': 0.95,
+      'line-width': 8,
     },
-    {
-      id: 'rg-route-line',
-      type: 'line',
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: {
-        'line-color': routeLineColor(),
-        'line-width': pass(3, 4),
-        'line-offset': pass(PASS_OFFSET, 0),
-      },
+  },
+  {
+    id: 'rg-route-line',
+    type: 'line',
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': routeLineColor(),
+      'line-width': 4,
     },
-  ];
-});
+  },
+]);
 const line = { clearLayers: () => setRouteLine([]) };
 // Moving a point precisely under the finger (Settings): a loupe while a
 // marker is dragged by touch, or a fixed marker over a panning map.
@@ -726,7 +713,7 @@ const shouldersOf = () => roadViews()?.shoulders ?? null;
 const overlays = setupRouteOverlays(map, {
   route: () => current,
   repeats: {
-    of: repeatsFor,
+    of: passesFor,
     split: splitByRepeat,
   },
   activity: () => openActivity(),
@@ -1743,13 +1730,9 @@ function renderMarkers() {
   });
 }
 function drawRoute(route: Route) {
-  // Stretches travelled twice in opposite directions become two parallel
-  // lines, each offset to the right of its own direction (visual only).
-  setRouteLine(
-    routePieces(route).map(({ repeated, coords }) =>
-      lineFeature(coords, { repeated }),
-    ),
-  );
+  // Every pass on its own points: both ways of one road draw as one line,
+  // the carriageways of a divided road as two (#467).
+  setRouteLine(route.segments.map((coords) => lineFeature(coords)));
 }
 function clearSummary() {
   showCalculate(null);

@@ -6,7 +6,7 @@ import type {
   Marker as GLMarker,
   StyleSpecification,
 } from 'maplibre-gl';
-import type { Feature, FeatureCollection, LineString } from 'geojson';
+import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
 import type { Coord } from './core';
 import {
   countMapRequest,
@@ -669,6 +669,17 @@ export function lineFeature(
     type: 'Feature',
     properties,
     geometry: { type: 'LineString', coordinates: coords.map(lngLat) },
+  };
+}
+/** A point feature from a [lat, lon] coordinate. */
+export function pointFeature(
+  coord: Coord,
+  properties: Record<string, unknown> = {},
+): Feature<Point> {
+  return {
+    type: 'Feature',
+    properties,
+    geometry: { type: 'Point', coordinates: lngLat(coord) },
   };
 }
 /**

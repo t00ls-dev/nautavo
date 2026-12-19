@@ -1,3 +1,4 @@
+import type { ExpressionSpecification } from 'maplibre-gl';
 import type { Activity } from './activity';
 import { firstIndex, meters, type Coord, type Route } from './core';
 import { byId as $, classVariable, text } from './dom';
@@ -24,8 +25,18 @@ export interface Range {
   from: number;
   to: number;
   kind: string;
-  /** On a stretch travelled twice in opposite directions (drawn offset). */
+  /**
+   * On a stretch travelled twice in opposite directions: in a coloring, on
+   * the same road (each pass colors one half of the line).
+   */
   repeated?: boolean;
+  /**
+   * On such a stretch, how far apart the passes are in meters (0 on the same
+   * road), and on which side of its direction the pass lies away from the
+   * other (1 right, -1 left).
+   */
+  separation?: number;
+  side?: 1 | -1;
 }
 export interface Coloring {
   id: string;
@@ -94,17 +105,25 @@ const between = (a: Coord, b: Coord, f: number): Coord => [
 export function sliceByRanges(
   segments: Coord[][],
   ranges: Range[],
-): { kind: string; repeated: boolean; coords: Coord[] }[] {
-  const out: { kind: string; repeated: boolean; coords: Coord[] }[] = [];
-  if (!ranges.length) return out;
+): {
+  kind: string;
+  repeated: boolean;
+  separation?: number;
+  side?: 1 | -1;
+  coords: Coord[];
+}[] {
+  const out: {
+    kind: string;
+    repeated: boolean;
+    separation: number | undefined;
+    side: 1 | -1 | undefined;
+    coords: Coord[];
+    to: number;
+  }[] = [];
+  if (!ranges.length) return [];
   let total = 0;
   for (const segment of segments) {
-    let current: {
-      kind: string;
-      repeated: boolean;
-      coords: Coord[];
-      to: number;
-    } | null = null;
+    let current: (typeof out)[number] | null = null;
     for (let i = 1; i < segment.length; i++) {
       const a = segment[i - 1],
         b = segment[i],
@@ -126,14 +145,24 @@ export function sliceByRanges(
         const stop = Math.min(end, range.to);
         const p1 = between(a, b, (position - start) / length),
           p2 = between(a, b, (stop - start) / length);
-        const repeated = !!range.repeated;
+        const repeated = !!range.repeated,
+          { separation, side } = range;
         if (
           !current ||
           current.kind !== range.kind ||
           current.repeated !== repeated ||
+          current.separation !== separation ||
+          current.side !== side ||
           current.to !== position
         ) {
-          current = { kind: range.kind, repeated, coords: [p1], to: position };
+          current = {
+            kind: range.kind,
+            repeated,
+            separation,
+            side,
+            coords: [p1],
+            to: position,
+          };
           out.push(current);
         }
         current.coords.push(p2);
@@ -142,7 +171,12 @@ export function sliceByRanges(
       }
     }
   }
-  return out.map(({ kind, repeated, coords }) => ({ kind, repeated, coords }));
+  return out.map(({ kind, repeated, separation, side, coords }) => ({
+    kind,
+    repeated,
+    ...(separation !== undefined && { separation, side: side ?? 1 }),
+    coords,
+  }));
 }
 
 /**
@@ -243,14 +277,43 @@ function coloringDash(kind: string): number[] {
 }
 /** The overlay that draws the active coloring. */
 export const COLORING_OVERLAY = 'rg-coloring';
-/** Right of the travel direction on stretches used both ways (as route-marks). */
-export const PASS_OFFSET = 4;
+/** Width of the route line and its coloring on the planner map, px. */
+export const PASS_LINE = 4;
+/** Meters a CSS pixel covers at zoom 9 on the equator (512 px tiles). */
+const METERS_AT_9 = 40075016.686 / (512 * 2 ** 9);
+/** How far apart two passes `separation` meters apart are at zoom 9, px. */
+export const passPixels = (separation: number, latitude: number) =>
+  separation / (METERS_AT_9 * Math.cos((latitude * Math.PI) / 180));
+/** The zooms at which the planner map works out how far apart passes are. */
+const PASS_ZOOMS = Array.from({ length: 29 }, (_, i) => 4 + i / 2);
+/**
+ * A value by zoom from how far apart the passes of a road used both ways
+ * are on screen (`s`, px, from the feature's `px9`), up to the line's width,
+ * where they no longer cover each other (#467).
+ */
+function byPassPixels(
+  value: (s: ExpressionSpecification) => ExpressionSpecification,
+): ExpressionSpecification {
+  return [
+    'interpolate',
+    ['linear'],
+    ['zoom'],
+    ...PASS_ZOOMS.flatMap((zoom) => [
+      zoom,
+      value([
+        'min',
+        PASS_LINE,
+        ['*', ['coalesce', ['get', 'px9'], 0], 2 ** (zoom - 9)],
+      ]),
+    ]),
+  ] as ExpressionSpecification;
+}
 
 export function setupRouteOverlays(
   map: PlannerMap,
   deps: {
     route: () => Route | null;
-    /** Optional out-and-back handling from route-marks, kept as a dependency. */
+    /** Optional roads used both ways from route-marks, kept as a dependency. */
     repeats?: {
       of: (route: Route) => Range[];
       split: (ranges: Range[], repeated: Range[]) => Range[];
@@ -289,9 +352,26 @@ export function setupRouteOverlays(
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
         'line-color': ['get', 'color'],
-        // Out-and-back stretches follow the thinner parallel pass lines.
-        'line-width': ['case', ['get', 'repeated'], 3, 4],
-        'line-offset': ['case', ['get', 'repeated'], PASS_OFFSET, 0],
+        // Where both passes of a road cover each other on screen, each
+        // colors the side of the line away from the other: half of it on
+        // the same road, more as they part, and its whole line on its own
+        // points once they no longer cover each other (#467).
+        'line-width': byPassPixels((s) => [
+          'case',
+          ['get', 'repeated'],
+          ['+', PASS_LINE / 2, ['/', s, 2]],
+          PASS_LINE,
+        ]),
+        'line-offset': byPassPixels((s) => [
+          'case',
+          ['get', 'repeated'],
+          [
+            '*',
+            ['coalesce', ['get', 'side'], 1],
+            ['-', PASS_LINE / 4, ['/', s, 4]],
+          ],
+          0,
+        ]),
         // Tunnels and ferries read without color too (#39).
         'line-dasharray': ['get', 'dash'],
       },
@@ -420,7 +500,7 @@ export function setupRouteOverlays(
     const colors = new Map<string, string>(),
       dashes = new Map<string, number[]>();
     setLines(
-      slices.map(({ kind, repeated, coords }) => {
+      slices.map(({ kind, repeated, separation, side, coords }) => {
         if (!colors.has(kind)) {
           colors.set(kind, coloringColor(kind));
           dashes.set(kind, coloringDash(kind));
@@ -428,8 +508,15 @@ export function setupRouteOverlays(
         return lineFeature(coords, {
           kind,
           repeated,
+          px9: repeated ? passPixels(separation ?? 0, coords[0][0]) : 0,
+          side: side ?? 1,
           color: colors.get(kind),
-          dash: dashes.get(kind),
+          // In line widths: a half line on the same road keeps the full
+          // line's dashes.
+          dash:
+            repeated && !separation
+              ? dashes.get(kind)!.map((n) => n * 2)
+              : dashes.get(kind),
         });
       }),
     );
