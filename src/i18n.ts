@@ -265,8 +265,6 @@ const pt: Record<string, string> = {
   Route: 'Rota',
   'Or start from': 'Ou comece por',
   'Place the start with the crosshair': 'Marque o início com a mira',
-  'Save route and Export appear once the route is ready.':
-    'Salvar rota e Exportar aparecem quando a rota estiver pronta.',
   'Plan a route': 'Planeje uma rota',
   'GPX, FIT or TCX': 'GPX, FIT ou TCX',
   Standard: 'Padrão',
@@ -359,12 +357,9 @@ const pt: Record<string, string> = {
   'Save backup': 'Salvar backup',
   'Import backup': 'Importar backup',
   // The optional account in Settings (src/account-ui.ts).
-  Account: 'Conta',
   'My account': 'Minha conta',
-  'Session ended': 'Sessão encerrada',
-  'Enter the code': 'Digite o código',
   'Sent to': 'Enviado para',
-  'Change email': 'Trocar e-mail',
+  'Edit email': 'Editar e-mail',
   Code: 'Código',
   'Code sent to': 'Código enviado para',
   Next: 'Continuar',
@@ -372,13 +367,21 @@ const pt: Record<string, string> = {
   DELETE: 'EXCLUIR',
   Email: 'E-mail',
   'Send code': 'Enviar código',
+  'Wait for the check…': 'Aguarde a verificação…',
+  'Enter the code we sent to your email':
+    'Digite o código que enviamos para seu e-mail',
+  'Confirm code': 'Confirmar código',
+  'Too many attempts. Try again later.':
+    'Pedidos demais. Tente de novo mais tarde.',
+  'Too many codes were requested. Try again later.':
+    'Foram pedidos códigos demais. Tente de novo mais tarde.',
   'By signing in you accept the': 'Ao entrar, você aceita os',
   Terms: 'Termos',
   'and the': 'e a',
   'Privacy notice': 'Privacidade',
   'Sign in': 'Entrar',
   'New code': 'Novo código',
-  'We sent a new code.': 'Enviamos um novo código.',
+  'Code sent.': 'Código enviado.',
   'Download my account data': 'Baixar meus dados da conta',
   'Sign out': 'Sair',
   'Routes stay on this device': 'As rotas continuam neste aparelho',
@@ -406,7 +409,7 @@ const pt: Record<string, string> = {
     '1 item não pôde ser lido aqui e está no arquivo como guardado.',
   '1 item only on this device': '1 item só neste aparelho',
   'To keep a copy, go to Settings and tap Save backup.':
-    'Para guardar uma cópia, vá em Configurações e toque em Salvar backup.',
+    'Para guardar uma cópia, vá em Ajustes e toque em Salvar backup.',
   'Over the size limit for a route': 'Acima do limite de tamanho por rota',
   'Over the size limit for a place': 'Acima do limite de tamanho por lugar',
   'No room on the account': 'Sem espaço na conta',
@@ -442,7 +445,7 @@ const pt: Record<string, string> = {
   'Enter the 6-digit code.': 'Digite o código de 6 dígitos.',
   'Your session ended. Sign in again.': 'Sua sessão terminou. Entre de novo.',
   'Signed out. Your routes stay on this device.':
-    'Você saiu. As rotas continuam neste aparelho.',
+    'Você saiu. Suas rotas continuam neste aparelho.',
   'Account deleted. Your routes stay on this device.':
     'Conta excluída. As rotas continuam neste aparelho.',
   'Wrong code. Check it and try again.':
@@ -522,7 +525,18 @@ const pt: Record<string, string> = {
   'Drag here to remove': 'Arraste aqui para remover',
   'Release to remove': 'Solte para remover',
   'Prefer main roads': 'Preferir vias principais',
-  Settings: 'Configurações',
+  Settings: 'Ajustes',
+  // The main navigation's areas (src/app-areas.ts).
+  Main: 'Principal',
+  Plan: 'Planejar',
+  Saved: 'Salvos',
+  More: 'Mais',
+  'Loading…': 'Carregando…',
+  // Opening a saved route over unsaved work (src/library-ui.ts).
+  'Open another route?': 'Abrir outra rota?',
+  'The route you are editing is not saved. Opening this one replaces it; Undo brings it back.':
+    'A rota em edição não está salva. Abrir esta a substitui; Desfazer a traz de volta.',
+  'Open route': 'Abrir rota',
   Units: 'Unidades',
   'Map and points': 'Mapa e pontos',
   'Fit route': 'Ver rota',
@@ -583,7 +597,6 @@ const pt: Record<string, string> = {
   'Round trip': 'Ida e volta',
   'Trip options': 'Opções da viagem',
   'More actions': 'Mais ações',
-  'Close settings': 'Fechar configurações',
   'Route summary': 'Resumo da rota',
   'Route details': 'Detalhes da rota',
   "What's new": 'Novidades',
@@ -1187,6 +1200,10 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
     (date, time) => `Sincronizado em ${date} às ${time}`,
   ],
   [
+    /^Too many codes were requested\. Try again in (\d+)(s| min| h)\.$/,
+    (n, unit) => `Foram pedidos códigos demais. Tente de novo em ${n}${unit}.`,
+  ],
+  [
     /^Too many attempts\. Try again in (\d+)(s| min| h)\.$/,
     (n, unit) => `Pedidos demais. Tente em ${n}${unit}.`,
   ],
@@ -1304,8 +1321,19 @@ const attributes = new WeakMap<
   Element,
   Map<string, { original: string; written: string }>
 >();
+const OWN_LANGUAGE = 'article[lang]';
 export function translateDocument(root: Document | Element = document): void {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  // An article in a language of its own (Help, What's new) is no source text.
+  const walker = document.createTreeWalker(
+    root,
+    NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+    (node) =>
+      node instanceof Element
+        ? node.matches(OWN_LANGUAGE)
+          ? NodeFilter.FILTER_REJECT
+          : NodeFilter.FILTER_SKIP
+        : NodeFilter.FILTER_ACCEPT,
+  );
   let node: Node | null;
   while ((node = walker.nextNode())) {
     if (node.parentElement?.closest('script,style,textarea,option')) continue;
@@ -1315,6 +1343,7 @@ export function translateDocument(root: Document | Element = document): void {
     if (node.nodeValue !== translated) node.nodeValue = translated;
   }
   root.querySelectorAll('[placeholder],[aria-label],[title]').forEach((e) => {
+    if (e.closest(OWN_LANGUAGE)) return;
     let map = attributes.get(e);
     if (!map) {
       map = new Map();

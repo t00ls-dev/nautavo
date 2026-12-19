@@ -1,7 +1,13 @@
 import { mockBasemap, mapCanvas } from './map-helpers';
 import { defaults, encodeState } from '../src/core';
 import { test, expect, type Page } from '@playwright/test';
-import { base, mockRouting, setLanguage, pressMapTool } from './app-helpers';
+import {
+  base,
+  mockRouting,
+  setLanguage,
+  pressMapTool,
+  openArea,
+} from './app-helpers';
 
 const destination = '-23.050160, -43.535240';
 
@@ -23,9 +29,9 @@ async function setup(page: Page, lang: 'en' | 'pt' = 'en') {
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
 }
 async function chooseCrosshair(page: Page) {
-  await page.locator('#open-settings').click();
+  await openArea(page, 'settings');
   await page.locator('#point-placement').selectOption({ label: 'Crosshair' });
-  await page.locator('#close-settings').click();
+  await page.locator('#nav-plan').click();
 }
 /** Pans the map with the keyboard: Leaflet moves it 80 px per arrow key. */
 async function panMap(page: Page) {
@@ -175,9 +181,9 @@ test('the crosshair bar fits a 320 px phone in Portuguese', async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await setup(page, 'pt');
-  await page.locator('#open-settings').click();
+  await openArea(page, 'settings');
   await page.locator('#point-placement').selectOption({ label: 'Mira' });
-  await page.locator('#close-settings').click();
+  await page.locator('#nav-plan').click();
   await page.locator('.maplibregl-marker.route-marker').last().click();
   const bar = page.locator('.placement-bar');
   await expect(bar).toContainText('Mova o mapa para posicionar o ponto 2');

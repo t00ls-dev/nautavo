@@ -68,14 +68,23 @@ function loadScript(): Promise<TurnstileApi> {
 export const widgetSize = (width: number): 'normal' | 'compact' =>
   width >= FULL_WIDTH ? 'normal' : 'compact';
 
-let widget: { api: TurnstileApi; id: string } | null = null;
+/** The size that fills `width`, as wide as the form's field and button (300
+ * px at least): the same in both steps of the sign-in. */
+const fillingSize = (width: number) =>
+  widgetSize(width) === 'normal' ? 'flexible' : 'compact';
+
+let widget: { api: TurnstileApi; id: string; fail: () => void } | null = null;
 
 /**
  * A Turnstile pass for one code, from a widget in `container` (inside the
  * dialog that asks, so a challenge can be answered there). Each pass is
- * used once: the widget is removed after it.
+ * used once: the widget is removed after it. With `fill` it takes the width
+ * of the form holding `container`, which has none of its own while empty.
  */
-export async function turnstilePass(container: HTMLElement): Promise<string> {
+export async function turnstilePass(
+  container: HTMLElement,
+  fill = false,
+): Promise<string> {
   const api = await loadScript();
   if (widget) widget.api.remove(widget.id);
   return new Promise<string>((resolve, reject) => {
@@ -95,7 +104,9 @@ export async function turnstilePass(container: HTMLElement): Promise<string> {
       sitekey: import.meta.env.VITE_PUBLIC_TURNSTILE_SITE_KEY,
       execution: 'execute',
       appearance: 'interaction-only',
-      size: widgetSize(container.clientWidth),
+      size: fill
+        ? fillingSize(container.parentElement!.clientWidth)
+        : widgetSize(container.clientWidth),
       // The app is light, whatever the system's scheme.
       theme: 'light',
       language: getLanguage() === 'pt' ? 'pt-br' : 'en',
@@ -107,15 +118,22 @@ export async function turnstilePass(container: HTMLElement): Promise<string> {
       'expired-callback': fail,
       'timeout-callback': fail,
     });
-    widget = { api, id };
+    widget = { api, id, fail };
     api.execute(id);
   });
+}
+
+/** Gives up the pass being waited for, if any: it fails, its widget gone. */
+export function dropPass(): void {
+  widget?.fail();
 }
 
 /** A widget always in view, with a pass for each code asked for. */
 export interface VisibleCheck {
   /** The widget's pass, waiting for it if it is not ready yet. */
   pass(): Promise<string>;
+  /** Checks again for another code, once the last pass was used. */
+  renew(): void;
   /** Takes the widget away. */
   remove(): void;
 }
@@ -123,8 +141,9 @@ export interface VisibleCheck {
 /**
  * Shows Turnstile's widget in `container` at once and keeps a pass ready:
  * Cloudflare checks the browser while the person types, and asks something
- * in the widget only when it doubts. A pass serves one code; the widget then
- * gets the next one.
+ * in the widget only when it doubts. A pass serves one code. The widget keeps
+ * showing the check it passed while that code is asked for, and checks again
+ * only when another pass is needed (`renew`, or the next `pass`).
  */
 export function visibleCheck(container: HTMLElement): VisibleCheck {
   let token: string | null = null;
@@ -134,6 +153,8 @@ export function visibleCheck(container: HTMLElement): VisibleCheck {
   }[] = [];
   let removed = false;
   let failed = false;
+  /** The widget's last pass was used: the next code needs another. */
+  let spent = false;
   const settle = (error?: Error) => {
     const all = waiting;
     waiting = [];
@@ -149,15 +170,14 @@ export function visibleCheck(container: HTMLElement): VisibleCheck {
       execution: 'render',
       appearance: 'always',
       'refresh-expired': 'auto',
-      // As wide as the sheet's field and button (300 px at least).
-      size:
-        widgetSize(container.clientWidth) === 'normal' ? 'flexible' : 'compact',
+      size: fillingSize(container.clientWidth),
       // The app is light, whatever the system's scheme.
       theme: 'light',
       language: getLanguage() === 'pt' ? 'pt-br' : 'en',
       callback: (given) => {
         token = given;
         failed = false;
+        spent = false;
         settle();
       },
       'error-callback': () => {
@@ -180,15 +200,17 @@ export function visibleCheck(container: HTMLElement): VisibleCheck {
     failed = true;
     settle(new TurnstileFailure());
   });
+  /** Has the widget check again, when nothing else will give a pass. */
+  const again = (shown: { api: TurnstileApi; id: string }) => {
+    if (token || !(failed || spent)) return;
+    failed = spent = false;
+    shown.api.reset(shown.id);
+  };
   return {
     async pass() {
       const shown = await ready;
       if (!shown) throw new TurnstileFailure();
-      // After a failure the widget tries again for this request.
-      if (failed && !token) {
-        failed = false;
-        shown.api.reset(shown.id);
-      }
+      again(shown);
       const given =
         token ??
         (await new Promise<string>((resolve, reject) => {
@@ -207,10 +229,18 @@ export function visibleCheck(container: HTMLElement): VisibleCheck {
             },
           });
         }));
-      // Each pass is good for one code: the widget gets the next.
+      // Each pass is good for one code.
       token = null;
-      shown.api.reset(shown.id);
+      spent = true;
       return given;
+    },
+    renew() {
+      if (!spent) return;
+      void ready
+        .then((shown) => {
+          if (shown && !removed) again(shown);
+        })
+        .catch(() => undefined);
     },
     remove() {
       removed = true;

@@ -1,0 +1,1343 @@
+import { test, expect, type Page } from '@playwright/test';
+import {
+  base,
+  behindMore,
+  coveredControls,
+  mockRouting,
+  openArea,
+  overlapping,
+  PLANNER_OVERLAYS,
+  reachedControls,
+  safeArea,
+  NO_INSETS,
+  saveRoute,
+  setLanguage,
+  tapMore,
+  travelRoute,
+  twoPointLink,
+  watchBehindMore,
+  type AppArea,
+  expectSaved,
+} from './app-helpers';
+import { closeDevices, device, mockTurnstile } from './account-browser';
+import { favorite } from './library-fixture';
+import { defaults, encodeState } from '../src/core';
+import { mapIdle, mockBasemap } from './map-helpers';
+
+// The main navigation's four areas (src/app-areas.ts): Plan, Saved, Settings
+// and My account, one shown at a time over a planner that stays as it was.
+
+test.afterEach(closeDevices);
+test.beforeEach(async ({ page }) => {
+  await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
+  await mockBasemap(page);
+  await mockRouting(page);
+  await mockTurnstile(page);
+});
+
+const AREAS: AppArea[] = ['plan', 'saved', 'settings', 'account'];
+
+/** A routed pair of points from a link, in `language`. */
+async function routed(page: Page, language: 'en' | 'pt' = 'en') {
+  await page.goto(twoPointLink(language));
+  if (language === 'en') await setLanguage(page, 'en');
+  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+  await mapIdle(page);
+}
+
+/**
+ * The requests a route makes by itself once it is ready: the automatic
+ * departure's weather and, 2 s later, the detour comparison of Avoid unpaved
+ * roads (docs/NETWORK.md), the same route asked for without avoiding them.
+ * Listen before the route is made, for a route through longitude `through`.
+ */
+const ownRequests = (page: Page, through = '') =>
+  Promise.all([
+    page.waitForRequest(
+      (request) =>
+        request.url().includes('api.open-meteo.com') &&
+        request.url().includes(through),
+    ),
+    page.waitForRequest((request) => {
+      const url = decodeURIComponent(request.url());
+      return (
+        url.includes('/route?json=') &&
+        url.includes(through) &&
+        !url.includes('exclude_unpaved')
+      );
+    }),
+  ]);
+
+/** What the planner keeps: its route, link, map view, scroll and sheet. */
+const planner = (page: Page) =>
+  page.evaluate(() => {
+    const map = (
+      window as unknown as {
+        plannerMap: {
+          getCenter(): number[];
+          getZoom(): number;
+          getBearing(): number;
+        };
+      }
+    ).plannerMap;
+    const panel = document.getElementById('route-panel')!;
+    return {
+      hash: location.hash,
+      center: map.getCenter().map((n) => n.toFixed(6)),
+      zoom: map.getZoom().toFixed(4),
+      bearing: map.getBearing(),
+      scroll: panel.scrollTop,
+      sheet: Math.round(document.getElementById('sheet')!.offsetHeight),
+      body: ['panel-closed', 'sheet-full'].filter((name) =>
+        document.body.classList.contains(name),
+      ),
+      fields: [
+        ...document.querySelectorAll<HTMLInputElement>('#points input'),
+      ].map((input) => input.value),
+      download: !(document.getElementById('download') as HTMLButtonElement)
+        .disabled,
+    };
+  });
+
+/**
+ * An on-screen keyboard, as iOS and Chrome show it: the visual viewport gets
+ * shorter by its height, the page itself does not. Chromium has none to show,
+ * so the viewport's height is replaced.
+ */
+async function onScreenKeyboard(page: Page) {
+  await page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    const full = (): number =>
+      Reflect.get(VisualViewport.prototype, 'height', viewport);
+    const keyboard = { height: 0 };
+    Object.assign(window, { keyboard });
+    Object.defineProperty(viewport, 'height', {
+      get: () => full() - keyboard.height,
+    });
+  });
+  return (height: number) =>
+    page.evaluate((height) => {
+      (window as unknown as { keyboard: { height: number } }).keyboard.height =
+        height;
+      window.visualViewport!.dispatchEvent(new Event('resize'));
+    }, height);
+}
+
+/** Counts the requests that would route, search or forecast again. */
+function asked(page: Page) {
+  const seen: string[] = [];
+  page.on('request', (request) => {
+    const url = request.url();
+    if (
+      /\/route\/v1\/|route\?json=|trace_route|geocode|api\.open-meteo\.com/.test(
+        url,
+      )
+    )
+      seen.push(url);
+  });
+  return seen;
+}
+
+for (const { width, height, language } of [
+  { width: 390, height: 844, language: 'pt' },
+  { width: 1280, height: 560, language: 'en' },
+] as const)
+  test(`every area and back to Plan keep the route, its link, the map and the panel's scroll, asking nothing, at ${width} px (${language})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const own = ownRequests(page);
+    await routed(page, language);
+    await own;
+    // The panel scrolled down, as someone editing leaves it.
+    await page.locator('#route-panel').evaluate((panel) => {
+      panel.scrollTop = 120;
+    });
+    const before = await planner(page);
+    expect(before.scroll).toBeGreaterThan(0);
+    const requests = asked(page);
+    for (const area of [...AREAS.slice(1), 'plan', 'saved', 'plan'] as const) {
+      await openArea(page, area);
+      for (const other of AREAS.slice(1))
+        await expect(page.locator(`#${other}-area`)).toBeVisible({
+          visible: other === area,
+        });
+      // The planner stays beneath, inert, as it was.
+      expect(
+        await page
+          .locator('#sheet')
+          .evaluate((sheet) => (sheet as HTMLElement).inert),
+      ).toBe(area !== 'plan');
+    }
+    await page.waitForTimeout(500);
+    expect(await planner(page)).toEqual(before);
+    expect(requests).toEqual([]);
+  });
+
+test('opening a saved route asks first only when unsaved work would be lost, and Cancel keeps it all', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await routed(page);
+  await saveRoute(page, 'First');
+  await expectSaved(page, { routes: 1 });
+  // Another route, from its link: saving it adds a second one.
+  const other = defaults();
+  other.points = [
+    { name: 'Destination', coord: [-22.97, -43.19] },
+    { name: 'Start', coord: [-22.93, -43.24] },
+  ];
+  await page.goto('about:blank');
+  await page.goto(base + encodeState(other));
+  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+  await saveRoute(page, 'Second');
+  await expectSaved(page, { routes: 2 });
+  const dialog = page.locator('#replace-dialog');
+  const row = (name: string) =>
+    page.locator('#saved-routes-panel .library-open', { hasText: name });
+
+  // Second, as saved, holds nothing unsaved: First opens at once, in Plan,
+  // from its title.
+  await openArea(page, 'saved');
+  await row('First').click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('#nav-plan')).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.locator('#route-panel > h1')).toBeFocused();
+  await expect(page.locator('#summary-title')).toContainText('First');
+  // Opened and left as it was, it holds nothing either.
+  await openArea(page, 'saved');
+  await row('Second').click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('#summary-title')).toContainText('Second');
+
+  // An edit: now opening another route asks.
+  await page.locator('#reverse').click();
+  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+  const edited = await planner(page);
+  await openArea(page, 'saved');
+  await row('First').click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toBeFocused();
+  await expect(
+    page.getByRole('dialog', { name: 'Open another route?' }),
+  ).toBeVisible();
+  // Cancel: nothing changed, still in Saved, the focus back on the route.
+  await page.locator('#replace-cancel').click();
+  await expect(dialog).toBeHidden();
+  await expect(row('First')).toBeFocused();
+  await expect(page.locator('#saved-area')).toBeVisible();
+  // Escape cancels as well.
+  await row('First').click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await openArea(page, 'plan');
+  expect(await planner(page)).toEqual(edited);
+
+  // Open route replaces it, and Undo brings the edit back.
+  await openArea(page, 'saved');
+  await row('First').click();
+  await page.locator('#replace-confirm').click();
+  await expect(page.locator('#summary-title')).toContainText('First');
+  await expect(page.locator('#route-panel > h1')).toBeFocused();
+  await page.locator('#undo').click();
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe(edited.hash);
+});
+
+test('the focus goes to each area title and back to where it was in Plan; Escape and Undo do nothing outside Plan', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await routed(page);
+  await page.locator('#reverse').click();
+  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+  const hash = await page.evaluate(() => location.hash);
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await expect(nav.locator(':is(button, a):visible')).toHaveText([
+    'Plan',
+    'Saved',
+    'My account',
+    'Settings',
+    'Help',
+    "What's new",
+  ]);
+  await page.locator('#export').focus();
+  await page.locator('#nav-saved').click();
+  await expect(page.getByRole('region', { name: 'Saved' })).toBeVisible();
+  await expect(page.locator('#saved-title')).toBeFocused();
+  await expect(page.locator('#nav-saved')).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.locator('#nav-plan')).not.toHaveAttribute('aria-current');
+  // An area is no layer: Escape leaves it shown; Undo changes nothing.
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+z');
+  await expect(page.locator('#saved-area')).toBeVisible();
+  expect(await page.evaluate(() => location.hash)).toBe(hash);
+  // The tabs move with the arrow keys.
+  await page.locator('#saved-tab-routes').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#saved-tab-places')).toBeFocused();
+  await expect(page.locator('#saved-tab-places')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.locator('#saved-places-panel #add-favorite')).toBeVisible();
+  await expect(page.locator('#saved-routes-panel')).toBeHidden();
+  // Shift+Tab from the area's top reaches the navigation, never the planner
+  // beneath.
+  await page.locator('#saved-title').focus();
+  await page.keyboard.press('Shift+Tab');
+  expect(
+    await page.evaluate(() => document.activeElement?.closest('#app-nav')),
+  ).not.toBeNull();
+  // Back in Plan, the focus is where it was, and Undo works again.
+  await page.locator('#nav-plan').click();
+  await expect(page.locator('#export')).toBeFocused();
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => page.evaluate(() => location.hash)).not.toBe(hash);
+});
+
+test('outside Plan the map on a wide screen stays in view but takes no tap, and a favorite in Saved only shows its place', async ({
+  browser,
+}) => {
+  const page = await device(browser, {
+    viewport: { width: 1280, height: 800 },
+    rows: { favorites: [favorite('Corner bakery')] },
+  });
+  await mockRouting(page.context());
+  await page.goto(twoPointLink());
+  await setLanguage(page, 'en');
+  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+  await mapIdle(page);
+  const before = await planner(page);
+  await openArea(page, 'saved');
+  // The map beside the area, drawn, untouched by a click.
+  const map = (await page.locator('#map').boundingBox())!;
+  const area = (await page.locator('#saved-area').boundingBox())!;
+  expect(map.x).toBeGreaterThanOrEqual(area.x + area.width - 1);
+  await page.mouse.click(map.x + map.width / 2, map.y + map.height / 2);
+  await page.waitForTimeout(500);
+  expect(await planner(page)).toEqual(before);
+  // A favorite's name shows Plan, the map at its place, no point changed.
+  await page.locator('#saved-tab-places').click();
+  await page
+    .locator('#saved-places-panel .library-open', { hasText: 'Corner bakery' })
+    .click();
+  await expect(page.locator('#nav-plan')).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect
+    .poll(async () => (await planner(page)).center)
+    .toEqual(['-22.930000', '-43.240000']);
+  const after = await planner(page);
+  expect([after.hash, after.fields]).toEqual([before.hash, before.fields]);
+});
+
+/** The navigation's layout problems: a word cut, wrapped or past its
+ * button, a button under 44 px or off the screen. */
+const navProblems = (page: Page) =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    for (const button of document.querySelectorAll<HTMLElement>(
+      '#app-nav :is(button, a)',
+    )) {
+      if (!button.checkVisibility()) continue;
+      const box = button.getBoundingClientRect();
+      const label = button.querySelector<HTMLElement>('.button-label')!;
+      const word = label.getBoundingClientRect();
+      const line = parseFloat(getComputedStyle(label).lineHeight);
+      if (box.width < 44 || box.height < 44) out.push(`${button.id} small`);
+      if (box.left < 0 || box.right > innerWidth + 0.5)
+        out.push(`${button.id} off screen`);
+      if (word.height > line * 1.5) out.push(`${button.id} wraps`);
+      if (word.left < box.left - 0.5 || word.right > box.right + 0.5)
+        out.push(`${button.id} past its button`);
+    }
+    return out;
+  });
+
+for (const width of [320, 360, 390, 430])
+  for (const language of ['en', 'pt'] as const)
+    test(`the bar keeps every word whole and covers nothing at ${width} px (${language})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+      await routed(page, language);
+      expect(await navProblems(page)).toEqual([]);
+      // At the bottom, the planner above it; nothing of Plan beneath it (the
+      // sheet lies over the map by design, so each is checked on its own).
+      const nav = (await page.locator('#app-nav').boundingBox())!;
+      expect(nav.y + nav.height).toBeCloseTo(page.viewportSize()!.height, 0);
+      expect([
+        ...(await overlapping(page, ['#app-nav', '#sheet'])),
+        ...(await overlapping(page, ['#app-nav', '.map-container'])),
+      ]).toEqual([]);
+      // The sheet's own bar and header, which scroll with nothing.
+      expect(
+        await coveredControls(page, ':is(#action-bar, .sheet > header)'),
+      ).toEqual([]);
+      expect(await coveredControls(page, '#app-nav')).toEqual([]);
+      // Each area ends where the bar starts.
+      for (const area of ['saved', 'settings', 'account'] as const) {
+        await openArea(page, area);
+        const box = (await page.locator(`#${area}-area`).boundingBox())!;
+        expect(box.y + box.height, area).toBeLessThanOrEqual(nav.y + 0.5);
+      }
+    });
+
+/** What of the route panel a touch cannot reach once scrolled into view:
+ * the summary's cards and every control. */
+const unreachable = (page: Page) =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    for (const item of document.querySelectorAll<HTMLElement>(
+      '#route-panel dl.stats > div, #route-panel :is(button, input, select), #action-bar button',
+    )) {
+      if (!item.checkVisibility()) continue;
+      item.scrollIntoView({ block: 'nearest' });
+      const r = item.getBoundingClientRect();
+      if (!r.width) continue;
+      const hit = document.elementFromPoint(
+        r.left + r.width / 2,
+        r.top + r.height / 2,
+      );
+      if (!hit || !item.contains(hit))
+        out.push(item.id || item.textContent.trim().slice(0, 20));
+    }
+    return out;
+  });
+
+// // A phone held sideways: the bar at the bottom, compact (44 px, each icon
+// beside its label), so the map and the panel beside it
+// keep more of their height.
+for (const { width, height, notch } of [
+  { width: 568, height: 320, notch: 0 },
+  { width: 568, height: 320, notch: 50 },
+  { width: 700, height: 320, notch: 50 },
+  { width: 667, height: 375, notch: 0 },
+  { width: 844, height: 390, notch: 0 },
+  { width: 812, height: 375, notch: 50 },
+  { width: 600, height: 480, notch: 0 },
+  { width: 932, height: 430, notch: 59 },
+])
+  test(`a phone held sideways keeps the compact bar at the bottom, clear of the panel, the map tools and notices, at ${width}×${height}${notch ? ' with a notch' : ''}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const bottom = notch ? 21 : 0;
+    if (notch)
+      await (
+        await safeArea(page)
+      ).set({ ...NO_INSETS, left: notch, right: notch, bottom });
+    // The base map's style fails, so its notice shows too.
+    await page.route('https://tiles.openfreemap.org/**', (r) => r.abort());
+    await routed(page, 'pt');
+    await expect(page.locator('#map-no-style')).toBeVisible();
+    const clear = async () => {
+      expect(await navProblems(page)).toEqual([]);
+      expect([
+        ...(await overlapping(page, ['#app-nav', '#sheet'])),
+        ...(await overlapping(page, ['#app-nav', '.map-container'])),
+        ...(await overlapping(page, PLANNER_OVERLAYS)),
+      ]).toEqual([]);
+      // The sheet's own bar and header, which scroll with nothing.
+      expect(
+        await coveredControls(page, ':is(#action-bar, .sheet > header)'),
+      ).toEqual([]);
+      expect(await coveredControls(page, '.map-container')).toEqual([]);
+      expect(await coveredControls(page, '#app-nav')).toEqual([]);
+    };
+    // At the bottom edge, the four in order, each inside the safe areas.
+    const nav = (await page.locator('#app-nav').boundingBox())!;
+    expect(nav.y + nav.height).toBeCloseTo(height, 0);
+    // // 44 px targets and the bar's border.
+    expect(nav.height).toBeCloseTo(45 + bottom, 0);
+    const buttons = await page.locator('#app-nav button').evaluateAll((all) =>
+      all
+        .filter((b) => b.checkVisibility())
+        .map((b) => {
+          const box = b.getBoundingClientRect(),
+            icon = b.querySelector('.button-icon')!.getBoundingClientRect(),
+            label = b.querySelector('.button-label')!.getBoundingClientRect();
+          return {
+            left: box.left,
+            right: box.right,
+            bottom: box.bottom,
+            height: box.height,
+            beside: icon.right <= label.left,
+          };
+        }),
+    );
+    expect(buttons.map((b) => b.left)).toEqual(
+      [...buttons.map((b) => b.left)].sort((a, b) => a - b),
+    );
+    for (const b of buttons) {
+      expect(b.left).toBeGreaterThanOrEqual(notch);
+      expect(b.right).toBeLessThanOrEqual(width - notch);
+      expect(b.bottom).toBeLessThanOrEqual(height - bottom);
+      expect(b.beside).toBe(true);
+      expect(b.height).toBeGreaterThanOrEqual(44);
+    }
+    await clear();
+    // The summary may scroll, but each card and control is reached.
+    expect(await unreachable(page)).toEqual([]);
+    // Closed, the panel's actions stay clear of it too, and it opens again.
+    await page.locator('#panel-toggle').click();
+    await expect(page.locator('#route-panel')).toBeHidden();
+    await clear();
+    await page.locator('#panel-toggle').click();
+    await expect(page.locator('#route-panel')).toBeVisible();
+    await clear();
+  });
+
+// Turning the phone, between the compact bar sideways and the strip of map
+// tools upright, and changing area keep the draft and route nothing again.
+test('turning the phone and changing area keep the draft and route nothing again', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await routed(page, 'pt');
+  // An unsaved change: the destination typed anew and routed.
+  const own = ownRequests(page, '-43.2');
+  await page.locator('#location-1').fill('-22.92, -43.20');
+  await page.locator('#location-1').press('Tab');
+  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+  // They belong to the edit: counting starts after them.
+  await own;
+  await mapIdle(page);
+  const fields = (await planner(page)).fields;
+  const hash = (await planner(page)).hash;
+  const requests = asked(page);
+  for (const [w, h] of [
+    [568, 320],
+    [320, 568],
+    [568, 320],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const area of ['saved', 'settings', 'account', 'plan'] as const)
+      await openArea(page, area);
+    expect(await planner(page)).toMatchObject({ hash, fields, download: true });
+    // Undo and Redo still reached where they stand now.
+    await expect(page.locator('#undo')).toBeVisible();
+    expect(await coveredControls(page, '.map-container')).toEqual([]);
+  }
+  await page.waitForTimeout(500);
+  expect(requests).toEqual([]);
+});
+
+test("the bar takes the home indicator safe area and the wide screen has a rail with Help and What's new at its foot", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const insets = await safeArea(page);
+  await insets.set({ ...NO_INSETS, top: 47, bottom: 34 });
+  await routed(page, 'pt');
+  const nav = (await page.locator('#app-nav').boundingBox())!;
+  const button = (await page.locator('#nav-plan').boundingBox())!;
+  expect(nav.y + nav.height).toBeCloseTo(844, 0);
+  expect(button.y + button.height).toBeLessThanOrEqual(844 - 34);
+  // The action bar sits on the bar, with no safe area of its own.
+  const actions = (await page.locator('#action-bar').boundingBox())!;
+  expect(actions.y + actions.height).toBeCloseTo(nav.y, 0);
+  await insets.set(NO_INSETS);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const rail = (await page.locator('#app-nav').boundingBox())!;
+  expect(rail).toMatchObject({ x: 0, y: 0, height: 800 });
+  // Two groups: the app's own areas at the top, the pages at the foot.
+  const place = async (id: string) =>
+    (await page.locator(`#nav-${id}`).boundingBox())!;
+  expect((await place('plan')).y).toBeLessThan(100);
+  const news = await place('changelog');
+  expect(news.y + news.height).toBeGreaterThan(800 - 30);
+  const settings = await place('settings');
+  expect((await place('help')).y).toBeGreaterThan(
+    settings.y + settings.height + 64,
+  );
+  await expect(page.locator('#nav-more')).toBeHidden();
+  const sheet = (await page.locator('#sheet').boundingBox())!;
+  expect(sheet.x).toBe(rail.width);
+  expect(await navProblems(page)).toEqual([]);
+});
+
+for (const { width, height } of [
+  { width: 390, height: 844 },
+  { width: 320, height: 568 },
+  { width: 568, height: 320 },
+])
+  test(`the bar hides while the keyboard is open, folds away for the crosshair and stays under the navigation screen, at ${width}×${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await routed(page);
+    const nav = page.locator('#app-nav');
+    const bar = await nav.evaluate((e) => e.getBoundingClientRect().height);
+    const before = await planner(page);
+    // Typing: upright, hidden in place, so nothing moves under the keyboard;
+    // sideways, folded away, the panel taking its room. The field stays in
+    // view and reached, and so do the sheet's actions.
+    const field = page.locator('#location-1');
+    const keyboard = await onScreenKeyboard(page);
+    await field.focus();
+    await expect(nav).toBeVisible();
+    await keyboard(260);
+    await expect(nav).toBeHidden();
+    expect((await page.locator('main').boundingBox())!.height).toBe(
+      height - (width < height ? bar : 0),
+    );
+    expect(await coveredControls(page, '#location-1')).toEqual([]);
+    expect(
+      await coveredControls(page, ':is(#action-bar, .sheet > header)'),
+    ).toEqual([]);
+    // Put down with the field still in use, as iOS leaves it: back at once.
+    await keyboard(0);
+    await expect(field).toBeFocused();
+    await expect(nav).toBeVisible();
+    // The crosshair: folded away, the map taking its room; the route stays.
+    await openArea(page, 'settings');
+    await page.locator('#point-placement').selectOption('crosshair');
+    await page.locator('#nav-plan').click();
+    // The sheet lowered, to reach the point on the map.
+    await page.locator('#panel-toggle').click();
+    await page.locator('.maplibregl-marker.route-marker').last().click();
+    await expect(page.locator('.placement-bar')).toBeVisible();
+    await expect(nav).toBeHidden();
+    expect((await page.locator('main').boundingBox())!.height).toBe(height);
+    expect(await coveredControls(page, '.placement-bar')).toEqual([]);
+    expect(await coveredControls(page, '.map-container')).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(nav).toBeVisible();
+    expect((await planner(page)).hash).toBe(before.hash);
+    // The navigation screen covers it whole.
+    await page.locator('#panel-toggle').click();
+    await travelRoute(page);
+    await expect(
+      page.getByRole('dialog', { name: 'Navigation' }),
+    ).toBeVisible();
+    const covered = await page.locator('#nav-plan').evaluate((button) => {
+      const r = button.getBoundingClientRect();
+      const hit = document.elementFromPoint(
+        r.left + r.width / 2,
+        r.top + r.height / 2,
+      );
+      return !!hit?.closest('#nav-screen');
+    });
+    expect(covered).toBe(true);
+  });
+
+test('Plan is where the page opens, with no area in the link', async ({
+  page,
+}) => {
+  await routed(page);
+  const address = page.url();
+  expect(address.startsWith(base)).toBe(true);
+  for (const area of AREAS.slice(1)) {
+    await openArea(page, area);
+    expect(page.url()).toBe(address);
+  }
+  // A new visit to the same address, in a tab with a history of its own.
+  await page.goto('about:blank');
+  await page.goto(address);
+  await expect(page.locator('#nav-plan')).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.locator('#settings-area')).toBeHidden();
+});
+
+for (const area of ['saved', 'account', 'settings'] as const)
+  test(`a reload in ${area} opens it again, with one entry of the history and only its name kept`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await routed(page, 'pt');
+    const state = () => page.evaluate(() => history.state as unknown);
+    const length = await page.evaluate(() => history.length);
+    const address = page.url();
+    for (const passed of ['settings', 'saved', 'plan', area] as const)
+      if (passed !== (await page.locator('body').getAttribute('data-area')))
+        await openArea(page, passed);
+    expect(await state()).toEqual({ area });
+    await page.reload();
+    await expect(page.locator(`#${area}-area`)).toBeVisible();
+    await expect(page.locator(`#nav-${area}`)).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+    // Nobody moved the focus: it stays with the page, with no ring round the
+    // title; from the keyboard the ring shows as ever.
+    await expect(page.locator('body')).toBeFocused();
+    await page.keyboard.press('Tab');
+    const focused = page.locator(':focus-visible');
+    await expect(focused).toHaveCount(1);
+    await expect(focused).not.toHaveCSS('outline-style', 'none');
+    expect(await state()).toEqual({ area });
+    expect(page.url()).toBe(address);
+    expect(await page.evaluate(() => history.length)).toBe(length);
+    // Plan again: nothing is left to open.
+    await openArea(page, 'plan');
+    expect(await state()).toBeNull();
+    await page.reload();
+    await expect(page.locator('body')).toHaveAttribute('data-area', 'plan');
+  });
+
+test('the area kept joins what the history entry already holds, and an unknown one opens Plan', async ({
+  page,
+}) => {
+  await routed(page);
+  const state = () => page.evaluate(() => history.state as unknown);
+  const put = (state: unknown) =>
+    page.evaluate((state) => history.replaceState(state, ''), state);
+  await put({ other: 1 });
+  await openArea(page, 'saved');
+  expect(await state()).toEqual({ other: 1, area: 'saved' });
+  // An edit writes the route in the address and keeps the state.
+  await openArea(page, 'plan');
+  await page.locator('#reverse').click();
+  expect(await state()).toEqual({ other: 1 });
+  for (const area of ['elsewhere', 'constructor', 'help', 3]) {
+    await put({ other: 1, area });
+    await page.reload();
+    await expect(page.locator('body')).toHaveAttribute('data-area', 'plan');
+    expect(await state()).toEqual({ other: 1 });
+  }
+});
+
+test.describe('by touch', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  for (const keyboard of [false, true])
+    test(`one tap on Saved closes a point's open menu and shows Saved, the route untouched (${keyboard ? 'after a keyboard was put down' : 'no keyboard'})`, async ({
+      page,
+    }) => {
+      const own = ownRequests(page);
+      await routed(page, 'pt');
+      await own;
+      const before = await planner(page);
+      const press = await onScreenKeyboard(page);
+      await page.locator('#location-1').tap();
+      const menu = page.getByRole('option', { name: /Escolher no mapa/ });
+      await expect(menu).toBeVisible();
+      if (keyboard) {
+        await press(300);
+        await press(0);
+      }
+      const requests = asked(page);
+      await expect(page.locator('#app-nav')).toBeVisible();
+      const saved = (await page.locator('#nav-saved').boundingBox())!;
+      // Where a finger falls, whatever is there.
+      await page.touchscreen.tap(
+        saved.x + saved.width / 2,
+        saved.y + saved.height / 2,
+      );
+      await expect(page.locator('#saved-area')).toBeVisible();
+      await expect(menu).toHaveCount(0);
+      await expect(page.locator('#app-nav')).toBeVisible();
+      // Marked as the area shown, also under the finger that tapped it.
+      const mark = (id: string) =>
+        page
+          .locator(`#${id} .button-icon`)
+          .evaluate((e) => getComputedStyle(e).backgroundColor);
+      expect(await mark('nav-saved')).toBe('rgb(231, 243, 241)');
+      expect(await mark('nav-plan')).toBe('rgba(0, 0, 0, 0)');
+      // Back in Plan: no field in use, no menu and no search by themselves.
+      await page.locator('#nav-plan').tap();
+      await expect(page.locator('#route-panel > h1')).toBeFocused();
+      await page.waitForTimeout(400);
+      await expect(menu).toHaveCount(0);
+      const after = await planner(page);
+      expect([after.hash, after.fields, after.download]).toEqual([
+        before.hash,
+        before.fields,
+        before.download,
+      ]);
+      expect(requests).toEqual([]);
+    });
+
+  /**
+   * Touches on a control as an iPhone sends them for the first tap after a
+   * keyboard is put down with its field in focus: to the right control, with
+   * no mouse event or click after them. Chromium always sends the click after
+   * a real touch, so these are made in the page.
+   */
+  const touchesOnly = (
+    page: Page,
+    control: string,
+    kind:
+      | 'tap'
+      | 'cancelled'
+      | 'moved away and back'
+      | 'lifted elsewhere'
+      | 'held'
+      | 'below it'
+      | 'with a second finger' = 'tap',
+  ) =>
+    page.locator(control).evaluate(async (target, kind) => {
+      const box = target.getBoundingClientRect();
+      // Near its top for a finger that then leaves it by a little.
+      const y =
+        kind === 'below it'
+          ? box.bottom + 16
+          : box.y + (kind === 'lifted elsewhere' ? 4 : box.height / 2);
+      const finger = (identifier: number, dy = 0) =>
+        new Touch({
+          identifier,
+          target,
+          clientX: box.x + box.width / 2,
+          clientY: y + dy,
+        });
+      const send = (type: string, changed: Touch, touches: Touch[]) =>
+        target.dispatchEvent(
+          new TouchEvent(type, {
+            bubbles: true,
+            cancelable: type !== 'touchcancel',
+            touches,
+            targetTouches: touches,
+            changedTouches: [changed],
+          }),
+        );
+      const one = finger(1);
+      send('touchstart', one, [one]);
+      if (kind === 'moved away and back')
+        for (const dy of [-80, 0]) {
+          const moved = finger(1, dy);
+          send('touchmove', moved, [moved]);
+        }
+      if (kind === 'held')
+        await new Promise((resolve) => setTimeout(resolve, 600));
+      if (kind === 'with a second finger') {
+        const two = finger(2);
+        send('touchstart', two, [one, two]);
+        send('touchend', two, [one]);
+      }
+      if (kind === 'cancelled') send('touchcancel', one, []);
+      else
+        send('touchend', finger(1, kind === 'lifted elsewhere' ? -12 : 0), []);
+    }, kind);
+
+  /** Counts the clicks the navigation gets, from a finger or from the app. */
+  const countClicks = (page: Page) =>
+    page.evaluate(() => {
+      const seen = { clicks: 0 };
+      Object.assign(window, { seen });
+      document
+        .getElementById('app-nav')!
+        .addEventListener('click', () => seen.clicks++, { capture: true });
+    });
+  const clicks = (page: Page) =>
+    page.evaluate(
+      () => (window as unknown as { seen: { clicks: number } }).seen.clicks,
+    );
+
+  /** A draft typed in the start, its keyboard put down, the field in focus. */
+  async function draftPutDown(page: Page) {
+    const press = await onScreenKeyboard(page);
+    const start = page.locator('#location-0');
+    await start.tap();
+    await press(300);
+    // Too short to search for.
+    await start.fill('Ru');
+    await press(0);
+    await expect(start).toBeFocused();
+    await expect(page.locator('#app-nav')).toBeVisible();
+    await countClicks(page);
+  }
+
+  for (const sent of ['touches and no click', 'a whole tap'] as const)
+    test(`the first tap after the start's keyboard is put down opens Saved once and keeps the draft (${sent})`, async ({
+      page,
+    }) => {
+      const own = ownRequests(page);
+      await routed(page, 'pt');
+      await own;
+      await draftPutDown(page);
+      const before = await planner(page);
+      const entries = await page.evaluate(() => history.length);
+      const requests = asked(page);
+      if (sent === 'a whole tap') await page.locator('#nav-saved').tap();
+      else await touchesOnly(page, '#nav-saved');
+      await expect(page.locator('#saved-title')).toBeFocused();
+      await page.waitForTimeout(400);
+      expect(await clicks(page)).toBe(1);
+      await page.locator('#nav-plan').tap();
+      await expect(page.locator('#location-0')).toHaveValue('Ru');
+      const after = await planner(page);
+      expect([after.hash, after.fields, after.download]).toEqual([
+        before.hash,
+        before.fields,
+        before.download,
+      ]);
+      expect(await page.evaluate(() => history.length)).toBe(entries);
+      expect(requests).toEqual([]);
+    });
+
+  for (const sent of ['touches and no click', 'a whole tap'] as const)
+    test(`the first tap after a keyboard is put down opens More and leaves it open (${sent})`, async ({
+      page,
+    }) => {
+      await routed(page, 'pt');
+      await draftPutDown(page);
+      if (sent === 'a whole tap') await page.locator('#nav-more').tap();
+      else await touchesOnly(page, '#nav-more');
+      await page.waitForTimeout(400);
+      await expect(page.locator('#more-menu')).toBeVisible();
+      expect(await clicks(page)).toBe(1);
+    });
+
+  for (const kind of [
+    'cancelled',
+    'moved away and back',
+    'lifted elsewhere',
+    'held',
+    'below it',
+    'with a second finger',
+  ] as const)
+    test(`a touch on Saved that is no tap does nothing after a keyboard is put down (${kind})`, async ({
+      page,
+    }) => {
+      await (await safeArea(page)).set({ ...NO_INSETS, bottom: 34 });
+      await routed(page, 'pt');
+      await draftPutDown(page);
+      await touchesOnly(page, '#nav-saved', kind);
+      expect(await clicks(page)).toBe(0);
+      await expect(page.locator('#saved-area')).toBeHidden();
+      // The next tap is whole.
+      await page.locator('#nav-saved').tap();
+      await expect(page.locator('#saved-area')).toBeVisible();
+      expect(await clicks(page)).toBe(1);
+    });
+
+  test('touches on the navigation are left to the browser unless a keyboard was just put down, and a press with no touch still works after it', async ({
+    page,
+  }) => {
+    await routed(page, 'pt');
+    await countClicks(page);
+    // No field in use, then one in focus that brought up no keyboard.
+    await touchesOnly(page, '#nav-saved');
+    await page.locator('#location-0').focus();
+    await touchesOnly(page, '#nav-saved');
+    expect(await clicks(page)).toBe(0);
+    await expect(page.locator('#saved-area')).toBeHidden();
+    // As a screen reader presses it.
+    await draftPutDown(page);
+    await page
+      .locator('#nav-saved')
+      .evaluate((button: HTMLElement) => button.click());
+    await expect(page.locator('#saved-title')).toBeFocused();
+    expect(await clicks(page)).toBe(1);
+  });
+
+  // The field is left first and the keyboard then goes down over the bar, as
+  // when it is put away on iOS. Chromium has no such keyboard: this covers the
+  // page's own part, its timers and layout changes, not the phone's.
+  for (const delay of [0, 120, 300])
+    test(`one tap on Saved as the keyboard goes down shows Saved (${delay} ms after the field is left)`, async ({
+      page,
+    }) => {
+      await routed(page, 'pt');
+      const press = await onScreenKeyboard(page);
+      const saved = (await page.locator('#nav-saved').boundingBox())!;
+      await page.locator('#location-0').tap();
+      await press(300);
+      await expect(page.locator('#app-nav')).toBeHidden();
+      await page.locator('#location-0').blur();
+      await page.waitForTimeout(delay);
+      await page.touchscreen.tap(
+        saved.x + saved.width / 2,
+        saved.y + saved.height / 2,
+      );
+      await press(0);
+      await expect(page.locator('#saved-area')).toBeVisible();
+      await expect(page.locator('#location-0')).not.toBeFocused();
+    });
+
+  test('leaving Settings from the language list keeps the language and does not go back into the list', async ({
+    page,
+  }) => {
+    await routed(page, 'pt');
+    await openArea(page, 'settings');
+    const language = page.locator('#language');
+    await language.focus();
+    await page.locator('#nav-saved').tap();
+    await expect(page.locator('#saved-title')).toBeFocused();
+    await openArea(page, 'settings');
+    await expect(page.locator('#settings-title')).toBeFocused();
+    await expect(language).toHaveValue('pt');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+  });
+});
+
+for (const { width, height } of [
+  { width: 320, height: 568 },
+  { width: 390, height: 844 },
+  { width: 568, height: 320 },
+  { width: 640, height: 900 },
+  { width: 700, height: 320 },
+])
+  for (const language of ['en', 'pt'] as const)
+    test(`More opens its menu whole, in order, and closes it at ${width}×${height} (${language})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await routed(page, language);
+      // Where the bar has room for one more, Settings leaves the menu.
+      const room = width >= 600;
+      const more = page.locator('#nav-more');
+      const menu = page.locator('#more-menu');
+      await expect(more.locator('.icon-more')).toBeVisible();
+      await expect(more.locator('.button-label')).toBeVisible();
+      await expect(more).toHaveText(language === 'pt' ? 'Mais' : 'More');
+      await more.click();
+      const words =
+        language === 'pt'
+          ? ['Ajustes', 'Ajuda', 'Novidades']
+          : ['Settings', 'Help', "What's new"];
+      const choices = menu.locator(':is(button, a):visible');
+      await expect(choices).toHaveText(room ? words.slice(1) : words);
+      await expect(page.locator('#nav-settings')).toBeVisible({
+        visible: room,
+      });
+      expect(await navProblems(page)).toEqual([]);
+      await expect(choices.first()).toBeFocused();
+      const box = (await menu.boundingBox())!;
+      const nav = (await page.locator('#app-nav').boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(box.y + box.height).toBeLessThanOrEqual(nav.y);
+      for (const choice of await choices.all())
+        expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await coveredControls(page, '#more-menu')).toEqual([]);
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
+      await expect(more).toBeFocused();
+      // A press on another area only closes it, as anywhere outside it.
+      await more.click();
+      const saved = (await page.locator('#nav-saved').boundingBox())!;
+      await page.mouse.click(
+        saved.x + saved.width / 2,
+        saved.y + saved.height / 2,
+      );
+      await expect(menu).toBeHidden();
+      await expect(more).toBeFocused();
+      await expect(page.locator('#saved-area')).toBeHidden();
+      await page.locator('#nav-saved').click();
+      await expect(page.locator('#saved-area')).toBeVisible();
+      // Settings is an area of its own; More marks it where it holds it.
+      await openArea(page, 'settings');
+      await expect(menu).toBeHidden();
+      await expect(page.locator('#settings-title')).toBeFocused();
+      if (!room) {
+        await more.click();
+        await expect(page.locator('#more-settings')).toHaveAttribute(
+          'aria-current',
+          'page',
+        );
+      }
+    });
+
+// With More open a screen reader must neither read nor press what is behind
+// it, and a finger must not either: two ways in, each held by itself
+// (src/popup-menu.ts). Chromium shows what it offers a screen reader and what
+// each press does; VoiceOver's own cursor needs an iPhone.
+test.describe('an open More holds the page behind it', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  /** What the harmless controls of Plan used here hold. */
+  const behind = (page: Page) =>
+    page.evaluate(() => ({
+      area: document.body.dataset.area,
+      sheet: document
+        .getElementById('panel-toggle')!
+        .getAttribute('aria-expanded'),
+      layers: document
+        .getElementById('layers-toggle')!
+        .getAttribute('aria-expanded'),
+      tab: document.querySelector('[role="tab"][aria-selected="true"]')?.id,
+      hash: location.hash,
+    }));
+
+  for (const { width, height } of [
+    { width: 320, height: 568 },
+    { width: 390, height: 844 },
+    { width: 568, height: 320 },
+  ])
+    for (const language of ['en', 'pt'] as const)
+      test(`focus and screen readers reach only its options and More at ${width}×${height} (${language})`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height });
+        await routed(page, language);
+        const all = await reachedControls(page);
+        await tapMore(page);
+        await expect(page.locator('#more-settings')).toBeFocused();
+        const names =
+          language === 'pt'
+            ? ['Mais', 'Ajustes', 'Ajuda', 'Novidades']
+            : ['More', 'Settings', 'Help', "What's new"];
+        expect(await reachedControls(page)).toEqual(names);
+        const inside = ['more-settings', 'more-help', 'more-changelog'];
+        const visited: string[] = [];
+        for (let press = 0; press < 12; press++) {
+          await page.keyboard.press('Tab');
+          visited.push(
+            await page.evaluate(() => document.activeElement?.id ?? ''),
+          );
+        }
+        // The body (no id) is where the browser's own controls come in.
+        expect(visited.slice(0, 2)).toEqual(inside.slice(1));
+        expect(
+          visited.filter((id) => id && ![...inside, 'nav-more'].includes(id)),
+        ).toEqual([]);
+        await page.locator('#more-help').focus();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#more-menu')).toBeHidden();
+        await expect(page.locator('#nav-more')).toBeFocused();
+        expect(await reachedControls(page)).toEqual(all);
+      });
+
+  test('a tap outside it, on the panel, the map, another area or More, only closes it', async ({
+    page,
+  }) => {
+    await routed(page);
+    const before = await behind(page);
+    await watchBehindMore(page);
+    for (const target of [
+      '#panel-toggle',
+      '#layers-toggle',
+      '#travel-route',
+      '#nav-saved',
+      '#nav-plan',
+      '#nav-more',
+      '#map',
+    ]) {
+      const box = (await page.locator(target).boundingBox())!;
+      // Opened with no touch for a tap on More itself, or the two would be
+      // one double tap, whose second click Chromium drops.
+      if (target === '#nav-more')
+        await page
+          .locator(target)
+          .evaluate((control: HTMLElement) => control.click());
+      else await tapMore(page);
+      // The map by its top left, away from the menu and the panel.
+      const [x, y] =
+        target === '#map' ? [60, 200] : [box.width / 2, box.height / 2];
+      await page.touchscreen.tap(box.x + x, box.y + y);
+      await expect(page.locator('#more-menu'), target).toBeHidden();
+      await expect(page.locator('#nav-more'), target).toBeFocused();
+      expect(await behind(page), target).toEqual(before);
+    }
+    expect(await behindMore(page)).toEqual([]);
+    // The page is back: the next tap is whole.
+    await page.locator('#layers-toggle').tap();
+    expect((await behind(page)).layers).toBe('true');
+  });
+
+  test('a control behind it, even one it covers, does nothing when a screen reader presses it', async ({
+    page,
+  }) => {
+    await routed(page);
+    const before = await behind(page);
+    await watchBehindMore(page);
+    await tapMore(page);
+    const covered = await page.evaluate(() => {
+      const menu = document
+        .getElementById('more-menu')!
+        .getBoundingClientRect();
+      const box = document
+        .getElementById('tab-elevation')!
+        .getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      return x > menu.left && x < menu.right && y > menu.top && y < menu.bottom;
+    });
+    expect(covered).toBe(true);
+    for (const target of [
+      '#tab-elevation',
+      '#layers-toggle',
+      '#panel-toggle',
+      '#nav-saved',
+    ]) {
+      await tapMore(page);
+      // As a screen reader presses it, with no touch.
+      await page
+        .locator(target)
+        .evaluate((control: HTMLElement) => control.click());
+      await expect(page.locator('#more-menu'), target).toBeHidden();
+      await expect(page.locator('#nav-more'), target).toBeFocused();
+      expect(await behind(page), target).toEqual(before);
+    }
+    expect(await behindMore(page)).toEqual([]);
+  });
+
+  for (const way of ['tap', 'Enter', 'screen reader'] as const)
+    test(`each option opens its area and takes the focus there, also from that area (${way})`, async ({
+      page,
+    }) => {
+      await routed(page);
+      for (const [area, title] of [
+        ['settings', '#settings-title'],
+        ['help', '#help-area .area-title'],
+        ['changelog', '#changelog-area .area-title'],
+      ] as const)
+        for (const from of ['another area', 'the same area']) {
+          const option = page.locator(`#more-${area}`);
+          await tapMore(page);
+          if (way === 'tap') await option.tap();
+          else if (way === 'Enter') await option.press('Enter');
+          else await option.evaluate((control: HTMLElement) => control.click());
+          await expect(page.locator('#more-menu')).toBeHidden();
+          await expect(page.locator('body')).toHaveAttribute('data-area', area);
+          await expect(page.locator(title), from).toBeFocused();
+          expect(await page.locator('.menu-shield').count()).toBe(0);
+        }
+    });
+
+  test('it does not stay over the page when the bar turns into the rail or the browser goes back', async ({
+    page,
+  }) => {
+    await routed(page);
+    const free = () =>
+      page.evaluate(
+        () =>
+          !document.querySelector('main')!.inert &&
+          !document.querySelector('.menu-shield'),
+      );
+    await openArea(page, 'help');
+    await tapMore(page);
+    expect(await free()).toBe(false);
+    await page.goBack();
+    await expect(page.locator('body')).toHaveAttribute('data-area', 'plan');
+    await expect(page.locator('#more-menu')).toBeHidden();
+    expect(await free()).toBe(true);
+    await tapMore(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.locator('#nav-more')).toBeHidden();
+    await expect.poll(free).toBe(true);
+    await page.locator('#nav-saved').click();
+    await expect(page.locator('#saved-area')).toBeVisible();
+  });
+});
+
+for (const [width, height] of [
+  [760, 501],
+  [1024, 600],
+  [1280, 800],
+])
+  for (const language of ['en', 'pt'] as const)
+    test(`the rail has every place once, whole, and no More at ${width}×${height} (${language})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await routed(page, language);
+      await expect(page.locator('#app-nav :is(button, a):visible')).toHaveText(
+        language === 'pt'
+          ? [
+              'Planejar',
+              'Salvos',
+              'Minha conta',
+              'Ajustes',
+              'Ajuda',
+              'Novidades',
+            ]
+          : ['Plan', 'Saved', 'My account', 'Settings', 'Help', "What's new"],
+      );
+      expect(await navProblems(page)).toEqual([]);
+      expect(await coveredControls(page, '#app-nav')).toEqual([]);
+      await expect(page.locator('#more-menu')).toBeHidden();
+    });
+
+test('Plan holds neither the saved lists nor the links of More, and a point still takes a favorite', async ({
+  browser,
+}) => {
+  const page = await device(browser, {
+    viewport: { width: 390, height: 844 },
+    rows: { favorites: [favorite('Corner bakery')] },
+  });
+  await setLanguage(page, 'en');
+  await expect(page.locator('#sheet details')).not.toHaveCount(0);
+  for (const gone of [
+    '#saved-list',
+    '#favorite-list',
+    '#more-help',
+    '#nav-help',
+  ])
+    await expect(page.locator(`#sheet ${gone}`)).toHaveCount(0);
+  await expect(page.locator('#start-map')).toBeVisible();
+  await expect(page.locator('#start-import')).toBeVisible();
+  await expect(page.locator('.start-options')).not.toContainText('Export');
+  await page.locator('#location-0').focus();
+  await page.getByRole('option', { name: /Corner bakery/ }).click();
+  await expect(page.locator('#location-0')).toHaveValue('Corner bakery');
+});
+
+test('the area shows at once while My account loads slowly, its place held, and never when it is ready', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/account-ui/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await routed(page);
+  const loading = page.locator('#account-loading');
+  const opacity = () =>
+    loading.evaluate((e) => Number(getComputedStyle(e).opacity));
+  // Highlighted and titled in the tap itself, nothing awaited.
+  expect(
+    await page.evaluate(() => {
+      const button = document.getElementById('nav-account')!;
+      button.click();
+      return [
+        button.getAttribute('aria-current'),
+        document.getElementById('account-title')!.checkVisibility(),
+      ];
+    }),
+  ).toEqual(['page', true]);
+  await expect.poll(opacity).toBe(1);
+  await expect(loading).toHaveText('Loading…');
+  // The bar works meanwhile.
+  await openArea(page, 'saved');
+  await openArea(page, 'account');
+  release();
+  await expect(page.locator('#account-out')).toBeVisible();
+  await expect(loading).toBeHidden();
+  // Ready: no placeholder for a single frame.
+  await openArea(page, 'plan');
+  expect(
+    await page.evaluate(async () => {
+      document.getElementById('nav-account')!.click();
+      const seen: boolean[] = [];
+      for (let frame = 0; frame < 20; frame++) {
+        seen.push(
+          document.getElementById('account-loading')!.checkVisibility(),
+        );
+        await new Promise(requestAnimationFrame);
+      }
+      return seen.some(Boolean);
+    }),
+  ).toBe(false);
+});
+
+test('My account that fails to load says so under its title and loads when entered again', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route(/account-ui/, (route) => route.abort());
+  await routed(page);
+  await openArea(page, 'account');
+  await expect(page.locator('#account-offline')).not.toBeEmpty();
+  await expect(page.locator('#account-loading')).toBeHidden();
+  await page.unroute(/account-ui/);
+  await openArea(page, 'plan');
+  await openArea(page, 'account');
+  await expect(page.locator('#account-offline')).toBeEmpty();
+});

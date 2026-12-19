@@ -1,0 +1,37 @@
+import { pageQuery, type Language } from './i18n';
+
+/**
+ * The links between the pages (`data-page-link`) and to the help's sections
+ * (`data-section`), in `lang` and keeping the route in `hash` for the way
+ * back to the planner.
+ */
+export function linkPages(lang: Language, hash: string): void {
+  const query = pageQuery(lang);
+  document
+    .querySelectorAll<HTMLAnchorElement>('a[data-page-link]')
+    .forEach((link) => {
+      const path = new URL(link.href).pathname.split('/').pop();
+      link.href = `./${path}${query}${hash}`;
+    });
+  document
+    .querySelectorAll<HTMLAnchorElement>('a[data-section]')
+    .forEach((link) => {
+      link.href = `./help${query ? `${query}&` : '?'}section=${link.dataset.section}${hash}`;
+    });
+}
+
+/**
+ * The help's index: scrolls to the section a click opens, in `lang`. True
+ * when the click was on one.
+ */
+export function openSection(event: MouseEvent, lang: Language): boolean {
+  const link = (event.target as Element).closest<HTMLAnchorElement>(
+    'a[data-section]',
+  );
+  const section =
+    link && document.getElementById(`${link.dataset.section}-${lang}`);
+  if (!section) return false;
+  event.preventDefault();
+  section.scrollIntoView();
+  return true;
+}

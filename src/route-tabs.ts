@@ -26,6 +26,33 @@ function detailsOf(panel: Panel): HTMLDetailsElement | null {
     : element.querySelector('details');
 }
 
+/**
+ * Arrow keys, Home and End in `list` move to the next, previous, first or
+ * last of the tabs `shown` gives, from the one `selected`, as a tab list
+ * does; `select` shows it and focuses its tab.
+ */
+export function tabKeys<T>(
+  list: HTMLElement,
+  shown: () => T[],
+  selected: () => T,
+  select: (tab: T) => void,
+): void {
+  list.addEventListener('keydown', (event) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    const tabs = shown();
+    const at = tabs.indexOf(selected());
+    const next =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? tabs.length - 1
+          : (at + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) %
+            tabs.length;
+    event.preventDefault();
+    select(tabs[next]);
+  });
+}
+
 export function setupRouteTabs(options: {
   /** Whether Elevation lives in the strip under the map. */
   elevationInStrip: () => boolean;
@@ -54,23 +81,15 @@ export function setupRouteTabs(options: {
   }
 
   for (const id of PANELS) tabOf(id).onclick = () => select(id);
-  // Arrow keys move between the shown tabs, as a tab list does.
-  $('route-tabs').addEventListener('keydown', (event) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    const shown = PANELS.filter(
-      (id) => !tabOf(id).hidden && tabOf(id).offsetParent !== null,
-    );
-    const at = shown.indexOf(selected);
-    const next =
-      event.key === 'Home'
-        ? 0
-        : event.key === 'End'
-          ? shown.length - 1
-          : (at + (event.key === 'ArrowRight' ? 1 : shown.length - 1)) %
-            shown.length;
-    event.preventDefault();
-    select(shown[next], true);
-  });
+  tabKeys(
+    $('route-tabs'),
+    () =>
+      PANELS.filter(
+        (id) => !tabOf(id).hidden && tabOf(id).offsetParent !== null,
+      ),
+    () => selected,
+    (id) => select(id, true),
+  );
   // `toggle` does not bubble: listen while it passes down to the section.
   document.addEventListener(
     'toggle',

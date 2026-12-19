@@ -422,12 +422,16 @@ export function overlapping(page: Page, selectors: string[]) {
   }, selectors);
 }
 
-/** Shown controls inside `scope` that something else covers at their center. */
+/**
+ * Shown controls inside `scope` (or `scope` itself, a control) that
+ * something else covers at their center.
+ */
 export function coveredControls(page: Page, scope: string) {
   return page.evaluate((scope) => {
     const covered: string[] = [];
+    const controls = ':is(button, input, select)';
     for (const control of document.querySelectorAll(
-      `${scope} button, ${scope} input, ${scope} select`,
+      `:is(${scope}) ${controls}, :is(${scope})${controls}`,
     )) {
       const r = control.getBoundingClientRect();
       if (!control.checkVisibility() || !r.width) continue;
@@ -515,19 +519,81 @@ export async function openTripOptions(page: Page) {
     await options.locator('> summary').click();
 }
 
+/** The app's four areas, in the main navigation (src/app-areas.ts). */
+export type AppArea =
+  'plan' | 'saved' | 'account' | 'settings' | 'help' | 'changelog';
+/**
+ * Shows one of the app's areas from the main navigation, or from its More menu
+ * where the bar has no room for it.
+ */
+export async function openArea(page: Page, area: AppArea) {
+  await expect(page.locator('body')).toHaveAttribute('data-area', /./);
+  const button = page.locator(`#nav-${area}`);
+  if (!(await button.isVisible())) {
+    await page.locator('#nav-more').click();
+    await page.locator(`#more-${area}`).click();
+  } else await button.click();
+  await expect(page.locator(`#nav-${area}`)).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+}
+
+/** The names of the controls a screen reader reaches, in the page's order. */
+export async function reachedControls(page: Page): Promise<string[]> {
+  const session = await page.context().newCDPSession(page);
+  const { nodes } = await session.send('Accessibility.getFullAXTree');
+  await session.detach();
+  const roles =
+    /^(button|link|switch|textbox|searchbox|combobox|tab|checkbox|radio|slider)$/;
+  return nodes
+    .filter((node) => !node.ignored && roles.test(String(node.role?.value)))
+    .map((node) => String(node.name?.value));
+}
+
+/** Opens More, if it is not open, as a finger does. */
+export async function tapMore(page: Page) {
+  const menu = page.locator('#more-menu');
+  if (await menu.isHidden()) await page.locator('#nav-more').tap();
+  await expect(menu).toBeVisible();
+}
+
+/**
+ * Keeps every press and key that reaches the page's content or another place
+ * of the main navigation, for `behindMore`.
+ */
+export const watchBehindMore = (page: Page) =>
+  page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as { behindMore: string[] }).behindMore = seen;
+    for (const type of ['pointerdown', 'touchstart', 'touchend', 'click'])
+      document.addEventListener(type, (event) => {
+        const target = event.target as Element;
+        if (target.closest('main, #app-nav') && !target.closest('#nav-more'))
+          seen.push(`${type} ${target.closest('[id]')?.id}`);
+      });
+    document.addEventListener('keydown', (event) => seen.push(event.key));
+  });
+export const behindMore = (page: Page) =>
+  page.evaluate(
+    () => (window as unknown as { behindMore: string[] }).behindMore,
+  );
+
 /**
  * Chooses the interface language: in Settings on the planner page (#304),
- * opened and closed around the choice unless it is already open, and in the
- * header of the help and What's new pages.
+ * then back to the area shown before, and in the header of the content pages.
  */
 export async function setLanguage(page: Page, language: string) {
-  const dialog = page.locator('#settings-dialog');
-  const opens =
-    (await dialog.count()) > 0 &&
-    !(await dialog.evaluate((d) => (d as HTMLDialogElement).open));
-  if (opens) await page.locator('#open-settings').click();
+  if ((await page.locator('#settings-area').count()) > 0) {
+    const body = page.locator('body');
+    await expect(body).toHaveAttribute('data-area', /./);
+    const from = (await body.getAttribute('data-area')) as AppArea;
+    if (from !== 'settings') await openArea(page, 'settings');
+    await page.locator('#language').selectOption(language);
+    if (from !== 'settings') await openArea(page, from);
+    return;
+  }
   await page.locator('#language').selectOption(language);
-  if (opens) await page.locator('#close-settings').click();
 }
 
 /**
@@ -566,11 +632,32 @@ export async function travelRoute(page: Page) {
   await page.locator('#travel-route').click();
 }
 
-/** Opens Saved routes, listed below the points on the empty planner too (#306). */
+/** Opens Saved at its routes. */
 export async function openSavedRoutes(page: Page) {
-  const list = page.locator('.saved-routes');
-  if ((await list.getAttribute('open')) === null)
-    await list.locator('> summary').click();
+  await openArea(page, 'saved');
+  await page.locator('#saved-tab-routes').click();
+}
+/** Opens Saved at its favorite places. */
+export async function openFavorites(page: Page) {
+  await openArea(page, 'saved');
+  await page.locator('#saved-tab-places').click();
+}
+/** Waits until Saved lists `routes` or `places`, shown or not. */
+export async function expectSaved(
+  page: Page,
+  saved: { routes?: number; places?: number },
+) {
+  for (const [list, count] of [
+    ['saved', saved.routes],
+    ['favorite', saved.places],
+  ] as const) {
+    if (count === undefined) continue;
+    const loading = list === 'saved' ? 'saved-loading' : 'favorites-loading';
+    await expect(page.locator(`#${loading}`)).toHaveAttribute('hidden', '');
+    await expect(page.locator(`#${list}-list .library-open`)).toHaveCount(
+      count,
+    );
+  }
 }
 
 /**
@@ -697,6 +784,15 @@ export interface Insets {
   bottom: number;
   left: number;
 }
+/** What a phone in landscape shows over the planner map. */
+export const PLANNER_OVERLAYS = [
+  '#sheet',
+  '.planner header',
+  '.map-top-right',
+  '#map-note',
+  '.map-notice',
+  '.map-credits-toggle',
+];
 export const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 /**
  * The screens a snackbar is checked on: the smallest phone, an iPhone with

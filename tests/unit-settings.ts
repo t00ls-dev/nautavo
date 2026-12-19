@@ -1,22 +1,19 @@
-import { openTripOptions } from './app-helpers';
+import { openTripOptions, openArea } from './app-helpers';
 import { expect, type Page } from '@playwright/test';
 import { speedNotches } from '../src/travel-time';
 
-/** Chooses units in the Settings dialog, where they apply at once. */
+/** Chooses units in Settings, where they apply at once, then back to Plan. */
 export async function chooseUnits(
   page: Page,
   units: { distance?: string; temperature?: string },
 ): Promise<void> {
-  await page.locator('#open-settings').click();
+  await openArea(page, 'settings');
   if (units.distance)
     await page.locator('#distance-units').selectOption(units.distance);
   if (units.temperature)
     await page.locator('#temperature-units').selectOption(units.temperature);
-  await page.locator('#close-settings').click();
-  // The dialog returns focus to Settings on its asynchronous close event; wait
-  // for it, or it can take focus from a control the test focuses next.
-  await expect(page.locator('#settings-dialog')).toBeHidden();
-  await expect(page.locator('#open-settings')).toBeFocused();
+  await page.locator('#nav-plan').click();
+  await expect(page.locator('#settings-area')).toBeHidden();
 }
 
 /**

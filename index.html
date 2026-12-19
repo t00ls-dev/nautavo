@@ -102,8 +102,7 @@
           "Recorded activity replay at its own pace with heart rate, cadence and power",
           "Route links, saved routes and backups"
         ],
-        "license": "https://github.com/t00ls-dev/nautavo/blob/main/LICENSE",
-        "sameAs": "https://github.com/t00ls-dev/nautavo",
+        "license": "https://opensource.org/license/mit",
         "image": "https://nautavo.com/src/brand/social-card.png",
         "softwareHelp": {
           "@type": "WebPage",
@@ -120,6 +119,31 @@
         <a href="./help" target="_blank" rel="noopener noreferrer">Help</a>
       </p></noscript
     >
+    <!-- The main navigation (src/app-nav.ts): a bar at the bottom on phones,
+         with what does not fit it in More, and a rail on the left on wide
+         screens, with everything. My account shows only in a build with
+         accounts. -->
+    <nav id="app-nav" class="app-nav" aria-label="Main">
+      <button id="nav-plan" type="button" aria-current="page">Plan</button
+      ><button id="nav-saved" type="button">Saved</button
+      ><button id="nav-account" type="button" hidden>My account</button
+      ><button id="nav-settings" type="button">Settings</button
+      ><a id="nav-help" data-page-link href="./help">Help</a
+      ><a id="nav-changelog" data-page-link href="./changelog">What's new</a
+      ><button
+        id="nav-more"
+        type="button"
+        aria-expanded="false"
+        aria-controls="more-menu"
+      >
+        More
+      </button>
+    </nav>
+    <div id="more-menu" class="more-menu" role="group" aria-label="More" hidden>
+      <button id="more-settings" type="button">Settings</button
+      ><a id="more-help" data-page-link href="./help">Help</a
+      ><a id="more-changelog" data-page-link href="./changelog">What's new</a>
+    </div>
     <main>
       <div id="sheet" class="sheet">
         <header>
@@ -136,22 +160,8 @@
               width="109"
               height="20"
               alt=""
-              aria-hidden="true" /></a
-          ><button
-            id="open-account"
-            type="button"
-            aria-haspopup="dialog"
-            hidden
-          >
-            Account</button
-          ><button
-            id="open-settings"
-            type="button"
-            aria-haspopup="dialog"
-            aria-controls="settings-dialog"
-          >
-            Settings
-          </button>
+              aria-hidden="true"
+          /></a>
         </header>
         <button
           id="panel-toggle"
@@ -171,7 +181,7 @@
           >
         </button>
         <aside id="route-panel" aria-label="Plan your route">
-          <h1 class="sr-only">Plan your route</h1>
+          <h1 class="sr-only" tabindex="-1">Plan your route</h1>
           <section
             id="activity"
             class="activity"
@@ -235,9 +245,6 @@
                 <strong>Import</strong><span>GPX, FIT or TCX</span>
               </button>
             </div>
-            <p class="hint">
-              Save route and Export appear once the route is ready.
-            </p>
           </section>
           <div class="status-row">
             <p id="status" role="status" aria-live="polite" data-empty-prompt>
@@ -428,38 +435,6 @@
               </div>
             </details>
           </section>
-          <details class="saved-routes">
-            <summary>Saved routes <span id="saved-count">(0)</span></summary>
-            <p id="library-status" class="hint" role="status"></p>
-            <div id="saved-list"></div>
-          </details>
-          <details class="favorites">
-            <summary>
-              Favorite places <span id="favorite-count">(0)</span>
-            </summary>
-            <p id="favorite-status" class="hint" role="status"></p>
-            <div id="favorite-list"></div>
-            <button id="add-favorite" type="button">Add favorite</button>
-          </details>
-          <footer>
-            <a id="help" href="./help" target="_blank" rel="noopener noreferrer"
-              >Help</a
-            >
-            <a
-              id="changelog"
-              href="./changelog"
-              target="_blank"
-              rel="noopener noreferrer"
-              >What's new</a
-            >
-            <a
-              id="github"
-              href="https://github.com/t00ls-dev/nautavo"
-              target="_blank"
-              rel="noreferrer"
-              >GitHub</a
-            >
-          </footer>
         </aside>
         <div id="action-bar" class="action-bar">
           <div class="gpx-name">
@@ -675,122 +650,241 @@
         </div>
         <button id="fit" class="fit-button" type="button">Fit route</button>
       </section>
-    </main>
-    <dialog
-      id="settings-dialog"
-      class="settings"
-      aria-labelledby="settings-title"
-    >
-      <div class="dialog-header">
-        <h2 id="settings-title">Settings</h2>
-        <button id="close-settings" type="button">Close</button>
-      </div>
-      <div class="dialog-body">
-        <section class="settings-section" aria-labelledby="settings-general">
-          <h3 id="settings-general">General</h3>
-          <div class="settings-card">
-            <div class="settings-row">
-              <label for="language">Language</label
-              ><select id="language">
-                <option value="en" lang="en">English</option>
-                <option value="pt" lang="pt">Português</option>
-              </select>
-            </div>
-            <div class="settings-row">
-              <label for="distance-units">Distance</label
-              ><select id="distance-units">
-                <option value="auto">Auto (km)</option>
-                <option value="metric">Kilometers</option>
-                <option value="imperial">Miles</option>
-              </select>
-            </div>
-            <div class="settings-row">
-              <label for="temperature-units">Temperature</label
-              ><select id="temperature-units">
-                <option value="auto">Auto (°C)</option>
-                <option value="celsius">Celsius</option>
-                <option value="fahrenheit">Fahrenheit</option>
-              </select>
-            </div>
-          </div>
-        </section>
-        <section class="settings-section" aria-labelledby="settings-map">
-          <h3 id="settings-map">Map and points</h3>
-          <div class="settings-card">
-            <div class="settings-row">
-              <label for="point-placement">Move points</label
-              ><select id="point-placement">
-                <option value="loupe">Magnifier</option>
-                <option value="crosshair">Crosshair</option>
-              </select>
-            </div>
-            <label class="check switch-row settings-row"
-              ><input
-                id="detect-region"
-                type="checkbox"
-                role="switch"
-                checked /><span><span>Open near me</span></span
-              ><span class="switch" aria-hidden="true"></span
-            ></label>
-          </div>
-        </section>
-        <section class="settings-section" aria-labelledby="settings-navigation">
-          <h3 id="settings-navigation">Navigation</h3>
-          <div class="settings-card">
-            <label class="check switch-row settings-row"
-              ><input
-                id="nav-notice-setting"
-                type="checkbox"
-                role="switch"
-                checked /><span><span>Show the start notice</span></span
-              ><span class="switch" aria-hidden="true"></span></label
-            ><label class="check switch-row settings-row"
-              ><input
-                id="auto-reroute-setting"
-                type="checkbox"
-                role="switch"
-                checked /><span><span>Recalculate off route</span></span
-              ><span class="switch" aria-hidden="true"></span></label
-            ><label class="check switch-row settings-row"
-              ><input id="voice-setting" type="checkbox" role="switch" /><span
-                ><span>Speak the directions</span></span
-              ><span class="switch" aria-hidden="true"></span
-            ></label>
-          </div>
-        </section>
-        <section
-          class="settings-section settings-backup"
-          aria-labelledby="backup-title"
-        >
-          <h3 id="backup-title">Backup</h3>
-          <div class="settings-card">
+      <!-- Saved, Settings and My account: areas of their own over the
+           planner, which stays as it was beneath them (src/app-areas.ts). -->
+      <section
+        id="saved-area"
+        class="app-area"
+        aria-labelledby="saved-title"
+        hidden
+      >
+        <div class="area-head"></div>
+        <div class="area-body">
+          <h1 id="saved-title" class="area-title" tabindex="-1">Saved</h1>
+          <div
+            id="saved-tabs"
+            class="area-tabs"
+            role="tablist"
+            aria-label="Saved"
+          >
             <button
-              id="backup-routes"
-              class="settings-row"
+              id="saved-tab-routes"
               type="button"
-              disabled
+              role="tab"
+              aria-selected="true"
+              aria-controls="saved-routes-panel"
             >
-              Save backup</button
-            ><label class="file-button settings-row"
-              ><span id="restore-label">Import backup</span
-              ><input
-                id="restore-routes"
-                type="file"
-                accept=".json,application/json"
-            /></label>
+              Routes</button
+            ><button
+              id="saved-tab-places"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="saved-places-panel"
+              tabindex="-1"
+            >
+              Favorite places
+            </button>
           </div>
+          <div
+            id="saved-routes-panel"
+            class="saved-panel"
+            role="tabpanel"
+            aria-labelledby="saved-tab-routes"
+          >
+            <p id="library-status" class="hint" role="status"></p>
+            <div id="saved-loading" class="skeleton" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <div id="saved-list"></div>
+          </div>
+          <div
+            id="saved-places-panel"
+            class="saved-panel"
+            role="tabpanel"
+            aria-labelledby="saved-tab-places"
+            hidden
+          >
+            <p id="favorite-status" class="hint" role="status"></p>
+            <div id="favorites-loading" class="skeleton" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <div id="favorite-list"></div>
+            <button id="add-favorite" type="button">Add favorite</button>
+          </div>
+        </div>
+      </section>
+      <section
+        id="settings-area"
+        class="app-area settings"
+        aria-labelledby="settings-title"
+        hidden
+      >
+        <div class="area-head"></div>
+        <div class="area-body settings-body">
+          <h1 id="settings-title" class="area-title" tabindex="-1">Settings</h1>
+          <section class="settings-section" aria-labelledby="settings-general">
+            <h2 id="settings-general">General</h2>
+            <div class="settings-card">
+              <div class="settings-row">
+                <label for="language">Language</label
+                ><select id="language">
+                  <option value="en" lang="en">English</option>
+                  <option value="pt" lang="pt">Português</option>
+                </select>
+              </div>
+              <div class="settings-row">
+                <label for="distance-units">Distance</label
+                ><select id="distance-units">
+                  <option value="auto">Auto (km)</option>
+                  <option value="metric">Kilometers</option>
+                  <option value="imperial">Miles</option>
+                </select>
+              </div>
+              <div class="settings-row">
+                <label for="temperature-units">Temperature</label
+                ><select id="temperature-units">
+                  <option value="auto">Auto (°C)</option>
+                  <option value="celsius">Celsius</option>
+                  <option value="fahrenheit">Fahrenheit</option>
+                </select>
+              </div>
+            </div>
+          </section>
+          <section class="settings-section" aria-labelledby="settings-map">
+            <h2 id="settings-map">Map and points</h2>
+            <div class="settings-card">
+              <div class="settings-row">
+                <label for="point-placement">Move points</label
+                ><select id="point-placement">
+                  <option value="loupe">Magnifier</option>
+                  <option value="crosshair">Crosshair</option>
+                </select>
+              </div>
+              <label class="check switch-row settings-row"
+                ><input
+                  id="detect-region"
+                  type="checkbox"
+                  role="switch"
+                  checked /><span><span>Open near me</span></span
+                ><span class="switch" aria-hidden="true"></span
+              ></label>
+            </div>
+          </section>
+          <section
+            class="settings-section"
+            aria-labelledby="settings-navigation"
+          >
+            <h2 id="settings-navigation">Navigation</h2>
+            <div class="settings-card">
+              <label class="check switch-row settings-row"
+                ><input
+                  id="nav-notice-setting"
+                  type="checkbox"
+                  role="switch"
+                  checked /><span><span>Show the start notice</span></span
+                ><span class="switch" aria-hidden="true"></span></label
+              ><label class="check switch-row settings-row"
+                ><input
+                  id="auto-reroute-setting"
+                  type="checkbox"
+                  role="switch"
+                  checked /><span><span>Recalculate off route</span></span
+                ><span class="switch" aria-hidden="true"></span></label
+              ><label class="check switch-row settings-row"
+                ><input id="voice-setting" type="checkbox" role="switch" /><span
+                  ><span>Speak the directions</span></span
+                ><span class="switch" aria-hidden="true"></span
+              ></label>
+            </div>
+          </section>
+          <section
+            class="settings-section settings-backup"
+            aria-labelledby="backup-title"
+          >
+            <h2 id="backup-title">Backup</h2>
+            <div class="settings-card">
+              <button
+                id="backup-routes"
+                class="settings-row"
+                type="button"
+                disabled
+              >
+                Save backup</button
+              ><label class="file-button settings-row"
+                ><span id="restore-label">Import backup</span
+                ><input
+                  id="restore-routes"
+                  type="file"
+                  accept=".json,application/json"
+              /></label>
+            </div>
 
-          <p id="backup-status" class="hint" role="status"></p>
-        </section>
-        <section
-          class="settings-section services-section"
-          aria-labelledby="settings-services"
-        >
-          <h3 id="settings-services">Services</h3>
-          <div id="services-status" class="settings-card"></div>
-        </section>
-      </div>
-    </dialog>
+            <p id="backup-status" class="hint" role="status"></p>
+          </section>
+          <section
+            class="settings-section services-section"
+            aria-labelledby="settings-services"
+          >
+            <h2 id="settings-services">Services</h2>
+            <div id="services-status" class="settings-card"></div>
+          </section>
+        </div>
+      </section>
+      <section
+        id="account-area"
+        class="app-area settings"
+        aria-labelledby="account-title"
+        hidden
+      >
+        <div class="area-head"></div>
+        <div id="account-body" class="area-body settings-body">
+          <h1 id="account-title" class="area-title" tabindex="-1">
+            My account
+          </h1>
+          <div id="account-loading" class="skeleton" role="status">
+            <span class="sr-only">Loading…</span><span></span><span></span>
+          </div>
+          <p id="account-offline" class="hint" role="status"></p>
+        </div>
+      </section>
+      <!-- Help and What's new, the text of their own pages, read when first
+           shown (src/app-pages.ts). -->
+      <section
+        id="help-area"
+        class="app-area page-area"
+        aria-labelledby="help-title"
+        hidden
+      >
+        <div class="area-head"></div>
+        <div class="area-body">
+          <h1 id="help-title" class="area-title" tabindex="-1">Help</h1>
+          <div id="help-loading" class="skeleton" role="status">
+            <span class="sr-only">Loading…</span><span></span><span></span>
+          </div>
+          <p id="help-offline" class="hint" role="status"></p>
+          <div id="help-content" class="page-content"></div>
+        </div>
+      </section>
+      <section
+        id="changelog-area"
+        class="app-area page-area changelog-page"
+        aria-labelledby="changelog-title"
+        hidden
+      >
+        <div class="area-head"></div>
+        <div class="area-body">
+          <h1 id="changelog-title" class="area-title" tabindex="-1">
+            What's new
+          </h1>
+          <div id="changelog-loading" class="skeleton" role="status">
+            <span class="sr-only">Loading…</span><span></span><span></span>
+          </div>
+          <p id="changelog-offline" class="hint" role="status"></p>
+          <div id="changelog-content" class="page-content"></div>
+        </div>
+      </section>
+    </main>
     <dialog
       id="nav-notice"
       class="nav-notice"
@@ -873,6 +967,25 @@
         <p id="save-error" class="dialog-error" role="alert" hidden></p>
         <button id="save-confirm" class="primary" type="submit">Save</button>
         <button id="save-cancel" type="button">Cancel</button>
+      </form>
+    </dialog>
+    <dialog
+      id="replace-dialog"
+      class="nav-notice replace-dialog"
+      aria-labelledby="replace-title"
+      aria-describedby="replace-text"
+      tabindex="-1"
+    >
+      <form id="replace-form" method="dialog">
+        <h2 id="replace-title">Open another route?</h2>
+        <p id="replace-text">
+          The route you are editing is not saved. Opening this one replaces it;
+          Undo brings it back.
+        </p>
+        <button id="replace-confirm" class="primary" value="open">
+          Open route
+        </button>
+        <button id="replace-cancel" value="cancel">Cancel</button>
       </form>
     </dialog>
     <dialog

@@ -16,6 +16,8 @@ import {
   pagePaths,
   serverFailure,
   twoPointLink,
+  PLANNER_OVERLAYS,
+  openArea,
 } from './app-helpers';
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (route) => route.fulfill({ status: 204 }));
@@ -357,7 +359,7 @@ for (const width of [320, 390])
       state.language = language;
       await page.goto(base + encodeState(state));
       await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
-      await page.locator('#open-settings').click();
+      await openArea(page, 'settings');
       const groups = page.locator('.service-group');
       await expect(groups).toHaveCount(4);
       for (const summary of await groups.locator('summary').all())
@@ -401,26 +403,29 @@ for (const width of [320, 390])
         );
       expect(oneLine).toEqual([]);
       expect(
-        await page.locator('#settings-dialog').evaluate((d) => {
+        await page.locator('#settings-area').evaluate((d) => {
           const body = d.querySelector('.services-section')!;
           return body.scrollWidth <= body.clientWidth;
         }),
       ).toBe(true);
     });
 
-test('settings open in a dialog and close with Escape', async ({ page }) => {
+test('settings are an area of the main navigation, left only for another one', async ({
+  page,
+}) => {
   await page.goto(base);
-  const dialog = page.getByRole('dialog', { name: 'Settings' });
-  await expect(dialog).toBeHidden();
-  await page.locator('#open-settings').click();
-  await expect(dialog).toBeVisible();
+  const area = page.getByRole('region', { name: 'Settings' });
+  await expect(area).toBeHidden();
+  await openArea(page, 'settings');
+  await expect(area).toBeVisible();
+  await expect(page.locator('#settings-title')).toBeFocused();
+  // An area is no layer: Escape leaves it where it is.
   await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-  await expect(page.locator('#open-settings')).toBeFocused();
+  await expect(area).toBeVisible();
+  await page.locator('#nav-plan').click();
+  await expect(area).toBeHidden();
   await setLanguage(page, 'pt');
-  await expect(page.locator('#open-settings')).toHaveAccessibleName(
-    'Configurações',
-  );
+  await expect(page.locator('#nav-settings')).toHaveAccessibleName('Ajustes');
 });
 
 for (const [width, language] of [
@@ -434,10 +439,10 @@ for (const [width, language] of [
     await page.setViewportSize({ width, height: 700 });
     await page.goto(base);
     await setLanguage(page, language);
-    await page.locator('#open-settings').click();
-    const dialog = page.locator('#settings-dialog');
+    await openArea(page, 'settings');
+    const dialog = page.locator('#settings-area');
     // What applies at once comes first, in sections (#211).
-    await expect(dialog.locator('.settings-section h3')).toHaveText(
+    await expect(dialog.locator('.settings-section > h2')).toHaveText(
       language === 'pt'
         ? ['Geral', 'Mapa e pontos', 'Navegação', 'Backup', 'Serviços']
         : ['General', 'Map and points', 'Navigation', 'Backup', 'Services'],
@@ -469,10 +474,10 @@ for (const [width, language] of [
     ).toBeVisible();
     // A unit change applies without Apply.
     await page.locator('#distance-units').selectOption('imperial');
-    await expect(page.locator('#settings-dialog')).toBeVisible();
+    await expect(page.locator('#settings-area')).toBeVisible();
     const escaped = await dialog.evaluate((d) => {
       const box = d.getBoundingClientRect();
-      return [...d.querySelectorAll('h3,summary,label,button,select,input')]
+      return [...d.querySelectorAll('h2,summary,label,button,select,input')]
         .filter((e) => {
           const r = e.getBoundingClientRect();
           return r.width && (r.left < box.left || r.right > box.right + 0.5);
@@ -488,10 +493,11 @@ test('wide screens collapse the side panel from its header', async ({
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(base);
   const map = () => page.locator('#map').boundingBox();
-  expect((await map())!.width).toBe(880);
+  // Beside the main navigation's 96 px rail and the 400 px panel.
+  expect((await map())!.width).toBe(784);
   await page.locator('#panel-toggle').click();
   await expect(page.locator('#route-panel')).toBeHidden();
-  await expect.poll(async () => (await map())!.width).toBe(1280);
+  await expect.poll(async () => (await map())!.width).toBe(1184);
   await expect(page.locator('#panel-toggle')).toBeVisible();
   await page.locator('#panel-toggle').click();
   await expect(page.locator('#location-0')).toBeVisible();
@@ -585,8 +591,10 @@ test.describe('bottom sheet', () => {
     context,
   }) => {
     await page.goto(base);
+    // Heights of the 780 px above the main navigation's bar: 55% half open,
+    // all but the top 60 px full.
     const half = await sheetHeight(page);
-    expect(half).toBe(464);
+    expect(half).toBe(429);
     const session = await context.newCDPSession(page);
     const drag = async (to: number) => {
       const handle = (await page.locator('#panel-toggle').boundingBox())!;
@@ -606,7 +614,7 @@ test.describe('bottom sheet', () => {
     };
     await drag(70);
     await expect(page.locator('body')).toHaveClass(/sheet-full/);
-    await expect.poll(() => sheetHeight(page)).toBe(784);
+    await expect.poll(() => sheetHeight(page)).toBe(720);
     await expect(page.locator('#route-panel')).toBeVisible();
     await drag(420);
     await expect(page.locator('body')).not.toHaveClass(/sheet-full/);
@@ -623,7 +631,7 @@ test.describe('bottom sheet', () => {
     await expect(page.locator('#route-panel')).toBeVisible();
     await expect.poll(() => sheetHeight(page)).toBe(half);
     await drag(70);
-    await expect.poll(() => sheetHeight(page)).toBe(784);
+    await expect.poll(() => sheetHeight(page)).toBe(720);
     await page.locator('#panel-toggle').tap();
     await expect(page.locator('#route-panel')).toBeHidden();
   });
@@ -683,15 +691,6 @@ test.describe('bottom sheet', () => {
   });
 });
 
-/** What a phone in landscape shows over the planner map. */
-const PLANNER_OVERLAYS = [
-  '#sheet',
-  '.planner header',
-  '.map-top-right',
-  '#map-note',
-  '.map-notice',
-  '.map-credits-toggle',
-];
 /**
  * The map tools by row, as they stand beside the panel on short screens,
  * with the left edge and bottom of the whole; the options of Layers and
@@ -753,7 +752,8 @@ test.describe('phones in landscape (#252)', () => {
             return {
               left: sheet.left,
               top: Math.round(sheet.top),
-              bottom: Math.round(sheet.bottom - innerHeight),
+              // On the main navigation's bar, which keeps the bottom.
+              bottom: Math.round(sheet.bottom - box('#app-nav').top),
               narrow: sheet.right <= innerWidth * 0.55,
               toolsBeside: tools.left >= sheet.right,
               summaryShown: peek.height > 0 && peek.bottom <= bar.top,
@@ -899,17 +899,25 @@ test.describe('phones in landscape (#252)', () => {
     expect(await overlapping(page, ['#map-more-menu', '#sheet'])).toEqual([]);
     expect(await overlapping(page, ['#map-more-menu', 'header'])).toEqual([]);
     await page.keyboard.press('Escape');
-    // Three lines long in a map this narrow, the locked route's hint reaches
-    // the notice set below it, as it did before More map tools held the
-    // rest: only that pair, a known limit of the notices' fixed offsets.
-    expect(await overlapping(page, PLANNER_OVERLAYS)).toEqual([
-      'map-note over map-no-style',
-    ]);
+    // Above the bottom bar the map is too short for the hint (three lines
+    // here), the notice and the credits in one column: the credits join the
+    // free end of the tools' second row, the notice stands below the hint,
+    // and none of them covers another, a tool or the bar.
+    expect(await overlapping(page, PLANNER_OVERLAYS)).toEqual([]);
+    const credits = page.locator('.map-credits-toggle');
+    await expect(page.locator('.map-top-right').locator(credits)).toBeVisible();
+    expect(await overlapping(page, ['.map-top-right button'])).toEqual([]);
+    const barTop = (await page.locator('#app-nav').boundingBox())!.y;
+    for (const shown of ['#map-note', '#map-no-style', '.map-credits-toggle']) {
+      const box = (await page.locator(shown).boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(barTop);
+    }
     await layersBelowTools();
     // Closing the panel brings the tools back to one row, opening it wraps
     // them again; the notices follow both ways.
     await page.locator('#panel-toggle').tap();
     await expect.poll(async () => (await layout()).rows).toBe(1);
+    await expect(page.locator('.map-top-right .map-credits')).toHaveCount(0);
     await page.locator('#panel-toggle').tap();
     await expect.poll(layout).toMatchObject({
       rows: 2,
@@ -920,6 +928,7 @@ test.describe('phones in landscape (#252)', () => {
     // Wider again, one row, with the notices back up where they were.
     await page.setViewportSize({ width: 700, height: 320 });
     await expect.poll(layout).toEqual(oneRow);
+    await expect(page.locator('.map-top-right .map-credits')).toHaveCount(0);
     expect(await overlapping(page, PLANNER_OVERLAYS)).toEqual([]);
     await layersBelowTools();
   });
@@ -1087,61 +1096,6 @@ test.describe('narrow phone', () => {
   });
 });
 
-for (const [width, language] of [
-  [320, 'en'],
-  [320, 'pt'],
-  [390, 'pt'],
-  [1280, 'en'],
-  [1280, 'pt'],
-] as const)
-  test(`footer links sit on one line with icons at ${width}px in ${language}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 800 });
-    await page.goto(base);
-    await setLanguage(page, language);
-    // Help left the header for the footer; Settings is a gear.
-    await expect(page.locator('header #help')).toHaveCount(0);
-    await expect(
-      page.locator('#open-settings .icon-settings circle'),
-    ).toHaveCount(1);
-    const footer = page.locator('#route-panel footer');
-    await expect(footer.locator('a')).toHaveText(
-      language === 'pt'
-        ? ['Ajuda', 'Novidades', 'GitHub']
-        : ['Help', "What's new", 'GitHub'],
-    );
-    await expect(footer).not.toContainText(/servers|servidores/i);
-    for (const [id, name] of [
-      ['help', 'help'],
-      ['changelog', 'news'],
-      ['github', 'github'],
-    ])
-      await expect(footer.locator(`#${id} .icon-${name}`)).toHaveCount(1);
-    const box = (await footer.boundingBox())!;
-    const links = await footer
-      .locator('a')
-      .evaluateAll((els) =>
-        els.map((e) => [
-          e.getBoundingClientRect().left,
-          e.getBoundingClientRect().right,
-          e.getBoundingClientRect().top,
-          e.getBoundingClientRect().height,
-        ]),
-      );
-    // One line, inside the footer, each link on a single line.
-    for (const [left, right, top, height] of links) {
-      expect(top).toBeCloseTo(links[0][2], 0);
-      expect(height).toBeLessThanOrEqual(48);
-      expect(left).toBeGreaterThanOrEqual(box.x);
-      expect(right).toBeLessThanOrEqual(box.x + box.width + 0.5);
-    }
-    const before = links[0][0] - box.x,
-      after = box.x + box.width - links.at(-1)![1];
-    // Centered under the panel's sections, on phones and computers.
-    expect(Math.abs(before - after)).toBeLessThan(2);
-  });
-
 for (const width of [320, 390, 1280])
   test(`the space reserved for the first two points matches them at ${width} px`, async ({
     page,
@@ -1271,11 +1225,18 @@ for (const path of ['', 'help'])
     const header = (await page.locator('header').first().boundingBox())!;
     expect(header.y).toBeGreaterThanOrEqual(75);
     if (!path) {
-      // Modal cards stay below it and above the home indicator.
-      await page.locator('#open-settings').click();
-      const card = (await page.locator('#settings-dialog').boundingBox())!;
-      expect(card.y).toBeGreaterThanOrEqual(75);
-      expect(card.y + card.height).toBeLessThanOrEqual(852 - 34);
+      // An area starts below it and ends at the main navigation, whose
+      // buttons stay above the home indicator.
+      await openArea(page, 'settings');
+      const head = (await page
+        .locator('#settings-area .area-head')
+        .boundingBox())!;
+      expect(head.y).toBeGreaterThanOrEqual(75);
+      const area = (await page.locator('#settings-area').boundingBox())!;
+      const nav = (await page.locator('#app-nav').boundingBox())!;
+      expect(area.y + area.height).toBeLessThanOrEqual(nav.y + 0.5);
+      const button = (await page.locator('#nav-more').boundingBox())!;
+      expect(button.y + button.height).toBeLessThanOrEqual(852 - 34);
     }
   });
 
@@ -1461,7 +1422,11 @@ for (const width of [320, 390])
                 .right <= c.getBoundingClientRect().right,
           ),
         ).toBe(true);
-      // Visible at half height without scrolling.
+      // Whole at half height without scrolling: below the panel's top, above
+      // the action bar.
+      const panelTop = (await page.locator('#route-panel').boundingBox())!.y;
+      const stats = (await page.locator('#summary .stats').boundingBox())!;
+      expect(stats.y).toBeGreaterThanOrEqual(panelTop);
       expect(await aboveActionBar(page, '#summary .stats')).toBe(true);
     });
 
@@ -1588,6 +1553,11 @@ test.describe('touch accessibility at 320 px', () => {
   }) => {
     for (const path of pagePaths) {
       await page.goto(base + path);
+      // Help and What's new have no field.
+      if (path === 'help' || path === 'changelog') {
+        await expect(page.locator('input, select, textarea')).toHaveCount(0);
+        continue;
+      }
       await expect(page.locator('#language')).toHaveCSS('font-size', '16px');
     }
   });
@@ -1661,42 +1631,6 @@ test.describe('touch accessibility at 320 px', () => {
     await expect(navigate).toHaveAttribute('title', 'Start navigation');
   });
 });
-
-for (const language of ['en', 'pt'] as const)
-  test(`with no point set, saved routes and favorites come right below the points (${language})`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 320, height: 640 });
-    await page.goto(`${base}?lang=${language}`);
-    const order = () =>
-      page.evaluate(() =>
-        [
-          ...document.querySelectorAll(
-            '#route-panel > :is(.points-section, .saved-routes, .favorites, #trip-card, #route-details)',
-          ),
-        ].map((e) => e.id || e.className.split(' ')[0]),
-      );
-    // Trip options and the tabs come before the points (#305).
-    expect(await order()).toEqual([
-      'trip-card',
-      'points-section',
-      'saved-routes',
-      'favorites',
-      'route-details',
-    ]);
-    // Once a point is set they return below the route details (#213).
-    await page.locator('#location-0').fill('-22.97, -43.18');
-    await page.locator('#location-0').press('Tab');
-    await expect
-      .poll(order)
-      .toEqual([
-        'trip-card',
-        'points-section',
-        'route-details',
-        'saved-routes',
-        'favorites',
-      ]);
-  });
 
 test('the Export menu stays on a phone held sideways, its choices whole (#301)', async ({
   page,

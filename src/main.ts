@@ -37,7 +37,6 @@ import {
   getLanguage,
   isLanguage,
   observeTranslations,
-  pageQuery,
   preferredLanguage,
   rememberLanguage,
   setLanguage,
@@ -177,9 +176,20 @@ import {
 } from './point-placement';
 import { setupMapControls } from './map-controls';
 import {
+  areaChanges,
+  currentArea,
+  holdPlace,
+  rememberedArea,
+  setupAreas,
+  type AreaChange,
+  showArea,
+} from './app-areas';
+import { acceptArea } from './area-return';
+import { setupPages } from './app-pages';
+import { linkPages } from './page-links';
+import {
   compactLayout,
   exportFormat,
-  placeLibrary,
   setupPanel,
   sheetCoversMap,
 } from './panel';
@@ -214,10 +224,6 @@ import {
   type DistanceChoice,
   type TemperatureChoice,
 } from './unit-preferences';
-// Footer links: Help, What's new and the repository, each with its icon.
-$('help').prepend(icon('help'));
-$('changelog').prepend(icon('news'));
-$('github').prepend(icon('github'));
 let state: State = defaults(),
   selected = 0,
   // A point chosen in the list (its number or field) for the next map click
@@ -1024,12 +1030,6 @@ const routeFit = createRouteFit(
     state.points.flatMap((p) => (p.coord ? [p.coord] : [])),
 );
 const fit = () => routeFit.fit();
-/** Help and What's new open in the chosen language and keep the route for Back to map. */
-function pageLinks(lang: Language, hash: string) {
-  $<HTMLAnchorElement>('help').href = `./help${pageQuery(lang)}${hash}`;
-  $<HTMLAnchorElement>('changelog').href =
-    `./changelog${pageQuery(lang)}${hash}`;
-}
 /** Typed text not yet resolved to a place is the change Undo takes back first. */
 function historyButtons() {
   $<HTMLButtonElement>('undo').disabled =
@@ -1074,12 +1074,18 @@ function syncUrl() {
   addressFits = hash !== '';
   addressNotice();
   historyButtons();
+  writeAddress(hash);
+}
+
+/** Puts the route in the address shown: the planner's, or Help's or What's
+ * new's over it (src/app-pages.ts). */
+function writeAddress(hash: string) {
   history.replaceState(
-    null,
+    history.state,
     '',
     location.pathname + languageQuery(getLanguage()) + hash,
   );
-  pageLinks(getLanguage(), hash);
+  linkPages(getLanguage(), hash);
 }
 function settings() {
   weather.syncInputs();
@@ -1324,24 +1330,26 @@ function pointValue(point: Point, route = current): string {
       : '')
   );
 }
-/** Saved routes and favorites come first while no point is set (#213). */
+/** Closes the menu of any point's field. */
+const closeSuggestions = () => autocompleteCleanups.forEach((close) => close());
 /**
- * With no point set, the library comes right below the points and the ways
- * to start a plan show instead of the route's actions (#213, #306).
+ * With no point set, the ways to start a plan show instead of the route's
+ * actions (#306).
  */
-function placeLists() {
-  const empty = state.points.every((p) => !p.coord);
-  placeLibrary(empty);
-  document.body.classList.toggle('plan-empty', empty);
+function markEmptyPlan() {
+  document.body.classList.toggle(
+    'plan-empty',
+    state.points.every((p) => !p.coord),
+  );
 }
 function renderPoints() {
   const list = $('points');
   const scroll = list.scrollTop;
-  autocompleteCleanups.forEach((close) => close());
+  closeSuggestions();
   autocompleteCleanups = [];
   list.replaceChildren();
   $('point-count').textContent = `${state.points.length} points`;
-  placeLists();
+  markEmptyPlan();
   state.points.forEach((point, i) => {
     const row = document.createElement('li');
     row.className = i === selected ? 'selected' : '';
@@ -1387,7 +1395,7 @@ function renderPoints() {
     suggestions.id = `suggestions-${i}`;
     suggestions.className = 'point-results suggestions';
     suggestions.setAttribute('aria-label', `Results for point ${i + 1}`);
-    const closeSuggestions = addressAutocomplete(input, suggestions, {
+    const closeOwn = addressAutocomplete(input, suggestions, {
       base: () => defaultPhotonUrl,
       center: () => map.getCenter(),
       valid: () => state.points[i] === point && input.isConnected,
@@ -1437,7 +1445,7 @@ function renderPoints() {
       ],
       distance: (coord) => suggestionDistance(point, coord),
     });
-    autocompleteCleanups.push(closeSuggestions);
+    autocompleteCleanups.push(closeOwn);
     let coordinateTimer: ReturnType<typeof setTimeout>;
     let addressTimer: ReturnType<typeof setTimeout>;
     function commitCoordinates() {
@@ -1488,7 +1496,7 @@ function renderPoints() {
     };
     form.onsubmit = (e) => {
       e.preventDefault();
-      closeSuggestions();
+      closeOwn();
       if (editBlocked()) return;
       if (commitCoordinates()) return;
       const q = input.value.trim();
@@ -1595,7 +1603,7 @@ function renderPoints() {
 }
 setupPointOrder($('points'), {
   enabled: () => !locked,
-  start: () => autocompleteCleanups.forEach((close) => close()),
+  start: closeSuggestions,
   moved: (from, to) => {
     if (editBlocked()) return;
     // The selection stays with its point.
@@ -2427,7 +2435,7 @@ function changed(preserveEditor = false, forceRouting = false) {
   if (preserveEditor) {
     updateSelection();
     renderMarkers();
-    placeLists();
+    markEmptyPlan();
   } else renderPoints();
   settings();
   line.clearLayers();
@@ -2667,7 +2675,9 @@ historyStep('redo', () => {
 });
 window.addEventListener('keydown', (e) => {
   const key = e.key.toLowerCase();
+  // Undo and Redo edit the route, so only where it shows: in Plan.
   if (
+    currentArea() !== 'plan' ||
     !(e.ctrlKey || e.metaKey) ||
     (e.target instanceof Element &&
       e.target.closest('input,textarea,[contenteditable]'))
@@ -3088,7 +3098,10 @@ $<HTMLInputElement>('import').onchange = () => {
       $<HTMLInputElement>('import').value = '';
     });
 };
-window.addEventListener('hashchange', () => {
+window.addEventListener('hashchange', (event) => {
+  // Back from Help or What's new: the route on screen is the one to keep, and
+  // the address was already brought up to date with it (src/app-pages.ts).
+  if (new URL(event.oldURL).pathname !== new URL(event.newURL).pathname) return;
   try {
     state = withOwnServers(decodeState(location.hash));
     library.forgetSaved();
@@ -3126,11 +3139,11 @@ state.language = initialLanguage;
 $<HTMLSelectElement>('language').value = initialLanguage;
 setLanguage(initialLanguage);
 history.replaceState(
-  null,
+  history.state,
   '',
   location.pathname + languageQuery(initialLanguage) + location.hash,
 );
-pageLinks(initialLanguage, addressHash(state));
+linkPages(initialLanguage, addressHash(state));
 renderPoints();
 observeTranslations();
 watchConnection($('offline-notice'));
@@ -3144,7 +3157,7 @@ $<HTMLSelectElement>('language').onchange = () => {
   state.language = lang;
   setLanguage(lang);
   settings();
-  pageLinks(lang, addressHash(state));
+  linkPages(lang, addressHash(state));
   renderPoints();
   if (current) renderRoute(current);
   // The legend fits its line again in the new language's words.
@@ -3186,8 +3199,8 @@ void library.refreshFavorites();
 library.updateSaveButton();
 
 /** Opens a saved route as it was stored: no routing request. */
-function openSavedRoute(record: SavedRoute) {
-  if (editBlocked()) return;
+function openSavedRoute(record: SavedRoute): boolean {
+  if (editBlocked()) return false;
   const language = state.language;
   newRevision();
   clearTimeout(timer);
@@ -3220,9 +3233,17 @@ function openSavedRoute(record: SavedRoute) {
   status('Route ready.', false, false);
   say('Saved route opened.');
   void library.refreshSavedRoutes();
+  return true;
 }
 
+/** What a part of the page that could not load says. */
+const OFFLINE_PART =
+  'This needs a connection. Try again when you are back online.';
 setupPanel(map);
+setupAreas({ account: import.meta.env.ACCOUNTS });
+// One tap on the navigation also closes the menu of the field being typed in.
+$('app-nav').addEventListener('click', closeSuggestions);
+areaChanges.addEventListener('change', closeSuggestions);
 setupRouteTabs({ elevationInStrip: () => !compactLayout() });
 stopTapHoldLoupe();
 keepPageScale();
@@ -3265,21 +3286,38 @@ if (resumable)
   void navigation().then((screen) => screen?.offerResume(resumable.progress));
 else whenIdle(() => void navigation());
 // The account's sync, which asks nothing without a current sign-in, and in
-// a build for an environment with accounts (wrangler.jsonc), its icon in the
-// header, beside Settings: loaded once the page is idle or on its first
-// tap, it opens only when tapped.
+// a build for an environment with accounts (wrangler.jsonc), My account in
+// the main navigation: loaded once the page is idle or when the area is
+// first shown, it shows its sign-in only while the area does.
 whenIdle(setupSync);
 if (import.meta.env.ACCOUNTS) {
   const account = onDemand(() =>
     import('./account-ui').then(({ setupAccount }) => setupAccount()),
   );
-  $('open-account').hidden = false;
-  $('open-account').addEventListener(
-    'click',
-    () => void account().then((panel) => panel?.open()),
-  );
+  areaChanges.addEventListener('change', (event) => {
+    const { from, to } = (event as AreaChange).detail;
+    if (to === 'account') {
+      if ($('account-offline').textContent) holdPlace('account', true);
+      void account().then((area) => {
+        if (area) return area.enter();
+        holdPlace('account', false, t(OFFLINE_PART));
+      });
+    } else if (from === 'account') void account().then((area) => area?.leave());
+  });
   whenIdle(() => void account());
 }
+setupPages({
+  hash: () => addressHash(state),
+  restoreAddress: () => writeAddress(addressHash(state)),
+  offline: OFFLINE_PART,
+});
+// The area shown before a reload, then the one chosen on Help or What's new
+// (src/area-return.ts); My account only
+// in a build that has it.
+showArea(rememberedArea(), { focus: false });
+acceptArea((area) => {
+  if (!$(`nav-${area}`).hidden) showArea(area, { focus: false });
+});
 const activityView = setupActivityView({
   map,
   overlays,
@@ -3333,7 +3371,7 @@ function onDemand<T>(load: () => Promise<T>): () => Promise<T | null> {
   return () =>
     (loading ??= load()).catch(() => {
       loading = null;
-      status('This needs a connection. Try again when you are back online.');
+      status(OFFLINE_PART);
       return null;
     });
 }
@@ -3396,8 +3434,9 @@ $('print-route').onclick = () =>
 refreshPrint = () => void printing?.then((sheet) => sheet?.refresh());
 $('activity-share').onclick = () =>
   void shareImage().then((sheet) => sheet?.open('activity'));
-// Settings always open with the values in use; unapplied edits are dropped.
-$('open-settings').addEventListener('click', () => {
+// Settings always show the values in use; unapplied edits are dropped.
+areaChanges.addEventListener('change', (event) => {
+  if ((event as AreaChange).detail.to !== 'settings') return;
   settings();
   switches.syncSetting();
 });

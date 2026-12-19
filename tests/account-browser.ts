@@ -2,7 +2,7 @@
 // reach the site's Worker on the local D1 (tests/account-harness.ts), with
 // its session cookie kept here as the browser would keep it, and Turnstile's
 // script answered with a stub that passes. Shared by the specs of the sync
-// and of the account's section in Settings, with a device to test them on.
+// and of My account, the account's area, with a device to test them on.
 import {
   expect,
   type Browser,
@@ -100,11 +100,16 @@ async function routeAccount(
  * Turnstile's script as a stub: each widget draws a box of the real one's
  * size (`flexible` as wide as its room, 300 px at least) and passes at once
  * with `token` (the harness accepts only `PASS`) when rendered in view,
- * executed or reset; `asked` counts the passes given.
+ * executed or reset; `asked` counts the passes given. With `challenge` it
+ * asks something instead, as Cloudflare does when it doubts: it passes once
+ * its button, Verify, is pressed. Each box says in `data-state` what the real
+ * widget shows, `verifying` or `success`, and in `data-checks` how many times
+ * it checked.
  */
 export async function mockTurnstile(
   page: Page,
   token = PASS,
+  { challenge = false } = {},
 ): Promise<{ asked: number }> {
   const passes = { asked: 0 };
   await page.exposeFunction('turnstilePassGiven', () => void passes.asked++);
@@ -126,17 +131,32 @@ export async function mockTurnstile(
             'px;box-sizing:border-box';
           if (options.appearance !== 'always') box.style.display = 'none';
           container.append(box);
+          box.dataset.checks = '0';
           this.widgets[id] = { options, box };
           if (options.execution === 'render') this.execute(id);
           return id;
         },
         execute(id) {
-          setTimeout(() => {
+          const { box } = this.widgets[id];
+          box.dataset.state = 'verifying';
+          box.dataset.checks = String(Number(box.dataset.checks) + 1);
+          const pass = () => {
             const widget = this.widgets[id];
             if (!widget) return;
+            box.dataset.state = 'success';
             window.turnstilePassGiven();
             widget.options.callback(${JSON.stringify(token)});
-          });
+          };
+          if (!${challenge}) return void setTimeout(pass);
+          const verify = document.createElement('button');
+          verify.type = 'button';
+          verify.textContent = 'Verify';
+          verify.onclick = () => {
+            verify.remove();
+            pass();
+          };
+          box.style.display = '';
+          box.replaceChildren(verify);
         },
         reset(id) { this.execute(id); },
         remove(id) {
@@ -149,10 +169,10 @@ export async function mockTurnstile(
   return passes;
 }
 
-/** Opens My account from its icon in the header, signed in. */
+/** Shows My account from the main navigation, signed in. */
 export async function openAccount(page: Page) {
-  await page.locator('#open-account').click();
-  await expect(page.locator('#account-dialog')).toBeVisible();
+  await page.locator('#nav-account').click();
+  await expect(page.locator('#account-in')).toBeVisible();
 }
 
 /** Waits until the app has made its library database (version 3). */

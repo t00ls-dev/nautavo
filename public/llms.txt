@@ -33,7 +33,3 @@ Along a route, Nautavo shows the weather at the time you pass each place, the el
 - [Como planejar uma rota de ciclismo](https://nautavo.com/plan-a-cycling-route?lang=pt)
 - [Privacidade](https://nautavo.com/privacy?lang=pt)
 - [Termos de uso](https://nautavo.com/terms?lang=pt)
-
-## Optional
-
-- [Source code](https://github.com/t00ls-dev/nautavo): MIT license

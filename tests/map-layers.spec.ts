@@ -24,6 +24,8 @@ import {
   saveRoute,
   setLanguage,
   twoPointLink,
+  openArea,
+  expectSaved,
 } from './app-helpers';
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (route) => route.fulfill({ status: 204 }));
@@ -248,7 +250,7 @@ test('Services in Settings count the terrain requests of the contour worker, pro
   await expect.poll(() => sent).toBeGreaterThan(3);
   await mapIdle(page);
   await page.waitForTimeout(500);
-  await page.locator('#open-settings').click();
+  await openArea(page, 'settings');
   const map = page.locator('.service-group').nth(3);
   await map.locator('summary').click();
   const terrain = map.locator('.service').filter({ hasText: 'Terrain Tiles' });
@@ -654,13 +656,12 @@ test('GPX bytes remain identical across map layers and saved state contains no l
   }
   await page.locator('#route-name').fill('Layer-independent');
   await saveRoute(page);
-  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  await expectSaved(page, { routes: 1 });
   const [backup] = await Promise.all([
     page.waitForEvent('download'),
-    page
-      .locator('#open-settings')
-      .click()
-      .then(() => page.locator('#backup-routes').click()),
+    openArea(page, 'settings').then(() =>
+      page.locator('#backup-routes').click(),
+    ),
   ]);
   const data: unknown = JSON.parse(await readFile(await backup.path(), 'utf8'));
   expect(JSON.stringify(data)).not.toContain('map-layer');

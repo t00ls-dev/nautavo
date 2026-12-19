@@ -93,14 +93,8 @@
           width="109"
           height="20"
           alt=""
-          aria-hidden="true" /></a
-      ><label class="language-control"
-        ><span class="sr-only">Language / Idioma</span
-        ><select id="language" aria-label="Language / Idioma">
-          <option value="en">EN</option>
-          <option value="pt">PT</option>
-        </select></label
-      ><a id="back" href="./">Back to map</a>
+          aria-hidden="true"
+      /></a>
     </header>
     <main>
       <article lang="en" id="changelog-en">
@@ -114,6 +108,39 @@
           <h2><time datetime="2026-12-19">December 19, 2026</time></h2>
           <h3 data-kind="Changed">Changed</h3>
           <ul>
+            <li>
+              Nautavo now has four areas: Plan, Saved, Settings and My account.
+              Phones have a bar at the bottom with Plan, Saved, My account and
+              More, whose menu holds Settings, Help and What's new; wide screens
+              have a rail on the left with the four areas, Help and What's new.
+              Saved shows your routes and favorite places in two tabs, Routes
+              and Favorite places, which are no longer listed in Plan; Settings
+              and My account, where you sign in, open as areas of their own
+              instead of over the planner. Going to another area and back leaves
+              the route, its points, the map and the panel as they were. Opening
+              a saved route while the route on screen has unsaved changes first
+              asks, and Undo brings that route back.
+            </li>
+            <li>
+              Help and What's new open in the same tab, as part of the main
+              navigation: Plan, or the browser's Back, returns to the route you
+              were editing, with what you had typed. Opened from their own
+              address, they have the same navigation in place of Back to map and
+              the language menu; the language is chosen in Settings.
+            </li>
+            <li>
+              Reloading the page in Saved, My account or Settings opens the same
+              area again.
+            </li>
+            <li>
+              Signing in says what it is doing: Wait for the check, then Sending
+              code, also to a screen reader. The code can be pasted with spaces,
+              a wrong one is selected to type over, a tap on the address it was
+              sent to lets you correct it, and after too many requests the time
+              to wait shows only when it is known. A code sent, a wrong one, a
+              limit, a failure, signing out and deleting the account are said in
+              a notice at the top, which moves nothing in the form.
+            </li>
             <li>
               On the map, a road the route uses both ways, as on a round trip,
               is now one line with two-way arrows instead of two parallel lines;
@@ -2031,6 +2058,42 @@
           <h2><time datetime="2026-12-19">19 de dezembro de 2026</time></h2>
           <h3 data-kind="Changed">Alterado</h3>
           <ul>
+            <li>
+              O Nautavo agora tem quatro áreas: Planejar, Salvos, Ajustes e
+              Minha conta. O celular tem uma barra embaixo com Planejar, Salvos,
+              Minha conta e Mais, cujo menu traz Ajustes, Ajuda e Novidades;
+              telas largas têm um trilho à esquerda com as quatro áreas, Ajuda e
+              Novidades. Salvos mostra as suas rotas e lugares favoritos em duas
+              abas, Rotas e Lugares favoritos, que não aparecem mais em
+              Planejar; Ajustes, o novo nome de Configurações, e Minha conta,
+              onde você entra na conta, abrem como áreas próprias em vez de
+              sobre o planejador. Ir a outra área e voltar deixa a rota, os
+              pontos, o mapa e o painel como estavam. Abrir uma rota salva
+              quando a rota na tela tem mudanças não salvas pergunta antes, e
+              Desfazer traz essa rota de volta.
+            </li>
+            <li>
+              Ajuda e Novidades abrem na mesma aba, como parte da navegação
+              principal: Planejar, ou o Voltar do navegador, leva de volta à
+              rota que você estava editando, com o que você tinha digitado.
+              Abertas pelo endereço próprio, têm a mesma navegação no lugar de
+              Voltar ao mapa e do seletor de idioma; o idioma é escolhido em
+              Ajustes.
+            </li>
+            <li>
+              Recarregar a página em Salvos, Minha conta ou Ajustes abre a mesma
+              área de novo.
+            </li>
+            <li>
+              Entrar na conta diz o que está fazendo: Aguarde a verificação,
+              depois Enviando código, também para o leitor de tela. O código
+              pode ser colado com espaços, um código errado fica selecionado
+              para digitar por cima, um toque no endereço para onde foi enviado
+              permite corrigi-lo, e depois de pedidos demais o tempo de espera
+              só aparece quando é conhecido. Código enviado, código errado,
+              limite, falha, a saída e a exclusão da conta são ditos em um aviso
+              no topo, que não move nada no formulário.
+            </li>
             <li>
               No mapa, uma estrada que a rota usa nos dois sentidos, como numa
               ida e volta, agora é uma só linha com setas de dois sentidos em
@@ -3983,6 +4046,40 @@
         </section>
       </article>
     </main>
+    <!-- The planner's main navigation (src/app-nav.ts). -->
+    <nav id="app-nav" class="app-nav" aria-label="Main">
+      <a id="nav-plan" data-area-link href="./">Plan</a
+      ><a id="nav-saved" data-area-link href="./">Saved</a
+      ><a id="nav-account" data-area-link href="./" hidden>My account</a
+      ><a id="nav-settings" data-area-link href="./">Settings</a
+      ><a id="nav-help" data-page-link href="./help">Help</a
+      ><a
+        id="nav-changelog"
+        data-page-link
+        href="./changelog"
+        aria-current="page"
+        >What's new</a
+      ><button
+        id="nav-more"
+        type="button"
+        aria-current="true"
+        aria-expanded="false"
+        aria-controls="more-menu"
+      >
+        More
+      </button>
+    </nav>
+    <div id="more-menu" class="more-menu" role="group" aria-label="More" hidden>
+      <a id="more-settings" data-area-link href="./">Settings</a
+      ><a id="more-help" data-page-link href="./help">Help</a
+      ><a
+        id="more-changelog"
+        data-page-link
+        href="./changelog"
+        aria-current="page"
+        >What's new</a
+      >
+    </div>
     <script type="module" src="/src/help.ts"></script>
   </body>
 </html>

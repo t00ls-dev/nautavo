@@ -64,6 +64,12 @@ function compassControl(map: PlannerMap, more: HTMLButtonElement): HTMLElement {
   return button;
 }
 
+/** Short upright phones, where Compass, Undo and Redo leave the column of
+ * map tools for a strip at the top of the map; the same query is in
+ * `style.css`. */
+const TOOL_STRIP =
+  '(max-width: 759px) and (min-height: 501px) and (max-height: 633px)';
+
 export function setupMapControls(map: PlannerMap) {
   iconControl($('locate'), 'locate', 'Use my location');
   iconControl($('layers-toggle'), 'layers', 'Layers and analyses');
@@ -112,11 +118,8 @@ export function setupMapControls(map: PlannerMap) {
   });
   const history = group($('undo'), $('redo'));
   history.classList.add('map-history');
-  container.append(
-    group($('locate'), $('layers-toggle').parentElement!),
-    history,
-    more,
-  );
+  const tools = group($('locate'), $('layers-toggle').parentElement!);
+  container.append(tools, history, more);
   // Short screens stand the tools in one row, which wraps beside the open
   // panel where the map is too narrow for it (style.css); the notices and
   // Map layers below the row then make room for its second line.
@@ -136,16 +139,25 @@ export function setupMapControls(map: PlannerMap) {
   isolate(compass);
   isolate(zoom);
   mapCorner(map, 'top-right').append(container, compass, zoom);
-  // The phone toolbar ends with the compass, including when it wraps.
-  const phone = matchMedia(COMPACT);
-  const placeCompass = () => {
-    const focused = document.activeElement === compass;
-    if (phone.matches) container.append(compass);
-    else zoom.before(compass);
-    if (focused) compass.focus();
+  // The phone toolbar ends with the compass, including when it wraps; on
+  // short upright phones the compass and history lead it, in a strip at the
+  // top of the map (style.css), so the keyboard follows what is seen.
+  const phone = matchMedia(COMPACT),
+    strip = matchMedia(TOOL_STRIP);
+  const placeTools = () => {
+    const focused = document.activeElement;
+    if (strip.matches) container.prepend(compass, history);
+    else {
+      tools.after(history);
+      if (phone.matches) container.append(compass);
+      else zoom.before(compass);
+    }
+    if (focused instanceof HTMLElement && focused !== document.activeElement)
+      focused.focus();
   };
-  if (phone.matches) placeCompass();
-  phone.addEventListener('change', placeCompass);
+  if (phone.matches) placeTools();
+  phone.addEventListener('change', placeTools);
+  strip.addEventListener('change', placeTools);
   // The canvas takes keyboard focus; the hint describes it.
   map.ready((gl) =>
     gl.getCanvas().setAttribute('aria-describedby', 'map-note'),

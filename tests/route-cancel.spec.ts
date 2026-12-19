@@ -96,6 +96,8 @@ test('opening a saved route cancels the route under way, and the next comes at o
   await page
     .getByRole('button', { name: 'Open saved route: Weekend route' })
     .click();
+  // The edit under way is unsaved work: opening asks first.
+  await page.locator('#replace-confirm').click();
   await expect(page.locator('#download')).toBeEnabled();
   await expect.poll(() => router.cancelled).toBe(1);
   // Past the fallback's pause: no fallback, and no error for a cancellation.

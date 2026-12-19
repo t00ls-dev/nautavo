@@ -20,6 +20,7 @@ import {
   openSavedRoutes,
   pauseClock,
   pressMapTool,
+  expectSaved,
 } from './app-helpers';
 const gpx =
   '<gpx><trk><name>Weather route</name><trkseg><trkpt lat="0" lon="0"/><trkpt lat="0" lon="1"/></trkseg></trk></gpx>';
@@ -1275,7 +1276,7 @@ test('no date or invalid dates never request weather', async ({ page }) => {
   await date(page, '');
   await page.locator('#route-name').fill('No weather');
   await saveRoute(page);
-  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  await expectSaved(page, { routes: 1 });
   expect(calls).toBe(0);
 });
 for (const failure of ['429', 'network', 'invalid', 'timeout'])
@@ -1413,7 +1414,7 @@ test('departure persists but forecasts and samples do not; reload refreshes; GPX
   );
   await page.locator('#route-name').fill('Weather saved');
   await saveRoute(page);
-  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  await expectSaved(page, { routes: 1 });
   const stored = {
     ...(await page.evaluate(() => ({
       local: { ...localStorage },

@@ -16,6 +16,8 @@ import {
   saveRoute,
   setLanguage,
   pressMapTool,
+  openArea,
+  expectSaved,
 } from './app-helpers';
 import { weatherResponse } from './weather-fixture';
 import { REGION_PATH } from '../src/region';
@@ -112,7 +114,7 @@ test('granted GPS centers the marker and accuracy circle without storing or tran
   await expect(page.locator('#download')).toBeEnabled();
   await page.locator('#route-name').fill('GPS approximate start');
   await saveRoute(page);
-  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  await expectSaved(page, { routes: 1 });
   await noExactStorage(page);
   expect(sent.join('\n')).not.toContain(String(position.latitude));
   expect(sent.join('\n')).not.toContain(String(position.longitude));
@@ -311,8 +313,16 @@ for (const mobile of [false, true]) {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto(base);
     const mapBox = await page.locator('#map').boundingBox();
-    expect(mapBox!.height).toBe(page.viewportSize()!.height);
-    expect(mapBox!.width).toBeGreaterThan(page.viewportSize()!.width * 0.65);
+    // The map fills what the main navigation and the panel leave: all the
+    // height above the bar on a phone, all the width beside the rail and
+    // the panel on a wide screen.
+    const nav = (await page.locator('#app-nav').boundingBox())!;
+    const { width, height } = page.viewportSize()!;
+    if (mobile) expect(mapBox!.height).toBe(height - nav.height);
+    else {
+      expect(mapBox!.height).toBe(height);
+      expect(mapBox!.width).toBe(width - nav.width - 400);
+    }
     await page.locator('#panel-toggle').click();
     await expect(page.locator('#route-panel')).toBeHidden();
     await page.reload();
@@ -322,9 +332,14 @@ for (const mobile of [false, true]) {
     await page.setViewportSize(
       mobile ? { width: 844, height: 390 } : { width: 1400, height: 800 },
     );
+    // A phone held sideways keeps the bar at the bottom, lower than upright.
+    const bar = mobile
+      ? (await page.locator('#app-nav').boundingBox())!.height
+      : 0;
+    if (mobile) expect(bar).toBeLessThan(nav.height);
     await expect
       .poll(async () => (await page.locator('#map').boundingBox())!.height)
-      .toBe(page.viewportSize()!.height);
+      .toBe(page.viewportSize()!.height - bar);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -485,7 +500,7 @@ test('IP detection can be disabled in Settings and stays disabled after reload',
   page,
 }) => {
   await page.goto(base);
-  await page.locator('#open-settings').click();
+  await openArea(page, 'settings');
   await page.locator('#detect-region').uncheck();
   await page.evaluate(() => sessionStorage.removeItem('region-attempted'));
   let calls = 0;
@@ -493,7 +508,7 @@ test('IP detection can be disabled in Settings and stays disabled after reload',
     if (r.url().includes(REGION_PATH)) calls++;
   });
   await page.reload();
-  await page.locator('#open-settings').click();
+  await openArea(page, 'settings');
   await expect(page.locator('#detect-region')).not.toBeChecked();
   await page.waitForTimeout(200);
   expect(calls).toBe(0);
@@ -520,6 +535,8 @@ async function coveredMarkers(page: Page) {
     )) {
       const r = marker.getBoundingClientRect(),
         kind = marker.className.split(' ')[0];
+      // A marker not drawn (a sample merged into another's card).
+      if (!marker.getClientRects().length || (!r.width && !r.height)) continue;
       if (r.left < map.left || r.right > map.right || r.top < map.top)
         problems.push(`${kind} outside the map`);
       for (const [name, c] of covers)

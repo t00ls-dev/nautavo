@@ -176,6 +176,12 @@ let waiting: [keyof Events, Properties | undefined][] | undefined;
 /** Events kept while the SDK loads; a page that sends more drops the rest. */
 const WAITING_LIMIT = 20;
 
+/** The page view of Help or What's new shown as an area of the planner, under
+ * its own address, as when it is opened on its own. */
+export function trackPage(): void {
+  capture?.('$pageview');
+}
+
 /** Starts the SDK with `key` and sends the page view and any waiting event. */
 function initAnalytics(posthog: PostHog, key: string): void {
   posthog.init(key, CONFIG);

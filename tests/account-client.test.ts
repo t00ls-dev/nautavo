@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readableExport, refusal } from '../src/account-client';
+import { readableExport, refusal, retryWait } from '../src/account-client';
 import { setLanguage, translate } from '../src/i18n';
 import { parseLibraryBackup } from '../src/saved-routes';
 import { syncEntry } from '../src/sync';
@@ -12,8 +12,10 @@ describe("the account's answers", () => {
       refusal(400, 'INVALID_OTP', null),
       refusal(400, 'OTP_EXPIRED', null),
       refusal(403, 'TOO_MANY_ATTEMPTS', null),
-      refusal(429, undefined, '900'),
+      refusal(429, undefined, 900_000),
       refusal(429, undefined, null),
+      refusal(429, undefined, 900_000, 'Too many codes were requested.'),
+      refusal(429, undefined, null, 'Too many codes were requested.'),
       refusal(401, undefined, null),
       refusal(403, undefined, null),
       refusal(503, undefined, null),
@@ -23,9 +25,11 @@ describe("the account's answers", () => {
       'Wrong code. Check it and try again.',
       'This code has expired. Ask for a new one.',
       'Too many tries. Ask for a new code.',
-      // The Worker's Retry-After, else a minute.
+      // The time only when the answer says it.
       'Too many attempts. Try again in 15 min.',
-      'Too many attempts. Try again in 60s.',
+      'Too many attempts. Try again later.',
+      'Too many codes were requested. Try again in 15 min.',
+      'Too many codes were requested. Try again later.',
       'Your session ended. Sign in again.',
       'The check did not pass. Try again.',
       'The code could not be sent. Try again later.',
@@ -35,6 +39,28 @@ describe("the account's answers", () => {
     for (const message of said)
       expect(translate(message, 'pt'), message).not.toBe(message);
     setLanguage('en');
+  });
+
+  it.each([
+    ['Retry-After', { 'Retry-After': '900' }, 900_000],
+    ["Better Auth's X-Retry-After", { 'X-Retry-After': '3600' }, 3_600_000],
+    ['both', { 'Retry-After': '30', 'X-Retry-After': '60' }, 30_000],
+    [
+      'an unreadable one and a valid one',
+      { 'Retry-After': 'soon', 'X-Retry-After': '60' },
+      60_000,
+    ],
+    ['none', {}, null],
+    ['an empty one', { 'Retry-After': '' }, null],
+    ['zero', { 'Retry-After': '0' }, null],
+    ['a negative one', { 'X-Retry-After': '-5' }, null],
+    ['a fraction', { 'Retry-After': '1.5' }, null],
+    ['a date', { 'Retry-After': 'Sat, 19 Dec 2026 12:00:00 GMT' }, null],
+    ['over a day', { 'Retry-After': '99999999' }, null],
+  ])('give the time to wait with %s', (_, headers, wait) => {
+    expect(retryWait(new Headers(headers as Record<string, string>))).toBe(
+      wait,
+    );
   });
 
   it('make the export a backup that imports, with the account and its deletion marks', () => {

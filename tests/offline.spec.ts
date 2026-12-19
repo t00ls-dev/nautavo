@@ -7,6 +7,7 @@ import {
   saveRoute,
   setLanguage,
   openSavedRoutes,
+  expectSaved,
 } from './app-helpers';
 // Without a connection, an open page keeps working with what it has; these
 // tests use the production preview started by playwright.config.ts, where the
@@ -159,7 +160,7 @@ test('a saved route opens without a connection, without routing requests, and do
   await routedPair(page);
   await page.locator('#route-name').fill('Offline route');
   await saveRoute(page);
-  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  await expectSaved(page, { routes: 1 });
 
   await goOffline(context, true);
   let routing = 0;
