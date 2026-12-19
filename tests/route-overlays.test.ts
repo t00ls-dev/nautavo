@@ -1,7 +1,12 @@
 import { expect, it } from 'vitest';
 import { meters, type Coord } from '../src/core';
-import { sliceByRanges, sliceInOrder } from '../src/route-overlays';
-import { repeatedRanges, splitByRepeat } from '../src/route-marks';
+import { attentionRanges, attentionStretches } from '../src/attention';
+import { sliceByRanges, sliceInOrder, type Range } from '../src/route-overlays';
+import {
+  passRangesOf,
+  repeatedRanges,
+  splitByRepeat,
+} from '../src/route-marks';
 import { random } from './random';
 
 // About 111.2 m per 0.001° along the equator.
@@ -106,4 +111,68 @@ it('cuts ranges in order as a walk over every edge does, on generated tracks', (
   }
   // Most cases cut around stretches travelled both ways.
   expect(withRepeats).toBeGreaterThan(150);
+});
+
+it('draws the same Attention stretches, and as many, however a road used both ways is drawn (#467)', () => {
+  // 6 km east and back, the return 25 m north from 2 to 4 km.
+  const out = east(54);
+  const back = east(54)
+    .reverse()
+    .map(([, lon]): Coord => [lon > 0.018 && lon < 0.036 ? 0.000225 : 0, lon]);
+  const segments = [[...out, ...back.slice(1)]];
+  const total = length(segments[0]);
+  // Edges that cross the pieces a drawing cuts: a climb from the same road
+  // into the divided one, unpaved road over the turn, the dark from the
+  // divided return onto the same road.
+  const stretches = attentionStretches({
+    grade: [
+      { from: 1500, to: 2500, kind: 'steep-up' },
+      { from: total - 2500, to: total - 1500, kind: 'steep-down' },
+    ],
+    surface: [{ from: 5800, to: 6200, kind: 'unpaved' }],
+    daylight: [{ from: 9000, to: total, kind: 'night' }],
+  });
+  const ranges = attentionRanges(stretches, total);
+  /** The stretches of each kind back from the pieces a drawing sends to the map. */
+  const drawn = (passes: Range[]) => {
+    const found: Record<string, { from: number; to: number }[]> = {};
+    let at = 0;
+    for (const piece of sliceByRanges(
+      segments,
+      splitByRepeat(ranges, passes),
+    )) {
+      const from = at;
+      at += length(piece.coords);
+      const list = (found[piece.kind] ??= []);
+      const last = list.at(-1);
+      if (last && Math.abs(last.to - from) < 1e-6) last.to = at;
+      else list.push({ from, to: at });
+    }
+    return Object.fromEntries(
+      Object.entries(found)
+        .filter(([kind]) => kind !== 'road')
+        .map(([kind, list]) => [
+          kind,
+          list.map((r) => [Math.round(r.from), Math.round(r.to)]),
+        ]),
+    );
+  };
+  // The legend's events, as the map draws them along the route.
+  const expected: Record<string, number[][]> = {};
+  for (const r of ranges)
+    if (r.kind !== 'road')
+      (expected[r.kind] ??= []).push([Math.round(r.from), Math.round(r.to)]);
+  const before = drawn(repeatedRanges(segments)),
+    after = drawn(passRangesOf(segments));
+  // The drawing cuts the stretches into more pieces, never into more stretches.
+  expect(
+    sliceByRanges(segments, splitByRepeat(ranges, passRangesOf(segments)))
+      .length,
+  ).toBeGreaterThan(Object.values(after).flat().length);
+  expect(before).toEqual(expected);
+  expect(after).toEqual(expected);
+  const count = (found: Record<string, unknown[]>) =>
+    Object.values(found).reduce((n, list) => n + list.length, 0);
+  expect(count(after)).toBe(count(before));
+  expect(count(after)).toBe(5);
 });

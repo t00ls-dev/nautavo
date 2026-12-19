@@ -248,6 +248,47 @@ export function overlayFeatures(
     );
   }, source);
 }
+/**
+ * The lines an overlay of the planner map draws, with their properties and
+ * points as `[latitude, longitude]`.
+ */
+export function overlayLines(
+  page: Page,
+  source: string,
+): Promise<
+  { properties: Record<string, unknown>; coords: [number, number][] }[]
+> {
+  return page.evaluate((id) => {
+    const gl = (
+      window as unknown as {
+        plannerMap: {
+          gl(): {
+            getSource(id: string):
+              | {
+                  serialize(): {
+                    data: {
+                      features: {
+                        properties: Record<string, unknown>;
+                        geometry: { type: string; coordinates: unknown };
+                      }[];
+                    };
+                  };
+                }
+              | undefined;
+          } | null;
+        };
+      }
+    ).plannerMap.gl();
+    return (gl?.getSource(id)?.serialize().data.features ?? [])
+      .filter((f) => f.geometry.type === 'LineString')
+      .map((f) => ({
+        properties: f.properties,
+        coords: (f.geometry.coordinates as [number, number][]).map(
+          ([lon, lat]): [number, number] => [lat, lon],
+        ),
+      }));
+  }, source);
+}
 /** Kinds of route coloring drawn on the planner map. */
 export async function coloringKinds(page: Page): Promise<string[]> {
   return (await overlayFeatures(page, 'rg-coloring')).map((f) =>

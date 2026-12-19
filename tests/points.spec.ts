@@ -5,17 +5,21 @@ import {
   mapReady,
   mockBasemap,
   overlayFeatures,
+  overlayLines,
 } from './map-helpers';
 import {
   decodeState,
   defaults,
   encodeState,
   encodeStateV1,
+  meters,
   MAX_POINTS,
   readTrackFile,
   type State,
 } from '../src/core';
 import { random } from './random';
+import { decodePolyline } from '../src/routing';
+import { encodePolyline } from '../src/road-attributes';
 import { readFile } from 'node:fs/promises';
 import { LIBRARY_DATABASE } from '../src/saved-routes';
 import { SESSION } from '../src/preferences';
@@ -61,23 +65,25 @@ const start = '-22.930929, -43.238286',
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
 });
+/** The mocked router's answer: one step along the main road. */
+const ROUTE = {
+  legs: [
+    {
+      steps: [
+        {
+          name: 'Main road',
+          ref: 'BR-101',
+          distance: 42000,
+          duration: 2940,
+          maneuver: { type: 'depart' },
+        },
+      ],
+    },
+  ],
+};
 async function setup(page: Page) {
   await mockBasemap(page);
-  await mockRouting(page, {
-    legs: [
-      {
-        steps: [
-          {
-            name: 'Main road',
-            ref: 'BR-101',
-            distance: 42000,
-            duration: 2940,
-            maneuver: { type: 'depart' },
-          },
-        ],
-      },
-    ],
-  });
+  await mockRouting(page, ROUTE);
   await page.goto(base);
   await setLanguage(page, 'en');
   await mapReady(page);
@@ -247,27 +253,92 @@ for (const mobile of [false, true]) {
     });
   });
 }
-test('route marks: arrows by default, parallel lines on a round trip, persisted and translated', async ({
+test('route marks: arrows by default, a round trip on one road as one line with two-way arrows, on two carriageways as two real lines with their own, persisted and translated (#467)', async ({
   page,
 }) => {
   let routes = 0;
   page.on('request', (request) => {
-    if (request.url().includes('/route/v1/driving/')) routes++;
+    if (/\/route\?json=|\/route\/v1\/driving\//.test(request.url())) routes++;
   });
   await setup(page);
+  // The round trip comes back on the same road, or `apart` meters north of
+  // it on a carriageway of its own.
+  let apart = 0;
+  await page.route(/\/route\?json=/, (r) => {
+    const answer = valhallaAnswer(r.request().url(), ROUTE);
+    const legs = answer.trip.legs;
+    if (legs.length === 2 && apart) {
+      const [from, to] = [legs[0].shape, legs[1].shape].map(
+        (shape) => decodePolyline(shape)[0],
+      );
+      const north = apart * 0.0000089932;
+      legs[1].shape = encodePolyline([
+        to,
+        [to[0] + north, to[1]],
+        [from[0] + north, from[1]],
+        from,
+      ]);
+      legs[1].maneuvers.at(-1)!.begin_shape_index = 3;
+    }
+    return r.fulfill({ json: answer });
+  });
   await fillPair(page);
   // A typed route is not framed on its own; arrows are drawn in view.
   await pressMapTool(page, 'fit');
   const arrows = async () => (await overlayFeatures(page, 'rg-marks')).length;
-  const passes = async () =>
-    (await overlayFeatures(page, 'rg-route')).filter((f) => f.repeated).length;
+  const length = (coords: [number, number][]) =>
+    coords.slice(1).reduce((sum, c, i) => sum + meters(coords[i], c), 0);
+  /** Meters of the route the arrows mark two-way and one-way. */
+  const marked = async () => {
+    const lines = await overlayLines(page, 'rg-marks');
+    const of = (two: boolean) =>
+      lines
+        .filter((l) => !!l.properties.two === two)
+        .reduce((sum, l) => sum + length(l.coords), 0);
+    return { two: of(true), one: of(false) };
+  };
+  const total = (lines: { coords: [number, number][] }[]) =>
+    lines.reduce((sum, l) => sum + length(l.coords), 0);
+  const coord = (p: string) => p.split(', ').map(Number);
+  const fixed = (coords: number[][]) =>
+    coords.map((c) => c.map((n) => n.toFixed(6)).join(' '));
+  /** The points of drawn lines, in order, each joint once. */
+  const points = (lines: { coords: [number, number][] }[]) =>
+    fixed(lines.flatMap((l) => l.coords)).filter(
+      (c, i, all) => i === 0 || c !== all[i - 1],
+    );
+  /** The route as drawn, and whether its line is shifted off its points. */
+  const drawn = () =>
+    Promise.all([
+      overlayLines(page, 'rg-route'),
+      page.evaluate(() =>
+        (
+          window as unknown as {
+            plannerMap: {
+              gl(): { getPaintProperty(id: string, name: string): unknown };
+            };
+          }
+        ).plannerMap
+          .gl()
+          .getPaintProperty('rg-route-line', 'line-offset'),
+      ),
+    ]);
   await expect.poll(arrows).toBeGreaterThan(0);
-  expect(await passes()).toBe(0);
+  expect((await marked()).two).toBe(0);
   // Round trip: the mocked router returns the same straight road back.
   await page.locator('#roundtrip').click();
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
-  // The road out and the road back: one offset line each.
-  await expect.poll(passes).toBe(2);
+  // One line on the road's own points, both ways shown on it: two-way
+  // arrows all along it, none of the way back on top of them.
+  const way = total(await overlayLines(page, 'rg-route')) / 2;
+  await expect
+    .poll(async () => (await marked()).two)
+    .toBeGreaterThan(way * 0.95);
+  expect((await marked()).one).toBeLessThan(way * 0.05);
+  const [lines, offset] = await drawn();
+  // Each leg on the road's own points, the way back over the way out.
+  expect(points(lines)).toEqual(fixed([start, end, start].map(coord)));
+  expect(offset).toBeUndefined();
   const before = routes;
   await page.locator('#layers-toggle').click();
   await expect(page.locator('#marks-heading')).toHaveText('Route marks');
@@ -292,6 +363,23 @@ test('route marks: arrows by default, parallel lines on a round trip, persisted 
   );
   await page.locator('#marks-arrows').check();
   await expect.poll(arrows).toBeGreaterThan(0);
+  // The way back on a carriageway of its own, 25 m north: two lines, each
+  // on the router's own points with no shift, each with its own arrows.
+  apart = 25;
+  await page.reload();
+  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+  await mapReady(page);
+  const north = 25 * 0.0000089932;
+  const [s, e] = [start, end].map(coord);
+  await expect
+    .poll(async () => points((await drawn())[0]))
+    .toEqual(fixed([s, e, [e[0] + north, e[1]], [s[0] + north, s[1]], s]));
+  const [apartLines, apartOffset] = await drawn();
+  expect(apartOffset).toBeUndefined();
+  await expect
+    .poll(async () => (await marked()).one)
+    .toBeGreaterThan(total(apartLines) * 0.95);
+  expect((await marked()).two).toBe(0);
 });
 test('address searches belong to their own point and do not fire while typing', async ({
   page,

@@ -4,6 +4,12 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
+## 2026-12-19
+
+### Changed
+
+- On the map, a road the route uses both ways, as on a round trip, is now one line with two-way arrows instead of two parallel lines; the two carriageways of a divided road show where they run, each with arrows its own way, and arrows no longer crowd in tight bends. With a route coloring, each pass colors its own half of a road used both ways, at every zoom.
+
 ## 2026-12-18
 
 ### Added
