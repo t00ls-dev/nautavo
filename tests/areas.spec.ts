@@ -1,17 +1,21 @@
 import { test, expect, type Page } from '@playwright/test';
 import {
   base,
+  behindMore,
   coveredControls,
   mockRouting,
   openArea,
   overlapping,
   PLANNER_OVERLAYS,
+  reachedControls,
   safeArea,
   NO_INSETS,
   saveRoute,
   setLanguage,
+  tapMore,
   travelRoute,
   twoPointLink,
+  watchBehindMore,
   type AppArea,
   expectSaved,
 } from './app-helpers';
@@ -771,12 +775,16 @@ test.describe('by touch', () => {
       | 'moved away and back'
       | 'lifted elsewhere'
       | 'held'
+      | 'below it'
       | 'with a second finger' = 'tap',
   ) =>
     page.locator(control).evaluate(async (target, kind) => {
       const box = target.getBoundingClientRect();
       // Near its top for a finger that then leaves it by a little.
-      const y = box.y + (kind === 'lifted elsewhere' ? 4 : box.height / 2);
+      const y =
+        kind === 'below it'
+          ? box.bottom + 16
+          : box.y + (kind === 'lifted elsewhere' ? 4 : box.height / 2);
       const finger = (identifier: number, dy = 0) =>
         new Touch({
           identifier,
@@ -887,11 +895,13 @@ test.describe('by touch', () => {
     'moved away and back',
     'lifted elsewhere',
     'held',
+    'below it',
     'with a second finger',
   ] as const)
     test(`a touch on Saved that is no tap does nothing after a keyboard is put down (${kind})`, async ({
       page,
     }) => {
+      await (await safeArea(page)).set({ ...NO_INSETS, bottom: 34 });
       await routed(page, 'pt');
       await draftPutDown(page);
       await touchesOnly(page, '#nav-saved', kind);
@@ -1007,10 +1017,17 @@ for (const { width, height } of [
       await page.keyboard.press('Escape');
       await expect(menu).toBeHidden();
       await expect(more).toBeFocused();
-      // Another area closes it and opens in the same tap.
+      // A press on another area only closes it, as anywhere outside it.
       await more.click();
-      await page.locator('#nav-saved').click();
+      const saved = (await page.locator('#nav-saved').boundingBox())!;
+      await page.mouse.click(
+        saved.x + saved.width / 2,
+        saved.y + saved.height / 2,
+      );
       await expect(menu).toBeHidden();
+      await expect(more).toBeFocused();
+      await expect(page.locator('#saved-area')).toBeHidden();
+      await page.locator('#nav-saved').click();
       await expect(page.locator('#saved-area')).toBeVisible();
       // Settings is an area of its own; More marks it where it holds it.
       await openArea(page, 'settings');
@@ -1024,6 +1041,189 @@ for (const { width, height } of [
         );
       }
     });
+
+// With More open a screen reader must neither read nor press what is behind
+// it, and a finger must not either: two ways in, each held by itself
+// (src/popup-menu.ts). Chromium shows what it offers a screen reader and what
+// each press does; VoiceOver's own cursor needs an iPhone.
+test.describe('an open More holds the page behind it', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  /** What the harmless controls of Plan used here hold. */
+  const behind = (page: Page) =>
+    page.evaluate(() => ({
+      area: document.body.dataset.area,
+      sheet: document
+        .getElementById('panel-toggle')!
+        .getAttribute('aria-expanded'),
+      layers: document
+        .getElementById('layers-toggle')!
+        .getAttribute('aria-expanded'),
+      tab: document.querySelector('[role="tab"][aria-selected="true"]')?.id,
+      hash: location.hash,
+    }));
+
+  for (const { width, height } of [
+    { width: 320, height: 568 },
+    { width: 390, height: 844 },
+    { width: 568, height: 320 },
+  ])
+    for (const language of ['en', 'pt'] as const)
+      test(`focus and screen readers reach only its options and More at ${width}×${height} (${language})`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height });
+        await routed(page, language);
+        const all = await reachedControls(page);
+        await tapMore(page);
+        await expect(page.locator('#more-settings')).toBeFocused();
+        const names =
+          language === 'pt'
+            ? ['Mais', 'Ajustes', 'Ajuda', 'Novidades']
+            : ['More', 'Settings', 'Help', "What's new"];
+        expect(await reachedControls(page)).toEqual(names);
+        const inside = ['more-settings', 'more-help', 'more-changelog'];
+        const visited: string[] = [];
+        for (let press = 0; press < 12; press++) {
+          await page.keyboard.press('Tab');
+          visited.push(
+            await page.evaluate(() => document.activeElement?.id ?? ''),
+          );
+        }
+        // The body (no id) is where the browser's own controls come in.
+        expect(visited.slice(0, 2)).toEqual(inside.slice(1));
+        expect(
+          visited.filter((id) => id && ![...inside, 'nav-more'].includes(id)),
+        ).toEqual([]);
+        await page.locator('#more-help').focus();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#more-menu')).toBeHidden();
+        await expect(page.locator('#nav-more')).toBeFocused();
+        expect(await reachedControls(page)).toEqual(all);
+      });
+
+  test('a tap outside it, on the panel, the map, another area or More, only closes it', async ({
+    page,
+  }) => {
+    await routed(page);
+    const before = await behind(page);
+    await watchBehindMore(page);
+    for (const target of [
+      '#panel-toggle',
+      '#layers-toggle',
+      '#travel-route',
+      '#nav-saved',
+      '#nav-plan',
+      '#nav-more',
+      '#map',
+    ]) {
+      const box = (await page.locator(target).boundingBox())!;
+      // Opened with no touch for a tap on More itself, or the two would be
+      // one double tap, whose second click Chromium drops.
+      if (target === '#nav-more')
+        await page
+          .locator(target)
+          .evaluate((control: HTMLElement) => control.click());
+      else await tapMore(page);
+      // The map by its top left, away from the menu and the panel.
+      const [x, y] =
+        target === '#map' ? [60, 200] : [box.width / 2, box.height / 2];
+      await page.touchscreen.tap(box.x + x, box.y + y);
+      await expect(page.locator('#more-menu'), target).toBeHidden();
+      await expect(page.locator('#nav-more'), target).toBeFocused();
+      expect(await behind(page), target).toEqual(before);
+    }
+    expect(await behindMore(page)).toEqual([]);
+    // The page is back: the next tap is whole.
+    await page.locator('#layers-toggle').tap();
+    expect((await behind(page)).layers).toBe('true');
+  });
+
+  test('a control behind it, even one it covers, does nothing when a screen reader presses it', async ({
+    page,
+  }) => {
+    await routed(page);
+    const before = await behind(page);
+    await watchBehindMore(page);
+    await tapMore(page);
+    const covered = await page.evaluate(() => {
+      const menu = document
+        .getElementById('more-menu')!
+        .getBoundingClientRect();
+      const box = document
+        .getElementById('tab-elevation')!
+        .getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      return x > menu.left && x < menu.right && y > menu.top && y < menu.bottom;
+    });
+    expect(covered).toBe(true);
+    for (const target of [
+      '#tab-elevation',
+      '#layers-toggle',
+      '#panel-toggle',
+      '#nav-saved',
+    ]) {
+      await tapMore(page);
+      // As a screen reader presses it, with no touch.
+      await page
+        .locator(target)
+        .evaluate((control: HTMLElement) => control.click());
+      await expect(page.locator('#more-menu'), target).toBeHidden();
+      await expect(page.locator('#nav-more'), target).toBeFocused();
+      expect(await behind(page), target).toEqual(before);
+    }
+    expect(await behindMore(page)).toEqual([]);
+  });
+
+  for (const way of ['tap', 'Enter', 'screen reader'] as const)
+    test(`each option opens its area and takes the focus there, also from that area (${way})`, async ({
+      page,
+    }) => {
+      await routed(page);
+      for (const [area, title] of [
+        ['settings', '#settings-title'],
+        ['help', '#help-area .area-title'],
+        ['changelog', '#changelog-area .area-title'],
+      ] as const)
+        for (const from of ['another area', 'the same area']) {
+          const option = page.locator(`#more-${area}`);
+          await tapMore(page);
+          if (way === 'tap') await option.tap();
+          else if (way === 'Enter') await option.press('Enter');
+          else await option.evaluate((control: HTMLElement) => control.click());
+          await expect(page.locator('#more-menu')).toBeHidden();
+          await expect(page.locator('body')).toHaveAttribute('data-area', area);
+          await expect(page.locator(title), from).toBeFocused();
+          expect(await page.locator('.menu-shield').count()).toBe(0);
+        }
+    });
+
+  test('it does not stay over the page when the bar turns into the rail or the browser goes back', async ({
+    page,
+  }) => {
+    await routed(page);
+    const free = () =>
+      page.evaluate(
+        () =>
+          !document.querySelector('main')!.inert &&
+          !document.querySelector('.menu-shield'),
+      );
+    await openArea(page, 'help');
+    await tapMore(page);
+    expect(await free()).toBe(false);
+    await page.goBack();
+    await expect(page.locator('body')).toHaveAttribute('data-area', 'plan');
+    await expect(page.locator('#more-menu')).toBeHidden();
+    expect(await free()).toBe(true);
+    await tapMore(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.locator('#nav-more')).toBeHidden();
+    await expect.poll(free).toBe(true);
+    await page.locator('#nav-saved').click();
+    await expect(page.locator('#saved-area')).toBeVisible();
+  });
+});
 
 for (const [width, height] of [
   [760, 501],

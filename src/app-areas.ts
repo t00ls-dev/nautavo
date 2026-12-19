@@ -5,6 +5,7 @@ import {
   isPage,
   MORE,
   navControl,
+  onControl,
   opensElsewhere,
   setupMore,
   type Area,
@@ -168,11 +169,14 @@ export function setupAreas(options: { account: boolean }): void {
         if (control instanceof HTMLAnchorElement && opensElsewhere(event))
           return;
         event.preventDefault();
-        showArea(area);
+        // The area already shown, chosen again in More: its title.
+        if (area === current && control !== button) focusIn(area, false);
+        else showArea(area);
       };
   }
   navButton('account').hidden = !options.account;
-  setupMore();
+  // Closed before the area shown takes the focus, as on the browser's Back.
+  areaChanges.addEventListener('change', setupMore());
   watchKeyboard();
   finishTapAfterKeyboard($('app-nav'));
   // The brand, as a picture only: Plan's is a link that starts a new route,
@@ -256,8 +260,11 @@ function finishTapAfterKeyboard(nav: HTMLElement) {
       drop();
       if (event.touches.length !== 1) return;
       if (!putDown || document.activeElement !== putDown) return;
-      control = (event.target as Element).closest<HTMLElement>('button, a');
+      const pressed = (event.target as Element).closest<HTMLElement>(
+        'button, a',
+      );
       down = at(event);
+      control = pressed && onControl(pressed, down.x, down.y) ? pressed : null;
     },
     { passive: true },
   );
@@ -277,6 +284,7 @@ function finishTapAfterKeyboard(nav: HTMLElement) {
     const up = at(event);
     if (!isTap(from, up)) return;
     if (!pressed.contains(document.elementFromPoint(up.x, up.y))) return;
+    if (!onControl(pressed, up.x, up.y)) return;
     event.preventDefault();
     putDown = null;
     pressed.click();

@@ -434,8 +434,9 @@ export function setupPanel(map: PlannerMap): void {
   // leaves the panel's stacking context while it shows.
   const exportMenu = $('export-menu');
   const exportHome = exportMenu.parentElement!;
-  const showExports = popupMenu($('export'), exportMenu, () => {
-    (exportOverPage() ? document.body : exportHome).append(exportMenu);
+  const showExports = popupMenu($('export'), exportMenu, {
+    onOpen: () =>
+      (exportOverPage() ? document.body : exportHome).append(exportMenu),
   });
   // A tap on the dimmed page around the sheet or card lands on the menu's
   // backdrop.

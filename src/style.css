@@ -548,6 +548,15 @@ header button.icon-control {
 .app-nav .button-label {
   white-space: nowrap;
 }
+/* Under an open More, over the rest of the page: takes the presses outside
+   the menu, which only close it (src/popup-menu.ts). */
+.menu-shield {
+  position: fixed;
+  z-index: 800;
+  inset: 0;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
 /* More's menu: over the areas and beside its button. */
 .more-menu {
   position: fixed;
@@ -566,6 +575,7 @@ header button.icon-control {
   align-items: center;
   justify-content: flex-start;
   gap: 12px;
+  position: relative;
   width: 100%;
   min-height: 44px;
   padding: 0 12px;
@@ -576,6 +586,16 @@ header button.icon-control {
   font-size: 15px;
   font-weight: 500;
   text-decoration: none;
+}
+/* The whole row is the choice, its rounded corners too. */
+.more-menu > :is(button, a)::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+/* Its focus ring over the next row, whose fill would cut it. */
+.more-menu > :focus-visible {
+  z-index: 1;
 }
 .more-menu > :is(button, a):hover {
   background: var(--color-subtle);
@@ -662,9 +682,24 @@ header button.icon-control {
     max-height: calc(100dvh - var(--nav-bar) - 16px);
   }
   .app-nav :is(button, a) {
+    position: relative;
     flex: 1 1 0;
     height: 56px;
     padding-inline: 0;
+  }
+  /* Each control's part of the bar, from its border down through the safe
+     area, with no blank left for a screen reader to look behind
+     (`navControl`, src/app-nav.ts). */
+  .app-nav :is(button, a)::after {
+    position: absolute;
+    inset: -5px 0 calc(-3px - env(safe-area-inset-bottom, 0px));
+    content: '';
+  }
+  .app-nav #nav-plan::after {
+    left: calc(-4px - env(safe-area-inset-left, 0px));
+  }
+  .app-nav #nav-more::after {
+    right: calc(-4px - env(safe-area-inset-right, 0px));
   }
   .app-nav .button-icon {
     padding-inline: 14px;
@@ -733,6 +768,10 @@ header button.icon-control {
     gap: 4px;
     height: 44px;
     padding-block: 0;
+  }
+  .app-nav :is(button, a)::after {
+    top: -1px;
+    bottom: calc(0px - env(safe-area-inset-bottom, 0px));
   }
   .app-nav .button-icon {
     padding: 3px 6px;

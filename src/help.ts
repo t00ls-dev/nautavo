@@ -80,9 +80,7 @@ function apply() {
     .forEach((link) => (link.href = './' + location.hash));
   for (const [label, word] of navWords) {
     label.textContent = translate(word, lang);
-    label
-      .closest('[aria-label].icon-control')
-      ?.setAttribute('aria-label', label.textContent);
+    label.closest('a, button')?.setAttribute('aria-label', label.textContent);
   }
   linkPages(lang, location.hash);
   history.replaceState(

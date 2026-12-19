@@ -1,12 +1,18 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import {
+  NO_INSETS,
   base,
+  behindMore,
   coveredControls,
   mockRouting,
   openArea,
+  reachedControls,
+  safeArea,
   separatePages,
   setLanguage,
+  tapMore,
   twoPointLink,
+  watchBehindMore,
 } from './app-helpers';
 import { mockTurnstile } from './account-browser';
 import { mapIdle, mockBasemap } from './map-helpers';
@@ -300,6 +306,270 @@ test('Help opened on its own goes to each area, the route of its address kept', 
     // Handed over once, and not in the address.
     expect(page.url()).not.toContain('area');
     expect(await page.evaluate(() => window.name)).toBe('');
+  }
+});
+
+for (const path of ['help', 'changelog'])
+  test(`an open More holds the page behind it on ${path} opened on its own`, async ({
+    page,
+  }) => {
+    await page.goto(`${base}${path}`);
+    await watchBehindMore(page);
+    const url = page.url();
+    await tapMore(page);
+    await expect(page.locator('#more-settings')).toBeFocused();
+    expect(await reachedControls(page)).toEqual([
+      'More',
+      'Settings',
+      'Help',
+      "What's new",
+    ]);
+    const more = page.locator('#nav-more');
+    const saved = (await page.locator('#nav-saved').boundingBox())!;
+    for (const [x, y] of [
+      [195, 300],
+      [saved.x + saved.width / 2, saved.y + saved.height / 2],
+    ] as const) {
+      await tapMore(page);
+      await page.touchscreen.tap(x, y);
+      await expect(page.locator('#more-menu')).toBeHidden();
+      await expect(more).toBeFocused();
+    }
+    await tapMore(page);
+    await page
+      .locator('#nav-saved')
+      .evaluate((control: HTMLElement) => control.click());
+    await expect(page.locator('#more-menu')).toBeHidden();
+    await expect(more).toBeFocused();
+    expect(await behindMore(page)).toEqual([]);
+    expect(page.url()).toBe(url);
+    await tapMore(page);
+    await page.locator('#more-settings').tap();
+    await expect(page.locator('body')).toHaveAttribute('data-area', 'settings');
+  });
+
+/**
+ * What a finger exploring the bar finds, point by point: those where WebKit
+ * would look past the bar, with no control of its own part there, and whether
+ * the page has text behind it.
+ */
+const exploreBar = (page: Page) =>
+  page.evaluate(() => {
+    const nav = document.getElementById('app-nav')!;
+    const bar = nav.getBoundingClientRect();
+    const controls = [...nav.querySelectorAll('button, a')].filter((control) =>
+      control.checkVisibility(),
+    );
+    const wrong: string[] = [];
+    let points = 0;
+    for (let y = Math.ceil(bar.top); y < innerHeight; y++)
+      for (let x = 0; x < innerWidth; x += 3) {
+        points++;
+        const hit = document.elementFromPoint(x, y);
+        const at = controls.findIndex((control) => control.contains(hit));
+        const box = controls[at]?.getBoundingClientRect();
+        // Two controls meet within a pixel; the first and the last reach the
+        // sides of the screen.
+        if (
+          !box ||
+          (at > 0 && x < box.left - 1) ||
+          (at < controls.length - 1 && x > box.right + 1)
+        )
+          wrong.push(`${x},${y - bar.top} ${hit?.id || hit?.tagName}`);
+      }
+    const walker = document.createTreeWalker(
+      document.querySelector('main')!,
+      NodeFilter.SHOW_TEXT,
+    );
+    let behind = 0;
+    while (walker.nextNode()) {
+      if (!walker.currentNode.parentElement!.checkVisibility()) continue;
+      const range = document.createRange();
+      range.selectNode(walker.currentNode);
+      for (const line of range.getClientRects())
+        if (line.bottom > bar.top && line.top < bar.bottom) behind++;
+    }
+    const above = document.elementFromPoint(innerWidth / 2, bar.top - 2);
+    return {
+      points,
+      wrong,
+      behind,
+      pageAbove: !!above?.closest('main') && !above.closest('[inert]'),
+    };
+  });
+
+/** The controls of the bar (a navigation) or of More's menu (a group) as a
+ * screen reader gets them: their names, each with whatever else inside it
+ * answers by itself. */
+async function elementsOf(page: Page, role: 'navigation' | 'group') {
+  const named =
+    role === 'navigation' ? ['Main', 'Principal'] : ['More', 'Mais'];
+  const session = await page.context().newCDPSession(page);
+  const { nodes } = await session.send('Accessibility.getFullAXTree');
+  await session.detach();
+  const byId = new Map(nodes.map((node) => [node.nodeId, node]));
+  type Node = (typeof nodes)[number];
+  const inside = (node: Node): Node[] =>
+    (node.childIds ?? []).flatMap((id) => {
+      const child = byId.get(id);
+      if (!child) return [];
+      return child.ignored ? inside(child) : [child, ...inside(child)];
+    });
+  const bar = nodes.find(
+    (node) =>
+      !node.ignored &&
+      node.role?.value === role &&
+      named.includes(String(node.name?.value)),
+  )!;
+  return inside(bar).map((node) => String(node.name?.value));
+}
+
+// A finger exploring the bar with VoiceOver must find its controls, never the
+// text the page has behind it. Chromium shows what each point and control
+// gives; what VoiceOver then says needs an iPhone.
+for (const { width, height, insets } of [
+  { width: 320, height: 568, insets: NO_INSETS },
+  { width: 390, height: 844, insets: { ...NO_INSETS, top: 47, bottom: 34 } },
+  {
+    width: 844,
+    height: 390,
+    insets: { top: 0, right: 47, bottom: 21, left: 47 },
+  },
+])
+  for (const pt of [false, true])
+    test(`every point of the bar is one of its controls at ${width}×${height} (${pt ? 'pt' : 'en'})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await (await safeArea(page)).set(insets);
+      const room = width >= 600;
+      const names = pt
+        ? ['Planejar', 'Salvos', 'Minha conta', 'Ajustes', 'Mais']
+        : ['Plan', 'Saved', 'My account', 'Settings', 'More'];
+      const check = async (where: string, behind: boolean) => {
+        const found = await exploreBar(page);
+        expect(found.points, where).toBeGreaterThan(1000);
+        expect(found.wrong, where).toEqual([]);
+        expect(found.pageAbove, where).toBe(true);
+        if (behind) expect(found.behind, where).toBeGreaterThan(0);
+        expect(await elementsOf(page, 'navigation'), where).toEqual(
+          names.filter((_, i) => room || i !== 3),
+        );
+      };
+      for (const path of ['help', 'changelog']) {
+        await page.goto(`${base}${path}?lang=${pt ? 'pt' : 'en'}`);
+        await expect(page.locator('#nav-more .button-label')).toBeVisible();
+        await page.evaluate(() => scrollTo(0, 700));
+        await check(path, true);
+      }
+      await page.goto(`${base}?lang=${pt ? 'pt' : 'en'}`);
+      for (const area of [
+        'plan',
+        'saved',
+        'account',
+        'settings',
+        'help',
+        'changelog',
+      ] as const) {
+        await openArea(page, area);
+        if (area === 'help' || area === 'changelog')
+          await expect(page.locator(`#${area}-area h2`).first()).toBeAttached();
+        await check(`${area} area`, false);
+      }
+    });
+
+for (const { width, height } of [
+  { width: 320, height: 568 },
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+])
+  for (const pt of [false, true])
+    test(`each choice of More is one element over its whole row at ${width}×${height} (${pt ? 'pt' : 'en'})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      const names = (
+        pt
+          ? ['Ajustes', 'Ajuda', 'Novidades']
+          : ['Settings', 'Help', "What's new"]
+      ).slice(width >= 600 ? 1 : 0);
+      const rows = page.locator('#more-menu > :is(button, a):visible');
+      // The planner's Settings is a button there, and a link on the pages.
+      for (const path of ['', 'help', 'changelog']) {
+        const open = async () => {
+          await page.goto(`${base}${path}?lang=${pt ? 'pt' : 'en'}`);
+          await expect(page.locator('#nav-more .button-label')).toBeVisible();
+          if (!path) await openArea(page, 'plan');
+          await tapMore(page);
+        };
+        await open();
+        expect(await elementsOf(page, 'group'), path).toEqual(names);
+        await expect(rows).toHaveText(names);
+        const missed = await rows.evaluateAll((all) =>
+          all.flatMap((row) => {
+            const box = row.getBoundingClientRect();
+            const out: string[] = [];
+            for (let y = Math.ceil(box.top); y < Math.floor(box.bottom); y++)
+              for (let x = Math.ceil(box.left); x < Math.floor(box.right); x++)
+                if (!row.contains(document.elementFromPoint(x, y)))
+                  out.push(`${row.id} ${x},${y}`);
+            return out;
+          }),
+        );
+        expect(missed, path).toEqual([]);
+        // Beside the word, at the row's far end.
+        for (const id of await rows.evaluateAll((all) =>
+          all.map((r) => r.id),
+        )) {
+          if (!(await page.locator('#more-menu').isVisible())) await open();
+          const box = (await page.locator(`#${id}`).boundingBox())!;
+          await page.touchscreen.tap(
+            box.x + box.width - 6,
+            box.y + box.height / 2,
+          );
+          await expect(page.locator('#more-menu')).toBeHidden();
+          const area = id.replace('more-', '');
+          if (!path || area === 'settings')
+            await expect(page.locator('body')).toHaveAttribute(
+              'data-area',
+              area,
+            );
+          else await expect(page).toHaveURL(new RegExp(`/${area}\\b`));
+        }
+      }
+    });
+
+test("a tap over the bar's safe area still opens nothing, and one on a control or just past it does", async ({
+  page,
+}) => {
+  await (await safeArea(page)).set({ ...NO_INSETS, bottom: 34 });
+  const body = page.locator('body');
+  for (const path of ['', 'changelog']) {
+    const open = async () => {
+      await page.goto(base + path);
+      await expect(page.locator('#nav-more .button-label')).toBeVisible();
+      // A reload shows the area left open.
+      if (!path) await openArea(page, 'plan');
+    };
+    await open();
+    const url = page.url();
+    for (const id of ['nav-saved', 'nav-more']) {
+      const box = (await page.locator(`#${id}`).boundingBox())!;
+      for (const below of [16, 25, 34])
+        await page.touchscreen.tap(
+          box.x + box.width / 2,
+          box.y + box.height + below,
+        );
+    }
+    await expect(page.locator('#more-menu')).toBeHidden();
+    expect(page.url()).toBe(url);
+    if (!path) await expect(body).toHaveAttribute('data-area', 'plan');
+    const box = (await page.locator('#nav-saved').boundingBox())!;
+    for (const y of [box.y - 4, box.y + 1, box.y + box.height + 7]) {
+      await open();
+      await page.touchscreen.tap(box.x + box.width / 2, y);
+      await expect(body, `${y}`).toHaveAttribute('data-area', 'saved');
+    }
   }
 });
 

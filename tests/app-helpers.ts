@@ -539,6 +539,46 @@ export async function openArea(page: Page, area: AppArea) {
   );
 }
 
+/** The names of the controls a screen reader reaches, in the page's order. */
+export async function reachedControls(page: Page): Promise<string[]> {
+  const session = await page.context().newCDPSession(page);
+  const { nodes } = await session.send('Accessibility.getFullAXTree');
+  await session.detach();
+  const roles =
+    /^(button|link|switch|textbox|searchbox|combobox|tab|checkbox|radio|slider)$/;
+  return nodes
+    .filter((node) => !node.ignored && roles.test(String(node.role?.value)))
+    .map((node) => String(node.name?.value));
+}
+
+/** Opens More, if it is not open, as a finger does. */
+export async function tapMore(page: Page) {
+  const menu = page.locator('#more-menu');
+  if (await menu.isHidden()) await page.locator('#nav-more').tap();
+  await expect(menu).toBeVisible();
+}
+
+/**
+ * Keeps every press and key that reaches the page's content or another place
+ * of the main navigation, for `behindMore`.
+ */
+export const watchBehindMore = (page: Page) =>
+  page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as { behindMore: string[] }).behindMore = seen;
+    for (const type of ['pointerdown', 'touchstart', 'touchend', 'click'])
+      document.addEventListener(type, (event) => {
+        const target = event.target as Element;
+        if (target.closest('main, #app-nav') && !target.closest('#nav-more'))
+          seen.push(`${type} ${target.closest('[id]')?.id}`);
+      });
+    document.addEventListener('keydown', (event) => seen.push(event.key));
+  });
+export const behindMore = (page: Page) =>
+  page.evaluate(
+    () => (window as unknown as { behindMore: string[] }).behindMore,
+  );
+
 /**
  * Chooses the interface language: in Settings on the planner page (#304),
  * then back to the area shown before, and in the header of the content pages.
