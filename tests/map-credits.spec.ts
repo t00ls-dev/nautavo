@@ -477,6 +477,28 @@ function expectBeside(frame: CreditsFrame, at: string, settling = false) {
   expect(Math.round(frame.credits[2]), at).toBe(Math.round(right));
 }
 /**
+ * The next `count` frames, each measured as creditsFrame does and as it is
+ * painted: in a resize observer, which the browser calls once the frame is
+ * laid out and the app's own observer has followed the sheet. A timer after
+ * the frame may run once a task (the route arriving) has changed the sheet
+ * for the next one, and would measure a page that is never painted.
+ */
+const paintedFrames = (page: Page, count: number): Promise<CreditsFrame[]> =>
+  page.evaluate(`new Promise((done) => {
+    const measure = ${creditsFrame.toString()};
+    const frames = [];
+    const record = () => {
+      const laidOut = new ResizeObserver(() => {
+        laidOut.disconnect();
+        frames.push(measure());
+        if (frames.length < ${count}) requestAnimationFrame(record);
+        else done(frames);
+      });
+      laidOut.observe(document.body);
+    };
+    requestAnimationFrame(record);
+  })`);
+/**
  * Drags the sheet's handle by touch to `to` in even steps, checking the
  * credits after every step and on every frame of the settle that follows.
  */
@@ -496,19 +518,7 @@ async function dragChecked(page: Page, to: number, label: string) {
   }
   await touch('touchEnd');
   await session.detach();
-  // Every frame of the settle as painted: measured as creditsFrame does,
-  // right after the frame, once the sheet's measured height has caught up.
-  const frames: CreditsFrame[] = await page.evaluate(`new Promise((done) => {
-    const measure = ${creditsFrame.toString()};
-    const frames = [];
-    const record = () =>
-      setTimeout(() => {
-        frames.push(measure());
-        if (frames.length < 30) requestAnimationFrame(record);
-        else done(frames);
-      });
-    requestAnimationFrame(record);
-  })`);
+  const frames = await paintedFrames(page, 30);
   for (const [i, frame] of frames.entries())
     expectBeside(frame, `${label} settling, frame ${i}`, true);
   expectBeside(frames.at(-1)!, `${label} at rest`);
@@ -570,3 +580,39 @@ for (const [width, height] of [
       expect(reopened.full).toBe(false);
       expect(reopened.credits).toEqual(half.credits);
     });
+
+// The closed sheet grows by a line as its status gives way to the route's
+// name, distance and time: the credits rise with it in the same frame.
+test('the credits stay whole above the closed sheet as the route arrives', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await mockRouting(page);
+  const state = defaults();
+  state.points = [
+    { name: 'Start', coord: [-22.97, -43.18] },
+    { name: 'End', coord: [-23.02, -43.48] },
+  ];
+  await page.goto(base + encodeState(state));
+  await expect(page.locator('#download')).toBeEnabled();
+  await mapReady(page);
+  let arrive!: () => void;
+  const arrival = new Promise<void>((done) => (arrive = done));
+  await page.route(/\/route(\/v1\/driving\/|\?json=)/, async (route) => {
+    await arrival;
+    await route.fallback();
+  });
+  await page.locator('#reverse').tap();
+  await expect(page.locator('#peek-status')).toHaveText('Calculating…');
+  await page.locator('#panel-toggle').tap();
+  await expect(page.locator('body')).toHaveClass(/sheet-measured-closed/);
+  const before = (await paintedFrames(page, 1))[0];
+  const frames = paintedFrames(page, 60);
+  arrive();
+  for (const [i, frame] of (await frames).entries())
+    expectBeside(frame, `arriving, frame ${i}`);
+  await expect(page.locator('#peek-status')).toHaveText('Route ready.');
+  const after = (await paintedFrames(page, 1))[0];
+  expectBeside(after, 'arrived');
+  expect(after.sheetTop).toBeLessThan(before.sheetTop - 10);
+});

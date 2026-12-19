@@ -1458,10 +1458,14 @@ const detailOf = async (page: Page, name: string) =>
   page.locator(
     `#${(await warningOf(page, name).getAttribute('aria-controls'))!}`,
   );
-/** Every card of Saved routes has the same height. */
+/** Every card of Saved routes has the same height. Found and measured in one
+ * step of the page: each answer of the sync puts new rows in the list, and
+ * `evaluateAll`, which finds them first, can measure rows already gone. */
 const cardHeights = (page: Page) =>
-  savedRows(page).evaluateAll((rows) =>
-    rows.map((row) => Math.round(row.getBoundingClientRect().height)),
+  page.evaluate(() =>
+    [...document.querySelectorAll('#saved-list .library-row')].map((row) =>
+      Math.round(row.getBoundingClientRect().height),
+    ),
   );
 /** A route the account took on another device, as this device's sends. */
 const routeChange = (route: SavedRoute) => ({
@@ -1620,6 +1624,12 @@ test('mark in Saved routes a refused edit of a synced route and a route only her
   await warningOf(page, 'Travessia').click();
   await expect(await detailOf(page, 'Travessia')).toHaveText(
     'This route is only on this device. No room on the account.',
+  );
+  // The sync is over, bounded only by the test's own time: its last word is
+  // followed by the list's last redraw.
+  await expect(page.locator('#account-synced')).toHaveText(
+    'Not everything synced',
+    { timeout: 0 },
   );
   expect(await cardHeights(page)).toEqual(heights);
 
