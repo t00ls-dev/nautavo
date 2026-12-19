@@ -3,7 +3,7 @@ import { icon } from './icons';
 import { mapCredits, type BaseLayer, type MapCredit } from './basemap';
 import { optionalById } from './dom';
 import { mapCorner } from './map-controls';
-import { uprightPhone } from './panel';
+import { lowLandscape, uprightPhone } from './panel';
 
 /** Room kept between the credits' 44 px button and a map tool, in pixels. */
 const TOOL_CLEARANCE = 8;
@@ -18,32 +18,74 @@ const within = (a: DOMRect, b: DOMRect, room: number) =>
  * sheet, and follow it as it moves. They step left of the tool column
  * (credits-aside, style.css) only while the right edge would bring their
  * button within TOOL_CLEARANCE of a visible tool or onto the column's
- * box, which would take the tap. They come back as soon as there is room.
+ * box, which would take the tap; where a tool stands beside the column there
+ * too (the strip of the shortest phones), they step left of it as well.
+ * They come back as soon as there is room.
+ *
+ * Held sideways under 375 px tall, beside the open panel, where the map
+ * tools take two rows and the route is locked (Undo and Redo away), the map
+ * above the bar is too short for the lock hint, a notice and the credits in
+ * one column: the credits join the tools' corner, at the free end of their
+ * second row (style.css), and return to the map's corner when that ends.
  */
-function keepCreditsClear(map: PlannerMap, credits: HTMLElement) {
+function keepCreditsClear(
+  map: PlannerMap,
+  credits: HTMLElement,
+  dialog: HTMLElement,
+) {
   const corner = mapCorner(map, 'top-right');
   const shown = (element: Element) =>
     element.getClientRects().length > 0 &&
     getComputedStyle(element).visibility !== 'hidden';
+  const inToolRow = () => {
+    const body = document.body.classList;
+    return (
+      lowLandscape() &&
+      body.contains('map-tools-wrapped') &&
+      !body.contains('panel-closed') &&
+      !body.contains('map-fullscreen') &&
+      !corner.querySelector('.map-history > :enabled')
+    );
+  };
   const place = () => {
+    const parent = inToolRow() ? corner : map.container;
+    if (credits.parentElement !== parent) {
+      const focused = credits.contains(document.activeElement)
+        ? (document.activeElement as HTMLElement)
+        : null;
+      if (parent === corner) corner.append(credits);
+      else map.container.insertBefore(credits, dialog);
+      focused?.focus();
+    }
     // Where the credits would stand at the right edge, then what is there.
     credits.classList.remove('credits-aside');
+    credits.style.removeProperty('right');
     if (!uprightPhone()) return;
     const box = credits.getBoundingClientRect();
     if (!box.width) return;
+    const tools = [...corner.querySelectorAll('button')]
+      .filter((tool) => !tool.closest('#layers-menu') && shown(tool))
+      .map((tool) => tool.getBoundingClientRect());
+    const near = (at: DOMRect) =>
+      tools.filter((tool) => within(at, tool, TOOL_CLEARANCE));
     const crowded =
-      [...corner.querySelectorAll('button')].some(
-        (tool) =>
-          !tool.closest('#layers-menu') &&
-          shown(tool) &&
-          within(box, tool.getBoundingClientRect(), TOOL_CLEARANCE),
-      ) ||
+      near(box).length > 0 ||
       [...corner.children].some(
         (group) =>
           group.getClientRects().length > 0 &&
           within(box, group.getBoundingClientRect(), 0),
       );
     credits.classList.toggle('credits-aside', crowded);
+    if (!crowded) return;
+    // Beside the column, left of any tool still near, as often as it takes.
+    for (let at = credits.getBoundingClientRect(); ;) {
+      const close = near(at);
+      if (!close.length) break;
+      const shift = at.right - (Math.min(...close.map((t) => t.left)) - 10);
+      const right = parseFloat(getComputedStyle(credits).right) + shift;
+      credits.style.right = `${right}px`;
+      at = credits.getBoundingClientRect();
+    }
   };
   // The sheet's height (--sheet-height) and state live on the body; the
   // tools show, hide and move in their corner; the map's size changes.
@@ -162,7 +204,7 @@ export function setupMapCredits(map: PlannerMap) {
     isolate(element);
     map.container.append(element);
   }
-  keepCreditsClear(map, elements[0]);
+  keepCreditsClear(map, elements[0], elements[1]);
   return (layer: BaseLayer) =>
     setCredits(
       [

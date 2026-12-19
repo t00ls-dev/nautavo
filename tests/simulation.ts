@@ -89,9 +89,9 @@ const DEMO: Record<SnackbarKind, [string, string]> = {
 };
 /** Opening Settings shows a snackbar of `kind`, each time. */
 function demonstrate(kind: SnackbarKind) {
-  const settings = document.getElementById('settings-dialog')!;
+  const settings = document.getElementById('settings-area')!;
   new MutationObserver(() => {
-    if (!settings.hasAttribute('open')) return;
+    if (settings.hidden) return;
     const [en, pt] = DEMO[kind];
     setTimeout(
       () =>
@@ -101,7 +101,7 @@ function demonstrate(kind: SnackbarKind) {
         }),
       600,
     );
-  }).observe(settings, { attributes: true, attributeFilter: ['open'] });
+  }).observe(settings, { attributes: true, attributeFilter: ['hidden'] });
 }
 
 if (scenario) {

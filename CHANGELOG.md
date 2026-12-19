@@ -8,6 +8,10 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Changed
 
+- Nautavo now has four areas: Plan, Saved, Settings and My account. Phones have a bar at the bottom with Plan, Saved, My account and More, whose menu holds Settings, Help and What's new; wide screens have a rail on the left with the four areas, Help and What's new. Saved shows your routes and favorite places in two tabs, Routes and Favorite places, which are no longer listed in Plan; Settings and My account, where you sign in, open as areas of their own instead of over the planner. Going to another area and back leaves the route, its points, the map and the panel as they were. Opening a saved route while the route on screen has unsaved changes first asks, and Undo brings that route back.
+- Help and What's new open in the same tab, as part of the main navigation: Plan, or the browser's Back, returns to the route you were editing, with what you had typed. Opened from their own address, they have the same navigation in place of Back to map and the language menu; the language is chosen in Settings.
+- Reloading the page in Saved, My account or Settings opens the same area again.
+- Signing in says what it is doing: Wait for the check, then Sending code, also to a screen reader. The code can be pasted with spaces, a wrong one is selected to type over, a tap on the address it was sent to lets you correct it, and after too many requests the time to wait shows only when it is known. A code sent, a wrong one, a limit, a failure, signing out and deleting the account are said in a notice at the top, which moves nothing in the form.
 - On the map, a road the route uses both ways, as on a round trip, is now one line with two-way arrows instead of two parallel lines; the two carriageways of a divided road show where they run, each with arrows its own way, and arrows no longer crowd in tight bends. With a route coloring, each pass colors its own half of a road used both ways, at every zoom.
 
 ## 2026-12-18

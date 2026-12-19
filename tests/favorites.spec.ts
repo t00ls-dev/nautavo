@@ -19,6 +19,9 @@ import {
   snackbarShown,
   snackbarSpeech,
   SNACKBAR_GONE,
+  openArea,
+  expectSaved,
+  openFavorites,
 } from './app-helpers';
 import { closeDevices, device } from './account-browser';
 import { failReads, type Failing, type Store } from './failing-reads';
@@ -49,8 +52,8 @@ async function routed(page: Page) {
 const menu = (page: Page, i: number) =>
   page.locator(`#suggestions-${i}`).getByRole('option');
 /**
- * Saves the place of field `i` as a favorite with Add favorite, in Favorite
- * places, leaving that section as it was.
+ * Saves the place of field `i` as a favorite with Add favorite, in Saved,
+ * then goes back to Plan.
  */
 async function saveFavorite(
   page: Page,
@@ -60,9 +63,7 @@ async function saveFavorite(
   kind?: string,
 ) {
   const where = await page.locator(`#location-${i}`).inputValue();
-  const section = page.locator('.favorites');
-  const open = await section.evaluate((e) => (e as HTMLDetailsElement).open);
-  if (!open) await section.locator('> summary').click();
+  await openFavorites(page);
   await page.locator('#add-favorite').click();
   const sheet = page.locator('#favorite-dialog');
   await expect(sheet).toBeVisible();
@@ -71,7 +72,7 @@ async function saveFavorite(
   await sheet.locator('#favorite-name').fill(name);
   await sheet.getByRole('button', { name: save, exact: true }).click();
   await expect(sheet).toBeHidden();
-  if (!open) await section.locator('> summary').click();
+  await openArea(page, 'plan');
 }
 
 test('a favorite is reused, renamed and deleted, never in the link', async ({
@@ -95,7 +96,7 @@ test('a favorite is reused, renamed and deleted, never in the link', async ({
   await expect(menu(page, 0).filter({ hasText: 'Home' })).toContainText(
     'This point',
   );
-  await expect(page.locator('#favorite-count')).toHaveText('(1)');
+  await expectSaved(page, { places: 1 });
   // Used for the destination: its place and name, with no search.
   let searches = 0;
   page.on('request', (r) => {
@@ -112,8 +113,7 @@ test('a favorite is reused, renamed and deleted, never in the link', async ({
   const { id } = (await libraryEntry(page, 'favorites', 'home')) as {
     id: string;
   };
-  await openSavedRoutes(page);
-  await page.locator('.favorites > summary').click();
+  await openFavorites(page);
   await page.getByRole('button', { name: 'Edit favorite: Home' }).click();
   const edit = page.getByRole('dialog', { name: 'Edit favorite' });
   await edit.locator('#favorite-name').fill('My home');
@@ -126,7 +126,7 @@ test('a favorite is reused, renamed and deleted, never in the link', async ({
     name: 'My home',
   });
   await page.getByRole('button', { name: 'Delete favorite: My home' }).click();
-  await expect(page.locator('#favorite-count')).toHaveText('(0)');
+  await expectSaved(page, { places: 0 });
   // Said in Favorite places, not in Saved routes (#205).
   await expect(page.locator('#favorite-status')).toContainText(
     'Favorite deleted.',
@@ -157,9 +157,7 @@ test('editing a favorite moves it by search or coordinates, and typing filters t
   await expect(menu(page, 1).filter({ hasText: 'Work' })).toHaveCount(1);
   await expect(menu(page, 1).filter({ hasText: 'Home' })).toHaveCount(0);
   await page.locator('#location-1').press('Escape');
-  // Favorite places sit right below Saved routes, not inside it.
-  await expect(page.locator('.saved-routes .favorites')).toHaveCount(0);
-  await page.locator('.favorites > summary').click();
+  await openFavorites(page);
   await page.getByRole('button', { name: 'Edit favorite: Home' }).click();
   const sheet = page.getByRole('dialog', { name: 'Edit favorite' });
   const where = sheet.locator('#favorite-where');
@@ -208,7 +206,7 @@ async function editBesideTab(page: Page, language: string, remove: boolean) {
   await setLanguage(page, language);
   const pt = language === 'pt';
   const edit = pt ? 'Editar favorito' : 'Edit favorite';
-  await page.locator('.favorites > summary').click();
+  await openFavorites(page);
   await page.getByRole('button', { name: `${edit}: Home` }).click();
   const sheet = page.getByRole('dialog', { name: edit });
   await sheet.locator('#favorite-name').fill('My home');
@@ -216,12 +214,12 @@ async function editBesideTab(page: Page, language: string, remove: boolean) {
   await mockServices(other);
   await other.goto(base);
   await setLanguage(other, language);
-  await other.locator('.favorites > summary').click();
-  await expect(other.locator('#favorite-count')).toHaveText('(1)');
+  await openFavorites(other);
+  await expectSaved(other, { places: 1 });
   if (remove) {
     const label = pt ? 'Excluir favorito' : 'Delete favorite';
     await other.getByRole('button', { name: `${label}: Home` }).click();
-    await expect(other.locator('#favorite-count')).toHaveText('(0)');
+    await expectSaved(other, { places: 0 });
   }
   await other.close();
   return { sheet, id, edit, save: pt ? 'Salvar' : 'Save' };
@@ -253,7 +251,7 @@ for (const [language, said, width] of [
     );
     expect(await snackbarShown(page, '#snackbar')).toEqual(SNACKBAR_GONE);
     // The list is read again: the deleted row leaves it.
-    await expect(page.locator('#favorite-count')).toHaveText('(0)');
+    await expectSaved(page, { places: 0 });
     await expect(
       page.getByRole('button', { name: `${edit}: Home` }),
     ).toHaveCount(0);
@@ -265,8 +263,8 @@ for (const [language, said, width] of [
       ]);
     await onlyMark();
     await page.reload();
-    await page.locator('.favorites > summary').click();
-    await expect(page.locator('#favorite-count')).toHaveText('(0)');
+    await openFavorites(page);
+    await expectSaved(page, { places: 0 });
     await onlyMark();
   });
 
@@ -293,7 +291,7 @@ test('Add favorite in Favorite places starts an empty sheet, and the menu lists 
   page,
 }) => {
   await routed(page);
-  await page.locator('.favorites > summary').click();
+  await openFavorites(page);
   await expect(page.locator('#favorite-list .hint')).toHaveText(
     'No favorites. Add one here.',
   );
@@ -317,13 +315,14 @@ test('Add favorite in Favorite places starts an empty sheet, and the menu lists 
   await where.fill('-22.95, -43.2');
   await sheet.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(sheet).toBeHidden();
-  await expect(page.locator('#favorite-count')).toHaveText('(1)');
+  await expectSaved(page, { places: 1 });
   await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
     'Favorite saved on this device.',
   );
   // The route is unchanged, and the point menu shows the favorite under
   // its heading, below the commands, with its place on a second line.
   await expect(page.locator('#location-0')).toHaveValue(start);
+  await openArea(page, 'plan');
   await page.locator('#location-1').focus();
   const list = page.locator('#suggestions-1');
   await expect(list.locator('.suggestion-heading')).toHaveText(
@@ -342,9 +341,9 @@ test('favorites travel in the backup and import on another device', async ({
 }) => {
   await routed(page);
   await saveFavorite(page, 0, 'Home');
-  await expect(page.locator('#favorite-count')).toHaveText('(1)');
+  await expectSaved(page, { places: 1 });
   // The backup lives in Settings.
-  await page.locator('#open-settings').click();
+  await openArea(page, 'settings');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.locator('#backup-routes').click(),
@@ -363,7 +362,7 @@ test('favorites travel in the backup and import on another device', async ({
   await mockBasemap(other);
   await other.goto(base);
   await setLanguage(other, 'en');
-  await other.locator('#open-settings').click();
+  await openArea(other, 'settings');
   await other.locator('#restore-routes').setInputFiles({
     name: 'backup.json',
     mimeType: 'application/json',
@@ -372,7 +371,7 @@ test('favorites travel in the backup and import on another device', async ({
   await expect(other.locator('#backup-status')).toHaveText(
     'Imported 0 routes and 1 favorite. Existing names were kept.',
   );
-  await expect(other.locator('#favorite-count')).toHaveText('(1)');
+  await expectSaved(other, { places: 1 });
   await other.close();
 });
 
@@ -388,7 +387,7 @@ for (const [width, language] of [
     if (language === 'pt') await setLanguage(page, 'pt');
     const long = 'Casa da avó na Estrada das Paineiras, depois do mirante';
     await saveFavorite(page, 0, long, language === 'pt' ? 'Salvar' : 'Save');
-    await expect(page.locator('#favorite-count')).toHaveText('(1)');
+    await expectSaved(page, { places: 1 });
     await page.locator('#location-1').focus();
     const option = menu(page, 1).filter({ hasText: 'Casa da avó' });
     await expect(option).toBeVisible();
@@ -403,7 +402,7 @@ for (const [width, language] of [
       );
     expect(await fits('#suggestions-1 [role=option]')).toEqual([]);
     await openSavedRoutes(page);
-    await page.locator('.favorites > summary').click();
+    await openFavorites(page);
     expect(await fits('.library-row, .library-row button')).toEqual([]);
     // The sheet fits too, with its three icon choices on one row.
     // Edit: the first action after the name, in either language.
@@ -478,7 +477,7 @@ for (const [width, height, language] of [
       .locator('.library-empty, .library-empty > *')
       .evaluateAll((items: Element[]) => {
         const panel = document
-          .querySelector('#route-panel')!
+          .querySelector('#saved-area')!
           .getBoundingClientRect();
         return items.flatMap((e): string[] => {
           const box = e.getBoundingClientRect();
@@ -505,10 +504,12 @@ for (const [width, height, language] of [
     for (let i = 1; i < tops.length; i++)
       expect(tops[i][0]).toBeGreaterThanOrEqual(tops[i - 1][1] - 0.5);
     // A saved route replaces it with the list, and deleting it brings it back.
+    await openArea(page, 'plan');
     await saveRoute(page, 'Weekend route');
-    await expect(page.locator('#saved-count')).toHaveText('(1)');
+    await expectSaved(page, { routes: 1 });
     await expect(empty).toHaveCount(0);
     await expect(page.locator('#saved-list .library-row')).toHaveCount(1);
+    await openSavedRoutes(page);
     await page
       .locator('#saved-list .library-row button:not(.library-open)')
       .click();
@@ -540,7 +541,7 @@ test('a deleted favorite comes back exactly with Undo, said in Favorite places',
     id: string;
   };
   expect(saved).toMatchObject({ name: 'Grumari beach', kind: 'place' });
-  await page.locator('.favorites > summary').click();
+  await openFavorites(page);
   // Each row: the name as its main button, and 44 px icon actions.
   const row = page.locator('#favorite-list .library-row');
   await expect(row.locator('.library-open')).toHaveAccessibleName(
@@ -554,7 +555,7 @@ test('a deleted favorite comes back exactly with Undo, said in Favorite places',
   await page
     .getByRole('button', { name: 'Delete favorite: Grumari beach' })
     .click();
-  await expect(page.locator('#favorite-count')).toHaveText('(0)');
+  await expectSaved(page, { places: 0 });
   expect(await libraryEntry(page, 'favorites', 'grumari beach')).toBeNull();
   // Only the mark of the deletion stays: no name or place.
   const [mark] = (await libraryEntry(page, 'favorites')) as {
@@ -569,7 +570,7 @@ test('a deleted favorite comes back exactly with Undo, said in Favorite places',
   await expect(message).toContainText('Favorite deleted.');
   await message.getByRole('button', { name: 'Undo' }).click();
   await expect(message).toHaveText('Favorite restored.');
-  await expect(page.locator('#favorite-count')).toHaveText('(1)');
+  await expectSaved(page, { places: 1 });
   // Back with its id, changed after its deletion.
   const restored = (await libraryEntry(page, 'favorites', 'grumari beach')) as {
     changedAt: string;
@@ -614,13 +615,6 @@ function downloads(page: Page) {
   page.on('download', (download) => seen.push(download.suggestedFilename()));
   return seen;
 }
-/** Opens Saved routes and Favorite places. */
-async function openLibrary(page: Page) {
-  await openSavedRoutes(page);
-  const favorites = page.locator('.favorites');
-  if ((await favorites.getAttribute('open')) === null)
-    await favorites.locator('> summary').click();
-}
 /**
  * Taps Save backup with a list unread: nothing is saved, Settings stays open
  * with the focus on Save backup, and the snackbar says so.
@@ -630,7 +624,7 @@ async function notSaved(page: Page, message = 'Backup not saved') {
   const bar = page.locator('#snackbar .snackbar-bar');
   await expect(bar).toHaveAttribute('data-kind', 'error');
   await expect(bar.locator('.snackbar-message')).toHaveText(message);
-  await expect(page.locator('#settings-dialog')).toHaveAttribute('open', '');
+  await expect(page.locator('#settings-area')).toBeVisible();
   await expect(page.locator('#backup-routes')).toBeFocused();
   // In place once it has slid in.
   await bar.evaluate((element) =>
@@ -664,30 +658,28 @@ for (const stores of [
   }) => {
     const page = await failing(browser, stores);
     const seen = downloads(page);
-    await openLibrary(page);
+    await openArea(page, 'saved');
     if (stores.includes('favorites')) {
-      // Never read: no count and no "No favorites", but the error.
+      // Never read: no "No favorites", but the error.
       await expect(page.locator('#favorite-status')).toHaveText(
         'Could not access favorites.',
       );
-      await expect(page.locator('#favorite-count')).toHaveText('');
       await expect(page.locator('#favorite-list')).toBeEmpty();
     } else {
-      await expect(page.locator('#favorite-count')).toHaveText('(1)');
+      await expectSaved(page, { places: 1 });
       await expect(page.locator('#favorite-status')).toBeEmpty();
     }
     if (stores.includes('routes')) {
       await expect(page.locator('#library-status')).toHaveText(
         'Local route storage is unavailable in this browser.',
       );
-      await expect(page.locator('#saved-count')).toHaveText('');
       await expect(page.locator('#saved-list .library-empty')).toHaveCount(0);
     } else {
-      await expect(page.locator('#saved-count')).toHaveText('(1)');
+      await expectSaved(page, { routes: 1 });
       await expect(page.locator('#library-status')).toBeEmpty();
     }
     // Settings says it before any tap, and a tap saves nothing.
-    await page.locator('#open-settings').click();
+    await openArea(page, 'settings');
     await expect(page.locator('#backup-status')).toHaveText(READ_FAILED);
     await notSaved(page);
     await page.waitForTimeout(1000);
@@ -698,8 +690,8 @@ for (const stores of [
     await readsWork(page);
     await notSaved(page);
     await expect(page.locator('#backup-status')).toHaveText(READ_AGAIN);
-    await expect(page.locator('#favorite-count')).toHaveText('(1)');
-    await expect(page.locator('#saved-count')).toHaveText('(1)');
+    await expectSaved(page, { places: 1 });
+    await expectSaved(page, { routes: 1 });
     expect(seen).toEqual([]);
     expect(await savedBackup(page)).toEqual({
       routes: ['Weekend'],
@@ -716,9 +708,9 @@ test('a read that fails after one that worked keeps the last lists on screen and
 }) => {
   const page = await failing(browser, []);
   const seen = downloads(page);
-  await openLibrary(page);
-  await expect(page.locator('#saved-count')).toHaveText('(1)');
-  await expect(page.locator('#favorite-count')).toHaveText('(1)');
+  await openArea(page, 'saved');
+  await expectSaved(page, { routes: 1 });
+  await expectSaved(page, { places: 1 });
   // Storage breaks; a backup restored then is written, but the lists
   // cannot be read again.
   await page.evaluate(() =>
@@ -726,7 +718,7 @@ test('a read that fails after one that worked keeps the last lists on screen and
       (window as unknown as { failing: Failing }).failing.add(store),
     ),
   );
-  await page.locator('#open-settings').click();
+  await openArea(page, 'settings');
   await page.locator('#restore-routes').setInputFiles({
     name: 'backup.json',
     mimeType: 'application/json',
@@ -747,9 +739,9 @@ test('a read that fails after one that worked keeps the last lists on screen and
   await page.keyboard.press('Escape');
   await page.locator('#snackbar .snackbar-dismiss').click();
   expect(await snackbarShown(page, '#snackbar')).toEqual(SNACKBAR_GONE);
-  await expect(page.locator('#saved-count')).toHaveText('(1)');
+  await expectSaved(page, { routes: 1 });
   await expect(page.locator('#saved-list')).toContainText('Weekend');
-  await expect(page.locator('#favorite-count')).toHaveText('(1)');
+  await expectSaved(page, { places: 1 });
   await expect(page.locator('#favorite-list')).toContainText('Home');
   await expect(page.locator('#favorite-status')).toHaveText(
     'Could not access favorites.',
@@ -764,7 +756,7 @@ test('a tap that cannot read again saves nothing, and the words beside Save back
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const seen = downloads(page);
   await page.clock.install();
-  await page.locator('#open-settings').click();
+  await openArea(page, 'settings');
   // A screen reader hears the snackbar only: the words beside Save backup,
   // already there, are left as they are.
   await page.evaluate(() => {
@@ -800,16 +792,16 @@ test('a library with nothing in it says so, with no error, and has nothing to ba
   browser,
 }) => {
   const page = await device(browser);
-  await openLibrary(page);
+  await openArea(page, 'saved');
   await expect(page.locator('#favorite-list')).toHaveText(
     'No favorites. Add one here.',
   );
   await expect(page.locator('#saved-list .library-empty')).toHaveCount(1);
-  await expect(page.locator('#saved-count')).toHaveText('(0)');
-  await expect(page.locator('#favorite-count')).toHaveText('(0)');
+  await expectSaved(page, { routes: 0 });
+  await expectSaved(page, { places: 0 });
   for (const status of ['#library-status', '#favorite-status'])
     await expect(page.locator(status)).toBeEmpty();
-  await page.locator('#open-settings').click();
+  await openArea(page, 'settings');
   await expect(page.locator('#backup-routes')).toBeDisabled();
   await expect(page.locator('#backup-status')).toBeEmpty();
   await page.context().close();
@@ -830,7 +822,7 @@ for (const [width, language, message] of [
     await page.addInitScript(shareMock);
     await page.reload();
     const seen = downloads(page);
-    await page.locator('#open-settings').click();
+    await openArea(page, 'settings');
     const status = page.locator('#backup-status');
     await expect(status).toHaveText(message);
     // Wrapped inside the sheet, never wider than the page.
@@ -889,14 +881,12 @@ async function floatsOverSettings(
   await page
     .locator('.settings-backup')
     .evaluate((element, block) => element.scrollIntoView({ block }), scroll);
-  const before = await surfaceLayout(page, '#settings-dialog');
+  const before = await surfaceLayout(page, '#settings-area');
   const bar = await notSaved(page, message);
   // At the top of the window, below the safe area, over the dialog's
   // header for its time.
   await expect
-    .poll(() =>
-      snackbarPlace(page, '#snackbar', '#settings-dialog .dialog-header'),
-    )
+    .poll(() => snackbarPlace(page, '#snackbar', '#settings-area .area-head'))
     .toMatchObject({ belowSafeArea: true, centered: true });
   expect((await bar.boundingBox())!.y).toBeCloseTo(
     8 + (page.viewportSize()!.height === 844 ? 47 : 0),
@@ -932,12 +922,12 @@ async function floatsOverSettings(
   ).toBe(true);
   // Its words on two lines at most.
   expect(snack.height).toBeLessThanOrEqual(72);
-  expect(await surfaceLayout(page, '#settings-dialog')).toEqual(before);
+  expect(await surfaceLayout(page, '#settings-area')).toEqual(before);
   // What else it floats over for its time; Save backup still takes a tap.
   const under = await controlsUnder(
     page,
     '#snackbar .snackbar-bar',
-    '#settings-dialog',
+    '#settings-area',
   );
   expect(
     await page.locator('#backup-routes').evaluate((button) => {
@@ -954,7 +944,7 @@ async function floatsOverSettings(
   await expect
     .poll(() => snackbarShown(page, '#snackbar'))
     .toEqual(SNACKBAR_GONE);
-  expect(await surfaceLayout(page, '#settings-dialog')).toEqual(before);
+  expect(await surfaceLayout(page, '#settings-area')).toEqual(before);
   // Its leaving moves no focus.
   await expect(page.locator('#backup-routes')).toBeFocused();
   // Again, dismissed by its ×: gone at once, with the focus back on Save
@@ -962,9 +952,9 @@ async function floatsOverSettings(
   await notSaved(page, message);
   await page.locator('#snackbar .snackbar-dismiss').click();
   expect(await snackbarShown(page, '#snackbar')).toEqual(SNACKBAR_GONE);
-  await expect(page.locator('#settings-dialog')).toHaveAttribute('open', '');
+  await expect(page.locator('#settings-area')).toBeVisible();
   await expect(page.locator('#backup-routes')).toBeFocused();
-  expect(await surfaceLayout(page, '#settings-dialog')).toEqual(before);
+  expect(await surfaceLayout(page, '#settings-area')).toEqual(before);
   return { snack, under };
 }
 
@@ -975,8 +965,8 @@ test('at 320 px, the notice of Settings leaves no jump in its scrolling, and the
     viewport: { width: 320, height: 568 },
   });
   await page.clock.install();
-  await page.locator('#open-settings').click();
-  const dialog = page.locator('#settings-dialog');
+  await openArea(page, 'settings');
+  const dialog = page.locator('#settings-area');
   const bar = page.locator('#snackbar .snackbar-bar');
   const dismiss = page.locator('#snackbar .snackbar-dismiss');
   /** Where the page is scrolled to, and each element of Settings that is
@@ -985,8 +975,8 @@ test('at 320 px, the notice of Settings leaves no jump in its scrolling, and the
     page.evaluate(() => [
       scrollY,
       ...[
-        document.getElementById('settings-dialog')!,
-        ...document.querySelectorAll('#settings-dialog *:not(#snackbar *)'),
+        document.getElementById('settings-area')!,
+        ...document.querySelectorAll('#settings-area *:not(#snackbar *)'),
       ]
         .filter((element) => element.scrollTop)
         .map(
@@ -1001,8 +991,8 @@ test('at 320 px, the notice of Settings leaves no jump in its scrolling, and the
     await expect(bar).toBeVisible();
     await page.evaluate(() =>
       [
-        document.getElementById('settings-dialog')!,
-        ...document.querySelectorAll('#settings-dialog *'),
+        document.getElementById('settings-area')!,
+        ...document.querySelectorAll('#settings-area *'),
       ].forEach((element) => (element.scrollTop = 0)),
     );
     // Save backup out of view, below.
@@ -1031,27 +1021,31 @@ test('at 320 px, the notice of Settings leaves no jump in its scrolling, and the
   await expect(bar).toHaveCount(0);
   await expect(page.locator('#language')).toBeFocused();
   expect(await scrolled()).toEqual(top);
-  // Closed and opened again while it shows: readable on the bar, not said
-  // again; and once it has gone, Close works.
+  // Left for Plan and shown again while it shows: readable on the bar, not
+  // said again; and once it has gone, Plan shows again.
   await page.locator('#backup-routes').click();
   await expect(bar).toBeVisible();
   await page.clock.runFor(1000);
-  await page.keyboard.press('Escape');
-  await expect(dialog).not.toHaveAttribute('open');
-  await page.locator('#open-settings').click();
-  await expect(dialog.locator('#snackbar .snackbar-bar')).toBeVisible();
+  await page.locator('#nav-plan').click();
+  await expect(dialog).toBeHidden();
+  await openArea(page, 'settings');
+  await expect(page.locator('#snackbar .snackbar-bar')).toBeVisible();
   await page.clock.runFor(1000);
+  // The region stays on the page, its words untouched, so nothing says them
+  // again.
   expect(await snackbarShown(page, '#snackbar')).toEqual({
     bars: 1,
-    said: '',
+    said: 'Backup not saved',
   });
-  await expect(dialog.locator('.snackbar-message')).not.toHaveAttribute(
+  // Read once: from the status region, the bar's own words hidden beside it.
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveAttribute(
     'aria-hidden',
+    'true',
   );
   await page.clock.runFor(8000);
   await expect(bar).toHaveCount(0);
-  await page.locator('#close-settings').click();
-  await expect(dialog).not.toHaveAttribute('open');
+  await page.locator('#nav-plan').click();
+  await expect(dialog).toBeHidden();
   await page.context().close();
 });
 
@@ -1069,7 +1063,7 @@ for (const language of ['en', 'pt'] as const)
     // Time moves on when the test says (`floatsOverSettings`).
     await page.clock.install();
     const safe = await safeArea(page);
-    await page.locator('#open-settings').click();
+    await openArea(page, 'settings');
     for (const size of SNACKBAR_SIZES)
       for (const scroll of ['start', 'end'] as const) {
         await page.setViewportSize(size);
@@ -1102,15 +1096,13 @@ for (const language of ['en', 'pt'] as const)
         await page.locator('#snackbar .snackbar-dismiss').click();
       else await page.clock.runFor(8000);
       await expect(page.locator('#snackbar .snackbar-bar')).toHaveCount(0);
-      await page.locator('#close-settings').click();
-      await expect(page.locator('#settings-dialog')).not.toHaveAttribute(
-        'open',
-      );
-      await page.locator('#open-settings').click();
+      await page.locator('#nav-plan').click();
+      await expect(page.locator('#settings-area')).toBeHidden();
+      await openArea(page, 'settings');
     }
     // Closed while it shows, Settings hands it to the planner, and takes it
     // back when it reopens, as it was: shown, not said again.
-    const opened = await surfaceLayout(page, '#settings-dialog');
+    const opened = await surfaceLayout(page, '#settings-area');
     await page.locator('#backup-routes').click();
     await expect(page.locator('#snackbar .snackbar-bar')).toBeVisible();
     await page.clock.runFor(1000);
@@ -1118,18 +1110,18 @@ for (const language of ['en', 'pt'] as const)
       bars: 1,
       said: message,
     });
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#settings-dialog')).not.toHaveAttribute('open');
+    await page.locator('#nav-plan').click();
+    await expect(page.locator('#settings-area')).toBeHidden();
     await expect(page.locator('body > #snackbar .snackbar-bar')).toBeVisible();
-    await page.locator('#open-settings').click();
-    await expect(
-      page.locator('#settings-dialog #snackbar .snackbar-bar'),
-    ).toBeVisible();
+    await openArea(page, 'settings');
+    await expect(page.locator('#snackbar .snackbar-bar')).toBeVisible();
     await page.clock.runFor(1000);
+    // The region stays on the page, its words untouched, so nothing says
+    // them again.
     expect(await snackbarShown(page, '#snackbar')).toEqual({
       bars: 1,
-      said: '',
+      said: message,
     });
-    expect(await surfaceLayout(page, '#settings-dialog')).toEqual(opened);
+    expect(await surfaceLayout(page, '#settings-area')).toEqual(opened);
     await page.context().close();
   });

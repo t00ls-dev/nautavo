@@ -46,6 +46,7 @@ import {
   openTab,
   replaceInModule,
   routeBeforeTurns,
+  openArea,
 } from './app-helpers';
 import { bodyOf, favorite, record, uuid } from './library-fixture';
 
@@ -317,7 +318,7 @@ async function settledUnread(page: Page, line = 'Not everything synced') {
   await openAccount(page);
   await expect(page.locator('#account-unread')).toBeVisible();
   await expect(page.locator('#account-synced')).toHaveText(line);
-  await page.locator('#close-account').click();
+  await page.locator('#nav-plan').click();
 }
 
 test('an entry this version cannot read stays unread and said so, until it reads', async ({
@@ -755,14 +756,14 @@ const inBackup = (name: string, updatedAt?: string) => {
 };
 /** Restores `file` in Settings and waits for `message`. */
 async function restore(page: Page, file: Buffer, message: string) {
-  await page.locator('#open-settings').click();
+  await openArea(page, 'settings');
   await page.locator('#restore-routes').setInputFiles({
     name: 'backup.json',
     mimeType: 'application/json',
     buffer: file,
   });
   await expect(page.locator('#backup-status')).toHaveText(message);
-  await page.keyboard.press('Escape');
+  await page.locator('#nav-plan').click();
 }
 /** The account's index row of the entry `id`. */
 const onAccountOf = (id: string) =>
@@ -898,7 +899,7 @@ for (const [label, account] of [
     const first = await device(browser);
     await restore(first, backupFile([inBackup('Coast ride')]), IMPORTED);
     expect(await routeHere(first, X)).toMatchObject({ changedAt: UNDATED });
-    await first.locator('#open-settings').click();
+    await openArea(first, 'settings');
     const [download] = await Promise.all([
       first.waitForEvent('download'),
       first.locator('#backup-routes').click(),
@@ -1117,7 +1118,7 @@ for (const [width, language, message] of [
       viewport: { width, height: 800 },
       sync: { active: true, account: await userId(), email: 'ana@example.com' },
     });
-    await page.locator('#open-settings').click();
+    await openArea(page, 'settings');
     await page.locator('#restore-routes').setInputFiles({
       name: 'backup.json',
       mimeType: 'application/json',

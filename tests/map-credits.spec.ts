@@ -6,7 +6,7 @@ import {
   mockBasemap,
   turnMap,
 } from './map-helpers';
-import { base, mockRouting, setLanguage } from './app-helpers';
+import { base, mockRouting, openArea, setLanguage } from './app-helpers';
 import { defaults, encodeState } from '../src/core';
 test.use({ isMobile: true, hasTouch: true });
 test.beforeEach(async ({ page }) => {
@@ -215,15 +215,11 @@ test('credit and help links preserve a route in the app; modal translates and fo
     await dialog.evaluate((el) => getComputedStyle(el).animationName),
   ).toBe('none');
   await page.keyboard.press('Escape');
-  const [help] = await Promise.all([
-    page.waitForEvent('popup'),
-    page.locator('#help').click(),
-  ]);
-  await help.waitForLoadState();
+  await openArea(page, 'help');
   // English, chosen and remembered, opens at the bare URL with the route.
-  await expect(help).toHaveURL(/\/help#v2=/);
-  await help.close();
-  expect(page.url()).toBe(appUrl);
+  await expect(page).toHaveURL(/\/help#v2=/);
+  await page.goBack();
+  await expect(page).toHaveURL(appUrl);
   await expect(page.locator('#download')).toBeEnabled();
 });
 
@@ -325,8 +321,10 @@ function expectClear(frames: Frames) {
   }
 }
 // Short phones with the compass shown: both resting heights leave credits
-// below the compact tool column, even as they move with the sheet.
-for (const height of [540, 568])
+// below the compact tool column, even as they move with the sheet. Screens
+// whose map, above the main navigation's bar, is 540 and 568 px tall;
+// shorter, the credits step aside from the tools, as the test below checks.
+for (const height of [604, 632])
   test(`the credits stay clear of the sheet and the tool column as the sheet closes and opens at 320×${height}`, async ({
     page,
   }) => {
@@ -460,9 +458,23 @@ function expectBeside(frame: CreditsFrame, at: string, settling = false) {
   const crowded =
     frame.tools.some((tool) => near(atEdge, tool)) ||
     frame.groups.some((group) => near(atEdge, group, 0));
-  expect(Math.round(frame.credits[2]), at).toBe(
-    crowded ? Math.round(frame.tools[0][0] - 10) : edge,
-  );
+  // Aside, 10 px left of the column, the tools farthest right, and of any
+  // tool still near there (on the shortest phones Compass, Undo and Redo
+  // stand in a strip before the column).
+  let right = crowded
+    ? Math.max(...frame.tools.map(([left]) => left)) - 10
+    : edge;
+  for (;;) {
+    const close = frame.tools.filter((tool) =>
+      near(
+        [right - (frame.credits[2] - frame.credits[0]), top, right, bottom],
+        tool,
+      ),
+    );
+    if (!close.length) break;
+    right = Math.min(...close.map(([left]) => left)) - 10;
+  }
+  expect(Math.round(frame.credits[2]), at).toBe(Math.round(right));
 }
 /**
  * Drags the sheet's handle by touch to `to` in even steps, checking the
@@ -550,7 +562,10 @@ for (const [width, height] of [
       const full = await dragChecked(page, 40, 'up');
       expect(full.full).toBe(true);
       const closed = await dragChecked(page, height - 4, 'down');
-      expect(Math.round(closed.credits[2])).toBe(width - 10);
+      // Closed, at the corner; on a 320 px phone the closed sheet's corner
+      // can come near the tools above the main navigation, where the credits
+      // step aside (`expectBeside`).
+      if (width === 390) expect(Math.round(closed.credits[2])).toBe(width - 10);
       const reopened = await dragChecked(page, height * 0.55, 'up again');
       expect(reopened.full).toBe(false);
       expect(reopened.credits).toEqual(half.credits);

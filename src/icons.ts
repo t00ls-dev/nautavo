@@ -111,8 +111,8 @@ const paths = {
     '<path d="M4 12a8 8 0 0 1 14-5l2 2m0-4v4h-4m4 3a8 8 0 0 1-14 5l-2-2m0 4v-4h4"/>',
   refresh: '<path d="M20 12a8 8 0 1 1-3-6.2M20 4v4h-4"/>',
   download: '<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/>',
-  // The optional account: the header's Account button, My account's badge
-  // and Sign out.
+  // The optional account: My account in the main navigation, its badge and
+  // Sign out.
   person:
     '<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
   // My account's space on the account: a stack of storage.
@@ -133,17 +133,13 @@ const paths = {
     '<path d="M10.2 4.8 10.6 2.5 13.4 2.5 13.8 4.8 15.8 5.7 17.8 4.3 19.7 6.2 18.3 8.2 19.2 10.2 21.5 10.6 21.5 13.4 19.2 13.8 18.3 15.8 19.7 17.8 17.8 19.7 15.8 18.3 13.8 19.2 13.4 21.5 10.6 21.5 10.2 19.2 8.2 18.3 6.2 19.7 4.3 17.8 5.7 15.8 4.8 13.8 2.5 13.4 2.5 10.6 4.8 10.2 5.7 8.2 4.3 6.2 6.2 4.3 8.2 5.7Z"/><circle cx="12" cy="12" r="3"/>',
   /** What's new: a sparkle. */
   news: '<path d="M10 3.5 11.6 8.4 16.5 10 11.6 11.6 10 16.5 8.4 11.6 3.5 10 8.4 8.4Z"/><path d="M18 14v6m-3-3h6"/>',
-  /**
-   * The GitHub mark (Octicons mark-github, MIT; see THIRD_PARTY_NOTICES), filled
-   * as GitHub draws it: the one icon outside the stroke style, for a brand.
-   */
-  github:
-    '<path fill="currentColor" stroke="none" transform="translate(2 2) scale(1.25)" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/>',
   sidebar:
     '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
   /** From one end of the route to the other, in the summary's heading. */
   right: '<path d="M5 12h14m-5-5 5 5-5 5"/>',
-  /** Save route: a bookmark. */
+  /** Plan in the main navigation: a folded map. */
+  map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2Z"/><path d="M9 4v14M15 6v14"/>',
+  /** Save route, and Saved in the main navigation: a bookmark. */
   bookmark: '<path d="M6 3h12v18l-6-4-6 4Z"/>',
   more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
   /** Compass needle, filled (see `#nav-compass-button` in style.css). */
