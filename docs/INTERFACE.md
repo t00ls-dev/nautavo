@@ -12,9 +12,39 @@ Check every interface change at its extremes before it is called done or offered
 
 Use at least 16px text in editable touch controls to avoid iOS focus zoom. On phones only the maps zoom (#131): `touch-action: manipulation` on every page removes double-tap page zoom, and the planner page (`body.planner`) also blocks pinch zoom of the page, since everything fits from 320 px; Help and What's new keep pinch zoom. Never lock the viewport (`user-scalable=no` or `maximum-scale`), so browser text size and forced-zoom accessibility settings keep working. Keep the compact mobile layout, keyboard-accessible controls and high-contrast light theme, including when the OS prefers dark mode. Use the separate help page for detailed usage instructions; it is for site users only, so keep development, build, test and deployment information in the README and repository documentation.
 
-Keep English source keys and Portuguese translations together in `src/i18n.ts`; check both language directions. Keep redistributed dependency notices in `public/THIRD_PARTY_NOTICES.txt` and link them from the README and help; when a redistributed dependency's version or license changes, update its entry in the same change (`tests/third-party-notices.test.ts` checks versions and license texts against the installed packages). Adding or changing an external service requires updating the README, help, privacy disclosures and required source/license credits.
+Keep English source keys and Portuguese translations together in `src/i18n.ts`; check both language directions. Keep redistributed dependency notices in `public/THIRD_PARTY_NOTICES.txt` and link them from the README and help; when a redistributed dependency's version or license changes, update its entry in the same change (what the test checks and what is read by hand is in [Third-party notices](#third-party-notices)). Adding or changing an external service requires updating the README, help, privacy disclosures and required source/license credits.
 
 When changing English UI text, update its exact key or dynamic pattern in `src/i18n.ts` and verify switching back and forth. Translation caches original DOM text and selected attributes (`placeholder`, `aria-label`, `title`); an attribute the code sets later to another value becomes its new source instead of turning back into the old one; do not replace this mechanism casually. Update the README and help instructions when user-visible behavior changes, and add the change to `CHANGELOG.md` and both languages of `changelog.html` (What's new) under the date of the merge, newest first, in the matching Keep a Changelog section; internal changes get no entry.
+
+### Third-party notices
+
+`tests/third-party-notices.test.ts` builds the browser and Worker bundles with `scripts/bundled-packages.mjs` and compares `public/THIRD_PARTY_NOTICES.txt` with them. A pass is not proof that the notices are complete.
+
+What it proves:
+
+- Each npm package with code in a bundle, and each one the browser packages' source maps name inside them, has an entry with its version, source and license text as installed.
+- The copyright lines found in the bundled files' comments are in the notices.
+- The comments that say code came from elsewhere are the known ones (`DECLARED_ORIGINS`), and the fragments traced below are only in the files listed (`FRAGMENTS`). A new one fails until it is read.
+
+What is read by hand:
+
+- Whether the notice under a "Contains code from" line is the right one. The test sees only the name, so trace the origin and take the license of the revision copied, not of the origin's current version.
+- What the browser packages without a source map carry (`READ_BY_HAND`), at each new version.
+- The Worker's packages. None of them has a source map, so the test knows their names and their comments, not what they carry inside. Their comments were searched; their code was not read in full.
+- Code copied with no comment, or with one worded in a way the search does not know. Nothing detects it. The sources that `maplibre-gl` and `posthog-js` leave out of their source maps are not searched either.
+
+Fragments traced on 2026-12-19:
+
+| Origin                     | In the bundles                                                                                                             | Origin's revision and license                                                                                                                                  | Notice                                                       |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Wreck, `parseCacheControl` | Code, in the main `maplibre-gl` chunk                                                                                      | Entered Mapbox GL JS in `67fc7df` (2017-01-24), when Wreck was at `e37802b`: BSD-3-Clause. The revision copied is not recorded                                 | In the MapLibre entry                                        |
+| JavaFastPFOR               | Code, in the main `maplibre-gl` chunk and the map's worker: `IntWrapper`, the delta decoding and a FastPFOR codec          | Apache 2.0, the same text since 2013, with no NOTICE file. The revision copied is not recorded, and the codec names no origin although it follows the Java one | In the `@maplibre/mlt` entry, for the two parts that name it |
+| Bazel, `VarInt`            | Code, in the main `maplibre-gl` chunk and the map's worker: the 64-bit varint decoding                                     | Apache 2.0, from the header of the file `@maplibre/mlt` names as its source. The revision used is not recorded                                                 | In the `@maplibre/mlt` entry                                 |
+| Valibot, `isLuhnAlgo`      | Not there: only a comment in Zod's source                                                                                  | Not needed while the code is left out                                                                                                                          | None                                                         |
+| node-buffer-more-ints      | Code (`readFixed64`), in the main `maplibre-gl` chunk, the map's worker and the `maplibre-contour` chunk                   | Entered pbf in `4dc069c` (2014-12-25), when the origin was at `67af1fd`: MIT                                                                                   | In the pbf and `maplibre-contour` entries                    |
+| feross/buffer              | Code, UTF-8 writing in the map's worker and the `maplibre-contour` chunk, and reading also in the main `maplibre-gl` chunk | Entered pbf in `0e221d5` (2014-12-24), when the origin was at `580e303`, and again in `bb62ad4` (2016-08-25): MIT, the same text in both                       | In the pbf, `maplibre-contour` and `@maplibre/mlt` entries   |
+
+Still open, declared in comments and not traced: cookie-es in `better-call`, poly1305-donna in `@noble/ciphers` (named as public domain), two Stack Overflow answers in Zod, and delaunator in `earcut` (in `refine`, which MapLibre does not import).
 
 ### Repository language and README scope
 
