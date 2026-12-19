@@ -22,7 +22,7 @@ import {
 import { closeDevices, device, mockTurnstile } from './account-browser';
 import { favorite } from './library-fixture';
 import { defaults, encodeState } from '../src/core';
-import { mapIdle, mockBasemap } from './map-helpers';
+import { mapIdle, mockBasemap, scriptedTouches } from './map-helpers';
 
 // The main navigation's four areas (src/app-areas.ts): Plan, Saved, Settings
 // and My account, one shown at a time over a planner that stays as it was.
@@ -391,7 +391,9 @@ for (const width of [320, 360, 390, 430])
     });
 
 /** What of the route panel a touch cannot reach once scrolled into view:
- * the summary's cards and every control. */
+ * the summary's cards and every control. One taller than the panel's visible
+ * part never shows whole, so its top, middle and bottom are each scrolled to
+ * and must each be reached. */
 const unreachable = (page: Page) =>
   page.evaluate(() => {
     const out: string[] = [];
@@ -399,23 +401,41 @@ const unreachable = (page: Page) =>
       '#route-panel dl.stats > div, #route-panel :is(button, input, select), #action-bar button',
     )) {
       if (!item.checkVisibility()) continue;
-      item.scrollIntoView({ block: 'nearest' });
       const r = item.getBoundingClientRect();
       if (!r.width) continue;
-      const hit = document.elementFromPoint(
-        r.left + r.width / 2,
-        r.top + r.height / 2,
-      );
-      if (!hit || !item.contains(hit))
+      const panel = item.closest('#route-panel');
+      const reached = (block: ScrollLogicalPosition, part: number) => {
+        item.scrollIntoView({ block });
+        const { left, top, width, height } = item.getBoundingClientRect();
+        const y = Math.min(Math.max(height * part, 2), height - 2);
+        return item.contains(
+          document.elementFromPoint(left + width / 2, top + y),
+        );
+      };
+      const whole = !panel || r.height <= panel.clientHeight;
+      if (
+        whole
+          ? !reached('nearest', 0.5)
+          : !reached('start', 0) ||
+            !reached('center', 0.5) ||
+            !reached('end', 1)
+      )
         out.push(item.id || item.textContent.trim().slice(0, 20));
     }
     return out;
   });
 
+/** A clock by day and one at night, when the Attention card adds its longest
+ * text: the distance in the dark and when daylight comes back. */
+const LIGHTS = [
+  { light: 'by day', now: '2026-12-19T12:00:00Z' },
+  { light: 'at night', now: '2026-12-19T22:01:00Z' },
+];
+
 // // A phone held sideways: the bar at the bottom, compact (44 px, each icon
 // beside its label), so the map and the panel beside it
 // keep more of their height.
-for (const { width, height, notch } of [
+for (const { width, height, notch, light, now } of [
   { width: 568, height: 320, notch: 0 },
   { width: 568, height: 320, notch: 50 },
   { width: 700, height: 320, notch: 50 },
@@ -424,10 +444,11 @@ for (const { width, height, notch } of [
   { width: 812, height: 375, notch: 50 },
   { width: 600, height: 480, notch: 0 },
   { width: 932, height: 430, notch: 59 },
-])
-  test(`a phone held sideways keeps the compact bar at the bottom, clear of the panel, the map tools and notices, at ${width}×${height}${notch ? ' with a notch' : ''}`, async ({
+].flatMap((size) => LIGHTS.map((time) => ({ ...size, ...time }))))
+  test(`a phone held sideways keeps the compact bar at the bottom, clear of the panel, the map tools and notices, at ${width}×${height}${notch ? ' with a notch' : ''} ${light}`, async ({
     page,
   }) => {
+    await page.clock.setFixedTime(new Date(now));
     await page.setViewportSize({ width, height });
     const bottom = notch ? 21 : 0;
     if (notch)
@@ -494,6 +515,77 @@ for (const { width, height, notch } of [
     await expect(page.locator('#route-panel')).toBeVisible();
     await clear();
   });
+
+// The least room the panel has: a finger brings the whole Attention card out
+// from behind the actions, and a tap on what shows of it works.
+test.describe('on a small phone held sideways with a notch', () => {
+  test.use({ viewport: { width: 568, height: 320 }, hasTouch: true });
+  for (const { light, now } of LIGHTS)
+    test(`a finger scrolls to all of the Attention card and taps it ${light}`, async ({
+      page,
+    }) => {
+      await page.clock.setFixedTime(new Date(now));
+      await (
+        await safeArea(page)
+      ).set({ ...NO_INSETS, left: 50, right: 50, bottom: 21 });
+      await routed(page, 'pt');
+      const card = page.locator('#attention-alert');
+      await expect(card).toContainText('Atenção');
+      const dark = card.getByText('no escuro');
+      await expect(dark).toHaveCount(light === 'at night' ? 1 : 0);
+      const panel = page.locator('#route-panel');
+      const box = (await panel.boundingBox())!;
+      const x = box.x + box.width / 2;
+      /** The card's rows of pixels a finger reaches now, from its top, and
+       * where the lowest of them is on the screen. */
+      const shown = () =>
+        card.evaluate((card) => {
+          const { left, top, width, height } = card.getBoundingClientRect();
+          const rows: number[] = [];
+          for (let row = 1; row < height - 1; row++)
+            if (
+              card.contains(
+                document.elementFromPoint(left + width / 2, top + row),
+              )
+            )
+              rows.push(row);
+          return {
+            rows,
+            all: Math.ceil(height - 2),
+            bottom: top + rows.at(-1)!,
+          };
+        });
+      const { gesture, pause, touch } = await scriptedTouches(page);
+      const from = box.y + box.height - 4;
+      const swipe = async () => {
+        const before = await panel.evaluate((panel) => panel.scrollTop);
+        gesture();
+        await touch('touchStart', x, from);
+        for (let step = 1; step <= 8; step++)
+          await touch('touchMove', x, from - step * 5);
+        // Still before it lifts, so the panel does not run on past the card.
+        await pause(100);
+        await touch('touchEnd', x, from - 40);
+        await expect
+          .poll(() => panel.evaluate((panel) => panel.scrollTop))
+          .toBeGreaterThan(before);
+      };
+      // Short swipes, each less than the panel's visible part.
+      const reached = new Set<number>();
+      let view = await shown();
+      while (reached.size < view.all) {
+        await swipe();
+        view = await shown();
+        for (const row of view.rows) reached.add(row);
+      }
+      // The lowest part that shows, which the actions would cover first.
+      await page.touchscreen.tap(x, view.bottom - 1);
+      await expect(page.locator('[data-coloring="attention"]')).toHaveAttribute(
+        'aria-checked',
+        'true',
+      );
+    });
+});
 
 // Turning the phone, between the compact bar sideways and the strip of map
 // tools upright, and changing area keep the draft and route nothing again.
