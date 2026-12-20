@@ -1,0 +1,13 @@
+# The app's addresses (docs/HOSTING.md, read by vite.config.ts too): its areas
+# are one page, plan.html, which /saved, /account and /settings serve as well.
+# The root has no page yet and goes to Plan for now: a temporary redirect, so
+# a home page can take its place. The query goes along, and the browser keeps
+# the fragment, which holds a link's route.
+/ /plan 302
+/index.html /plan 302
+/saved/ /saved 307
+/account/ /account 307
+/settings/ /settings 307
+/saved /plan 200
+/account /plan 200
+/settings /plan 200

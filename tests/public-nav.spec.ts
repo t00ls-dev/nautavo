@@ -19,7 +19,7 @@ import { mapIdle, mockBasemap } from './map-helpers';
 
 // Help and What's new as areas of the planner (src/app-pages.ts), which keep
 // the route being edited, and opened on their own, with the planner's bar
-// (src/area-return.ts).
+// (src/help.ts).
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 test.beforeEach(async ({ context, page }) => {
@@ -151,6 +151,7 @@ test("Help to What's new is one step of the history, and Back returns to the are
   await expect(page).toHaveURL(/\/changelog\?lang=pt#/);
   await page.goBack();
   await expect(page.locator('#saved-area')).toBeVisible();
+  await expect(page).toHaveURL(/\/saved\?lang=pt#/);
   await page.goForward();
   await expect(page.locator('#changelog-pt')).toBeVisible();
   await expect(page).toHaveURL(/\/changelog\?lang=pt#/);
@@ -158,7 +159,7 @@ test("Help to What's new is one step of the history, and Back returns to the are
   for (const area of ['settings', 'account', 'saved', 'plan'] as const) {
     await openArea(page, 'help');
     await openArea(page, area);
-    await expect(page).toHaveURL(kept.hash);
+    await expect(page).toHaveURL(kept.hash.replace('/plan', `/${area}`));
   }
   await unchanged(page, kept);
 });
@@ -303,9 +304,7 @@ test('Help opened on its own goes to each area, the route of its address kept', 
     await expect(page.locator('body')).toHaveAttribute('data-area', area);
     await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
     await expect(page.locator('body')).toBeFocused();
-    // Handed over once, and not in the address.
-    expect(page.url()).not.toContain('area');
-    expect(await page.evaluate(() => window.name)).toBe('');
+    expect(new URL(page.url()).pathname).toBe(`/${area}`);
   }
 });
 
@@ -494,7 +493,6 @@ for (const { width, height } of [
           : ['Settings', 'Help', "What's new"]
       ).slice(width >= 600 ? 1 : 0);
       const rows = page.locator('#more-menu > :is(button, a):visible');
-      // The planner's Settings is a button there, and a link on the pages.
       for (const path of ['', 'help', 'changelog']) {
         const open = async () => {
           await page.goto(`${base}${path}?lang=${pt ? 'pt' : 'en'}`);
@@ -636,8 +634,8 @@ test('Help reloaded over the planner opens on its own, and Back and Forward stil
 }) => {
   await page.goto(twoPointLink('pt'));
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
-  const address = page.url();
   await openArea(page, 'saved');
+  const address = page.url();
   await openArea(page, 'help');
   await page.reload();
   await expect(page.locator('body')).toHaveClass(/help-page/);
@@ -652,68 +650,118 @@ test('Help reloaded over the planner opens on its own, and Back and Forward stil
   await expect(page.locator('#saved-area')).toBeVisible();
 });
 
-test('a name the tab has from elsewhere is kept, and Help then opens Plan', async ({
-  page,
-}) => {
-  const name = () => page.evaluate(() => window.name);
-  const setName = (value: string) =>
-    page.evaluate((value) => {
-      window.name = value;
-    }, value);
-  const body = page.locator('body');
-  for (const path of ['help', 'changelog'])
-    // The second looks like the mark, but names no area.
-    for (const foreign of ['another-site', 'nautavo-area:other'])
-      for (const tap of ['#nav-saved', '#nav-account', '#more-settings']) {
-        await page.goto(`${base}${path}`);
-        await setName(foreign);
-        if (tap === '#more-settings') await page.locator('#nav-more').tap();
-        await page.locator(tap).tap();
-        await expect(body).toHaveAttribute('data-area', 'plan');
-        expect(await name()).toBe(foreign);
-        await page.waitForTimeout(200);
-        await expect(body).toHaveAttribute('data-area', 'plan');
-      }
-  // A mark left unread gives way to the place chosen now.
-  for (const [tap, area] of [
-    ['#nav-account', 'account'],
-    ['#nav-plan', 'plan'],
-  ] as const) {
-    await page.goto(`${base}help`);
-    await setName('nautavo-area:saved');
-    await page.locator(tap).tap();
-    await expect(body).toHaveAttribute('data-area', area);
-    expect(await name()).toBe('');
-  }
-});
-
-for (const path of ['help', 'changelog'])
+for (const path of separatePages)
   for (const language of ['en', 'pt'] as const)
-    test(`${path} has no Back to map and no language menu, opened directly and reloaded (${language})`, async ({
+    test(`${path} has the main navigation, no Back to map and no language menu, opened directly and reloaded (${language})`, async ({
       page,
     }) => {
+      const place = path === 'help' || path === 'changelog' ? path : null;
       for (const [width, height] of [
         [320, 568],
         [844, 390],
         [1280, 800],
       ]) {
         await page.setViewportSize({ width, height });
+        await page.goto('about:blank');
         await page.goto(`${base}${path}?lang=${language}`);
         for (const reloaded of [false, true]) {
           if (reloaded) await page.reload();
-          await expect(page.locator(`#${path}-${language}`)).toBeVisible();
+          await expect(
+            page.locator(`article[id$="-${language}"]`),
+          ).toBeVisible();
           await expect(page.locator('article:visible')).toHaveCount(1);
           await expect(page.locator('#back, #language')).toHaveCount(0);
-          await expect(page.locator('header')).not.toContainText(
-            /Back to map|Voltar ao mapa|EN|PT/,
-          );
+          await expect(page.locator('header')).toHaveText('');
           await expect(page.locator('.brand-name')).toBeVisible();
-          await expect(page.locator('#nav-plan')).toBeVisible();
+          await expect(page.locator('body')).toBeFocused();
+          await expect(page.locator('#nav-plan')).toHaveText(
+            language === 'pt' ? 'Planejar' : 'Plan',
+          );
+          // Marked only where the navigation has a place for the page.
+          expect(
+            await page
+              .locator('#app-nav [aria-current], #more-menu [aria-current]')
+              .evaluateAll((all) => all.map((e) => e.id)),
+          ).toEqual(place ? [`nav-${place}`, 'nav-more', `more-${place}`] : []);
+          expect(await coveredControls(page, '#app-nav')).toEqual([]);
+          expect(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+          ).toBe(true);
         }
         await page.locator('#nav-plan').click();
         await expect(page.locator('#route-panel')).toBeVisible();
       }
     });
+
+for (const id of ['terms', 'privacy'] as const)
+  test(`${id} opens from Sign in over the planner, marks no place, and Back returns to its link`, async ({
+    page,
+    context,
+  }) => {
+    const kept = await draft(page);
+    await openArea(page, 'account');
+    const email = page.locator('#account-email');
+    await email.fill('someone@example.com');
+    const at = page.url();
+    const link = page.locator(`#account-${id}`);
+    for (const way of ['back', 'navigation']) {
+      await link.tap();
+      await expect(page.locator(`#${id}-title`)).toBeFocused();
+      await expect(page.locator(`#${id}-title`)).toHaveCSS(
+        'outline-style',
+        'none',
+      );
+      await expect(page.locator(`#${id}-pt`)).toBeVisible();
+      await expect(page.locator(`#${id}-en`)).toBeHidden();
+      const shown = new URL(page.url());
+      expect([shown.pathname, shown.search, shown.hash]).toEqual([
+        `/${id}`,
+        '?lang=pt',
+        new URL(kept.hash).hash,
+      ]);
+      await expect(page).toHaveTitle(
+        id === 'terms' ? 'Nautavo: Termos de uso' : 'Nautavo: Privacidade',
+      );
+      await expect(
+        page.locator('#app-nav [aria-current], #more-menu [aria-current]'),
+      ).toHaveCount(0);
+      if (way === 'back') await page.goBack();
+      else await openArea(page, 'account');
+      await expect(page).toHaveURL(at);
+      await expect(link).toBeFocused();
+      await expect(email).toHaveValue('someone@example.com');
+    }
+    // The two link to each other in one step of the history.
+    const other = id === 'terms' ? 'privacy' : 'terms';
+    await link.tap();
+    await page.locator(`#${id}-pt a[href^="./${other}"]`).first().click();
+    await expect(page.locator(`#${other}-title`)).toBeFocused();
+    await page.goBack();
+    await expect(link).toBeFocused();
+    await openArea(page, 'plan');
+    await unchanged(page, kept);
+    // A new tab, when asked for one, has the page on its own.
+    await openArea(page, 'account');
+    const [apart] = await Promise.all([
+      context.waitForEvent('page'),
+      link.click({ modifiers: ['ControlOrMeta'] }),
+    ]);
+    await expect(apart.locator('body')).toHaveClass(/help-page/);
+    await expect(apart.locator(`#${id}-pt`)).toBeVisible();
+    await apart.close();
+    // Reloaded, the page is on its own and Back loads the area again.
+    await link.tap();
+    await page.reload();
+    await expect(page.locator('body')).toHaveClass(/help-page/);
+    await expect(page.locator(`#${id}-pt`)).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('#account-out')).toBeVisible();
+    await expect(page).toHaveURL(at);
+    await page.goForward();
+    await expect(page.locator(`#${id}-pt`)).toBeVisible();
+  });
 
 test('with no language in the address, Help opens in the one chosen in Settings', async ({
   page,

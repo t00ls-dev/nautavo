@@ -3,6 +3,7 @@
 // it, its only action. It never takes focus, and leaves on its own. It shows
 // at one place on a screen (style.css), whatever is open: over the planner,
 // Export or a dialog alike.
+import { focusQuietly } from './focus-ring';
 import { iconControl } from './icons';
 
 /** What happened; every kind looks the same, its words say it. */
@@ -72,7 +73,7 @@ function refocus(back: HTMLElement | undefined) {
   const target = focusable(back)
     ? back
     : [...host().querySelectorAll<HTMLElement>(TABBABLE)].find(focusable);
-  target?.focus({ preventScroll: true });
+  if (target) focusQuietly(target);
 }
 
 let region: HTMLElement | undefined,

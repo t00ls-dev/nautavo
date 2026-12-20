@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { renderAttentionRow } from '../src/attention-ui';
 
-/** The row's markup, as index.html has it. */
+/** The row's markup, as plan.html has it. */
 function row(): HTMLElement {
   document.body.innerHTML =
     '<button id="attention-alert"><span class="route-alert-text"></span></button>';

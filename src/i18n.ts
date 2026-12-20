@@ -173,7 +173,6 @@ const pt: Record<string, string> = {
     'Sem conexão. As direções serão adicionadas quando a conexão voltar.',
   'You are offline. The route on screen and saved routes still work; routing, search, weather, elevation and surface need a connection.':
     'Você está sem conexão. A rota na tela e as rotas salvas continuam funcionando; roteamento, busca, clima, elevação e pavimento precisam de conexão.',
-  'Back to map': 'Voltar ao mapa',
   'View weather': 'Ver clima',
   'Show on map': 'Mostrar no mapa',
   Weather: 'Clima',
@@ -299,6 +298,7 @@ const pt: Record<string, string> = {
   'Location unavailable. Check your device location settings or choose a point on the map.':
     'Localização indisponível. Confira as configurações de localização do aparelho ou escolha um ponto no mapa.',
   Help: 'Ajuda',
+  'Terms of use': 'Termos de uso',
   'Save route': 'Salvar rota',
   Export: 'Exportar',
   Ascent: 'Subida',

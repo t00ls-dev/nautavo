@@ -1,14 +1,25 @@
+/** Plan's page, which the app's other areas are too. */
+const app = {
+  en: [
+    'Nautavo: Route Planner & GPX Export',
+    'Plan routes on real roads, import GPX, FIT or TCX, replay activities, check weather, elevation, surface and crossings, print and download GPX. Optional account.',
+  ],
+  pt: [
+    'Nautavo: Planejador de rotas e exportação GPX',
+    'Crie rotas pelas ruas, importe GPX, FIT ou TCX, reveja atividades, veja clima, elevação, pavimento e travessias, imprima e baixe em GPX. Conta opcional.',
+  ],
+} as const;
+/** An area beside Plan: its own title, Plan's description and canonical. */
+const area = (en: string, pt: string) =>
+  ({
+    en: [`Nautavo: ${en}`, app.en[1]],
+    pt: [`Nautavo: ${pt}`, app.pt[1]],
+  }) as const;
 const texts = {
-  app: {
-    en: [
-      'Nautavo: Route Planner & GPX Export',
-      'Plan routes on real roads, import GPX, FIT or TCX, replay activities, check weather, elevation, surface and crossings, print and download GPX. Optional account.',
-    ],
-    pt: [
-      'Nautavo: Planejador de rotas e exportação GPX',
-      'Crie rotas pelas ruas, importe GPX, FIT ou TCX, reveja atividades, veja clima, elevação, pavimento e travessias, imprima e baixe em GPX. Conta opcional.',
-    ],
-  },
+  app,
+  saved: area('Saved', 'Salvos'),
+  account: area('My account', 'Minha conta'),
+  settings: area('Settings', 'Ajustes'),
   help: {
     en: [
       'Nautavo: Route Planning & GPX Help',
@@ -97,9 +108,13 @@ const SITE = import.meta.env.SITE_URL;
  * (also x-default) and Portuguese with `?lang=pt`, matching the hreflang
  * alternates in the HTML and the sitemap. The canonical is set only here, so
  * the raw HTML never names the English URL as canonical of the Portuguese one.
+ * The app's areas are one page, whose URL is Plan's.
  */
 const PATHS = {
-  app: '',
+  app: 'plan',
+  saved: 'plan',
+  account: 'plan',
+  settings: 'plan',
   help: 'help',
   changelog: 'changelog',
   komoot: 'komoot-alternative',
@@ -122,10 +137,13 @@ export function canonicalUrl(
   return SITE + PATHS[page] + languageQuery(language);
 }
 
+/** The page the metadata is of, kept when only the language changes. */
+let shown: keyof typeof texts = 'app';
 export function updateSeo(
   language: 'en' | 'pt',
-  page: keyof typeof texts = 'app',
+  page: keyof typeof texts = shown,
 ): void {
+  shown = page;
   const pt = language === 'pt';
   const [title, description] = texts[page][language];
   document.title = title;

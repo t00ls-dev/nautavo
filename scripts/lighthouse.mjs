@@ -31,17 +31,22 @@ const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => {
   const url = new URL(loc.replaceAll('&amp;', '&'));
   return url.pathname.slice(1) + url.search;
 });
-if (!paths.includes('')) throw new Error('The sitemap must list the app root.');
-// `help?lang=pt` becomes `help-pt`; the root is `app`.
+/** The app's path, Plan's. */
+const APP = 'plan';
+if (!paths.includes(APP)) throw new Error('The sitemap must list the app.');
+// `help?lang=pt` becomes `help-pt`; Plan is `app`.
 const pageName = (path) => {
   const url = new URL(path, 'https://site.invalid/');
-  const name = url.pathname.slice(1).replace(/\.html$/, '') || 'app';
+  const name = url.pathname
+    .slice(1)
+    .replace(/\.html$/, '')
+    .replace(/^plan$/, 'app');
   const lang = url.searchParams.get('lang');
   return lang ? `${name}-${lang}` : name;
 };
 const pages = paths.flatMap((path) => [
   { name: `${pageName(path)}-mobile`, path },
-  ...(path === '' ? [{ name: 'app-desktop', path, desktop: true }] : []),
+  ...(path === APP ? [{ name: 'app-desktop', path, desktop: true }] : []),
 ]);
 const categories = ['performance', 'accessibility', 'best-practices', 'seo'];
 // Performance varies between runs and runners; the map tiles make the app's
@@ -51,7 +56,8 @@ const categories = ['performance', 'accessibility', 'best-practices', 'seo'];
 const minimum = (page, category) => {
   if (category !== 'performance')
     return { accessibility: 95, 'best-practices': 90, seo: 95 }[category];
-  if (new URL(page.path, 'https://site.invalid/').pathname !== '/') return 85;
+  if (new URL(page.path, 'https://site.invalid/').pathname !== `/${APP}`)
+    return 85;
   return page.desktop ? 75 : 60;
 };
 const vitals = {

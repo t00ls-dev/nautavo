@@ -1,3 +1,4 @@
+import { focusQuietly } from './focus-ring';
 import { byId as $, text } from './dom';
 import {
   type Coord,
@@ -170,7 +171,7 @@ export function setupLibrary(deps: {
             showArea('plan');
             if (!$('route-panel').hidden && compactLayout()) {
               $('panel-toggle').click();
-              $('panel-toggle').focus({ preventScroll: true });
+              focusQuietly($('panel-toggle'));
             }
             deps.map.panTo(favorite.coord);
           },
@@ -453,7 +454,7 @@ export function setupLibrary(deps: {
         target && !target.disabled && target.getClientRects().length
           ? target
           : $('saved-tab-routes');
-      restore.focus({ preventScroll: true });
+      focusQuietly(restore);
     }
     updateBackupButton();
     updateSaveButton();

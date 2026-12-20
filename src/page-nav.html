@@ -1,0 +1,23 @@
+<!-- The planner's main navigation (src/app-nav.ts) on the pages opened on their
+     own: `pageNav` in vite.config.ts puts it in each, with its place marked. -->
+<nav id="app-nav" class="app-nav" aria-label="Main">
+  <a id="nav-plan" data-page-link href="./plan">Plan</a
+  ><a id="nav-saved" data-page-link href="./saved">Saved</a
+  ><a id="nav-account" data-page-link href="./account" hidden>My account</a
+  ><a id="nav-settings" data-page-link href="./settings">Settings</a
+  ><a id="nav-help" data-page-link href="./help">Help</a
+  ><a id="nav-changelog" data-page-link href="./changelog">What's new</a
+  ><button
+    id="nav-more"
+    type="button"
+    aria-expanded="false"
+    aria-controls="more-menu"
+  >
+    More
+  </button>
+</nav>
+<div id="more-menu" class="more-menu" role="group" aria-label="More" hidden>
+  <a id="more-settings" data-page-link href="./settings">Settings</a
+  ><a id="more-help" data-page-link href="./help">Help</a
+  ><a id="more-changelog" data-page-link href="./changelog">What's new</a>
+</div>

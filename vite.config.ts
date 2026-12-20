@@ -103,6 +103,25 @@ const pages = (name: string, handler: (html: string) => string): Plugin => ({
 });
 
 /**
+ * Puts the main navigation (src/page-nav.html) in each page that asks for it
+ * (`<!-- page-nav -->`), with the page itself marked where it has a place
+ * there: Help and What's new, which on phones are in More.
+ */
+const pageNav = () =>
+  pages('page-nav', (html) =>
+    html.replace('<!-- page-nav -->', () => {
+      const nav = readFileSync('src/page-nav.html', 'utf8');
+      const page = /<body[^>]* data-page="([a-z]+)"/.exec(html)?.[1];
+      return nav.includes(`id="nav-${page}"`)
+        ? nav
+            .replace(`id="nav-${page}"`, '$& aria-current="page"')
+            .replace(`id="more-${page}"`, '$& aria-current="page"')
+            .replace('id="nav-more"', '$& aria-current="true"')
+        : nav;
+    }),
+  );
+
+/**
  * A page's public URL, as Cloudflare's `html_handling: auto-trailing-slash`
  * publishes it: `/index.html` is `/`, `/help.html` and `/help/` are `/help`;
  * any other path is itself.
@@ -211,7 +230,7 @@ function simulation(): Plugin {
     transformIndexHtml: {
       order: 'pre',
       handler: (_, { path }) =>
-        path === '/index.html'
+        path === '/plan.html'
           ? [
               {
                 tag: 'script',
@@ -262,14 +281,24 @@ function publicRewrites(sources: BuildSources, noindex: boolean): Plugin {
   };
 }
 
+/** The rules of public/_redirects, which Cloudflare applies before its files. */
+const REDIRECTS = readFileSync('public/_redirects', 'utf8')
+  .split('\n')
+  .filter((line) => line && !line.startsWith('#'))
+  .map((line) => {
+    const [from, to, status] = line.split(' ');
+    return { from, to, status: Number(status) };
+  });
+
 /**
  * Local servers behave like Cloudflare Workers (wrangler.jsonc) where the app
  * depends on it: /api/region is answered by the Worker's own code (204
  * without a Cloudflare location, as in production), and so are the
  * proxies, /api/geocode/*, /api/osrm/*, /api/valhalla/* and /api/terrain/*
  * (503 without their bindings, so the page asks the service directly, as it
- * does when a proxy fails), and the preview, a production build, redirects `.html` page addresses to their public URL as
- * `html_handling: auto-trailing-slash` does, so the preview tests see the
+ * does when a proxy fails), and public/_redirects applies. The preview, a
+ * production build, also redirects `.html` page addresses to their public URL
+ * as `html_handling: auto-trailing-slash` does, so the preview tests see the
  * same redirects as the published site, and answers a page address no file
  * matches with the Worker's own 404 (404.html), where the published site
  * reaches the Worker.
@@ -294,6 +323,19 @@ function workersParity(): Plugin {
       .fetch(new Request(url, { method: req.method ?? 'GET' }))
       .then((response) => send(res, response))
       .catch(next);
+  };
+  /** public/_redirects: another address, or (200) that page at this one. */
+  const redirects: Connect.NextHandleFunction = (req, res, next) => {
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    const rule = REDIRECTS.find(({ from }) => from === url.pathname);
+    if (!rule) return next();
+    if (rule.status === 200) {
+      req.url = rule.to + url.search;
+      return next();
+    }
+    res.statusCode = rule.status;
+    res.setHeader('Location', rule.to + url.search);
+    res.end();
   };
   /** A built file at `path`, as Workers static assets would find it. */
   const built = (outDir: string, path: string) => {
@@ -331,9 +373,11 @@ function workersParity(): Plugin {
     name: 'workers-parity',
     configureServer(server) {
       server.middlewares.use(region);
+      server.middlewares.use(redirects);
     },
     configurePreviewServer(server) {
       server.middlewares.use(region);
+      server.middlewares.use(redirects);
       server.middlewares.use(cleanUrls);
       server.middlewares.use(notFound(server.config.build.outDir));
     },
@@ -342,7 +386,7 @@ function workersParity(): Plugin {
 
 /** The build's entries: every page, and the retired service worker. */
 export const BUILD_INPUT: Record<string, string> = {
-  main: 'index.html',
+  main: 'plan.html',
   help: 'help.html',
   changelog: 'changelog.html',
   komoot: 'komoot-alternative.html',
@@ -378,6 +422,7 @@ export default defineConfig(({ command, isPreview }) => {
     plugins: [
       ...(development ? [pages('development-pages', devPage)] : []),
       ...(behindAccess ? [pages('access-pages', withCookies)] : []),
+      pageNav(),
       siteAddress(SITE),
       headersStamp(SITE, sources, development),
       publicRewrites(sources, development),

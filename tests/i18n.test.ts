@@ -204,11 +204,8 @@ describe('translation coverage', () => {
         translate(text, 'pt') === text,
     );
 
-  it('translates every interface text and attribute in index.html', () => {
-    const doc = new DOMParser().parseFromString(
-      read('index.html'),
-      'text/html',
-    );
+  it('translates every interface text and attribute in plan.html', () => {
+    const doc = new DOMParser().parseFromString(read('plan.html'), 'text/html');
     const texts: string[] = [];
     const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
     let node: Node | null;

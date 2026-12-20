@@ -1,3 +1,5 @@
+import { focusQuietly } from './focus-ring';
+
 /**
  * While `menu` is open, it and `toggle` are all of the page that can be
  * reached, in the two ways a phone reaches it, neither of which is enough:
@@ -102,7 +104,7 @@ export function popupMenu(
   };
   const dismiss = () => {
     show(false);
-    toggle.focus({ preventScroll: true });
+    focusQuietly(toggle);
   };
   toggle.addEventListener('click', () => {
     const open = menu.hasAttribute('hidden');
@@ -110,13 +112,12 @@ export function popupMenu(
     show(open);
     if (!open) return;
     onOpen?.();
-    [
+    const first = [
       ...menu.querySelectorAll<HTMLElement>(
         'input:checked:not(:disabled), button:not(:disabled), a[href]',
       ),
-    ]
-      .find((choice) => choice.getClientRects().length > 0)
-      ?.focus();
+    ].find((choice) => choice.getClientRects().length > 0);
+    if (first) focusQuietly(first);
   });
   const chosen = (event: Event) =>
     !!(event.target as Element).closest('button, a[href]');
@@ -137,7 +138,7 @@ export function popupMenu(
         chosen(event) &&
         (focused === document.body || menu.contains(focused))
       )
-        toggle.focus({ preventScroll: true });
+        focusQuietly(toggle);
     });
     return show;
   }
@@ -152,7 +153,7 @@ export function popupMenu(
   menu.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     show(false);
-    toggle.focus();
+    focusQuietly(toggle);
   });
   return show;
 }

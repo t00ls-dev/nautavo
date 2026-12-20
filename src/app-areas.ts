@@ -1,26 +1,26 @@
 import { byId as $ } from './dom';
 import {
   AREA_LOOKS,
-  isArea,
-  isPage,
   MORE,
+  PAGE_AREAS,
   navControl,
   onControl,
   opensElsewhere,
   setupMore,
   type Area,
+  type NavArea,
   type PageArea,
 } from './app-nav';
+import { FIELD, focusQuietly, watchInput } from './focus-ring';
 import { isTap, type TouchAt } from './tap-hold';
 
 /**
  * The app's areas, one shown at a time and chosen in the main navigation
  * (src/app-nav.ts): Plan, Saved, My account and Settings, parts of the same
- * page with no address of their own, and Help and What's new, which show the
- * text of their own pages under those pages' addresses (src/app-pages.ts).
- * Which of the first four shows is kept only by name, in the state of the
- * page's own history entry, so a reload opens it again; never in the link,
- * storage or a request, and a new visit opens on Plan.
+ * page, and Help, What's new, the privacy page and the terms, which show the
+ * text of their own pages (src/app-pages.ts), the last two opened by a link
+ * and with no place in the navigation. Each has its own address
+ * (src/area-history.ts), which a reload, a bookmark or a new tab opens.
  *
  * Layout only. Plan is the planner as it was: beside another area it stays
  * laid out and drawn beneath it, only inert, so its route, points, map view
@@ -28,7 +28,8 @@ import { isTap, type TouchAt } from './tap-hold';
  * Leaving Plan closes only its menus, which the modules that own them do on
  * `areaChanges`.
  */
-const ORDER = Object.keys(AREA_LOOKS) as Area[];
+const PLACES = Object.keys(AREA_LOOKS) as NavArea[];
+const AREAS: Area[] = [...new Set<Area>([...PLACES, ...PAGE_AREAS])];
 
 /** Says `{ from, to }` (`AreaChange`) after the shown area changed. */
 export const areaChanges = new EventTarget();
@@ -38,9 +39,9 @@ let current: Area = 'plan';
 /** The area shown. */
 export const currentArea = (): Area => current;
 
-const navButton = (area: Area) => $(`nav-${area}`);
+const navButton = (area: NavArea) => $(`nav-${area}`);
 /** Where an area is chosen: in the navigation and, for some, in More. */
-const navControls = (area: Area) => [
+const navControls = (area: NavArea) => [
   navButton(area),
   ...(MORE.some((held) => held === area) ? [$(`more-${area}`)] : []),
 ];
@@ -56,10 +57,6 @@ const lastFocus = new Map<Area, HTMLElement>();
 const areaParts = (area: Area) =>
   area === 'plan' ? planParts() : [areaElement(area)];
 
-/** A field that brings up a keyboard or a picker when it gets the focus. */
-const FIELD =
-  'textarea, select, input:not([type=checkbox], [type=radio], [type=range])';
-
 const focusable = (element: HTMLElement | undefined) =>
   !!element &&
   element.isConnected &&
@@ -69,7 +66,7 @@ const focusable = (element: HTMLElement | undefined) =>
 function focusIn(area: Area, restore: boolean) {
   const back = lastFocus.get(area);
   if (restore && focusable(back) && !back!.matches(FIELD)) {
-    back!.focus({ preventScroll: true });
+    focusQuietly(back!);
     return;
   }
   // The area's title, which a screen reader reads as the area it entered;
@@ -80,9 +77,7 @@ function focusIn(area: Area, restore: boolean) {
     area === 'plan'
       ? document.querySelector<HTMLElement>('#route-panel > h1')
       : areaElement(area).querySelector<HTMLElement>('.area-title');
-  (focusable(title ?? undefined) ? title! : navButton(area)).focus({
-    preventScroll: true,
-  });
+  focusQuietly(focusable(title ?? undefined) ? title! : navButton('plan'));
 }
 
 /**
@@ -116,10 +111,10 @@ export function showArea(
   const field = document.activeElement;
   if (field instanceof HTMLElement && field.matches(FIELD)) field.blur();
   for (const part of planParts()) part.inert = to !== 'plan';
-  for (const area of ORDER)
+  for (const area of AREAS)
     if (area !== 'plan') areaElement(area).hidden = area !== to;
   document.body.dataset.area = to;
-  for (const area of ORDER)
+  for (const area of PLACES)
     for (const control of navControls(area))
       if (area === to) control.setAttribute('aria-current', 'page');
       else control.removeAttribute('aria-current');
@@ -127,47 +122,31 @@ export function showArea(
     new CustomEvent('change', { detail: { from, to } }),
   );
   if (focus) focusIn(to, restore);
-  if (!isPage(to)) rememberArea(to);
 }
 
 /**
- * Keeps `area`, its name alone, in the planner's entry of the browser's
- * history, beside what its state already holds. Help's and What's new's entry
- * (`{ page }`, src/app-pages.ts) is theirs and left as it is.
+ * Shows `to` from a link in the area shown, which takes the focus again on
+ * the way back: an iPhone gives a link no focus as it is tapped.
  */
-export function rememberArea(area: Area): void {
-  const state = history.state as Record<string, unknown> | null;
-  if (isPage(state?.page) || (state?.area ?? 'plan') === area) return;
-  const kept = { ...state };
-  if (area === 'plan') delete kept.area;
-  else kept.area = area;
-  history.replaceState(Object.keys(kept).length ? kept : null, '');
-}
-
-/** The area this history entry showed before a reload: Plan when it holds
- * none, or one this build does not offer. */
-export function rememberedArea(): Area {
-  const area = (history.state as { area?: unknown } | null)?.area;
-  const known = isArea(area) && !isPage(area) && !navButton(area).hidden;
-  if (!known) rememberArea('plan');
-  return known ? area : 'plan';
+export function showFrom(link: HTMLElement, to: Area): void {
+  lastFocus.set(current, link);
+  showArea(to);
 }
 
 /**
- * The main navigation: each area's button, with its icon and word, More
+ * The main navigation: each area's link, with its icon and word, More
  * with those the bar of phones has no room for, and the brand at the head of
  * each area as in Plan's header. My account stays
  * hidden unless `account` (a build with accounts).
  */
 export function setupAreas(options: { account: boolean }): void {
-  for (const area of ORDER) {
+  for (const area of PLACES) {
     const button = navButton(area);
     navControl(button, AREA_LOOKS[area].icon, AREA_LOOKS[area].label);
     for (const control of navControls(area))
       control.onclick = (event) => {
-        // Help and What's new are links: a new tab opens their own page.
-        if (control instanceof HTMLAnchorElement && opensElsewhere(event))
-          return;
+        // A new tab opens the area's own address.
+        if (opensElsewhere(event)) return;
         event.preventDefault();
         // The area already shown, chosen again in More: its title.
         if (area === current && control !== button) focusIn(area, false);
@@ -178,6 +157,7 @@ export function setupAreas(options: { account: boolean }): void {
   // Closed before the area shown takes the focus, as on the browser's Back.
   areaChanges.addEventListener('change', setupMore());
   watchKeyboard();
+  watchInput();
   finishTapAfterKeyboard($('app-nav'));
   // The brand, as a picture only: Plan's is a link that starts a new route,
   // which another area never does.

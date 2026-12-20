@@ -583,19 +583,19 @@ export const behindMore = (page: Page) =>
 
 /**
  * Chooses the interface language: in Settings on the planner page (#304),
- * then back to the area shown before, and in the header of the content pages.
+ * then back to the area shown before, and in the header of the page not found.
  */
 export async function setLanguage(page: Page, language: string) {
-  if ((await page.locator('#settings-area').count()) > 0) {
-    const body = page.locator('body');
-    await expect(body).toHaveAttribute('data-area', /./);
-    const from = (await body.getAttribute('data-area')) as AppArea;
-    if (from !== 'settings') await openArea(page, 'settings');
+  const body = page.locator('body');
+  if (await page.locator('header #language').count()) {
     await page.locator('#language').selectOption(language);
-    if (from !== 'settings') await openArea(page, from);
     return;
   }
+  await expect(body).toHaveAttribute('data-area', /./);
+  const from = (await body.getAttribute('data-area')) as AppArea;
+  if (from !== 'settings') await openArea(page, 'settings');
   await page.locator('#language').selectOption(language);
+  if (from !== 'settings') await openArea(page, from);
 }
 
 /**

@@ -7,8 +7,15 @@
 
 # Pages keep that default and add no-transform, so Cloudflare never rewrites
 # their HTML: no Web Analytics beacon, email obfuscation or other injection,
-# whatever the dashboard settings. One rule per page in the sitemap.
-/
+# whatever the dashboard settings. One rule per page in the sitemap,
+# and one per other area of the app, which is Plan's page (_redirects).
+/plan
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/saved
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/account
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/settings
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /help
   Cache-Control: public, max-age=0, must-revalidate, no-transform

@@ -22,13 +22,17 @@
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="application-name" content="Nautavo" />
     <!-- The canonical is set per language by src/seo.ts. -->
-    <link rel="alternate" hreflang="en" href="https://nautavo.com/" />
+    <link rel="alternate" hreflang="en" href="https://nautavo.com/plan" />
     <link
       rel="alternate"
       hreflang="pt-BR"
-      href="https://nautavo.com/?lang=pt"
+      href="https://nautavo.com/plan?lang=pt"
     />
-    <link rel="alternate" hreflang="x-default" href="https://nautavo.com/" />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://nautavo.com/plan"
+    />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/src/brand/icon.svg" />
     <link
@@ -52,7 +56,7 @@
       property="og:description"
       content="Plan routes on real roads, import GPX, FIT or TCX, replay activities, check weather, elevation, surface and crossings, print and download GPX. Optional account."
     />
-    <meta property="og:url" content="https://nautavo.com/" />
+    <meta property="og:url" content="https://nautavo.com/plan" />
     <meta property="og:locale" content="en_US" />
     <meta
       property="og:image"
@@ -86,7 +90,7 @@
         "@context": "https://schema.org",
         "@type": "WebApplication",
         "name": "Nautavo",
-        "url": "https://nautavo.com/",
+        "url": "https://nautavo.com/plan",
         "description": "Plan routes on real roads, import GPX, FIT or TCX, replay activities, check weather, elevation, surface and crossings, print and download GPX. Optional account.",
         "applicationCategory": "TravelApplication",
         "operatingSystem": "Any",
@@ -127,10 +131,10 @@
          screens, with everything. My account shows only in a build with
          accounts. -->
     <nav id="app-nav" class="app-nav" aria-label="Main">
-      <button id="nav-plan" type="button" aria-current="page">Plan</button
-      ><button id="nav-saved" type="button">Saved</button
-      ><button id="nav-account" type="button" hidden>My account</button
-      ><button id="nav-settings" type="button">Settings</button
+      <a id="nav-plan" data-page-link href="./plan" aria-current="page">Plan</a
+      ><a id="nav-saved" data-page-link href="./saved">Saved</a
+      ><a id="nav-account" data-page-link href="./account" hidden>My account</a
+      ><a id="nav-settings" data-page-link href="./settings">Settings</a
       ><a id="nav-help" data-page-link href="./help">Help</a
       ><a id="nav-changelog" data-page-link href="./changelog">What's new</a
       ><button
@@ -143,7 +147,7 @@
       </button>
     </nav>
     <div id="more-menu" class="more-menu" role="group" aria-label="More" hidden>
-      <button id="more-settings" type="button">Settings</button
+      <a id="more-settings" data-page-link href="./settings">Settings</a
       ><a id="more-help" data-page-link href="./help">Help</a
       ><a id="more-changelog" data-page-link href="./changelog">What's new</a>
     </div>
@@ -851,8 +855,8 @@
           <p id="account-offline" class="hint" role="status"></p>
         </div>
       </section>
-      <!-- Help and What's new, the text of their own pages, read when first
-           shown (src/app-pages.ts). -->
+      <!-- Help, What's new, the privacy page and the terms, the text of their
+           own pages, read when first shown (src/app-pages.ts). -->
       <section
         id="help-area"
         class="app-area page-area"
@@ -885,6 +889,40 @@
           </div>
           <p id="changelog-offline" class="hint" role="status"></p>
           <div id="changelog-content" class="page-content"></div>
+        </div>
+      </section>
+      <section
+        id="privacy-area"
+        class="app-area page-area content-page"
+        aria-labelledby="privacy-title"
+        hidden
+      >
+        <div class="area-head"></div>
+        <div class="area-body">
+          <h1 id="privacy-title" class="area-title" tabindex="-1">Privacy</h1>
+          <div id="privacy-loading" class="skeleton" role="status">
+            <span class="sr-only">Loading…</span><span></span><span></span>
+          </div>
+          <p id="privacy-offline" class="hint" role="status"></p>
+          <div id="privacy-content" class="page-content"></div>
+        </div>
+      </section>
+      <section
+        id="terms-area"
+        class="app-area page-area content-page"
+        aria-labelledby="terms-title"
+        hidden
+      >
+        <div class="area-head"></div>
+        <div class="area-body">
+          <h1 id="terms-title" class="area-title" tabindex="-1">
+            Terms of use
+          </h1>
+          <div id="terms-loading" class="skeleton" role="status">
+            <span class="sr-only">Loading…</span><span></span><span></span>
+          </div>
+          <p id="terms-offline" class="hint" role="status"></p>
+          <div id="terms-content" class="page-content"></div>
         </div>
       </section>
     </main>

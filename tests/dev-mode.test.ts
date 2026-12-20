@@ -67,7 +67,7 @@ it('changes only the icons and the indexing of a page', () => {
 });
 
 it("asks for the manifest with the site's cookies behind Access, and changes nothing else", () => {
-  const source = readRepoFile('index.html');
+  const source = readRepoFile('plan.html');
   const page = withCookies(source);
   expect(page).toContain('<link rel="manifest" crossorigin="use-credentials"');
   expect(page.replace(' crossorigin="use-credentials"', '')).toBe(source);
