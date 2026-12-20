@@ -377,42 +377,69 @@ describe('account routes', () => {
       }
     });
 
-    it("is not turned on by a variable or a visitor's request", async () => {
-      // On the site's entry, whatever the variables, ENV's old one included.
-      for (const vars of [
-        { ENV: 'dev' },
-        { BEHIND_ACCESS: 'on' },
-        { CLOUDFLARE_ENV: 'preview', 'Symbol(development mode)': true },
-      ])
-        await limited(
-          () => ask(CODE, { ...request, on: { ...env, ...vars } }),
-          JSON.stringify(vars),
-        );
-      // On the preview's, without Access before it.
-      for (const BEHIND_ACCESS of [undefined, '', 'off', 'ON', 'on ', true])
+    describe("is not turned on by a variable or a visitor's request", () => {
+      /** Expects every limit on codes to `email`, this case's own address,
+       * asked for with `options`, and no email but those allowed. */
+      const keepsLimits = async (
+        email: string,
+        { path = CODE, headers = {}, ...options }: LimitedRequest,
+      ) => {
+        expect(sent).toEqual([]);
         await limited(
           () =>
-            ask(CODE, {
-              ...request,
-              on: { ...env, BEHIND_ACCESS } as typeof env,
-              by: previewWorker,
+            ask(path, {
+              body: { ...request.body, email },
+              headers: { ...request.headers, ...headers },
+              ...options,
             }),
-          `BEHIND_ACCESS ${BEHIND_ACCESS}`,
+          email,
         );
-      await limited(
-        () =>
-          ask(`${CODE}?ENV=dev&env=preview&CLOUDFLARE_ENV=preview`, {
-            ...request,
-            headers: {
-              ...request.headers,
-              'X-Forwarded-Host': 'preview.example.com',
-              'Cf-Access-Jwt-Assertion': 'header.claims.signature',
-              'CLOUDFLARE-ENV': 'preview',
-            },
-            cookie: 'ENV=dev; CF_Authorization=header.claims.signature',
-          }),
-        'request',
+        expect(sent.map(({ to }) => to)).toEqual(
+          Array.from({ length: LIMITS.codeEmail.max }, () => [email]),
+        );
+      };
+      type LimitedRequest = NonNullable<Parameters<typeof ask>[1]> & {
+        path?: string;
+      };
+
+      // ENV's old variable included.
+      it.each([
+        ['env', { ENV: 'dev' }],
+        ['access', { BEHIND_ACCESS: 'on' }],
+        [
+          'profile',
+          { CLOUDFLARE_ENV: 'preview', 'Symbol(development mode)': true },
+        ],
+      ])("on the site's entry, variables: %s %j", (name, vars) =>
+        keepsLimits(`site-${name}@example.com`, { on: { ...env, ...vars } }),
       );
+
+      it.each([
+        ['missing', undefined],
+        ['empty', ''],
+        ['off', 'off'],
+        ['upper', 'ON'],
+        ['space', 'on '],
+        ['boolean', true],
+      ])(
+        "on the preview's entry without Access, BEHIND_ACCESS: %s %j",
+        (name, BEHIND_ACCESS) =>
+          keepsLimits(`preview-${name}@example.com`, {
+            on: { ...env, BEHIND_ACCESS } as typeof env,
+            by: previewWorker,
+          }),
+      );
+
+      it("on the site's entry, the visitor's query, headers and cookies", () =>
+        keepsLimits('visitor@example.com', {
+          path: `${CODE}?ENV=dev&env=preview&CLOUDFLARE_ENV=preview`,
+          headers: {
+            'X-Forwarded-Host': 'preview.example.com',
+            'Cf-Access-Jwt-Assertion': 'header.claims.signature',
+            'CLOUDFLARE-ENV': 'preview',
+          },
+          cookie: 'ENV=dev; CF_Authorization=header.claims.signature',
+        }));
     });
   });
 
