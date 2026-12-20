@@ -2,24 +2,29 @@
 // the main navigation (src/app-areas.ts): signed out, its sign-in (an email
 // with Turnstile checking, then the code sent to it); signed in, in rows like Settings: the address, its last
 // sync and the sign-out, then under Privacy the download of its data and the
-// deletion, confirmed in two steps of its own sheet.
+// deletion, confirmed in four steps of its own sheet.
 // Loaded only by a build for an environment with accounts (vite.config.ts);
 // the requests are in src/account-client.ts.
 import {
   AccountError,
   askCode,
+  askDeletionCode,
+  confirmDeletionCode,
   deleteAccount,
   exportAccount,
+  FAILED,
   NO_ANSWER,
   refusal,
   signIn,
   signOut,
   TOO_MANY_CODES,
 } from './account-client';
+import { CODE_WAIT, DELETION_EXPIRED } from './account-format';
 import { track } from './analytics';
+import { showArea } from './app-areas';
 import { byId as $ } from './dom';
 import { getLanguage, pageQuery, t } from './i18n';
-import { icon, iconControl, type IconName } from './icons';
+import { icon, type IconName } from './icons';
 import { onlineAttempt } from './offline';
 import {
   bindSyncAccount,
@@ -42,9 +47,6 @@ import {
   type ReadyCheck,
 } from './turnstile';
 
-/** A sign-in this recent deletes the account without a new code; the
- * Worker allows 15 minutes, and a minute is left for the clocks. */
-const FRESH_MS = 14 * 60_000;
 const CODE = /^\d{6}$/;
 /** Enter held down repeats well within this. */
 const REPEAT_MS = 1000;
@@ -52,9 +54,11 @@ const REPEAT_MS = 1000;
  * no-break and thin ones included, and the zero-width characters. */
 const SPACES = /[\s\u200b-\u200d\u2060]+/g;
 
-/** A field in a card: its label above, the input below. */
+/** A field in a card: its label above, `input` below. */
+const inCard = (id: string, label: string, input: string) =>
+  `<div class="settings-card"><div class="settings-field"><label for="${id}">${label}</label>${input}</div></div>`;
 const field = (id: string, label: string, attributes: string) =>
-  `<div class="settings-card"><div class="settings-field"><label for="${id}">${label}</label><input id="${id}" ${attributes} /></div></div>`;
+  inCard(id, label, `<input id="${id}" ${attributes} />`);
 /** The attributes that make My account's space a meter, while one is known. */
 const METER = [
   'role',
@@ -64,8 +68,14 @@ const METER = [
   'aria-valuenow',
   'aria-valuetext',
 ] as const;
-const CODE_INPUT =
-  'type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" class="code-input"';
+/** A code's field, the same in the sign-in and the deletion, with the caret
+ * `drawCaret` draws; `described` names what describes it. */
+const codeField = (id: string, label: string, described: string) =>
+  inCard(
+    id,
+    label,
+    `<span class="code-field"><input id="${id}" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" class="code-input" enterkeyhint="go" aria-describedby="${described}" /><span class="code-caret" aria-hidden="true"></span></span>`,
+  );
 
 /** My account in its area, under the area's title (index.html): signed in,
  * the account's rows; signed out, the sign-in. */
@@ -94,7 +104,7 @@ const PANEL = `<section class="settings-section account-section" aria-labelledby
 </form>
 <form id="account-code-step" novalidate hidden>
   <div><p id="account-sent" class="account-edit-label">Sent to</p><button id="account-edit-email" class="account-edit" type="button"><span class="sr-only">Edit email</span> <span id="account-code-email" class="account-address"></span></button></div>
-  ${field('account-otp', 'Enter the code we sent to your email', `${CODE_INPUT} enterkeyhint="go" aria-describedby="account-sent account-code-email"`)}
+  ${codeField('account-otp', 'Enter the code we sent to your email', 'account-sent account-code-email')}
   <div id="account-code-check" class="account-check"></div>
   <button id="account-sign-in" class="primary account-action" type="submit">Confirm code</button>
   <button id="account-resend" class="account-action account-secondary" type="button">New code</button>
@@ -104,45 +114,78 @@ const PANEL = `<section class="settings-section account-section" aria-labelledby
 <p id="account-status" class="hint" role="status"></p>
 </section>`;
 
-/** A sheet's title, centered between a space and its close button. */
-const head = (id: string, title: string) =>
-  `<div class="account-sheet-head"><span></span><h2 id="${id}">${title}</h2><button class="account-sheet-close" type="button">Close</button></div>`;
+/** The steps of the deletion, each in a block of its own in the sheet. */
+const STEPS = 4;
+/** The head of the deletion's step `n`: how far it is, then its title, which
+ * takes the focus as the step shows and reads as the sheet's name. */
+const stepHead = (n: number, title: string) =>
+  `<div class="delete-steps"><span class="delete-bars" aria-hidden="true">${Array.from({ length: STEPS }, (_, i) => `<span${i < n ? ' class="done"' : ''}></span>`).join('')}</span><span id="account-delete-count-${n}">${n} of ${STEPS}</span></div>
+<h2 id="account-delete-title-${n}" tabindex="-1" aria-describedby="account-delete-count-${n}">${title}</h2>`;
+/** A step's Cancel and `action`, its own button, at the sheet's end. */
+const stepActions = (action: string) =>
+  `<div class="delete-actions"><button class="account-action account-delete-cancel" type="button">Cancel</button>${action}</div>`;
+/** What a step holds over its buttons: the part that scrolls where the sheet
+ * has no room for all of it. */
+const stepBody = (html: string) =>
+  `<div class="delete-body"><div>${html}</div></div>`;
+/** A step's line for what went wrong, said at once by a screen reader. */
+const stepError = (n: number) =>
+  `<p id="account-delete-error-${n}" class="dialog-error" role="alert" hidden></p>`;
+/** A card's line: an icon in a circle, then its name and its text. */
+const cardLine = (name: string, text: string, id = '') =>
+  `<div class="delete-line"><span class="delete-mark"></span><p><strong>${name}</strong><span${id ? ` id="${id}"` : ''}>${text}</span></p></div>`;
 
-const DELETE = `${head('account-delete-title', 'Delete account?')}
-<div id="account-delete-intro">
-  <p class="account-delete-what"><strong>Removed from the account</strong><span>The account, its sessions and its synced saved routes and favorites. The server's recovery copies are erased within 7 days.</span></p>
-  <p class="account-delete-what"><strong>Kept on your devices</strong><span>The saved routes and favorites on this device and on your others, which stop syncing.</span></p>
-  <button id="account-delete-download" class="account-action account-secondary" type="button">Download my data first</button>
-  <p id="account-delete-intro-error" class="dialog-error" role="alert" hidden></p>
-  <div class="account-pair">
-    <button id="account-delete-keep" class="account-action" type="button">Cancel</button>
-    <button id="account-delete-next" class="account-action" type="button">Next</button>
+const DELETE = `<section id="account-delete-1">
+  ${stepBody(`${stepHead(1, 'Delete account?')}
+  <p class="delete-lead">Deletion is permanent. Before you continue, check what changes.</p>
+  <div class="delete-card">
+    ${cardLine('On the account', 'The account and its synced routes and favorites will be deleted.')}
+    ${cardLine('On this device', 'The copies already saved in this browser stay.')}
   </div>
-</div>
-<div id="account-delete-form" hidden>
-  ${field('account-delete-word', 'Type DELETE to confirm', 'type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"')}
-  <div id="account-delete-code" class="account-confirm" hidden>
-    <p class="account-delete-why">For your safety, deleting the account needs a sign-in from the last 15 minutes. Confirm it is you with a code sent to your email.</p>
-    <div id="account-delete-entry" class="account-confirm-entry" hidden>
-      <p class="account-sent"><span>Code sent to</span><strong id="account-delete-email" class="account-address"></strong></p>
-      ${field('account-delete-otp', 'Code', `${CODE_INPUT} maxlength="6" enterkeyhint="done"`)}
-    </div>
-    <div id="account-delete-check" class="account-check"></div>
-    <button id="account-delete-send" class="account-action account-secondary" type="button">Send code</button>
+  <button id="account-delete-download" class="delete-download" type="button"><span class="delete-mark"></span><span><span class="button-label">Download my account data</span><span class="delete-download-why">Keep a copy before deleting</span></span></button>
+  ${stepError(1)}`)}
+  ${stepActions('<button id="account-delete-next" class="primary account-action" type="button">Next</button>')}
+</section>
+<section id="account-delete-2" hidden>
+  ${stepBody(`${stepHead(2, 'Send code')}
+  <p class="delete-lead">Ask for a one-time code to confirm that you have access to the account's email.</p>
+  <div class="delete-card delete-address">
+    ${cardLine('Account email', '', 'account-delete-email')}
   </div>
-  <p id="account-delete-error" class="dialog-error" role="alert" hidden></p>
-  <div id="account-delete-actions" class="account-stack">
-    <button id="account-delete-confirm" class="danger account-action" type="button" disabled>Delete account</button>
-    <button id="account-delete-back" class="account-action" type="button">Back</button>
-  </div>
-  <button id="account-delete-done" class="account-action" type="button" hidden>Close</button>
-</div>`;
+  <div id="account-delete-check" class="account-check"></div>
+  ${stepError(2)}`)}
+  ${stepActions('<button id="account-delete-send" class="primary account-action" type="button">Send code</button>')}
+</section>
+<form id="account-delete-3" novalidate hidden>
+  ${stepBody(`${stepHead(3, 'Confirm code')}
+  <p id="account-delete-sent" class="delete-lead"></p>
+  ${codeField('account-delete-otp', '6-digit code', 'account-delete-sent account-delete-error-3')}
+  ${stepError(3)}
+  <div id="account-delete-resend-check" class="account-check"></div>
+  <button id="account-delete-resend" class="account-action account-secondary" type="button">Send a new code</button>`)}
+  ${stepActions('<button id="account-delete-check-code" class="primary account-action" type="submit">Confirm code</button>')}
+</form>
+<section id="account-delete-4" hidden>
+  ${stepBody(`${stepHead(4, 'Delete account')}
+  <p class="delete-lead">Deletion is permanent. It erases the account and its synced routes and favorites.</p>
+  <div class="delete-field"><label for="account-delete-word">Type DELETE to confirm</label><input id="account-delete-word" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="account-delete-error-4" /></div>
+  ${stepError(4)}`)}
+  ${stepActions('<button id="account-delete-confirm" class="danger account-action" type="button" disabled>Delete account</button>')}
+  <div class="delete-actions" hidden><button id="account-delete-close" class="account-action" type="button">Close</button></div>
+</section>
+<section id="account-delete-done" hidden>
+  ${stepBody(`<span class="delete-mark delete-done-mark"></span>
+  <h2 id="account-delete-done-title" tabindex="-1">Account deleted</h2>
+  <p class="delete-lead">Your session has ended. The routes and favorites already in this browser are still in Saved.</p>`)}
+  <div class="delete-actions"><button id="account-delete-saved" class="primary account-action" type="button">Go to Saved</button></div>
+</section>
+<p id="account-delete-progress" class="sr-only" role="status"></p>`;
 
 /** A sheet from the bottom, like the app's others, holding `html`. */
 function sheet(id: string, title: string, html: string): HTMLDialogElement {
   const dialog = document.createElement('dialog');
   dialog.id = id;
-  dialog.className = 'nav-notice account-flow';
+  dialog.className = 'nav-notice account-delete-sheet';
   dialog.setAttribute('aria-labelledby', title);
   dialog.tabIndex = -1;
   dialog.innerHTML = html;
@@ -152,9 +195,28 @@ function sheet(id: string, title: string, html: string): HTMLDialogElement {
 
 /** The message of a refusal, or the general one. */
 const reason = (error: unknown) =>
-  error instanceof AccountError
-    ? error.message
-    : 'Something went wrong. Try again.';
+  error instanceof AccountError ? error.message : FAILED;
+
+/** Writes `text` with the address in it (and its full stop) on a line of its
+ * own where it does not fit beside the rest; one too long for that breaks
+ * after its @ first. */
+function showWhole(element: HTMLElement, text: string) {
+  const address = /\S+@\S+/.exec(text);
+  if (!address) return element.replaceChildren(text);
+  const at = address[0].indexOf('@') + 1;
+  const whole = document.createElement('span');
+  whole.className = 'delete-whole';
+  whole.append(
+    address[0].slice(0, at),
+    document.createElement('wbr'),
+    address[0].slice(at),
+  );
+  element.replaceChildren(
+    text.slice(0, address.index),
+    whole,
+    text.slice(address.index + address[0].length),
+  );
+}
 
 /** Shows `message` in an error line, or hides it. */
 function showError(line: HTMLElement, message: string) {
@@ -258,12 +320,71 @@ async function busy<T>(
   }
 }
 
+/** The code in `input`, pasted or filled in as the email shows it: its
+ * spaces go before its six digits are counted. */
+const readCode = (input: HTMLInputElement) =>
+  input.value.replace(SPACES, '').slice(0, 6);
+/** Keeps what is typed in `input` a code, and no longer a refused one. */
+function tidyCode(input: HTMLInputElement) {
+  input.removeAttribute('aria-invalid');
+  const code = readCode(input);
+  if (input.value !== code) input.value = code;
+}
+/** Back to the code, selected, so typing replaces it. */
+function correctCode(input: HTMLInputElement) {
+  input.setAttribute('aria-invalid', 'true');
+  input.focus();
+  input.select();
+}
+/**
+ * Draws the caret of a code's field right after its last digit. The space
+ * between the digits is the field's letter spacing, which the browser also
+ * puts after the last one, and its own caret after that space. The digits,
+ * the selection and the caret anywhere else stay the browser's.
+ */
+function drawCaret(input: HTMLInputElement) {
+  const caret = input.nextElementSibling as HTMLElement;
+  const draw = () => {
+    const end = input.value.length;
+    const last =
+      end > 0 &&
+      document.activeElement === input &&
+      input.selectionStart === end;
+    input.classList.toggle('caret-drawn', last);
+    caret.textContent = last ? input.value : '';
+    // Steady while typing, as the browser's.
+    for (const blink of caret.getAnimations()) blink.currentTime = 0;
+  };
+  for (const event of ['focus', 'blur', 'input', 'select', 'keyup', 'click'])
+    input.addEventListener(event, draw);
+  document.addEventListener('selectionchange', draw);
+}
+
 /** A limit reached: until when, as its answer said, and for a code asked
  * for, the address it was for. */
 interface Limit {
   until: number;
   email?: string;
+  /** The minute after a code sent: New code alone waits for it, saying how
+   * long is left. */
+  spacing?: true;
 }
+
+/** Writes `button`'s `own` words or, while `limit` holds it, when another code
+ * may be asked for. A screen reader gets the plain name, which does not
+ * change each second. */
+function waitWords(button: HTMLElement, own: string, limit: Limit | null) {
+  const text = t(limit ? newCodeIn(limit) : own);
+  if (button.textContent !== text) button.textContent = text;
+  if (limit) button.setAttribute('aria-label', t(own));
+  else button.removeAttribute('aria-label');
+}
+
+/** When another code may be asked for, in whole seconds. */
+const newCodeIn = ({ until }: Limit) =>
+  `New code in ${Math.max(1, Math.ceil((until - Date.now()) / 1000))}s`;
+/** How long those seconds stay true, in ms: until the next one ends. */
+const nextSecond = ({ until }: Limit) => (until - Date.now()) % 1000 || 1000;
 
 /** A button's text in a span, after its icon. */
 function withIcon(button: HTMLElement, name: IconName) {
@@ -285,12 +406,9 @@ export function setupAccount(): {
   let shown = false;
   const deleteSheet = sheet(
     'account-delete-dialog',
-    'account-delete-title',
+    'account-delete-title-1',
     DELETE,
   );
-  const close = deleteSheet.querySelector<HTMLElement>('.account-sheet-close')!;
-  iconControl(close, 'close', 'Close', true);
-  close.onclick = () => deleteSheet.close();
 
   const signedIn = $('account-in'),
     emailStep = $<HTMLFormElement>('account-email-step'),
@@ -307,6 +425,7 @@ export function setupAccount(): {
     'account-out-check',
     'account-code-check',
     'account-delete-check',
+    'account-delete-resend-check',
   ])
     followCheck($(id));
   withIcon($('account-export'), 'download');
@@ -385,6 +504,8 @@ export function setupAccount(): {
   const limitOf = (button: HTMLElement) => {
     const limit = button === confirm ? signInLimit : codeLimit;
     if (!limit || limit.until <= Date.now()) return null;
+    // Sign in goes to the code already sent instead.
+    if (button === send && limit.spacing) return null;
     const address = button === send ? typed() : codeEmail;
     return button === confirm || limit.email === address ? limit : null;
   };
@@ -401,26 +522,61 @@ export function setupAccount(): {
       const busy = button === send ? working.has(send) : codeStepBusy;
       if (busy || limitOf(button)) button.setAttribute('aria-disabled', 'true');
       else button.removeAttribute('aria-disabled');
+      words(button);
     }
     // The code being checked is of this address.
     if (working.has(confirm)) edit.setAttribute('aria-disabled', 'true');
     else edit.removeAttribute('aria-disabled');
     clearTimeout(limitTimer);
     const next = Math.min(
-      ...[codeLimit, signInLimit].flatMap((limit) =>
-        limit && limit.until > Date.now() ? [limit.until] : [],
-      ),
+      ...[codeLimit, signInLimit].flatMap((limit) => {
+        const left = limit ? limit.until - Date.now() : 0;
+        if (left <= 0) return [];
+        return limit === limitOf(resend) && limit!.spacing
+          ? [nextSecond(limit!)]
+          : [left];
+      }),
     );
     if (next < Infinity)
       limitTimer = window.setTimeout(() => {
         if (told && told.until <= Date.now()) clearNotice();
         buttons();
-      }, next - Date.now());
+      }, next);
+  };
+  /**
+   * Writes `button`'s words when no request of its own is under way: New code
+   * with the seconds left of the minute after the last one, which a screen
+   * reader gets when it is tapped (`tellLimit`).
+   */
+  const words = (button: HTMLElement) => {
+    if (working.has(button)) return;
+    const limit = limitOf(button);
+    waitWords(button, idle.get(button)!, limit?.spacing ? limit : null);
+  };
+  /** Shows the code step for `address`, to which another code may go in
+   * `wait` ms; null, at once. */
+  const codeSent = (address: string, wait: number | null) => {
+    codeEmail = address;
+    spaceCodes(address, wait);
+    otp.value = '';
+    otp.removeAttribute('aria-invalid');
+    step();
+    if (signingIn) otp.focus();
+  };
+  const spaceCodes = (address: string, wait: number | null) => {
+    if (wait === null) return;
+    codeLimit = { until: Date.now() + wait, email: address, spacing: true };
+    buttons();
   };
   /** Says the limit that holds `button`, if any, with the time left. */
   const tellLimit = (button: HTMLElement) => {
     const limit = limitOf(button);
     if (!limit) return;
+    if (limit.spacing) {
+      tell('info', `${newCodeIn(limit)}.`, button, limit);
+      told = limit;
+      return;
+    }
     tell(
       'error',
       refusal(
@@ -452,6 +608,7 @@ export function setupAccount(): {
   ) => {
     tell('error', reason(error), from);
     if (!(error instanceof AccountError) || !error.wait) return;
+    if (error.code === CODE_WAIT) return spaceCodes(address, error.wait);
     const limit = { until: Date.now() + error.wait, email: address };
     if (button === confirm) signInLimit = limit;
     else codeLimit = limit;
@@ -470,7 +627,7 @@ export function setupAccount(): {
     if (doing) working.add(button);
     else working.delete(button);
     buttons();
-    button.textContent = t(doing || idle.get(button)!);
+    if (doing) button.textContent = t(doing);
     $('account-progress').textContent = doing ? t(doing) : '';
   };
   const links = () => {
@@ -601,6 +758,16 @@ export function setupAccount(): {
       return;
     }
     clearNotice();
+    // A code went there less than a minute ago: back to it, asking nothing.
+    if (
+      codeLimit?.spacing &&
+      codeLimit.email === address &&
+      codeLimit.until > Date.now()
+    ) {
+      codeSent(address, null);
+      tell('info', refusal(429, CODE_WAIT, null), otp);
+      return;
+    }
     check ??= readyCheck($('account-out-check'));
     const own = { sending: false };
     request = own;
@@ -623,20 +790,21 @@ export function setupAccount(): {
       own.sending = true;
       progress(send, 'Sending code…');
     }).then(
-      () =>
+      (wait) =>
         settled(() => {
-          codeEmail = address;
-          otp.value = '';
-          otp.removeAttribute('aria-invalid');
-          step();
-          if (signingIn) otp.focus();
+          codeSent(address, wait);
           tell('success', 'Code sent.', otp);
         }),
       (error: unknown) =>
         settled(() => {
           // The pass went with this request: another try needs its own.
           check?.renew();
-          refused(send, error, address);
+          // Sent from elsewhere, or before a reload: that code is the one to
+          // type, and New code waits.
+          if (error instanceof AccountError && error.code === CODE_WAIT) {
+            codeSent(address, error.wait ?? null);
+            tell('info', error.message, otp);
+          } else refused(send, error, address);
         }),
     );
   };
@@ -646,27 +814,15 @@ export function setupAccount(): {
     buttons();
   });
 
-  // A code is pasted or filled in as the email shows it, spaces included:
-  // they go before its six digits are counted.
-  const readCode = () => otp.value.replace(SPACES, '').slice(0, 6);
-  otp.addEventListener('input', () => {
-    otp.removeAttribute('aria-invalid');
-    const code = readCode();
-    if (otp.value !== code) otp.value = code;
-  });
-  /** Back to the code, selected, so typing replaces it. */
-  const correct = () => {
-    otp.setAttribute('aria-invalid', 'true');
-    otp.focus();
-    otp.select();
-  };
+  otp.addEventListener('input', () => tidyCode(otp));
+  drawCaret(otp);
 
   codeStep.onsubmit = (event) => {
     event.preventDefault();
     if (held(confirm)) return;
-    const code = readCode();
+    const code = readCode(otp);
     if (!CODE.test(code) || !codeEmail) {
-      correct();
+      correctCode(otp);
       tell('error', 'Enter the 6-digit code.', otp);
       return;
     }
@@ -696,7 +852,7 @@ export function setupAccount(): {
         // The field first: what is said after the focus moves is not cut.
         const wrong =
           error instanceof AccountError && error.code === 'INVALID_OTP';
-        if (wrong) correct();
+        if (wrong) correctCode(otp);
         refused(confirm, error, address, wrong ? otp : confirm);
       },
     );
@@ -718,13 +874,14 @@ export function setupAccount(): {
       then();
     };
     const check = {
-      pass: () => turnstilePass($('account-code-check'), true),
+      pass: () => turnstilePass($('account-code-check')),
     };
     void askCode(address, check, () => progress(resend, 'Sending code…')).then(
-      () =>
+      (wait) =>
         settled(() => {
           otp.value = '';
           otp.removeAttribute('aria-invalid');
+          spaceCodes(address, wait);
           tell('success', 'Code sent.', resend);
         }),
       (error: unknown) => settled(() => refused(resend, error, address)),
@@ -750,7 +907,7 @@ export function setupAccount(): {
     check?.renew();
   };
 
-  /** Shows the sign-in, the account signed out or deleted, and says so. */
+  /** Shows the sign-in, the account signed out, and says so. */
   const left = async (message: string) => {
     say('');
     await render();
@@ -808,12 +965,12 @@ export function setupAccount(): {
   $('account-export').onclick = () =>
     downloadData($<HTMLButtonElement>('account-export'), say);
 
-  setupDeletion(
-    deleteSheet,
-    render,
-    () => left('Account deleted. Your routes stay on this device.'),
-    downloadData,
-  );
+  setupDeletion(deleteSheet, render, downloadData, async () => {
+    await setSyncActive(false);
+    await render();
+    $('account-title').focus({ preventScroll: true });
+    tell('error', 'Your session ended. Sign in again.', $('account-title'));
+  });
 
   libraryChanges.addEventListener('account', () => void render());
   libraryChanges.addEventListener('synced', () => void render());
@@ -837,192 +994,391 @@ export function setupAccount(): {
 }
 
 /**
- * The deletion's sheet: what leaves the account and what stays (with the
- * download of its data first), then the word and, for a sign-in older than
- * 15 minutes, a code asked for only by Send code. Nothing goes to the Worker
- * before the final button, and nothing but that button starts the deletion
- * (Enter or Done in a field never does). Once it starts, nothing offers to
- * cancel; an answer that never came says the result is not known, without
- * asking again, and only the Worker's word that the account is gone closes
- * the sheet as done.
+ * The deletion's sheet, in four steps: what goes and what stays (with the
+ * download of the account's data), a code asked for, that code confirmed, and
+ * the word typed for the final button. Confirming the code only moves on: the
+ * Worker answers with an authorization for this session, kept here alone and
+ * good for a few minutes, and only the final button spends it (Enter or Done
+ * in a field never does). Cancel, in every step, drops what is under way and
+ * the authorization, so the next time starts from the first step. Once the
+ * deletion starts nothing offers to cancel it; an answer that never came says
+ * the result is not known, without asking again, and only the Worker's word
+ * that the account is gone shows it as deleted. `ended` runs when the session
+ * turns out to be over.
  */
 function setupDeletion(
   dialog: HTMLDialogElement,
   render: () => Promise<void>,
-  deleted: () => Promise<void>,
   downloadData: (
     button: HTMLButtonElement,
     report: (message: string) => void,
   ) => void,
+  ended: () => Promise<void>,
 ) {
-  const intro = $('account-delete-intro'),
-    form = $('account-delete-form'),
-    word = $<HTMLInputElement>('account-delete-word'),
-    codeBlock = $('account-delete-code'),
-    entry = $('account-delete-entry'),
-    otp = $<HTMLInputElement>('account-delete-otp'),
+  const steps = Array.from({ length: STEPS }, (_, i) =>
+      $(`account-delete-${i + 1}`),
+    ),
+    receipt = $('account-delete-done'),
+    download = $<HTMLButtonElement>('account-delete-download'),
     send = $<HTMLButtonElement>('account-delete-send'),
-    error = $('account-delete-error'),
-    actions = $('account-delete-actions'),
-    back = $<HTMLButtonElement>('account-delete-back'),
+    otp = $<HTMLInputElement>('account-delete-otp'),
+    resend = $<HTMLButtonElement>('account-delete-resend'),
+    checkCode = $<HTMLButtonElement>('account-delete-check-code'),
+    word = $<HTMLInputElement>('account-delete-word'),
     confirm = $<HTMLButtonElement>('account-delete-confirm'),
-    done = $<HTMLButtonElement>('account-delete-done'),
-    close = dialog.querySelector<HTMLButtonElement>('.account-sheet-close')!;
+    close = $<HTMLButtonElement>('account-delete-close'),
+    cancels = dialog.querySelectorAll<HTMLButtonElement>(
+      '.account-delete-cancel',
+    );
+  const marks = dialog.querySelectorAll('.delete-mark');
+  for (const [i, name] of (
+    ['cloud', 'phone', 'download', 'mail', 'tick'] as const
+  ).entries())
+    marks[i].append(icon(name));
+
+  /** The account's address, as the device knows it. */
   let address = '';
-  /** A new code is needed: the sign-in is older than 15 minutes. */
-  let reauth = false;
-  /** A code went out (the Worker said so) and none was used since. */
-  let codeSent = false;
-  /** The code was accepted: the sign-in is fresh, the deletion may go. */
-  let verified = false;
+  /** What a confirmed code gave, until it is spent, refused or dropped. */
+  let authorization = '';
+  /** The request under way and its button; none once Cancel drops it. */
+  let working: { button: HTMLButtonElement; idle: string } | null = null;
   /** The final button was pressed and its answer is awaited. */
   let deleting = false;
-  const failed = (problem: unknown) => showError(error, reason(problem));
-  /** The final button waits for the word and, when asked, the code. */
-  const ready = () =>
-    word.value.trim().toUpperCase() === t('DELETE') &&
-    (!reauth || verified || (codeSent && CODE.test(otp.value.trim())));
-  const update = () => {
-    codeBlock.hidden = !reauth || verified;
-    entry.hidden = !codeSent;
-    send.textContent = t(codeSent ? 'New code' : 'Send code');
-    confirm.disabled = deleting || !ready();
-    for (const control of [back, close, send, word, otp])
-      control.disabled = deleting;
-    back.hidden = deleting;
+  /** The minute after a code sent: another one waits, as in the sign-in. */
+  let waiting: Limit | null = null;
+  /** The last code sent takes no confirmation any more. */
+  let spent = false;
+  let waitTimer: number | undefined;
+  /** That minute, while it lasts for this address. */
+  const wait = () =>
+    waiting && waiting.until > Date.now() && waiting.email === address
+      ? waiting
+      : null;
+  /** The minute that holds `button`. Within it, Send code goes back to a code
+   * that still works instead. */
+  const holds = (button: HTMLElement) =>
+    button === resend || (button === send && spent) ? wait() : null;
+  const asks = new Map([
+    [send, 'Send code'],
+    [resend, 'Send a new code'],
+  ]);
+  /** Takes the sheet's last notice away, if it still shows. */
+  let dropNotice = () => {};
+  const tell = (kind: SnackbarKind, message: string, from: HTMLElement) => {
+    dropNotice = notify({ kind, message, from });
   };
-  /** Shows the code's block, explaining why; nothing is sent. */
-  const askReauth = () => {
-    reauth = true;
-    verified = false;
-    codeSent = false;
-    otp.value = '';
+
+  const say = (n: number, message: string) => {
+    const line = $(`account-delete-error-${n}`);
+    showError(line, message);
+    if (message) line.scrollIntoView({ block: 'nearest' });
+  };
+  /** Whether each step's button has what it asks for. */
+  const update = () => {
+    confirm.disabled = word.value.trim().toUpperCase() !== t('DELETE');
+    // At work, a button keeps the focus and takes no tap.
+    for (const button of [send, resend, checkCode, confirm]) {
+      button.classList.toggle('working', working?.button === button);
+      if (working || holds(button))
+        button.setAttribute('aria-disabled', 'true');
+      else button.removeAttribute('aria-disabled');
+    }
+    for (const [button, own] of asks)
+      if (working?.button !== button) waitWords(button, own, holds(button));
+    clearTimeout(waitTimer);
+    const held = dialog.open && wait();
+    if (held) waitTimer = window.setTimeout(update, nextSecond(held));
+    otp.readOnly = working?.button === checkCode;
+    word.readOnly = deleting;
+    for (const cancel of cancels) cancel.disabled = deleting;
+  };
+  /** Shows `step`, from its title. */
+  const show = (step: HTMLElement) => {
+    for (const other of [...steps, receipt]) other.hidden = other !== step;
+    const title = step.querySelector('h2')!;
+    dialog.setAttribute('aria-labelledby', title.id);
+    step.querySelector('.delete-body')!.scrollTop = 0;
+    title.focus({ preventScroll: true });
+  };
+  /** Back to where a code is asked for, saying why. */
+  const askAgain = (message: string) => {
+    authorization = '';
+    show(steps[1]);
+    say(2, message);
+  };
+  /** Says what `button` is doing, in its place and to a screen reader. */
+  const doing = (button: HTMLButtonElement, words: string) => {
+    button.textContent = t(words);
+    $('account-delete-progress').textContent = t(words);
+  };
+  const settle = () => {
+    if (!working) return;
+    working.button.textContent = working.idle;
+    working = null;
+    $('account-delete-progress').textContent = '';
+  };
+  /**
+   * Runs `task` from `button`, in step `n`: one request at a time, and an
+   * answer that comes after Cancel changes nothing. `failed` handles a
+   * refusal of its own; else the step says why.
+   */
+  const run = async <T>(
+    n: number,
+    button: HTMLButtonElement,
+    words: string,
+    task: (say: (words: string) => void) => Promise<T>,
+    done: (answer: T) => void | Promise<void>,
+    failed: (code: string, problem: AccountError) => boolean = () => false,
+  ) => {
+    if (working) return;
+    const own = { button, idle: button.textContent };
+    working = own;
+    say(n, '');
+    doing(button, words);
+    update();
+    const mine = () => working === own;
+    let answer: { value: T } | { problem: unknown };
+    try {
+      answer = {
+        value: await task((words) => {
+          if (mine()) doing(button, words);
+        }),
+      };
+    } catch (problem) {
+      answer = { problem };
+    }
+    if (!mine()) return;
+    settle();
+    deleting = false;
+    update();
+    if ('value' in answer) return done(answer.value);
+    const { problem } = answer;
+    if (problem instanceof AccountError) {
+      if (problem.status === 401) {
+        dialog.close();
+        return ended();
+      }
+      if (failed(problem.code ?? '', problem)) return;
+    }
+    say(n, reason(problem));
+  };
+
+  /** Shows the step that takes the code, from step `n`, saying why. */
+  const toCode = (n: number, kind: SnackbarKind, message: string) => {
+    if (n === 2) {
+      say(3, '');
+      show(steps[2]);
+    }
+    tell(kind, message, n === 2 ? otp : resend);
+  };
+  const startWait = (ms: number | null | undefined) => {
+    waiting = ms ? { until: Date.now() + ms, email: address } : null;
     update();
   };
-  /** The answer never came: say so, offer only to close, ask nothing. */
-  const unknown = () => {
-    showError(error, 'Could not confirm whether the account was deleted.');
-    actions.hidden = true;
-    word.disabled = true;
-    otp.disabled = true;
-    done.hidden = false;
-    done.focus();
+  /** Asks for a code from step `n` with `button`, unless one was sent less
+   * than a minute ago, then shows the step that takes it. */
+  const ask = (n: number, button: HTMLButtonElement, check: string) => {
+    if (working) return;
+    // The timer may be late, as on a phone that was locked.
+    update();
+    const held = holds(button);
+    if (held) return tell('info', `${newCodeIn(held)}.`, button);
+    const just = refusal(429, CODE_WAIT, null);
+    if (wait()) return toCode(n, 'info', just);
+    dropNotice();
+    void run(
+      n,
+      button,
+      'Wait for the check…',
+      (say) =>
+        askDeletionCode(address, { pass: () => turnstilePass($(check)) }, () =>
+          say('Sending code…'),
+        ),
+      (ms) => {
+        // The last code, replaced, is worth nothing now.
+        otp.value = '';
+        otp.removeAttribute('aria-invalid');
+        spent = false;
+        startWait(ms);
+        toCode(n, 'success', 'Code sent.');
+      },
+      (refused, problem) => {
+        if (refused !== CODE_WAIT) return false;
+        startWait(problem.wait);
+        toCode(n, 'info', just);
+        return true;
+      },
+    );
   };
 
   $('account-delete').onclick = async () => {
     const account = await syncAccount().catch(() => undefined);
     address = account?.email ?? '';
-    const signedInAt = Date.parse(account?.signedInAt ?? '');
-    word.value = '';
-    showError(error, '');
-    showError($('account-delete-intro-error'), '');
-    $('account-delete-email').textContent = address;
-    $('account-delete-email').title = address;
-    deleting = false;
-    actions.hidden = false;
-    done.hidden = true;
-    reauth = !(Date.now() - signedInAt < FRESH_MS);
-    verified = false;
-    codeSent = false;
-    otp.value = '';
-    update();
-    intro.hidden = false;
-    form.hidden = true;
-    dialog.showModal();
-    dialog.focus();
-  };
-  $('account-delete-download').onclick = () =>
-    downloadData($<HTMLButtonElement>('account-delete-download'), (message) =>
-      showError($('account-delete-intro-error'), message),
+    showWhole($('account-delete-email'), address);
+    showWhole(
+      $('account-delete-sent'),
+      t(`We sent a code to ${address}. It is valid for 10 minutes.`),
     );
-  $('account-delete-keep').onclick = () => dialog.close();
-  $('account-delete-next').onclick = () => {
-    intro.hidden = true;
-    form.hidden = false;
-    dialog.focus();
+    for (let n = 1; n <= STEPS; n++) say(n, '');
+    word.value = otp.value = '';
+    otp.removeAttribute('aria-invalid');
+    confirm.parentElement!.hidden = false;
+    close.parentElement!.hidden = true;
+    word.disabled = false;
+    dialog.showModal();
+    update();
+    show(steps[0]);
   };
-  back.onclick = () => {
-    showError(error, '');
-    form.hidden = true;
-    intro.hidden = false;
-    dialog.focus();
+  download.onclick = () => downloadData(download, (message) => say(1, message));
+  $('account-delete-next').onclick = () => show(steps[1]);
+  send.onclick = () => ask(2, send, 'account-delete-check');
+  resend.onclick = () => ask(3, resend, 'account-delete-resend-check');
+  otp.addEventListener('input', () => tidyCode(otp));
+  drawCaret(otp);
+  steps[2].onsubmit = (event) => {
+    event.preventDefault();
+    if (working) return;
+    const code = readCode(otp);
+    if (!CODE.test(code)) {
+      correctCode(otp);
+      say(3, 'Enter the 6-digit code.');
+      return;
+    }
+    dropNotice();
+    void run(
+      3,
+      checkCode,
+      'Checking the code…',
+      () => confirmDeletionCode(code),
+      (given) => {
+        authorization = given;
+        spent = true;
+        word.value = otp.value = '';
+        update();
+        say(4, '');
+        show(steps[3]);
+      },
+      (refused, { status }) => {
+        if (refused === NO_ANSWER || (status ?? 0) >= 500) {
+          // The code may have been spent: a new one is needed.
+          spent = true;
+          otp.value = '';
+          say(3, 'Could not check the code. Send a new one.');
+          return true;
+        }
+        if (refused === 'INVALID_OTP') correctCode(otp);
+        else if (refused) spent = true;
+        return false;
+      },
+    );
   };
-  done.onclick = () => {
+  word.addEventListener('input', update);
+  // Enter or Done only ends the typing: the deletion starts from its button.
+  word.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    word.blur();
+  });
+  confirm.onclick = () => {
+    if (working || confirm.disabled || !authorization) return;
+    deleting = true;
+    const given = authorization;
+    void run(
+      4,
+      confirm,
+      'Deleting the account…',
+      () => deleteAccount(given),
+      async () => {
+        authorization = '';
+        track('account_used', { action: 'deleted' });
+        await stopSync(true);
+        show(receipt);
+        await render();
+      },
+      (refused, { status }) => {
+        if (refused === DELETION_EXPIRED) {
+          askAgain('The confirmation expired. Ask for a new code.');
+          return true;
+        }
+        if (refused !== NO_ANSWER && (status ?? 0) < 500) return false;
+        // The answer never came, or not from a Worker that finished: say so,
+        // offer only to close, ask nothing again.
+        authorization = '';
+        say(4, 'Could not confirm whether the account was deleted.');
+        word.disabled = true;
+        confirm.parentElement!.hidden = true;
+        close.parentElement!.hidden = false;
+        close.focus();
+        return true;
+      },
+    );
+  };
+  for (const button of [...cancels, close])
+    button.onclick = () => dialog.close();
+  $('account-delete-saved').onclick = () => {
     dialog.close();
-    void render();
+    showArea('saved');
   };
   // While the deletion is under way, Escape does not close the sheet.
   dialog.addEventListener('cancel', (event) => {
     if (deleting) event.preventDefault();
   });
-  // Enter or Done only ends the typing: the deletion starts from its button.
-  for (const input of [word, otp])
-    input.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter') return;
-      event.preventDefault();
-      input.blur();
-    });
-  word.addEventListener('input', update);
-  otp.addEventListener('input', update);
-  $('language').addEventListener('change', update);
-
-  send.onclick = () => {
-    showError(error, '');
-    void busy(send, t('Sending code…'), () =>
-      askCode(address, $('account-delete-check')),
-    ).then(
-      () => {
-        // Said only once the Worker took it.
-        codeSent = true;
-        otp.value = '';
-        update();
-        otp.focus();
-      },
-      (problem: unknown) => {
-        update();
-        failed(problem);
-      },
-    );
-  };
-
-  confirm.onclick = () => {
-    if (deleting || !ready()) return;
-    const code = otp.value.trim();
-    showError(error, '');
-    deleting = true;
+  dialog.addEventListener('close', () => {
+    // A browser may close it anyway at a second Escape; its answer is needed.
+    if (deleting) {
+      dialog.showModal();
+      confirm.focus();
+      return;
+    }
+    if (working) {
+      // A code whose confirmation is under way may be spent by it.
+      if (working.button === checkCode) spent = true;
+      settle();
+      dropPass();
+    }
+    authorization = '';
+    dropNotice();
     update();
-    // Which request failed: a code is spent once the sign-in is accepted.
-    let step: 'sign-in' | 'delete' = 'sign-in';
-    void busy(confirm, t('Deleting the account…'), async () => {
-      if (reauth && !verified) {
-        await signIn(address, code);
-        verified = true;
-      }
-      step = 'delete';
-      await deleteAccount();
-    }).then(
-      async () => {
-        deleting = false;
-        track('account_used', { action: 'deleted' });
-        await stopSync(true);
-        dialog.close();
-        await deleted();
-      },
-      (problem: unknown) => {
-        deleting = false;
-        update();
-        const code = problem instanceof AccountError ? problem.code : '';
-        if (step === 'delete' && code === NO_ANSWER) unknown();
-        // Better Auth asks for a recent sign-in: explain, send nothing.
-        else if (code === 'SESSION_EXPIRED') askReauth();
-        else if (step === 'sign-in' && code === NO_ANSWER) {
-          // The code may have been spent: a new one is needed.
-          codeSent = false;
-          otp.value = '';
-          update();
-          showError(error, 'Could not check the code. Send a new one.');
-        } else failed(problem);
-      },
-    );
+    // Deleted, or not known: the area shows what the device knows now, and
+    // the button that opened the sheet may be gone.
+    if (!receipt.hidden) $('account-title').focus({ preventScroll: true });
+    else void render();
+  });
+  $('language').addEventListener('change', update);
+  keepAboveKeyboard(dialog);
+  keepStill(dialog);
+}
+
+/**
+ * Marks the steps whose content the sheet has no room for (`scrolls`), the
+ * only ones a drag moves (style.css): anywhere else, a drag would move the
+ * page under the sheet.
+ */
+function keepStill(dialog: HTMLDialogElement) {
+  const bodies = [...dialog.querySelectorAll<HTMLElement>('.delete-body')];
+  const measure = new ResizeObserver(() => {
+    for (const body of bodies)
+      body.classList.toggle('scrolls', body.scrollHeight > body.clientHeight);
+  });
+  for (const body of bodies) {
+    measure.observe(body);
+    measure.observe(body.firstElementChild!);
+  }
+}
+
+/** Keeps an open sheet, its fields and its buttons, above a phone's keyboard,
+ * which covers the page without making it shorter. */
+function keepAboveKeyboard(dialog: HTMLDialogElement) {
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+  const place = () => {
+    // Zoomed in, the visible part says nothing of a keyboard.
+    const covered =
+      dialog.open && viewport.scale === 1
+        ? Math.max(0, innerHeight - viewport.offsetTop - viewport.height)
+        : 0;
+    dialog.style.setProperty('--keyboard', `${Math.round(covered)}px`);
   };
+  viewport.addEventListener('resize', place);
+  viewport.addEventListener('scroll', place);
 }

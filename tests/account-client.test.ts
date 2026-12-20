@@ -63,6 +63,20 @@ describe("the account's answers", () => {
     );
   });
 
+  it('say a code was just sent, in both languages', () => {
+    const said = refusal(429, 'CODE_WAIT', 30_000);
+    expect(said).toBe('A code was sent to this email less than a minute ago.');
+    expect(
+      [said, 'New code in 60s', 'New code in 9s.'].map((text) =>
+        translate(text, 'pt'),
+      ),
+    ).toEqual([
+      'Um código foi enviado para este e-mail há menos de um minuto.',
+      'Novo código em 60s',
+      'Novo código em 9s.',
+    ]);
+  });
+
   it('make the export a backup that imports, with the account and its deletion marks', () => {
     const route = record();
     const place = favorite();

@@ -1,4 +1,4 @@
-// The sign-in code email (docs/ACCOUNTS.md), sent through Resend. The
+// The code emails (docs/ACCOUNTS.md), the sign-in's and the deletion's, sent through Resend. The
 // Worker cannot load src/i18n.ts (it reads Vite's import.meta.env), so the
 // email's two languages live here, English first.
 
@@ -14,26 +14,53 @@ export function emailLanguage(acceptLanguage: string | null): EmailLanguage {
   return first === 'pt' || first.startsWith('pt-') ? 'pt' : 'en';
 }
 
+/** What a code is for: the email says so, and never one for the other. */
+export type CodeFor = 'sign-in' | 'deletion';
+
 const TEXTS = {
   en: {
-    subject: (code: string) => `${code} is your Nautavo code`,
-    intro: 'Your code to sign in to Nautavo:',
     expiry: 'It expires in 10 minutes and works once.',
-    ignore: 'If you did not ask for it, ignore this email.',
-    title: 'Your sign-in code',
-    lead: "Enter the code below on Nautavo's sign-in screen.",
     share: 'Do not share this code.',
-    why: 'Sent because a sign-in code was asked for this address.',
+    'sign-in': {
+      subject: (code: string) => `${code} is your Nautavo code`,
+      intro: 'Your code to sign in to Nautavo:',
+      ignore: 'If you did not ask for it, ignore this email.',
+      title: 'Your sign-in code',
+      lead: "Enter the code below on Nautavo's sign-in screen.",
+      why: 'Sent because a sign-in code was asked for this address.',
+    },
+    deletion: {
+      subject: (code: string) =>
+        `${code} is your code to delete your Nautavo account`,
+      intro: 'Your code to delete your Nautavo account:',
+      ignore:
+        'If you did not ask for it, ignore this email: your account stays as it is.',
+      title: 'Your code to delete the account',
+      lead: 'Enter the code below on Nautavo. The account is deleted only in the last step.',
+      why: "Sent because the account's deletion was asked for from a signed-in browser.",
+    },
   },
   pt: {
-    subject: (code: string) => `${code} é o seu código do Nautavo`,
-    intro: 'Seu código para entrar no Nautavo:',
     expiry: 'Ele vale por 10 minutos e funciona uma vez.',
-    ignore: 'Se você não pediu, ignore este e-mail.',
-    title: 'Seu código de entrada',
-    lead: 'Digite o código abaixo na tela de entrada do Nautavo.',
     share: 'Não compartilhe este código.',
-    why: 'Enviado porque um código de entrada foi pedido para este endereço.',
+    'sign-in': {
+      subject: (code: string) => `${code} é o seu código do Nautavo`,
+      intro: 'Seu código para entrar no Nautavo:',
+      ignore: 'Se você não pediu, ignore este e-mail.',
+      title: 'Seu código de entrada',
+      lead: 'Digite o código abaixo na tela de entrada do Nautavo.',
+      why: 'Enviado porque um código de entrada foi pedido para este endereço.',
+    },
+    deletion: {
+      subject: (code: string) =>
+        `${code} é o código para excluir sua conta do Nautavo`,
+      intro: 'Seu código para excluir sua conta do Nautavo:',
+      ignore:
+        'Se você não pediu, ignore este e-mail: sua conta continua como está.',
+      title: 'Seu código para excluir a conta',
+      lead: 'Digite o código abaixo no Nautavo. A conta só é excluída na última etapa.',
+      why: 'Enviado porque a exclusão da conta foi pedida em um navegador conectado a ela.',
+    },
   },
 } satisfies Record<EmailLanguage, unknown>;
 
@@ -55,15 +82,21 @@ const INK = '#102a43',
 const FONT = "system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
 
 /**
- * The sign-in email for `code` in `language`: subject, text and HTML. The
+ * The email for `code` in `language`, for what `why` says: subject, text and HTML. The
  * HTML reads whole with images blocked, styles inline and no script, link
  * or tracking; its pictures come from `site`: the logo, named Nautavo by its
  * alt, and Navi, decoration with an empty alt. The six
  * digits stay one word, spaced by letter-spacing only, so a copy has no
  * spaces.
  */
-function codeEmail(code: string, language: EmailLanguage, site: string) {
-  const text = TEXTS[language];
+function codeEmail(
+  code: string,
+  language: EmailLanguage,
+  site: string,
+  why: CodeFor,
+) {
+  const { expiry, share } = TEXTS[language];
+  const text = { expiry, share, ...TEXTS[language][why] };
   const logo = new URL(LOGO_PATH, site).href;
   const navi = new URL(NAVI_PATH, site).href;
   return {
@@ -119,7 +152,7 @@ function codeEmail(code: string, language: EmailLanguage, site: string) {
   };
 }
 
-/** Sends the sign-in code; throws when Resend refuses it. */
+/** Sends a code; throws when Resend refuses it. */
 export async function sendCode(
   apiKey: string,
   from: string,
@@ -127,6 +160,7 @@ export async function sendCode(
   code: string,
   language: EmailLanguage,
   site: string,
+  why: CodeFor,
 ): Promise<void> {
   const response = await fetch(RESEND_URL, {
     method: 'POST',
@@ -137,7 +171,7 @@ export async function sendCode(
     body: JSON.stringify({
       from,
       to: [to],
-      ...codeEmail(code, language, site),
+      ...codeEmail(code, language, site, why),
     }),
     signal: AbortSignal.timeout(DEADLINE),
   });

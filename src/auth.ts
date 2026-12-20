@@ -3,20 +3,31 @@
 // that request's bindings.
 import { betterAuth } from 'better-auth';
 import { emailOTP } from 'better-auth/plugins';
+import type { CodeFor } from './account-email.ts';
 import type { AccountEnv, ExecutionContext } from './account-env.ts';
 import { AUTH_PATH } from './account-format.ts';
 import { isDevelopment } from './dev-mode.ts';
-import { consume, forget, LIMITS } from './rate-limit.ts';
+import { consume, LIMITS } from './rate-limit.ts';
 
 /** A session lasts 30 days, renewed once a day while used. */
 const SESSION_DAYS = 30;
-/** Deleting the account needs a sign-in of the last 15 minutes. */
-const FRESH_SECONDS = 15 * 60;
-/** A code lasts 10 minutes and allows 3 tries; a new one replaces it. */
-const CODE = { length: 6, seconds: 10 * 60, attempts: 3 } as const;
+/** A code lasts 10 minutes and allows 3 tries; a new one replaces it. The
+ * deletion's (src/account-deletion.ts) is alike. */
+export const CODE = { length: 6, seconds: 10 * 60, attempts: 3 } as const;
 
+/** The rate-limit key of the codes sent to an address, whatever for. */
+export const codeKey = (email: string) => `code-email:${email}`;
+/** The rate-limit key of the wait between two codes sent to an address for
+ * the same purpose: a sign-in code deletes nothing, so right after signing in
+ * the deletion's first code does not wait for it. */
+export const codeWaitKey = (email: string, why: CodeFor) =>
+  why === 'sign-in' ? `code-wait:${email}` : `deletion-code-wait:${email}`;
 /** The rate-limit keys of an address, deleted with its account. */
-export const emailKeys = (email: string) => [`code-email:${email}`];
+export const emailKeys = (email: string) => [
+  codeKey(email),
+  codeWaitKey(email, 'sign-in'),
+  codeWaitKey(email, 'deletion'),
+];
 /** The rate-limit key of an account's sync, deleted with it. */
 export const syncKey = (account: string) => `sync:${account}`;
 /** The rate-limit key of an account's export, deleted with it. */
@@ -42,30 +53,6 @@ export function createAuth(
     session: {
       expiresIn: SESSION_DAYS * 24 * 60 * 60,
       updateAge: 24 * 60 * 60,
-      freshAge: FRESH_SECONDS,
-    },
-    user: {
-      deleteUser: {
-        enabled: true,
-        // Sessions and synced entries go with the user, by their foreign
-        // keys; what Better Auth does not know of goes here: codes still
-        // waiting and limit rows.
-        afterDelete: async (user) => {
-          // The plugin names a code `<type>-otp-<address>`; the address is
-          // compared exactly, since LIKE would read its `_` and `%` as
-          // wildcards and could match another address's code.
-          await env.DB.prepare(
-            "DELETE FROM verification WHERE substr(identifier, -length('-otp-' || ?1)) = '-otp-' || ?1",
-          )
-            .bind(user.email)
-            .run();
-          await forget(env.DB, env.RATE_LIMIT_KEY, [
-            ...emailKeys(user.email),
-            syncKey(user.id),
-            exportKey(user.id),
-          ]);
-        },
-      },
     },
     databaseHooks: {
       // Sessions keep neither the IP address nor the browser.

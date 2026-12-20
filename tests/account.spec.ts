@@ -15,7 +15,6 @@ import {
   device,
   mockTurnstile,
   openAccount,
-  patchSyncState,
   putRows,
   syncState,
 } from './account-browser';
@@ -32,10 +31,12 @@ import {
   type SyncResult,
 } from '../src/sync-format';
 import {
-  ageSession,
   ask,
   count,
   env,
+  lastCode,
+  mocks,
+  passCodeWait,
   resetAccounts,
   sent,
   signedIn,
@@ -64,9 +65,6 @@ test.afterEach(closeDevices);
 const ADDRESS = 'ana@example.com';
 const LONG_ADDRESS = 'maria.fernanda.albuquerque@example.com';
 
-/** The code of the last email sent. */
-const lastCode = () => /\b(\d{6})\b/.exec(sent.at(-1)!.text)![1];
-
 /** Shows My account, signed out: its sign-in, in the area itself, from the
  * area's title; no field takes the focus, so no keyboard comes up by
  * itself. */
@@ -83,12 +81,38 @@ async function openSignIn(page: Page) {
   await expect(page.locator('#account-email')).not.toBeFocused();
 }
 
-/** Takes the deletion's sheet past its first step and types the word. */
-async function confirmDeletion(page: Page, word = 'DELETE') {
+/** The deletion's sheet, its step `n` in view with the focus on its title. */
+async function deletionStep(page: Page, n: number) {
+  await expect(page.locator(`#account-delete-title-${n}`)).toBeFocused();
+  await deletionStepIs(page, n);
+  await expect(page.locator('#account-delete-dialog')).toHaveAttribute(
+    'aria-labelledby',
+    `account-delete-title-${n}`,
+  );
+}
+
+/** The deletion's step `n` is the one in view, wherever the focus is. */
+const deletionStepIs = (page: Page, n: number) =>
+  expect(
+    page.locator('#account-delete-dialog > :is(section, form):visible'),
+  ).toHaveId(`account-delete-${n}`);
+
+/** Takes the deletion's sheet to the step that takes the code just sent. */
+async function askForDeletion(page: Page) {
   await page.locator('#account-delete').click();
-  await expect(page.locator('#account-delete-intro')).toBeVisible();
-  await expect(page.locator('#account-delete-confirm')).toBeHidden();
+  await deletionStep(page, 1);
   await page.locator('#account-delete-next').click();
+  await deletionStep(page, 2);
+  await page.locator('#account-delete-send').click();
+  await deletionStep(page, 3);
+}
+
+/** Takes the deletion's sheet to its final step and types the word. */
+async function confirmDeletion(page: Page, word = 'DELETE') {
+  await askForDeletion(page);
+  await page.locator('#account-delete-otp').fill(lastCode());
+  await page.locator('#account-delete-check-code').click();
+  await deletionStep(page, 4);
   await expect(page.locator('#account-delete-confirm')).toBeDisabled();
   await page.locator('#account-delete-word').fill(word);
 }
@@ -153,7 +177,8 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
   await expect(page.locator('#account-in-email')).toHaveText(ADDRESS);
   // The profile icon of My account in the navigation, never an initial,
   // in the column of the icons of Sign out and the Privacy rows: the same
-  // size, color and stroke, centered on the same line.
+  // size, color and stroke, centered on the same line; only Delete account's
+  // is red.
   await expect(page.locator('.account-who > svg.icon-person')).toBeVisible();
   const icons = await page
     .locator(
@@ -166,12 +191,16 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
         return {
           center: Math.round(box.left + box.width / 2),
           size: [box.width, box.height],
-          look: [style.color, style.strokeWidth],
+          stroke: style.strokeWidth,
+          color: style.color,
         };
       }),
     );
   expect(icons).toHaveLength(5);
-  for (const each of icons.slice(1)) expect(each).toEqual(icons[0]);
+  const red = 'rgb(163, 38, 43)';
+  expect(icons[0].color).not.toBe(red);
+  for (const each of icons.slice(1, 4)) expect(each).toEqual(icons[0]);
+  expect(icons[4]).toEqual({ ...icons[0], color: red });
   await expect(page.locator('#account-synced')).toContainText(
     'Sincronizado às',
   );
@@ -338,6 +367,7 @@ test('say why a code or a sign-in was refused', async ({ browser }) => {
   expect(sent).toHaveLength(0);
 
   const passing = await device(browser);
+  await passing.clock.install();
   await mockTurnstile(passing);
   await passing.reload();
   await openSignIn(passing);
@@ -349,14 +379,19 @@ test('say why a code or a sign-in was refused', async ({ browser }) => {
     'Wrong code. Check it and try again.',
   );
   // Three codes an address in 15 minutes: the fourth waits.
-  for (let i = 0; i < 2; i++) {
+  const another = async () => {
+    await passCodeWait();
+    await passing.clock.fastForward(61_000);
     await passing.locator('#account-resend').click();
+  };
+  for (let i = 0; i < 2; i++) {
+    await another();
     await expect.poll(() => sent.length).toBe(i + 2);
     await expect(noticeOf(passing)).toHaveText('Code sent.');
   }
-  await passing.locator('#account-resend').click();
+  await another();
   await expect(noticeOf(passing)).toHaveText(
-    /^Too many codes were requested\. Try again in 1[45] min\.$/,
+    /^Too many codes were requested\. Try again in 1[1-5] min\.$/,
   );
 });
 
@@ -1145,11 +1180,6 @@ test('a code pasted with spaces keeps its six digits and waits for Confirm code'
   await confirm.click();
   await expect(notice).toHaveText('Enter the 6-digit code.');
   expect(signIns).toHaveLength(1);
-  // The deletion's field stays as it was.
-  await expect(page.locator('#account-delete-otp')).toHaveAttribute(
-    'maxlength',
-    '6',
-  );
 });
 
 test('leaving My account while the check is awaited asks for no code, and the sign-in starts again on return', async ({
@@ -1206,6 +1236,148 @@ test('New code says its steps once whatever the taps, and why it failed', async 
   await expect(resend).toHaveText('New code');
 });
 
+/** A code sent, with the minute another one waits, as the Worker answers. */
+const SENT = {
+  headers: { 'X-Code-Wait': '60' },
+  json: { success: true },
+};
+/** The Worker's refusal within that minute, `left` seconds to go. */
+const tooSoon = (left: number) => ({
+  status: 429,
+  headers: { 'Retry-After': String(left) },
+  json: { code: 'CODE_WAIT' },
+});
+
+for (const { language, width, words } of [
+  {
+    language: 'pt',
+    width: 320,
+    words: {
+      again: 'Novo código',
+      left: (n: number) => `Novo código em ${n}s`,
+      sent: 'Código enviado.',
+    },
+  },
+  {
+    language: 'en',
+    width: 1280,
+    words: {
+      again: 'New code',
+      left: (n: number) => `New code in ${n}s`,
+      sent: 'Code sent.',
+    },
+  },
+])
+  test(`New code waits a minute after each code sent, saying how long, with the code taken meanwhile (${language}, ${width} px)`, async ({
+    browser,
+  }) => {
+    const { page, replies, codes, signIns, send, otp, confirm, notice } =
+      await simulatedSignIn(browser, {
+        language,
+        viewport: { width, height: 640 },
+      });
+    await page.clock.install();
+    replies.code = () => SENT;
+    const resend = page.locator('#account-resend');
+    const height = async () => (await resend.boundingBox())!.height;
+    await send.click();
+    await expect(otp).toBeFocused();
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500));
+    await expect(resend).toHaveText(words.left(60));
+    await expect(resend).toHaveAttribute('aria-disabled', 'true');
+    // Its name does not change each second; the time left is said on a tap.
+    await expect(resend).toHaveAccessibleName(words.again);
+    expect(await layoutProblems(page)).toEqual([]);
+    const tall = await height();
+    await page.clock.runFor(15_000);
+    await expect(resend).toHaveText(words.left(45));
+    await resend.click({ force: true });
+    await expect(resend).toBeFocused();
+    await expect(notice).toHaveText(`${words.left(45)}.`);
+    expect(codes).toHaveLength(1);
+
+    // The code received is taken all along.
+    await expect(confirm).not.toHaveAttribute('aria-disabled');
+    await otp.fill('123456');
+    await confirm.click();
+    await expect.poll(() => signIns).toEqual(['123456']);
+    await expect(otp).toHaveAttribute('aria-invalid', 'true');
+    await expect(resend).toHaveText(words.left(45));
+
+    // A phone locked meanwhile: the time that passed counts.
+    await page.clock.fastForward(40_000);
+    await expect(resend).toHaveText(words.left(5));
+    await page.clock.runFor(4000);
+    await expect(resend).toHaveText(words.left(1));
+    await expect(resend).toHaveAttribute('aria-disabled', 'true');
+    await page.clock.runFor(1000);
+    await expect(resend).toHaveText(words.again);
+    await expect(resend).not.toHaveAttribute('aria-disabled');
+    await expect(resend).not.toHaveAttribute('aria-label');
+    expect(await height()).toBe(tall);
+
+    // Not sent: no minute. Sent: another one, from its answer.
+    replies.code = () => ({ status: 503, json: {} });
+    await resend.click();
+    await page.clock.runFor(500);
+    await expect(notice).toBeVisible();
+    await expect(resend).toHaveText(words.again);
+    await expect(resend).not.toHaveAttribute('aria-disabled');
+    replies.code = () => SENT;
+    await resend.click();
+    await page.clock.runFor(500);
+    await expect(notice).toHaveText(words.sent);
+    await expect(resend).toHaveText(words.left(60));
+    expect(codes).toHaveLength(3);
+  });
+
+test('within the minute, the same address goes back to the code sent, and another one gets its own', async ({
+  browser,
+}) => {
+  const { page, replies, codes, send, otp, notice } =
+    await simulatedSignIn(browser);
+  const SAID = 'A code was sent to this email less than a minute ago.';
+  const resend = page.locator('#account-resend');
+  const email = page.locator('#account-email');
+  await page.clock.install();
+  replies.code = () => SENT;
+  await send.click();
+  await expect(otp).toBeFocused();
+  // Back to the email and Sign in again: the code step, asking for nothing.
+  await page.locator('#account-edit-email').click();
+  await expect(send).toHaveText('Sign in');
+  await expect(send).not.toHaveAttribute('aria-disabled');
+  await send.click();
+  await expect(otp).toBeFocused();
+  await expect(notice).toHaveText(SAID);
+  await expect(resend).toHaveText(/^New code in \d+s$/);
+  expect(codes).toEqual([ADDRESS]);
+  // Another address waits nothing.
+  await page.locator('#account-edit-email').click();
+  await email.fill(LONG_ADDRESS);
+  await send.click();
+  await expect(otp).toBeFocused();
+  await expect(notice).toHaveText('Code sent.');
+  expect(codes).toEqual([ADDRESS, LONG_ADDRESS]);
+  // What only the Worker knows, as after a reload or from another device:
+  // the code step too, with the seconds it says are left.
+  await page.locator('#account-edit-email').click();
+  await email.fill(ADDRESS);
+  replies.code = () => tooSoon(20);
+  await send.click();
+  await expect(otp).toBeFocused();
+  await expect(notice).toHaveText(SAID);
+  await expect(resend).toHaveText(/^New code in (20|19)s$/);
+  // New code refused the same way keeps the code typed, and waits.
+  await page.clock.fastForward(21_000);
+  await otp.fill('123456');
+  replies.code = () => tooSoon(30);
+  await resend.click();
+  await expect(notice).toHaveText(SAID);
+  await expect(otp).toHaveValue('123456');
+  await expect(resend).toHaveText(/^New code in (30|29)s$/);
+});
+
 test('export the account as a readable backup', async ({ browser }) => {
   const page = await device(browser, { rows: { routes: [record()] } });
   await mockTurnstile(page);
@@ -1218,7 +1390,7 @@ test('export the account as a readable backup', async ({ browser }) => {
   await expect(page.locator('#account-privacy-title')).toHaveText('Privacy');
   await expect(
     page.locator(
-      '.account-section [aria-labelledby="account-privacy-title"] > button',
+      '.account-section [aria-labelledby="account-privacy-title"] button',
     ),
   ).toHaveText(['Download my account data', 'Delete account']);
   await expect(
@@ -1319,7 +1491,7 @@ test('the account data download keeps an entry it cannot read, and says so', asy
   expect((await read('#account-delete-download')).unreadable).toEqual(
     data.unreadable,
   );
-  await expect(page.locator('#account-delete-intro-error')).toHaveText(said);
+  await expect(page.locator('#account-delete-error-1')).toHaveText(said);
   await expect(page.locator('#account-delete-next')).toBeVisible();
   await page.context().close();
 });
@@ -2439,161 +2611,394 @@ for (const { day, now, shown } of [
     await page.context().close();
   });
 
-test('delete the account in two steps, from its final button only', async ({
-  browser,
-}) => {
+/** The account's own deletion requests, as `requests` counts them. */
+const CODE_PATH = '/deletion/code';
+const CONFIRM_PATH = '/deletion/confirm';
+const DELETE_PATH = '/account/deletion';
+
+/** A device signed in through My account, Turnstile passing by itself or,
+ * with `challenge`, once asked. */
+async function signedInDevice(
+  browser: Browser,
+  {
+    email = ADDRESS,
+    challenge,
+    ...options
+  }: Parameters<typeof device>[1] & {
+    email?: string;
+    challenge?: boolean;
+  } = {},
+) {
   const asked = requests();
+  const cookie = await signedIn(email);
   const page = await device(browser, {
     rows: { routes: [record()] },
+    ...options,
     seen: asked.seen,
+    jar: new CookieJar(cookie),
+    sync: { active: true, account: await userId(), email },
+    beforeReload: (page) => void mockTurnstile(page, undefined, { challenge }),
   });
-  await mockTurnstile(page);
-  await page.reload();
-  await signIn(page);
-  // What leaves and what stays, with the download first; Cancel sends
-  // nothing.
-  await page.locator('#account-delete').click();
-  await expect(page.locator('#account-delete-intro')).toContainText(
-    'Removed from the account',
-  );
-  await expect(page.locator('#account-delete-intro')).toContainText(
-    'Kept on your devices',
-  );
-  await expect(page.locator('#account-delete-intro')).toContainText(
-    'within 7 days',
-  );
-  await expect(page.locator('#account-delete-download')).toBeVisible();
-  await page.locator('#account-delete-keep').click();
-  await expect(page.locator('#account-delete-dialog')).toBeHidden();
-  // Back returns to the first step; a wrong word keeps the button off.
-  await confirmDeletion(page, 'delet');
-  await page.locator('#account-delete-back').click();
-  await expect(page.locator('#account-delete-intro')).toBeVisible();
-  await page.locator('#account-delete-next').click();
-  await expect(page.locator('#account-delete-confirm')).toBeDisabled();
-  await page.locator('#account-delete-word').fill('delete');
-  await expect(page.locator('#account-delete-code')).toBeHidden();
-  // Enter (Done on a phone) only ends the typing.
-  await page.locator('#account-delete-word').press('Enter');
-  await page.waitForTimeout(500);
-  await expect(page.locator('#account-delete-dialog')).toBeVisible();
-  expect(asked.count('/delete-user')).toBe(0);
-  expect(await count('user')).toBe(1);
-  await page.locator('#account-delete-confirm').click();
-  await expect(page.locator('#account-delete-dialog')).toBeHidden();
-  await expect(noticeOf(page)).toHaveText(
-    'Account deleted. Your routes stay on this device.',
-  );
-  await expect(page.locator('#account-title')).toBeFocused();
-  expect(asked.count('/delete-user')).toBe(1);
-  expect(await count('user')).toBe(0);
-  expect(await libraryEntry(page, 'routes')).toHaveLength(1);
-  expect((await syncState(page))?.email).toBeUndefined();
-});
+  await openAccount(page);
+  return { page, asked };
+}
 
-test('an older sign-in asks for a code only on Send code, used once', async ({
+test('delete the account in four steps, from its final button only', async ({
   browser,
 }) => {
-  const asked = requests();
-  const page = await device(browser, { seen: asked.seen });
-  await mockTurnstile(page);
-  await page.reload();
-  await signIn(page);
-  // The Worker asks for a recent sign-in the device did not expect: the
-  // sheet says why and sends nothing by itself.
-  await ageSession();
+  const { page, asked } = await signedInDevice(browser);
+  const dialog = page.locator('#account-delete-dialog');
   const codes = sent.length;
-  await confirmDeletion(page);
-  await page.locator('#account-delete-confirm').click();
-  await expect(page.locator('#account-delete-code')).toContainText(
-    'needs a sign-in from the last 15 minutes',
+  await page.locator('#account-delete').click();
+  await deletionStep(page, 1);
+  await expect(dialog).toContainText('1 of 4');
+  await expect(dialog).toContainText(
+    'The account and its synced routes and favorites will be deleted.',
   );
-  await expect(page.locator('#account-delete-entry')).toBeHidden();
-  await expect(page.locator('#account-delete-confirm')).toBeDisabled();
-  await page.waitForTimeout(500);
+  await expect(dialog).toContainText(
+    'The copies already saved in this browser stay.',
+  );
+  // All of the card downloads the account's data, with why under its name.
+  const download = page.locator('#account-delete-download');
+  await expect(download).toHaveText(
+    'Download my account dataKeep a copy before deleting',
+  );
+  const file = page.waitForEvent('download');
+  await page.locator('.delete-download-why').click();
+  expect((await file).suggestedFilename()).toMatch(/^nautavo-account-.*json$/);
+  await expect(download).toBeEnabled();
+  await page.locator('#account-delete-next').click();
+
+  // The address, whole, and no field; nothing is sent before Send code, even
+  // right after signing in.
+  await deletionStep(page, 2);
+  await expect(page.locator('#account-delete-email')).toHaveText(ADDRESS);
+  await expect(dialog.locator('input:visible')).toHaveCount(0);
+  expect(asked.count(CODE_PATH)).toBe(0);
+  await page.locator('#account-delete-send').dblclick();
+  await deletionStep(page, 3);
+  expect(sent.length).toBe(codes + 1);
+  await expect(page.locator('#account-delete-sent')).toHaveText(
+    `We sent a code to ${ADDRESS}. It is valid for 10 minutes.`,
+  );
+  // Said once, in the notice at the top alone.
+  await expect(noticeOf(page)).toHaveText('Code sent.');
+  await expect(
+    page.locator('#account-delete-3').getByText('Code sent.'),
+  ).toHaveCount(0);
+
+  // Filled in with its spaces, the code waits for Confirm code or Enter, and
+  // confirming it deletes nothing.
+  const otp = page.locator('#account-delete-otp');
+  await expect(otp).toHaveAttribute('autocomplete', 'one-time-code');
+  await page.locator('#account-delete-check-code').click();
+  await expect(page.locator('#account-delete-error-3')).toHaveText(
+    'Enter the 6-digit code.',
+  );
+  await expect(otp).toBeFocused();
+  await expect(page.locator('#account-delete-word')).toBeHidden();
+  await otp.fill(` ${lastCode().slice(0, 3)} ${lastCode().slice(3)} `);
+  await expect(otp).toHaveValue(lastCode());
+  expect(asked.count(CONFIRM_PATH)).toBe(0);
+  await otp.press('Enter');
+  await deletionStep(page, 4);
+  // Its own step says the code was taken: no strip and no notice.
+  await expect(page.locator('.snackbar-bar')).toHaveCount(0);
+  await expect(dialog).not.toContainText('Code confirmed');
+  expect(await count('user')).toBe(1);
+
+  // Only the word turns the final button on, and only the button deletes:
+  // Enter (Done on a phone) ends the typing.
+  const confirm = page.locator('#account-delete-confirm');
+  const word = page.locator('#account-delete-word');
+  await word.fill('delet');
+  await expect(confirm).toBeDisabled();
+  await word.fill('delete');
+  await expect(confirm).toBeEnabled();
+  await word.press('Enter');
+  await expect(word).not.toBeFocused();
+  expect(asked.count(DELETE_PATH)).toBe(0);
+  expect(await count('user')).toBe(1);
+
+  await confirm.dblclick();
+  await expect(page.locator('#account-delete-done-title')).toBeFocused();
+  await expect(page.locator('#account-delete-done')).toContainText(
+    'Your session has ended.',
+  );
+  expect(asked.count(DELETE_PATH)).toBe(1);
+  expect(await count('user')).toBe(0);
+  expect((await syncState(page))?.email).toBeUndefined();
+  await page.locator('#account-delete-saved').click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('#saved-area')).toBeVisible();
+  expect(await libraryEntry(page, 'routes')).toHaveLength(1);
+  await page.locator('#nav-account').click();
+  await expect(page.locator('#account-out')).toBeVisible();
+});
+
+test("Privacy's card holds two actions, each with its own name, focus and effect", async ({
+  browser,
+}) => {
+  const { page, asked } = await signedInDevice(browser);
+  const card = page.getByRole('group', { name: 'Privacy' });
+  const save = card.getByRole('button', {
+    name: 'Download my account data',
+    exact: true,
+  });
+  const remove = card.getByRole('button', {
+    name: 'Delete account',
+    exact: true,
+  });
+  const dialog = page.locator('#account-delete-dialog');
+  const codes = sent.length;
+  let downloads = 0;
+  page.on('download', () => downloads++);
+
+  // Sign out, the download, then the deletion, and back.
+  await page.locator('#account-sign-out').focus();
+  for (const [key, row] of [
+    ['Tab', save],
+    ['Tab', remove],
+    ['Shift+Tab', save],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expect(row).toBeFocused();
+    await expect(row).toHaveCSS('outline-style', 'solid');
+  }
+
+  // The whole row takes the tap, its far end too.
+  const end = async (row: typeof save) => {
+    const { width, height } = (await row.boundingBox())!;
+    await row.click({ position: { x: width - 4, y: height / 2 } });
+  };
+  // The download only downloads, by key and by pointer.
+  for (const act of [() => page.keyboard.press('Enter'), () => end(save)]) {
+    const download = page.waitForEvent('download');
+    await act();
+    await download;
+    await expect(save).toBeEnabled();
+    await expect(dialog).toBeHidden();
+  }
+  expect(downloads).toBe(2);
+
+  // The deletion only opens its first step, by key and by pointer.
+  await remove.focus();
+  for (const act of [() => page.keyboard.press('Enter'), () => end(remove)]) {
+    await act();
+    await deletionStep(page, 1);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(remove).toBeFocused();
+  }
+  expect(downloads).toBe(2);
   expect(sent.length).toBe(codes);
-  // A code that could not be sent is never said to be sent.
-  await page.route('**/send-verification-otp', (route) =>
-    route.fulfill({ status: 503, json: {} }),
-  );
+  expect(asked.count(DELETE_PATH)).toBe(0);
+  expect(await count('user')).toBe(1);
+});
+
+test('Cancel and Escape keep the account in every step, and the next time starts over', async ({
+  browser,
+}) => {
+  const { page, asked } = await signedInDevice(browser, { challenge: true });
+  await page.clock.install();
+  const dialog = page.locator('#account-delete-dialog');
+  const cancel = dialog.getByRole('button', { name: 'Cancel' });
+  const verify = dialog.getByRole('button', { name: 'Verify' });
+  const closed = async () => {
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('#account-delete')).toBeFocused();
+    expect(asked.count(DELETE_PATH)).toBe(0);
+    expect(await count('user')).toBe(1);
+  };
+  await page.locator('#account-delete').click();
+  await cancel.click();
+  await closed();
+
+  // With the check at work, its pass is given up and no code is asked for.
+  await page.locator('#account-delete').click();
+  await page.locator('#account-delete-next').click();
   await page.locator('#account-delete-send').click();
-  await expect(page.locator('#account-delete-error')).toHaveText(
+  await expect(verify).toBeVisible();
+  await cancel.click();
+  await closed();
+  expect(asked.count(CODE_PATH)).toBe(0);
+
+  // A code sent, then its confirmation's answer late: neither moves the
+  // sheet opened again.
+  await page.locator('#account-delete').click();
+  await deletionStep(page, 1);
+  await page.locator('#account-delete-next').click();
+  await page.locator('#account-delete-send').click();
+  await verify.click();
+  await deletionStep(page, 3);
+  const gate = held(null);
+  await page.route(`**${CONFIRM_PATH}`, async (route) => {
+    await gate.answer;
+    await route.fallback();
+  });
+  await page.locator('#account-delete-otp').fill(lastCode());
+  await page.locator('#account-delete-check-code').click();
+  await expect(page.locator('#account-delete-check-code')).toHaveText(
+    'Checking the code…',
+  );
+  await page.keyboard.press('Escape');
+  await closed();
+  await page.locator('#account-delete').click();
+  const answered = page.waitForResponse(`**${CONFIRM_PATH}`);
+  gate.give();
+  await answered;
+  await deletionStep(page, 1);
+
+  // That code may be spent, so another is needed, once its minute is over.
+  await page.locator('#account-delete-next').click();
+  const send = page.locator('#account-delete-send');
+  await expect(send).toHaveText(/^New code in \d+s$/);
+  await expect(send).toHaveAccessibleName('Send code');
+  await send.click({ force: true });
+  await expect(noticeOf(page)).toHaveText(/^New code in \d+s\.$/);
+  await deletionStepIs(page, 2);
+  await passCodeWait();
+  await page.clock.fastForward(61_000);
+  await expect(send).toHaveText('Send code');
+
+  // Confirmed and cancelled at the end: the code is asked for again.
+  await send.click();
+  await verify.click();
+  await deletionStep(page, 3);
+  await expect(page.locator('#account-delete-otp')).toHaveValue('');
+  await page.locator('#account-delete-otp').fill(lastCode());
+  await page.locator('#account-delete-check-code').click();
+  await deletionStep(page, 4);
+  await page.locator('#account-delete-word').fill('DELETE');
+  await cancel.click();
+  await closed();
+  await page.locator('#account-delete').click();
+  await deletionStep(page, 1);
+  await expect(page.locator('#account-delete-word')).toHaveValue('');
+});
+
+test('the deletion says why a code was not sent, taken or replaced, and stays where it was', async ({
+  browser,
+}) => {
+  const { page } = await signedInDevice(browser);
+  await page.clock.install();
+  const said = (n: number) => page.locator(`#account-delete-error-${n}`);
+  const nextMinute = async () => {
+    await passCodeWait();
+    await page.clock.fastForward(61_000);
+  };
+  await page.locator('#account-delete').click();
+  await page.locator('#account-delete-next').click();
+  // A code that could not be sent is never said to be sent.
+  mocks.resendStatus = 429;
+  await page.locator('#account-delete-send').click();
+  await expect(said(2)).toHaveText(
     'The code could not be sent. Try again later.',
   );
-  await expect(page.locator('#account-delete-entry')).toBeHidden();
-  await page.unroute('**/send-verification-otp');
+  await expect(said(2)).toHaveRole('alert');
+  await expect(page.locator('#account-delete-send')).toBeFocused();
+  await expect(page.locator('#account-delete-send')).toHaveText('Send code');
+  mocks.resendStatus = 200;
+  await env.DB.prepare('DELETE FROM rate_limit').run();
   await page.locator('#account-delete-send').click();
-  await expect(page.locator('#account-delete-email')).toHaveText(ADDRESS);
-  await expect(page.locator('#account-delete-otp')).toBeFocused();
-  await expect(page.locator('#account-delete-send')).toHaveText('New code');
-  expect(sent.length).toBe(codes + 1);
-  await page.locator('#account-delete-otp').fill(lastCode());
-  await page.locator('#account-delete-otp').press('Enter');
-  await page.waitForTimeout(500);
-  expect(asked.count('/sign-in/email-otp')).toBe(1);
-  // The code is accepted, then the deletion fails: the code, spent, is
-  // never asked again.
-  await page.route('**/delete-user', (route) =>
-    route.fulfill({ status: 500, json: {} }),
+  await deletionStep(page, 3);
+
+  // Wrong: selected to type over, and said.
+  const otp = page.locator('#account-delete-otp');
+  const first = lastCode();
+  await otp.fill(first === '000000' ? '111111' : '000000');
+  await page.locator('#account-delete-check-code').click();
+  await expect(said(3)).toHaveText('Wrong code. Check it and try again.');
+  await expect(otp).toBeFocused();
+  await expect(otp).toHaveAttribute('aria-invalid', 'true');
+
+  // A new code not sent leaves what was typed, and the last code good.
+  await otp.fill(first);
+  await nextMinute();
+  mocks.resendStatus = 429;
+  await page.locator('#account-delete-resend').click();
+  await expect(said(3)).toHaveText(
+    'The code could not be sent. Try again later.',
   );
-  await page.locator('#account-delete-confirm').click();
-  await expect(page.locator('#account-delete-error')).toHaveText(
-    'Something went wrong. Try again.',
+  await expect(otp).toHaveValue(first);
+  // Not sent, so it does not wait.
+  await expect(page.locator('#account-delete-resend')).toHaveText(
+    'Send a new code',
   );
-  await expect(page.locator('#account-delete-code')).toBeHidden();
-  await expect(page.locator('#account-delete-confirm')).toBeEnabled();
-  await page.unroute('**/delete-user');
+  mocks.resendStatus = 200;
+  await page.locator('#account-delete-resend').click();
+  await expect(noticeOf(page)).toHaveText('Code sent.');
+  await expect(said(3)).toBeHidden();
+  await expect(page.locator('#account-delete-resend')).toBeFocused();
+  await expect(otp).toHaveValue('');
+
+  // Expired: said, and nothing moves on.
+  const expire = () =>
+    env.DB.prepare('UPDATE verification SET expiresAt = ?1')
+      .bind('2026-01-01T00:00:00.000Z')
+      .run();
+  await expire();
+  await otp.fill(lastCode());
+  await page.locator('#account-delete-check-code').click();
+  await expect(said(3)).toHaveText('This code has expired. Ask for a new one.');
+  // Whether the code was spent is not known: another one.
+  await page.route(`**${CONFIRM_PATH}`, (route) => route.abort());
+  await page.locator('#account-delete-check-code').click();
+  await expect(said(3)).toHaveText('Could not check the code. Send a new one.');
+  await expect(otp).toHaveValue('');
+  await page.unroute(`**${CONFIRM_PATH}`);
+
+  // The confirmation expired: back to asking for a code, nothing deleted.
+  await env.DB.prepare('DELETE FROM rate_limit').run();
+  await page.clock.fastForward(61_000);
+  await page.locator('#account-delete-resend').click();
+  await expect(noticeOf(page)).toHaveText('Code sent.');
+  await otp.fill(lastCode());
+  await page.locator('#account-delete-check-code').click();
+  await deletionStep(page, 4);
+  await expire();
+  await page.locator('#account-delete-word').fill('DELETE');
   await page.locator('#account-delete-confirm').click();
-  await expect(page.locator('#account-delete-dialog')).toBeHidden();
-  expect(asked.count('/sign-in/email-otp')).toBe(2);
-  expect(await count('user')).toBe(0);
+  await deletionStep(page, 2);
+  await expect(said(2)).toHaveText(
+    'The confirmation expired. Ask for a new code.',
+  );
+  expect(await count('user')).toBe(1);
 });
 
-test('a sign-in the device knows is old shows the code at once, unsent', async ({
-  browser,
-}) => {
-  const page = await device(browser);
-  await mockTurnstile(page);
-  await page.reload();
-  await signIn(page);
-  await patchSyncState(page, { signedInAt: '2026-01-01T00:00:00.000Z' });
-  const codes = sent.length;
-  await confirmDeletion(page);
-  await expect(page.locator('#account-delete-code')).toBeVisible();
-  await expect(page.locator('#account-delete-entry')).toBeHidden();
-  await page.waitForTimeout(500);
-  expect(sent.length).toBe(codes);
-});
+for (const [name, answer] of [
+  ['lost', (route: Route) => route.abort()],
+  ['broken', (route: Route) => route.fulfill({ status: 500, json: {} })],
+  ['unclear', (route: Route) => route.fulfill({ json: {} })],
+] as const)
+  test(`a ${name} answer to the deletion says it is not known, and asks nothing again`, async ({
+    browser,
+  }) => {
+    const { page } = await signedInDevice(browser);
+    let asked = 0;
+    await page.route(`**${DELETE_PATH}`, async (route) => {
+      asked++;
+      await answer(route);
+    });
+    await confirmDeletion(page);
+    await page.locator('#account-delete-confirm').click();
+    await expect(page.locator('#account-delete-error-4')).toHaveText(
+      'Could not confirm whether the account was deleted.',
+    );
+    await expect(page.locator('#account-delete-done')).toBeHidden();
+    await expect(page.locator('#account-delete-confirm')).toBeHidden();
+    await expect(page.locator('#account-delete-close')).toBeFocused();
+    await page.locator('#account-delete-close').click();
+    await expect(page.locator('#account-delete-dialog')).toBeHidden();
+    await expect(page.locator('#account-in')).toBeVisible();
+    expect(asked).toBe(1);
+  });
 
-test('a slow deletion offers no way back, and a lost answer says it is not known', async ({
-  browser,
-}) => {
-  const asked = requests();
-  const page = await device(browser, { seen: asked.seen });
-  await mockTurnstile(page);
-  await page.reload();
-  await signIn(page);
-  // The answer lost: neither deleted nor kept is said, nothing is asked
-  // again, and the sheet can be closed.
-  await page.route('**/delete-user', (route) => route.abort());
-  await confirmDeletion(page);
-  await page.locator('#account-delete-confirm').click();
-  await expect(page.locator('#account-delete-error')).toHaveText(
-    'Could not confirm whether the account was deleted.',
-  );
-  await expect(page.locator('#account-delete-actions')).toBeHidden();
-  await expect(page.locator('#account-delete-done')).toBeFocused();
-  await page.waitForTimeout(500);
-  expect(asked.count('/sign-in/email-otp')).toBe(1);
-  await page.locator('#account-delete-done').click();
-  await expect(page.locator('#account-delete-dialog')).toBeHidden();
-  await expect(noticeOf(page)).toHaveCount(0);
-  await page.unroute('**/delete-user');
-
-  // Slow: the button says so, and neither Back, the close button nor
-  // Escape is offered meanwhile.
-  await page.route('**/delete-user', async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+test('a slow deletion says so and offers no way back', async ({ browser }) => {
+  const { page } = await signedInDevice(browser);
+  const gate = held(null);
+  await page.route(`**${DELETE_PATH}`, async (route) => {
+    await gate.answer;
     await route.fallback();
   });
   await confirmDeletion(page);
@@ -2601,91 +3006,65 @@ test('a slow deletion offers no way back, and a lost answer says it is not known
   await expect(page.locator('#account-delete-confirm')).toHaveText(
     'Deleting the account…',
   );
-  await expect(page.locator('#account-delete-back')).toBeHidden();
+  await expect(page.locator('#account-delete-progress')).toHaveText(
+    'Deleting the account…',
+  );
   await expect(
-    page.locator('#account-delete-dialog .account-sheet-close'),
+    page.locator('#account-delete-4 .account-delete-cancel'),
   ).toBeDisabled();
-  await page.keyboard.press('Escape');
+  // However many times: a browser may close a sheet at the second one.
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
   await expect(page.locator('#account-delete-dialog')).toBeVisible();
-  await expect(page.locator('#account-delete-dialog')).toBeHidden();
+  await expect(page.locator('#account-delete-confirm')).toBeFocused();
+  gate.give();
+  await expect(page.locator('#account-delete-done-title')).toBeFocused();
+  // Escape closes the receipt on the sign-in.
+  await page.keyboard.press('Escape');
   await expect(page.locator('#account-title')).toBeFocused();
+  await expect(page.locator('#account-out')).toBeVisible();
   expect(await count('user')).toBe(0);
 });
 
-for (const { language, word, failed, deleted, dismiss } of [
-  {
-    language: 'pt',
-    word: 'EXCLUIR',
-    failed: 'Algo deu errado. Tente de novo.',
-    deleted: 'Conta excluída. As rotas continuam neste aparelho.',
-    dismiss: 'Dispensar aviso',
-  },
-  {
-    language: 'en',
-    word: 'DELETE',
-    failed: 'Something went wrong. Try again.',
-    deleted: 'Account deleted. Your routes stay on this device.',
-    dismiss: 'Dismiss notification',
-  },
-])
-  test(`the snackbar says the account was deleted only once the answer does, moving nothing (${language}, 320 px)`, async ({
-    browser,
-  }) => {
-    // Every answer simulated: no account is there to delete.
-    const { page } = await simulatedSignIn(browser, {
-      language,
-      viewport: { width: 320, height: 640 },
-    });
-    await page.route(`**${SYNC_PATH}**`, (route) =>
-      route.fulfill({ status: 503, json: {} }),
-    );
-    let answer: Parameters<Route['fulfill']>[0] = { status: 500, json: {} };
-    let gate = held(null);
-    let asked = 0;
-    await page.route('**/delete-user', async (route) => {
-      asked++;
-      await gate.answer;
-      await route.fulfill(answer);
-    });
-    const notice = noticeOf(page);
-    const place = () => page.locator('#account-email').boundingBox();
-    const before = await place();
-    await putRows(
-      page,
-      {},
-      { active: true, email: ADDRESS, signedInAt: new Date().toISOString() },
-    );
-    await page.reload();
-    await confirmDeletion(page, word);
-    const confirm = page.locator('#account-delete-confirm');
-    await confirm.click();
-    gate.give();
-    await expect(page.locator('#account-delete-error')).toHaveText(failed);
-    await expect(page.locator('#account-delete-dialog')).toBeVisible();
-    await expect(notice).toHaveCount(0);
-    expect((await syncState(page))?.active).toBe(true);
+test('a session that ended meanwhile deletes nothing and asks to sign in', async ({
+  browser,
+}) => {
+  const { page } = await signedInDevice(browser);
+  await confirmDeletion(page);
+  await env.DB.prepare('DELETE FROM session').run();
+  await page.locator('#account-delete-confirm').click();
+  await expect(page.locator('#account-delete-dialog')).toBeHidden();
+  await expect(page.locator('#account-out')).toBeVisible();
+  await expect(noticeOf(page)).toHaveText('Your session ended. Sign in again.');
+  expect(await count('user')).toBe(1);
+});
 
-    answer = { json: { success: true } };
-    gate = held(null);
-    await confirm.click();
-    await expect.poll(() => asked).toBe(2);
-    await expect(notice).toHaveCount(0);
-    gate.give();
-    await expect(notice).toHaveText(deleted);
-    await expect(page.locator('#account-delete-dialog')).toBeHidden();
-    await expect(page.locator('#account-title')).toBeFocused();
-    // Nowhere else: not in the area, and said once.
-    await expect(page.locator('#account-status')).toHaveText('');
-    await expect(page.locator('#account-area')).not.toContainText(deleted);
-    expect(await snackbarSpeech(page, '#snackbar', dismiss)).toEqual(
-      spokenOnce(deleted),
-    );
-    expect(await place()).toEqual(before);
-    expect(await layoutProblems(page)).toEqual([]);
-    await page.getByRole('button', { name: dismiss }).click();
-    await expect(notice).toHaveCount(0);
-    expect(asked).toBe(2);
+test("a phone's keyboard leaves the deletion's field and buttons in view", async ({
+  browser,
+}) => {
+  const { page } = await signedInDevice(browser, {
+    viewport: { width: 390, height: 844 },
   });
+  await askForDeletion(page);
+  await page.locator('#account-delete-otp').focus();
+  // The visible part of the page, cut by the keyboard as on an iPhone.
+  await page.evaluate(() => {
+    Object.defineProperty(visualViewport, 'height', {
+      configurable: true,
+      value: 508,
+    });
+    visualViewport!.dispatchEvent(new Event('resize'));
+  });
+  for (const control of [
+    '#account-delete-title-3',
+    '#account-delete-otp',
+    '#account-delete-3 .account-delete-cancel',
+    '#account-delete-check-code',
+  ]) {
+    const box = (await page.locator(control).boundingBox())!;
+    expect(box.y, control).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height, control).toBeLessThanOrEqual(508);
+  }
+});
 
 test('an ended session asks to sign in again, with its address, and stops syncing', async ({
   browser,
@@ -2714,13 +3093,13 @@ const layoutProblems = (page: Page) =>
   page.evaluate(() => {
     const out: string[] = [];
     const sheet = document.querySelector<HTMLElement>(
-      'dialog.account-flow[open]',
+      'dialog.account-delete-sheet[open]',
     );
     const roots = sheet ? [sheet] : [document.getElementById('account-area')!];
-    // The steps of the open sheet, or of the sign-in in the area.
-    const flow =
-      sheet ??
-      document.querySelector<HTMLElement>('#account-out:not([hidden])');
+    // The steps of the sign-in in the area.
+    const flow = sheet
+      ? null
+      : document.querySelector<HTMLElement>('#account-out:not([hidden])');
     const shown = (element: Element) =>
       element.getClientRects().length > 0 &&
       getComputedStyle(element).visibility !== 'hidden';
@@ -2729,6 +3108,8 @@ const layoutProblems = (page: Page) =>
       for (const element of root.querySelectorAll<HTMLElement>('*'))
         if (
           shown(element) &&
+          // The notice is placed on the screen, not in the sheet.
+          !element.closest('#snackbar') &&
           element.getBoundingClientRect().right > box.right + 1
         )
           out.push(`${element.id || element.className} overflows`);
@@ -2737,10 +3118,10 @@ const layoutProblems = (page: Page) =>
     }
     const inRoots = (element: Element | null) =>
       Boolean(element) && roots.some((root) => root.contains(element));
-    // In a sheet or the sign-in, the blocks of each step keep a gap between
-    // them and share one width, Turnstile's widget included.
+    // In the sign-in, the blocks of each step keep a gap between them and
+    // share one width, Turnstile's widget included.
     for (const group of flow?.querySelectorAll<HTMLElement>(
-      'form, :scope > div:not(.account-sheet-head)',
+      'form, :scope > div',
     ) ?? []) {
       if (!shown(group)) continue;
       const blocks = [...group.children].filter(
@@ -2780,14 +3161,15 @@ const layoutProblems = (page: Page) =>
       'account-export',
       'account-delete',
       'account-sign-in-title',
-      'account-delete-title',
-      'account-delete-keep',
+      'account-delete-title-1',
+      'account-delete-title-2',
+      'account-delete-title-3',
+      'account-delete-title-4',
       'account-delete-next',
       'account-delete-download',
-      'account-delete-back',
-      'account-delete-confirm',
-      'account-delete-send',
-      'account-delete-done',
+      'account-delete-resend',
+      'account-delete-done-title',
+      'account-delete-saved',
       'account-privacy-title',
       'account-only-toggle',
     ]) {
@@ -2867,6 +3249,7 @@ for (const width of [320, 360, 390, 430])
     browser,
   }) => {
     for (const language of ['en', 'pt']) {
+      await passCodeWait();
       const page = await device(browser, {
         language,
         viewport: { width, height: width === 320 ? 568 : 800 },
@@ -2979,31 +3362,468 @@ for (const width of [320, 360, 390, 430])
       expect(unreadBox.inside).toBe(true);
       expect(unreadBox.above).toBeGreaterThanOrEqual(10);
       expect(unreadBox.below).toBeGreaterThanOrEqual(10);
-      await page.locator('#account-delete').click();
-      await expect(page.locator('#account-delete-dialog')).toBeVisible();
-      expect(await layoutProblems(page), `${language} delete`).toEqual([]);
-      await page.locator('#account-delete-next').click();
-      // The code box, as for a sign-in older than 15 minutes, with a code
-      // sent.
-      await page.evaluate(() => {
-        document.getElementById('account-delete-code')!.hidden = false;
-        document.getElementById('account-delete-entry')!.hidden = false;
-        document.getElementById('account-delete-email')!.textContent =
-          'maria.fernanda.albuquerque@example.com';
-        document.getElementById('account-delete-email')!.title =
-          'maria.fernanda.albuquerque@example.com';
-      });
-      expect(await layoutProblems(page), `${language} confirm`).toEqual([]);
-      // Under way: the final button alone, saying so.
-      await page.evaluate(
-        (label) => {
-          document.getElementById('account-delete-back')!.hidden = true;
-          document.getElementById('account-delete-confirm')!.textContent =
-            label;
-        },
-        language === 'pt' ? 'Excluindo a conta…' : 'Deleting the account…',
-      );
-      expect(await layoutProblems(page), `${language} deleting`).toEqual([]);
       await page.context().close();
     }
   });
+
+// Each step, with the check asking something, the longest words of its
+// buttons and the address whole.
+for (const width of [320, 360, 390, 430, 1280])
+  test(`the deletion's steps fit at ${width}px in both languages`, async ({
+    browser,
+  }) => {
+    const height = width === 320 ? 568 : 800;
+    for (const language of ['en', 'pt']) {
+      const { page } = await signedInDevice(browser, {
+        email: LONG_ADDRESS,
+        language,
+        viewport: { width, height },
+        challenge: true,
+      });
+      const verify = page.getByRole('button', { name: 'Verify' });
+      const fits = async (step: string) => {
+        expect(await layoutProblems(page), `${language} ${step}`).toEqual([]);
+        // The sheet stays still, with its buttons in view; what has no room
+        // scrolls over them.
+        const actions = page.locator(
+          '#account-delete-dialog .delete-actions:visible button',
+        );
+        for (const button of await actions.all())
+          await expect(button, step).toBeInViewport({ ratio: 1 });
+        expect(
+          await page.locator('#account-delete-dialog').evaluate((sheet) => {
+            const { top, bottom } = sheet.getBoundingClientRect();
+            sheet.scrollTop = 50;
+            return [top, bottom, sheet.scrollTop];
+          }),
+          step,
+        ).toEqual([
+          step === 'deleted' ? expect.any(Number) : Math.max(24, height - 658),
+          height,
+          0,
+        ]);
+      };
+      const atWork = async (button: string, words: string, step: string) => {
+        const idle = await page.locator(button).textContent();
+        const set = (text: string, working: boolean) =>
+          page.locator(button).evaluate(
+            (e, [text, working]) => {
+              e.textContent = text;
+              e.classList.toggle('working', working);
+            },
+            [text, working] as const,
+          );
+        await set(words, true);
+        await fits(step);
+        await set(idle!, false);
+      };
+      const pt = language === 'pt';
+      // The way in: the second row of Privacy's card, as the account's card
+      // has its own, in red and on one line.
+      const way = page.locator('#account-delete');
+      await expect(way).toHaveText(pt ? 'Excluir conta' : 'Delete account');
+      const rowLook = (id: string) =>
+        page.locator(id).evaluate((button) => {
+          const style = getComputedStyle(button);
+          const box = button.getBoundingClientRect();
+          const card = button.closest('.settings-card')!;
+          const around = card.getBoundingClientRect();
+          const before = button.previousElementSibling!;
+          const text = document.createRange();
+          text.selectNodeContents(button.querySelector('span')!);
+          return {
+            line: `${style.borderTopWidth} ${style.borderTopColor}`,
+            others: [style.borderLeftWidth, style.borderBottomWidth],
+            size: style.fontSize,
+            weight: style.fontWeight,
+            radius: style.borderRadius,
+            edges: [box.left - around.left, around.right - box.right],
+            text: Math.round(text.getBoundingClientRect().left),
+            joined: box.top - before.getBoundingClientRect().bottom,
+            last: around.bottom - box.bottom,
+          };
+        });
+      expect(await rowLook('#account-delete')).toEqual(
+        await rowLook('#account-sign-out'),
+      );
+      expect(
+        await way.evaluate((button) => [
+          button.previousElementSibling!.id,
+          getComputedStyle(button).color,
+          Math.round(button.getBoundingClientRect().height),
+        ]),
+      ).toEqual(['account-export', 'rgb(163, 38, 43)', 52]);
+      expect(await layoutProblems(page), language).toEqual([]);
+      await page.locator('#account-delete').click();
+      await deletionStep(page, 1);
+      await fits('delete 1');
+      await page.locator('#account-delete-next').click();
+      const address = page.locator('#account-delete-email');
+      await expect(address).toHaveText(LONG_ADDRESS);
+      expect(
+        await address.evaluate((e) => e.scrollWidth <= e.clientWidth),
+      ).toBe(true);
+      await atWork(
+        '#account-delete-send',
+        pt ? 'Aguarde a verificação…' : 'Wait for the check…',
+        'delete 2 at work',
+      );
+      await page.locator('#account-delete-send').click();
+      await expect(verify).toBeVisible();
+      await fits('delete 2 asking');
+      await verify.click();
+      await deletionStep(page, 3);
+      await fits('delete 3');
+      await atWork(
+        '#account-delete-check-code',
+        pt ? 'Conferindo o código…' : 'Checking the code…',
+        'delete 3 at work',
+      );
+      await page.locator('#account-delete-otp').fill(lastCode());
+      await page.locator('#account-delete-check-code').click();
+      await deletionStep(page, 4);
+      await fits('delete 4');
+      const row = (await page
+        .locator('#account-delete-4 .delete-actions')
+        .first()
+        .boundingBox())!;
+      const ends = (await page
+        .locator('#account-delete-confirm')
+        .boundingBox())!;
+      await atWork(
+        '#account-delete-confirm',
+        pt ? 'Excluindo a conta…' : 'Deleting the account…',
+        'delete 4 at work',
+      );
+      await page
+        .locator('#account-delete-word')
+        .fill(pt ? 'EXCLUIR' : 'DELETE');
+      await page.locator('#account-delete-confirm').click();
+      await expect(page.locator('#account-delete-done-title')).toHaveText(
+        pt ? 'Conta excluída' : 'Account deleted',
+      );
+      await expect(page.locator('#account-delete-done-title')).toBeFocused();
+      await fits('deleted');
+      // A short sheet, its words over the one button, which takes the room
+      // the two of the last step had, on the same line.
+      const go = (await page.locator('#account-delete-saved').boundingBox())!;
+      expect([go.y, go.height, go.x + go.width]).toEqual([
+        ends.y,
+        ends.height,
+        ends.x + ends.width,
+      ]);
+      expect(go.x - row.x).toBeCloseTo(row.x + row.width - go.x - go.width, 0);
+      const done = (await page
+        .locator('#account-delete-dialog')
+        .boundingBox())!;
+      expect(done.height).toBeLessThan(400);
+      const words = (await page
+        .locator('#account-delete-done .delete-lead')
+        .boundingBox())!;
+      expect(go.y - words.y - words.height).toBeLessThan(32);
+      await page.context().close();
+    }
+  });
+
+// The deletion's codes wait a minute each, as the sign-in's, with the same
+// countdown; the code received works meanwhile.
+for (const { language, width, words } of [
+  {
+    language: 'pt',
+    width: 320,
+    words: {
+      again: 'Enviar novo código',
+      left: (n: number) => `Novo código em ${n}s`,
+      sent: 'Código enviado.',
+      just: 'Um código foi enviado para este e-mail há menos de um minuto.',
+    },
+  },
+  {
+    language: 'en',
+    width: 1280,
+    words: {
+      again: 'Send a new code',
+      left: (n: number) => `New code in ${n}s`,
+      sent: 'Code sent.',
+      just: 'A code was sent to this email less than a minute ago.',
+    },
+  },
+])
+  test(`another code for the deletion waits a minute after each one sent (${language}, ${width} px)`, async ({
+    browser,
+  }) => {
+    const { page, asked } = await signedInDevice(browser, {
+      language,
+      viewport: { width, height: 640 },
+    });
+    await page.clock.install();
+    const resend = page.locator('#account-delete-resend');
+    await askForDeletion(page);
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500));
+    await expect(noticeOf(page)).toHaveText(words.sent);
+    await expect(resend).toHaveText(words.left(60));
+    await expect(resend).toHaveAttribute('aria-disabled', 'true');
+    await expect(resend).toHaveAccessibleName(words.again);
+    expect(await layoutProblems(page)).toEqual([]);
+    await page.clock.runFor(15_000);
+    await expect(resend).toHaveText(words.left(45));
+    await resend.click({ force: true });
+    await expect(noticeOf(page)).toHaveText(`${words.left(45)}.`);
+    expect(asked.count(CODE_PATH)).toBe(1);
+
+    // Cancelled and opened again within it: back to the code sent.
+    await page.locator('#account-delete-3 .account-delete-cancel').click();
+    await page.locator('#account-delete').click();
+    await page.locator('#account-delete-next').click();
+    await page.locator('#account-delete-send').click();
+    await deletionStep(page, 3);
+    await expect(noticeOf(page)).toHaveText(words.just);
+    expect(asked.count(CODE_PATH)).toBe(1);
+
+    // A phone locked meanwhile; then another one, with its own minute.
+    await page.clock.fastForward(45_000);
+    await expect(resend).toHaveText(words.again);
+    await expect(resend).not.toHaveAttribute('aria-disabled');
+    await passCodeWait();
+    await resend.click();
+    await page.clock.runFor(500);
+    await expect(noticeOf(page)).toHaveText(words.sent);
+    await expect(resend).toHaveText(/60s$/);
+    expect(asked.count(CODE_PATH)).toBe(2);
+
+    await page.locator('#account-delete-otp').fill(lastCode());
+    await page.locator('#account-delete-check-code').click();
+    await deletionStep(page, 4);
+  });
+
+test("the deletion's Turnstile is as wide as the sign-in's, only while it checks, and its buttons rank as there", async ({
+  browser,
+}) => {
+  for (const width of [320, 390, 430]) {
+    const { page } = await signedInDevice(browser, {
+      viewport: { width, height: 700 },
+      challenge: true,
+    });
+    await page.clock.install();
+    const verify = page.getByRole('button', { name: 'Verify' });
+    const widgets = page.locator('#account-delete-dialog .turnstile-stub');
+    const sized = (beside: string) =>
+      page.evaluate((beside) => {
+        const box = (selector: string) => {
+          const { left, width, height } = [
+            ...document.querySelectorAll(selector),
+          ]
+            .find((element) => element.getClientRects().length)!
+            .getBoundingClientRect();
+          return { left, width, height };
+        };
+        return [box('#account-delete-dialog .turnstile-stub'), box(beside)];
+      }, beside);
+    await page.locator('#account-delete').click();
+    await page.locator('#account-delete-next').click();
+    await expect(widgets).toHaveCount(0);
+    await page.locator('#account-delete-send').click();
+    await expect(verify).toBeVisible();
+    // As wide as the card over it, once it has its place in the step.
+    const filled = (card: string) =>
+      expect(async () => {
+        const [widget, { left, width }] = await sized(card);
+        expect(widget).toEqual({ left, width, height: 65 });
+      }).toPass({ timeout: 5000 });
+    await filled('.delete-address');
+    await verify.click();
+    await deletionStep(page, 3);
+    await expect(widgets).toHaveCount(0);
+
+    const look = (id: string) =>
+      page.locator(id).evaluate((e) => {
+        const { backgroundColor, textDecorationLine } = getComputedStyle(e);
+        return [backgroundColor, textDecorationLine];
+      });
+    await passCodeWait();
+    await page.clock.fastForward(61_000);
+    const resend = page.locator('#account-delete-resend');
+    await expect(resend).toHaveText('Send a new code');
+    await page.mouse.move(0, 0);
+    expect((await look('#account-delete-check-code'))[0]).toBe(
+      'rgb(15, 122, 107)',
+    );
+    expect((await look('#account-delete-resend'))[0]).toBe(
+      'rgb(255, 255, 255)',
+    );
+    const at = async (id: string) => (await page.locator(id).boundingBox())!;
+    const field = await at('#account-delete-3 .settings-card');
+    expect((await at('#account-delete-resend')).y).toBeGreaterThan(
+      field.y + field.height,
+    );
+    const cancel = await at('#account-delete-3 .account-delete-cancel');
+    const confirm = await at('#account-delete-check-code');
+    expect(cancel.y).toBe(confirm.y);
+    expect(cancel.x + cancel.width).toBeLessThan(confirm.x);
+
+    await resend.click();
+    await expect(resend).toHaveText('Wait for the check…');
+    expect((await look('#account-delete-resend'))[1]).toBe('none');
+    await filled('#account-delete-3 .settings-card');
+    await verify.click();
+    await expect(noticeOf(page)).toHaveText('Code sent.');
+    await expect(widgets).toHaveCount(0);
+    await page.context().close();
+    await env.DB.prepare('DELETE FROM rate_limit').run();
+  }
+});
+
+test("where the deletion's sheet has no room, only its content scrolls", async ({
+  browser,
+}) => {
+  const { page } = await signedInDevice(browser, {
+    viewport: { width: 320, height: 400 },
+    touch: true,
+  });
+  const sheet = page.locator('#account-delete-dialog');
+  const next = page.locator('#account-delete-next');
+  await page.locator('#account-delete').click();
+  await expect(page.locator('#account-delete-title-1')).toBeFocused();
+  await expect(sheet.locator('.sheet-handle')).toHaveCount(0);
+  const still = async () => [
+    await sheet.boundingBox(),
+    await next.boundingBox(),
+  ];
+  const before = await still();
+  await expect(next).toBeInViewport({ ratio: 1 });
+  const body = page.locator('#account-delete-1 .delete-body');
+  await expect(body).toHaveCSS('touch-action', 'pan-y pinch-zoom');
+  await expect(page.locator('#account-delete-download')).not.toBeInViewport({
+    ratio: 1,
+  });
+  await page.mouse.move(160, 200);
+  await page.mouse.wheel(0, 600);
+  await expect(page.locator('#account-delete-download')).toBeInViewport({
+    ratio: 1,
+  });
+  expect(await still()).toEqual(before);
+
+  // With room for all of it, nothing moves under a finger.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(body).toHaveCSS('touch-action', 'auto');
+  await expect(sheet).toHaveCSS('touch-action', 'pinch-zoom');
+  const tall = await still();
+  const touch = await page.context().newCDPSession(page);
+  for (const [type, y] of [
+    ['touchStart', 300],
+    ['touchMove', 420],
+    ['touchMove', 640],
+    ['touchEnd', 0],
+  ] as const)
+    await touch.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{ x: 200, y }],
+    });
+  await expect(sheet).toBeVisible();
+  expect(await still()).toEqual(tall);
+});
+
+// The digits centered, the space only between them and the caret right after
+// the last one, the same in the sign-in and the deletion; what the browser
+// does with the field stays its own.
+for (const { width, deleting } of [320, 390, 1280].flatMap((width) =>
+  [false, true].map((deleting) => ({ width, deleting })),
+))
+  test(`a code's digits are centered, with the caret right after the last (the ${deleting ? 'deletion' : 'sign-in'}, ${width} px)`, async ({
+    browser,
+  }) => {
+    const viewport = { width, height: 700 };
+    const { page } = deleting
+      ? await signedInDevice(browser, { viewport })
+      : await simulatedSignIn(browser, { viewport });
+    if (deleting) await askForDeletion(page);
+    else await page.locator('#account-send').click();
+    const otp = page.locator(deleting ? '#account-delete-otp' : '#account-otp');
+    await expect(otp).toHaveAttribute('inputmode', 'numeric');
+    await expect(otp).toHaveAttribute('autocomplete', 'one-time-code');
+    await expect(otp).toHaveAccessibleName(
+      deleting ? '6-digit code' : 'Enter the code we sent to your email',
+    );
+    const measured = () =>
+      otp.evaluate((input: HTMLInputElement) => {
+        const caret = input.nextElementSibling as HTMLElement;
+        const style = getComputedStyle(input);
+        const gap = parseFloat(style.letterSpacing);
+        const field = input.getBoundingClientRect();
+        const ghost = caret.getBoundingClientRect();
+        return {
+          drawn: caret.textContent,
+          native: style.caretColor,
+          alike:
+            style.font === getComputedStyle(caret).font &&
+            style.letterSpacing === getComputedStyle(caret).letterSpacing,
+          gap,
+          // The digits end one gap before their box.
+          off:
+            (ghost.left + ghost.right - gap) / 2 -
+            (field.left + field.right) / 2,
+        };
+      });
+    const shown = async () => {
+      const now = await measured();
+      expect(now.drawn).toBe('482913');
+      expect(now.native).toBe('rgba(0, 0, 0, 0)');
+      expect(now.alike).toBe(true);
+      expect(now.gap).toBeGreaterThan(5);
+      expect(Math.abs(now.off)).toBeLessThanOrEqual(1);
+    };
+    // Typed, then pasted as an email shows it.
+    await otp.click();
+    await page.keyboard.type('482913');
+    await shown();
+    await otp.press('ControlOrMeta+a');
+    await page.evaluate(() => {
+      document.execCommand('insertText', false, ' 482 913 ');
+    });
+    await expect(otp).toHaveValue('482913');
+    await shown();
+    // Elsewhere, the browser's own caret; deleting at the end moves it back.
+    await otp.press('ArrowLeft');
+    expect((await measured()).drawn).toBe('');
+    expect((await measured()).native).not.toBe('rgba(0, 0, 0, 0)');
+    await otp.press('End');
+    await shown();
+    await otp.press('Backspace');
+    expect((await measured()).drawn).toBe('48291');
+    await otp.blur();
+    expect((await measured()).drawn).toBe('');
+  });
+
+test('an email address is text, never a link to an email app', async ({
+  browser,
+}) => {
+  const { page } = await signedInDevice(browser, {
+    viewport: { width: 390, height: 844 },
+  });
+  // What Safari and Chrome on an iPhone read before linking an address.
+  await expect(page.locator('meta[name="format-detection"]')).toHaveAttribute(
+    'content',
+    'email=no',
+  );
+  await askForDeletion(page);
+  await expect(page.locator('#account-delete-email')).toHaveText(ADDRESS);
+  // Whole on one line, as it fits there.
+  expect(
+    await page
+      .locator('#account-delete-sent .delete-whole')
+      .evaluate(
+        (e) =>
+          e.getBoundingClientRect().height /
+          parseFloat(getComputedStyle(e).lineHeight),
+      ),
+  ).toBeCloseTo(1, 1);
+  for (const id of ['#account-delete-email', '#account-delete-sent'])
+    expect(
+      await page
+        .locator(id)
+        .evaluate((e) => [
+          e.closest('a') ?? e.querySelector('a'),
+          getComputedStyle(e).textDecorationLine,
+        ]),
+    ).toEqual([null, 'none']);
+});

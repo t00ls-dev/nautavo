@@ -14,6 +14,9 @@ export interface Rule {
 export const LIMITS = {
   /** Codes sent to one address. */
   codeEmail: { window: 15 * 60, max: 3 },
+  /** The wait between two codes sent to one address for the same purpose,
+   * the sign-in's or the deletion's (#522). */
+  codeWait: { window: 60, max: 1 },
   /** Codes asked from one connection. */
   codeIp: { window: 60 * 60, max: 10 },
   /** Requests to each path of the code sign-in from one connection, sign-in
@@ -91,7 +94,21 @@ export async function consume(
   };
 }
 
-/** Deletes the rows of `keys`, as an account is deleted. */
+/** Starts the window of `key`, already counted, again from `now`. */
+export async function restart(
+  db: D1Database,
+  secret: string,
+  key: string,
+  now = Date.now(),
+): Promise<void> {
+  await db
+    .prepare('UPDATE rate_limit SET started = ?2 WHERE key = ?1')
+    .bind(await limitKey(secret, key), now)
+    .run();
+}
+
+/** Deletes the rows of `keys`, as an account is deleted or a code's email
+ * fails. */
 export async function forget(
   db: D1Database,
   secret: string,
