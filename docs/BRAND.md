@@ -40,6 +40,17 @@ Pages and the manifest name these files by their `/src/brand/` path. The build g
 
 Regenerate PNG files with `node scripts/generate-brand.mjs` (requires Chromium installed through Playwright). These assets are generated locally from repository SVGs; Navi's pictures below are the one exception.
 
+### Development icon
+
+The development mode (`docs/HOSTING.md`) uses the same two drawings in the Midnight colors, with no text or badge on the icon, so the preview is told apart at a glance. `scripts/generate-brand.mjs` writes `icon-dev-midnight.svg` and `icon-dev-midnight-detail.svg` from `icon.svg` and `icon-detail.svg`, changing only their colors, then their PNGs and `maskable-dev-midnight.svg`; never edit them by hand. Only a development build carries them (`DEV_ICONS` in `src/dev-mode.ts`).
+
+| Part                        | Official  | Midnight  |
+| --------------------------- | --------- | --------- |
+| Background                  | `#0f7a6b` | `#172147` |
+| Route, arrow and north tick | `#ffffff` | `#c4f6ff` |
+| Ring and the other ticks    | `#ffffff` | `#76d9ef` |
+| Start point                 | `#e8603c` | `#ff916b` |
+
 ### Navi
 
 Navi, a capybara with a sea-green and white scarf and the Nautavo mark as her pendant, is the mascot. She appears only in the help, beside Create a route, in Saved routes while none is saved (still, from `src/library-ui.ts`), in the sign-in code email, beside its title, and on the page not found (`404.html`), still, holding a folded map drawn in that page's markup apart from her picture, as decoration (empty `alt`, no tab stop), never over text or controls. Her files are copied from the maintainer's Brand in Frame repository, which is not needed to build or run Nautavo; never redraw her or take a frame from a video:

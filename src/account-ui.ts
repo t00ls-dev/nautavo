@@ -1,6 +1,6 @@
 // The optional account (docs/ACCOUNTS.md), My account, an area of its own in
 // the main navigation (src/app-areas.ts): signed out, its sign-in (an email
-// with Turnstile in view, then the code sent to it); signed in, in rows like Settings: the address, its last
+// with Turnstile checking, then the code sent to it); signed in, in rows like Settings: the address, its last
 // sync and the sign-out, then under Privacy the download of its data and the
 // deletion, confirmed in two steps of its own sheet.
 // Loaded only by a build for an environment with accounts (vite.config.ts);
@@ -36,9 +36,10 @@ import { syncNow, syncOutcome, type OnlyHere, type SyncOutcome } from './sync';
 import { notOnAccount, spaceWords, when } from './sync-words';
 import {
   dropPass,
+  followCheck,
+  readyCheck,
   turnstilePass,
-  visibleCheck,
-  type VisibleCheck,
+  type ReadyCheck,
 } from './turnstile';
 
 /** A sign-in this recent deletes the account without a new code; the
@@ -87,7 +88,7 @@ const PANEL = `<section class="settings-section account-section" aria-labelledby
 <h2 id="account-sign-in-title">Sign in</h2>
 <form id="account-email-step" novalidate>
   ${field('account-email', 'Email', 'type="email" autocomplete="email" maxlength="254" enterkeyhint="send"')}
-  <div id="account-out-check" class="account-check account-check-shown"></div>
+  <div id="account-out-check" class="account-check"></div>
   <button id="account-send" class="primary account-action" type="submit">Sign in</button>
   <p class="hint account-terms"><span>By signing in you accept the</span> <a id="account-terms" target="_blank" rel="noopener">Terms</a> <span>and the</span> <a id="account-privacy" target="_blank" rel="noopener">Privacy notice</a><span>.</span></p>
 </form>
@@ -280,7 +281,7 @@ export function setupAccount(): {
 } {
   const panel = $('account-body');
   panel.insertAdjacentHTML('beforeend', PANEL);
-  /** Whether the area shows: only then is Turnstile in view. */
+  /** Whether the area shows: only then does Turnstile check. */
   let shown = false;
   const deleteSheet = sheet(
     'account-delete-dialog',
@@ -302,6 +303,12 @@ export function setupAccount(): {
     edit = $('account-edit-email'),
     signedOut = $('account-out'),
     status = $('account-status');
+  for (const id of [
+    'account-out-check',
+    'account-code-check',
+    'account-delete-check',
+  ])
+    followCheck($(id));
   withIcon($('account-export'), 'download');
   edit.append(icon('edit'));
   withIcon($('account-sign-out'), 'logout');
@@ -326,8 +333,8 @@ export function setupAccount(): {
   let known: SyncAccount | undefined;
   /** The address a code was sent to, while the sign-in asks for it. */
   let codeEmail: string | null = null;
-  /** Turnstile in the sign-in in view, ready with the first code's pass. */
-  let check: VisibleCheck | null = null;
+  /** Turnstile in the sign-in, ready with the first code's pass. */
+  let check: ReadyCheck | null = null;
   const say = (message: string) => {
     status.textContent = message ? t(message) : '';
   };
@@ -579,7 +586,7 @@ export function setupAccount(): {
     }
     if (!codeEmail && !email.value && known?.email) email.value = known.email;
     step();
-    check ??= visibleCheck($('account-out-check'));
+    check ??= readyCheck($('account-out-check'));
   }
 
   /** The first code's request under way. */
@@ -594,7 +601,7 @@ export function setupAccount(): {
       return;
     }
     clearNotice();
-    check ??= visibleCheck($('account-out-check'));
+    check ??= readyCheck($('account-out-check'));
     const own = { sending: false };
     request = own;
     // Answers the tap at once. With the check's pass ready, as it mostly is,

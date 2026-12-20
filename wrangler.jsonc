@@ -89,7 +89,10 @@
   // environment without accounts has no account section. Turnstile's site key
   // is not here: the build takes it from VITE_PUBLIC_TURNSTILE_SITE_KEY, out
   // of the repository, and without it shows no account section either.
+  // ENV is read by both too (src/dev-mode.ts): only "dev" turns the
+  // development mode on, and a missing or other value is production.
   "vars": {
+    "ENV": "prod",
     "ACCOUNTS": "on",
     "AUTH_URL": "http://127.0.0.1:8787",
     "EMAIL_FROM": "Nautavo <no-reply@localhost>",
@@ -145,6 +148,7 @@
       ],
       // Empty here; Deploy fills them in.
       "vars": {
+        "ENV": "prod",
         "ACCOUNTS": "on",
         "AUTH_URL": "",
         "EMAIL_FROM": "",
@@ -191,8 +195,21 @@
           "simple": { "limit": 60, "period": 60 },
         },
       ],
-      // Empty here; .dev.vars.preview sets them.
+      // ENV alone chooses the mode; as "prod" the preview is as the site,
+      // limits included. The build and the Worker both read it here, so
+      // change it here and build again, never in .dev.vars.preview, which
+      // only the Worker reads. BEHIND_ACCESS chooses no mode: the build then
+      // sends the site's cookies, which Cloudflare Access asks for, with
+      // every request to itself, and leaves the analytics out.
+      // AUTH_URL and EMAIL_FROM are empty here; .dev.vars.preview sets them.
+      // ENV "dev" turns Nautavo's
+      // request limits off, those on email codes included: only for local
+      // use or behind a protection of its own (the preview's is Cloudflare
+      // Access), never on an address open to the public. Its tests can spend
+      // quotas shared with prod, such as Resend's (docs/HOSTING.md).
       "vars": {
+        "ENV": "dev",
+        "BEHIND_ACCESS": "on",
         "ACCOUNTS": "on",
         "AUTH_URL": "",
         "EMAIL_FROM": "",

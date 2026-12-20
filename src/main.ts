@@ -3457,6 +3457,11 @@ setupServices({
     }
   },
 });
+// Development in Settings, only in a development build (src/dev-mode.ts).
+if (import.meta.env.ENV === 'dev')
+  void import('./dev-settings').then(({ setupDevSettings }) =>
+    setupDevSettings(),
+  );
 setupMapView(map, {
   hasRoute: () => state.points.some((p) => p.coord !== null),
 });

@@ -32,6 +32,7 @@ import {
   type SyncResult,
 } from '../src/sync-format';
 import {
+  ageSession,
   ask,
   count,
   env,
@@ -101,12 +102,6 @@ function requests() {
   };
 }
 
-/** Makes the Worker count this sign-in as older than 15 minutes. */
-const ageSession = () =>
-  env.DB.prepare('UPDATE session SET createdAt = ?1')
-    .bind(new Date(Date.now() - 16 * 60_000).toISOString())
-    .run();
-
 /** Signs in through My account with a code sent to `address`. */
 async function signIn(page: Page, address = ADDRESS) {
   await openSignIn(page);
@@ -127,13 +122,11 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
   });
   const turnstile = await mockTurnstile(page);
   await page.reload();
-  // Turnstile loads with the sign-in in view, never with the page, and its
-  // widget shows and checks at once.
+  // Turnstile loads with the sign-in in view, never with the page, and checks
+  // at once, its widget out of view while it asks nothing.
   expect(await page.evaluate(() => 'turnstile' in window)).toBe(false);
   await openSignIn(page);
-  await expect(
-    page.locator('#account-out-check .turnstile-stub'),
-  ).toBeVisible();
+  await expect(page.locator('#account-out-check .turnstile-stub')).toBeHidden();
   await expect.poll(() => turnstile.asked).toBe(1);
   await page.locator('#account-email').fill(ADDRESS);
   await page.locator('#account-send').click();
@@ -309,7 +302,7 @@ for (const language of ['en', 'pt'])
     await openSignIn(page);
     await expect(
       page.locator('#account-out-check .turnstile-stub'),
-    ).toBeVisible();
+    ).toBeAttached();
     await page.locator('#nav-plan').click();
     await expect(page.locator('#account-area')).toBeHidden();
     await expect(page.locator('#account-out-check')).toBeEmpty();
@@ -722,7 +715,7 @@ test('with a pass ready the sign-in goes straight to sending, and a failure keep
     await simulatedSignIn(browser);
   await expect(
     page.locator('#account-out-check .turnstile-stub'),
-  ).toBeVisible();
+  ).toHaveAttribute('data-state', 'success');
   await page.waitForFunction(() =>
     new Promise((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(resolve)),

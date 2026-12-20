@@ -108,8 +108,8 @@ const policy = (directives: Record<string, string[]>) =>
     .map(([name, sources]) => `${name} ${sources.join(' ')}`)
     .join('; ');
 
-/** Keeps a page out of search engines: the preview's answers and the
- * Worker's own carry it, since only prod pages are indexed. */
+/** Keeps a page out of search engines: the answers of a development build and
+ * the Worker's own carry it. */
 export const NOINDEX = { 'X-Robots-Tag': 'noindex' };
 
 /** HTTP Strict Transport Security, as the published site sends it. */
@@ -175,8 +175,8 @@ export const devSecurityHeaders = (
  * built for another address (`SITE_URL`, src/site.ts) leaves HSTS out: with
  * `includeSubDomains` and `preload` it would bind every subdomain of that
  * host to https for a year, a choice for its owner (docs/SELF-HOSTING.md).
- * A build for the preview (`noindex`) adds `X-Robots-Tag: noindex`: only prod
- * is indexed.
+ * A development build (`noindex`, src/dev-mode.ts) adds
+ * `X-Robots-Tag: noindex`.
  */
 export function headersFile(
   rules: string,

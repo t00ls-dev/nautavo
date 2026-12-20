@@ -27,6 +27,9 @@ export const PREFERENCE = {
   exportFormat: 'export-format',
   /** Recorded values hidden on the activity replay screen (#156), comma-separated. */
   activityValues: 'activity-values',
+  /** Development in Settings, only in a development build: 'on' to show
+   * Turnstile while it checks, or absent for off (src/dev-settings.ts). */
+  showTurnstile: 'show-turnstile',
   /** The planner map's center and zoom when the page was last left. */
   lastView: 'last-view',
   /**

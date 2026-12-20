@@ -24,30 +24,50 @@ try {
     );
     await fs.writeFile(target, Buffer.from(png, 'base64'));
   };
-  // The simplified mark (icon.svg) stays legible at 32 px and below; larger
-  // icons use the detailed one with the east, south and west ticks.
-  await render('src/brand/icon.svg', 32, 32, 'src/brand/icon-32.png');
-  for (const size of [180, 192, 512])
+  // A mark's PNG icons, `icon` naming its files. The simplified mark
+  // (icon.svg) stays legible at 32 px and below; larger icons use the
+  // detailed one with the east, south and west ticks.
+  const icons = async (icon, maskableName) => {
+    const brand = (file) => `src/brand/${file}`;
+    await render(brand(`${icon}.svg`), 32, 32, brand(`${icon}-32.png`));
+    for (const size of [180, 192, 512])
+      await render(
+        brand(`${icon}-detail.svg`),
+        size,
+        size,
+        brand(`${icon}-${size}.png`),
+      );
+    // Maskable: square corners, the mark scaled into the 80% safe circle.
+    const maskable = (await fs.readFile(brand(`${icon}-detail.svg`), 'utf8'))
+      .replace('rx="112"', 'rx="0"')
+      .replace(
+        'translate(71.68 71.68) scale(5.76)',
+        'translate(76.8 76.8) scale(5.6)',
+      );
+    await fs.writeFile(brand(`${maskableName}.svg`), maskable);
     await render(
-      'src/brand/icon-detail.svg',
-      size,
-      size,
-      `src/brand/icon-${size}.png`,
+      brand(`${maskableName}.svg`),
+      512,
+      512,
+      brand(`${maskableName}-512.png`),
     );
-  // Maskable: square corners, the mark scaled into the 80% safe circle.
-  const maskable = (await fs.readFile('src/brand/icon-detail.svg', 'utf8'))
-    .replace('rx="112"', 'rx="0"')
-    .replace(
-      'translate(71.68 71.68) scale(5.76)',
-      'translate(76.8 76.8) scale(5.6)',
+  };
+  await icons('icon', 'maskable');
+  // The development mode's icon (src/dev-mode.ts): the same drawings in the
+  // Midnight colors (docs/BRAND.md), so only the colors ever differ.
+  for (const part of ['', '-detail']) {
+    const official = await fs.readFile(`src/brand/icon${part}.svg`, 'utf8');
+    await fs.writeFile(
+      `src/brand/icon-dev-midnight${part}.svg`,
+      official
+        .replaceAll('#0f7a6b', '#172147')
+        .replaceAll('#e8603c', '#ff916b')
+        // The ring and the side ticks, drawn translucent.
+        .replaceAll('"#fff" stroke-opacity', '"#76d9ef" stroke-opacity')
+        .replaceAll('#fff', '#c4f6ff'),
     );
-  await fs.writeFile('src/brand/maskable.svg', maskable);
-  await render(
-    'src/brand/maskable.svg',
-    512,
-    512,
-    'src/brand/maskable-512.png',
-  );
+  }
+  await icons('icon-dev-midnight', 'maskable-dev-midnight');
   await render(
     'src/brand/social-card.svg',
     1200,

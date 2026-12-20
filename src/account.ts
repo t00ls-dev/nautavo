@@ -5,6 +5,7 @@
 import type { AccountEnv, ExecutionContext } from './account-env.ts';
 import { AUTH_PATH, EXPORT_PATH, TURNSTILE_HEADER } from './account-format.ts';
 import { createAuth, emailKeys, exportKey, syncKey } from './auth.ts';
+import { isDevelopment } from './dev-mode.ts';
 import { emailLanguage, sendCode } from './account-email.ts';
 import { consume, LIMITS, type Rule } from './rate-limit.ts';
 import { SYNC_PATH } from './sync-format.ts';
@@ -78,7 +79,8 @@ async function codeRequest(request: Request) {
 /**
  * Answers an account request. A code is sent only within the connection's
  * limit, with a Turnstile pass, and then within the address's limit, in that
- * order, so nobody can spend another's codes without passing Turnstile.
+ * order, so nobody can spend another's codes without passing Turnstile. The
+ * development mode has no request limit, and every other check.
  */
 export async function handleAccount(
   request: Request,
@@ -88,6 +90,7 @@ export async function handleAccount(
   const url = new URL(request.url);
   const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
   const limit = async (key: string, rule: Rule) => {
+    if (isDevelopment(env.ENV)) return null;
     const verdict = await consume(env.DB, env.RATE_LIMIT_KEY, key, rule);
     return verdict.allowed
       ? null

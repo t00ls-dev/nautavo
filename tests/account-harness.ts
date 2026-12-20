@@ -192,6 +192,11 @@ export async function signedIn(email = 'ana@example.com'): Promise<string> {
     throw new Error(`Sign-in refused: ${response.status}`);
   return response.headers.get('Set-Cookie')!.split(';')[0];
 }
+/** Makes the Worker count the sign-ins as older than 15 minutes. */
+export const ageSession = () =>
+  env.DB.prepare('UPDATE session SET createdAt = ?1')
+    .bind(new Date(Date.now() - 16 * 60_000).toISOString())
+    .run();
 /** The id of the account last signed in. */
 export const userId = async () =>
   (await env.DB.prepare(
