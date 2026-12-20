@@ -66,7 +66,7 @@ export function createAuth(
     },
     rateLimit: {
       // The development mode has no request limit (docs/HOSTING.md).
-      enabled: !isDevelopment(env.ENV),
+      enabled: !isDevelopment(env),
       // Asked on every page with an account: counting it would write to D1
       // on each visit.
       customRules: { '/get-session': false },

@@ -131,7 +131,7 @@ export async function handleAccount(
   const url = new URL(request.url);
   const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
   const limit = async (key: string, rule: Rule) => {
-    if (isDevelopment(env.ENV)) return null;
+    if (isDevelopment(env)) return null;
     const verdict = await consume(env.DB, env.RATE_LIMIT_KEY, key, rule);
     return verdict.allowed
       ? null
@@ -183,7 +183,7 @@ export async function handleAccount(
     why: CodeFor,
     send: () => Promise<Response>,
   ) => {
-    if (isDevelopment(env.ENV)) return send();
+    if (isDevelopment(env)) return send();
     const key = codeWaitKey(email, why);
     const { window } = LIMITS.codeWait;
     const { allowed, retryAfter } = await consume(

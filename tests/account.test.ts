@@ -1,6 +1,14 @@
 // @vitest-environment node
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -41,6 +49,7 @@ import { RESERVE_BYTES } from '../src/sync-server';
 import { CLEANUP, cleanUp } from '../src/account-cleanup';
 import { DailyCount, FLUSH_EVERY, untilNextDay } from '../src/daily-count';
 import worker from '../src/worker';
+import previewWorker from '../src/worker-preview';
 import {
   ask,
   askCode,
@@ -63,6 +72,9 @@ import {
   turnstileForms,
   userId,
 } from './account-harness';
+import { onPreview } from './preview-env';
+import { readRepoFile } from './repo-files';
+import viteConfig from '../vite.config';
 
 beforeAll(startAccounts, 60_000);
 afterAll(stopAccounts);
@@ -258,7 +270,7 @@ describe('account routes', () => {
 
   describe('in the development mode', () => {
     let dev: typeof env;
-    beforeEach(() => void (dev = { ...env, ENV: 'dev' }));
+    beforeEach(() => void (dev = onPreview(env)));
     const code = (email: string, on: typeof env, pass = PASS) =>
       ask('/api/auth/email-otp/send-verification-otp', {
         body: { email, type: 'sign-in' },
@@ -312,20 +324,95 @@ describe('account routes', () => {
       );
     });
 
-    it('is only the exact value dev: any other keeps every limit', async () => {
-      for (const ENV of [undefined, '', 'prod', 'DEV', 'dev ', 'development']) {
-        await env.DB.prepare('DELETE FROM rate_limit').run();
-        const { ENV: _, ...rest } = env;
-        void _;
-        const on = ENV === undefined ? rest : { ...rest, ENV };
-        for (let i = 0; i < LIMITS.codeEmail.max; i++) {
-          expect((await code('ana@example.com', on)).status, ENV).toBe(200);
-          // A minute between codes, whose end the next one needs.
-          expect((await code('ana@example.com', on)).status, ENV).toBe(429);
-          await passCodeWait();
-        }
-        expect((await code('ana@example.com', on)).status, ENV).toBe(429);
+    /** Expects every limit on a code to one address, the minute included. */
+    const limited = async (next: () => Promise<Response>, label: string) => {
+      await env.DB.prepare('DELETE FROM rate_limit').run();
+      for (let i = 0; i < LIMITS.codeEmail.max; i++) {
+        expect((await next()).status, label).toBe(200);
+        // A minute between codes, whose end the next one needs.
+        const early = await next();
+        expect(early.status, label).toBe(429);
+        expect(Number(early.headers.get('Retry-After')), label).toBeGreaterThan(
+          50,
+        );
+        expect(await early.json()).toMatchObject({ code: 'CODE_WAIT' });
+        await passCodeWait();
       }
+      const refused = await next();
+      expect(refused.status, label).toBe(429);
+      expect(await refused.json()).not.toHaveProperty('code');
+    };
+    const request = {
+      body: { email: 'ana@example.com', type: 'sign-in' },
+      headers: { [TURNSTILE_HEADER]: PASS },
+    };
+    const CODE = '/api/auth/email-otp/send-verification-otp';
+
+    it('is what the profile runs: the preview alone, with the variables it has', async () => {
+      const read = (env?: string) =>
+        unstable_readConfig({ config: 'wrangler.jsonc', ...(env && { env }) });
+      // Wrangler runs no profile it does not know.
+      expect(() => read('unknown')).toThrow('No environment found');
+      for (const profile of [undefined, 'prod', 'preview']) {
+        const { main, vars } = read(profile);
+        const { default: by } = (await import(main!)) as {
+          default: typeof worker;
+        };
+        // The address and sender are the tests' own (Deploy's and
+        // .dev.vars.preview's elsewhere).
+        const { AUTH_URL, EMAIL_FROM } = env;
+        const on = { ...env, ...vars, AUTH_URL, EMAIL_FROM };
+        const next = () => ask(CODE, { ...request, on, by });
+        if (profile !== 'preview') {
+          await limited(next, String(profile));
+          continue;
+        }
+        await env.DB.prepare('DELETE FROM rate_limit').run();
+        for (let i = 0; i <= LIMITS.codeIp.max; i++)
+          expect((await next()).status).toBe(200);
+        expect(await count('rate_limit')).toBe(0);
+        // Turnstile stays, and refuses a request without its pass.
+        const bare = await ask(CODE, { body: request.body, on, by });
+        expect(bare.status).toBe(403);
+      }
+    });
+
+    it("is not turned on by a variable or a visitor's request", async () => {
+      // On the site's entry, whatever the variables, ENV's old one included.
+      for (const vars of [
+        { ENV: 'dev' },
+        { BEHIND_ACCESS: 'on' },
+        { CLOUDFLARE_ENV: 'preview', 'Symbol(development mode)': true },
+      ])
+        await limited(
+          () => ask(CODE, { ...request, on: { ...env, ...vars } }),
+          JSON.stringify(vars),
+        );
+      // On the preview's, without Access before it.
+      for (const BEHIND_ACCESS of [undefined, '', 'off', 'ON', 'on ', true])
+        await limited(
+          () =>
+            ask(CODE, {
+              ...request,
+              on: { ...env, BEHIND_ACCESS } as typeof env,
+              by: previewWorker,
+            }),
+          `BEHIND_ACCESS ${BEHIND_ACCESS}`,
+        );
+      await limited(
+        () =>
+          ask(`${CODE}?ENV=dev&env=preview&CLOUDFLARE_ENV=preview`, {
+            ...request,
+            headers: {
+              ...request.headers,
+              'X-Forwarded-Host': 'preview.example.com',
+              'Cf-Access-Jwt-Assertion': 'header.claims.signature',
+              'CLOUDFLARE-ENV': 'preview',
+            },
+            cookie: 'ENV=dev; CF_Authorization=header.claims.signature',
+          }),
+        'request',
+      );
     });
   });
 
@@ -397,7 +484,6 @@ describe('account routes', () => {
               await limitKey(env.RATE_LIMIT_KEY, codeKey('ana@example.com')),
             )
             .first<{ count: number }>())!.count;
-        expect(env.ENV).toBe('prod');
         expect((await another()).status).toBe(200);
         expect([emails(), await counted()]).toEqual([1, before + 1]);
         const first = lastCode();
@@ -461,7 +547,7 @@ describe('account routes', () => {
     });
 
     it('not in the development mode, nor with any row kept for it', async () => {
-      const dev = { ...env, ENV: 'dev' };
+      const dev = onPreview(env);
       for (let i = 0; i < 3; i++) {
         const response = await ask(
           '/api/auth/email-otp/send-verification-otp',
@@ -511,7 +597,7 @@ describe('account routes', () => {
 
     it("not for the deletion's codes in the development mode", async () => {
       const cookie = await signedIn();
-      const dev = { ...env, ENV: 'dev' };
+      const dev = onPreview(env);
       for (let i = 0; i < 3; i++) {
         const response = await askDeletionCode(cookie, { on: dev });
         expect(response.status).toBe(200);
@@ -896,7 +982,7 @@ describe('the deletion', () => {
 
   it('counts its codes with the sign-in ones and its tries, but not in the development mode', async () => {
     const cookie = await signedIn();
-    const dev = { ...env, ENV: 'dev' };
+    const dev = onPreview(env);
     for (let i = 1; i < LIMITS.codeEmail.max; i++) {
       expect((await askDeletionCode(cookie)).status).toBe(200);
       await passCodeWait();
@@ -1356,21 +1442,52 @@ const WORKER_SECRETS = [
   'RATE_LIMIT_KEY',
 ];
 
-/** Runs a Deploy script of `scripts/` with `env` over an environment that
- * holds none of the Worker's secrets. */
+/** Runs a Deploy script of `scripts/` in `cwd`, with `env` over an environment
+ * that holds none of the Worker's secrets. */
 function runScript(
   script: string,
   args: string[],
   env: Record<string, string>,
+  cwd = process.cwd(),
 ) {
   const base = Object.fromEntries(
     Object.entries(process.env).filter(
       ([name]) => !WORKER_SECRETS.includes(name),
     ),
   );
-  return promisify(execFile)(process.execPath, [`scripts/${script}`, ...args], {
-    env: { ...base, ...env },
-  });
+  return promisify(execFile)(
+    process.execPath,
+    [path.resolve('scripts', script), ...args],
+    { cwd, env: { ...base, ...env } },
+  );
+}
+
+/** The `_headers` a build writes with CLOUDFLARE_ENV as `profile`, from the
+ * build's own plugin. */
+async function builtHeaders(profile: string | undefined): Promise<string> {
+  vi.stubEnv('CLOUDFLARE_ENV', profile);
+  try {
+    const { plugins } = viteConfig({
+      command: 'build',
+      mode: 'production',
+    }) as {
+      plugins: {
+        name: string;
+        configResolved: (config: { root: string }) => void;
+        generateBundle: () => Promise<void>;
+      }[];
+    };
+    const rewrites = plugins.find(({ name }) => name === 'public-rewrites')!;
+    rewrites.configResolved({ root: process.cwd() });
+    const files: Record<string, string> = {};
+    await rewrites.generateBundle.call({
+      emitFile: (file: { fileName: string; source: string }) =>
+        void (files[file.fileName] = file.source),
+    } as never);
+    return files._headers;
+  } finally {
+    vi.unstubAllEnvs();
+  }
 }
 
 describe('the environments', () => {
@@ -1381,7 +1498,6 @@ describe('the environments', () => {
     const prod = read('prod');
     // The maintainer's infrastructure is not in the repository.
     expect(prod.vars).toEqual({
-      ENV: 'prod',
       ACCOUNTS: 'on',
       AUTH_URL: '',
       EMAIL_FROM: '',
@@ -1396,10 +1512,11 @@ describe('the environments', () => {
     ]);
   });
 
-  it('are in the development mode, and behind Access, in the preview only', () => {
-    expect(read().vars.ENV).toBe('prod');
-    expect(read('prod').vars.ENV).toBe('prod');
-    expect(read('preview').vars.ENV).toBe('dev');
+  it("run the preview's entry, behind Access, in the preview only", () => {
+    const entry = (env?: string) => path.relative('', read(env).main!);
+    expect(entry()).toBe('src/worker.ts');
+    expect(entry('prod')).toBe('src/worker.ts');
+    expect(entry('preview')).toBe('src/worker-preview.ts');
     for (const env of [undefined, 'prod'])
       expect(read(env).vars).not.toHaveProperty('BEHIND_ACCESS');
   });
@@ -1424,85 +1541,128 @@ describe('the environments', () => {
     expect(datasets[1]?.[0]).not.toHaveProperty('remote');
   });
 
-  it("get prod's domain, sender and D1 from Deploy's environment", async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'worker-config-'));
-    const out = path.join(dir, 'wrangler.json');
+  describe('published by Deploy', () => {
     const values = {
       CLOUDFLARE_ENV: 'prod',
       SITE_ORIGIN: 'https://example.com',
       EMAIL_FROM: 'Example <no-reply@example.com>',
       D1_DATABASE_ID: '00000000-0000-4000-8000-000000000000',
     };
-    const write = (env: Record<string, string>) =>
-      runScript('worker-config.mjs', [out], env);
-    try {
-      await write(values);
+    let dir: string;
+    let out: string;
+    /** A checkout of its own, with the build made for prod. */
+    beforeEach(async () => {
+      dir = await mkdtemp(path.join(tmpdir(), 'worker-config-'));
+      out = path.join(dir, '.deploy.local/wrangler.json');
+      await copyFile('wrangler.jsonc', path.join(dir, 'wrangler.jsonc'));
+      await mkdir(path.join(dir, 'dist'));
+      await build(await builtHeaders('prod'));
+    });
+    afterEach(() => rm(dir, { recursive: true }));
+    const build = (headers: string) =>
+      writeFile(path.join(dir, 'dist/_headers'), headers);
+    const write = (env: Record<string, string> = {}) =>
+      runScript('worker-config.mjs', [], { ...values, ...env }, dir);
+    /** Expects the script to stop for `reason`, with nothing written. */
+    const refuses = async (reason: string, env?: Record<string, string>) => {
+      await expect(write(env)).rejects.toThrow(reason);
+      await expect(stat(out)).rejects.toThrow();
+    };
+
+    it("get prod's domain, sender and D1 from its environment, with every limit", async () => {
+      await write();
       const prod = read('prod', out);
       expect(prod.routes).toEqual([
         { pattern: 'example.com', custom_domain: true },
       ]);
       expect(prod.vars).toEqual({
-        ENV: 'prod',
         ACCOUNTS: 'on',
         AUTH_URL: 'https://example.com',
         EMAIL_FROM: 'Example <no-reply@example.com>',
       });
-      // What Deploy publishes keeps the request limits on, with or without
-      // ENV; its address is the tests' own, which Turnstile's answer names.
-      const without = <T extends { ENV?: unknown }>({ ENV, ...rest }: T) => {
-        void ENV;
-        return rest;
-      };
-      const local = without(env);
-      for (const vars of [prod.vars, without(prod.vars)]) {
-        await env.DB.prepare('DELETE FROM rate_limit').run();
-        const code = () =>
-          ask('/api/auth/email-otp/send-verification-otp', {
-            body: { email: 'ana@example.com', type: 'sign-in' },
-            headers: { [TURNSTILE_HEADER]: PASS },
-            on: { ...local, ...vars, AUTH_URL: env.AUTH_URL },
-          });
-        for (let i = 0; i < LIMITS.codeEmail.max; i++) {
-          expect((await code()).status).toBe(200);
-          expect(await (await code()).json()).toMatchObject({
-            code: 'CODE_WAIT',
-          });
-          await passCodeWait();
-        }
-        const refused = await code();
-        expect(refused.status).toBe(429);
-        expect(await refused.json()).not.toHaveProperty('code');
-      }
       expect(prod.d1_databases[0]).toMatchObject({
         database_name: 'nautavo-prod',
         database_id: values.D1_DATABASE_ID,
       });
-      // Its paths still lead to the repository's files.
-      expect(path.resolve(dir, prod.d1_databases[0].migrations_dir!)).toBe(
-        path.resolve('migrations'),
-      );
-      expect(path.resolve(dir, prod.assets!.directory!)).toBe(
-        path.resolve('dist'),
-      );
-      expect(prod.main).toBe(path.resolve('src/worker.ts'));
+      // Its paths still lead to the checkout's files, and its Worker is the
+      // site's, whose limits the profiles' test above measures.
+      const from = (file: string) =>
+        path.relative(dir, path.resolve(path.dirname(out), file));
+      expect(from(prod.d1_databases[0].migrations_dir!)).toBe('migrations');
+      expect(from(prod.assets!.directory!)).toBe('dist');
+      expect(from(prod.main!)).toBe('src/worker.ts');
+      for (const { name, simple } of prod.ratelimits)
+        expect(simple, name).toEqual({
+          limit: name === 'GEOCODE_LIMIT' ? 30 : 60,
+          period: 60,
+        });
       // The daily cleanup's trigger is published with it.
       expect(prod.triggers).toEqual({ crons: ['0 0 * * *'] });
       expect(prod.analytics_engine_datasets).toEqual([
         { binding: 'PROXY_USAGE', dataset: 'nautavo_proxy_usage_prod' },
       ]);
-      // A missing or malformed value writes nothing.
-      for (const wrong of [
-        { SITE_ORIGIN: '' },
-        { SITE_ORIGIN: 'http://example.com' },
-        { EMAIL_FROM: 'no-reply@example.com' },
-        { D1_DATABASE_ID: 'prod' },
-        // The development mode is never published.
-        { CLOUDFLARE_ENV: 'preview' },
-      ])
-        await expect(write({ ...values, ...wrong })).rejects.toThrow();
-    } finally {
-      await rm(dir, { recursive: true });
-    }
+    });
+
+    it('not with a missing or malformed value', async () => {
+      await refuses('SITE_ORIGIN', { SITE_ORIGIN: '' });
+      await refuses('SITE_ORIGIN', { SITE_ORIGIN: 'http://example.com' });
+      await refuses('EMAIL_FROM', { EMAIL_FROM: 'no-reply@example.com' });
+      await refuses('D1_DATABASE_ID', { D1_DATABASE_ID: 'prod' });
+      await refuses('CLOUDFLARE_ENV', { CLOUDFLARE_ENV: '' });
+      await refuses('no environment', { CLOUDFLARE_ENV: 'unknown' });
+    });
+
+    it('never the preview: neither its build, its profile nor its entry', async () => {
+      const preview = await builtHeaders('preview');
+      expect(preview).toContain('X-Robots-Tag: noindex');
+      await build(preview);
+      await refuses('not of a build for the environment prod');
+      await refuses('never published', { CLOUDFLARE_ENV: 'preview' });
+      // Nor a build that names no profile, or none at all.
+      await build(readRepoFile('public/_headers'));
+      await refuses('not of a build');
+      await rm(path.join(dir, 'dist/_headers'));
+      await refuses('not of a build');
+      // prod with the preview's entry, though built for prod.
+      await build(await builtHeaders('prod'));
+      const file = path.join(dir, 'wrangler.jsonc');
+      const config = await readFile(file, 'utf8');
+      const name = '"name": "nautavo-prod",';
+      expect(config).toContain(name);
+      await writeFile(
+        file,
+        config.replace(name, `${name} "main": "src/worker-preview.ts",`),
+      );
+      await refuses('does not agree');
+      await writeFile(file, config);
+      await write();
+    });
+
+    it('after the build, which is made for prod, and before anything is sent', () => {
+      const steps = readRepoFile('.github/workflows/deploy.yml')
+        .replace(/^ *#.*$/gm, '')
+        .split(/^ {6}- /m);
+      const at = (command: string) => {
+        const found = steps.flatMap((step, i) =>
+          step.includes(command) ? [i] : [],
+        );
+        expect(found, command).toHaveLength(1);
+        return found[0];
+      };
+      const order = [
+        at('npm run build'),
+        at('worker-config.mjs'),
+        at('npm run migrate'),
+        at('npm run deploy'),
+      ];
+      expect(order).toEqual([...order].sort((a, b) => a - b));
+      // The build without a name is prod's (dev-mode.test.ts).
+      expect(steps[order[0]]).not.toContain('CLOUDFLARE_ENV');
+      for (const i of order.slice(1))
+        expect(steps[i]).toContain('CLOUDFLARE_ENV: prod');
+      for (const i of order.slice(2))
+        expect(steps[i]).toContain('--config .deploy.local/wrangler.json');
+    });
   });
 
   it("check the Worker's secrets and write them for its version, never printing them", async () => {
@@ -1562,7 +1722,6 @@ describe('the environments', () => {
     const preview = read('preview');
     // Its address and sender come from .dev.vars.preview on its server.
     expect(preview.vars).toEqual({
-      ENV: 'dev',
       BEHIND_ACCESS: 'on',
       ACCOUNTS: 'on',
       AUTH_URL: '',

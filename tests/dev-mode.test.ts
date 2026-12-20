@@ -7,6 +7,7 @@ import {
   devBrandFile,
   devIcons,
   devPage,
+  inDevelopment,
   isDevelopment,
   withCookies,
 } from '../src/dev-mode';
@@ -17,9 +18,11 @@ let config = viteConfig;
 
 afterEach(() => void vi.unstubAllEnvs());
 
-it('is on only for the exact value dev', () => {
-  expect(isDevelopment('dev')).toBe(true);
-  for (const env of [undefined, null, '', 'prod', 'DEV', ' dev', true, 'test'])
+it("is on only in the environment the preview's entry makes, behind Access", () => {
+  const on = { BEHIND_ACCESS: 'on' };
+  expect(isDevelopment(inDevelopment(on))).toBe(true);
+  expect(isDevelopment({ ...inDevelopment(on), ACCOUNTS: 'on' })).toBe(true);
+  for (const env of [{}, on, { ENV: 'dev' }, inDevelopment({})])
     expect(isDevelopment(env)).toBe(false);
 });
 
@@ -73,16 +76,24 @@ it("asks for the manifest with the site's cookies behind Access, and changes not
   expect(page.replace(' crossorigin="use-credentials"', '')).toBe(source);
 });
 
-describe('ENV alone chooses the mode of a build', () => {
-  /** The build's settings for the Wrangler environment `name`, its variables
-   * changed by `vars` (undefined removes one). */
-  function built(name: string, vars: Record<string, string | undefined>) {
-    const dir = mkdtempSync(path.join(tmpdir(), 'env-mode-'));
+describe('the Wrangler profile chooses the mode of a build', () => {
+  interface Change {
+    main?: string | undefined;
+    vars?: Record<string, unknown>;
+  }
+  /** The build's settings for the profile `name` (undefined for none), its
+   * entry and variables changed by `change` (undefined removes one). */
+  function built(name: string | undefined, change: Change = {}) {
+    const dir = mkdtempSync(path.join(tmpdir(), 'profile-'));
     const { config: wrangler } = ts.parseConfigFileTextToJson(
       'wrangler.jsonc',
       readRepoFile('wrangler.jsonc'),
-    ) as { config: { env: Record<string, { vars: object }> } };
-    Object.assign(wrangler.env[name].vars, vars);
+    ) as { config: { env: Record<string, { main?: string; vars: object }> } };
+    const profile = wrangler.env[name ?? 'prod'];
+    if (profile) {
+      if ('main' in change) Object.assign(profile, { main: change.main });
+      Object.assign(profile.vars, change.vars);
+    }
     writeFileSync(path.join(dir, 'wrangler.jsonc'), JSON.stringify(wrangler));
     const root = process.cwd();
     vi.stubEnv('CLOUDFLARE_ENV', name);
@@ -97,7 +108,7 @@ describe('ENV alone chooses the mode of a build', () => {
         preview: { headers: Record<string, string> };
       };
       return {
-        mode: define['import.meta.env.ENV'],
+        preview: define['import.meta.env.PREVIEW'],
         hasId: define['import.meta.env.BUILD_ID'] !== '""',
         cookies: define['import.meta.env.BEHIND_ACCESS'],
         analytics: define['import.meta.env.VITE_PUBLIC_POSTHOG_KEY'],
@@ -109,36 +120,47 @@ describe('ENV alone chooses the mode of a build', () => {
       rmSync(dir, { recursive: true });
     }
   }
-  const dev = { mode: '"dev"', hasId: true, noindex: true, icons: true };
-  const prod = { mode: '"prod"', hasId: false, noindex: false, icons: false };
+  const dev = { preview: 'true', hasId: true, noindex: true, icons: true };
+  const site = { preview: 'false', hasId: false, noindex: false, icons: false };
 
-  it.each([
-    ['dev', dev],
-    ['prod', prod],
-    [undefined, prod],
-    ['', prod],
-    ['DEV', prod],
-    ['dev ', prod],
-  ])('%j, whatever the Wrangler environment or Access', (ENV, mode) => {
-    for (const name of ['preview', 'prod'])
-      for (const BEHIND_ACCESS of ['on', undefined])
-        expect(
-          built(name, { ENV, BEHIND_ACCESS }),
-          `${name} ${BEHIND_ACCESS}`,
-        ).toMatchObject(mode);
+  it('preview in the development mode, prod and none as the site', () => {
+    expect(built('preview')).toMatchObject(dev);
+    expect(built('prod')).toMatchObject(site);
+    expect(built(undefined)).toMatchObject(site);
   });
 
-  it("keeps the preview's cookies for Access and out of the analytics in both modes", async () => {
+  it('whatever the variables, ENV included', () => {
+    expect(built('preview', { vars: { ENV: 'prod' } })).toMatchObject(dev);
+    for (const vars of [{ ENV: 'dev' }, { BEHIND_ACCESS: 'on' }])
+      expect(built('prod', { vars })).toMatchObject(site);
+  });
+
+  it('and an unknown or incoherent one stops it', () => {
+    for (const name of ['dev', 'PREVIEW', 'preview '])
+      expect(() => built(name), name).toThrow('has no variables');
+    for (const [name, change] of [
+      ['prod', { main: 'src/worker-preview.ts' }],
+      ['preview', { main: undefined }],
+      ['preview', { main: 'src/worker.ts' }],
+      ['preview', { vars: { BEHIND_ACCESS: undefined } }],
+      ['preview', { vars: { BEHIND_ACCESS: 'off' } }],
+    ] as [string, Change][])
+      expect(
+        () => built(name, change),
+        `${name} ${JSON.stringify(change)}`,
+      ).toThrow('does not agree');
+  });
+
+  it("keeps the preview's cookies for Access and out of the analytics", async () => {
     vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_of_the_site');
     vi.resetModules();
     ({ default: config } = await import('../vite.config'));
-    for (const ENV of ['dev', 'prod'])
-      expect(built('preview', { ENV })).toMatchObject({
-        cookies: '"on"',
-        analytics: '""',
-      });
+    expect(built('preview')).toMatchObject({
+      cookies: '"on"',
+      analytics: '""',
+    });
     // The site: the cookies of its account only, and the analytics.
-    expect(built('prod', {})).toMatchObject({
+    expect(built('prod')).toMatchObject({
       cookies: '""',
       analytics: '"phc_of_the_site"',
     });

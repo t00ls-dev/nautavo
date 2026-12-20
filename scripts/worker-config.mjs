@@ -7,6 +7,8 @@
 //   SITE_ORIGIN     the site's https origin: its custom domain and AUTH_URL
 //   EMAIL_FROM      the sender of the account's code email, "Name <address>"
 //   D1_DATABASE_ID  the ID of the environment's D1 database on Cloudflare
+// Run it after the build: only one made for that same environment, never the
+// preview's, gets a configuration to be published with.
 // Writes .deploy.local/wrangler.json (ignored), or the file its argument
 // names, with its paths resolved from that file's folder; pass it to Wrangler
 // with --config.
@@ -14,6 +16,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { URL } from 'node:url';
 import ts from 'typescript';
+import { isPreviewProfile, profileLine } from '../src/dev-mode.ts';
 
 const OUT = process.argv[2] ?? '.deploy.local/wrangler.json';
 
@@ -59,9 +62,17 @@ const { config, error } = ts.parseConfigFileTextToJson(
 if (error) throw new Error('wrangler.jsonc does not parse.');
 const target = config.env?.[env];
 if (!target) throw new Error(`wrangler.jsonc has no environment ${env}.`);
-// The development mode (src/dev-mode.ts) is never published.
-if (target.vars?.ENV === 'dev')
-  throw new Error(`The environment ${env} is a development one (ENV).`);
+// The preview, in the development mode (src/dev-mode.ts), is never published,
+// nor is its entry under another name.
+const main = target.main ?? config.main;
+if (isPreviewProfile({ name: env, main, vars: target.vars ?? {} }))
+  throw new Error(`The environment ${env} is never published.`);
+const headers = path.join(config.assets.directory, '_headers');
+const built = await readFile(headers, 'utf8').catch(() => '');
+if (!built.split('\n').includes(profileLine(env)))
+  throw new Error(
+    `${headers} is not of a build for the environment ${env}: run npm run build with CLOUDFLARE_ENV=${env}.`,
+  );
 if (target.d1_databases?.length !== 1)
   throw new Error(`The environment ${env} must name one D1 database.`);
 
@@ -73,11 +84,12 @@ target.vars = { ...target.vars, AUTH_URL: origin, EMAIL_FROM: emailFrom };
 const fromOut = (file) =>
   path.relative(path.dirname(path.resolve(OUT)), path.resolve(file));
 config.$schema = fromOut(config.$schema);
-config.main = fromOut(config.main);
 config.assets.directory = fromOut(config.assets.directory);
-for (const scope of [config, ...Object.values(config.env)])
+for (const scope of [config, ...Object.values(config.env)]) {
+  if (scope.main) scope.main = fromOut(scope.main);
   for (const database of scope.d1_databases ?? [])
     database.migrations_dir = fromOut(database.migrations_dir);
+}
 
 await mkdir(path.dirname(OUT), { recursive: true });
 await writeFile(OUT, `${JSON.stringify(config, null, 2)}\n`);

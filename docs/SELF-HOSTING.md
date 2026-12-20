@@ -53,7 +53,7 @@ EOF
 )
 ```
 
-Put your Resend and Turnstile keys in it with an editor. Then set your own values in place of the made-up ones; the site key here is Cloudflare's test one, which always passes. `CLOUDFLARE_ENV` is the environment of `wrangler.jsonc` to fill and publish, so leave it as it is:
+Put your Resend and Turnstile keys in it with an editor. Then set your own values in place of the made-up ones; the site key here is Cloudflare's test one, which always passes. `CLOUDFLARE_ENV` is the environment of `wrangler.jsonc` to fill and publish, so leave it as it is; the build takes it too, and the configuration is written only for a build made for that environment:
 
 ```sh
 export CLOUDFLARE_ENV='prod'

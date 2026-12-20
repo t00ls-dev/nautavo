@@ -6,9 +6,6 @@ import type {
 } from '@cloudflare/workers-types/index.ts';
 
 export interface AccountEnv {
-  /** `dev` for the development mode (src/dev-mode.ts); anything else is
-   * production. */
-  ENV?: string;
   /** `on` where accounts are open (prod since the launch, the preview, dev). */
   ACCOUNTS?: string;
   /** Accounts and, with sync, the synced entries, compressed. */

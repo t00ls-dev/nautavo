@@ -3,10 +3,10 @@ interface ImportMetaEnv {
   readonly SITE_URL: string;
   /** The PostHog project key (src/analytics.ts), empty without one. */
   readonly VITE_PUBLIC_POSTHOG_KEY: string;
-  /** Whether the page is made for the development mode (src/dev-mode.ts). */
-  readonly ENV: 'dev' | 'prod';
-  /** `on` for a page served behind Cloudflare Access, in either mode
-   * (wrangler.jsonc). */
+  /** Whether the page is made for the Wrangler profile `preview`, in the
+   * development mode (src/dev-mode.ts). */
+  readonly PREVIEW: boolean;
+  /** `on` for a page served behind Cloudflare Access (wrangler.jsonc). */
   readonly BEHIND_ACCESS: 'on' | '';
   /** The development build's ID (vite.config.ts), empty in production. */
   readonly BUILD_ID: string;

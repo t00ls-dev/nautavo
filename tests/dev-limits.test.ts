@@ -7,23 +7,25 @@ import { OSRM_PATH, VALHALLA_PATH } from '../src/routing-proxy-format';
 import { PACE_MS } from '../src/service-pace';
 import { TERRAIN_PATH } from '../src/terrain-format';
 import { terrainApp } from '../src/terrain-proxy';
+import { onPreview } from './preview-env';
 import { fakePlatform, SITE } from './proxy-helpers';
 
-// The development mode turns the proxies' own request limits off (ENV alone,
-// src/dev-mode.ts) and nothing the services ask for. The account's limits are
-// in account.test.ts.
+// The development mode (src/dev-mode.ts) turns the proxies' own request limits
+// off and nothing the services ask for. The account's limits, and what turns
+// the mode on, are in account.test.ts.
 
 const OSRM_ROUTE = `${OSRM_PATH}/route/v1/driving/2,1;3,1?overview=full`;
 
 /** The search and routing proxies with a spent connection limit. */
-function proxies(ENV?: string) {
+function proxies(preview: boolean, vars: object = {}) {
   const platform = fakePlatform(() => Response.json([]), { limited: true });
-  const env: GeocodeEnv & RoutingEnv = {
+  const site: GeocodeEnv & RoutingEnv = {
     ...platform.env,
-    ...(ENV === undefined ? {} : { ENV }),
+    ...vars,
     GEOCODE_LIMIT: platform.limit,
     ROUTING_LIMIT: platform.limit,
   };
+  const env = preview ? onPreview(site) : site;
   const geocode = geocodeApp(platform.deps);
   const routing = routingApp(platform.deps);
   return {
@@ -40,7 +42,7 @@ function proxies(ENV?: string) {
 }
 
 it('counts no connection in the development mode, at the pace of each service', async () => {
-  const { search, route, limitKeys, paceCalls, sleeps } = proxies('dev');
+  const { search, route, limitKeys, paceCalls, sleeps } = proxies(true);
   expect((await search('Lisboa')).status).toBe(200);
   expect((await search('Porto')).status).toBe(200);
   expect((await route()).status).toBe(200);
@@ -52,12 +54,14 @@ it('counts no connection in the development mode, at the pace of each service', 
   expect(sleeps[0]).toBeGreaterThan(PACE_MS - 500);
 });
 
-it("keeps the connections' limits with any other value, or none", async () => {
-  for (const ENV of [undefined, '', 'prod', 'DEV', 'dev ', 'development']) {
-    const { search, route, upstream } = proxies(ENV);
-    expect((await search('Lisboa')).status, ENV).toBe(429);
-    expect((await route()).status, ENV).toBe(429);
-    expect(upstream, ENV).not.toHaveBeenCalled();
+it("keeps the connections' limits, for a minute, whatever the variables", async () => {
+  for (const vars of [{}, { ENV: 'dev' }, { BEHIND_ACCESS: 'on' }]) {
+    const { search, route, upstream } = proxies(false, vars);
+    for (const response of [await search('Lisboa'), await route()]) {
+      expect(response.status).toBe(429);
+      expect(response.headers.get('Retry-After')).toBe('60');
+    }
+    expect(upstream).not.toHaveBeenCalled();
   }
 });
 
@@ -68,14 +72,14 @@ it("keeps the terrain's daily ceiling in the development mode", async () => {
   } as never);
   const response = await app.fetch(
     new Request(`${SITE}${TERRAIN_PATH}/3/1/2.png`),
-    { ...platform.env, ENV: 'dev', DB: {} as never },
+    onPreview({ ...platform.env, DB: {} as never }),
   );
   expect(response.status).toBe(503);
   expect(platform.upstream).not.toHaveBeenCalled();
 });
 
 it("passes neither Cloudflare Access's token nor a cookie on to a service", async () => {
-  const { search, route, deps, env, upstream } = proxies('dev');
+  const { search, route, deps, env, upstream } = proxies(true);
   const token = 'header.claims.signature';
   const headers = {
     'Cf-Access-Jwt-Assertion': token,
