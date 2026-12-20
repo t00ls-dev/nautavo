@@ -374,38 +374,50 @@ describe('account routes', () => {
     });
 
     // Each from a first code of its own, so nothing but the minute decides.
-    it.each([
-      { ms: 59_000, sends: false },
-      { ms: 59_999, sends: false },
-      { ms: 60_000, sends: true },
-    ])('to the millisecond: $ms ms after, sends $sends', async (limit) => {
-      const calls = vi.spyOn(globalThis, 'fetch');
-      const emails = () =>
-        calls.mock.calls.filter(([url]) => url === RESEND_URL).length;
-      const counted = async () =>
-        (await env.DB.prepare('SELECT count FROM rate_limit WHERE key = ?1')
-          .bind(await limitKey(env.RATE_LIMIT_KEY, codeKey('ana@example.com')))
-          .first<{ count: number }>())!.count;
-      expect(env.ENV).toBe('prod');
-      expect((await askCode('ana@example.com')).status).toBe(200);
-      expect([emails(), await counted()]).toEqual([1, 1]);
-      const first = lastCode();
+    it.each(
+      (['sign-in', 'deletion'] as const).flatMap((why) => [
+        { why, ms: 59_000, sends: false },
+        { why, ms: 59_999, sends: false },
+        { why, ms: 60_000, sends: true },
+      ]),
+    )(
+      'to the millisecond: $ms ms after one for the $why, sends $sends',
+      async ({ why, ms, sends }) => {
+        const cookie = why === 'deletion' ? await signedIn() : '';
+        const another = () =>
+          cookie ? askDeletionCode(cookie) : askCode('ana@example.com');
+        // The sign-in's own code, before the deletion's, counts as well.
+        const before = cookie ? 1 : 0;
+        const calls = vi.spyOn(globalThis, 'fetch');
+        const emails = () =>
+          calls.mock.calls.filter(([url]) => url === RESEND_URL).length;
+        const counted = async () =>
+          (await env.DB.prepare('SELECT count FROM rate_limit WHERE key = ?1')
+            .bind(
+              await limitKey(env.RATE_LIMIT_KEY, codeKey('ana@example.com')),
+            )
+            .first<{ count: number }>())!.count;
+        expect(env.ENV).toBe('prod');
+        expect((await another()).status).toBe(200);
+        expect([emails(), await counted()]).toEqual([1, before + 1]);
+        const first = lastCode();
 
-      vi.setSystemTime(NOW + limit.ms);
-      const again = await askCode('ana@example.com');
-      if (limit.sends) {
-        expect(again.status).toBe(200);
-        expect(again.headers.get('X-Code-Wait')).toBe('60');
-      } else {
-        await waits(again, 1);
-        expect(lastCode()).toBe(first);
-      }
-      // Of the address's 3 codes in 15 minutes, only those sent count.
-      const total = limit.sends ? 2 : 1;
-      expect([emails(), await counted()]).toEqual([total, total]);
-      expect(sent).toHaveLength(total);
-      calls.mockRestore();
-    });
+        vi.setSystemTime(NOW + ms);
+        const again = await another();
+        if (sends) {
+          expect(again.status).toBe(200);
+          expect(again.headers.get('X-Code-Wait')).toBe('60');
+        } else {
+          await waits(again, 1);
+          expect(lastCode()).toBe(first);
+        }
+        // Of the address's 3 codes in 15 minutes, only those sent count.
+        const total = sends ? 2 : 1;
+        expect([emails(), await counted()]).toEqual([total, before + total]);
+        expect(sent).toHaveLength(before + total);
+        calls.mockRestore();
+      },
+    );
 
     it('keeping the code already sent good, to sign in with meanwhile', async () => {
       await askCode('ana@example.com');
