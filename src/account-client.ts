@@ -3,7 +3,17 @@
 // site's own routes with the session cookie, and what their answers mean,
 // as English source text (src/i18n.ts). Settings shows them
 // (src/account-ui.ts).
-import { AUTH_PATH, EXPORT_PATH, TURNSTILE_HEADER } from './account-format';
+import {
+  AUTH_PATH,
+  CODE_WAIT,
+  CODE_WAIT_HEADER,
+  DELETION_CODE_PATH,
+  DELETION_CONFIRM_PATH,
+  DELETION_EXPIRED,
+  DELETION_PATH,
+  EXPORT_PATH,
+  TURNSTILE_HEADER,
+} from './account-format';
 import { request } from './http';
 import { getLanguage } from './i18n';
 import { libraryHeader } from './library-format';
@@ -11,7 +21,7 @@ import { retryIn } from './open-meteo';
 import { portable } from './saved-routes';
 import type { SyncEntry } from './sync-format';
 import { readSynced } from './sync';
-import { turnstilePass, type ReadyCheck } from './turnstile';
+import type { ReadyCheck } from './turnstile';
 
 /** The deadline of an account request. */
 const DEADLINE_MS = 30_000;
@@ -46,8 +56,13 @@ export class AccountError extends Error {
  * does not say it in whole seconds: the Worker's own limits send
  * `Retry-After`, Better Auth's `X-Retry-After`.
  */
-export function retryWait(headers: Headers): number | null {
-  for (const name of ['Retry-After', 'X-Retry-After']) {
+export const retryWait = (headers: Headers) =>
+  waitIn(headers, 'Retry-After', 'X-Retry-After');
+
+/** The wait, in ms, that the first of the headers `names` gives in whole
+ * seconds, or null. */
+function waitIn(headers: Headers, ...names: string[]): number | null {
+  for (const name of names) {
     const value = headers.get(name) ?? '';
     const seconds = /^\d+$/.test(value) ? Number(value) : 0;
     if (seconds > 0 && seconds <= LONGEST_WAIT) return seconds * 1000;
@@ -57,6 +72,8 @@ export function retryWait(headers: Headers): number | null {
 
 /** What a limit reached is said to be, before when to try again. */
 const TOO_MANY = 'Too many attempts.';
+/** What a failure with nothing more to say says. */
+export const FAILED = 'Something went wrong. Try again.';
 export const TOO_MANY_CODES = 'Too many codes were requested.';
 
 /** What a refused answer means, as source text; `limited` is what a limit
@@ -67,17 +84,21 @@ export function refusal(
   wait: number | null,
   limited = TOO_MANY,
 ): string {
+  if (code === DELETION_EXPIRED)
+    return 'The confirmation expired. Ask for a new code.';
   if (code === 'INVALID_OTP') return 'Wrong code. Check it and try again.';
   if (code === 'OTP_EXPIRED')
     return 'This code has expired. Ask for a new one.';
   if (code === 'TOO_MANY_ATTEMPTS')
     return 'Too many tries. Ask for a new code.';
+  if (code === CODE_WAIT)
+    return 'A code was sent to this email less than a minute ago.';
   if (status === 429)
     return `${limited} ${wait === null ? 'Try again later.' : retryIn(wait)}`;
   if (status === 401) return 'Your session ended. Sign in again.';
   if (status === 403) return 'The check did not pass. Try again.';
   if (status === 503) return 'The code could not be sent. Try again later.';
-  return 'Something went wrong. Try again.';
+  return FAILED;
 }
 
 /** Asks one of the account's routes; a failure throws an `AccountError`. */
@@ -101,10 +122,7 @@ async function call(
         : {}),
     });
   } catch {
-    throw new AccountError(
-      navigator.onLine ? 'Something went wrong. Try again.' : OFFLINE,
-      NO_ANSWER,
-    );
+    throw new AccountError(navigator.onLine ? FAILED : OFFLINE, NO_ANSWER);
   }
   if (response.ok) return response;
   const answer = (await response.json().catch(() => undefined)) as
@@ -120,37 +138,59 @@ async function call(
 }
 
 /**
- * Sends a sign-in code to `email`, in the page's language, with a
+ * Asks `path` for a code to `email`, in the page's language, with a
  * Turnstile pass: from `check` when it has one ready, or else from a widget
  * made in `check` for this code. The pass
  * may take a while; `sending` is called once it is there and the code is
- * asked for.
+ * asked for. Resolves, once the code is sent, with how long another one to
+ * this address has to wait, in ms, or null where there is no such wait.
  */
-export async function askCode(
-  email: string,
-  check: HTMLElement | Pick<ReadyCheck, 'pass'>,
-  sending: () => void = () => undefined,
-): Promise<void> {
+async function askCodeAt(
+  path: string,
+  body: { email: string; type?: string },
+  check: Pick<ReadyCheck, 'pass'>,
+  sending: () => void,
+): Promise<number | null> {
   if (!navigator.onLine) throw new AccountError(OFFLINE);
   let token: string;
   try {
-    token = await (check instanceof HTMLElement
-      ? turnstilePass(check)
-      : check.pass());
+    token = await check.pass();
   } catch {
     throw new AccountError('The check did not pass. Try again.');
   }
   sending();
-  await call(
-    `${AUTH_PATH}/email-otp/send-verification-otp`,
-    { email, type: 'sign-in' },
+  const { headers } = await call(
+    path,
+    body,
     {
       [TURNSTILE_HEADER]: token,
       'Accept-Language': getLanguage() === 'pt' ? 'pt-BR' : 'en',
     },
     TOO_MANY_CODES,
   );
+  return waitIn(headers, CODE_WAIT_HEADER);
 }
+
+/** Sends a sign-in code to `email` (`askCodeAt`). */
+export const askCode = (
+  email: string,
+  check: Pick<ReadyCheck, 'pass'>,
+  sending: () => void,
+) =>
+  askCodeAt(
+    `${AUTH_PATH}/email-otp/send-verification-otp`,
+    { email, type: 'sign-in' },
+    check,
+    sending,
+  );
+
+/** Sends the signed-in account, at `email`, a code for its deletion alone
+ * (`askCodeAt`). */
+export const askDeletionCode = (
+  email: string,
+  check: Pick<ReadyCheck, 'pass'>,
+  sending: () => void,
+) => askCodeAt(DELETION_CODE_PATH, { email }, check, sending);
 
 /** Signs in with the code sent to `email`; the account's id and address. */
 export async function signIn(
@@ -167,15 +207,27 @@ export async function signIn(
 /** Ends the session on the Worker. */
 export const signOut = () => call(`${AUTH_PATH}/sign-out`, {});
 
-/** Deletes the account; Better Auth says SESSION_EXPIRED for a sign-in
- * older than 15 minutes. Resolves only on the Worker's word that it is
- * gone; an answer that does not say so counts as no answer. */
-export async function deleteAccount(): Promise<void> {
-  const response = await call(`${AUTH_PATH}/delete-user`, {});
+/** What `response` says under `name`; an answer that does not say it counts
+ * as no answer. */
+async function answered(response: Response, name: string): Promise<unknown> {
   const answer = (await response.json().catch(() => undefined)) as
-    { success?: unknown } | undefined;
-  if (answer?.success !== true)
-    throw new AccountError('Something went wrong. Try again.', NO_ANSWER);
+    Record<string, unknown> | null | undefined;
+  const value = answer?.[name];
+  if (!value) throw new AccountError(FAILED, NO_ANSWER);
+  return value;
+}
+
+/** Confirms the deletion's code, which deletes nothing: the authorization
+ * its final step takes, for this session alone and a few minutes. */
+export async function confirmDeletionCode(code: string): Promise<string> {
+  const response = await call(DELETION_CONFIRM_PATH, { code });
+  return String(await answered(response, 'authorization'));
+}
+
+/** Deletes the account with `authorization`. Resolves only on the Worker's
+ * word that it is gone. */
+export async function deleteAccount(authorization: string): Promise<void> {
+  await answered(await call(DELETION_PATH, { authorization }), 'success');
 }
 
 /** What the Worker's export holds (src/account.ts). */

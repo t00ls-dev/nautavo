@@ -8,6 +8,9 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Changed
 
+- Deleting the account now takes four steps: what leaves the account and what stays, a code sent to your email, that code, and the word DELETE typed before the red button, the only one that deletes. The code is always asked for, also right after signing in, works only for the deletion, and confirming it only moves on; Cancel works in every step before the end. The first step also offers a copy of your data. A receipt says Account deleted only once the server confirms it.
+- In My account, the icon of Delete account is red too, as its name.
+- After each code sent, to sign in or to delete the account, asking for another one waits 60 seconds and says how long is left; the code already sent keeps working meanwhile.
 - Cloudflare Turnstile's check in My account now shows only when it needs you to answer something: signing in, asking for a new code and deleting the account check in the background otherwise, with no box and no empty room.
 
 ## 2026-12-19

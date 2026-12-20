@@ -556,42 +556,49 @@
           between your devices; preferences stay on each device. Open My account
           in the main navigation, enter your email and tap Sign in, then type or
           paste the 6-digit code sent to you and tap Confirm code; there is no
-          password. Cloudflare Turnstile checks your browser while My account
-          asks for your email or code, and shows only when it needs you to
-          answer something. My account then shows your address and when it last
-          synced; changes sync on their own while you are online. Account space
-          says how many of the account's 2,000 KB its saved routes and places
-          take, as the account last confirmed it, also while a sync runs or with
-          no connection (a dash until it first answers); its bar turns orange
-          from 70% and red from 90%, and a change waiting on this device or one
-          the account did not take does not count. Synced at means this visit's
-          sync is done; Last synced gives the time of one from before. When the
-          account does not take a saved route or place, such as one over the
-          size limit or with no room left on the account, a notice below the
-          account says how many are only on this device, and See routes lists
-          each with why; Save backup keeps a copy. In Saved routes, a warning
-          sign beside such a route opens why: either the account has an earlier
-          version of it, or the route is only on this device; it stays after a
-          reload, also with no connection, with the time it was last checked,
-          until the account takes the route. A saved route or place on the
-          account that this version cannot read, such as one from a newer
-          version, keeps the copy on this device, and another notice says how
-          many; Nautavo tries again when you reopen the app, as after an update.
-          Download my account data, under Privacy in My account, downloads what
-          the account keeps, synced entries included, as a backup file that
-          Import backup reads; an entry this version cannot read stays in the
-          file as stored, and the page says how many. Import backup keeps the
-          date each entry has in the backup: a newer change on the account, a
-          deletion included, wins over it, also when you sign in later, and an
+          password. New code sends another one; it waits 60 seconds after each
+          code sent and says how long is left, and the code you already have
+          keeps working meanwhile. Cloudflare Turnstile checks your browser
+          while My account asks for your email or code, and shows only when it
+          needs you to answer something. My account then shows your address and
+          when it last synced; changes sync on their own while you are online.
+          Account space says how many of the account's 2,000 KB its saved routes
+          and places take, as the account last confirmed it, also while a sync
+          runs or with no connection (a dash until it first answers); its bar
+          turns orange from 70% and red from 90%, and a change waiting on this
+          device or one the account did not take does not count. Synced at means
+          this visit's sync is done; Last synced gives the time of one from
+          before. When the account does not take a saved route or place, such as
+          one over the size limit or with no room left on the account, a notice
+          below the account says how many are only on this device, and See
+          routes lists each with why; Save backup keeps a copy. In Saved routes,
+          a warning sign beside such a route opens why: either the account has
+          an earlier version of it, or the route is only on this device; it
+          stays after a reload, also with no connection, with the time it was
+          last checked, until the account takes the route. A saved route or
+          place on the account that this version cannot read, such as one from a
+          newer version, keeps the copy on this device, and another notice says
+          how many; Nautavo tries again when you reopen the app, as after an
+          update. Download my account data, under Privacy in My account,
+          downloads what the account keeps, synced entries included, as a backup
+          file that Import backup reads; an entry this version cannot read stays
+          in the file as stored, and the page says how many. Import backup keeps
+          the date each entry has in the backup: a newer change on the account,
+          a deletion included, wins over it, also when you sign in later, and an
           entry with no date never wins over the account's copy. Sign out stops
           syncing on that device and keeps its routes. If My account asks for
           your email again without you signing out, the session ended: sign in
           again to sync. Delete account, also under Privacy, first says what
-          leaves the account and what stays, and offers to download your data;
-          then type DELETE and tap Delete account. If you signed in more than 15
-          minutes ago, tap Send code and type the code first. The routes on your
-          devices stay, and the server's recovery copies are erased within 7
-          days. The account is for people 18 or older; the
+          leaves the account and what stays, and offers to download your data.
+          Tap Next, then Send code, and type or paste the code sent to your
+          email, also when you have just signed in; Send a new code waits 60
+          seconds after each code sent, as New code does, and Confirm code only
+          moves on. Last, type DELETE and tap Delete account, the only button
+          that deletes; Cancel works in every step before it. If the
+          confirmation expires, ask for a new code. If Nautavo cannot confirm
+          that the account was deleted, open My account again to check. The
+          routes on your devices stay, and the server's recovery copies are
+          erased within 7 days. The account is for people 18 or older; the
           <a href="./privacy" data-page-link>privacy</a> page says what it
           keeps.
         </p>
@@ -1844,11 +1851,13 @@
           entre os seus aparelhos; as preferências ficam em cada aparelho. Abra
           Minha conta na navegação principal, digite o seu e-mail e toque em
           Entrar, depois digite ou cole o código de 6 dígitos que você recebeu e
-          toque em Confirmar código; não há senha. O Cloudflare Turnstile
-          verifica o seu navegador enquanto Minha conta pede o e-mail ou o
-          código, e só aparece quando precisa que você responda a algo. Minha
-          conta passa então a mostrar o seu e-mail e quando sincronizou pela
-          última vez; as mudanças sincronizam sozinhas enquanto você está
+          toque em Confirmar código; não há senha. Novo código envia outro; ele
+          espera 60 segundos depois de cada código enviado e diz quanto falta, e
+          o código que você já tem continua valendo enquanto isso. O Cloudflare
+          Turnstile verifica o seu navegador enquanto Minha conta pede o e-mail
+          ou o código, e só aparece quando precisa que você responda a algo.
+          Minha conta passa então a mostrar o seu e-mail e quando sincronizou
+          pela última vez; as mudanças sincronizam sozinhas enquanto você está
           on-line. Espaço na conta diz quantos dos 2.000 KB da conta as rotas
           salvas e os lugares ocupam, como a conta confirmou pela última vez,
           também durante a sincronização ou sem conexão (um traço até ela
@@ -1878,11 +1887,17 @@
           aparelho e mantém as rotas dele. Se Minha conta pedir o seu e-mail de
           novo sem você ter saído, a sessão terminou: entre de novo para
           sincronizar. Excluir conta, também em Privacidade, primeiro diz o que
-          sai da conta e o que fica, e oferece baixar os seus dados; depois
-          digite EXCLUIR e toque em Excluir conta. Se você entrou há mais de 15
-          minutos, toque antes em Enviar código e digite o código. As rotas nos
-          seus aparelhos continuam, e as cópias de recuperação do servidor são
-          apagadas em até 7 dias. A conta é para maiores de 18 anos; a página de
+          sai da conta e o que fica, e oferece baixar os seus dados. Toque em
+          Continuar e em Enviar código, e digite ou cole o código enviado ao seu
+          e-mail, mesmo que você tenha acabado de entrar; Enviar novo código
+          espera 60 segundos depois de cada código enviado, como Novo código, e
+          Confirmar código só avança. Por fim, digite EXCLUIR e toque em Excluir
+          conta, o único botão que exclui; Cancelar funciona em todas as etapas
+          antes disso. Se a confirmação expirar, peça um novo código. Se o
+          Nautavo não conseguir confirmar que a conta foi excluída, abra Minha
+          conta de novo para conferir. As rotas nos seus aparelhos continuam, e
+          as cópias de recuperação do servidor são apagadas em até 7 dias. A
+          conta é para maiores de 18 anos; a página de
           <a href="./privacy" data-page-link>privacidade</a> diz o que ela
           guarda.
         </p>

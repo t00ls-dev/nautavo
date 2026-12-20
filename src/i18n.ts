@@ -363,8 +363,6 @@ const pt: Record<string, string> = {
   'My account': 'Minha conta',
   'Sent to': 'Enviado para',
   'Edit email': 'Editar e-mail',
-  Code: 'Código',
-  'Code sent to': 'Código enviado para',
   Next: 'Continuar',
   'Type DELETE to confirm': 'Digite EXCLUIR para confirmar',
   DELETE: 'EXCLUIR',
@@ -384,24 +382,39 @@ const pt: Record<string, string> = {
   'Privacy notice': 'Privacidade',
   'Sign in': 'Entrar',
   'New code': 'Novo código',
+  'A code was sent to this email less than a minute ago.':
+    'Um código foi enviado para este e-mail há menos de um minuto.',
   'Code sent.': 'Código enviado.',
   'Download my account data': 'Baixar meus dados da conta',
+  'Keep a copy before deleting': 'Guarde uma cópia antes de excluir',
   'Sign out': 'Sair',
   'Routes stay on this device': 'As rotas continuam neste aparelho',
   'Account space': 'Espaço na conta',
   'Not known yet': 'Ainda não disponível',
   'Delete account': 'Excluir conta',
-  'Delete account?': 'Excluir a conta?',
-  'Removed from the account': 'Sai da conta',
-  "The account, its sessions and its synced saved routes and favorites. The server's recovery copies are erased within 7 days.":
-    'A conta, as sessões e as rotas salvas e favoritos sincronizados. As cópias de recuperação do servidor são apagadas em até 7 dias.',
-  'Kept on your devices': 'Fica nos aparelhos',
-  'The saved routes and favorites on this device and on your others, which stop syncing.':
-    'As rotas salvas e favoritos deste aparelho e dos outros, que deixam de sincronizar.',
-  'Download my data first': 'Baixar meus dados antes',
-  'For your safety, deleting the account needs a sign-in from the last 15 minutes. Confirm it is you with a code sent to your email.':
-    'Por segurança, excluir a conta exige um login dos últimos 15 minutos. Confirme que é você com um código enviado para o seu e-mail.',
-  Back: 'Voltar',
+  'Delete account?': 'Excluir conta?',
+  'Deletion is permanent. Before you continue, check what changes.':
+    'A exclusão é definitiva. Antes de continuar, confira o que muda.',
+  'On the account': 'Na conta',
+  'The account and its synced routes and favorites will be deleted.':
+    'A conta, as rotas e os favoritos sincronizados serão excluídos.',
+  'On this device': 'Neste aparelho',
+  'The copies already saved in this browser stay.':
+    'As cópias que já estão salvas neste navegador permanecem.',
+  "Ask for a one-time code to confirm that you have access to the account's email.":
+    'Peça um código de uso único para confirmar que você tem acesso ao e-mail da conta.',
+  'Account email': 'E-mail da conta',
+  '6-digit code': 'Código de 6 dígitos',
+  'Send a new code': 'Enviar novo código',
+  'Checking the code…': 'Conferindo o código…',
+  'Deletion is permanent. It erases the account and its synced routes and favorites.':
+    'A exclusão é definitiva. Ela apaga a conta e as rotas e os favoritos sincronizados.',
+  'The confirmation expired. Ask for a new code.':
+    'A confirmação expirou. Peça um novo código.',
+  'Account deleted': 'Conta excluída',
+  'Your session has ended. The routes and favorites already in this browser are still in Saved.':
+    'Sua sessão foi encerrada. As rotas e os favoritos que já estavam neste navegador continuam em Salvos.',
+  'Go to Saved': 'Ir para Salvos',
   Privacy: 'Privacidade',
   'Could not confirm whether the account was deleted.':
     'Não foi possível confirmar se a conta foi excluída.',
@@ -449,8 +462,6 @@ const pt: Record<string, string> = {
   'Your session ended. Sign in again.': 'Sua sessão terminou. Entre de novo.',
   'Signed out. Your routes stay on this device.':
     'Você saiu. Suas rotas continuam neste aparelho.',
-  'Account deleted. Your routes stay on this device.':
-    'Conta excluída. As rotas continuam neste aparelho.',
   'Wrong code. Check it and try again.':
     'Código incorreto. Confira e tente de novo.',
   'This code has expired. Ask for a new one.':
@@ -1202,6 +1213,8 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
     /^Synced on (.+) at (.+)$/,
     (date, time) => `Sincronizado em ${date} às ${time}`,
   ],
+  // New code's countdown, and its notice, which ends with a period.
+  [/^New code in (\d+)s(\.?)$/, (n, end) => `Novo código em ${n}s${end}`],
   [
     /^Too many codes were requested\. Try again in (\d+)(s| min| h)\.$/,
     (n, unit) => `Foram pedidos códigos demais. Tente de novo em ${n}${unit}.`,
@@ -1211,6 +1224,11 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
     (n, unit) => `Pedidos demais. Tente em ${n}${unit}.`,
   ],
   [/^Step (\d+) of (\d+)$/, (a, b) => `Etapa ${a} de ${b}`],
+  [/^(\d) of (\d)$/, (a, b) => `${a} de ${b}`],
+  [
+    /^We sent a code to (.+)\. It is valid for 10 minutes\.$/,
+    (email) => `Enviamos um código para ${email}. Ele vale por 10 minutos.`,
+  ],
   [/^Climbs \((\d+)\)$/, (n) => `Subidas (${n})`],
   [/^Roundabout, exit (\d+)$/, (n) => `Rotatória, ${n}ª saída`],
   [

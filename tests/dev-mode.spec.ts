@@ -13,9 +13,10 @@ import {
   renderedChecks,
 } from './account-browser';
 import {
-  ageSession,
   count,
+  env,
   lastCode,
+  passCodeWait,
   resetAccounts,
   sent,
   startAccounts,
@@ -288,6 +289,9 @@ for (const { name, site, chosen } of [
         beforeReload: (page) =>
           void mockTurnstile(page, undefined, { challenge, hold: !challenge }),
       });
+      await page.clock.install();
+      // The Worker in the page's mode, as ENV gives it to both.
+      if (site === devBase) env.ENV = 'dev';
       if (chosen) {
         await openArea(page, 'settings');
         await page.locator('label:has(#show-turnstile)').click();
@@ -325,7 +329,17 @@ for (const { name, site, chosen } of [
       await expect(page.locator('#account-code-step')).toBeVisible();
       expect(sent).toHaveLength(1);
 
-      await page.locator('#account-resend').click();
+      // Another code at once in the development mode, and a minute later on
+      // the site.
+      const resend = page.locator('#account-resend');
+      if (site === devBase) await expect(resend).toHaveText('New code');
+      else {
+        await expect(resend).toHaveText(/^New code in \d+s$/);
+        await passCodeWait();
+        await page.clock.fastForward(61_000);
+      }
+      await expect(resend).not.toHaveAttribute('aria-disabled');
+      await resend.click();
       await passes(
         '#account-code-check',
         '#account-code-step .settings-card',
@@ -337,30 +351,58 @@ for (const { name, site, chosen } of [
       await page.locator('#account-sign-in').click();
       await expect(page.locator('#account-in')).toBeVisible();
 
-      await ageSession();
+      // The deletion's code, then a new one, from this address's fourth code
+      // on: its limit, only on the site, starts over.
+      await env.DB.prepare('DELETE FROM rate_limit').run();
       await page.locator('#account-delete').click();
       await page.locator('#account-delete-next').click();
+      for (const [check, above, button] of [
+        ['#account-delete-check', '.delete-address', '#account-delete-send'],
+        [
+          '#account-delete-resend-check',
+          '#account-delete-3 .settings-card',
+          '#account-delete-resend',
+        ],
+      ]) {
+        const codes = sent.length;
+        // The deletion's codes too wait a minute only on the site.
+        if (button === '#account-delete-resend') {
+          if (site === devBase)
+            await expect(page.locator(button)).toHaveText('Send a new code');
+          else {
+            await expect(page.locator(button)).toHaveText(/^New code in \d+s$/);
+            await passCodeWait();
+            await page.clock.fastForward(61_000);
+          }
+        }
+        const room = await roomOver(page, above, button);
+        await page.locator(button).click();
+        await passes(check, above, button, room);
+        await expect.poll(() => sent.length).toBe(codes + 1);
+        await expect(page.locator('#account-delete-3')).toBeVisible();
+        await expect(page.locator('.snackbar-message')).toHaveText(
+          'Code sent.',
+        );
+        // The check goes as its code is sent.
+        await expect(
+          page.locator('#account-delete-dialog .turnstile-stub'),
+        ).toHaveCount(0);
+      }
+      await page.locator('#account-delete-otp').fill(lastCode());
+      await page.locator('#account-delete-check-code').click();
+      expect(await count('user')).toBe(1);
       await page.locator('#account-delete-word').fill('DELETE');
       await page.locator('#account-delete-confirm').click();
-      await page.locator('#account-delete-send').click();
-      await passes(
-        '#account-delete-check',
-        '.account-delete-why',
-        '#account-delete-send',
-        8,
-      );
-      await expect.poll(() => sent.length).toBe(3);
-      await page.locator('#account-delete-otp').fill(lastCode());
-      await page.locator('#account-delete-confirm').click();
-      await expect(page.locator('#account-delete-dialog')).toBeHidden();
+      await expect(page.locator('#account-delete-done')).toBeVisible();
       expect(await count('user')).toBe(0);
 
       // One pass a code, each validated by the Worker; when each check runs
       // is the same, and only how it shows differs.
-      expect(turnstileForms).toHaveLength(3);
+      expect(turnstileForms).toHaveLength(4);
       const appearance = chosen ? 'always' : 'interaction-only';
-      expect((await renderedChecks(page)).slice(0, 3)).toEqual([
+      expect((await renderedChecks(page)).slice(0, 4)).toEqual([
         ['render', appearance],
+        ['execute', appearance],
         ['execute', appearance],
         ['execute', appearance],
       ]);

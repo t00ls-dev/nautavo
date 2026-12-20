@@ -70,7 +70,7 @@ export const widgetSize = (width: number): 'normal' | 'compact' =>
   width >= FULL_WIDTH ? 'normal' : 'compact';
 
 /** The size that fills `width`, as wide as the form's field and button (300
- * px at least): the same in both steps of the sign-in. */
+ * px at least): the same wherever a code is asked for. */
 const fillingSize = (width: number) =>
   widgetSize(width) === 'normal' ? 'flexible' : 'compact';
 
@@ -113,13 +113,10 @@ let widget: { api: TurnstileApi; id: string; fail: () => void } | null = null;
 /**
  * A Turnstile pass for one code, from a widget in `container` (inside the
  * dialog that asks, so a challenge can be answered there). Each pass is
- * used once: the widget is removed after it. With `fill` it takes the width
- * of the form holding `container`, which has none of its own while empty.
+ * used once: the widget is removed after it. It takes the width of what
+ * holds `container`, which has none of its own while empty.
  */
-export async function turnstilePass(
-  container: HTMLElement,
-  fill = false,
-): Promise<string> {
+export async function turnstilePass(container: HTMLElement): Promise<string> {
   const api = await loadScript();
   if (widget) widget.api.remove(widget.id);
   return new Promise<string>((resolve, reject) => {
@@ -138,9 +135,7 @@ export async function turnstilePass(
     const id = api.render(container, {
       ...common(),
       execution: 'execute',
-      size: fill
-        ? fillingSize(container.parentElement!.clientWidth)
-        : widgetSize(container.clientWidth),
+      size: fillingSize(container.parentElement!.clientWidth),
       callback: (token) => {
         clear();
         resolve(token);

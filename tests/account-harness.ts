@@ -7,7 +7,12 @@ import { readdir, readFile } from 'node:fs/promises';
 import { getPlatformProxy } from 'wrangler';
 import type { AccountEnv, ExecutionContext } from '../src/account-env';
 import { TURNSTILE_URL } from '../src/account';
-import { TURNSTILE_HEADER } from '../src/account-format';
+import {
+  DELETION_CODE_PATH,
+  DELETION_CONFIRM_PATH,
+  DELETION_PATH,
+  TURNSTILE_HEADER,
+} from '../src/account-format';
 import { RESEND_URL } from '../src/account-email';
 import worker from '../src/worker';
 
@@ -105,6 +110,7 @@ export async function resetAccounts(): Promise<void> {
   await settled();
   sent.length = 0;
   turnstileForms.length = 0;
+  env.ENV = 'prod';
   mocks.resendStatus = 200;
   mocks.turnstileHostname = new URL(SITE).hostname;
   background.length = 0;
@@ -179,12 +185,49 @@ export const askCode = (
     headers: token ? { [TURNSTILE_HEADER]: token } : {},
     ...(ip ? { ip } : {}),
   });
+/** Lets the minute after a code pass, so another may be sent. */
+export const passCodeWait = () =>
+  env.DB.prepare('UPDATE rate_limit SET started = started - 60000').run();
 /** The code of the last email sent. */
 export const lastCode = () => /\b(\d{6})\b/.exec(sent.at(-1)!.text)![1];
+/** Asks for a code to delete the account signed in with `cookie`. */
+export const askDeletionCode = (
+  cookie: string,
+  {
+    email = 'ana@example.com',
+    token = PASS,
+    language = 'en',
+    on,
+  }: {
+    email?: string | undefined;
+    token?: string | null;
+    language?: string;
+    on?: typeof env;
+  } = {},
+) =>
+  ask(DELETION_CODE_PATH, {
+    body: { email },
+    cookie,
+    headers: {
+      ...(token ? { [TURNSTILE_HEADER]: token } : {}),
+      'Accept-Language': language,
+    },
+    ...(on ? { on } : {}),
+  });
+/** Confirms the deletion's code: what the Worker answers. */
+export const confirmDeletion = (cookie: string, code: string, on = env) =>
+  ask(DELETION_CONFIRM_PATH, { body: { code }, cookie, on });
+/** The deletion's final step, with `authorization` if any. */
+export const deleteWith = (cookie: string, authorization?: string) =>
+  ask(DELETION_PATH, {
+    body: authorization === undefined ? {} : { authorization },
+    cookie,
+  });
 export const signIn = (email: string, otp: string) =>
   ask('/api/auth/sign-in/email-otp', { body: { email, otp } });
-/** Signs in with a fresh code; the session cookie. */
+/** Signs in with a fresh code, a minute after any other; the session cookie. */
 export async function signedIn(email = 'ana@example.com'): Promise<string> {
+  await passCodeWait();
   const code = await askCode(email);
   if (code.status !== 200) throw new Error(`Code refused: ${code.status}`);
   const response = await signIn(email, lastCode());
@@ -192,11 +235,6 @@ export async function signedIn(email = 'ana@example.com'): Promise<string> {
     throw new Error(`Sign-in refused: ${response.status}`);
   return response.headers.get('Set-Cookie')!.split(';')[0];
 }
-/** Makes the Worker count the sign-ins as older than 15 minutes. */
-export const ageSession = () =>
-  env.DB.prepare('UPDATE session SET createdAt = ?1')
-    .bind(new Date(Date.now() - 16 * 60_000).toISOString())
-    .run();
 /** The id of the account last signed in. */
 export const userId = async () =>
   (await env.DB.prepare(

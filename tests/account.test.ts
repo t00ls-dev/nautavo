@@ -4,12 +4,27 @@ import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { getMigrations } from 'better-auth/db/migration';
 import { unstable_readConfig } from 'wrangler';
-import { createAuth, exportKey, syncKey } from '../src/auth';
-import { EXPORT_PATH, TURNSTILE_HEADER } from '../src/account-format';
-import { LOGO_PATH, NAVI_PATH } from '../src/account-email';
+import { codeKey, createAuth, exportKey, syncKey } from '../src/auth';
+import {
+  DELETION_CODE_PATH,
+  DELETION_CONFIRM_PATH,
+  DELETION_PATH,
+  EXPORT_PATH,
+  TURNSTILE_HEADER,
+} from '../src/account-format';
+import { LOGO_PATH, NAVI_PATH, RESEND_URL } from '../src/account-email';
 import { consume, limitKey, LIMITS } from '../src/rate-limit';
 import {
   ACCOUNT_BYTES,
@@ -29,12 +44,16 @@ import worker from '../src/worker';
 import {
   ask,
   askCode,
+  askDeletionCode,
+  confirmDeletion,
   count,
   ctx,
+  deleteWith,
   env,
   lastCode,
   mocks,
   PASS,
+  passCodeWait,
   resetAccounts,
   sent,
   signedIn,
@@ -160,6 +179,7 @@ describe('account routes', () => {
       ['pt', 'pt-BR', 'Ele vale por 10 minutos e funciona uma vez.'],
     ] as const) {
       sent.length = 0;
+      await passCodeWait();
       await ask('/api/auth/email-otp/send-verification-otp', {
         body: { email: 'ana@example.com', type: 'sign-in' },
         headers: { [TURNSTILE_HEADER]: PASS, 'Accept-Language': accept },
@@ -223,11 +243,13 @@ describe('account routes', () => {
     }
     expect(sent).toHaveLength(0);
     // Refused requests spent nothing of the address's 3 codes.
-    for (let i = 0; i < 3; i++)
+    for (let i = 0; i < 3; i++) {
       expect((await askCode('ana@example.com')).status).toBe(200);
+      await passCodeWait();
+    }
     const refused = await askCode('ana@example.com');
     expect(refused.status).toBe(429);
-    expect(Number(refused.headers.get('Retry-After'))).toBeGreaterThan(14 * 60);
+    expect(Number(refused.headers.get('Retry-After'))).toBeGreaterThan(11 * 60);
     expect(sent).toHaveLength(3);
     // Turnstile is asked without the IP address.
     expect(turnstileForms.length).toBeGreaterThan(0);
@@ -296,8 +318,12 @@ describe('account routes', () => {
         const { ENV: _, ...rest } = env;
         void _;
         const on = ENV === undefined ? rest : { ...rest, ENV };
-        for (let i = 0; i < LIMITS.codeEmail.max; i++)
+        for (let i = 0; i < LIMITS.codeEmail.max; i++) {
           expect((await code('ana@example.com', on)).status, ENV).toBe(200);
+          // A minute between codes, whose end the next one needs.
+          expect((await code('ana@example.com', on)).status, ENV).toBe(429);
+          await passCodeWait();
+        }
         expect((await code('ana@example.com', on)).status, ENV).toBe(429);
       }
     });
@@ -307,6 +333,204 @@ describe('account routes', () => {
     mocks.turnstileHostname = 'elsewhere.example';
     expect((await askCode('ana@example.com')).status).toBe(403);
     expect(sent).toHaveLength(0);
+  });
+
+  describe('one minute apart', () => {
+    const NOW = Date.UTC(2026, 11, 20, 12);
+    beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: NOW }));
+    afterEach(() => void vi.useRealTimers());
+    const at = (seconds: number) => vi.setSystemTime(NOW + seconds * 1000);
+    const waits = async (response: Response, seconds: number) => {
+      expect(response.status).toBe(429);
+      expect(response.headers.get('Retry-After')).toBe(String(seconds));
+      expect(await response.json()).toMatchObject({ code: 'CODE_WAIT' });
+    };
+
+    it('after each one sent, the first included, saying how long is left', async () => {
+      const first = await askCode('ana@example.com');
+      expect(first.status).toBe(200);
+      expect(first.headers.get('X-Code-Wait')).toBe('60');
+      await waits(await askCode('ana@example.com'), 60);
+      at(45.5);
+      // As the same address, however it is written; another one waits nothing.
+      await waits(await askCode(' ANA@example.com '), 15);
+      expect((await askCode('bia@example.com')).status).toBe(200);
+      at(59.999);
+      await waits(await askCode('ana@example.com'), 1);
+      at(60);
+      expect((await askCode('ana@example.com')).status).toBe(200);
+      await waits(await askCode('ana@example.com'), 60);
+      // What waited counted nothing against the address's 3 codes.
+      at(120);
+      expect((await askCode('ana@example.com')).status).toBe(200);
+      at(180);
+      const refused = await askCode('ana@example.com');
+      expect(refused.status).toBe(429);
+      expect(Number(refused.headers.get('Retry-After'))).toBe(12 * 60);
+      expect(sent).toHaveLength(4);
+      // Nor does the address's own limit start a minute.
+      at(15 * 60);
+      expect((await askCode('ana@example.com')).status).toBe(200);
+    });
+
+    // Each from a first code of its own, so nothing but the minute decides.
+    it.each(
+      (['sign-in', 'deletion'] as const).flatMap((why) => [
+        { why, ms: 59_000, sends: false },
+        { why, ms: 59_999, sends: false },
+        { why, ms: 60_000, sends: true },
+      ]),
+    )(
+      'to the millisecond: $ms ms after one for the $why, sends $sends',
+      async ({ why, ms, sends }) => {
+        const cookie = why === 'deletion' ? await signedIn() : '';
+        const another = () =>
+          cookie ? askDeletionCode(cookie) : askCode('ana@example.com');
+        // The sign-in's own code, before the deletion's, counts as well.
+        const before = cookie ? 1 : 0;
+        const calls = vi.spyOn(globalThis, 'fetch');
+        const emails = () =>
+          calls.mock.calls.filter(([url]) => url === RESEND_URL).length;
+        const counted = async () =>
+          (await env.DB.prepare('SELECT count FROM rate_limit WHERE key = ?1')
+            .bind(
+              await limitKey(env.RATE_LIMIT_KEY, codeKey('ana@example.com')),
+            )
+            .first<{ count: number }>())!.count;
+        expect(env.ENV).toBe('prod');
+        expect((await another()).status).toBe(200);
+        expect([emails(), await counted()]).toEqual([1, before + 1]);
+        const first = lastCode();
+
+        vi.setSystemTime(NOW + ms);
+        const again = await another();
+        if (sends) {
+          expect(again.status).toBe(200);
+          expect(again.headers.get('X-Code-Wait')).toBe('60');
+        } else {
+          await waits(again, 1);
+          expect(lastCode()).toBe(first);
+        }
+        // Of the address's 3 codes in 15 minutes, only those sent count.
+        const total = sends ? 2 : 1;
+        expect([emails(), await counted()]).toEqual([total, before + total]);
+        expect(sent).toHaveLength(before + total);
+        calls.mockRestore();
+      },
+    );
+
+    it('keeping the code already sent good, to sign in with meanwhile', async () => {
+      await askCode('ana@example.com');
+      const code = lastCode();
+      at(10);
+      await waits(await askCode('ana@example.com'), 50);
+      expect((await signIn('ana@example.com', code)).status).toBe(200);
+    });
+
+    it('only once the email is sent: one that fails starts no minute', async () => {
+      mocks.resendStatus = 500;
+      const failed = await askCode('ana@example.com');
+      expect(failed.status).toBe(503);
+      expect(failed.headers.has('X-Code-Wait')).toBe(false);
+      mocks.resendStatus = 200;
+      expect((await askCode('ana@example.com', 'forged')).status).toBe(403);
+      expect((await askCode('ana@example.com')).status).toBe(200);
+    });
+
+    it('counted from the email sent, not from its request', async () => {
+      const answer = globalThis.fetch;
+      const slow = vi
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation((url, init) => {
+          if (url === RESEND_URL) at(8);
+          return answer(url, init);
+        });
+      expect((await askCode('ana@example.com')).status).toBe(200);
+      slow.mockRestore();
+      await waits(await askCode('ana@example.com'), 60);
+    });
+
+    it('also for requests at once: one sends, the others wait', async () => {
+      const answers = await Promise.all(
+        Array.from({ length: 5 }, () => askCode('ana@example.com')),
+      );
+      expect(answers.map(({ status }) => status).sort()).toEqual([
+        200, 429, 429, 429, 429,
+      ]);
+      expect(sent).toHaveLength(1);
+    });
+
+    it('not in the development mode, nor with any row kept for it', async () => {
+      const dev = { ...env, ENV: 'dev' };
+      for (let i = 0; i < 3; i++) {
+        const response = await ask(
+          '/api/auth/email-otp/send-verification-otp',
+          {
+            body: { email: 'ana@example.com', type: 'sign-in' },
+            headers: { [TURNSTILE_HEADER]: PASS },
+            on: dev,
+          },
+        );
+        expect(response.status).toBe(200);
+        expect(response.headers.has('X-Code-Wait')).toBe(false);
+      }
+      expect(await count('rate_limit')).toBe(0);
+    });
+
+    it("for the deletion's codes too, apart from the sign-in's", async () => {
+      const cookie = await signedIn();
+      // The sign-in's minute does not hold the deletion's first code.
+      const first = await askDeletionCode(cookie);
+      expect(first.status).toBe(200);
+      expect(first.headers.get('X-Code-Wait')).toBe('60');
+      const code = lastCode();
+      const emails = sent.length;
+      await waits(await askDeletionCode(cookie), 60);
+      at(45);
+      const answers = await Promise.all(
+        Array.from({ length: 3 }, () => askDeletionCode(cookie)),
+      );
+      for (const answer of answers) await waits(answer, 15);
+      expect(sent).toHaveLength(emails);
+      // Nor does the deletion's hold the sign-in's, its own minute over.
+      at(60);
+      expect((await askCode('ana@example.com')).status).toBe(200);
+      // The code received is taken all along.
+      expect((await confirmDeletion(cookie, code)).status).toBe(200);
+    });
+
+    it("not after a deletion's code that was not sent", async () => {
+      const cookie = await signedIn();
+      mocks.resendStatus = 429;
+      const refused = await askDeletionCode(cookie);
+      expect(refused.status).toBe(503);
+      expect(refused.headers.has('X-Code-Wait')).toBe(false);
+      mocks.resendStatus = 200;
+      expect((await askDeletionCode(cookie)).status).toBe(200);
+    });
+
+    it("not for the deletion's codes in the development mode", async () => {
+      const cookie = await signedIn();
+      const dev = { ...env, ENV: 'dev' };
+      for (let i = 0; i < 3; i++) {
+        const response = await askDeletionCode(cookie, { on: dev });
+        expect(response.status).toBe(200);
+        expect(response.headers.has('X-Code-Wait')).toBe(false);
+      }
+    });
+
+    it('gone with the account', async () => {
+      const cookie = await signedIn();
+      await askDeletionCode(cookie);
+      const confirmed = await confirmDeletion(cookie, lastCode());
+      const { authorization } = (await confirmed.json()) as {
+        authorization: string;
+      };
+      expect((await deleteWith(cookie, authorization)).status).toBe(200);
+      expect((await askCode('ana@example.com')).status).toBe(200);
+      const again = await signedIn();
+      expect((await askDeletionCode(again)).status).toBe(200);
+    });
   });
 
   it('say when the email could not be sent', async () => {
@@ -385,41 +609,131 @@ describe('account routes', () => {
     expect(refused.status).toBe(429);
     expect(Number(refused.headers.get('Retry-After'))).toBeGreaterThan(0);
   });
+});
 
-  it("keep another address's code when an account is deleted", async () => {
-    const cookie = await signedIn('a_b@example.com');
-    // An address the deleted one would match if `_` were a wildcard.
-    await askCode('axb@example.com');
-    expect(
-      (await ask('/api/auth/delete-user', { body: {}, cookie })).status,
-    ).toBe(200);
-    const left = await env.DB.prepare(
-      'SELECT identifier FROM verification',
-    ).all<{ identifier: string }>();
-    expect(left.results.map((row) => row.identifier)).toEqual([
-      'sign-in-otp-axb@example.com',
-    ]);
+describe('the deletion', () => {
+  /** An authorization for `cookie`'s session, through a code of its own. */
+  const authorized = async (cookie: string, email?: string) => {
+    expect((await askDeletionCode(cookie, { email })).status).toBe(200);
+    const answer = await confirmDeletion(cookie, lastCode());
+    expect(answer.status).toBe(200);
+    return ((await answer.json()) as { authorization: string }).authorization;
+  };
+  const refusalOf = async (answer: Response) =>
+    ((await answer.json()) as { code: string }).code;
+  /** Moves the end of every code and authorization into the past. */
+  const expire = () =>
+    env.DB.prepare('UPDATE verification SET expiresAt = ?1')
+      .bind(new Date(Date.now() - 1000).toISOString())
+      .run();
+  const clearLimits = () => env.DB.prepare('DELETE FROM rate_limit').run();
+
+  it('takes the final authorization, however recent the sign-in', async () => {
+    const cookie = await signedIn();
+    for (const authorization of [undefined, '', 'a'.repeat(32)]) {
+      const refused = await deleteWith(cookie, authorization);
+      expect(refused.status).toBe(403);
+      expect(await refusalOf(refused)).toBe('DELETION_EXPIRED');
+    }
+    // Better Auth's own deletion is closed, its link by email too.
+    for (const path of ['/delete-user', '/delete-user/callback?token=x'])
+      expect(
+        (await ask(`/api/auth${path}`, { body: {}, cookie })).status,
+        path,
+      ).toBe(404);
+    expect(await count('user')).toBe(1);
   });
 
-  it('delete the account with everything it holds, after a recent sign-in', async () => {
+  it('sends a code only to the signed-in account, from the site, past Turnstile', async () => {
     const cookie = await signedIn();
-    // A sign-in older than 15 minutes asks for a new code first.
-    await env.DB.prepare('UPDATE session SET createdAt = ?1')
-      .bind(new Date(Date.now() - 16 * 60_000).toISOString())
-      .run();
+    const before = sent.length;
+    for (const path of [
+      DELETION_CODE_PATH,
+      DELETION_CONFIRM_PATH,
+      DELETION_PATH,
+    ]) {
+      expect((await ask(path, { body: {} })).status, path).toBe(401);
+      expect((await ask(path, { cookie })).status, path).toBe(405);
+      expect(
+        (
+          await ask(path, {
+            body: {},
+            cookie,
+            headers: { Origin: 'https://example.org' },
+          })
+        ).status,
+        path,
+      ).toBe(403);
+    }
+    // Another address, as when another tab signed in to another account.
     expect(
-      (await ask('/api/auth/delete-user', { body: {}, cookie })).status,
-    ).toBe(400);
+      (await askDeletionCode(cookie, { email: 'bia@example.com' })).status,
+    ).toBe(401);
+    for (const token of [null, 'forged'])
+      expect((await askDeletionCode(cookie, { token })).status).toBe(403);
+    expect(sent).toHaveLength(before);
+    expect((await askDeletionCode(cookie)).status).toBe(200);
+    expect(sent).toHaveLength(before + 1);
+    expect(sent.at(-1)!.to).toEqual(['ana@example.com']);
+  });
+
+  it('says in its email, in both languages, that the code is to delete the account', async () => {
+    const cookie = await signedIn();
+    await askDeletionCode(cookie);
+    expect(sent.at(-1)!.subject).toBe(
+      `${lastCode()} is your code to delete your Nautavo account`,
+    );
+    expect(sent.at(-1)!.text).toContain('your account stays as it is');
+    expect(sent.at(-1)!.html).not.toContain('sign-in');
+    await passCodeWait();
+    await askDeletionCode(cookie, { language: 'pt-BR' });
+    expect(sent.at(-1)!.subject).toBe(
+      `${lastCode()} é o código para excluir sua conta do Nautavo`,
+    );
+    expect(sent.at(-1)!.html).toContain('A conta só é excluída na última');
+  });
+
+  it('keeps its code and the sign-in code apart, and neither in clear', async () => {
+    const cookie = await signedIn();
+    await passCodeWait();
+    await askCode('ana@example.com');
+    const signInCode = lastCode();
+    await askDeletionCode(cookie);
+    const code = lastCode();
+    if (signInCode !== code) {
+      expect(await refusalOf(await confirmDeletion(cookie, signInCode))).toBe(
+        'INVALID_OTP',
+      );
+      expect((await signIn('ana@example.com', code)).status).toBe(400);
+    }
+    const { results } = await env.DB.prepare(
+      'SELECT * FROM verification',
+    ).all();
+    expect(results).toHaveLength(2);
+    expect(JSON.stringify(results)).not.toContain(code);
+    expect((await confirmDeletion(cookie, code)).status).toBe(200);
     expect(await count('user')).toBe(1);
-    const fresh = await signedIn();
+  });
+
+  it('deletes nothing as the code is confirmed, then everything once', async () => {
+    const cookie = await signedIn();
     const accountId = await userId();
-    await push(fresh, [entry(ROUTE, { body: bodyOf(900_000) })]);
-    expect((await ask(EXPORT_PATH, { cookie: fresh })).status).toBe(200);
-    const deleted = await ask('/api/auth/delete-user', {
-      body: {},
-      cookie: fresh,
-    });
+    await push(cookie, [entry(ROUTE, { body: bodyOf(900_000) })]);
+    expect((await ask(EXPORT_PATH, { cookie })).status).toBe(200);
+    const authorization = await authorized(cookie);
+    expect(await count('user')).toBe(1);
+    expect(await count('sync_entry')).toBe(1);
+    expect((await pull('', cookie)).status).toBe(200);
+    // A sign-in code still waiting goes with the account.
+    await clearLimits();
+    await askCode('ana@example.com');
+
+    const deleted = await deleteWith(cookie, authorization);
     expect(deleted.status).toBe(200);
+    expect(await deleted.json()).toEqual({ success: true });
+    expect(deleted.headers.getSetCookie().join()).toMatch(
+      /session_token=;.*Max-Age=0/i,
+    );
     for (const table of [
       'user',
       'session',
@@ -428,24 +742,175 @@ describe('account routes', () => {
       'sync_part',
       'sync_state',
     ])
-      expect(await count(table)).toBe(0);
-    for (const key of [syncKey(accountId), exportKey(accountId)]) {
-      const row = await limitKey(env.RATE_LIMIT_KEY, key);
+      expect(await count(table), table).toBe(0);
+    for (const key of [
+      syncKey(accountId),
+      exportKey(accountId),
+      'code-email:ana@example.com',
+    ])
       expect(
         await env.DB.prepare('SELECT key FROM rate_limit WHERE key = ?1')
-          .bind(row)
+          .bind(await limitKey(env.RATE_LIMIT_KEY, key))
           .first(),
+        key,
       ).toBeNull();
-    }
-    const emailRow = await limitKey(
-      env.RATE_LIMIT_KEY,
-      'code-email:ana@example.com',
+    // The session is over, so the same request again finds no account.
+    expect((await deleteWith(cookie, authorization)).status).toBe(401);
+  });
+
+  it("keeps another account, its entries and its address's code", async () => {
+    const cookie = await signedIn('a_b@example.com');
+    const other = await signedIn('bia@example.com');
+    await push(other, [entry(ROUTE)]);
+    // An address the deleted one would match if `_` were a wildcard.
+    await askCode('axb@example.com');
+    const authorization = await authorized(cookie, 'a_b@example.com');
+    // Neither the code nor the authorization serves another account.
+    expect((await deleteWith(other, authorization)).status).toBe(403);
+    expect(await count('user')).toBe(2);
+    expect((await deleteWith(cookie, authorization)).status).toBe(200);
+    const left = await env.DB.prepare(
+      'SELECT identifier FROM verification',
+    ).all<{ identifier: string }>();
+    expect(left.results.map((row) => row.identifier)).toEqual([
+      'sign-in-otp-axb@example.com',
+    ]);
+    expect(await count('user')).toBe(1);
+    expect((await pull('', other)).status).toBe(200);
+    expect(await count('sync_entry')).toBe(1);
+  });
+
+  it('takes a code and an authorization only in the session that asked', async () => {
+    const cookie = await signedIn();
+    const elsewhere = await signedIn();
+    await askDeletionCode(cookie);
+    const code = lastCode();
+    expect(await refusalOf(await confirmDeletion(elsewhere, code))).toBe(
+      'OTP_EXPIRED',
     );
+    const answer = await confirmDeletion(cookie, code);
+    const { authorization } = (await answer.json()) as {
+      authorization: string;
+    };
+    expect((await deleteWith(elsewhere, authorization)).status).toBe(403);
+    // Signed out, the session that confirmed cannot delete either.
+    await ask('/api/auth/sign-out', { body: {}, cookie });
+    expect((await deleteWith(cookie, authorization)).status).toBe(401);
+    expect(await count('user')).toBe(1);
+  });
+
+  it('takes a code once, for 10 minutes, and an authorization for 5', async () => {
+    const cookie = await signedIn();
+    const lasts = async () => {
+      const row = await env.DB.prepare(
+        "SELECT expiresAt FROM verification WHERE identifier LIKE 'account-deletion:%'",
+      ).first<{ expiresAt: string }>();
+      return Math.round((Date.parse(row!.expiresAt) - Date.now()) / 60_000);
+    };
+    await askDeletionCode(cookie);
+    const code = lastCode();
+    expect(await lasts()).toBe(10);
+    const { authorization } = (await (
+      await confirmDeletion(cookie, code)
+    ).json()) as { authorization: string };
+    expect(await lasts()).toBe(5);
+    expect(await refusalOf(await confirmDeletion(cookie, code))).toBe(
+      'OTP_EXPIRED',
+    );
+    await expire();
+    expect(await refusalOf(await deleteWith(cookie, authorization))).toBe(
+      'DELETION_EXPIRED',
+    );
+    await askDeletionCode(cookie);
+    await expire();
+    expect(await refusalOf(await confirmDeletion(cookie, lastCode()))).toBe(
+      'OTP_EXPIRED',
+    );
+    expect(await count('user')).toBe(1);
+  });
+
+  it('allows 3 tries a code, at once or in turn', async () => {
+    const cookie = await signedIn();
+    await askDeletionCode(cookie);
+    const wrong = lastCode() === '000000' ? '111111' : '000000';
+    const codes: string[] = [];
+    for (let i = 0; i < 3; i++)
+      codes.push(await refusalOf(await confirmDeletion(cookie, wrong)));
+    expect(codes).toEqual(['INVALID_OTP', 'INVALID_OTP', 'TOO_MANY_ATTEMPTS']);
+    expect(await refusalOf(await confirmDeletion(cookie, lastCode()))).toBe(
+      'TOO_MANY_ATTEMPTS',
+    );
+    // A new code has its own tries: the third, right, is taken.
+    await passCodeWait();
+    await askDeletionCode(cookie);
+    const other = lastCode() === '000000' ? '111111' : '000000';
+    const atOnce = await Promise.all(
+      Array.from({ length: 6 }, () => confirmDeletion(cookie, other)),
+    );
+    const refusals = await Promise.all(atOnce.map(refusalOf));
+    expect(refusals.filter((code) => code === 'INVALID_OTP')).toHaveLength(2);
+    expect((await confirmDeletion(cookie, lastCode())).status).toBe(400);
+    expect(await count('user')).toBe(1);
+  });
+
+  it('confirms and deletes once when asked several times at once', async () => {
+    const cookie = await signedIn();
+    await askDeletionCode(cookie);
+    const code = lastCode();
+    const confirmed = await Promise.all(
+      [1, 2, 3].map(() => confirmDeletion(cookie, code)),
+    );
+    const given = confirmed.filter((answer) => answer.status === 200);
+    expect(given).toHaveLength(1);
+    const { authorization } = (await given[0].json()) as {
+      authorization: string;
+    };
+    const deleted = await Promise.all(
+      [1, 2, 3].map(() => deleteWith(cookie, authorization)),
+    );
+    expect(deleted.filter((answer) => answer.status === 200)).toHaveLength(1);
+    expect(await count('user')).toBe(0);
+  });
+
+  it('replaces the last code only once the new one was sent', async () => {
+    const cookie = await signedIn();
+    await askDeletionCode(cookie);
+    const first = lastCode();
+    await passCodeWait();
+    mocks.resendStatus = 429;
+    expect((await askDeletionCode(cookie)).status).toBe(503);
+    mocks.resendStatus = 200;
+    await clearLimits();
+    await askDeletionCode(cookie);
+    const second = lastCode();
+    if (first !== second)
+      expect(await refusalOf(await confirmDeletion(cookie, first))).toBe(
+        'INVALID_OTP',
+      );
+    // Not sent: the second still works.
+    await passCodeWait();
+    mocks.resendStatus = 429;
+    expect((await askDeletionCode(cookie)).status).toBe(503);
+    expect((await confirmDeletion(cookie, second)).status).toBe(200);
+  });
+
+  it('counts its codes with the sign-in ones and its tries, but not in the development mode', async () => {
+    const cookie = await signedIn();
+    const dev = { ...env, ENV: 'dev' };
+    for (let i = 1; i < LIMITS.codeEmail.max; i++) {
+      expect((await askDeletionCode(cookie)).status).toBe(200);
+      await passCodeWait();
+    }
+    expect((await askDeletionCode(cookie)).status).toBe(429);
+    expect((await askDeletionCode(cookie, { on: dev })).status).toBe(200);
+    for (let i = 0; i < LIMITS.signInIp.max; i++)
+      expect((await confirmDeletion(cookie, '')).status).toBe(400);
+    expect((await confirmDeletion(cookie, '')).status).toBe(429);
+    expect((await confirmDeletion(cookie, '', dev)).status).toBe(400);
+    // Turnstile is asked for there too.
     expect(
-      await env.DB.prepare('SELECT key FROM rate_limit WHERE key = ?1')
-        .bind(emailRow)
-        .first(),
-    ).toBeNull();
+      (await askDeletionCode(cookie, { on: dev, token: 'forged' })).status,
+    ).toBe(403);
   });
 });
 
@@ -991,18 +1456,22 @@ describe('the environments', () => {
       const local = without(env);
       for (const vars of [prod.vars, without(prod.vars)]) {
         await env.DB.prepare('DELETE FROM rate_limit').run();
-        const statuses: number[] = [];
-        for (let i = 0; i <= LIMITS.codeEmail.max; i++)
-          statuses.push(
-            (
-              await ask('/api/auth/email-otp/send-verification-otp', {
-                body: { email: 'ana@example.com', type: 'sign-in' },
-                headers: { [TURNSTILE_HEADER]: PASS },
-                on: { ...local, ...vars, AUTH_URL: env.AUTH_URL },
-              })
-            ).status,
-          );
-        expect(statuses).toEqual([200, 200, 200, 429]);
+        const code = () =>
+          ask('/api/auth/email-otp/send-verification-otp', {
+            body: { email: 'ana@example.com', type: 'sign-in' },
+            headers: { [TURNSTILE_HEADER]: PASS },
+            on: { ...local, ...vars, AUTH_URL: env.AUTH_URL },
+          });
+        for (let i = 0; i < LIMITS.codeEmail.max; i++) {
+          expect((await code()).status).toBe(200);
+          expect(await (await code()).json()).toMatchObject({
+            code: 'CODE_WAIT',
+          });
+          await passCodeWait();
+        }
+        const refused = await code();
+        expect(refused.status).toBe(429);
+        expect(await refused.json()).not.toHaveProperty('code');
       }
       expect(prod.d1_databases[0]).toMatchObject({
         database_name: 'nautavo-prod',
