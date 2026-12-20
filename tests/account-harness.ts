@@ -15,6 +15,7 @@ import {
 } from '../src/account-format';
 import { RESEND_URL } from '../src/account-email';
 import worker from '../src/worker';
+import { onPreview } from './preview-env';
 
 const SITE = 'https://nautavo.com';
 /** The Turnstile token the mock accepts. */
@@ -35,6 +36,8 @@ export const mocks = {
   turnstileHostname: new URL(SITE).hostname,
 };
 export let env: AccountEnv;
+/** `env` as `resetAccounts` gives it back: the site's. */
+let siteEnv: AccountEnv;
 let proxy: Awaited<ReturnType<typeof getPlatformProxy<AccountEnv>>>;
 let realFetch: typeof fetch;
 const background: Promise<unknown>[] = [];
@@ -65,7 +68,7 @@ export async function startAccounts(): Promise<void> {
       .map((s) => s.trim())
       .filter(Boolean))
       await proxy.env.DB.prepare(statement).run();
-  env = {
+  siteEnv = env = {
     ...proxy.env,
     ACCOUNTS: 'on',
     AUTH_URL: SITE,
@@ -110,7 +113,7 @@ export async function resetAccounts(): Promise<void> {
   await settled();
   sent.length = 0;
   turnstileForms.length = 0;
-  env.ENV = 'prod';
+  env = siteEnv;
   mocks.resendStatus = 200;
   mocks.turnstileHostname = new URL(SITE).hostname;
   background.length = 0;
@@ -129,7 +132,10 @@ export async function resetAccounts(): Promise<void> {
     await env.DB.prepare(`DELETE FROM "${table}"`).run();
 }
 
-/** A request to the site's Worker, from `ip`, as the browser sends it. */
+/** Answers as the preview's Worker, until `resetAccounts`. */
+export const usePreview = () => void (env = onPreview(env));
+
+/** A request to the site's Worker (or `by` another entry), from `ip`, as the browser sends it. */
 export async function ask(
   path: string,
   options: {
@@ -139,6 +145,7 @@ export async function ask(
     ip?: string;
     cookie?: string;
     on?: AccountEnv | Partial<AccountEnv>;
+    by?: typeof worker;
   } = {},
 ): Promise<Response> {
   const answer = answerOf(path, options);
@@ -157,7 +164,7 @@ async function answerOf(
     typeof options.body === 'string'
       ? options.body
       : options.body && JSON.stringify(options.body);
-  const response = await worker.fetch(
+  const response = await (options.by ?? worker).fetch(
     new Request(`${SITE}${path}`, {
       method: options.method ?? (body !== undefined ? 'POST' : 'GET'),
       headers: {

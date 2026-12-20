@@ -22,9 +22,6 @@ import { PACES, type PacedService, type Slot } from './service-pace.ts';
 
 /** What every proxy needs of the environment (wrangler.jsonc). */
 export interface ProxyEnv {
-  /** `dev` for the development mode (src/dev-mode.ts); anything else is
-   * production. */
-  ENV?: string;
   /** The site's origin, named to the service in the User-Agent and Referer. */
   AUTH_URL?: string;
   /** The worldwide pace, one instance per service (src/service-pace.ts). */
@@ -207,7 +204,7 @@ export function perConnection<E extends ProxyEnv>(
       mark(c, 'not_configured');
       return proxyAnswer(c, 503, messages.unavailable);
     }
-    if (isDevelopment(env.ENV)) return next();
+    if (isDevelopment(env)) return next();
     const key = `${name}:${c.req.header('cf-connecting-ip') ?? ''}`;
     if (binding) {
       const { success } = await binding.limit({

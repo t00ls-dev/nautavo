@@ -3439,7 +3439,7 @@ setupServices({
   },
 });
 // Development in Settings, only in a development build (src/dev-mode.ts).
-if (import.meta.env.ENV === 'dev')
+if (import.meta.env.PREVIEW)
   void import('./dev-settings').then(({ setupDevSettings }) =>
     setupDevSettings(),
   );

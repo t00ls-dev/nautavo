@@ -22,6 +22,7 @@ import {
   startAccounts,
   stopAccounts,
   turnstileForms,
+  usePreview,
 } from './account-harness';
 import {
   base,
@@ -290,8 +291,8 @@ for (const { name, site, chosen } of [
           void mockTurnstile(page, undefined, { challenge, hold: !challenge }),
       });
       await page.clock.install();
-      // The Worker in the page's mode, as ENV gives it to both.
-      if (site === devBase) env.ENV = 'dev';
+      // The Worker in the page's mode, as the profile gives it to both.
+      if (site === devBase) usePreview();
       if (chosen) {
         await openArea(page, 'settings');
         await page.locator('label:has(#show-turnstile)').click();

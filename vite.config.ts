@@ -25,11 +25,14 @@ import {
   type BuildSources,
 } from './src/security-headers.ts';
 import {
+  behindAccess,
   devBrandFile,
   devIcons,
   devPage,
-  isDevelopment,
+  isPreviewProfile,
+  profileLine,
   withCookies,
+  type Profile,
 } from './src/dev-mode.ts';
 import { siteUrl, withSite } from './src/site.ts';
 import worker from './src/worker.ts';
@@ -49,31 +52,28 @@ const POSTHOG_KEY = process.env.VITE_PUBLIC_POSTHOG_KEY ?? '';
 const TURNSTILE_KEY = process.env.VITE_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 
 /**
- * The variables of the Wrangler environment a page is made for
- * (wrangler.jsonc, whose environments do not inherit them): the one
+ * The Wrangler profile a page is made for (wrangler.jsonc, whose
+ * environments inherit its `main` and not its variables): the one
  * CLOUDFLARE_ENV names, else prod for a build and its preview, as Deploy
  * builds, and the top level for the development server and the tests.
  * TypeScript reads the file's comments and trailing commas; Wrangler itself
  * does not load in the tools that read this configuration.
  */
-function workerVars(built: boolean): Record<string, unknown> {
-  const env = process.env.CLOUDFLARE_ENV ?? (built ? 'prod' : undefined);
+function workerProfile(built: boolean): Profile {
+  const name = process.env.CLOUDFLARE_ENV ?? (built ? 'prod' : undefined);
   const { config, error } = ts.parseConfigFileTextToJson(
     'wrangler.jsonc',
     readFileSync('wrangler.jsonc', 'utf8'),
   ) as {
-    config?: {
-      vars?: Record<string, unknown>;
-      env?: Record<string, { vars?: Record<string, unknown> }>;
-    };
+    config?: Partial<Profile> & { env?: Record<string, Partial<Profile>> };
     error?: unknown;
   };
-  const vars = env ? config?.env?.[env]?.vars : config?.vars;
-  if (error || !vars)
+  const profile = name ? config?.env?.[name] : config;
+  if (error || !profile?.vars)
     throw new Error(
-      `wrangler.jsonc has no variables for ${env ?? 'the top level'}.`,
+      `wrangler.jsonc has no variables for ${name || 'the top level'}.`,
     );
-  return vars;
+  return { name, main: profile.main ?? config?.main, vars: profile.vars };
 }
 
 /**
@@ -243,22 +243,29 @@ function simulation(): Plugin {
   };
 }
 
-/** Files in public/ that the build rewrites: the site address and the security headers. */
+/** Files in public/ that the build rewrites: the site address, the security
+ * headers and the profile it is made for. */
 const publicFiles = (
   sources: BuildSources,
   noindex: boolean,
+  profile: string | undefined,
 ): Record<string, (text: string) => string> => ({
   'sitemap.xml': (text) => withSite(text, SITE),
   'robots.txt': (text) => withSite(text, SITE),
   'llms.txt': (text) => withSite(text, SITE),
-  _headers: (text) => headersFile(text, SITE, sources, noindex),
+  _headers: (text) =>
+    `${profileLine(profile)}\n${headersFile(text, SITE, sources, noindex)}`,
 });
 
 /**
  * Emits the rewritten copies of `publicFiles`, which replace their sources
  * from public/ in the output, as the manifest's copy does.
  */
-function publicRewrites(sources: BuildSources, noindex: boolean): Plugin {
+function publicRewrites(
+  sources: BuildSources,
+  noindex: boolean,
+  profile: string | undefined,
+): Plugin {
   let root = '';
   return {
     name: 'public-rewrites',
@@ -268,7 +275,7 @@ function publicRewrites(sources: BuildSources, noindex: boolean): Plugin {
     },
     async generateBundle() {
       for (const [file, rewrite] of Object.entries(
-        publicFiles(sources, noindex),
+        publicFiles(sources, noindex, profile),
       ))
         this.emitFile({
           type: 'asset',
@@ -403,29 +410,28 @@ export const BUILD_INPUT: Record<string, string> = {
 };
 
 export default defineConfig(({ command, isPreview }) => {
-  const vars = workerVars(command === 'build' || isPreview === true);
+  const profile = workerProfile(command === 'build' || isPreview === true);
+  const { vars } = profile;
   // The account's section and Turnstile come only with a page made for an
   // environment with accounts and a build with the site key; both are
   // constants in the bundle, so the account's chunk is left out of a build
   // without them, as the analytics' SDK is without its key.
   const accounts = vars.ACCOUNTS === 'on' && TURNSTILE_KEY !== '';
-  const development = isDevelopment(vars.ENV);
-  // Not a mode: whether only the people Cloudflare Access lets in reach the
-  // pages, which is so in either mode on the preview.
-  const behindAccess = vars.BEHIND_ACCESS === 'on';
+  const development = isPreviewProfile(profile);
+  const access = behindAccess(vars);
   // Neither development nor a protected copy counts as use of the site,
   // whatever key it is given.
-  const posthogKey = development || behindAccess ? '' : POSTHOG_KEY;
+  const posthogKey = development || access ? '' : POSTHOG_KEY;
   const sources: BuildSources = { analytics: posthogKey !== '', accounts };
   return {
     base: '/',
     plugins: [
       ...(development ? [pages('development-pages', devPage)] : []),
-      ...(behindAccess ? [pages('access-pages', withCookies)] : []),
+      ...(access ? [pages('access-pages', withCookies)] : []),
       pageNav(),
       siteAddress(SITE),
       headersStamp(SITE, sources, development),
-      publicRewrites(sources, development),
+      publicRewrites(sources, development, profile.name),
       brandAssets(development),
       workersParity(),
       simulation(),
@@ -433,8 +439,8 @@ export default defineConfig(({ command, isPreview }) => {
     define: {
       'import.meta.env.SITE_URL': JSON.stringify(SITE),
       'import.meta.env.VITE_PUBLIC_POSTHOG_KEY': JSON.stringify(posthogKey),
-      'import.meta.env.ENV': JSON.stringify(development ? 'dev' : 'prod'),
-      'import.meta.env.BEHIND_ACCESS': JSON.stringify(behindAccess ? 'on' : ''),
+      'import.meta.env.PREVIEW': JSON.stringify(development),
+      'import.meta.env.BEHIND_ACCESS': JSON.stringify(access ? 'on' : ''),
       'import.meta.env.BUILD_ID': JSON.stringify(development ? buildId() : ''),
       'import.meta.env.ACCOUNTS': JSON.stringify(accounts),
       'import.meta.env.VITE_PUBLIC_TURNSTILE_SITE_KEY': JSON.stringify(

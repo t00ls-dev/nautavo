@@ -89,10 +89,7 @@
   // environment without accounts has no account section. Turnstile's site key
   // is not here: the build takes it from VITE_PUBLIC_TURNSTILE_SITE_KEY, out
   // of the repository, and without it shows no account section either.
-  // ENV is read by both too (src/dev-mode.ts): only "dev" turns the
-  // development mode on, and a missing or other value is production.
   "vars": {
-    "ENV": "prod",
     "ACCOUNTS": "on",
     "AUTH_URL": "http://127.0.0.1:8787",
     "EMAIL_FROM": "Nautavo <no-reply@localhost>",
@@ -148,7 +145,6 @@
       ],
       // Empty here; Deploy fills them in.
       "vars": {
-        "ENV": "prod",
         "ACCOUNTS": "on",
         "AUTH_URL": "",
         "EMAIL_FROM": "",
@@ -160,6 +156,14 @@
     // from .dev.vars.preview on that server.
     "preview": {
       "name": "nautavo-preview",
+      // The profile itself is the development mode (src/dev-mode.ts): the
+      // build knows it by its name and the Worker by this entry, the site's
+      // with Nautavo's request limits off, those on email codes included.
+      // Only for a profile behind a protection of its own (the preview's is
+      // Cloudflare Access), never on an address open to the public. Its
+      // tests can spend quotas shared with prod, such as Resend's
+      // (docs/HOSTING.md).
+      "main": "src/worker-preview.ts",
       "workers_dev": false,
       "preview_urls": false,
       "d1_databases": [
@@ -195,20 +199,12 @@
           "simple": { "limit": 60, "period": 60 },
         },
       ],
-      // ENV alone chooses the mode; as "prod" the preview is as the site,
-      // limits included. The build and the Worker both read it here, so
-      // change it here and build again, never in .dev.vars.preview, which
-      // only the Worker reads. BEHIND_ACCESS chooses no mode: the build then
-      // sends the site's cookies, which Cloudflare Access asks for, with
-      // every request to itself, and leaves the analytics out.
+      // With BEHIND_ACCESS the build sends the site's cookies, which
+      // Cloudflare Access asks for, with every request to itself, and leaves
+      // the analytics out; without it the Worker keeps its request limits
+      // and the build stops.
       // AUTH_URL and EMAIL_FROM are empty here; .dev.vars.preview sets them.
-      // ENV "dev" turns Nautavo's
-      // request limits off, those on email codes included: only for local
-      // use or behind a protection of its own (the preview's is Cloudflare
-      // Access), never on an address open to the public. Its tests can spend
-      // quotas shared with prod, such as Resend's (docs/HOSTING.md).
       "vars": {
-        "ENV": "dev",
         "BEHIND_ACCESS": "on",
         "ACCOUNTS": "on",
         "AUTH_URL": "",

@@ -78,8 +78,7 @@ const fillingSize = (width: number) =>
  * all along the check, as Development in Settings may ask for
  * (src/dev-settings.ts). Either way the check is the same. */
 const appearance = (): 'interaction-only' | 'always' =>
-  import.meta.env.ENV === 'dev' &&
-  readPreference(PREFERENCE.showTurnstile) === 'on'
+  import.meta.env.PREVIEW && readPreference(PREFERENCE.showTurnstile) === 'on'
     ? 'always'
     : 'interaction-only';
 
