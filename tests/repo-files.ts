@@ -9,7 +9,7 @@ const ROOT = resolve(__dirname, '..');
 /** The absolute path of a repository file or folder, such as `docs`. */
 export const repoPath = (path: string): string => resolve(ROOT, path);
 
-/** The text of a repository file, such as `index.html` or `src/seo.ts`. */
+/** The text of a repository file, such as `plan.html` or `src/seo.ts`. */
 export const readRepoFile = (path: string): string =>
   readFileSync(resolve(ROOT, path), 'utf8');
 

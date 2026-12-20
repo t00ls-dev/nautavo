@@ -86,7 +86,7 @@
   <body class="help-page" data-page="help">
     <div class="top-edge" aria-hidden="true"></div>
     <header>
-      <a aria-label="Nautavo" class="brand" href="./"
+      <a aria-label="Nautavo" class="brand" href="./plan"
         ><img
           class="brand-icon"
           src="/src/brand/icon.svg"
@@ -405,15 +405,16 @@
           rail on the left has the four areas at the top and Help and What's new
           at its foot. Plan is the route panel and the map. Another area shows
           in their place and leaves the route, its points, the map and the panel
-          as they were, so going back to Plan continues where you left off.
-          Reloading the page opens the same area again. The bar steps aside
-          while the keyboard is open or you place a point with the crosshair,
-          and the navigation screen covers it. Help and What's new open in the
-          same place: Plan, or your browser's Back, returns to the route you
-          were editing, with what you had typed. If you opened Help or What's
-          new from its own address, or reloaded it, the planner opens with the
-          route in that address, calculated again. My account shows only where
-          accounts are offered.
+          as they were, so going back to Plan continues where you left off. Each
+          area has its own address, such as /saved, so a reload or a bookmark
+          opens it, and your browser's Back and Forward go over the areas you
+          opened, with your route kept. The bar steps aside while the keyboard
+          is open or you place a point with the crosshair, and the navigation
+          screen covers it. Help and What's new open in the same place: Plan, or
+          your browser's Back, returns to the route you were editing, with what
+          you had typed. If you opened Help or What's new from its own address,
+          or reloaded it, the planner opens with the route in that address,
+          calculated again. My account shows only where accounts are offered.
         </p>
         <p>
           The route panel is a side panel on wide screens, with a button in its
@@ -1695,14 +1696,17 @@
           esquerda tem as quatro áreas no topo e Ajuda e Novidades no pé.
           Planejar é o painel da rota e o mapa. Outra área aparece no lugar
           deles e deixa a rota, os pontos, o mapa e o painel como estavam, e
-          voltar a Planejar continua de onde você parou. Recarregar a página
-          abre a mesma área de novo. A barra sai do caminho enquanto o teclado
-          está aberto ou você marca um ponto com a mira, e a tela de navegação a
-          cobre. Ajuda e Novidades abrem no mesmo lugar: Planejar, ou o Voltar
-          do navegador, leva de volta à rota que você estava editando, com o que
-          você tinha digitado. Se você abriu Ajuda ou Novidades pelo endereço
-          próprio, ou recarregou a página, o planejador abre com a rota desse
-          endereço, calculada de novo. Minha conta só aparece onde há contas.
+          voltar a Planejar continua de onde você parou. Cada área tem seu
+          próprio endereço, como /saved, que recarregar a página ou um favorito
+          do navegador abre, e o Voltar e o Avançar do navegador passam pelas
+          áreas que você abriu, com a sua rota mantida. A barra sai do caminho
+          enquanto o teclado está aberto ou você marca um ponto com a mira, e a
+          tela de navegação a cobre. Ajuda e Novidades abrem no mesmo lugar:
+          Planejar, ou o Voltar do navegador, leva de volta à rota que você
+          estava editando, com o que você tinha digitado. Se você abriu Ajuda ou
+          Novidades pelo endereço próprio, ou recarregou a página, o planejador
+          abre com a rota desse endereço, calculada de novo. Minha conta só
+          aparece onde há contas.
         </p>
         <p>
           O painel da rota é um painel lateral em telas largas, com um botão no
@@ -2710,30 +2714,7 @@
         </p>
       </article>
     </main>
-    <!-- The planner's main navigation (src/app-nav.ts). -->
-    <nav id="app-nav" class="app-nav" aria-label="Main">
-      <a id="nav-plan" data-area-link href="./">Plan</a
-      ><a id="nav-saved" data-area-link href="./">Saved</a
-      ><a id="nav-account" data-area-link href="./" hidden>My account</a
-      ><a id="nav-settings" data-area-link href="./">Settings</a
-      ><a id="nav-help" data-page-link href="./help" aria-current="page">Help</a
-      ><a id="nav-changelog" data-page-link href="./changelog">What's new</a
-      ><button
-        id="nav-more"
-        type="button"
-        aria-current="true"
-        aria-expanded="false"
-        aria-controls="more-menu"
-      >
-        More
-      </button>
-    </nav>
-    <div id="more-menu" class="more-menu" role="group" aria-label="More" hidden>
-      <a id="more-settings" data-area-link href="./">Settings</a
-      ><a id="more-help" data-page-link href="./help" aria-current="page"
-        >Help</a
-      ><a id="more-changelog" data-page-link href="./changelog">What's new</a>
-    </div>
+    <!-- page-nav -->
     <script type="module" src="/src/help.ts"></script>
   </body>
 </html>

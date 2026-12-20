@@ -636,6 +636,91 @@ test.describe('bottom sheet', () => {
     await expect(page.locator('#route-panel')).toBeHidden();
   });
 
+  for (const route of [false, true])
+    test(`a drag never takes the sheet below its closed height, ${route ? 'with' : 'without'} a route`, async ({
+      page,
+      context,
+    }) => {
+      await mockRouting(page);
+      await page.goto(route ? twoPointLink('pt') : `${base}plan?lang=pt`);
+      if (route)
+        await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+      const handle = page.locator('#panel-toggle');
+      const panel = page.locator('#route-panel');
+      const actions = route
+        ? ['#save-route', '#export', '.import-button']
+        : ['.import-button'];
+      const stands = () =>
+        page.evaluate(() => {
+          const box = (id: string) => {
+            const { top, bottom } = document
+              .getElementById(id)!
+              .getBoundingClientRect();
+            return [top, bottom].map(Math.round);
+          };
+          return { sheet: box('sheet'), bar: box('action-bar') };
+        });
+      const session = await context.newCDPSession(page);
+      const touch = (
+        type: 'touchStart' | 'touchMove' | 'touchEnd',
+        y?: number,
+      ) =>
+        session.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: y === undefined ? [] : [{ x: 195, y }],
+        });
+      const start = async (on: string) => {
+        const box = (await page.locator(on).boundingBox())!;
+        const y = box.y + 10;
+        await touch('touchStart', y);
+        return y;
+      };
+      const still = () => expect.poll(() => sheetHeight(page));
+      await handle.click();
+      await expect(panel).toBeHidden();
+      await still().toBeLessThan(150);
+      const closed = await stands();
+      const nav = (await page.locator('#app-nav').boundingBox())!;
+      expect(closed.bar[1]).toBe(Math.round(nav.y));
+      // Held and pulled down from closed, it does not move.
+      const from = await start('#panel-toggle');
+      for (const down of [10, 40, 90, 140]) {
+        await touch('touchMove', Math.min(843, from + down));
+        expect(await stands(), `${down} down`).toEqual(closed);
+        for (const action of actions)
+          await expect(page.locator(action)).toBeInViewport({ ratio: 1 });
+      }
+      await touch('touchEnd');
+      await expect(panel).toBeHidden();
+      expect(await stands()).toEqual(closed);
+      // From open, by the handle and by the panel itself: it stops there too,
+      // its actions whole all the way, and the same drag opens it again.
+      for (const on of ['#panel-toggle', '#route-panel']) {
+        await handle.click();
+        await expect(panel).toBeVisible();
+        await still().toBe(429);
+        const top = await start(on);
+        for (let y = top + 12; y < 843; y += 12) {
+          await touch('touchMove', y);
+          const { sheet, bar } = await stands();
+          expect(bar[1], `${on} at ${y}`).toBeLessThanOrEqual(closed.bar[1]);
+          expect(sheet[0]).toBeLessThanOrEqual(closed.sheet[0]);
+        }
+        expect(await stands()).toEqual(closed);
+        await touch('touchMove', top);
+        await touch('touchEnd');
+        await expect(panel).toBeVisible();
+        await still().toBe(429);
+        await start(on);
+        for (let y = top + 60; y < 843; y += 60) await touch('touchMove', y);
+        await touch('touchEnd');
+        await expect(panel).toBeHidden();
+        await still().toBe(closed.sheet[1] - closed.sheet[0]);
+      }
+      for (const action of actions)
+        await expect(page.locator(action)).toBeInViewport({ ratio: 1 });
+    });
+
   test('a tap on the handle presses nothing that moved under the finger (#256)', async ({
     page,
   }) => {
@@ -1553,8 +1638,8 @@ test.describe('touch accessibility at 320 px', () => {
   }) => {
     for (const path of pagePaths) {
       await page.goto(base + path);
-      // Help and What's new have no field.
-      if (path === 'help' || path === 'changelog') {
+      // The pages beside the app have no field.
+      if (path) {
         await expect(page.locator('input, select, textarea')).toHaveCount(0);
         continue;
       }

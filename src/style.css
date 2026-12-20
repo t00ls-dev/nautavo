@@ -195,6 +195,11 @@ textarea:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
+/* What a script focused after a tap has no ring until a key is used
+   (src/focus-ring.ts). */
+body:not([data-keyboard]) [data-quiet-focus]:focus-visible {
+  outline: none;
+}
 .button-icon {
   flex: 0 0 20px;
   pointer-events: none;
@@ -491,8 +496,8 @@ header button.icon-control {
 }
 
 /* The main navigation (src/app-nav.ts): Plan, Saved, My account and More on
-   phones, on wide screens every area and no More; also on Help and What's new
-   opened on their own. Fixed and before the page's other parts, with no
+   phones, on wide screens every area and no More; also on the pages opened on their
+   own (src/page-nav.html). Fixed and before the page's other parts, with no
    layer of its own, so what opens from the planner over the
    whole screen (the Export and Map layers sheets, full screen, dialogs)
    covers it; nothing else reaches it, since the planner stops where it
@@ -853,7 +858,8 @@ header button.icon-control {
 .area-title:focus {
   outline: none;
 }
-.area-title:focus-visible {
+/* Only from the keyboard (`watchInput` in src/focus-ring.ts). */
+[data-keyboard] .area-title:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -3752,6 +3758,11 @@ dialog.nav-notice.account-delete-sheet::after {
   .planner:not(.sheet-dragging) .sheet {
     transition: height 180ms ease-out;
   }
+  /* At the lowest a drag takes it, the sheet is as it is closed; the panel
+     stays in the page, for the finger may be on it. */
+  .planner.sheet-dragging.panel-closed #route-panel {
+    padding-block: 0;
+  }
   /* A point field raises the sheet at once (#204): iOS brings the focused
      field into view from where it is when focus lands, so a sheet still
      growing left the field and its menu above the screen. */
@@ -4333,14 +4344,10 @@ dialog.nav-notice.account-delete-sheet::after {
   z-index: 1;
   top: 0;
 }
-.help-page #back {
-  white-space: nowrap;
-}
-/* Narrow phones keep the logo and drop the brand text, so the language and
-   Back to map (Voltar ao mapa) fit on one line; Help and What's new have
-   neither. */
+/* Narrow phones keep the logo and drop the brand text on the page not found,
+   the only one with a language menu in its header. */
 @media (max-width: 379px) {
-  .help-page:not(:has(> .app-nav)) .brand-name {
+  .not-found-page .brand-name {
     display: none;
   }
 }
@@ -4356,8 +4363,8 @@ dialog.nav-notice.account-delete-sheet::after {
   /* A section opened from the index shows below the sticky header. */
   scroll-margin-top: 72px;
 }
-/* Help and What's new on their own (reloaded, or by their address) look as the
-   planner's area of the same text (`.page-area`). */
+/* The pages on their own (reloaded, or by their address) look as the planner's
+   area of the same text (`.page-area`). */
 .help-page:has(> .app-nav) h1 {
   margin: 0 0 12px;
   font-size: 22px;

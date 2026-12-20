@@ -139,15 +139,16 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
           RATE_LIMIT_KEY: ${{ secrets.RATE_LIMIT_KEY }}
-      # The published page must be the one just built, and the account's
-      # Worker must answer (200 without a session); a failure here leaves a
-      # red run to act on (CONTRIBUTING.md, Publication).
+      # The root must lead to the page just built (it redirects to Plan,
+      # public/_redirects), and the account's Worker must answer (200 without
+      # a session); a failure here leaves a red run to act on
+      # (CONTRIBUTING.md, Publication).
       - name: Check the published site
         if: steps.current.outputs.publish == 'true'
         run: |
           for attempt in 1 2 3 4 5 6; do
-            if curl -fsS --max-time 20 "$SITE_ORIGIN/" -o /tmp/live.html &&
-              cmp -s /tmp/live.html dist/index.html &&
+            if curl -fsSL --max-time 20 "$SITE_ORIGIN/" -o /tmp/live.html &&
+              cmp -s /tmp/live.html dist/plan.html &&
               curl -fsS --max-time 20 "$SITE_ORIGIN/api/auth/get-session" \
                 -o /dev/null; then
               echo "$SITE_ORIGIN serves $SHA, with the account."

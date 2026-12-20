@@ -61,7 +61,7 @@ test('the preview redirects .html and trailing-slash pages to their public URL, 
   request,
 }) => {
   for (const [from, to] of [
-    ['index.html', base],
+    ['plan.html', base + 'plan'],
     ['help.html?lang=pt', base + 'help?lang=pt'],
     ['changelog.html', base + 'changelog'],
     ['help/', base + 'help'],
@@ -77,11 +77,14 @@ test('a browser that installed the former service worker is released from it and
   context,
 }) => {
   await mockServices(context);
-  // The former app shell: a worker that caches the page and answers it.
+  // The former app shell: a worker that caches the page, which was the
+  // root's then, and answers it.
   const former = `
     self.addEventListener('install', (e) => e.waitUntil(
       caches.open('nautavo-shell-0000000000000000')
-        .then((c) => c.add('/')).then(() => self.skipWaiting())));
+        .then(async (c) => c.put('/', new Response(
+          await (await fetch('/plan')).blob())))
+        .then(() => self.skipWaiting())));
     self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
     self.addEventListener('fetch', (e) => e.respondWith(
       caches.match(e.request).then((r) => r || fetch(e.request))));`;

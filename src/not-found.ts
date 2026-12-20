@@ -28,7 +28,7 @@ function apply() {
   $('not-found-en').hidden = lang !== 'en';
   $('not-found-pt').hidden = lang !== 'pt';
   // The hash may hold a route, which the planner then opens.
-  const planner = `/${pageQuery(lang)}${location.hash}`;
+  const planner = `/plan${pageQuery(lang)}${location.hash}`;
   document
     .querySelectorAll<HTMLAnchorElement>('.brand, .not-found-back')
     .forEach((link) => (link.href = planner));

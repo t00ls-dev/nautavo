@@ -9,9 +9,17 @@ The site is deployed from `main` after every merge, so there are no versions: an
 ### Changed
 
 - Deleting the account now takes four steps: what leaves the account and what stays, a code sent to your email, that code, and the word DELETE typed before the red button, the only one that deletes. The code is always asked for, also right after signing in, works only for the deletion, and confirming it only moves on; Cancel works in every step before the end. The first step also offers a copy of your data. A receipt says Account deleted only once the server confirms it.
+- Plan, Saved, My account and Settings now have their own addresses (`/plan`, `/saved`, `/account` and `/settings`), which a reload, a bookmark or a new tab opens, and the browser's Back and Forward go over the areas you opened, keeping the route you are editing. The old address goes to Plan for now, and the links you have shared keep working.
+- The terms, the privacy page, the comparisons and the guides have the main navigation, as Help does, in place of Back to map and the language menu; the language is chosen in Settings. From Sign in, the terms and the privacy page open in the same tab, and the browser's Back returns to the form with the email you typed.
 - In My account, the icon of Delete account is red too, as its name.
 - After each code sent, to sign in or to delete the account, asking for another one waits 60 seconds and says how long is left; the code already sent keeps working meanwhile.
 - Cloudflare Turnstile's check in My account now shows only when it needs you to answer something: signing in, asking for a new code and deleting the account check in the background otherwise, with no box and no empty room.
+
+### Fixed
+
+- On an iPhone, going from one area to another by touch no longer draws a blue outline round the area's title or a button of the navigation; it shows only for who uses a keyboard.
+- On phones, dragging the route panel down stops at its closed height; before, it went on over the navigation at the bottom and cut off Save route, Export and Import until it was let go.
+- Reloading the page in Settings in Portuguese no longer shows Move points and the units in English.
 
 ## 2026-12-19
 

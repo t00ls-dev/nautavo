@@ -130,7 +130,7 @@ describe('security headers', () => {
   });
 
   it('stamp the pages anew when the analytics are added', async () => {
-    const page = readRepoFile('index.html');
+    const page = readRepoFile('plan.html');
     expect(
       await withHeadersStamp(page, undefined, { analytics: true }),
     ).not.toBe(await withHeadersStamp(page));
@@ -185,7 +185,7 @@ describe('security headers', () => {
     expect(preview.slice(preview.lastIndexOf('/*\n'))).toContain(
       '\n  X-Robots-Tag: noindex\n',
     );
-    const page = readRepoFile('index.html');
+    const page = readRepoFile('plan.html');
     expect(await withHeadersStamp(page, undefined, {}, true)).not.toBe(
       await withHeadersStamp(page),
     );
@@ -199,7 +199,7 @@ describe('security headers', () => {
   });
 
   it('stamp every page, so a change to them reaches stored pages', async () => {
-    const page = readRepoFile('index.html');
+    const page = readRepoFile('plan.html');
     const stamp = (html: string) =>
       /<!-- Security headers ([0-9a-f]{16}) /.exec(html)?.[1];
     const ours = await withHeadersStamp(page);
@@ -214,13 +214,13 @@ describe('security headers', () => {
     ).not.toBe(stamp(ours));
   });
 
-  it('keep Cloudflare from rewriting every page in the sitemap', () => {
+  it('keep Cloudflare from rewriting every page in the sitemap and every area', () => {
     const rules = readRepoFile('public/_headers').split('\n');
     const paths = [
       ...readRepoFile('public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g),
     ].map(([, loc]) => new URL(loc).pathname);
     expect(paths.length).toBeGreaterThan(0);
-    for (const path of new Set(paths))
+    for (const path of new Set([...paths, '/saved', '/account', '/settings']))
       expect(rules[rules.indexOf(path) + 1], path).toBe(
         '  Cache-Control: public, max-age=0, must-revalidate, no-transform',
       );

@@ -7,6 +7,7 @@ import {
   openArea,
   overlapping,
   PLANNER_OVERLAYS,
+  previewBase,
   reachedControls,
   safeArea,
   NO_INSETS,
@@ -21,7 +22,7 @@ import {
 } from './app-helpers';
 import { closeDevices, device, mockTurnstile } from './account-browser';
 import { favorite } from './library-fixture';
-import { defaults, encodeState } from '../src/core';
+import { decodeState, defaults, encodeState } from '../src/core';
 import { mapIdle, mockBasemap, scriptedTouches } from './map-helpers';
 
 // The main navigation's four areas (src/app-areas.ts): Plan, Saved, Settings
@@ -722,84 +723,318 @@ for (const { width, height } of [
     expect(covered).toBe(true);
   });
 
-test('Plan is where the page opens, with no area in the link', async ({
-  page,
-}) => {
-  await routed(page);
-  const address = page.url();
-  expect(address.startsWith(base)).toBe(true);
-  for (const area of AREAS.slice(1)) {
-    await openArea(page, area);
-    expect(page.url()).toBe(address);
-  }
-  // A new visit to the same address, in a tab with a history of its own.
-  await page.goto('about:blank');
-  await page.goto(address);
-  await expect(page.locator('#nav-plan')).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
-  await expect(page.locator('#settings-area')).toBeHidden();
-});
+/** The address shown: its path, language and route. */
+const addressOf = (page: Page) => {
+  const { pathname, search, hash } = new URL(page.url());
+  return { pathname, search, hash };
+};
 
-for (const area of ['saved', 'account', 'settings'] as const)
-  test(`a reload in ${area} opens it again, with one entry of the history and only its name kept`, async ({
+for (const language of ['en', 'pt'] as const)
+  test(`the root goes to Plan with the language and the route of an old link, in ${language}`, async ({
     page,
+    request,
   }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await routed(page, 'pt');
-    const state = () => page.evaluate(() => history.state as unknown);
-    const length = await page.evaluate(() => history.length);
-    const address = page.url();
-    for (const passed of ['settings', 'saved', 'plan', area] as const)
-      if (passed !== (await page.locator('body').getAttribute('data-area')))
-        await openArea(page, passed);
-    expect(await state()).toEqual({ area });
-    await page.reload();
-    await expect(page.locator(`#${area}-area`)).toBeVisible();
-    await expect(page.locator(`#nav-${area}`)).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    const link = new URL(twoPointLink(language));
+    const root = await request.get(`${link.origin}/${link.search}`, {
+      maxRedirects: 0,
+    });
+    expect(root.status()).toBe(302);
+    expect(root.headers().location).toBe(`/plan${link.search}`);
+    await page.goto(link.href);
     await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
-    // Nobody moved the focus: it stays with the page, with no ring round the
-    // title; from the keyboard the ring shows as ever.
-    await expect(page.locator('body')).toBeFocused();
-    await page.keyboard.press('Tab');
-    const focused = page.locator(':focus-visible');
-    await expect(focused).toHaveCount(1);
-    await expect(focused).not.toHaveCSS('outline-style', 'none');
-    expect(await state()).toEqual({ area });
-    expect(page.url()).toBe(address);
-    expect(await page.evaluate(() => history.length)).toBe(length);
-    // Plan again: nothing is left to open.
-    await openArea(page, 'plan');
-    expect(await state()).toBeNull();
-    await page.reload();
+    const { pathname, search, hash } = addressOf(page);
+    expect([pathname, search]).toEqual(['/plan', link.search]);
+    expect(decodeState(hash).points).toEqual(decodeState(link.hash).points);
     await expect(page.locator('body')).toHaveAttribute('data-area', 'plan');
   });
 
-test('the area kept joins what the history entry already holds, and an unknown one opens Plan', async ({
+for (const area of AREAS)
+  test(`${area} opens and reloads at its own address, with the route of its link`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { search, hash } = new URL(twoPointLink('pt'));
+    const shown = async () => {
+      await expect(page.locator('body')).toHaveAttribute('data-area', area);
+      await expect(page.locator(`#nav-${area}`)).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+      await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+      // Nobody moved the focus: it stays with the page, with no ring round
+      // the title; from the keyboard the ring shows as ever.
+      await expect(page.locator('body')).toBeFocused();
+      await page.keyboard.press('Tab');
+      const focused = page.locator(':focus-visible');
+      await expect(focused).toHaveCount(1);
+      await expect(focused).not.toHaveCSS('outline-style', 'none');
+      expect(addressOf(page)).toMatchObject({ pathname: `/${area}`, search });
+      expect(decodeState(addressOf(page).hash).points).toEqual(
+        decodeState(hash).points,
+      );
+    };
+    const response = await page.goto(`${base}${area}${search}${hash}`);
+    expect(response!.status()).toBe(200);
+    await shown();
+    const length = await page.evaluate(() => history.length);
+    await page.reload();
+    await shown();
+    expect(await page.evaluate(() => history.length)).toBe(length);
+    // Nobody signed in: nothing of an account shows.
+    if (area === 'account') {
+      await expect(page.locator('#account-out')).toBeVisible();
+      await expect(page.locator('#account-in')).toBeHidden();
+    }
+  });
+
+// On an iPhone a tap gives what it taps no focus, and the browser then takes
+// the title's, which a script gives, for the keyboard's (`:focus-visible`).
+// Here that match comes from a real key, and the tap after it is told to the
+// page alone.
+test("an area's title has a ring from the keyboard only, with the focus on it either way", async ({
   page,
 }) => {
-  await routed(page);
-  const state = () => page.evaluate(() => history.state as unknown);
-  const put = (state: unknown) =>
-    page.evaluate((state) => history.replaceState(state, ''), state);
-  await put({ other: 1 });
-  await openArea(page, 'saved');
-  expect(await state()).toEqual({ other: 1, area: 'saved' });
-  // An edit writes the route in the address and keeps the state.
-  await openArea(page, 'plan');
-  await page.locator('#reverse').click();
-  expect(await state()).toEqual({ other: 1 });
-  for (const area of ['elsewhere', 'constructor', 'help', 3]) {
-    await put({ other: 1, area });
-    await page.reload();
-    await expect(page.locator('body')).toHaveAttribute('data-area', 'plan');
-    expect(await state()).toEqual({ other: 1 });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${base}plan`);
+  const ringed = async (area: AppArea, ring: boolean) => {
+    const title = page.locator(`#${area}-title`);
+    await expect(title).toBeFocused();
+    expect(await title.evaluate((e) => e.matches(':focus-visible'))).toBe(true);
+    await expect(title).toHaveCSS('outline-style', ring ? 'solid' : 'none');
+  };
+  const tapped = () =>
+    page.evaluate(() =>
+      document.body.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true }),
+      ),
+    );
+  for (const area of ['saved', 'account'] as const) {
+    await page.locator(`#nav-${area}`).focus();
+    await page.keyboard.press('Enter');
+    await ringed(area, true);
+    await tapped();
+    await ringed(area, false);
+  }
+  await page.goBack();
+  await ringed('saved', false);
+  await page.goForward();
+  await ringed('account', false);
+  // What is typed in a field is no going through the page; Tab is.
+  await page.locator('#account-email').focus();
+  await page.keyboard.type('a');
+  await expect(page.locator('body')).not.toHaveAttribute('data-keyboard');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('body')).toHaveAttribute('data-keyboard');
+});
+
+// The same for the controls a script focuses: with Plan's sheet closed its
+// title is away and its button of the bar takes the focus, and More's menu and
+// button take it as the menu opens and closes.
+test('a control focused on the way between areas has a ring from the keyboard only', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${base}plan`);
+  // As an iPhone does, with no focus left on the handle.
+  await page
+    .locator('#panel-toggle')
+    .evaluate((handle: HTMLElement) => handle.click());
+  await expect(page.locator('#route-panel')).toBeHidden();
+  const ringed = async (id: string) => {
+    const control = page.locator(`#${id}`);
+    await expect(control).toBeFocused();
+    expect(await control.evaluate((e) => e.matches(':focus-visible'))).toBe(
+      true,
+    );
+    await expect(control).toHaveCSS('outline-style', 'solid');
+    await page.evaluate(() =>
+      document.body.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true }),
+      ),
+    );
+    await expect(control).toHaveCSS('outline-style', 'none');
+    await expect(control).toBeFocused();
+  };
+  for (const way of ['navigation', 'back']) {
+    await page.locator('#nav-saved').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#saved-title')).toBeFocused();
+    if (way === 'back') await page.goBack();
+    else {
+      await page.locator('#nav-plan').focus();
+      await page.keyboard.press('Enter');
+    }
+    await ringed('nav-plan');
+    await expect(page.locator('#nav-plan')).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    // The keys that move the focus bring the ring with it.
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#nav-saved')).toHaveCSS(
+      'outline-style',
+      'solid',
+    );
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator('#nav-plan')).toHaveCSS('outline-style', 'solid');
+  }
+  for (const path of ['plan', 'help']) {
+    await page.goto(base + path);
+    await page.locator('#nav-more').focus();
+    await page.keyboard.press('Enter');
+    await ringed('more-settings');
+    await page.keyboard.press('Escape');
+    await ringed('nav-more');
   }
 });
+
+test('My account at its address opens Plan in a build without accounts', async ({
+  page,
+}) => {
+  await page.goto(`${previewBase}account?lang=pt`);
+  await expect(page.locator('body')).toHaveAttribute('data-area', 'plan');
+  await expect(page.locator('#nav-account')).toBeHidden();
+  await expect(page).toHaveURL(/\/plan\?lang=pt/);
+});
+
+test('Back and Forward go over the areas shown, the route on screen kept and nothing asked again', async ({
+  page,
+}) => {
+  const own = ownRequests(page);
+  await routed(page, 'pt');
+  await own;
+  const before = await planner(page);
+  const requests = asked(page);
+  let loads = 0;
+  page.on('load', () => loads++);
+  const length = await page.evaluate(() => history.length);
+  const at = async (area: AppArea) => {
+    await expect(page.locator('body')).toHaveAttribute('data-area', area);
+    await expect(page).toHaveURL(
+      `${base}${area}?lang=pt${(await planner(page)).hash}`,
+    );
+  };
+  const path = ['saved', 'account', 'settings', 'plan'] as const;
+  for (const area of path) {
+    await openArea(page, area);
+    await at(area);
+  }
+  expect(await page.evaluate(() => history.length)).toBe(length + 4);
+  await expect(page).toHaveTitle(/Planejador/);
+  for (const area of ['settings', 'account', 'saved', 'plan'] as const) {
+    await page.goBack();
+    await at(area);
+  }
+  for (const area of path) {
+    await page.goForward();
+    await at(area);
+  }
+  expect(await planner(page)).toEqual(before);
+  expect(requests).toEqual([]);
+  // Edited since: every earlier entry now has the route on screen.
+  await page.locator('#reverse').click();
+  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+  const edited = await planner(page);
+  expect(edited.hash).not.toBe(before.hash);
+  const after = requests.length;
+  await page.goBack();
+  await expect(page).toHaveTitle('Nautavo: Ajustes');
+  await at('settings');
+  // To an entry of the same area over another: no link to open either.
+  await page.evaluate(() => history.go(-3));
+  await at('plan');
+  expect((await planner(page)).fields).toEqual(edited.fields);
+  expect((await planner(page)).hash).toBe(edited.hash);
+  await page.evaluate(() => history.go(4));
+  await at('plan');
+  expect(requests.length).toBe(after);
+  expect(loads).toBe(0);
+});
+
+test('a route link followed in the page opens its route, and Back the one before it', async ({
+  page,
+}) => {
+  await routed(page, 'pt');
+  const first = (await planner(page)).fields;
+  await openArea(page, 'saved');
+  await openArea(page, 'plan');
+  const other = defaults();
+  other.points = [
+    { name: 'Start', coord: [-22.91, -43.21] },
+    { name: 'Destination', coord: [-22.92, -43.22] },
+  ];
+  await page.evaluate((hash) => (location.hash = hash), encodeState(other));
+  await expect(page.locator('#location-0')).toHaveValue(/-22\.91/);
+  await openArea(page, 'settings');
+  await page.goBack();
+  await expect(page.locator('#location-0')).toHaveValue(/-22\.91/);
+  await page.goBack();
+  await expect(page.locator('#location-0')).toHaveValue(first[0]);
+  await expect(page.locator('body')).toHaveAttribute('data-area', 'plan');
+});
+
+test('each area of the navigation is a link to its address, which a new tab opens', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await routed(page, 'pt');
+  const { hash } = await planner(page);
+  for (const area of AREAS)
+    await expect(page.locator(`#nav-${area}`)).toHaveAttribute(
+      'href',
+      `./${area}?lang=pt${hash}`,
+    );
+  const [apart] = await Promise.all([
+    context.waitForEvent('page'),
+    page.locator('#nav-settings').click({ modifiers: ['ControlOrMeta'] }),
+  ]);
+  await expect(apart.locator('#settings-area')).toBeVisible();
+  await apart.close();
+  await expect(page.locator('body')).toHaveAttribute('data-area', 'plan');
+});
+
+for (const [language, chosen] of [
+  ['pt', 'Lupa'],
+  ['en', 'Magnifier'],
+] as const)
+  test(`a reload in Settings keeps its choices in the page's language, in ${language}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(
+      (language) => localStorage.setItem('language', language),
+      language,
+    );
+    await page.goto(base);
+    await openArea(page, 'settings');
+    await page.locator('#point-placement').selectOption('loupe');
+    const saved = () =>
+      page.evaluate(() => localStorage.getItem('point-placement'));
+    const kept = await saved();
+    const shown = () =>
+      page
+        .locator('#settings-area select')
+        .evaluateAll((selects) =>
+          (selects as HTMLSelectElement[]).flatMap((select) =>
+            [...select.options].map((option) => option.text),
+          ),
+        );
+    const placement = page.locator('#point-placement option:checked');
+    await expect(placement).toHaveText(chosen);
+    const before = await shown();
+    // Reloaded there, or opened at its address.
+    for (const open of [
+      () => page.reload(),
+      () => page.goto(`${base}settings`),
+    ]) {
+      await open();
+      await expect(page.locator('#settings-area')).toBeVisible();
+      await expect(placement).toHaveText(chosen);
+      expect(await shown()).toEqual(before);
+      expect(await saved()).toBe(kept);
+    }
+  });
 
 test.describe('by touch', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
@@ -965,7 +1200,8 @@ test.describe('by touch', () => {
         before.fields,
         before.download,
       ]);
-      expect(await page.evaluate(() => history.length)).toBe(entries);
+      // One step of the history to Saved, one back to Plan: no tap counted twice.
+      expect(await page.evaluate(() => history.length)).toBe(entries + 2);
       expect(requests).toEqual([]);
     });
 

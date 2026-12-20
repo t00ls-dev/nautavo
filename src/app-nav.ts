@@ -4,13 +4,18 @@ import { popupMenu } from './popup-menu';
 
 /**
  * What the main navigation shows, shared by the planner (src/app-areas.ts)
- * and by Help and What's new, which carry the same bar on phones
- * (src/area-return.ts): the areas, and More with its menu. Help and What's new
- * are areas too, which show the text of their own pages (src/app-pages.ts).
+ * and by the pages opened on their own, which carry the same bar
+ * (src/help.ts): the places it has, and More with its menu. Help and What's
+ * new are areas too, which show the text of their own pages
+ * (src/app-pages.ts), as are the privacy page and the terms, which have no
+ * place in the navigation.
  */
-export type PageArea = 'help' | 'changelog';
-export type Area = 'plan' | 'saved' | 'account' | 'settings' | PageArea;
-export const AREA_LOOKS: Record<Area, { icon: IconName; label: string }> = {
+export const PAGE_AREAS = ['help', 'changelog', 'privacy', 'terms'] as const;
+export type PageArea = (typeof PAGE_AREAS)[number];
+export type NavArea =
+  'plan' | 'saved' | 'account' | 'settings' | 'help' | 'changelog';
+export type Area = NavArea | PageArea;
+export const AREA_LOOKS: Record<NavArea, { icon: IconName; label: string }> = {
   plan: { icon: 'map', label: 'Plan' },
   saved: { icon: 'bookmark', label: 'Saved' },
   account: { icon: 'person', label: 'My account' },
@@ -18,10 +23,17 @@ export const AREA_LOOKS: Record<Area, { icon: IconName; label: string }> = {
   help: { icon: 'help', label: 'Help' },
   changelog: { icon: 'news', label: "What's new" },
 };
-export const isArea = (value: unknown): value is Area =>
-  typeof value === 'string' && Object.hasOwn(AREA_LOOKS, value);
-export const isPage = (value: unknown): value is PageArea =>
-  value === 'help' || value === 'changelog';
+/** Whether the navigation has a place for `area`. */
+export const inNav = (area: string): area is NavArea =>
+  Object.hasOwn(AREA_LOOKS, area);
+export const isPage = (area: string): area is PageArea =>
+  PAGE_AREAS.some((page) => page === area);
+
+/** The area at the address `path`, each at its own name: `/plan`, `/saved`... */
+export function areaAt(path: string): Area | null {
+  const name = path.slice(1);
+  return inNav(name) || isPage(name) ? name : null;
+}
 
 /** The areas More's menu holds, where the bar has no room for them. */
 export const MORE = ['settings', 'help', 'changelog'] as const;

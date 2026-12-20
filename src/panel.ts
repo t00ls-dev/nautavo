@@ -191,15 +191,29 @@ export function setupPanel(map: PlannerMap): void {
   // Dragging the handle resizes the sheet; a press without movement toggles
   // it on release. Browsers may drop the click of a tap that follows a drag
   // (tap suppression after a fling), so taps do not rely on `click`.
-  type Drag = { y: number; height: number; moved: boolean };
+  // `closed` is the closed sheet's height, the lowest a drag takes it.
+  type Drag = { y: number; height: number; closed: number; moved: boolean };
   let drag: (Drag & { id: number }) | null = null;
   let pointerToggle = -Infinity;
   const sheetDrags = () => compactLayout() && !matchMedia(SIDE_SHEET).matches;
   const startDrag = (y: number): Drag => ({
     y,
     height: sheet.getBoundingClientRect().height,
+    closed: 0,
     moved: false,
   });
+  /** The closed sheet's height: its handle, as it reads closed, and the
+   * actions. Only while dragging, when the sheet has a height of its own. */
+  const closedHeight = () => {
+    const { classList } = document.body;
+    const closed = classList.contains('panel-closed');
+    classList.add('panel-closed');
+    const height =
+      handle.getBoundingClientRect().height +
+      $('action-bar').getBoundingClientRect().height;
+    classList.toggle('panel-closed', closed);
+    return height;
+  };
   /** Follows the finger once it has moved; false while it has not. */
   const followDrag = (move: Drag, y: number, capture: () => void) => {
     const dy = move.y - y;
@@ -208,23 +222,29 @@ export function setupPanel(map: PlannerMap): void {
       move.moved = true;
       capture();
       // The panel shows while the sheet follows the finger.
-      document.body.classList.remove('panel-closed');
       document.body.classList.add('sheet-dragging');
+      sheet.style.height = `${move.height}px`;
+      move.closed = closedHeight();
       panel.hidden = false;
     }
-    sheet.style.height = `${Math.max(
-      handle.offsetHeight,
-      Math.min(sheetHeights().full, move.height + dy),
-    )}px`;
+    const height = Math.min(sheetHeights().full, move.height + dy);
+    sheet.style.height = `${height}px`;
+    document.body.classList.remove('panel-closed');
+    // At its lowest, and where the open sheet's parts would no longer fit, it
+    // looks as it does closed, so its actions never go under the navigation.
+    if (height <= move.closed || sheet.scrollHeight > sheet.clientHeight) {
+      document.body.classList.add('panel-closed');
+      sheet.style.height = `${move.closed}px`;
+    }
     return true;
   };
   /** Settles a moved sheet on the nearest height: closed, half or full. */
-  const settle = () => {
+  const settle = ({ closed }: Drag) => {
     const height = sheet.getBoundingClientRect().height;
     const { half, full } = sheetHeights();
     sheet.style.height = '';
     document.body.classList.remove('sheet-dragging');
-    open = height > half / 2;
+    open = height > Math.max(half / 2, closed + DRAG_THRESHOLD);
     if (open) size = height > (half + full) / 2 ? 'full' : 'half';
     remember();
     layout();
@@ -241,11 +261,11 @@ export function setupPanel(map: PlannerMap): void {
   });
   const release = (event: PointerEvent) => {
     if (!drag || event.pointerId !== drag.id) return;
-    const moved = drag.moved;
+    const ended = drag;
     drag = null;
     // Any click that follows this press belongs to it.
     pointerToggle = event.timeStamp;
-    if (!moved) {
+    if (!ended.moved) {
       if (event.type === 'pointerup') {
         toggle();
         // The sheet just moved: the click that follows would land on the
@@ -254,7 +274,7 @@ export function setupPanel(map: PlannerMap): void {
       }
       return;
     }
-    settle();
+    settle(ended);
   };
   handle.addEventListener('pointerup', release);
   handle.addEventListener('pointercancel', release);
@@ -312,9 +332,9 @@ export function setupPanel(map: PlannerMap): void {
       (item) => item.identifier === touchDrag?.id,
     );
     if (!touchDrag || !ended) return;
-    const moved = touchDrag.moved;
+    const done = touchDrag;
     touchDrag = null;
-    if (moved) settle();
+    if (done.moved) settle(done);
   };
   panel.addEventListener('touchend', touchRelease);
   panel.addEventListener('touchcancel', touchRelease);

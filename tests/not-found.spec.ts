@@ -24,10 +24,10 @@ test('a missing page answers 404 at its own address, and Plan a route opens the 
   expect(new URL(page.url()).search).toBe('?lang=pt');
   await expect(page.locator('#not-found-en')).toBeHidden();
   const back = page.getByRole('link', { name: 'Planejar uma rota' });
-  await expect(back).toHaveAttribute('href', '/?lang=pt');
-  await expect(page.locator('.brand')).toHaveAttribute('href', '/?lang=pt');
+  await expect(back).toHaveAttribute('href', '/plan?lang=pt');
+  await expect(page.locator('.brand')).toHaveAttribute('href', '/plan?lang=pt');
   await back.click();
-  await expect(page).toHaveURL(`${previewBase}?lang=pt`);
+  await expect(page).toHaveURL(`${previewBase}plan?lang=pt`);
   await expect(page.locator('#nav-settings')).toHaveAttribute(
     'aria-label',
     'Ajustes',
@@ -45,7 +45,7 @@ test('a reload in Portuguese stays on the page not found, in Portuguese', async 
   await setLanguage(page, 'en');
   await expect(
     page.getByRole('link', { name: 'Plan a route', exact: true }),
-  ).toHaveAttribute('href', '/');
+  ).toHaveAttribute('href', '/plan');
 });
 
 test('the page not found reads and leads back without script', async ({
@@ -62,9 +62,9 @@ test('the page not found reads and leads back without script', async ({
     true,
   );
   const back = page.getByRole('link', { name: 'Plan a route', exact: true });
-  await expect(back).toHaveAttribute('href', '/');
+  await expect(back).toHaveAttribute('href', '/plan');
   await back.click();
-  await expect(page).toHaveURL(previewBase);
+  await expect(page).toHaveURL(`${previewBase}plan`);
   await context.close();
 });
 

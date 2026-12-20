@@ -80,7 +80,7 @@
   <body class="help-page changelog-page" data-page="changelog">
     <div class="top-edge" aria-hidden="true"></div>
     <header>
-      <a aria-label="Nautavo" class="brand" href="./"
+      <a aria-label="Nautavo" class="brand" href="./plan"
         ><img
           class="brand-icon"
           src="/src/brand/icon.svg"
@@ -119,6 +119,21 @@
               confirms it.
             </li>
             <li>
+              Plan, Saved, My account and Settings now have their own addresses
+              (/plan, /saved, /account and /settings), which a reload, a
+              bookmark or a new tab opens, and the browser's Back and Forward go
+              over the areas you opened, keeping the route you are editing. The
+              old address goes to Plan for now, and the links you have shared
+              keep working.
+            </li>
+            <li>
+              The terms, the privacy page, the comparisons and the guides have
+              the main navigation, as Help does, in place of Back to map and the
+              language menu; the language is chosen in Settings. From Sign in,
+              the terms and the privacy page open in the same tab, and the
+              browser's Back returns to the form with the email you typed.
+            </li>
+            <li>
               In My account, the icon of Delete account is red too, as its name.
             </li>
             <li>
@@ -131,6 +146,23 @@
               needs you to answer something: signing in, asking for a new code
               and deleting the account check in the background otherwise, with
               no box and no empty room.
+            </li>
+          </ul>
+          <h3 data-kind="Fixed">Fixed</h3>
+          <ul>
+            <li>
+              On an iPhone, going from one area to another by touch no longer
+              draws a blue outline round the area's title or a button of the
+              navigation; it shows only for who uses a keyboard.
+            </li>
+            <li>
+              On phones, dragging the route panel down stops at its closed
+              height; before, it went on over the navigation at the bottom and
+              cut off Save route, Export and Import until it was let go.
+            </li>
+            <li>
+              Reloading the page in Settings in Portuguese no longer shows Move
+              points and the units in English.
             </li>
           </ul>
         </section>
@@ -2099,6 +2131,22 @@
               servidor confirma.
             </li>
             <li>
+              Planejar, Salvos, Minha conta e Ajustes agora têm endereços
+              próprios (/plan, /saved, /account e /settings), que recarregar a
+              página, um favorito do navegador ou uma nova aba abre, e o Voltar
+              e o Avançar do navegador passam pelas áreas que você abriu,
+              mantendo a rota em edição. O endereço antigo leva a Planejar por
+              enquanto, e os links que você já compartilhou continuam
+              funcionando.
+            </li>
+            <li>
+              Os termos, a página de privacidade, os comparativos e os guias têm
+              a navegação principal, como a Ajuda, no lugar de Voltar ao mapa e
+              do menu de idioma; o idioma é escolhido em Ajustes. Em Entrar, os
+              termos e a página de privacidade abrem na mesma aba, e Voltar do
+              navegador retorna ao formulário com o e-mail digitado.
+            </li>
+            <li>
               Em Minha conta, o ícone de Excluir conta também é vermelho, como o
               nome.
             </li>
@@ -2112,6 +2160,23 @@
               aparece quando precisa que você responda a algo: entrar, pedir um
               novo código e excluir a conta verificam em segundo plano no resto
               das vezes, sem caixa nem espaço vazio.
+            </li>
+          </ul>
+          <h3 data-kind="Fixed">Corrigido</h3>
+          <ul>
+            <li>
+              No iPhone, trocar de área por toque não desenha mais um contorno
+              azul no título da área nem em um botão da navegação; ele só
+              aparece para quem usa o teclado.
+            </li>
+            <li>
+              No celular, arrastar o painel da rota para baixo termina na altura
+              dele fechado; antes, ele passava por cima da navegação de baixo e
+              cortava Salvar rota, Exportar e Importar até ser solto.
+            </li>
+            <li>
+              Recarregar a página em Ajustes em português não mostra mais Mover
+              pontos e as unidades em inglês.
             </li>
           </ul>
         </section>
@@ -4107,40 +4172,7 @@
         </section>
       </article>
     </main>
-    <!-- The planner's main navigation (src/app-nav.ts). -->
-    <nav id="app-nav" class="app-nav" aria-label="Main">
-      <a id="nav-plan" data-area-link href="./">Plan</a
-      ><a id="nav-saved" data-area-link href="./">Saved</a
-      ><a id="nav-account" data-area-link href="./" hidden>My account</a
-      ><a id="nav-settings" data-area-link href="./">Settings</a
-      ><a id="nav-help" data-page-link href="./help">Help</a
-      ><a
-        id="nav-changelog"
-        data-page-link
-        href="./changelog"
-        aria-current="page"
-        >What's new</a
-      ><button
-        id="nav-more"
-        type="button"
-        aria-current="true"
-        aria-expanded="false"
-        aria-controls="more-menu"
-      >
-        More
-      </button>
-    </nav>
-    <div id="more-menu" class="more-menu" role="group" aria-label="More" hidden>
-      <a id="more-settings" data-area-link href="./">Settings</a
-      ><a id="more-help" data-page-link href="./help">Help</a
-      ><a
-        id="more-changelog"
-        data-page-link
-        href="./changelog"
-        aria-current="page"
-        >What's new</a
-      >
-    </div>
+    <!-- page-nav -->
     <script type="module" src="/src/help.ts"></script>
   </body>
 </html>

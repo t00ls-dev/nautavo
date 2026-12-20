@@ -43,7 +43,6 @@ import {
   t,
   type Language,
 } from './i18n';
-import { languageQuery } from './seo';
 import {
   markHomeScreenApp,
   onlineAttempt,
@@ -179,12 +178,15 @@ import {
   areaChanges,
   currentArea,
   holdPlace,
-  rememberedArea,
   setupAreas,
   type AreaChange,
-  showArea,
 } from './app-areas';
-import { acceptArea } from './area-return';
+import {
+  linkFollowed,
+  planLink,
+  setupAreaHistory,
+  writeAddress,
+} from './area-history';
 import { setupPages } from './app-pages';
 import { linkPages } from './page-links';
 import {
@@ -1077,16 +1079,6 @@ function syncUrl() {
   writeAddress(hash);
 }
 
-/** Puts the route in the address shown: the planner's, or Help's or What's
- * new's over it (src/app-pages.ts). */
-function writeAddress(hash: string) {
-  history.replaceState(
-    history.state,
-    '',
-    location.pathname + languageQuery(getLanguage()) + hash,
-  );
-  linkPages(getLanguage(), hash);
-}
 function settings() {
   weather.syncInputs();
   const input = $<HTMLInputElement>('average-speed');
@@ -3098,10 +3090,9 @@ $<HTMLInputElement>('import').onchange = () => {
       $<HTMLInputElement>('import').value = '';
     });
 };
-window.addEventListener('hashchange', (event) => {
-  // Back from Help or What's new: the route on screen is the one to keep, and
-  // the address was already brought up to date with it (src/app-pages.ts).
-  if (new URL(event.oldURL).pathname !== new URL(event.newURL).pathname) return;
+window.addEventListener('hashchange', () => {
+  // A step between the areas keeps the route on screen (src/area-history.ts).
+  if (!linkFollowed()) return;
   try {
     state = withOwnServers(decodeState(location.hash));
     library.forgetSaved();
@@ -3120,6 +3111,17 @@ window.addEventListener('hashchange', (event) => {
     status('Invalid route link. Your current route has been kept.', true);
   }
 });
+// The language first: what follows writes some texts already translated (the
+// options of Settings, which the page's translation leaves alone).
+const initialLanguage: Language = isLanguage(linkedLanguage)
+  ? linkedLanguage
+  : (state.language ?? preferredLanguage());
+state.language = initialLanguage;
+$<HTMLSelectElement>('language').value = initialLanguage;
+setLanguage(initialLanguage);
+writeAddress(location.hash);
+linkPages(initialLanguage, addressHash(state));
+observeTranslations();
 settings();
 renderPoints();
 // A reload during navigation shows the route that was being followed, as it
@@ -3132,20 +3134,6 @@ if (resumable) {
 fitRevision = revision;
 fit();
 
-const initialLanguage: Language = isLanguage(linkedLanguage)
-  ? linkedLanguage
-  : (state.language ?? preferredLanguage());
-state.language = initialLanguage;
-$<HTMLSelectElement>('language').value = initialLanguage;
-setLanguage(initialLanguage);
-history.replaceState(
-  history.state,
-  '',
-  location.pathname + languageQuery(initialLanguage) + location.hash,
-);
-linkPages(initialLanguage, addressHash(state));
-renderPoints();
-observeTranslations();
 watchConnection($('offline-notice'));
 markHomeScreenApp();
 removeServiceWorker();
@@ -3308,16 +3296,9 @@ if (import.meta.env.ACCOUNTS) {
 }
 setupPages({
   hash: () => addressHash(state),
-  restoreAddress: () => writeAddress(addressHash(state)),
   offline: OFFLINE_PART,
 });
-// The area shown before a reload, then the one chosen on Help or What's new
-// (src/area-return.ts); My account only
-// in a build that has it.
-showArea(rememberedArea(), { focus: false });
-acceptArea((area) => {
-  if (!$(`nav-${area}`).hidden) showArea(area, { focus: false });
-});
+setupAreaHistory(() => addressHash(state));
 const activityView = setupActivityView({
   map,
   overlays,
@@ -3352,7 +3333,7 @@ openActivity = activityView.current;
 const routeLink = () => {
   syncUrl();
   return addressFits && location.hash.length <= MAX_SHARED_LINK
-    ? location.href
+    ? planLink()
     : null;
 };
 /** The route's title as text: its name, else its ends' names, else Route. */

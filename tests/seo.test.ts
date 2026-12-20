@@ -4,7 +4,7 @@ import { BUILD_INPUT } from '../vite.config';
 import { readRepoFile as read } from './repo-files';
 
 const pages = [
-  ['app', 'index.html'],
+  ['app', 'plan.html'],
   ['help', 'help.html'],
   ['changelog', 'changelog.html'],
   ['komoot', 'komoot-alternative.html'],
@@ -110,8 +110,25 @@ describe('SEO metadata', () => {
     },
   );
 
+  it('the areas beside Plan have their own titles and its canonical, kept as the language changes', () => {
+    load('plan.html');
+    for (const [area, en, pt] of [
+      ['saved', 'Saved', 'Salvos'],
+      ['account', 'My account', 'Minha conta'],
+      ['settings', 'Settings', 'Ajustes'],
+    ] as const) {
+      updateSeo('en', area);
+      expect(document.title).toBe(`Nautavo: ${en}`);
+      expect(canonical()).toBe(canonicalUrl('en', 'app'));
+      updateSeo('pt');
+      expect(document.title).toBe(`Nautavo: ${pt}`);
+      expect(canonical()).toBe(canonicalUrl('pt', 'app'));
+      expect(read('public/sitemap.xml')).not.toContain(`/${area}<`);
+    }
+  });
+
   it('JSON-LD describes the app with its meta description', () => {
-    load('index.html');
+    load('plan.html');
     const schema = JSON.parse(
       document.querySelector('script[type="application/ld+json"]')!.textContent,
     ) as { description: string; url: string };

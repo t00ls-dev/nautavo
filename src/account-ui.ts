@@ -21,9 +21,10 @@ import {
 } from './account-client';
 import { CODE_WAIT, DELETION_EXPIRED } from './account-format';
 import { track } from './analytics';
-import { showArea } from './app-areas';
+import { showArea, showFrom } from './app-areas';
+import { opensElsewhere } from './app-nav';
 import { byId as $ } from './dom';
-import { getLanguage, pageQuery, t } from './i18n';
+import { getLanguage, t } from './i18n';
 import { icon, type IconName } from './icons';
 import { onlineAttempt } from './offline';
 import {
@@ -34,6 +35,7 @@ import {
   syncAccount,
   type SyncAccount,
 } from './saved-routes';
+import { linkPages } from './page-links';
 import { exportFile, JSON_TYPES, sharesFirst } from './share-file';
 import { notify, type SnackbarKind } from './snackbar';
 import type { AccountSpace, SyncKind } from './sync-format';
@@ -77,7 +79,7 @@ const codeField = (id: string, label: string, described: string) =>
     `<span class="code-field"><input id="${id}" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" class="code-input" enterkeyhint="go" aria-describedby="${described}" /><span class="code-caret" aria-hidden="true"></span></span>`,
   );
 
-/** My account in its area, under the area's title (index.html): signed in,
+/** My account in its area, under the area's title (plan.html): signed in,
  * the account's rows; signed out, the sign-in. */
 const PANEL = `<section class="settings-section account-section" aria-labelledby="account-title">
 <div id="account-in" hidden>
@@ -100,7 +102,7 @@ const PANEL = `<section class="settings-section account-section" aria-labelledby
   ${field('account-email', 'Email', 'type="email" autocomplete="email" maxlength="254" enterkeyhint="send"')}
   <div id="account-out-check" class="account-check"></div>
   <button id="account-send" class="primary account-action" type="submit">Sign in</button>
-  <p class="hint account-terms"><span>By signing in you accept the</span> <a id="account-terms" target="_blank" rel="noopener">Terms</a> <span>and the</span> <a id="account-privacy" target="_blank" rel="noopener">Privacy notice</a><span>.</span></p>
+  <p class="hint account-terms"><span>By signing in you accept the</span> <a id="account-terms" data-page-link href="./terms">Terms</a> <span>and the</span> <a id="account-privacy" data-page-link href="./privacy">Privacy notice</a><span>.</span></p>
 </form>
 <form id="account-code-step" novalidate hidden>
   <div><p id="account-sent" class="account-edit-label">Sent to</p><button id="account-edit-email" class="account-edit" type="button"><span class="sr-only">Edit email</span> <span id="account-code-email" class="account-address"></span></button></div>
@@ -630,11 +632,16 @@ export function setupAccount(): {
     if (doing) button.textContent = t(doing);
     $('account-progress').textContent = doing ? t(doing) : '';
   };
-  const links = () => {
-    const query = pageQuery(getLanguage());
-    $<HTMLAnchorElement>('account-terms').href = `./terms${query}`;
-    $<HTMLAnchorElement>('account-privacy').href = `./privacy${query}`;
-  };
+  // Read in place, so the address typed and the route stay; a new tab, when
+  // asked for, has the page on its own.
+  for (const page of ['terms', 'privacy'] as const) {
+    const link = $(`account-${page}`);
+    link.onclick = (event) => {
+      if (opensElsewhere(event)) return;
+      event.preventDefault();
+      showFrom(link, page);
+    };
+  }
 
   async function render() {
     known = await syncAccount().catch(() => undefined);
@@ -643,7 +650,7 @@ export function setupAccount(): {
     signedOut.hidden = active;
     $('account-loading').hidden = true;
     signInView(shown && !active);
-    links();
+    linkPages(getLanguage(), location.hash);
     if (active) {
       const address = known?.email ?? '';
       $('account-in-email').textContent = address;

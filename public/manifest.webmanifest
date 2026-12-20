@@ -4,7 +4,7 @@
   "short_name": "Nautavo",
   "description": "Plan routes and export complete GPX tracks. Free and open source.",
   "lang": "en",
-  "start_url": "/",
+  "start_url": "/plan",
   "scope": "/",
   "display": "browser",
   "background_color": "#ffffff",
