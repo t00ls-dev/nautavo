@@ -16,11 +16,15 @@ import type {
   RateLimit,
 } from '@cloudflare/workers-types/index.ts';
 import type { ExecutionContext } from './account-env.ts';
+import { isDevelopment } from './dev-mode.ts';
 import { consume, limitKey, type Rule } from './rate-limit.ts';
 import { PACES, type PacedService, type Slot } from './service-pace.ts';
 
 /** What every proxy needs of the environment (wrangler.jsonc). */
 export interface ProxyEnv {
+  /** `dev` for the development mode (src/dev-mode.ts); anything else is
+   * production. */
+  ENV?: string;
   /** The site's origin, named to the service in the User-Agent and Referer. */
   AUTH_URL?: string;
   /** The worldwide pace, one instance per service (src/service-pace.ts). */
@@ -186,6 +190,7 @@ export function notAllowed(c: Context, allow: string): Response {
  * One connection's requests to a proxy: at most `rule.max` in `rule.window`
  * seconds, counted under an HMAC of its address and `name`, by the Rate
  * Limiting binding `limit` gives where the environment has it, else in D1.
+ * Not counted in the development mode (docs/HOSTING.md).
  */
 export function perConnection<E extends ProxyEnv>(
   name: string,
@@ -202,6 +207,7 @@ export function perConnection<E extends ProxyEnv>(
       mark(c, 'not_configured');
       return proxyAnswer(c, 503, messages.unavailable);
     }
+    if (isDevelopment(env.ENV)) return next();
     const key = `${name}:${c.req.header('cf-connecting-ip') ?? ''}`;
     if (binding) {
       const { success } = await binding.limit({

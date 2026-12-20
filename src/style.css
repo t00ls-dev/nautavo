@@ -2835,13 +2835,17 @@ body.plan-empty .import-button .button-label {
     animation: none;
   }
 }
-/* Turnstile's widget, shown only when Cloudflare asks something. */
-.account-check:empty:not(.account-check-shown) {
-  display: none;
-}
+/* Turnstile's widget, shown only when Cloudflare asks something: until then
+   it takes no room, not even the form's spacing (src/turnstile.ts). */
 .account-check {
   display: flex;
   justify-content: center;
+}
+.account-check:empty {
+  display: none;
+}
+.account-check:not(.account-check-shown) {
+  position: absolute;
 }
 .account-flow .account-terms {
   font-size: 13px;
@@ -2923,12 +2927,8 @@ body.plan-empty .import-button .button-label {
   padding-inline: 8px;
   font-size: 15px;
 }
-/* Turnstile in view: room kept for the widget (65 px high), as wide as the
-   field and the button. */
-.account-check-shown {
-  min-height: 65px;
-}
-.account-check-shown > *,
+/* The sign-in's widget is as wide as the field and the button. */
+#account-out-check > *,
 #account-code-check > * {
   flex: 1;
 }

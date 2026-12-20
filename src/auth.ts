@@ -5,6 +5,7 @@ import { betterAuth } from 'better-auth';
 import { emailOTP } from 'better-auth/plugins';
 import type { AccountEnv, ExecutionContext } from './account-env.ts';
 import { AUTH_PATH } from './account-format.ts';
+import { isDevelopment } from './dev-mode.ts';
 import { consume, forget, LIMITS } from './rate-limit.ts';
 
 /** A session lasts 30 days, renewed once a day while used. */
@@ -77,7 +78,8 @@ export function createAuth(
       },
     },
     rateLimit: {
-      enabled: true,
+      // The development mode has no request limit (docs/HOSTING.md).
+      enabled: !isDevelopment(env.ENV),
       // Asked on every page with an account: counting it would write to D1
       // on each visit.
       customRules: { '/get-session': false },

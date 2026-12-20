@@ -135,6 +135,8 @@ export const sharedFiles = (page: Page) =>
 export const base = 'http://127.0.0.1:5173/';
 /** The production preview the offline tests use. */
 export const previewBase = 'http://127.0.0.1:4175/';
+/** A build for the preview, in the development mode (src/dev-mode.ts). */
+export const devBase = 'http://127.0.0.1:4176/';
 /** The comparison pages, guides, privacy and terms, at their public paths. */
 export const contentPages = [
   'komoot-alternative',

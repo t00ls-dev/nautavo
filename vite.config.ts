@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -22,6 +24,13 @@ import {
   withHeadersStamp,
   type BuildSources,
 } from './src/security-headers.ts';
+import {
+  devBrandFile,
+  devIcons,
+  devPage,
+  isDevelopment,
+  withCookies,
+} from './src/dev-mode.ts';
 import { siteUrl, withSite } from './src/site.ts';
 import worker from './src/worker.ts';
 import { isPageAddress } from './src/not-found-format.ts';
@@ -38,9 +47,6 @@ const POSTHOG_KEY = process.env.VITE_PUBLIC_POSTHOG_KEY ?? '';
 // preview server's environment and the Deploy workflow pass it, and the
 // browser tests pass Cloudflare's test key.
 const TURNSTILE_KEY = process.env.VITE_PUBLIC_TURNSTILE_SITE_KEY ?? '';
-// A build for the preview (the maintainer's server), named by the Wrangler
-// environment that serves it (wrangler.jsonc): its pages are never indexed.
-const PREVIEW = process.env.CLOUDFLARE_ENV === 'preview';
 
 /**
  * The variables of the Wrangler environment a page is made for
@@ -71,6 +77,32 @@ function workerVars(built: boolean): Record<string, unknown> {
 }
 
 /**
+ * The ID of a development build, which Development in Settings shows: the
+ * commit it was made from, whether the checkout had changes of its own
+ * (`dirty`), when it was made (UTC) and a random part, so two builds never
+ * share one, even of the same commit in the same second. It is written into
+ * the page's files: reloading them shows the same ID.
+ */
+function buildId(): string {
+  const git = (...args: string[]) =>
+    execFileSync('git', args, { encoding: 'utf8' }).trim();
+  const time = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+  const made = `${time}-${randomBytes(3).toString('hex')}`;
+  try {
+    const dirty = git('status', '--porcelain') ? '-dirty' : '';
+    return `${git('rev-parse', '--short', 'HEAD')}${dirty}-${made}`;
+  } catch {
+    return `unknown-${made}`;
+  }
+}
+
+/** Changes the source of every page with `handler`. */
+const pages = (name: string, handler: (html: string) => string): Plugin => ({
+  name,
+  transformIndexHtml: { order: 'pre', handler },
+});
+
+/**
  * A page's public URL, as Cloudflare's `html_handling: auto-trailing-slash`
  * publishes it: `/index.html` is `/`, `/help.html` and `/help/` are `/help`;
  * any other path is itself.
@@ -88,8 +120,9 @@ function publicUrl(path: string): string {
  * the sharing metadata name, then points the pages' absolute social image
  * URLs and the manifest's icons at the built files. The manifest keeps its
  * fixed URL: its source in public/ is replaced in the output by this copy.
+ * A development build names its own icons instead (src/dev-mode.ts).
  */
-function brandAssets(): Plugin {
+function brandAssets(development: boolean): Plugin {
   let root = '';
   const source = (file: string) => resolve(root, BRAND_PATH.slice(1), file);
   return {
@@ -99,7 +132,10 @@ function brandAssets(): Plugin {
       root = config.root;
     },
     async buildStart() {
-      for (const file of UNLINKED_BRAND_FILES)
+      const files = development
+        ? UNLINKED_BRAND_FILES.map(devBrandFile)
+        : UNLINKED_BRAND_FILES;
+      for (const file of files)
         this.emitFile({
           type: 'asset',
           name: file,
@@ -122,14 +158,15 @@ function brandAssets(): Plugin {
         for (const output of Object.values(bundle))
           if (output.type === 'asset' && output.fileName.endsWith('.html'))
             output.source = hashedBrandUrls(String(output.source), built);
+        const manifest = await readFile(
+          resolve(root, 'public/manifest.webmanifest'),
+          'utf8',
+        );
         this.emitFile({
           type: 'asset',
           fileName: 'manifest.webmanifest',
           source: hashedBrandUrls(
-            await readFile(
-              resolve(root, 'public/manifest.webmanifest'),
-              'utf8',
-            ),
+            development ? devIcons(manifest) : manifest,
             built,
           ),
         });
@@ -190,18 +227,19 @@ function simulation(): Plugin {
 /** Files in public/ that the build rewrites: the site address and the security headers. */
 const publicFiles = (
   sources: BuildSources,
+  noindex: boolean,
 ): Record<string, (text: string) => string> => ({
   'sitemap.xml': (text) => withSite(text, SITE),
   'robots.txt': (text) => withSite(text, SITE),
   'llms.txt': (text) => withSite(text, SITE),
-  _headers: (text) => headersFile(text, SITE, sources, PREVIEW),
+  _headers: (text) => headersFile(text, SITE, sources, noindex),
 });
 
 /**
  * Emits the rewritten copies of `publicFiles`, which replace their sources
  * from public/ in the output, as the manifest's copy does.
  */
-function publicRewrites(sources: BuildSources): Plugin {
+function publicRewrites(sources: BuildSources, noindex: boolean): Plugin {
   let root = '';
   return {
     name: 'public-rewrites',
@@ -210,7 +248,9 @@ function publicRewrites(sources: BuildSources): Plugin {
       root = config.root;
     },
     async generateBundle() {
-      for (const [file, rewrite] of Object.entries(publicFiles(sources)))
+      for (const [file, rewrite] of Object.entries(
+        publicFiles(sources, noindex),
+      ))
         this.emitFile({
           type: 'asset',
           fileName: file,
@@ -325,20 +365,32 @@ export default defineConfig(({ command, isPreview }) => {
   // constants in the bundle, so the account's chunk is left out of a build
   // without them, as the analytics' SDK is without its key.
   const accounts = vars.ACCOUNTS === 'on' && TURNSTILE_KEY !== '';
-  const sources: BuildSources = { analytics: POSTHOG_KEY !== '', accounts };
+  const development = isDevelopment(vars.ENV);
+  // Not a mode: whether only the people Cloudflare Access lets in reach the
+  // pages, which is so in either mode on the preview.
+  const behindAccess = vars.BEHIND_ACCESS === 'on';
+  // Neither development nor a protected copy counts as use of the site,
+  // whatever key it is given.
+  const posthogKey = development || behindAccess ? '' : POSTHOG_KEY;
+  const sources: BuildSources = { analytics: posthogKey !== '', accounts };
   return {
     base: '/',
     plugins: [
+      ...(development ? [pages('development-pages', devPage)] : []),
+      ...(behindAccess ? [pages('access-pages', withCookies)] : []),
       siteAddress(SITE),
-      headersStamp(SITE, sources, PREVIEW),
-      publicRewrites(sources),
-      brandAssets(),
+      headersStamp(SITE, sources, development),
+      publicRewrites(sources, development),
+      brandAssets(development),
       workersParity(),
       simulation(),
     ],
     define: {
       'import.meta.env.SITE_URL': JSON.stringify(SITE),
-      'import.meta.env.VITE_PUBLIC_POSTHOG_KEY': JSON.stringify(POSTHOG_KEY),
+      'import.meta.env.VITE_PUBLIC_POSTHOG_KEY': JSON.stringify(posthogKey),
+      'import.meta.env.ENV': JSON.stringify(development ? 'dev' : 'prod'),
+      'import.meta.env.BEHIND_ACCESS': JSON.stringify(behindAccess ? 'on' : ''),
+      'import.meta.env.BUILD_ID': JSON.stringify(development ? buildId() : ''),
       'import.meta.env.ACCOUNTS': JSON.stringify(accounts),
       'import.meta.env.VITE_PUBLIC_TURNSTILE_SITE_KEY': JSON.stringify(
         accounts ? TURNSTILE_KEY : '',
@@ -346,9 +398,11 @@ export default defineConfig(({ command, isPreview }) => {
     },
     // The local servers send the published security headers (the development
     // one allowing the <style> elements it injects), so the browser tests run
-    // under the same policy. A local preview is never indexed; only prod is.
+    // under the same policy.
     server: { headers: devSecurityHeaders(sources) },
-    preview: { headers: { ...securityHeaders(sources), ...NOINDEX } },
+    preview: {
+      headers: { ...securityHeaders(sources), ...(development && NOINDEX) },
+    },
     build: {
       // Brand files keep their own hashed URLs instead of being inlined.
       assetsInlineLimit: (file) =>

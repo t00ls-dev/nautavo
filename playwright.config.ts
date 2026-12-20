@@ -42,5 +42,19 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 120000,
     },
+    {
+      // A build for the preview, in the development mode (dev-mode.spec.ts),
+      // given an analytics key to show that it leaves it out.
+      command:
+        'npx vite build --outDir .dev-mode-test.local --emptyOutDir && npx vite preview --outDir .dev-mode-test.local --host 127.0.0.1 --port 4176 --strictPort --bypass-lock',
+      url: 'http://127.0.0.1:4176/',
+      env: {
+        CLOUDFLARE_ENV: 'preview',
+        VITE_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
+        VITE_PUBLIC_POSTHOG_KEY: 'phc_never_in_development',
+      },
+      reuseExistingServer: false,
+      timeout: 120000,
+    },
   ],
 });

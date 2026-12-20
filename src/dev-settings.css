@@ -1,0 +1,9 @@
+/* Development in Settings, only in a development build (src/dev-settings.ts). */
+.dev-build {
+  min-width: 0;
+  padding: 8px 0;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+  text-align: right;
+  user-select: text;
+}

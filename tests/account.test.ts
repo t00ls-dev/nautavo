@@ -234,6 +234,75 @@ describe('account routes', () => {
     for (const form of turnstileForms) expect(form.has('remoteip')).toBe(false);
   });
 
+  describe('in the development mode', () => {
+    let dev: typeof env;
+    beforeEach(() => void (dev = { ...env, ENV: 'dev' }));
+    const code = (email: string, on: typeof env, pass = PASS) =>
+      ask('/api/auth/email-otp/send-verification-otp', {
+        body: { email, type: 'sign-in' },
+        headers: { [TURNSTILE_HEADER]: pass },
+        on,
+      });
+    const attempt = (otp: string, on: typeof env) =>
+      ask('/api/auth/sign-in/email-otp', {
+        body: { email: 'ana@example.com', otp },
+        on,
+      });
+
+    it('have no request limit, with no token or other setting asked for', async () => {
+      // Past 3 an address and 10 and 20 a connection.
+      for (let i = 0; i <= LIMITS.signInIp.max; i++)
+        expect((await code('ana@example.com', dev)).status).toBe(200);
+      for (let i = 0; i <= LIMITS.signInIp.max; i++)
+        expect((await attempt('x', dev)).status).not.toBe(429);
+      const cookie = await signedIn('bob@example.com');
+      await env.DB.prepare('DELETE FROM rate_limit').run();
+      for (let i = 0; i <= LIMITS.export.max; i++)
+        expect((await ask(EXPORT_PATH, { cookie, on: dev })).status).toBe(200);
+      for (let i = 0; i <= LIMITS.sync.max; i++)
+        expect((await ask(SYNC_PATH, { cookie, on: dev })).status).toBe(200);
+      expect(await count('rate_limit')).toBe(0);
+    }, 20_000);
+
+    it("keep Turnstile, Resend's quota, a code's tries and time, and the sizes", async () => {
+      expect((await code('ana@example.com', dev, 'forged')).status).toBe(403);
+      expect(sent).toHaveLength(0);
+      mocks.resendStatus = 429;
+      expect((await code('ana@example.com', dev)).status).toBe(503);
+      mocks.resendStatus = 200;
+      await code('ana@example.com', dev);
+      const right = lastCode();
+      const wrong = right === '000000' ? '111111' : '000000';
+      for (let i = 0; i < 3; i++)
+        expect((await attempt(wrong, dev)).status).not.toBe(200);
+      expect((await attempt(right, dev)).status).not.toBe(200);
+      await code('ana@example.com', dev);
+      await env.DB.prepare('UPDATE verification SET expiresAt = ?1')
+        .bind(new Date(Date.now() - 1000).toISOString())
+        .run();
+      expect((await attempt(lastCode(), dev)).status).not.toBe(200);
+      await code('ana@example.com', dev);
+      expect((await attempt(lastCode(), dev)).status).toBe(200);
+      const cookie = await signedIn('bob@example.com');
+      const body = 'x'.repeat(3_000_000);
+      expect((await ask(SYNC_PATH, { body, cookie, on: dev })).status).toBe(
+        413,
+      );
+    });
+
+    it('is only the exact value dev: any other keeps every limit', async () => {
+      for (const ENV of [undefined, '', 'prod', 'DEV', 'dev ', 'development']) {
+        await env.DB.prepare('DELETE FROM rate_limit').run();
+        const { ENV: _, ...rest } = env;
+        void _;
+        const on = ENV === undefined ? rest : { ...rest, ENV };
+        for (let i = 0; i < LIMITS.codeEmail.max; i++)
+          expect((await code('ana@example.com', on)).status, ENV).toBe(200);
+        expect((await code('ana@example.com', on)).status, ENV).toBe(429);
+      }
+    });
+  });
+
   it('take a Turnstile pass only from the site itself', async () => {
     mocks.turnstileHostname = 'elsewhere.example';
     expect((await askCode('ana@example.com')).status).toBe(403);
@@ -847,6 +916,7 @@ describe('the environments', () => {
     const prod = read('prod');
     // The maintainer's infrastructure is not in the repository.
     expect(prod.vars).toEqual({
+      ENV: 'prod',
       ACCOUNTS: 'on',
       AUTH_URL: '',
       EMAIL_FROM: '',
@@ -859,6 +929,14 @@ describe('the environments', () => {
         migrations_dir: 'migrations',
       },
     ]);
+  });
+
+  it('are in the development mode, and behind Access, in the preview only', () => {
+    expect(read().vars.ENV).toBe('prod');
+    expect(read('prod').vars.ENV).toBe('prod');
+    expect(read('preview').vars.ENV).toBe('dev');
+    for (const env of [undefined, 'prod'])
+      expect(read(env).vars).not.toHaveProperty('BEHIND_ACCESS');
   });
 
   it('run the daily cleanup in prod only (5 Cron Triggers per account)', () => {
@@ -899,10 +977,33 @@ describe('the environments', () => {
         { pattern: 'example.com', custom_domain: true },
       ]);
       expect(prod.vars).toEqual({
+        ENV: 'prod',
         ACCOUNTS: 'on',
         AUTH_URL: 'https://example.com',
         EMAIL_FROM: 'Example <no-reply@example.com>',
       });
+      // What Deploy publishes keeps the request limits on, with or without
+      // ENV; its address is the tests' own, which Turnstile's answer names.
+      const without = <T extends { ENV?: unknown }>({ ENV, ...rest }: T) => {
+        void ENV;
+        return rest;
+      };
+      const local = without(env);
+      for (const vars of [prod.vars, without(prod.vars)]) {
+        await env.DB.prepare('DELETE FROM rate_limit').run();
+        const statuses: number[] = [];
+        for (let i = 0; i <= LIMITS.codeEmail.max; i++)
+          statuses.push(
+            (
+              await ask('/api/auth/email-otp/send-verification-otp', {
+                body: { email: 'ana@example.com', type: 'sign-in' },
+                headers: { [TURNSTILE_HEADER]: PASS },
+                on: { ...local, ...vars, AUTH_URL: env.AUTH_URL },
+              })
+            ).status,
+          );
+        expect(statuses).toEqual([200, 200, 200, 429]);
+      }
       expect(prod.d1_databases[0]).toMatchObject({
         database_name: 'nautavo-prod',
         database_id: values.D1_DATABASE_ID,
@@ -926,6 +1027,8 @@ describe('the environments', () => {
         { SITE_ORIGIN: 'http://example.com' },
         { EMAIL_FROM: 'no-reply@example.com' },
         { D1_DATABASE_ID: 'prod' },
+        // The development mode is never published.
+        { CLOUDFLARE_ENV: 'preview' },
       ])
         await expect(write({ ...values, ...wrong })).rejects.toThrow();
     } finally {
@@ -990,6 +1093,8 @@ describe('the environments', () => {
     const preview = read('preview');
     // Its address and sender come from .dev.vars.preview on its server.
     expect(preview.vars).toEqual({
+      ENV: 'dev',
+      BEHIND_ACCESS: 'on',
       ACCOUNTS: 'on',
       AUTH_URL: '',
       EMAIL_FROM: '',

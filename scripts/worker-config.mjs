@@ -59,6 +59,9 @@ const { config, error } = ts.parseConfigFileTextToJson(
 if (error) throw new Error('wrangler.jsonc does not parse.');
 const target = config.env?.[env];
 if (!target) throw new Error(`wrangler.jsonc has no environment ${env}.`);
+// The development mode (src/dev-mode.ts) is never published.
+if (target.vars?.ENV === 'dev')
+  throw new Error(`The environment ${env} is a development one (ENV).`);
 if (target.d1_databases?.length !== 1)
   throw new Error(`The environment ${env} must name one D1 database.`);
 

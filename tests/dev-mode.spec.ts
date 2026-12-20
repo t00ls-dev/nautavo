@@ -1,0 +1,503 @@
+import {
+  test,
+  expect,
+  type BrowserContext,
+  type Page,
+  type Request,
+} from '@playwright/test';
+import {
+  closeDevices,
+  device,
+  mockTurnstile,
+  releaseCheck,
+  renderedChecks,
+} from './account-browser';
+import {
+  ageSession,
+  count,
+  lastCode,
+  resetAccounts,
+  sent,
+  startAccounts,
+  stopAccounts,
+  turnstileForms,
+} from './account-harness';
+import {
+  base,
+  devBase,
+  geocodeRoute,
+  openArea,
+  osrmAnswer,
+  pagePaths,
+  parisRegion,
+  previewBase,
+  serverFailure,
+} from './app-helpers';
+import { mockBasemap } from './map-helpers';
+
+// The development mode (src/dev-mode.ts) in a build for the preview, beside
+// the site's own build, which has nothing of it.
+
+test.beforeAll(startAccounts);
+test.afterAll(stopAccounts);
+test.beforeEach(async ({ context }) => {
+  await resetAccounts();
+  await context.route('https://**/*', (r) => r.fulfill({ status: 204 }));
+  await mockBasemap(context);
+});
+test.afterEach(closeDevices);
+
+const WIDTHS = [320, 360, 390, 430, 1280];
+
+test('every page of the preview has its icons and is not indexed', async ({
+  page,
+}) => {
+  for (const path of pagePaths) {
+    const answer = await page.request.get(devBase + path);
+    expect(answer.headers()['x-robots-tag'], path).toBe('noindex');
+    const icons = (await answer.text()).match(
+      /\/assets\/icon[\w-]+\.(svg|png)/g,
+    )!;
+    expect(icons.length, path).toBeGreaterThan(2);
+    for (const icon of icons) expect(icon).toContain('icon-dev-midnight');
+  }
+  // Installed, it has the site's name: only the icons of its manifest differ.
+  const manifest = async (site: string) =>
+    (await page.request.get(`${site}manifest.webmanifest`)).text();
+  const dev = await manifest(devBase);
+  const rest = (text: string) => text.replace(/\/assets\/[^"]+/g, '');
+  expect(rest(dev)).toBe(rest(await manifest(previewBase)));
+  expect(dev).toContain('"short_name": "Nautavo"');
+  const icons = dev.match(/\/assets\/[^"]+/g)!;
+  expect(icons).toHaveLength(4);
+  for (const src of icons) {
+    expect(src).toContain('dev-midnight');
+    expect((await page.request.get(new URL(src, devBase).href)).ok()).toBe(
+      true,
+    );
+  }
+});
+
+test("the titles are the site's on every page, through languages and areas", async ({
+  context,
+}) => {
+  const [site, dev] = [await context.newPage(), await context.newPage()];
+  const same = async (label: string) => {
+    const title = await site.title();
+    expect(title, label).toMatch(/Nautavo/);
+    await expect(dev, label).toHaveTitle(title);
+    return title;
+  };
+  for (const path of [...pagePaths, 'no-such-page']) {
+    const titles: string[] = [];
+    for (const language of ['en', 'pt']) {
+      for (const [page, base] of [
+        [site, previewBase],
+        [dev, devBase],
+      ] as const) {
+        await page.goto(`${base}${path}?lang=${language}`);
+        await expect(page.locator('html')).toHaveAttribute(
+          'lang',
+          language === 'pt' ? 'pt-BR' : 'en',
+        );
+      }
+      titles.push(await same(`/${path} ${language}`));
+    }
+    expect(titles[0], path).not.toBe(titles[1]);
+  }
+  // Within the app: each area, then the language changed in Settings.
+  for (const [page, base] of [
+    [site, previewBase],
+    [dev, devBase],
+  ] as const)
+    await page.goto(`${base}?lang=en`);
+  for (const language of ['pt', 'en']) {
+    for (const page of [site, dev]) {
+      await openArea(page, 'settings');
+      await page.locator('#language').selectOption(language);
+    }
+    await same(`settings ${language}`);
+    for (const area of ['help', 'changelog', 'saved', 'plan'] as const) {
+      for (const page of [site, dev]) await openArea(page, area);
+      await same(`${area} ${language}`);
+    }
+  }
+});
+
+test("the site's own build has nothing of the development mode", async ({
+  page,
+}) => {
+  const loaded: string[] = [];
+  page.on('response', (response) => loaded.push(response.url()));
+  await page.goto(previewBase);
+  await openArea(page, 'settings');
+  await expect(page.locator('#settings-services')).toBeVisible();
+  await expect(page.locator('#settings-development')).toHaveCount(0);
+  await expect(page).toHaveTitle(/^Nautavo: /);
+  expect(
+    loaded.filter((url) => /dev-(midnight|settings|mode)/.test(url)),
+  ).toEqual([]);
+});
+
+/** Every box of the header in view, with its words: what a person sees and
+ * hears there, but for the icon's colors. Saved, My account and Settings have
+ * one of their own over the planner's. */
+const headerOf = (page: Page) =>
+  page.evaluate(() => {
+    const brand = [...document.querySelectorAll('.brand')].find((e) => {
+      const { x, y, width, height } = e.getBoundingClientRect();
+      return e.contains(
+        document.elementFromPoint(x + width / 2, y + height / 2),
+      );
+    });
+    if (!brand) return null;
+    const header = brand.closest('header') ?? brand.parentElement!;
+    return [header, ...header.querySelectorAll('*')].map((e) => {
+      const { x, y, width, height } = e.getBoundingClientRect();
+      const words = e.children.length ? '' : e.textContent;
+      return `${e.tagName} ${e.getAttribute('aria-label')} ${words} ${[x, y, width, height].join()}`;
+    });
+  });
+
+test("the header is the site's at every width, but for its icon", async ({
+  context,
+}) => {
+  const [site, dev] = [await context.newPage(), await context.newPage()];
+  const both = [site, dev];
+  const sizes = [
+    // Phones to wide desktop, and each side of the header's breakpoints.
+    ...[
+      320, 339, 340, 360, 390, 430, 479, 480, 599, 600, 768, 1024, 1280, 1920,
+    ].map((width) => ({ width, height: 800 })),
+    { width: 568, height: 320 },
+    { width: 844, height: 390 },
+  ];
+  const compare = async (name: string) => {
+    for (const size of sizes) {
+      await Promise.all(both.map((page) => page.setViewportSize(size)));
+      const label = `${name} ${size.width} x ${size.height} px`;
+      await expect
+        .poll(async () => {
+          const header = await headerOf(site);
+          return (
+            header !== null &&
+            JSON.stringify(await headerOf(dev)) === JSON.stringify(header)
+          );
+        }, label)
+        .toBe(true);
+    }
+  };
+  for (const path of ['help', 'privacy', 'changelog', 'no-such-page', '']) {
+    await Promise.all([
+      site.goto(`${previewBase}${path}?lang=pt`),
+      dev.goto(`${devBase}${path}?lang=pt`),
+    ]);
+    await compare(`/${path}`);
+  }
+  // This build of the site has no account, so not that area.
+  for (const area of ['saved', 'settings'] as const) {
+    for (const page of both) await openArea(page, area);
+    await compare(area);
+  }
+  // The icon is the one difference.
+  const icon = (page: Page) =>
+    page.locator('img.brand-icon').first().getAttribute('src');
+  expect(await icon(site)).toMatch(/\/icon-[^/]+\.svg$/);
+  expect(await icon(dev)).toMatch(/\/icon-dev-midnight-[^/]+\.svg$/);
+});
+
+test('Settings shows the build loaded and a choice kept on this browser, off at first', async ({
+  page,
+}) => {
+  await page.goto(devBase);
+  await openArea(page, 'settings');
+  const build = page.locator('#dev-build');
+  await expect(build).toHaveText(
+    /^[0-9a-f]{7,}(-dirty)?-\d{8}T\d{6}Z-[0-9a-f]{6}$/,
+  );
+  const id = await build.textContent();
+  const choice = page.locator('#show-turnstile');
+  await expect(choice).not.toBeChecked();
+  await page.locator('label:has(#show-turnstile)').click();
+  await expect(choice).toBeChecked();
+  await page.reload();
+  await openArea(page, 'settings');
+  await expect(choice).toBeChecked();
+  await expect(build).toHaveText(id!);
+
+  const section = page.locator('section:has(> #settings-development)');
+  for (const [language, title, label] of [
+    ['en', 'Development', 'Show Turnstile while it checks'],
+    ['pt', 'Desenvolvimento', 'Mostrar o Turnstile na verificação'],
+  ]) {
+    await page.locator('#language').selectOption(language);
+    await expect(page.locator('#settings-development')).toHaveText(title);
+    await expect(page.locator('label:has(#show-turnstile)')).toHaveText(label);
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(
+        await section.evaluate((e) => {
+          const room = e.getBoundingClientRect();
+          return [...e.querySelectorAll('*')].every((child) => {
+            const box = child.getBoundingClientRect();
+            return (
+              (!box.width ||
+                (box.left >= room.left - 0.5 &&
+                  box.right <= room.right + 0.5)) &&
+              (child.classList.contains('sr-only') ||
+                child.tagName === 'INPUT' ||
+                child.scrollWidth <= child.clientWidth + 1 ||
+                getComputedStyle(child).display === 'inline')
+            );
+          });
+        }),
+        `${language} ${width} px`,
+      ).toBe(true);
+    }
+  }
+  await page.locator('label:has(#show-turnstile)').click();
+  expect(
+    await page.evaluate(() => localStorage.getItem('show-turnstile')),
+  ).toBeNull();
+});
+
+/** The room between `above` and the button under the check. */
+const roomOver = (page: Page, above: string, button: string) =>
+  page.evaluate(
+    ([above, button]) =>
+      document.querySelector(button)!.getBoundingClientRect().top -
+      document.querySelector(above)!.getBoundingClientRect().bottom,
+    [above, button],
+  );
+
+// Every place that checks: the first code, a new code and the deletion's. The
+// site and the development mode show the widget only when it asks something;
+// the choice in Settings shows it whenever it checks. Nothing else changes.
+for (const { name, site, chosen } of [
+  { name: 'on the site', site: base, chosen: false },
+  { name: 'in the development mode', site: devBase, chosen: false },
+  { name: 'in the development mode, chosen', site: devBase, chosen: true },
+])
+  for (const challenge of [false, true])
+    test(`Turnstile ${challenge ? 'asking something' : 'checking by itself'} ${name} ${challenge || chosen ? 'shows' : 'stays out of view'}, for every code`, async ({
+      browser,
+    }) => {
+      const page = await device(browser, {
+        site,
+        viewport: { width: 390, height: 664 },
+        beforeReload: (page) =>
+          void mockTurnstile(page, undefined, { challenge, hold: !challenge }),
+      });
+      if (chosen) {
+        await openArea(page, 'settings');
+        await page.locator('label:has(#show-turnstile)').click();
+      }
+      /** The check at work in `container`, then passed. */
+      const passes = async (
+        container: string,
+        above: string,
+        button: string,
+        gap: number,
+      ) => {
+        const widget = page.locator(`${container} .turnstile-stub`);
+        await expect(widget).toHaveAttribute('data-state', 'verifying');
+        await expect(widget).toBeVisible({ visible: challenge || chosen });
+        if (challenge || chosen) await expect(widget).toBeInViewport();
+        // Out of view it takes no room in the form.
+        else expect(await roomOver(page, above, button)).toBe(gap);
+        if (challenge) await widget.getByRole('button').click();
+        else await releaseCheck(page);
+      };
+      await openArea(page, 'account');
+      await page.locator('#account-email').fill('ana@example.com');
+      await page.locator('#account-send').click();
+      await expect(page.locator('#account-send')).toHaveText(
+        'Wait for the check…',
+      );
+      // Shown or not, nothing is sent before the check passes.
+      expect(sent).toHaveLength(0);
+      await passes(
+        '#account-out-check',
+        '#account-email-step .settings-card',
+        '#account-send',
+        12,
+      );
+      await expect(page.locator('#account-code-step')).toBeVisible();
+      expect(sent).toHaveLength(1);
+
+      await page.locator('#account-resend').click();
+      await passes(
+        '#account-code-check',
+        '#account-code-step .settings-card',
+        '#account-sign-in',
+        12,
+      );
+      await expect.poll(() => sent.length).toBe(2);
+      await page.locator('#account-otp').fill(lastCode());
+      await page.locator('#account-sign-in').click();
+      await expect(page.locator('#account-in')).toBeVisible();
+
+      await ageSession();
+      await page.locator('#account-delete').click();
+      await page.locator('#account-delete-next').click();
+      await page.locator('#account-delete-word').fill('DELETE');
+      await page.locator('#account-delete-confirm').click();
+      await page.locator('#account-delete-send').click();
+      await passes(
+        '#account-delete-check',
+        '.account-delete-why',
+        '#account-delete-send',
+        8,
+      );
+      await expect.poll(() => sent.length).toBe(3);
+      await page.locator('#account-delete-otp').fill(lastCode());
+      await page.locator('#account-delete-confirm').click();
+      await expect(page.locator('#account-delete-dialog')).toBeHidden();
+      expect(await count('user')).toBe(0);
+
+      // One pass a code, each validated by the Worker; when each check runs
+      // is the same, and only how it shows differs.
+      expect(turnstileForms).toHaveLength(3);
+      const appearance = chosen ? 'always' : 'interaction-only';
+      expect((await renderedChecks(page)).slice(0, 3)).toEqual([
+        ['render', appearance],
+        ['execute', appearance],
+        ['execute', appearance],
+      ]);
+    });
+
+test('a pass the Worker refuses sends no code, with the check in view too', async ({
+  browser,
+}) => {
+  const page = await device(browser, {
+    site: devBase,
+    beforeReload: (page) => void mockTurnstile(page, 'forged'),
+  });
+  await openArea(page, 'settings');
+  await page.locator('label:has(#show-turnstile)').click();
+  await page.locator('#nav-account').click();
+  await page.locator('#account-email').fill('ana@example.com');
+  await page.locator('#account-send').click();
+  await expect.poll(() => turnstileForms.length).toBe(1);
+  await expect(page.locator('#account-code-step')).toBeHidden();
+  expect(sent).toHaveLength(0);
+});
+
+/** The requests a person planning a route makes, with the cookies of each. */
+async function plannedRoute(context: BrowserContext, site: string) {
+  const requests: Request[] = [];
+  context.on('request', (request) => requests.push(request));
+  const page = await context.newPage();
+  await page.route('**/api/region', (r) => r.fulfill({ json: parisRegion }));
+  // Valhalla fails, so OSRM routes; the search's proxy itself fails, so
+  // Nominatim is asked directly, as another server.
+  await page.route('**/api/valhalla/**', (r) => r.fulfill(serverFailure));
+  await page.route('**/api/osrm/**', (r) =>
+    r.fulfill({ json: osrmAnswer(r.request().url()) }),
+  );
+  await page.route(geocodeRoute('search'), (r) => r.fulfill({ status: 500 }));
+  await page.route('https://nominatim.openstreetmap.org/**', (r) =>
+    r.fulfill({
+      json: [{ display_name: 'Grumari', lat: '-23.05', lon: '-43.53' }],
+    }),
+  );
+  const asked = (part: string) =>
+    expect
+      .poll(() => requests.some((r) => r.url().includes(part)), part)
+      .toBe(true);
+  await page.goto(site);
+  await asked('/api/region');
+  await page.locator('#location-0').fill('-22.93, -43.24');
+  await page.locator('#location-0').press('Enter');
+  await page.locator('#location-1').fill('Grumari');
+  await page.locator('#location-1').press('Enter');
+  await page.locator('#point-results-1 button').click();
+  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+  for (const [layer, tiles] of [
+    ['Topographic', '/api/terrain/'],
+    ['Satellite', 'tiles.maps.eox.at'],
+  ]) {
+    await page.locator('#layers-toggle').click();
+    await page.getByRole('menuitemradio', { name: layer, exact: true }).click();
+    await asked(tiles);
+  }
+  return {
+    page,
+    cookies: async () =>
+      Promise.all(
+        requests
+          .filter((r) => /^http/.test(r.url()))
+          .map(async (r) => ({
+            url: r.url(),
+            cookie: (await r.allHeaders()).cookie ?? '',
+          })),
+      ),
+  };
+}
+
+for (const [name, site] of [
+  ['preview', devBase],
+  ['site', previewBase],
+] as const)
+  test(`the ${name}'s requests carry cookies to its own address alone`, async ({
+    context,
+  }) => {
+    await context.addCookies([
+      { name: 'CF_Authorization', value: 'access', url: site },
+      // The session of an account goes to the API only.
+      { name: 'session', value: 's', domain: '127.0.0.1', path: '/api' },
+      // Cookies of their own the other servers could have set.
+      ...[
+        'https://nominatim.openstreetmap.org',
+        'https://tiles.maps.eox.at',
+      ].map((url) => ({
+        name: 'theirs',
+        value: 'x',
+        url,
+        secure: true,
+        sameSite: 'None' as const,
+      })),
+    ]);
+    const { page, cookies } = await plannedRoute(context, site);
+    const seen = await cookies();
+    const to = (part: string) => {
+      const found = seen.filter((r) => r.url.includes(part));
+      expect(found.length, part).toBeGreaterThan(0);
+      return found;
+    };
+    const dev = site === devBase;
+    for (const api of ['region', 'valhalla', 'osrm', 'geocode'])
+      for (const { url, cookie } of to(`${site}api/${api}`))
+        expect(cookie, url).toBe(
+          dev ? 'session=s; CF_Authorization=access' : '',
+        );
+    // The page's files and the map's terrain go as the browser and MapLibre
+    // send them on every build.
+    for (const { url, cookie } of [
+      ...to(`${site}assets/`),
+      ...to('/api/terrain/'),
+    ])
+      expect(cookie, url).toContain('CF_Authorization=access');
+    const outside = seen.filter((r) => !r.url.startsWith(site));
+    for (const part of ['nominatim.openstreetmap.org', 'eox.at', 'openfreemap'])
+      expect(
+        outside.some((r) => r.url.includes(part)),
+        part,
+      ).toBe(true);
+    for (const { url, cookie } of outside) expect(cookie, url).toBe('');
+    // Those servers' cookies were there to send: one asked for them gets its
+    // own, and still none of the site's.
+    const control = 'https://nominatim.openstreetmap.org/control';
+    const request = page.waitForRequest(control);
+    await page.evaluate(
+      (url) =>
+        void fetch(url, { credentials: 'include', mode: 'no-cors' }).catch(
+          () => undefined,
+        ),
+      control,
+    );
+    expect((await (await request).allHeaders()).cookie).toBe('theirs=x');
+    expect(
+      await page.locator('link[rel=manifest]').getAttribute('crossorigin'),
+    ).toBe(dev ? 'use-credentials' : null);
+  });

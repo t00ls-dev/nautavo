@@ -47,7 +47,10 @@ export class RequestQueue {
 }
 /**
  * Every external request omits credentials and has a deadline; only the
- * account's own routes on this site (`session`) carry its cookie. Routing and
+ * account's own routes on this site (`session`) carry its cookie. In a
+ * build served behind Cloudflare Access (BEHIND_ACCESS, wrangler.jsonc) every
+ * request to the site itself carries its cookies: Access refuses one without
+ * its own, and 'same-origin' still sends none to another server. Routing and
  * Nominatim receive the page origin as referrer, which the Nominatim usage
  * policy asks applications to provide; other providers receive no referrer.
  * A request naming its `service` is counted, with its result, for the
@@ -75,7 +78,10 @@ export function request(
   const { service } = options;
   if (service) countRequest(service);
   const sent = fetch(url, {
-    credentials: options.session ? 'same-origin' : 'omit',
+    credentials:
+      options.session || import.meta.env.BEHIND_ACCESS === 'on'
+        ? 'same-origin'
+        : 'omit',
     ...(options.body !== undefined
       ? {
           method: 'POST',

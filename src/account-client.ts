@@ -11,7 +11,7 @@ import { retryIn } from './open-meteo';
 import { portable } from './saved-routes';
 import type { SyncEntry } from './sync-format';
 import { readSynced } from './sync';
-import { turnstilePass, type VisibleCheck } from './turnstile';
+import { turnstilePass, type ReadyCheck } from './turnstile';
 
 /** The deadline of an account request. */
 const DEADLINE_MS = 30_000;
@@ -121,14 +121,14 @@ async function call(
 
 /**
  * Sends a sign-in code to `email`, in the page's language, with a
- * Turnstile pass: from `check`, the sheet's widget in view, or else from a
- * widget in `check` that shows only when Cloudflare asks something. The pass
+ * Turnstile pass: from `check` when it has one ready, or else from a widget
+ * made in `check` for this code. The pass
  * may take a while; `sending` is called once it is there and the code is
  * asked for.
  */
 export async function askCode(
   email: string,
-  check: HTMLElement | Pick<VisibleCheck, 'pass'>,
+  check: HTMLElement | Pick<ReadyCheck, 'pass'>,
   sending: () => void = () => undefined,
 ): Promise<void> {
   if (!navigator.onLine) throw new AccountError(OFFLINE);

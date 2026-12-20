@@ -102,14 +102,15 @@ async function routeAccount(
  * with `token` (the harness accepts only `PASS`) when rendered in view,
  * executed or reset; `asked` counts the passes given. With `challenge` it
  * asks something instead, as Cloudflare does when it doubts: it passes once
- * its button, Verify, is pressed. Each box says in `data-state` what the real
+ * its button, Verify, is pressed. With `hold` a check that asks nothing waits
+ * for `releaseCheck`, so it can be seen at work. Each box says in `data-state` what the real
  * widget shows, `verifying` or `success`, and in `data-checks` how many times
  * it checked.
  */
 export async function mockTurnstile(
   page: Page,
   token = PASS,
-  { challenge = false } = {},
+  { challenge = false, hold = false } = {},
 ): Promise<{ asked: number }> {
   const passes = { asked: 0 };
   await page.exposeFunction('turnstilePassGiven', () => void passes.asked++);
@@ -119,8 +120,10 @@ export async function mockTurnstile(
       body: `window.turnstile = {
         widgets: {},
         count: 0,
+        rendered: [],
         render(container, options) {
           const id = 'w' + this.count++;
+          this.rendered.push([options.execution, options.appearance]);
           const box = document.createElement('div');
           box.className = 'turnstile-stub';
           const compact = options.size === 'compact';
@@ -147,6 +150,7 @@ export async function mockTurnstile(
             window.turnstilePassGiven();
             widget.options.callback(${JSON.stringify(token)});
           };
+          if (${hold}) return void (this.release = pass);
           if (!${challenge}) return void setTimeout(pass);
           const verify = document.createElement('button');
           verify.type = 'button';
@@ -168,6 +172,17 @@ export async function mockTurnstile(
   );
   return passes;
 }
+
+/** Turnstile's stub in the page, as `mockTurnstile` serves it. */
+type TurnstileStub = { rendered: [string, string][]; release(): void };
+const turnstileStub = <T>(page: Page, read: (stub: TurnstileStub) => T) =>
+  page.evaluate<T>(`(${read.toString()})(window.turnstile)`);
+/** Passes the check `hold` keeps waiting (`mockTurnstile`). */
+export const releaseCheck = (page: Page) =>
+  turnstileStub(page, (stub) => stub.release());
+/** The `execution` and `appearance` of each widget rendered, in order. */
+export const renderedChecks = (page: Page) =>
+  turnstileStub(page, (stub) => stub.rendered);
 
 /** Shows My account from the main navigation, signed in. */
 export async function openAccount(page: Page) {
@@ -296,6 +311,8 @@ export async function closeDevices(): Promise<void> {
 export async function device(
   browser: Browser,
   options: {
+    /** Where the planner is served: the development server unless given. */
+    site?: string;
     jar?: CookieJar;
     rows?: { routes?: LibraryRow[]; favorites?: LibraryRow[] };
     sync?: Partial<SyncAccount>;
@@ -326,7 +343,7 @@ export async function device(
     options.seen,
     options.answer,
   );
-  await page.goto(base);
+  await page.goto(options.site ?? base);
   await setLanguage(page, options.language ?? 'en');
   await libraryReady(page);
   await putRows(page, options.rows ?? {}, options.sync);
