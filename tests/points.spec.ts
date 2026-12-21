@@ -345,6 +345,11 @@ test('route marks: arrows by default, a round trip on one road as one line with 
   await page.locator('#layers-toggle').click();
   await expect(page.locator('#marks-heading')).toHaveText('Route marks');
   await expect(page.locator('#marks-arrows')).toBeChecked();
+  // On, its fill is the switch's, not that of the menu's chosen cards.
+  await expect(page.locator('#marks-arrows')).toHaveCSS(
+    'background-color',
+    'rgb(15, 122, 107)',
+  );
   // The halfway point was removed: no switch for it.
   await expect(page.locator('#marks-halfway')).toHaveCount(0);
   await page.locator('#marks-arrows').uncheck();
@@ -2471,6 +2476,13 @@ test('the save sheet keeps each button on one line at 320 px', async ({
     expect(box.y).toBeGreaterThan(above);
     above = box.y + box.height;
   }
+  // A short sheet sits at the bottom, with only its padding below Cancel.
+  const bottom = await page.locator('#save-dialog').evaluate((dialog) => ({
+    edge: dialog.getBoundingClientRect().bottom,
+    padding: parseFloat(getComputedStyle(dialog).paddingBottom),
+  }));
+  expect(bottom.edge).toBeCloseTo(640, 0);
+  expect(bottom.edge - above).toBeCloseTo(bottom.padding, 0);
 });
 test('route backups restore deleted routes and skip existing names', async ({
   page,
@@ -3089,6 +3101,34 @@ test('downloads carry the elevation the page already has, never asking for it (#
   expect((tcx.match(/<AltitudeMeters>/g) || []).length).toBe(60);
   // The downloads asked nothing more.
   expect(asked).toHaveLength(requests);
+});
+test('Export shows keyboard focus on the chosen format and returns it on Escape', async ({
+  page,
+}) => {
+  await setup(page);
+  await fillPair(page);
+  const toggle = page.locator('#export');
+  const menu = page.locator('#export-menu');
+  await toggle.press('Enter');
+  await expect(menu.getByRole('radio', { name: 'GPX' })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  const tcx = menu.getByRole('radio', { name: 'TCX' });
+  await expect(tcx).toBeChecked();
+  await expect(tcx).toBeFocused();
+  // The radio takes focus, but the visible ring belongs inside the green
+  // label. Outside it a white ring would disappear against the menu.
+  const label = menu.locator('label:has([value="tcx"])');
+  await expect(label).toBeInViewport({ ratio: 1 });
+  await expect(label).toHaveCSS('background-color', 'rgb(15, 122, 107)');
+  await expect(label).toHaveCSS('outline-style', 'solid');
+  await expect(label).toHaveCSS('outline-color', 'rgb(255, 255, 255)');
+  await expect(label).toHaveCSS('outline-offset', /^-/);
+  await expect(
+    menu.getByRole('button', { name: 'Download TCX with turns' }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(toggle).toBeFocused();
 });
 for (const lang of ['en', 'pt'] as const)
   test(`the Export menu fits a 320 px phone and keeps the chosen format (${lang})`, async ({

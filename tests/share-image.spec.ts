@@ -61,7 +61,10 @@ async function previewSize(page: Page) {
   });
   return page
     .locator('#share-image-preview')
-    .evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]);
+    .evaluate(async (img: HTMLImageElement) => {
+      await img.decode();
+      return [img.naturalWidth, img.naturalHeight];
+    });
 }
 const format = (page: Page, value: 'feed' | 'story') =>
   page.locator(`.segmented input[value="${value}"]`).check({

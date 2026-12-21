@@ -4,6 +4,14 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
+## 2026-12-21
+
+### Fixed
+
+- On phones, Saved, My account and Settings show the logo in the same place and size as Plan, and never twice.
+- With the system's high contrast on, switches can be seen again and show whether they are on or off: filled when on, only an outline when off.
+- From the keyboard, the ring round the chosen file format in Export, and round the chosen format in Route image, is white over the green, where the blue one could barely be seen.
+
 ## 2026-12-20
 
 ### Changed

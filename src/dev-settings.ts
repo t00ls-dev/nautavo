@@ -9,7 +9,7 @@ const SECTION = `<section class="settings-section" aria-labelledby="settings-dev
 <h2 id="settings-development">Development</h2>
 <div class="settings-card">
   <div class="settings-row"><span>Build</span><span id="dev-build" class="dev-build"></span></div>
-  <label class="check switch-row settings-row"><input id="show-turnstile" type="checkbox" role="switch" /><span><span>Show Turnstile while it checks</span></span><span class="switch" aria-hidden="true"></span></label>
+  <label class="check switch-row settings-row"><input id="show-turnstile" type="checkbox" role="switch" /><span><span>Show Turnstile while it checks</span></span></label>
 </div>
 </section>`;
 

@@ -108,7 +108,16 @@ h2 {
 [hidden] {
   display: none !important;
 }
-.sr-only {
+/* For screen readers only: always, or while the state named hides it. The
+   field's role (start, stop, destination) stays in its accessible name; Route
+   ready is announced, since the route on screen says it (#305). */
+.sr-only,
+.point-fields > label,
+.summary-head .gpx-name label,
+.trip-options:not([open])
+  > summary:has(.trip-line:not(:empty))
+  > span:first-child,
+#status[data-quiet] {
   position: absolute !important;
   width: 1px !important;
   height: 1px !important;
@@ -835,7 +844,12 @@ header button.icon-control {
   border-right: 1px solid var(--color-border);
   background: var(--color-surface);
 }
-/* The brand heads each area as it heads Plan's panel. */
+/* The brand heads each area as it heads Plan's panel: the same one, moved
+   to the area shown (`placeBrand` in src/app-areas.ts), so Plan's header
+   left beneath is not drawn. */
+body:not([data-area='plan']) .sheet > header {
+  visibility: hidden;
+}
 .area-head {
   display: flex;
   flex: none;
@@ -933,6 +947,19 @@ header button.icon-control {
   .area-head {
     height: 52px;
   }
+  /* The brand where Plan's floats over the map (`.planner header`): 8 px
+     below the safe area and in from its side, in a box a control tall, so it
+     keeps its place and size from one area to the next and on the pages of
+     the same text. */
+  .area-head,
+  .help-page:has(> .app-nav) header {
+    align-items: flex-start;
+    padding: 0 8px;
+  }
+  :is(.area-head, .help-page:has(> .app-nav) header) .brand {
+    margin-top: 8px;
+    padding: 0 8px;
+  }
 }
 /* Wide screens: the toggle collapses the sidebar from its header. */
 #panel-toggle {
@@ -957,14 +984,6 @@ header button.icon-control {
 #panel-toggle .sheet-handle,
 #panel-toggle .peek {
   display: none;
-}
-.toggle-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 .planner.panel-closed .sheet {
   width: 0;
@@ -1071,15 +1090,6 @@ header button.icon-control {
 }
 .point-fields {
   min-width: 0;
-}
-/* The role (start, stop, destination) stays in the field's accessible name. */
-.point-fields > label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 .point-location-form {
   position: relative;
@@ -1397,16 +1407,6 @@ header button.icon-control {
 .trip-options:not([open]) > summary:has(.trip-line:not(:empty)) {
   padding: 10px 0;
 }
-.trip-options:not([open])
-  > summary:has(.trip-line:not(:empty))
-  > span:first-child {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 .trip-options:not([open]) .trip-line > span:first-child {
   color: var(--color-text);
   font-size: 15px;
@@ -1632,14 +1632,6 @@ header button.icon-control {
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
-}
-.summary-head .gpx-name label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 .summary-head .gpx-name textarea {
   min-height: 0;
@@ -3568,7 +3560,7 @@ dialog.nav-notice.account-delete-sheet::after {
   border-radius: var(--radius);
   box-shadow: none;
 }
-#layers-menu [aria-checked='true'] {
+#layers-menu button[aria-checked='true'] {
   border-color: var(--color-primary);
   background: var(--color-soft);
   box-shadow: inset 0 0 0 1px var(--color-primary);
@@ -4024,6 +4016,20 @@ dialog.nav-notice.account-delete-sheet::after {
   }
   .planner .sheet .brand,
   .planner .sheet .brand-icon {
+    margin-right: 0;
+  }
+  /* The areas' brand as Plan's there: the mark alone, in the same square.
+     The pages on their own keep the name, as every public page does. */
+  .area-head .brand-name {
+    display: none;
+  }
+  .area-head .brand {
+    justify-content: center;
+    width: var(--control);
+    margin-right: 0;
+    padding: 0;
+  }
+  .area-head .brand-icon {
     margin-right: 0;
   }
 }
@@ -5455,14 +5461,6 @@ input[type='range'].range-input:disabled {
 .marks-group > .coloring-heading {
   grid-column: 1 / -1;
 }
-.coloring-group .coloring-reason {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 .coloring-notes {
   display: flex;
   flex-direction: column;
@@ -6250,8 +6248,10 @@ dialog.nav-notice::backdrop {
 .segmented label + label {
   border-left: 1px solid var(--color-border-strong);
 }
+/* No taller than its choice, or focusing it scrolls the choices up. */
 .segmented input {
   position: absolute;
+  min-height: 0;
   opacity: 0;
 }
 .segmented input:checked + span {
@@ -6261,8 +6261,9 @@ dialog.nav-notice::backdrop {
   background: var(--color-primary);
   color: var(--color-surface);
 }
+/* In the text's color: the blue ring is lost on the chosen one's green. */
 .segmented label:has(input:focus-visible) {
-  outline: 3px solid var(--color-focus);
+  outline: 3px solid currentcolor;
   outline-offset: -3px;
 }
 .sheet-option > span {
@@ -7995,16 +7996,6 @@ body.route-shown #itinerary:not(:has(details[open])) {
   display: none;
 }
 
-/* Route ready is announced, not shown: the route on screen says it (#305). */
-#status[data-quiet] {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 body.route-shown .points-section .section-line h2 {
   display: none;
 }
@@ -8050,45 +8041,36 @@ body.route-shown #itinerary ul {
   }
 }
 
-/* Switches (#308): the name, then the switch at the row's end; the
-   checkbox under it, covering the row, is the control. Route marks in Map
-   layers and the trip options use them. */
+/* Switches (#308): the name, then the switch at the row's end: the checkbox
+   itself, drawn as one. The whole row is its label. Route marks in Map
+   layers, the trip options and Settings use them. */
 .marks-group {
   grid-template-columns: minmax(0, 1fr);
 }
 .switch-row {
-  position: relative;
   justify-content: space-between;
   min-height: 44px;
 }
-.switch-row input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.switch-row > span:not(.switch) {
+.switch-row > span {
   flex: 1;
   min-width: 0;
 }
-.switch {
-  position: relative;
-  flex: none;
+/* The border is the room round the knob; high contrast draws it. */
+.switch-row input {
+  appearance: none;
+  order: 1;
   box-sizing: border-box;
   width: 44px;
   height: 26px;
+  border: 3px solid transparent;
   border-radius: 13px;
-  background: var(--color-border-strong);
+  background: var(--color-border-strong) border-box;
+  cursor: pointer;
   transition: background-color 0.15s;
 }
-.switch::before {
+.switch-row input::before {
   content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
+  display: block;
   width: 20px;
   height: 20px;
   border-radius: 50%;
@@ -8096,20 +8078,28 @@ body.route-shown #itinerary ul {
   box-shadow: 0 1px 2px rgb(0 0 0 / 30%);
   transition: transform 0.15s;
 }
-.switch-row input:checked ~ .switch {
-  background: var(--color-primary);
+.switch-row input:checked {
+  background-color: var(--color-primary);
 }
-.switch-row input:checked ~ .switch::before {
+.switch-row input:checked::before {
   transform: translateX(18px);
 }
-.switch-row input:focus-visible ~ .switch {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
-}
 @media (prefers-reduced-motion: reduce) {
-  .switch,
-  .switch::before {
+  .switch-row input,
+  .switch-row input::before {
     transition: none;
+  }
+}
+/* High contrast drops the colors above: on is filled, off is not. */
+@media (forced-colors: active) {
+  .switch-row input::before {
+    background: ButtonText;
+  }
+  .switch-row input:checked {
+    background-color: Highlight;
+  }
+  .switch-row input:checked::before {
+    background: HighlightText;
   }
 }
 
