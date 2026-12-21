@@ -1,22 +1,13 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import {
   previewBase,
   mockRegion,
   pagePaths,
   separatePages,
+  watchPolicy,
 } from './app-helpers';
 import { mapCanvas, mockBasemap } from './map-helpers';
 import { SECURITY_HEADERS } from '../src/security-headers';
-
-/** Policy problems: blocked loads, rejected sources and unknown permissions. */
-function watchPolicy(page: Page) {
-  const problems: string[] = [];
-  page.on('console', (message) => {
-    if (/Content Security Policy|Permissions-Policy/i.test(message.text()))
-      problems.push(message.text());
-  });
-  return problems;
-}
 
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (route) => route.fulfill({ status: 204 }));

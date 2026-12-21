@@ -258,6 +258,30 @@ export function osrmFirstState(): State {
   state.avoidUnpaved = false;
   return state;
 }
+/** Policy problems: blocked loads, rejected sources and unknown permissions. */
+export function watchPolicy(page: Page) {
+  const problems: string[] = [];
+  page.on('console', (message) => {
+    if (/Content Security Policy|Permissions-Policy/i.test(message.text()))
+      problems.push(message.text());
+  });
+  return problems;
+}
+
+/**
+ * What a Vue page must never show: Vue's warnings (the development server's,
+ * a hydration mismatch among them) and uncaught errors.
+ */
+export function watchVue(page: Page) {
+  const problems: string[] = [];
+  page.on('console', (message) => {
+    if (/^\[Vue warn\]|Hydration/.test(message.text()))
+      problems.push(message.text());
+  });
+  page.on('pageerror', (error) => problems.push(error.message));
+  return problems;
+}
+
 /** The app with no points and OSRM routing first (`osrmFirstState`). */
 export const osrmFirst = () => base + encodeState(osrmFirstState());
 /** The app with a route of two points, in English or with `?lang=pt`. */

@@ -1,5 +1,6 @@
 import js from '@eslint/js';
 import ts from 'typescript-eslint';
+import vue from 'eslint-plugin-vue';
 export default ts.config(
   {
     ignores: [
@@ -16,6 +17,18 @@ export default ts.config(
   },
   js.configs.recommended,
   ...ts.configs.recommended,
+  // Single-file components: Vue's recommended rules, without the layout
+  // ones Prettier settles, with TypeScript in their scripts.
+  ...vue.configs['flat/recommended'],
+  vue.configs['no-layout-rules'],
+  {
+    files: ['**/*.vue'],
+    languageOptions: {
+      parserOptions: { parser: ts.parser, extraFileExtensions: ['.vue'] },
+    },
+    // vue-tsc checks the names, as TypeScript does for .ts files.
+    rules: { 'no-undef': 'off' },
+  },
   {
     files: ['**/*.ts'],
     extends: [...ts.configs.recommendedTypeChecked],

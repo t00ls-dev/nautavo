@@ -1,3 +1,10 @@
 {
-  "entry": ["scripts/*.mjs", "tests/simulation.ts", "src/worker-preview.ts"]
+  "entry": [
+    "scripts/*.mjs",
+    "tests/simulation.ts",
+    "src/worker-preview.ts",
+    "src/site/render.ts",
+    "playwright.measure.config.ts",
+    "tests/*.measure.ts"
+  ]
 }

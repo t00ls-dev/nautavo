@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { overlapping, previewBase, setLanguage } from './app-helpers';
+import {
+  base,
+  overlapping,
+  previewBase,
+  setLanguage,
+  watchPolicy,
+  watchVue,
+} from './app-helpers';
 
 // The page not found, as the published site serves it: the preview server
 // answers a page address no file matches with the Worker's own 404.
@@ -68,6 +75,38 @@ test('the page not found reads and leads back without script', async ({
   await back.click();
   await expect(page).toHaveURL(`${previewBase}plan`);
   await context.close();
+});
+
+// The page is prerendered from its component (src/site/NotFoundPage.vue)
+// and hydrated in English, then shows the language asked for.
+test('the page not found hydrates in either language with no warning or policy problem', async ({
+  page,
+}) => {
+  const vue = watchVue(page);
+  const policy = watchPolicy(page);
+  for (const address of [
+    `${base}404.html`,
+    `${base}404.html?lang=pt#v2=route`,
+    `${previewBase}missing?lang=pt`,
+    `${previewBase}missing`,
+  ]) {
+    await page.goto(address);
+    const pt = address.includes('lang=pt');
+    await expect(
+      page.locator(pt ? '#not-found-pt' : '#not-found-en'),
+    ).toBeVisible();
+    await expect(
+      page.locator(pt ? '#not-found-en' : '#not-found-pt'),
+    ).toBeHidden();
+    await expect(page.locator('#language')).toHaveValue(pt ? 'pt' : 'en');
+    const hash = new URL(address).hash;
+    await expect(page.locator('.brand')).toHaveAttribute(
+      'href',
+      `/plan${pt ? '?lang=pt' : ''}${hash}`,
+    );
+  }
+  expect(vue).toEqual([]);
+  expect(policy).toEqual([]);
 });
 
 // Missing files and the API keep the Worker's plain 404 (tests/not-found.test.ts);

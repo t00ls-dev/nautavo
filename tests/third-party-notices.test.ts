@@ -78,6 +78,10 @@ function licenseText(pkg: string, file: string): string {
  * hand at that version: a new version fails here until it is read again.
  */
 const READ_BY_HAND: Record<string, string[]> = {
+  '@vue/reactivity 3.5.48': [],
+  '@vue/runtime-core 3.5.48': [],
+  '@vue/runtime-dom 3.5.48': [],
+  '@vue/shared 3.5.48': [],
   'fflate 0.8.4': [],
   'maplibre-contour 0.2.0': ['d3-contour', 'vt-pbf', 'pbf', 'tslib'],
 };

@@ -6,7 +6,7 @@ Thanks for your interest in improving Nautavo, a static route planner with GPX e
 
 Nautavo has two parts, both published on Cloudflare Workers:
 
-- **A static interface**: HTML, TypeScript and MapLibre GL JS built with Vite and served as static files. Route editing, GPX import and export, saved routes and preferences work in the browser.
+- **A static interface**: HTML, TypeScript, Vue and MapLibre GL JS built with Vite and served as static files. Route editing, GPX import and export, saved routes and preferences work in the browser.
 - **A small backend**, the Worker in [`src/worker.ts`](src/worker.ts). It answers the approximate region of the connection, passes search (Nominatim), routing (OSRM and Valhalla) and terrain tile requests on to their services through proxies that limit and cache requests as each service's terms ask, and serves the optional account. The account signs in with an email code and syncs only saved routes and favorite places, kept in Cloudflare D1, while preferences stay on the device ([`docs/ACCOUNTS.md`](docs/ACCOUNTS.md)). The app works without an account.
 
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) says which file is responsible for each part, and [`docs/NETWORK.md`](docs/NETWORK.md) when each request is made.

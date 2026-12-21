@@ -5,7 +5,13 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import ts from 'typescript';
 import type { ServerResponse } from 'node:http';
-import type { Connect, Plugin } from 'vite';
+import vue from '@vitejs/plugin-vue';
+import {
+  createServer,
+  type Connect,
+  type Plugin,
+  type ViteDevServer,
+} from 'vite';
 import { defineConfig } from 'vitest/config';
 import {
   BRAND_PATH,
@@ -120,6 +126,80 @@ const pageNav = () =>
         : nav;
     }),
   );
+
+/** Brand files keep their own hashed URLs instead of being inlined. */
+const assetsInlineLimit = (file: string) =>
+  file.includes(BRAND_PATH) ? false : undefined;
+
+/**
+ * Vue's compiler. Brand files in templates (`<img src="/src/brand/...">`)
+ * are imported, so the build names them by their hash (docs/BRAND.md); in the
+ * prerendered markup they keep their source path, which Vite then reads as
+ * any page's link and gives the same name.
+ */
+const vuePlugin = () =>
+  vue({
+    template: { transformAssetUrls: { includeAbsolute: true } },
+    // Components use the Composition API only, and production builds carry
+    // neither the devtools hook nor hydration mismatch details.
+    features: {
+      optionsAPI: false,
+      prodDevtools: false,
+      prodHydrationMismatchDetails: false,
+    },
+  });
+
+/** Where a page asks for its prerendered body: `<!--prerender:name-->`. */
+const PRERENDER_MARK = /<!--prerender:([a-z-]+)-->/;
+
+/**
+ * Puts each page's body, rendered by Vue from its component
+ * (`renderPage` in src/site/render.ts), where the page asks for it, before
+ * Vite reads the page's links: the HTML reads without script, the page
+ * hydrates it, and its brand files get their hashed names. The development
+ * server renders it through its own module graph; a build starts a renderer
+ * of its own with the same constants, closed once the build ends.
+ */
+function prerender(define: Record<string, string>): Plugin {
+  let served: ViteDevServer | undefined;
+  let renderer: Promise<ViteDevServer> | undefined;
+  const server = () =>
+    served ??
+    (renderer ??= createServer({
+      configFile: false,
+      root: process.cwd(),
+      logLevel: 'error',
+      appType: 'custom',
+      define,
+      plugins: [vuePlugin()],
+      build: { assetsInlineLimit },
+      server: { middlewareMode: true, hmr: false, watch: null },
+    }));
+  return {
+    name: 'prerender',
+    configureServer(dev) {
+      served = dev;
+    },
+    transformIndexHtml: {
+      order: 'pre',
+      async handler(html) {
+        const name = PRERENDER_MARK.exec(html)?.[1];
+        if (!name) return html;
+        const { renderPage } = (await (
+          await server()
+        ).ssrLoadModule(
+          '/src/site/render.ts',
+        )) as typeof import('./src/site/render.ts');
+        const body = await renderPage(name);
+        return html.replace(PRERENDER_MARK, () => body);
+      },
+    },
+    async closeBundle() {
+      await (await renderer)?.close();
+      renderer = undefined;
+    },
+  };
+}
 
 /**
  * A page's public URL, as Cloudflare's `html_handling: auto-trailing-slash`
@@ -423,12 +503,25 @@ export default defineConfig(({ command, isPreview }) => {
   // whatever key it is given.
   const posthogKey = development || access ? '' : POSTHOG_KEY;
   const sources: BuildSources = { analytics: posthogKey !== '', accounts };
+  const define = {
+    'import.meta.env.SITE_URL': JSON.stringify(SITE),
+    'import.meta.env.VITE_PUBLIC_POSTHOG_KEY': JSON.stringify(posthogKey),
+    'import.meta.env.PREVIEW': JSON.stringify(development),
+    'import.meta.env.BEHIND_ACCESS': JSON.stringify(access ? 'on' : ''),
+    'import.meta.env.BUILD_ID': JSON.stringify(development ? buildId() : ''),
+    'import.meta.env.ACCOUNTS': JSON.stringify(accounts),
+    'import.meta.env.VITE_PUBLIC_TURNSTILE_SITE_KEY': JSON.stringify(
+      accounts ? TURNSTILE_KEY : '',
+    ),
+  };
   return {
     base: '/',
     plugins: [
+      vuePlugin(),
       ...(development ? [pages('development-pages', devPage)] : []),
       ...(access ? [pages('access-pages', withCookies)] : []),
       pageNav(),
+      prerender(define),
       siteAddress(SITE),
       headersStamp(SITE, sources, development),
       publicRewrites(sources, development, profile.name),
@@ -436,17 +529,7 @@ export default defineConfig(({ command, isPreview }) => {
       workersParity(),
       simulation(),
     ],
-    define: {
-      'import.meta.env.SITE_URL': JSON.stringify(SITE),
-      'import.meta.env.VITE_PUBLIC_POSTHOG_KEY': JSON.stringify(posthogKey),
-      'import.meta.env.PREVIEW': JSON.stringify(development),
-      'import.meta.env.BEHIND_ACCESS': JSON.stringify(access ? 'on' : ''),
-      'import.meta.env.BUILD_ID': JSON.stringify(development ? buildId() : ''),
-      'import.meta.env.ACCOUNTS': JSON.stringify(accounts),
-      'import.meta.env.VITE_PUBLIC_TURNSTILE_SITE_KEY': JSON.stringify(
-        accounts ? TURNSTILE_KEY : '',
-      ),
-    },
+    define,
     // The local servers send the published security headers (the development
     // one allowing the <style> elements it injects), so the browser tests run
     // under the same policy.
@@ -455,9 +538,7 @@ export default defineConfig(({ command, isPreview }) => {
       headers: { ...securityHeaders(sources), ...(development && NOINDEX) },
     },
     build: {
-      // Brand files keep their own hashed URLs instead of being inlined.
-      assetsInlineLimit: (file) =>
-        file.includes(BRAND_PATH) ? false : undefined,
+      assetsInlineLimit,
       // MapLibre GL JS (about 1,105 kB minified, 300 kB gzipped) is one lazy
       // chunk (src/maplibre-loader.ts), loaded after the page's first painted
       // frame for the planner map and shared by navigation; the default 500 kB
