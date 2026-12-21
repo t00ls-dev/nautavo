@@ -93,6 +93,32 @@ export function holdPlace(
   $(`${area}-offline`).textContent = failed;
 }
 
+/** Where Plan's brand starts a new route: its own link, the page's `#`. */
+let newRoute: string | null = null;
+/**
+ * The brand, one for every area and never a copy: Plan's, at the head of
+ * the area shown. Only in Plan is it the link that starts a new route; at
+ * another area's head it is a picture, which starts nothing. Plan's header,
+ * left empty beneath that area, is not drawn (style.css): an iPhone showed
+ * the brand twice in My account while each area had a copy of its own.
+ */
+function placeBrand(area: Area) {
+  const brand = document.querySelector<HTMLAnchorElement>('a.brand')!;
+  newRoute ??= brand.getAttribute('href');
+  const head =
+    area === 'plan'
+      ? $('sheet').querySelector(':scope > header')!
+      : areaElement(area).querySelector('.area-head')!;
+  head.prepend(brand);
+  if (area === 'plan') {
+    brand.setAttribute('href', newRoute!);
+    brand.removeAttribute('aria-hidden');
+  } else {
+    brand.removeAttribute('href');
+    brand.setAttribute('aria-hidden', 'true');
+  }
+}
+
 /**
  * Shows `to` in place of the area shown. The focus goes to where it was in
  * `to` when it was left (with `restore`), else to its title; as the page opens
@@ -114,6 +140,7 @@ export function showArea(
   for (const area of AREAS)
     if (area !== 'plan') areaElement(area).hidden = area !== to;
   document.body.dataset.area = to;
+  placeBrand(to);
   for (const area of PLACES)
     for (const control of navControls(area))
       if (area === to) control.setAttribute('aria-current', 'page');
@@ -136,7 +163,7 @@ export function showFrom(link: HTMLElement, to: Area): void {
 /**
  * The main navigation: each area's link, with its icon and word, More
  * with those the bar of phones has no room for, and the brand at the head of
- * each area as in Plan's header. My account stays
+ * the area shown (`placeBrand`). My account stays
  * hidden unless `account` (a build with accounts).
  */
 export function setupAreas(options: { account: boolean }): void {
@@ -159,16 +186,7 @@ export function setupAreas(options: { account: boolean }): void {
   watchKeyboard();
   watchInput();
   finishTapAfterKeyboard($('app-nav'));
-  // The brand, as a picture only: Plan's is a link that starts a new route,
-  // which another area never does.
-  const brand = document.querySelector('.sheet > header .brand')!;
-  for (const head of document.querySelectorAll('.area-head')) {
-    const mark = document.createElement('span');
-    mark.className = 'brand';
-    mark.setAttribute('aria-hidden', 'true');
-    mark.append(...[...brand.children].map((child) => child.cloneNode(true)));
-    head.append(mark);
-  }
+  placeBrand(current);
   document.body.dataset.area = current;
   document.addEventListener('focusin', (event) => {
     const target = event.target;

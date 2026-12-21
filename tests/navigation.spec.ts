@@ -2532,6 +2532,15 @@ test.describe('replay on the navigation screen', () => {
     await expect(page.locator('#nav-road')).toHaveText('Estrada das Furnas');
     await expect(page.locator('#nav-distance')).toHaveText('400 m');
     const position = page.locator('#nav-replay-position');
+    // The slider has room of its own and follows the finger.
+    const slider = (await position.boundingBox())!;
+    expect(slider.width).toBeGreaterThanOrEqual(80);
+    expect(slider.height).toBeGreaterThanOrEqual(44);
+    await position.click({
+      position: { x: slider.width / 2, y: slider.height / 2 },
+    });
+    expect(Number(await position.inputValue())).toBeGreaterThan(450);
+    expect(Number(await position.inputValue())).toBeLessThan(550);
     await position.fill('600');
     await expect(page.locator('#nav-road')).toHaveText('Estrada do Joá');
     // Played to the end at 10×, the destination is reached.

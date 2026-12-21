@@ -748,43 +748,138 @@ for (const language of ['en', 'pt'] as const)
     await expect(page.locator('body')).toHaveAttribute('data-area', 'plan');
   });
 
-for (const area of AREAS)
-  test(`${area} opens and reloads at its own address, with the route of its link`, async ({
+for (const { width, height } of [
+  { width: 390, height: 844 },
+  { width: 1280, height: 800 },
+])
+  for (const area of AREAS)
+    test(`${area} opens and reloads at its own address, with the route of its link at ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      const { search, hash } = new URL(twoPointLink('pt'));
+      const shown = async () => {
+        await expect(page.locator('body')).toHaveAttribute('data-area', area);
+        await expect(page.locator(`#nav-${area}`)).toHaveAttribute(
+          'aria-current',
+          'page',
+        );
+        await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+        expect(await navProblems(page)).toEqual([]);
+        expect(await coveredControls(page, '#app-nav')).toEqual([]);
+        // Nobody moved the focus: it stays with the page, with no ring round
+        // the title; from the keyboard the ring shows as ever.
+        await expect(page.locator('body')).toBeFocused();
+        await page.keyboard.press('Tab');
+        const focused = page.locator(':focus-visible');
+        await expect(focused).toHaveCount(1);
+        await expect(focused).not.toHaveCSS('outline-style', 'none');
+        expect(addressOf(page)).toMatchObject({ pathname: `/${area}`, search });
+        expect(decodeState(addressOf(page).hash).points).toEqual(
+          decodeState(hash).points,
+        );
+      };
+      const response = await page.goto(`${base}${area}${search}${hash}`);
+      expect(response!.status()).toBe(200);
+      await shown();
+      const length = await page.evaluate(() => history.length);
+      await page.reload();
+      await shown();
+      expect(await page.evaluate(() => history.length)).toBe(length);
+      // Nobody signed in: nothing of an account shows.
+      if (area === 'account') {
+        await expect(page.locator('#account-out')).toBeVisible();
+        await expect(page.locator('#account-in')).toBeHidden();
+      }
+    });
+
+// The brand has one place and size on a phone: Plan's, over the map, is where
+// every other area shows it, opened from the navigation, at its address, with
+// a field's keyboard up or scrolled. It is one brand, never a copy, moved to
+// the head of the area shown, and a link that starts a new route only in Plan.
+for (const { width, height } of [
+  { width: 320, height: 568 },
+  { width: 360, height: 640 },
+  { width: 390, height: 844 },
+  { width: 430, height: 932 },
+  { width: 844, height: 390 },
+  { width: 1280, height: 800 },
+])
+  test(`every area shows the one brand in Plan's place and size at ${width}×${height}`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    const { search, hash } = new URL(twoPointLink('pt'));
-    const shown = async () => {
-      await expect(page.locator('body')).toHaveAttribute('data-area', area);
-      await expect(page.locator(`#nav-${area}`)).toHaveAttribute(
-        'aria-current',
-        'page',
+    await page.setViewportSize({ width, height });
+    await routed(page, 'pt');
+    const route = new URL(page.url()).hash;
+    /** The mark and the name of each brand a finger can reach. */
+    const brands = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.brand')]
+          .filter((brand) => {
+            const box = brand
+              .querySelector('.brand-icon')!
+              .getBoundingClientRect();
+            const hit = document.elementFromPoint(
+              box.x + box.width / 2,
+              box.y + box.height / 2,
+            );
+            return box.width > 0 && !!hit && brand.contains(hit);
+          })
+          .map((brand) =>
+            ['.brand-icon', '.brand-name'].map((part) => {
+              const box = brand.querySelector(part)!.getBoundingClientRect();
+              return box.width ? [box.x, box.y, box.width, box.height] : null;
+            }),
+          ),
       );
-      await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
-      // Nobody moved the focus: it stays with the page, with no ring round
-      // the title; from the keyboard the ring shows as ever.
-      await expect(page.locator('body')).toBeFocused();
-      await page.keyboard.press('Tab');
-      const focused = page.locator(':focus-visible');
-      await expect(focused).toHaveCount(1);
-      await expect(focused).not.toHaveCSS('outline-style', 'none');
-      expect(addressOf(page)).toMatchObject({ pathname: `/${area}`, search });
-      expect(decodeState(addressOf(page).hash).points).toEqual(
-        decodeState(hash).points,
+    /** Every brand in the page, by the part it heads and whether it links. */
+    const placed = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.brand')].map(
+          (brand) =>
+            `${brand.closest('.app-area, .sheet')!.id} ${brand.getAttribute('href')}`,
+        ),
       );
-    };
-    const response = await page.goto(`${base}${area}${search}${hash}`);
-    expect(response!.status()).toBe(200);
-    await shown();
-    const length = await page.evaluate(() => history.length);
-    await page.reload();
-    await shown();
-    expect(await page.evaluate(() => history.length)).toBe(length);
-    // Nobody signed in: nothing of an account shows.
-    if (area === 'account') {
-      await expect(page.locator('#account-out')).toBeVisible();
-      await expect(page.locator('#account-in')).toBeHidden();
+    const plan = await brands();
+    expect(plan).toHaveLength(1);
+    expect(await placed()).toEqual(['sheet #']);
+    for (const area of ['saved', 'account', 'settings', 'plan'] as const) {
+      await openArea(page, area);
+      expect(await brands(), area).toEqual(plan);
+      expect(await placed(), area).toEqual([
+        area === 'plan' ? 'sheet #' : `${area}-area null`,
+      ]);
+      // Plan's header, left empty beneath another area, is not drawn.
+      await expect(page.locator('#sheet > header'), area).toHaveCSS(
+        'visibility',
+        area === 'plan' ? 'visible' : 'hidden',
+      );
     }
+    await openArea(page, 'account');
+    // Tapped there, it starts nothing: the route and the area stay.
+    const account = page.url();
+    await page.locator('#account-area .brand-icon').click();
+    expect(page.url()).toBe(account);
+    await openArea(page, 'plan');
+    expect(new URL(page.url()).hash).toBe(route);
+    await expect(page.locator('#download')).toBeEnabled();
+    await openArea(page, 'account');
+    await page.locator('#account-area input[type=email]').click();
+    await page.evaluate(() => document.body.classList.add('keyboard-open'));
+    expect(await brands(), 'typing').toEqual(plan);
+    await page.evaluate(() => document.body.classList.remove('keyboard-open'));
+    const body = page.locator('#account-body');
+    await body.evaluate(
+      (element) => (element.scrollTop = element.scrollHeight),
+    );
+    await page.mouse.move(width / 2, height / 2);
+    await page.mouse.wheel(0, 400);
+    expect(await brands(), 'scrolled').toEqual(plan);
+    expect(await placed(), 'scrolled').toEqual(['account-area null']);
+    await page.goto(`${base}account?lang=pt`);
+    await expect(page.locator('body')).toHaveAttribute('data-area', 'account');
+    expect(await brands(), 'at its address').toEqual(plan);
+    expect(await placed(), 'at its address').toEqual(['account-area null']);
   });
 
 // On an iPhone a tap gives what it taps no focus, and the browser then takes

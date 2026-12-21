@@ -1,6 +1,12 @@
 // The first route of a page is framed; later ones keep the view.
 import { test, expect, type Page } from '@playwright/test';
-import { base, boxSettled, mockRouting } from './app-helpers';
+import {
+  base,
+  boxSettled,
+  mockRouting,
+  openArea,
+  twoPointLink,
+} from './app-helpers';
 import { mapIdle, mapReady, mockBasemap } from './map-helpers';
 
 const markers = (page: Page) => page.locator('.maplibregl-marker.route-marker');
@@ -77,4 +83,34 @@ test('a first route placed on the map keeps the view it was placed at', async ({
   await page.mouse.click(x + 60, y);
   await ready(page);
   expect(Math.round(await span(page))).toBe(120);
+});
+
+// The brand leaves Plan's header for the area shown, at the same place on
+// screen: the route stays framed clear of it, so it does not move on the way
+// back.
+test('a map framed again beneath another area keeps the route clear of the brand', async ({
+  page,
+}) => {
+  await setup(page, 390);
+  await page.goto('about:blank');
+  await page.goto(twoPointLink());
+  await ready(page);
+  await mapIdle(page);
+  const settled = async () => {
+    // Longer than a resize takes to frame the route again.
+    await page.waitForTimeout(300);
+    await boxSettled(page, '.route-marker >> nth=1');
+    const boxes = await markers(page).evaluateAll((all) =>
+      all.map((marker) => marker.getBoundingClientRect()),
+    );
+    return boxes.map((box) => [Math.round(box.x), Math.round(box.y)]);
+  };
+  const before = await settled();
+  await openArea(page, 'settings');
+  await page.setViewportSize({ width: 390, height: 760 });
+  await settled();
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await settled()).toEqual(before);
+  await openArea(page, 'plan');
+  expect(await settled()).toEqual(before);
 });

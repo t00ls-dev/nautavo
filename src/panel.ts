@@ -64,7 +64,7 @@ function sheetHeights(): Record<SheetSize, number> {
 const DRAG_THRESHOLD = 8;
 /** Inside the panel, what keeps its own drag rather than moving the sheet. */
 const OWN_GESTURES =
-  'input, textarea, select, [contenteditable="true"], .point-grip, .chart-frame';
+  'input, textarea, select, [contenteditable="true"], .point-grip, .chart-frame, .switch-row';
 
 /**
  * The route panel around the map: a sidebar on wide screens and a bottom
