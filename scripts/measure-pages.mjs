@@ -5,11 +5,11 @@
 // Each ref is a Git commit, built in its own worktree with its own `npm ci`,
 // the folder of another checkout, or `.` for the working tree as it is (the
 // default). With two or more, the first is the base the others are compared
-// with. With --public it only opens Help and the page not found directly
+// with. With --public it only opens the public pages directly
 // (tests/public-pages.measure.ts), the builds in turns, served compressed and
-// cached as the published site does.
-//   MEASURE_RUNS  runs of each timing; the report keeps the median (default
-//                 5, or 9 with --public)
+// cached as the published site does, and fails when one of them downloads more
+// JavaScript than in the first build.
+//   MEASURE_RUNS  runs of each timing; the report keeps the median (default 5)
 // Writes everything to the ignored .measure.local/ folder.
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -415,16 +415,50 @@ async function measurePublic() {
   }
 }
 
-function publicSummary({ browser, runs, cpuSlowdown, builds, cases }) {
+/** The report of the public pages, and those over the first build's
+ * JavaScript, which no public page may exceed (docs/ARCHITECTURE.md). */
+function publicSummary(report) {
+  const { browser, runs, cpuSlowdown, builds, downloaded, cases } = report;
   const row = (cells) => `| ${cells.join(' | ')} |`;
+  const [base, ...others] = builds;
+  const over = [];
   const out = [
     `# Public pages opened directly (${builds.join(' vs ')})`,
+    '',
+    'JavaScript downloaded from a cold cache, in bytes (brotli):',
+    '',
+    row(['Page', ...builds]),
+    row(['---', ...builds.map(() => '---')]),
+  ];
+  for (const [page, bytes] of Object.entries(downloaded)) {
+    const more = (label) => bytes[label] - bytes[base];
+    for (const label of others)
+      if (more(label) > 0) over.push(`${label} ${page}: +${more(label)}`);
+    out.push(
+      row([
+        page,
+        bytes[base],
+        ...others.map(
+          (label) =>
+            `${bytes[label]} (${more(label) > 0 ? '+' : ''}${more(label)})`,
+        ),
+      ]),
+    );
+  }
+  if (others.length)
+    out.push(
+      '',
+      over.length
+        ? `Over the first build: ${over.join(', ')}`
+        : 'No page downloads more than in the first build.',
+    );
+  out.push(
     '',
     `Chrome ${browser}, 390x844, CPU ${cpuSlowdown}x slower, median of ${runs} runs. Each cell: JavaScript over the network in KB (brotli, scripts from the cache / asked for); HTML KB; first paint, page in its language and control usable in ms (the last with its lowest and highest run).`,
     '',
     row(['Case', ...builds]),
     row(['---', ...builds.map(() => '---')]),
-  ];
+  );
   for (const [name, measured] of Object.entries(cases))
     out.push(
       row([
@@ -435,13 +469,16 @@ function publicSummary({ browser, runs, cpuSlowdown, builds, cases }) {
         }),
       ]),
     );
-  return out.join('\n') + '\n';
+  return { text: out.join('\n') + '\n', over };
 }
 
 await fs.mkdir(OUT, { recursive: true });
 let text;
-if (PUBLIC) text = await measurePublic();
-else {
+if (PUBLIC) {
+  const { text: report, over } = await measurePublic();
+  text = report;
+  if (over.length) process.exitCode = 1;
+} else {
   const results = [];
   for (const ref of refs) results.push(await measure(ref));
   text = summary(results);

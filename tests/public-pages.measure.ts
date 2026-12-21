@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { test, type Browser, type Page } from '@playwright/test';
+import { separatePages } from './app-helpers';
 import {
   CPU,
   FAST_3G,
@@ -23,12 +24,12 @@ const BUILDS = JSON.parse(process.env.MEASURE_BUILDS ?? '[]') as {
   url: string;
 }[];
 const OUT = process.env.MEASURE_OUT ?? '.measure.local/public.json';
-const RUNS = runs(9);
+const RUNS = runs(5);
 
-const PATHS = { '404': 'no-such-page', Help: 'help' };
-type Name = keyof typeof PATHS;
+const NOT_FOUND = 'no-such-page';
+const PATHS = [NOT_FOUND, ...separatePages];
 /** The page a visit opens before each, for the warm cache. */
-const BEFORE: Record<Name, Name> = { '404': 'Help', Help: '404' };
+const before = (path: string) => (path === 'help' ? NOT_FOUND : 'help');
 const LANGUAGES = ['en', 'pt'] as const;
 type Language = (typeof LANGUAGES)[number];
 const NETWORKS = { 'no network limit': undefined, 'Fast 3G': FAST_3G };
@@ -36,7 +37,7 @@ const NETWORKS = { 'no network limit': undefined, 'Fast 3G': FAST_3G };
 interface Timings {
   /** The title of the page in its language is shown. */
   language: number;
-  /** Its control answers: More on Help, the language menu on the 404. */
+  /** Its control answers: the language menu on the 404, More on the others. */
   usable: number;
 }
 interface Opened extends Timings {
@@ -138,7 +139,7 @@ async function read(page: Page): Promise<Opened> {
 async function visit(
   browser: Browser,
   url: string,
-  name: Name,
+  path: string,
   language: Language,
   network: (typeof NETWORKS)[keyof typeof NETWORKS],
   warm: boolean,
@@ -148,12 +149,12 @@ async function visit(
     const page = await context.newPage();
     const query = language === 'pt' ? '?lang=pt' : '';
     if (warm) {
-      await page.goto(url + PATHS[BEFORE[name]] + query);
+      await page.goto(url + before(path) + query);
       await page.waitForLoadState('networkidle');
     }
     await slowDown(page, network);
     await page.addInitScript(probe, language);
-    await page.goto(url + PATHS[name] + query);
+    await page.goto(url + path + query);
     return await read(page);
   } finally {
     await context.close();
@@ -161,10 +162,12 @@ async function visit(
 }
 
 test('the public pages opened directly', async ({ browser }) => {
-  test.setTimeout(3 * 60 * 60_000);
+  test.setTimeout(4 * 60 * 60_000);
   const samples: Record<string, Record<string, Opened[]>> = {};
+  /** The most JavaScript each build's page downloaded from a cold cache. */
+  const downloaded: Record<string, Record<string, number>> = {};
   for (let run = 0; run <= RUNS; run++)
-    for (const name of Object.keys(PATHS) as Name[])
+    for (const path of PATHS)
       for (const language of LANGUAGES)
         for (const warm of [false, true])
           for (const [network, limits] of Object.entries(NETWORKS))
@@ -174,14 +177,19 @@ test('the public pages opened directly', async ({ browser }) => {
               const opened = await visit(
                 browser,
                 url,
-                name,
+                path,
                 language,
                 limits,
                 warm,
               );
               // The first round only warms the servers up.
               if (!run) continue;
-              const key = `${name}, ${language.toUpperCase()}, ${warm ? 'second page, warm cache' : 'cold cache'}, ${network}`;
+              if (!warm)
+                (downloaded[path] ??= {})[label] = Math.max(
+                  downloaded[path][label] ?? 0,
+                  opened.js,
+                );
+              const key = `${path}, ${language.toUpperCase()}, ${warm ? 'second page, warm cache' : 'cold cache'}, ${network}`;
               ((samples[key] ??= {})[label] ??= []).push(opened);
             }
   const cases = Object.fromEntries(
@@ -217,6 +225,7 @@ test('the public pages opened directly', async ({ browser }) => {
         runs: RUNS,
         cpuSlowdown: CPU,
         builds: BUILDS.map(({ label }) => label),
+        downloaded,
         cases,
         samples,
       },
