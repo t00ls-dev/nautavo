@@ -400,8 +400,8 @@ THE SOFTWARE.
 
 ----------------------------------------------------------------------
 
-posthog-js 1.458.8
-Source: https://www.npmjs.com/package/posthog-js/v/1.458.8
+posthog-js 1.467.0
+Source: https://www.npmjs.com/package/posthog-js/v/1.467.0
 License reproduced from the installed posthog-js/LICENSE.
 Loaded only by builds with the usage analytics key (src/analytics.ts).
 
@@ -1789,8 +1789,8 @@ SOFTWARE.
 
 ----------------------------------------------------------------------
 
-vite 8.4.2
-Source: https://www.npmjs.com/package/vite/v/8.4.2
+vite 8.4.4
+Source: https://www.npmjs.com/package/vite/v/8.4.4
 License reproduced from the installed vite/LICENSE.md.
 Only the helpers Vite adds to the browser build, which its core license covers.
 
@@ -2046,8 +2046,8 @@ SOFTWARE.
 
 ----------------------------------------------------------------------
 
-hono 5.0.1
-Source: https://www.npmjs.com/package/hono/v/5.0.1
+hono 5.0.3
+Source: https://www.npmjs.com/package/hono/v/5.0.3
 License reproduced from the installed hono/LICENSE.
 In the Worker's bundle only.
 
