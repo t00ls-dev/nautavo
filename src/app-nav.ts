@@ -3,10 +3,10 @@ import { icon, iconControl, type IconName } from './icons';
 import { popupMenu } from './popup-menu';
 
 /**
- * What the main navigation shows, shared by the planner (src/app-areas.ts)
- * and by the pages opened on their own, which carry the same bar
- * (src/ui/AppNav.vue, src/help.ts): the places it has, and More with its menu. Help and What's
- * new are areas too, which show the text of their own pages
+ * What the main navigation shows, shared by the planner (src/app-areas.ts) and
+ * by the pages opened on their own, which carry the same bar
+ * (src/ui/AppNav.vue, src/help.ts): the places it has, and More with its menu.
+ * Help and What's new are areas too, which show the text of their own pages
  * (src/app-pages.ts), as are the privacy page and the terms, which have no
  * place in the navigation.
  */
