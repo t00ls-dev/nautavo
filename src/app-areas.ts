@@ -4,14 +4,13 @@ import {
   MORE,
   PAGE_AREAS,
   navControl,
-  onControl,
-  opensElsewhere,
   setupMore,
   type Area,
   type NavArea,
   type PageArea,
 } from './app-nav';
 import { FIELD, focusQuietly, watchInput } from './focus-ring';
+import { onControl, opensElsewhere } from './nav-controls';
 import { isTap, type TouchAt } from './tap-hold';
 
 /**

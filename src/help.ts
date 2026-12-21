@@ -10,7 +10,7 @@ import { markHomeScreenApp, removeServiceWorker } from './offline';
 import { byId as $, optionalById } from './dom';
 import { startAnalytics } from './analytics';
 import { waveOnce } from './navi-wave';
-import { moreMenu, opensElsewhere, ownPresses } from './app-nav';
+import { moreMenu, opensElsewhere, ownPresses } from './nav-controls';
 import { watchInput } from './focus-ring';
 import { linkPages, openSection } from './page-links';
 import './style.css';

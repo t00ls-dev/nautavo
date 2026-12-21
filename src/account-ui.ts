@@ -22,7 +22,7 @@ import {
 import { CODE_WAIT, DELETION_EXPIRED } from './account-format';
 import { track } from './analytics';
 import { showArea, showFrom } from './app-areas';
-import { opensElsewhere } from './app-nav';
+import { opensElsewhere } from './nav-controls';
 import { byId as $ } from './dom';
 import { getLanguage, t } from './i18n';
 import { icon, type IconName } from './icons';

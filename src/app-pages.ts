@@ -1,24 +1,18 @@
 import { areaChanges, holdPlace, showFrom, type AreaChange } from './app-areas';
-import {
-  PAGE_AREAS,
-  inNav,
-  isPage,
-  opensElsewhere,
-  type PageArea,
-} from './app-nav';
+import { PAGE_AREAS, inNav, isPage, type PageArea } from './app-nav';
 import { byId as $ } from './dom';
 import { request } from './http';
 import { getLanguage, t } from './i18n';
+import { opensElsewhere } from './nav-controls';
 import { waveOnce } from './navi-wave';
 import { linkPages, openSection } from './page-links';
 
 /**
  * Help, What's new, the privacy page and the terms as areas of the planner,
  * which stays loaded beneath them with the route being edited. Each shows the
- * text of its own page (help.html, terms.html...), read from it when first
- * shown, under that
- * page's address, so a reload, a copied address or a new tab opens the page
- * itself (src/help.ts).
+ * text of its own page (/help, /terms...), read from it when first shown, under
+ * that page's address, so a reload, a copied address or a new tab opens the
+ * page itself (src/help.ts).
  */
 export function setupPages(options: {
   /** The route as its address holds it. */
