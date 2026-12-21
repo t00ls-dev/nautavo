@@ -5,7 +5,7 @@ import { popupMenu } from './popup-menu';
 /**
  * What the main navigation shows, shared by the planner (src/app-areas.ts)
  * and by the pages opened on their own, which carry the same bar
- * (src/help.ts): the places it has, and More with its menu. Help and What's
+ * (src/ui/AppNav.vue, src/help.ts): the places it has, and More with its menu. Help and What's
  * new are areas too, which show the text of their own pages
  * (src/app-pages.ts), as are the privacy page and the terms, which have no
  * place in the navigation.
@@ -91,6 +91,12 @@ export function navControl(
   // The word shows under the icon: no tooltip repeats it.
   control.removeAttribute('title');
   nameOnControl(control);
+  ownPresses(control);
+}
+
+/** Leaves the presses on the control's part of the bar, but not on it (over
+ * the safe area), to the bar's blank. */
+export function ownPresses(control: HTMLElement): void {
   control.addEventListener(
     'click',
     (event) => {
@@ -108,14 +114,17 @@ export function navControl(
   );
 }
 
+/** The menu More opens, which holds the page behind it while open. */
+export const moreMenu = () =>
+  popupMenu($('nav-more'), $('more-menu'), { modal: true });
+
 /**
- * More: three dots and its word, and the menu they open, which holds the page
- * behind it while open. Returns what closes it when the area changes by
- * itself.
+ * More: three dots and its word, and its menu. Returns what closes it when
+ * the area changes by itself.
  */
 export function setupMore(): () => void {
   navControl($('nav-more'), 'more', 'More');
-  const show = popupMenu($('nav-more'), $('more-menu'), { modal: true });
+  const show = moreMenu();
   for (const area of MORE) {
     const choice = $(`more-${area}`);
     choice.replaceChildren(

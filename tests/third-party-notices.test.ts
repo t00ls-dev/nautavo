@@ -78,10 +78,6 @@ function licenseText(pkg: string, file: string): string {
  * hand at that version: a new version fails here until it is read again.
  */
 const READ_BY_HAND: Record<string, string[]> = {
-  '@vue/reactivity 3.5.48': [],
-  '@vue/runtime-core 3.5.48': [],
-  '@vue/runtime-dom 3.5.48': [],
-  '@vue/shared 3.5.48': [],
   'fflate 0.8.4': [],
   'maplibre-contour 0.2.0': ['d3-contour', 'vt-pbf', 'pbf', 'tslib'],
 };
@@ -172,6 +168,7 @@ interface Bundled {
   worker: string[];
   embedded: Record<string, string[]>;
   unmapped: { browser: string[]; worker: string[] };
+  unattributed: string[];
   copyrights: string[];
   attributions: string[];
   snippets: Record<string, string[]>;
@@ -209,6 +206,9 @@ it('lists every package in the browser and Worker bundles, and no other', () => 
   expect(entries.map((entry) => entry.pkg).sort()).toEqual(
     [...new Set([...bundled.browser, ...bundled.worker, ...embedded])].sort(),
   );
+});
+it("finds nothing in the browser's scripts but the project's own code and those packages", () => {
+  expect(bundled.unattributed).toEqual([]);
 });
 it('names the installed version and its source', () => {
   for (const entry of entries) {

@@ -13,10 +13,11 @@ export const repoPath = (path: string): string => resolve(ROOT, path);
 export const readRepoFile = (path: string): string =>
   readFileSync(resolve(ROOT, path), 'utf8');
 
-/** The application's TypeScript sources, as paths like `src/seo.ts`. */
+/** The application's sources, as paths like `src/seo.ts`: TypeScript modules
+ * and Vue components, in every folder. */
 export const sourceFiles = (): string[] =>
-  readdirSync(resolve(ROOT, 'src'))
-    .filter((file) => file.endsWith('.ts'))
+  readdirSync(resolve(ROOT, 'src'), { recursive: true, encoding: 'utf8' })
+    .filter((file) => /\.(ts|vue)$/.test(file))
     .map((file) => `src/${file}`);
 
 /** Binary and generated files, never read as text. */

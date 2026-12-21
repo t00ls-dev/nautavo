@@ -162,20 +162,29 @@ const paths = {
   power: '<path d="M13 3 6 13h5l-1 8 7-10h-5Z"/>',
 } as const;
 export type IconName = keyof typeof paths;
+/** An icon's `<svg>`, for `icon` here and for src/ui/AppIcon.vue. */
+export const iconMarkup = (name: IconName) => ({
+  attributes: {
+    viewBox: '0 0 24 24',
+    width: '20',
+    height: '20',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '2',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    'aria-hidden': 'true',
+    focusable: 'false',
+    class: `button-icon icon-${name}`,
+  } as const,
+  shapes: paths[name],
+});
 export function icon(name: IconName): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', '20');
-  svg.setAttribute('height', '20');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('focusable', 'false');
-  svg.classList.add('button-icon', `icon-${name}`);
-  svg.innerHTML = paths[name];
+  const { attributes, shapes } = iconMarkup(name);
+  for (const [attribute, value] of Object.entries(attributes))
+    svg.setAttribute(attribute, value);
+  svg.innerHTML = shapes;
   return svg;
 }
 /** Labels remain English source keys; the existing DOM observer translates them. */

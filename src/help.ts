@@ -10,7 +10,7 @@ import { markHomeScreenApp, removeServiceWorker } from './offline';
 import { byId as $, optionalById } from './dom';
 import { startAnalytics } from './analytics';
 import { waveOnce } from './navi-wave';
-import { AREA_LOOKS, navControl, opensElsewhere, setupMore } from './app-nav';
+import { moreMenu, opensElsewhere, ownPresses } from './app-nav';
 import { watchInput } from './focus-ring';
 import { linkPages, openSection } from './page-links';
 import './style.css';
@@ -34,14 +34,15 @@ const language: Language = isLanguage(linked) ? linked : preferredLanguage();
 /** The words of the main navigation, in English, with where each shows. */
 const navWords: [HTMLElement, string][] = [];
 /**
- * The pages opened on their own carry the planner's main navigation
- * (src/page-nav.html, src/app-nav.ts), its areas as links to their addresses.
+ * The pages opened on their own carry the planner's main navigation, rendered
+ * at build (src/ui/AppNav.vue), its areas as links to their addresses.
  */
 function setupNav() {
-  for (const [area, look] of Object.entries(AREA_LOOKS))
-    navControl($(`nav-${area}`), look.icon, look.label);
+  $('app-nav')
+    .querySelectorAll<HTMLElement>('.icon-control')
+    .forEach(ownPresses);
   $('nav-account').hidden = !import.meta.env.ACCOUNTS;
-  setupMore();
+  moreMenu();
   watchInput();
   for (const part of [$('app-nav'), $('more-menu')])
     part

@@ -108,25 +108,6 @@ const pages = (name: string, handler: (html: string) => string): Plugin => ({
   transformIndexHtml: { order: 'pre', handler },
 });
 
-/**
- * Puts the main navigation (src/page-nav.html) in each page that asks for it
- * (`<!-- page-nav -->`), with the page itself marked where it has a place
- * there: Help and What's new, which on phones are in More.
- */
-const pageNav = () =>
-  pages('page-nav', (html) =>
-    html.replace('<!-- page-nav -->', () => {
-      const nav = readFileSync('src/page-nav.html', 'utf8');
-      const page = /<body[^>]* data-page="([a-z]+)"/.exec(html)?.[1];
-      return nav.includes(`id="nav-${page}"`)
-        ? nav
-            .replace(`id="nav-${page}"`, '$& aria-current="page"')
-            .replace(`id="more-${page}"`, '$& aria-current="page"')
-            .replace('id="nav-more"', '$& aria-current="true"')
-        : nav;
-    }),
-  );
-
 /** Brand files keep their own hashed URLs instead of being inlined. */
 const assetsInlineLimit = (file: string) =>
   file.includes(BRAND_PATH) ? false : undefined;
@@ -139,7 +120,11 @@ const assetsInlineLimit = (file: string) =>
  */
 const vuePlugin = () =>
   vue({
-    template: { transformAssetUrls: { includeAbsolute: true } },
+    template: {
+      transformAssetUrls: { includeAbsolute: true },
+      // As in a build: the development server renders the same markup.
+      compilerOptions: { comments: false },
+    },
     // Components use the Composition API only, and production builds carry
     // neither the devtools hook nor hydration mismatch details.
     features: {
@@ -149,16 +134,16 @@ const vuePlugin = () =>
     },
   });
 
-/** Where a page asks for its prerendered body: `<!--prerender:name-->`. */
+/** Where a page asks for a part Vue renders: `<!--prerender:name-->`. */
 const PRERENDER_MARK = /<!--prerender:([a-z-]+)-->/;
 
 /**
- * Puts each page's body, rendered by Vue from its component
- * (`renderPage` in src/site/render.ts), where the page asks for it, before
- * Vite reads the page's links: the HTML reads without script, the page
- * hydrates it, and its brand files get their hashed names. The development
- * server renders it through its own module graph; a build starts a renderer
- * of its own with the same constants, closed once the build ends.
+ * Puts what Vue renders at build (`renderPart` in src/site/render.ts) where a
+ * page asks for it, before Vite reads the page's links: the HTML reads
+ * without script, its brand files get their hashed names and the page loads
+ * no Vue. The main navigation gets the page's place (`data-page`). The
+ * development server renders through its own module graph; a build starts a
+ * renderer of its own with the same constants, closed once the build ends.
  */
 function prerender(define: Record<string, string>): Plugin {
   let served: ViteDevServer | undefined;
@@ -185,13 +170,17 @@ function prerender(define: Record<string, string>): Plugin {
       async handler(html) {
         const name = PRERENDER_MARK.exec(html)?.[1];
         if (!name) return html;
-        const { renderPage } = (await (
+        const { renderPart } = (await (
           await server()
         ).ssrLoadModule(
           '/src/site/render.ts',
         )) as typeof import('./src/site/render.ts');
-        const body = await renderPage(name);
-        return html.replace(PRERENDER_MARK, () => body);
+        const current = /<body[^>]* data-page="([a-z]+)"/.exec(html)?.[1];
+        const markup = await renderPart(
+          name,
+          name === 'app-nav' && current ? { current } : undefined,
+        );
+        return html.replace(PRERENDER_MARK, () => markup);
       },
     },
     async closeBundle() {
@@ -518,10 +507,10 @@ export default defineConfig(({ command, isPreview }) => {
     base: '/',
     plugins: [
       vuePlugin(),
+      // First, so the pages' other changes reach what Vue renders too.
+      prerender(define),
       ...(development ? [pages('development-pages', devPage)] : []),
       ...(access ? [pages('access-pages', withCookies)] : []),
-      pageNav(),
-      prerender(define),
       siteAddress(SITE),
       headersStamp(SITE, sources, development),
       publicRewrites(sources, development, profile.name),

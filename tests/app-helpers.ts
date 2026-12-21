@@ -258,6 +258,7 @@ export function osrmFirstState(): State {
   state.avoidUnpaved = false;
   return state;
 }
+
 /** Policy problems: blocked loads, rejected sources and unknown permissions. */
 export function watchPolicy(page: Page) {
   const problems: string[] = [];
@@ -268,11 +269,14 @@ export function watchPolicy(page: Page) {
   return problems;
 }
 
+/** Whether a script holds Vue's runtime, by names no minifier changes. */
+export const readsVue = (code: string) => /__v_isRef|__v_skip/.test(code);
+
 /**
- * What a Vue page must never show: Vue's warnings (the development server's,
- * a hydration mismatch among them) and uncaught errors.
+ * What no page may show: uncaught errors and Vue's warnings, a hydration
+ * mismatch among them, which a production build reports too.
  */
-export function watchVue(page: Page) {
+export function watchErrors(page: Page) {
   const problems: string[] = [];
   page.on('console', (message) => {
     if (/^\[Vue warn\]|Hydration/.test(message.text()))

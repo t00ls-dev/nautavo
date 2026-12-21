@@ -1,12 +1,6 @@
 import { test, expect } from '@playwright/test';
-import {
-  base,
-  overlapping,
-  previewBase,
-  setLanguage,
-  watchPolicy,
-  watchVue,
-} from './app-helpers';
+import { defaults, encodeState, encodeStateV1 } from '../src/core';
+import { base, overlapping, previewBase, setLanguage } from './app-helpers';
 
 // The page not found, as the published site serves it: the preview server
 // answers a page address no file matches with the Worker's own 404.
@@ -77,36 +71,66 @@ test('the page not found reads and leads back without script', async ({
   await context.close();
 });
 
-// The page is prerendered from its component (src/site/NotFoundPage.vue)
-// and hydrated in English, then shows the language asked for.
-test('the page not found hydrates in either language with no warning or policy problem', async ({
+/** A route of two points, as links of both formats hold it. */
+const routeHash = (encode: typeof encodeState, name: string) =>
+  encode({
+    ...defaults(),
+    points: [
+      { name: `${name} start`, coord: [-22.93, -43.24] },
+      { name: `${name} end`, coord: [-22.97, -43.19] },
+    ],
+  });
+
+for (const [format, encode] of [
+  ['legacy v1', encodeStateV1],
+  ['v2', encodeState],
+] as const)
+  test(`the logo and Plan a route keep a ${format} route of the address, also after the language changes`, async ({
+    page,
+  }) => {
+    const hash = routeHash(encode, 'First');
+    const leadTo = async (planner: string) => {
+      for (const link of ['.brand', '.not-found-back:visible'])
+        await expect(page.locator(link)).toHaveAttribute('href', planner);
+      // The address keeps the route too, for a reload.
+      expect(new URL(page.url()).hash).toBe(hash);
+    };
+    for (const server of [`${base}404.html`, `${previewBase}old/route`]) {
+      await page.goto('about:blank');
+      await page.goto(server + hash);
+      await leadTo(`/plan${hash}`);
+      await setLanguage(page, 'pt');
+      await leadTo(`/plan?lang=pt${hash}`);
+      await setLanguage(page, 'en');
+      await leadTo(`/plan${hash}`);
+      await page.reload();
+      await leadTo(`/plan${hash}`);
+    }
+    await setLanguage(page, 'pt');
+    for (const link of ['.brand', '.not-found-back:visible']) {
+      await page.goto(`${previewBase}old/route?lang=pt${hash}`);
+      await page.locator(link).click();
+      await expect(page.locator('#location-0')).toHaveValue('First start');
+      await expect(page.locator('#location-1')).toHaveValue('First end');
+      expect(new URL(page.url()).pathname).toBe('/plan');
+    }
+  });
+
+test('a route that reaches the address later is kept from the next language change', async ({
   page,
 }) => {
-  const vue = watchVue(page);
-  const policy = watchPolicy(page);
-  for (const address of [
-    `${base}404.html`,
-    `${base}404.html?lang=pt#v2=route`,
-    `${previewBase}missing?lang=pt`,
-    `${previewBase}missing`,
-  ]) {
-    await page.goto(address);
-    const pt = address.includes('lang=pt');
-    await expect(
-      page.locator(pt ? '#not-found-pt' : '#not-found-en'),
-    ).toBeVisible();
-    await expect(
-      page.locator(pt ? '#not-found-en' : '#not-found-pt'),
-    ).toBeHidden();
-    await expect(page.locator('#language')).toHaveValue(pt ? 'pt' : 'en');
-    const hash = new URL(address).hash;
-    await expect(page.locator('.brand')).toHaveAttribute(
-      'href',
-      `/plan${pt ? '?lang=pt' : ''}${hash}`,
-    );
-  }
-  expect(vue).toEqual([]);
-  expect(policy).toEqual([]);
+  await page.goto(`${previewBase}missing${routeHash(encodeState, 'First')}`);
+  const hash = routeHash(encodeStateV1, 'Second');
+  await page.evaluate((hash) => (location.hash = hash), hash);
+  await setLanguage(page, 'pt');
+  await expect(page.locator('.brand')).toHaveAttribute(
+    'href',
+    `/plan?lang=pt${hash}`,
+  );
+  await expect(page.locator('.not-found-back:visible')).toHaveAttribute(
+    'href',
+    `/plan?lang=pt${hash}`,
+  );
 });
 
 // Missing files and the API keep the Worker's plain 404 (tests/not-found.test.ts);

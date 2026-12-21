@@ -1,88 +1,23 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
-import {
-  isLanguage,
-  pageQuery,
-  preferredLanguage,
-  rememberLanguage,
-  type Language,
-} from '../i18n';
+import SiteHeader from './SiteHeader.vue';
 
 /**
  * The page the Worker serves with status 404 for page addresses no file
- * matches (404.html). Prerendered in English, it reads whole without script
- * and Plan a route opens the planner; once hydrated it shows the language the
- * address or the device asks for, and the language menu switches it without
- * leaving the address that was not found. Plan a route and the logo then
- * open the planner in that language, with the route the hash may hold.
+ * matches (404.html). It reads whole without script, in English, and Plan a
+ * route opens the planner; src/site/not-found.ts gives it its language.
  */
-const TITLES = {
-  en: 'Nautavo: Page not found',
-  pt: 'Nautavo: Página não encontrada',
-} as const;
-
-// The rendered state, English with no hash, until the page is hydrated.
-const language = ref<Language>('en');
-const hash = ref('');
-const planner = (lang: Language) => `/plan${pageQuery(lang)}${hash.value}`;
-const shownPlanner = computed(() => planner(language.value));
-
-/** The language chosen in the menu is kept for the other pages too. */
-function remember(event: Event) {
-  const value = (event.target as HTMLSelectElement).value;
-  if (isLanguage(value)) rememberLanguage(value);
-}
-
-onMounted(() => {
-  const linked = new URLSearchParams(location.search).get('lang');
-  hash.value = location.hash;
-  language.value = isLanguage(linked) ? linked : preferredLanguage();
-  watch(
-    language,
-    (lang) => {
-      document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
-      document.title = TITLES[lang];
-      history.replaceState(
-        null,
-        '',
-        location.pathname + pageQuery(lang) + location.hash,
-      );
-    },
-    { immediate: true },
-  );
-});
 </script>
 
 <template>
-  <div class="top-edge" aria-hidden="true"></div>
-  <header>
-    <a aria-label="Nautavo" class="brand" :href="shownPlanner"
-      ><img
-        class="brand-icon"
-        src="/src/brand/icon.svg"
-        width="28"
-        height="28"
-        alt=""
-        aria-hidden="true" /><img
-        class="brand-name"
-        src="/src/brand/wordmark.svg"
-        width="109"
-        height="20"
-        alt=""
-        aria-hidden="true" /></a
-    ><label class="language-control"
+  <SiteHeader home="/plan">
+    <label class="language-control"
       ><span class="sr-only">Language / Idioma</span
-      ><select
-        id="language"
-        v-model="language"
-        aria-label="Language / Idioma"
-        @change="remember"
-      >
+      ><select id="language" aria-label="Language / Idioma">
         <option value="en">EN</option>
         <option value="pt">PT</option>
       </select></label
     >
-  </header>
+  </SiteHeader>
   <main class="not-found">
     <!-- Navi, still, holds a folded map drawn apart from her picture,
          between the ends of a route; all of it is decoration. -->
@@ -120,15 +55,15 @@ onMounted(() => {
         </svg>
       </span>
     </div>
-    <div id="not-found-en" lang="en" :hidden="language !== 'en'">
+    <div id="not-found-en" lang="en">
       <h1>Page not found</h1>
       <p>This address does not exist or was mistyped.</p>
-      <a class="not-found-back" :href="planner('en')">Plan a route</a>
+      <a class="not-found-back" href="/plan">Plan a route</a>
     </div>
-    <div id="not-found-pt" lang="pt-BR" :hidden="language !== 'pt'">
+    <div id="not-found-pt" lang="pt-BR" hidden>
       <h1>Página não encontrada</h1>
       <p>Esse endereço não existe ou foi digitado incorretamente.</p>
-      <a class="not-found-back" :href="planner('pt')">Planejar uma rota</a>
+      <a class="not-found-back" href="/?lang=pt">Planejar uma rota</a>
     </div>
   </main>
 </template>

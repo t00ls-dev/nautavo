@@ -54,7 +54,7 @@ const WIDTHS = [320, 360, 390, 430, 1280];
 test('every page of the preview has its icons and is not indexed', async ({
   page,
 }) => {
-  for (const path of pagePaths) {
+  for (const path of [...pagePaths, 'no-such-page']) {
     const answer = await page.request.get(devBase + path);
     expect(answer.headers()['x-robots-tag'], path).toBe('noindex');
     const icons = (await answer.text()).match(

@@ -23,6 +23,7 @@ When changing English UI text, update its exact key or dynamic pattern in `src/i
 What it proves:
 
 - Each npm package with code in a bundle, and each one the browser packages' source maps name inside them, has an entry with its version, source and license text as installed.
+- Every module with code in the browser's scripts is the project's own (`src/`) or one of those packages': what a build plugin adds by itself, as Vue's does for a component with scoped styles, fails until its package is named in `packageOf` (`scripts/bundled-packages.mjs`) and has its entry. What only runs at build, as Vue does for the public pages, is in no bundle and has none.
 - The copyright lines found in the bundled files' comments are in the notices.
 - The comments that say code came from elsewhere are the known ones (`DECLARED_ORIGINS`), and the fragments traced below are only in the files listed (`FRAGMENTS`). A new one fails until it is read.
 

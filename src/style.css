@@ -506,7 +506,7 @@ header button.icon-control {
 
 /* The main navigation (src/app-nav.ts): Plan, Saved, My account and More on
    phones, on wide screens every area and no More; also on the pages opened on their
-   own (src/page-nav.html). Fixed and before the page's other parts, with no
+   own (src/ui/AppNav.vue). Fixed and before the page's other parts, with no
    layer of its own, so what opens from the planner over the
    whole screen (the Export and Map layers sheets, full screen, dialogs)
    covers it; nothing else reaches it, since the planner stops where it

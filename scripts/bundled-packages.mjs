@@ -11,6 +11,8 @@
 //                    the package that carries them, as its source map tells
 //   unmapped         each bundle's packages with a file that has no source
 //                    map, so nothing here tells what it carries inside
+//   unattributed     the browser bundle's modules that are neither a package's
+//                    nor the project's own, such as a build plugin's helper
 //   withoutSource    the packages whose source map leaves out the text of
 //                    some sources, whose comments are then not seen
 //   copyrights       the copyright lines of the bundled files' comments
@@ -93,7 +95,16 @@ async function browserModules() {
       },
     ],
   });
-  return { modules: [...ids].filter(packageOf), outputs };
+  const own = path.resolve('src') + path.sep;
+  return {
+    modules: [...ids].filter(packageOf),
+    outputs,
+    // Pages are modules too, whose code is what they import.
+    unattributed: [...ids]
+      .filter((id) => !packageOf(id) && !id.startsWith(own))
+      .map((id) => path.relative('.', id.replace('\0', '')))
+      .filter((id) => !/^[\w-]+\.html$/.test(id)),
+  };
 }
 
 /** The Worker bundle's modules from packages, in wrangler's own metafile. */
@@ -184,6 +195,7 @@ try {
           browser: sorted(unmapped.browser),
           worker: sorted(unmapped.worker),
         },
+        unattributed: sorted(browser.unattributed),
         withoutSource: sorted(withoutSource),
         copyrights: sorted(copyrights),
         attributions: sorted(attributions),
