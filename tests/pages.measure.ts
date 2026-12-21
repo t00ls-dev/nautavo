@@ -4,6 +4,15 @@ import { test, type Page } from '@playwright/test';
 import { defaults, encodeState } from '../src/core';
 import { contentPages, mockRegion, mockRouting } from './app-helpers';
 import { mockBasemap } from './map-helpers';
+import {
+  CPU,
+  FAST_3G,
+  PHONE,
+  firstPaint,
+  median,
+  runs,
+  slowDown,
+} from './measure-helpers';
 
 /**
  * The measurement of `scripts/measure-pages.mjs` (`docs/TESTING.md`): run by
@@ -14,10 +23,7 @@ import { mockBasemap } from './map-helpers';
  */
 const BASE = process.env.MEASURE_URL ?? 'http://127.0.0.1:4177/';
 const OUT = process.env.MEASURE_OUT ?? '.measure.local/report.json';
-const RUNS = Math.max(1, Number(process.env.MEASURE_RUNS ?? '5') || 5);
-/** Chrome's CPU slowdown for the timings, as a mid-range phone. */
-const CPU = 4;
-const PHONE = { width: 390, height: 844 };
+const RUNS = runs(5);
 
 const routeLink = () => {
   const state = defaults();
@@ -85,11 +91,6 @@ async function isolate(page: Page): Promise<string[]> {
   await mockRegion(page);
   return refused;
 }
-
-const median = (values: number[]) => {
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : NaN;
-};
 
 /** Waits for what each page shows once ready. */
 async function settled(page: Page, path: string) {
@@ -208,50 +209,28 @@ const timeShown = (page: Page, selector: string, shown: string) =>
 /** A page opened fresh with the CPU slowed down. */
 async function slowPage(
   browser: import('@playwright/test').Browser,
-  network?: { latency: number; download: number; upload: number },
+  network?: typeof FAST_3G,
 ) {
   const context = await browser.newContext({ viewport: PHONE });
   const page = await context.newPage();
   await isolate(page);
-  const cdp = await context.newCDPSession(page);
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
-  if (network)
-    await cdp.send('Network.emulateNetworkConditions', {
-      offline: false,
-      latency: network.latency,
-      downloadThroughput: network.download,
-      uploadThroughput: network.upload,
-    });
+  await slowDown(page, network);
   return { context, page };
 }
 
-/** The page's first contentful paint, which may come after its load event,
- * and its navigation timings. */
-const paint = (page: Page) =>
-  page.evaluate(async () => {
-    const fcp = await new Promise<number>((resolve) => {
-      new PerformanceObserver((list, observer) => {
-        const entry = list
-          .getEntries()
-          .find(({ name }) => name === 'first-contentful-paint');
-        if (!entry) return;
-        observer.disconnect();
-        resolve(entry.startTime);
-      }).observe({ type: 'paint', buffered: true });
-      setTimeout(() => resolve(NaN), 5000);
-    });
+/** The page's first contentful paint and its navigation timings. */
+const paint = async (page: Page) => ({
+  fcp: await firstPaint(page),
+  ...(await page.evaluate(() => {
     const [navigation] = performance.getEntriesByType(
       'navigation',
     ) as PerformanceNavigationTiming[];
     return {
-      fcp,
       domContentLoaded: navigation.domContentLoadedEventEnd,
       load: navigation.loadEventEnd,
     };
-  });
-
-/** Fast 3G, as Chrome's preset: 562.5 ms, 1.6 Mbit/s down, 750 kbit/s up. */
-const FAST_3G = { latency: 562.5, download: 180_000, upload: 84_375 };
+  })),
+});
 
 test('opening and switching screens', async ({ browser }) => {
   test.setTimeout(30 * 60_000);

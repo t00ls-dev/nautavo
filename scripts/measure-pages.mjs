@@ -1,21 +1,29 @@
 // Weight, timings and interface code of one or more builds, compared with the
 // first (docs/TESTING.md). Opt-in, like the Lighthouse audit: it runs nothing
 // against a real service, since tests/pages.measure.ts mocks them all.
-//   node scripts/measure-pages.mjs [ref ...]
+//   node scripts/measure-pages.mjs [--public] [ref ...]
 // Each ref is a Git commit, built in its own worktree with its own `npm ci`,
-// or `.` for the working tree as it is (the default). With two or more, the
-// first is the base the others are compared with.
-//   MEASURE_RUNS  runs of each timing; the report keeps the median (default 5)
+// the folder of another checkout, or `.` for the working tree as it is (the
+// default). With two or more, the first is the base the others are compared
+// with. With --public it only opens Help and the page not found directly
+// (tests/public-pages.measure.ts), the builds in turns, served compressed and
+// cached as the published site does.
+//   MEASURE_RUNS  runs of each timing; the report keeps the median (default
+//                 5, or 9 with --public)
 // Writes everything to the ignored .measure.local/ folder.
 import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import fs from 'node:fs/promises';
-import { join, relative, resolve } from 'node:path';
+import { createServer } from 'node:http';
+import { basename, join, relative, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
+import { brotliCompressSync, gzipSync } from 'node:zlib';
 
 const OUT = resolve('.measure.local');
 const PORT = 4177;
-const refs = process.argv.slice(2);
+const PUBLIC = process.argv.includes('--public');
+const refs = process.argv.slice(2).filter((arg) => arg !== '--public');
 if (!refs.length) refs.push('.');
 
 const run = (command, args, options = {}) =>
@@ -31,9 +39,10 @@ async function prepare(ref) {
       root: process.cwd(),
     };
   }
-  const sha = git('rev-parse', '--verify', `${ref}^{commit}`);
-  const label = sha.slice(0, 7);
-  const root = join(OUT, 'trees', label);
+  const folder = existsSync(join(ref, 'package.json'));
+  const sha = folder ? '' : git('rev-parse', '--verify', `${ref}^{commit}`);
+  const label = folder ? basename(resolve(ref)) : sha.slice(0, 7);
+  const root = folder ? resolve(ref) : join(OUT, 'trees', label);
   if (!existsSync(root)) {
     await fs.mkdir(join(OUT, 'trees'), { recursive: true });
     run('git', ['worktree', 'add', '--detach', root, sha]);
@@ -121,8 +130,7 @@ function codeMetrics(root) {
 }
 
 /** Each built chunk's size, raw and compressed. */
-async function chunks(dist) {
-  const { gzipSync, brotliCompressSync } = await import('node:zlib');
+function chunks(dist) {
   const assets = join(dist, 'assets');
   return readdirSync(assets)
     .filter((name) => /\.(js|css)$/.test(name))
@@ -138,13 +146,13 @@ async function chunks(dist) {
     .sort((a, b) => b.gzip - a.gzip);
 }
 
-async function measure(ref) {
+/** Builds a ref as the site is, with Cloudflare's always-passing Turnstile key
+ * so My account is in it, as in the browser tests. */
+async function build(ref) {
   const { label, root } = await prepare(ref);
   const folder = join(OUT, label);
   const dist = join(folder, 'dist');
   await fs.mkdir(folder, { recursive: true });
-  // The site's build, with Cloudflare's always-passing Turnstile key so My
-  // account is in it, as in the browser tests.
   const env = {
     ...process.env,
     VITE_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
@@ -153,44 +161,110 @@ async function measure(ref) {
     cwd: root,
     env,
   });
+  return { ref, label, root, folder, dist, env };
+}
+
+/** Serves a build with `vite preview`; `stop` ends it. */
+async function serve({ root, dist, env }, port) {
   const server = spawn(
     'npx',
     [
-      'vite',
-      'preview',
-      '--outDir',
-      dist,
-      '--host',
-      '127.0.0.1',
-      '--port',
-      String(PORT),
-      '--strictPort',
-      '--bypass-lock',
+      ...['vite', 'preview', '--outDir', dist, '--host', '127.0.0.1'],
+      ...['--port', String(port), '--strictPort', '--bypass-lock'],
     ],
     { cwd: root, env, stdio: 'ignore', detached: true },
   );
-  try {
-    const base = `http://127.0.0.1:${PORT}/`;
-    for (let attempt = 0; ; attempt++) {
-      try {
-        if ((await fetch(base + 'plan')).ok) break;
-      } catch {
-        // Not listening yet.
-      }
-      if (attempt > 60) throw new Error('The preview server did not start.');
-      await wait(500);
+  const stop = () => process.kill(-server.pid);
+  const url = `http://127.0.0.1:${port}/`;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      if ((await fetch(url + 'plan')).ok) return { url, stop };
+    } catch {
+      // Not listening yet.
     }
-    const report = join(folder, 'pages.json');
-    run('npx', ['playwright', 'test', '-c', 'playwright.measure.config.ts'], {
-      env: { ...process.env, MEASURE_URL: base, MEASURE_OUT: report },
+    if (attempt > 60) {
+      stop();
+      throw new Error('The preview server did not start.');
+    }
+    await wait(500);
+  }
+}
+
+/**
+ * A build as the published site sends it: what `vite preview` answers, with
+ * the text files compressed with brotli and /assets/ cached as public/_headers
+ * says. Each answer is made once, so its cost is in no timing.
+ */
+async function servePublished(built, port) {
+  const preview = await serve(built, port + 100);
+  const [, cacheControl] = /^\/assets\/\*\n\s+Cache-Control: (.+)$/m.exec(
+    readFileSync(join(built.dist, '_headers'), 'utf8'),
+  );
+  const answers = new Map();
+  const answer = async (path) => {
+    const response = await fetch(preview.url + path.slice(1), {
+      redirect: 'manual',
     });
+    const headers = Object.fromEntries(response.headers);
+    for (const name of ['content-length', 'transfer-encoding', 'connection'])
+      delete headers[name];
+    let body = Buffer.from(await response.arrayBuffer());
+    if (/^text\/|javascript|json|svg/.test(headers['content-type'] ?? '')) {
+      body = brotliCompressSync(body);
+      headers['content-encoding'] = 'br';
+    }
+    if (path.startsWith('/assets/') && response.ok)
+      headers['cache-control'] = cacheControl;
+    headers['content-length'] = String(body.length);
+    return { status: response.status, headers, body };
+  };
+  const server = createServer(async (request, response) => {
+    try {
+      if (!answers.has(request.url))
+        answers.set(request.url, answer(request.url));
+      const { status, headers, body } = await answers.get(request.url);
+      response.writeHead(status, headers).end(body);
+    } catch (error) {
+      response.writeHead(502).end(String(error));
+    }
+  });
+  await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve));
+  return {
+    url: `http://127.0.0.1:${port}/`,
+    stop: () => {
+      server.close();
+      preview.stop();
+    },
+  };
+}
+
+/** Runs one measurement spec and reads the report it writes; the servers
+ * above answer from this process meanwhile. */
+async function playwright(spec, report, env) {
+  const child = spawn(
+    'npx',
+    ['playwright', 'test', '-c', 'playwright.measure.config.ts', spec],
+    { stdio: 'inherit', env: { ...process.env, ...env, MEASURE_OUT: report } },
+  );
+  const [code] = await once(child, 'exit');
+  if (code !== 0) throw new Error(`${spec} failed.`);
+  return JSON.parse(await fs.readFile(report, 'utf8'));
+}
+
+async function measure(ref) {
+  const built = await build(ref);
+  const { label, root, folder, dist } = built;
+  const server = await serve(built, PORT);
+  try {
     const result = {
       label,
       ref,
       measured: new Date().toISOString(),
       code: codeMetrics(root),
-      chunks: await chunks(dist),
-      ...JSON.parse(await fs.readFile(report, 'utf8')),
+      chunks: chunks(dist),
+      ...(await playwright('/pages.measure.ts', join(folder, 'pages.json'), {
+        MEASURE_URL: server.url,
+      })),
     };
     await fs.writeFile(
       join(folder, 'report.json'),
@@ -198,7 +272,7 @@ async function measure(ref) {
     );
     return result;
   } finally {
-    process.kill(-server.pid);
+    server.stop();
   }
 }
 
@@ -320,9 +394,57 @@ function summary(results) {
   return out.join('\n') + '\n';
 }
 
+/** The public pages of every build, opened in turns. */
+async function measurePublic() {
+  const servers = [];
+  try {
+    for (const ref of refs) {
+      const built = await build(ref);
+      const server = await servePublished(built, PORT + servers.length);
+      servers.push({ label: built.label, ...server });
+    }
+    return publicSummary(
+      await playwright('/public-pages.measure.ts', join(OUT, 'public.json'), {
+        MEASURE_BUILDS: JSON.stringify(
+          servers.map(({ label, url }) => ({ label, url })),
+        ),
+      }),
+    );
+  } finally {
+    for (const { stop } of servers) stop();
+  }
+}
+
+function publicSummary({ browser, runs, cpuSlowdown, builds, cases }) {
+  const row = (cells) => `| ${cells.join(' | ')} |`;
+  const out = [
+    `# Public pages opened directly (${builds.join(' vs ')})`,
+    '',
+    `Chrome ${browser}, 390x844, CPU ${cpuSlowdown}x slower, median of ${runs} runs. Each cell: JavaScript over the network in KB (brotli, scripts from the cache / asked for); HTML KB; first paint, page in its language and control usable in ms (the last with its lowest and highest run).`,
+    '',
+    row(['Case', ...builds]),
+    row(['---', ...builds.map(() => '---')]),
+  ];
+  for (const [name, measured] of Object.entries(cases))
+    out.push(
+      row([
+        name,
+        ...builds.map((label) => {
+          const m = measured[label];
+          return `JS ${KB(m.js)} (${m.cached}/${m.scripts}); HTML ${KB(m.html)}; ${m.paint} / ${m.language} / **${m.usable}** (${m.usableRange.join('-')})`;
+        }),
+      ]),
+    );
+  return out.join('\n') + '\n';
+}
+
 await fs.mkdir(OUT, { recursive: true });
-const results = [];
-for (const ref of refs) results.push(await measure(ref));
-const text = summary(results);
-await fs.writeFile(join(OUT, 'summary.md'), text);
+let text;
+if (PUBLIC) text = await measurePublic();
+else {
+  const results = [];
+  for (const ref of refs) results.push(await measure(ref));
+  text = summary(results);
+}
+await fs.writeFile(join(OUT, PUBLIC ? 'public.md' : 'summary.md'), text);
 process.stdout.write(text);
