@@ -15,7 +15,7 @@ Related issue: <!-- #123, or "none" -->
 
 - [ ] UI text changes are in `src/i18n.ts`, checked in both language directions (or not applicable).
 - [ ] The README is updated and the help (`src/content/HelpContent.vue`) reflects any behavior change (or not applicable).
-- [ ] User-visible changes have an entry in `CHANGELOG.md` and in both languages of `changelog.html` (or not applicable).
+- [ ] User-visible changes have an entry in `CHANGELOG.md` and in both languages of `src/content/ChangelogContent.vue` (or not applicable).
 - [ ] SEO checked: metadata in both languages, `src/seo.ts`, sitemap entries and `lastmod`, still accurate for this change (or not applicable; say why it changed or not).
 - [ ] Service, privacy and credit texts are updated for new or changed external services (or not applicable).
 - [ ] Consistency reviewed on the diff: no copied blocks, no names borrowed from another feature, no duplicated test helpers; findings and fixes listed above.

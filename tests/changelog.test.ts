@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { renderPage } from '../src/site/render';
 import { readRepoFile as read } from './repo-files';
 
 const KINDS = [
@@ -48,10 +49,10 @@ function pageDays(article: Element): Day[] {
   );
 }
 
-describe("changelog and What's new page", () => {
+describe("changelog and What's new page", async () => {
   const days = markdownDays(read('CHANGELOG.md'));
   const page = new DOMParser().parseFromString(
-    read('changelog.html'),
+    await renderPage(read('changelog.html')),
     'text/html',
   );
 

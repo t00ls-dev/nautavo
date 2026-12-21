@@ -187,7 +187,10 @@ describe('the events that may leave the page', () => {
         '$screen_width',
       ]),
     );
-    const page = readRepoFile('privacy.html').replace(/\s+/g, ' ');
+    const page = readRepoFile('src/content/PrivacyContent.vue').replace(
+      /\s+/g,
+      ' ',
+    );
     for (const words of [
       'time zone',
       "browser's language",

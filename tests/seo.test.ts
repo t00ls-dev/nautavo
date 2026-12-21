@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canonicalUrl, updateSeo } from '../src/seo';
+import { renderPage } from '../src/site/render';
 import { BUILD_INPUT } from '../vite.config';
 import { readRepoFile as read } from './repo-files';
 
@@ -26,16 +27,17 @@ const alternates = () =>
     (link) => [link.getAttribute('hreflang'), link.getAttribute('href')],
   );
 
-function load(file: string) {
+/** The page as it is built, with the body Vue renders. */
+async function load(file: string) {
   document.documentElement.innerHTML = new DOMParser().parseFromString(
-    read(file),
+    await renderPage(read(file)),
     'text/html',
   ).documentElement.innerHTML;
 }
 
 describe('SEO metadata', () => {
-  it('the page not found is never indexed and has no canonical or sharing metadata', () => {
-    load('404.html');
+  it('the page not found is never indexed and has no canonical or sharing metadata', async () => {
+    await load('404.html');
     expect(content('meta[name="robots"]')).toBe('noindex');
     expect(canonical()).toBeUndefined();
     expect(document.querySelector('meta[property^="og:"]')).toBeNull();
@@ -56,8 +58,8 @@ describe('SEO metadata', () => {
 
   it.each(pages)(
     '%s initial HTML matches its runtime English metadata',
-    (page, file) => {
-      load(file);
+    async (page, file) => {
+      await load(file);
       const initial = {
         title: document.title,
         description: content('meta[name="description"]'),
@@ -79,21 +81,24 @@ describe('SEO metadata', () => {
     },
   );
 
-  it.each(pages)('%s titles and descriptions stay concise', (page, file) => {
-    load(file);
-    for (const language of languages) {
-      updateSeo(language, page);
-      expect(document.title.length).toBeLessThanOrEqual(60);
-      expect(content('meta[name="description"]')!.length).toBeLessThanOrEqual(
-        160,
-      );
-    }
-  });
+  it.each(pages)(
+    '%s titles and descriptions stay concise',
+    async (page, file) => {
+      await load(file);
+      for (const language of languages) {
+        updateSeo(language, page);
+        expect(document.title.length).toBeLessThanOrEqual(60);
+        expect(content('meta[name="description"]')!.length).toBeLessThanOrEqual(
+          160,
+        );
+      }
+    },
+  );
 
   it.each(pages)(
     '%s has a canonical URL per language and matching hreflang alternates',
-    (page, file) => {
-      load(file);
+    async (page, file) => {
+      await load(file);
       // The raw HTML must not declare the English URL canonical for Portuguese.
       expect(canonical()).toBeUndefined();
       expect(alternates()).toEqual([
@@ -110,8 +115,8 @@ describe('SEO metadata', () => {
     },
   );
 
-  it('the areas beside Plan have their own titles and its canonical, kept as the language changes', () => {
-    load('plan.html');
+  it('the areas beside Plan have their own titles and its canonical, kept as the language changes', async () => {
+    await load('plan.html');
     for (const [area, en, pt] of [
       ['saved', 'Saved', 'Salvos'],
       ['account', 'My account', 'Minha conta'],
@@ -127,8 +132,8 @@ describe('SEO metadata', () => {
     }
   });
 
-  it('JSON-LD describes the app with its meta description', () => {
-    load('plan.html');
+  it('JSON-LD describes the app with its meta description', async () => {
+    await load('plan.html');
     const schema = JSON.parse(
       document.querySelector('script[type="application/ld+json"]')!.textContent,
     ) as { description: string; url: string };
@@ -140,8 +145,8 @@ describe('SEO metadata', () => {
     pages.filter(([page]) => !['app', 'help', 'changelog'].includes(page)),
   )(
     '%s JSON-LD has an Article and any visible FAQ in each language',
-    (page, file) => {
-      load(file);
+    async (page, file) => {
+      await load(file);
       const clean = (text: string | null) =>
         (text ?? '').replace(/\s+/g, ' ').trim();
       const graph = (
@@ -198,7 +203,7 @@ describe('SEO metadata', () => {
     },
   );
 
-  it('sitemap lists every canonical URL with a valid lastmod and the page alternates', () => {
+  it('sitemap lists every canonical URL with a valid lastmod and the page alternates', async () => {
     const sitemap = new DOMParser().parseFromString(
       read('public/sitemap.xml'),
       'application/xml',
@@ -212,11 +217,14 @@ describe('SEO metadata', () => {
         link.getAttribute('href'),
       ]),
     }));
-    const expected = pages.flatMap(([page, file]) => {
-      load(file);
+    const expected = [];
+    for (const [page, file] of pages) {
+      await load(file);
       const urls = new Set(languages.map((l) => canonicalUrl(l, page)));
-      return [...urls].map((loc) => ({ loc, alternates: alternates() }));
-    });
+      expected.push(
+        ...[...urls].map((loc) => ({ loc, alternates: alternates() })),
+      );
+    }
     expect(entries.map(({ loc, alternates }) => ({ loc, alternates }))).toEqual(
       expected,
     );

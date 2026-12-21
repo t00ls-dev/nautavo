@@ -134,16 +134,13 @@ const vuePlugin = () =>
     },
   });
 
-/** Where a page asks for a part Vue renders: `<!--prerender:name-->`. */
-const PRERENDER_MARK = /<!--prerender:([a-z-]+)-->/;
-
 /**
- * Puts what Vue renders at build (`renderPart` in src/site/render.ts) where a
- * page asks for it, before Vite reads the page's links: the HTML reads
+ * Gives each page beside the app the body Vue renders at build (`renderPage`
+ * in src/site/render.ts), before Vite reads the page's links: the HTML reads
  * without script, its brand files get their hashed names and the page loads
- * no Vue. The main navigation gets the page's place (`data-page`). The
- * development server renders through its own module graph; a build starts a
- * renderer of its own with the same constants, closed once the build ends.
+ * no Vue. The development server renders through its own module graph; a build
+ * starts a renderer of its own with the same constants, closed once the build
+ * ends.
  */
 function prerender(define: Record<string, string>): Plugin {
   let served: ViteDevServer | undefined;
@@ -168,19 +165,12 @@ function prerender(define: Record<string, string>): Plugin {
     transformIndexHtml: {
       order: 'pre',
       async handler(html) {
-        const name = PRERENDER_MARK.exec(html)?.[1];
-        if (!name) return html;
-        const { renderPart } = (await (
+        const { renderPage } = (await (
           await server()
         ).ssrLoadModule(
           '/src/site/render.ts',
         )) as typeof import('./src/site/render.ts');
-        const current = /<body[^>]* data-page="([a-z]+)"/.exec(html)?.[1];
-        const markup = await renderPart(
-          name,
-          name === 'app-nav' && current ? { current } : undefined,
-        );
-        return html.replace(PRERENDER_MARK, () => markup);
+        return renderPage(html);
       },
     },
     async closeBundle() {

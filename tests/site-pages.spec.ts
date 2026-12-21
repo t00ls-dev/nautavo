@@ -53,6 +53,34 @@ for (const language of ['en', 'pt'] as const)
     expect(problems).toEqual([[], []]);
   });
 
+test('every page beside the app reads and links without script, its other language in the page', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  const targets = new Set<string>();
+  for (const path of separatePages) {
+    const response = await page.goto(previewBase + path);
+    expect(response!.status(), path).toBe(200);
+    // One title is shown, in English; Portuguese waits for the script.
+    await expect(page.locator('h1:visible'), path).toHaveCount(1);
+    await expect(page.locator('article[lang="en"]'), path).toBeVisible();
+    const other = page.locator('article[lang="pt-BR"]');
+    await expect(other, path).toBeHidden();
+    expect((await other.textContent())!.length, path).toBeGreaterThan(500);
+    await expect(page.locator('#app-nav'), path).toBeVisible();
+    for (const href of await page
+      .locator('a[href]')
+      .evaluateAll((links) => links.map((a) => (a as HTMLAnchorElement).href)))
+      if (href.startsWith(previewBase)) targets.add(href.split('#')[0]);
+  }
+  // Each address of the site they lead to is a page.
+  expect(targets.size).toBeGreaterThan(separatePages.length);
+  for (const target of targets)
+    expect((await context.request.get(target)).status(), target).toBe(200);
+  await context.close();
+});
+
 test('Help reads and links without script, in English', async ({ browser }) => {
   const context = await browser.newContext({
     javaScriptEnabled: false,
