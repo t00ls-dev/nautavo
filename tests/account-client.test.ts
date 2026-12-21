@@ -58,9 +58,7 @@ describe("the account's answers", () => {
     ['a date', { 'Retry-After': 'Sat, 19 Dec 2026 12:00:00 GMT' }, null],
     ['over a day', { 'Retry-After': '99999999' }, null],
   ])('give the time to wait with %s', (_, headers, wait) => {
-    expect(retryWait(new Headers(headers as Record<string, string>))).toBe(
-      wait,
-    );
+    expect(retryWait(new Headers(headers))).toBe(wait);
   });
 
   it('say a code was just sent, in both languages', () => {
