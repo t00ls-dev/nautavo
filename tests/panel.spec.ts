@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { mapCanvas, turnMap } from './map-helpers';
 import { chooseUnits } from './unit-settings';
 import { decodeState, defaults, encodeState } from '../src/core';
@@ -330,8 +330,8 @@ for (const width of [320, 390, 430])
       );
       const card = (await page.locator('#trip-options').boundingBox())!;
       for (const row of await rows.all()) {
-        const name = (await row.locator('span:not(.switch)').boundingBox())!;
-        const knob = (await row.locator('.switch').boundingBox())!;
+        const name = (await row.locator('span').boundingBox())!;
+        const knob = (await row.getByRole('switch').boundingBox())!;
         const box = (await row.boundingBox())!;
         expect(box.height).toBeGreaterThanOrEqual(44);
         // One line, left of the switch, which stays inside the card.
@@ -1380,6 +1380,104 @@ for (const width of [320, 390, 430])
       await expect(page.locator('body')).toHaveClass(/sheet-full/);
       await expect.poll(() => sheetHeight(page)).toBe(full);
     });
+
+test.describe('a finger on a switch', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('dragging from its name leaves the sheet where it is', async ({
+    page,
+    context,
+  }) => {
+    await mockRouting(page);
+    await page.goto(twoPointLink());
+    await expect(page.locator('#download')).toBeEnabled();
+    await openTripOptions(page);
+    const name = page.locator('#trip-options .switch-row > span').first();
+    await name.scrollIntoViewIfNeeded();
+    const height = await sheetHeight(page);
+    const box = (await name.boundingBox())!;
+    const session = await context.newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
+      session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: y === undefined ? [] : [{ x: box.x + 20, y }],
+      });
+    const from = box.y + box.height / 2;
+    await touch('touchStart', from);
+    for (let step = 1; step <= 8; step++)
+      await touch('touchMove', from - step * 30);
+    expect(await sheetHeight(page)).toBe(height);
+    await touch('touchEnd');
+    await expect(page.locator('body')).not.toHaveClass(/sheet-full/);
+  });
+});
+
+test('switches animate, stay still with reduced motion and tell on from off in high contrast', async ({
+  page,
+}) => {
+  await page.goto(`${base}settings`);
+  const on = page.locator('#nav-notice-setting');
+  const off = page.locator('#voice-setting');
+  await expect(on).toBeChecked();
+  await expect(off).not.toBeChecked();
+  /** What the switch draws: its fill, its border and its knob. */
+  const drawn = (control: Locator) =>
+    control.evaluate((input) => {
+      const track = getComputedStyle(input),
+        knob = getComputedStyle(input, '::before');
+      return {
+        fill: track.backgroundColor,
+        border: track.borderTopColor,
+        knob: knob.backgroundColor,
+        place: knob.transform,
+        moves: [track.transitionDuration, knob.transitionDuration],
+      };
+    });
+  const plain = [await drawn(on), await drawn(off)];
+  for (const { moves } of plain) expect(moves).toEqual(['0.15s', '0.15s']);
+  expect(plain[0].fill).not.toBe(plain[1].fill);
+  expect(plain[0].place).not.toBe(plain[1].place);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect((await drawn(on)).moves).toEqual(['0s', '0s']);
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ forcedColors: 'active', colorScheme });
+    const [chosen, unset] = [await drawn(on), await drawn(off)];
+    const card = await page
+      .locator('.settings-card')
+      .first()
+      .evaluate((element) => getComputedStyle(element).backgroundColor);
+    // Off: an outline and a knob on the page's own color. On: filled.
+    expect(unset.fill).toBe(card);
+    expect(unset.border).not.toBe(card);
+    expect(unset.knob).not.toBe(card);
+    expect(chosen.fill).not.toBe(card);
+    expect(chosen.knob).not.toBe(chosen.fill);
+    expect(chosen.place).not.toBe(unset.place);
+  }
+});
+
+for (const width of [320, 390])
+  test(`Save route is whole with the browser's text at 24 px at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await mockRouting(page);
+    const session = await page.context().newCDPSession(page);
+    await session.send('Page.setFontSizes', {
+      fontSizes: { standard: 24, fixed: 20 },
+    });
+    await page.goto(twoPointLink('pt'));
+    await expect(page.locator('#download')).toBeEnabled();
+    expect(
+      await page.locator('#save-route').evaluate((button) => {
+        const text = document.createRange();
+        text.selectNodeContents(button);
+        const label = text.getBoundingClientRect(),
+          box = button.getBoundingClientRect();
+        return label.left >= box.left && label.right <= box.right;
+      }),
+    ).toBe(true);
+  });
 
 test('in the browser the status strip takes no room', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

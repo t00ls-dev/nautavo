@@ -42,6 +42,8 @@ test('a reload in Portuguese stays on the page not found, in Portuguese', async 
   await expect(page.locator('#not-found-pt h1')).toHaveText(
     'Página não encontrada',
   );
+  expect((await page.reload())!.status()).toBe(404);
+  await expect(page.locator('#not-found-pt h1')).toBeVisible();
   await setLanguage(page, 'en');
   await expect(
     page.getByRole('link', { name: 'Plan a route', exact: true }),

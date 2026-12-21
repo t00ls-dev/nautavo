@@ -142,8 +142,8 @@ test("the site's own build has nothing of the development mode", async ({
 });
 
 /** Every box of the header in view, with its words: what a person sees and
- * hears there, but for the icon's colors. Saved, My account and Settings have
- * one of their own over the planner's. */
+ * hears there, but for the icon's colors. Saved, My account and Settings show
+ * it at their own head. */
 const headerOf = (page: Page) =>
   page.evaluate(() => {
     const brand = [...document.querySelectorAll('.brand')].find((e) => {

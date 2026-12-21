@@ -341,15 +341,17 @@ test.describe('phone', () => {
             left: Math.round(box.left),
             top: Math.round(box.top),
             bottom: Math.round(box.bottom),
-            line: getComputedStyle(item).borderTopWidth,
+            above: parseFloat(getComputedStyle(item).borderTopWidth),
+            below: parseFloat(getComputedStyle(item).borderBottomWidth),
             text: (item as HTMLElement).innerText,
           };
         }),
       );
       expect(second.left).toBe(first.left);
       expect(second.top).toBeGreaterThanOrEqual(first.bottom);
-      expect(first.line).toBe('0px');
-      expect(second.line).toBe('1px');
+      // One line between them, whichever row draws it, none above the first.
+      expect(first.above).toBe(0);
+      expect(first.below + second.above).toBe(1);
       expect([first.text, second.text]).toEqual([
         'My location',
         'Choose on map',
@@ -391,6 +393,16 @@ for (const [width, height] of [
               place('Restaurante Point de Grumari', [-43.51, -23.04], {
                 street: 'Estrada do Grumari',
               }),
+              place(
+                'Entrada do Parque Natural Municipal de Grumari e Prainha',
+                [-43.5, -23.04],
+                {},
+              ),
+              place(
+                'Mirante da Área de Proteção Ambiental de Grumari',
+                [-43.49, -23.04],
+                {},
+              ),
             ],
           },
         }),
@@ -398,7 +410,14 @@ for (const [width, height] of [
       await page.locator('#location-1').focus();
       await page.locator('#location-1').pressSequentially('grumari');
       const places = page.locator('#suggestions-1 .suggestion-place');
-      await expect(places).toHaveCount(3);
+      await expect(places).toHaveCount(5);
+      // Arrow up from no selection scrolls to the last place, leaving the
+      // editing field in focus. Long entries must not shrink into each other.
+      const input = page.locator('#location-1');
+      await input.press('ArrowUp');
+      await expect(input).toBeFocused();
+      await expect(places.last()).toHaveAttribute('aria-selected', 'true');
+      await expect(places.last()).toBeInViewport();
       const rows = await places.evaluateAll((buttons) =>
         buttons.map((button) => {
           const name = button.querySelector('b')!,
@@ -409,14 +428,21 @@ for (const [width, height] of [
             name: name.textContent,
             whole:
               name.scrollWidth <= name.clientWidth &&
-              name.scrollHeight <= name.clientHeight + 1,
+              name.scrollHeight <= name.clientHeight + 1 &&
+              name.getBoundingClientRect().top >= box.top &&
+              button.querySelector('small')!.getBoundingClientRect().bottom <=
+                box.bottom,
             distance: away.width > 0 && away.right <= box.right,
           };
         }),
       );
       expect(rows).toEqual(
-        ['Praia de Grumari', 'Grumari', 'Restaurante Point de Grumari'].map(
-          (name) => ({ name, whole: true, distance: true }),
-        ),
+        [
+          'Praia de Grumari',
+          'Grumari',
+          'Restaurante Point de Grumari',
+          'Entrada do Parque Natural Municipal de Grumari e Prainha',
+          'Mirante da Área de Proteção Ambiental de Grumari',
+        ].map((name) => ({ name, whole: true, distance: true })),
       );
     });

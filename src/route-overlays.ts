@@ -454,7 +454,7 @@ export function setupRouteOverlays(
     const name = document.createElement('span');
     name.textContent = label;
     const reason = document.createElement('small');
-    reason.className = 'coloring-reason';
+    reason.className = 'coloring-reason sr-only';
     button.append(name, reason);
     button.onclick = () => {
       if (button.getAttribute('aria-disabled') === 'true') return;
