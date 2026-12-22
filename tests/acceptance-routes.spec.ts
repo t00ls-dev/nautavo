@@ -120,6 +120,11 @@ async function openFromSaved(page: Page) {
 }
 /** The map shows `shown` whole, on the screen alone, and none of `other`. */
 async function expectOnMap(page: Page, shown: Coord[], other: Coord[]) {
+  // The markers that place it come with the map, maybe after the route: one
+  // at each end, on the screen.
+  const markers = page.locator('.route-marker');
+  await expect(markers).toHaveCount(ENDS.length);
+  for (const marker of await markers.all()) await expect(marker).toBeVisible();
   await expect
     .poll(async () => {
       const { seen, drawn } = await routeLineAt(page, shown, ENDS);
@@ -406,6 +411,18 @@ async function lookElsewhere(page: Page) {
   await page.mouse.move(0, 0);
 }
 
+/**
+ * Has the page make at once every request it would still make by itself after
+ * a change of area. The last is a forecast, up to 6.5 s later: half a second
+ * of rest and then the 6 s its service has between two requests. The page's
+ * clock goes through that time, one timer after the other, and nobody waits.
+ */
+async function lateRequests(page: Page) {
+  await page.clock.runFor(7000);
+  // One more request, answered: those made before it have been seen.
+  await page.evaluate(() => fetch('/api/seen'));
+}
+
 for (const { language, ...size } of [
   { ...PHONE, language: 'pt' },
   { ...COMPUTER, language: 'en' },
@@ -482,6 +499,7 @@ for (const { language, ...size } of [
     await at('changelog');
     await page.goBack();
     await at('plan');
+    await lateRequests(page);
     expect(asked).toEqual([]);
     expect(documents).toEqual([]);
     // The edit can still be undone.
