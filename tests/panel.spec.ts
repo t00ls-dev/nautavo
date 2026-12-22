@@ -2347,6 +2347,42 @@ for (const [width, height] of [
   });
 
 for (const [width, height] of [
+  [320, 640],
+  [844, 390],
+  [1280, 800],
+])
+  test(`the empty planner leaves no empty status row, and its messages still show, at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(base);
+    const row = page.locator('.status-row'),
+      // Phones show the status on the sheet's handle.
+      shown = page.locator(width === 1280 ? '#status' : '#peek-status');
+    await expect(page.locator('#start-options')).toBeVisible();
+    await expect(page.locator('#status')).toHaveAttribute(
+      'aria-live',
+      'polite',
+    );
+    await expect(row).toHaveCSS('display', 'none');
+    // With a point set, the prompt for the other one.
+    await page.locator('#location-0').fill('-22.97, -43.18');
+    await page.locator('#location-0').press('Tab');
+    await expect(row).toHaveCSS('display', 'flex');
+    await expect(shown).toHaveText('Set your destination.');
+    await expect(shown).toBeVisible();
+    // An error with no point set.
+    await page.goto('about:blank');
+    await page.goto(base + '#v2=broken');
+    await expect(page.locator('#start-options')).toBeVisible();
+    await expect(row).toHaveCSS('display', 'flex');
+    await expect(shown).toHaveText(
+      'This route link is invalid. Start a new route below.',
+    );
+    await expect(shown).toBeVisible();
+  });
+
+for (const [width, height] of [
   [320, 568],
   [568, 320],
   [667, 375],

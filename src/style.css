@@ -7811,6 +7811,8 @@ body.plan-empty .points-section .inline-actions,
 body.plan-empty .points-section .section-line,
 body.plan-empty:not(.panel-closed) #peek-status[data-empty-prompt],
 body.plan-empty #status[data-empty-prompt],
+body.plan-empty
+  .status-row:has(#status[data-empty-prompt]):has(#calculate[hidden]),
 body.plan-empty .gpx-name,
 body.plan-empty #save-route,
 body.plan-empty #export,
