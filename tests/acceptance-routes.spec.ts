@@ -303,8 +303,29 @@ const contextsMade = (page: Page) =>
   );
 
 /**
- * The map in Plan as it is seen: where its markers stand and the picture of
- * the part nothing covers, right of or above the panel.
+ * The forecast of the route that goes through `points`, answered whole. A
+ * route asks for its own half a second after it is ready, so the one of a
+ * route just edited may still come: told by its ends, not by its turn.
+ */
+const forecastOf = (page: Page, points: State['points']) =>
+  page.waitForResponse(async (response) => {
+    const url = new URL(response.url());
+    if (url.hostname !== 'api.open-meteo.com') return false;
+    const places = ['latitude', 'longitude'].map((name) =>
+      (url.searchParams.get(name) ?? '').split(',').map(Number),
+    );
+    const at = (i: number) => places.map((values) => values.at(i));
+    if (String(at(0)) !== String(points[0].coord)) return false;
+    if (String(at(-1)) !== String(points.at(-1)!.coord)) return false;
+    return (await response.finished()) === null;
+  });
+
+/**
+ * The map in Plan as it is seen: where each marker stands, to the pixel, and
+ * the picture of the map and the route's line in the part nothing covers,
+ * right of or above the panel. The markers are elements over the map, whose
+ * edges are not always drawn alike at the same place, so the picture leaves
+ * them out and shows the line under them.
  */
 async function mapSeen(page: Page) {
   const clip = await page.evaluate(() => {
@@ -323,10 +344,21 @@ async function mapSeen(page: Page) {
   const markers = await page.locator('.route-marker').evaluateAll((all) =>
     all.map((marker) => {
       const { x, y } = marker.getBoundingClientRect();
-      return [x, y].map(Math.round);
+      return {
+        name: marker.getAttribute('aria-label'),
+        at: [x, y].map(Math.round),
+        shows: marker.checkVisibility({
+          opacityProperty: true,
+          visibilityProperty: true,
+        }),
+      };
     }),
   );
-  const picture = await page.screenshot({ clip, scale: 'css' });
+  const picture = await page.screenshot({
+    clip,
+    scale: 'css',
+    style: '.route-marker { visibility: hidden !important; }',
+  });
   return { markers, picture: picture.toString('base64') };
 }
 /** The map once it has stopped: seen twice the same. */
@@ -391,7 +423,7 @@ for (const { language, ...size } of [
     await mapCanvas(page).waitFor();
     // An edit nobody saved, its automatic departure's weather asked, and a
     // view the person chose, not the one that frames the route.
-    const weather = page.waitForRequest(/api\.open-meteo\.com/);
+    const weather = forecastOf(page, [...EDITED.points].reverse());
     await reverse(page);
     await weather;
     const framed = await mapStill(page);
@@ -421,7 +453,9 @@ for (const { language, ...size } of [
       expect(await fields(page)).toEqual(kept);
       if (area !== 'plan') return;
       await page.mouse.move(0, 0);
-      expect(await mapStill(page), 'the map as it was left').toEqual(seen);
+      const { markers, picture } = await mapStill(page);
+      expect(markers, 'the markers where they were left').toEqual(seen.markers);
+      expect(picture, 'the map and the line as left').toBe(seen.picture);
       await expect(page.locator('#download')).toBeEnabled();
     };
     for (const area of ['saved', 'settings', 'help', 'plan'] as const) {
