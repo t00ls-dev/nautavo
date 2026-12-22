@@ -414,6 +414,9 @@ for (const { language, ...size } of [
     page,
   }) => {
     test.setTimeout(90_000);
+    // The automatic departure moves each half hour, and its forecast with it:
+    // here it never does, while the page's timers run as always.
+    await page.clock.setFixedTime(new Date('2026-11-07T10:10:00Z'));
     await page.addInitScript(countContexts);
     await closeNetwork(page, { distance: 8000, duration: 600 });
     await page.setViewportSize(size);
@@ -431,7 +434,8 @@ for (const { language, ...size } of [
     const seen = await mapStill(page);
     expect(seen.markers).not.toEqual(framed.markers);
 
-    const made = await documentMade(page);
+    // The document itself: with the time fixed, all are made at the same one.
+    const made = await page.evaluateHandle(() => document);
     const contexts = await contextsMade(page);
     const canvas = await mapCanvas(page).elementHandle();
     const hash = new URL(page.url()).hash;
@@ -445,7 +449,9 @@ for (const { language, ...size } of [
     const at = async (area: AppArea) => {
       await expect(page.locator('body')).toHaveAttribute('data-area', area);
       await expect(page).toHaveURL(`${previewBase}${area}${query}${hash}`);
-      expect(await documentMade(page)).toBe(made);
+      expect(await page.evaluate((first) => document === first, made)).toBe(
+        true,
+      );
       expect(await contextsMade(page)).toBe(contexts);
       expect(
         await mapCanvas(page).evaluate((e, first) => e === first, canvas),
