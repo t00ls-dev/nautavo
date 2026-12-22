@@ -3,12 +3,14 @@ import {
   base,
   behindMore,
   coveredControls,
+  LOOKUPS,
   mockRouting,
   openArea,
   overlapping,
   PLANNER_OVERLAYS,
   previewBase,
   reachedControls,
+  requestsTo,
   safeArea,
   NO_INSETS,
   saveRoute,
@@ -124,21 +126,6 @@ async function onScreenKeyboard(page: Page) {
     }, height);
 }
 
-/** Counts the requests that would route, search or forecast again. */
-function asked(page: Page) {
-  const seen: string[] = [];
-  page.on('request', (request) => {
-    const url = request.url();
-    if (
-      /\/route\/v1\/|route\?json=|trace_route|geocode|api\.open-meteo\.com/.test(
-        url,
-      )
-    )
-      seen.push(url);
-  });
-  return seen;
-}
-
 for (const { width, height, language } of [
   { width: 390, height: 844, language: 'pt' },
   { width: 1280, height: 560, language: 'en' },
@@ -156,7 +143,7 @@ for (const { width, height, language } of [
     });
     const before = await planner(page);
     expect(before.scroll).toBeGreaterThan(0);
-    const requests = asked(page);
+    const requests = requestsTo(page, LOOKUPS);
     for (const area of [...AREAS.slice(1), 'plan', 'saved', 'plan'] as const) {
       await openArea(page, area);
       for (const other of AREAS.slice(1))
@@ -605,7 +592,7 @@ test('turning the phone and changing area keep the draft and route nothing again
   await mapIdle(page);
   const fields = (await planner(page)).fields;
   const hash = (await planner(page)).hash;
-  const requests = asked(page);
+  const requests = requestsTo(page, LOOKUPS);
   for (const [w, h] of [
     [568, 320],
     [320, 568],
@@ -999,7 +986,7 @@ test('Back and Forward go over the areas shown, the route on screen kept and not
   await routed(page, 'pt');
   await own;
   const before = await planner(page);
-  const requests = asked(page);
+  const requests = requestsTo(page, LOOKUPS);
   let loads = 0;
   page.on('load', () => loads++);
   const length = await page.evaluate(() => history.length);
@@ -1150,7 +1137,7 @@ test.describe('by touch', () => {
         await press(300);
         await press(0);
       }
-      const requests = asked(page);
+      const requests = requestsTo(page, LOOKUPS);
       await expect(page.locator('#app-nav')).toBeVisible();
       const saved = (await page.locator('#nav-saved').boundingBox())!;
       // Where a finger falls, whatever is there.
@@ -1281,7 +1268,7 @@ test.describe('by touch', () => {
       await draftPutDown(page);
       const before = await planner(page);
       const entries = await page.evaluate(() => history.length);
-      const requests = asked(page);
+      const requests = requestsTo(page, LOOKUPS);
       if (sent === 'a whole tap') await page.locator('#nav-saved').tap();
       else await touchesOnly(page, '#nav-saved');
       await expect(page.locator('#saved-title')).toBeFocused();

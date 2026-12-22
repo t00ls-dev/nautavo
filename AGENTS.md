@@ -68,7 +68,7 @@ npx playwright test tests/<name>.spec.ts   # each spec that covers the change; -
 - Locally, run only the test files that cover the change, named on the command line as above: the unit test files and the browser specs that exercise it. The complete unit and browser suites run only in GitHub Actions, in the pull request's CI (`npm test` in the static-check job, `npm run test:browser` in its 8 shards), which must pass before merging; never run `npm test` or `npm run test:browser` without the files that cover the change, also when CI is unavailable (say so instead).
 - For documentation-only edits, run `npm run format:check` and check the documented commands and paths against the repository.
 - Regular tests mock every external HTTP service, including tiles and IP lookup; date-sensitive tests fix the clock; tests stay independent of order, shared files and persistent state. Shared mocks and helpers live in `tests/app-helpers.ts` and `tests/map-helpers.ts`, never copied between spec files.
-- The opt-in checks (`npm run test:integration`, `npm run test:tracks`, `node scripts/browser-check.mjs`, `npm run lighthouse`) use real services or local files; run them only when `docs/TESTING.md` says they apply (`test:tracks` after any change to the track matching, `lighthouse` for a new public page) and report whether they actually ran. Recorded tracks hold personal locations and are never committed.
+- The opt-in checks (`npm run test:integration`, `npm run test:tracks`, `npm run test:worker`, `npm run measure`, `node scripts/browser-check.mjs`, `npm run lighthouse`) use real services, local files or the real Worker; run them only when `docs/TESTING.md` says they apply (`test:tracks` after any change to the track matching, `test:worker` after a change to addresses, headers or the Worker, `lighthouse` for a new public page) and report whether they actually ran. Recorded tracks hold personal locations and are never committed.
 - Before reporting a task as finished, run this validation and report the real results; report the pull request's CI result before asking to merge. Report commands actually executed, failures and skipped/live checks accurately. Do not create tests that merely duplicate prose or implementation details.
 
 ## Required reading
@@ -84,6 +84,7 @@ Before changing anything, read the documents of every subject the task touches; 
 - The optional account, its sync, D1 and migrations: [`docs/ACCOUNTS.md`](docs/ACCOUNTS.md) and [`docs/HOSTING.md`](docs/HOSTING.md).
 - Interface, text, translations, icons, assets, README, help, What's new, SEO and the GitHub About section: [`docs/INTERFACE.md`](docs/INTERFACE.md) and [`docs/BRAND.md`](docs/BRAND.md).
 - Tests, CI, Lighthouse and the opt-in scripts: [`docs/TESTING.md`](docs/TESTING.md).
+- Accessibility: the checks of every screen, the known problems and what only a person or a device can tell: [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md).
 - Deployment, Wrangler, security headers, workflows, Cloudflare and the preview: [`docs/HOSTING.md`](docs/HOSTING.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md) (Publication); self-hosted copies: [`docs/SELF-HOSTING.md`](docs/SELF-HOSTING.md).
 
 ## Decisions that stay

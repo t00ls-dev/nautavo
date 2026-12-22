@@ -12,6 +12,8 @@ import { readFile } from 'node:fs/promises';
 import {
   CookieJar,
   closeDevices,
+  deletionStep,
+  deletionStepIs,
   device,
   mockTurnstile,
   openAccount,
@@ -80,22 +82,6 @@ async function openSignIn(page: Page) {
     .toBe('account-area');
   await expect(page.locator('#account-email')).not.toBeFocused();
 }
-
-/** The deletion's sheet, its step `n` in view with the focus on its title. */
-async function deletionStep(page: Page, n: number) {
-  await expect(page.locator(`#account-delete-title-${n}`)).toBeFocused();
-  await deletionStepIs(page, n);
-  await expect(page.locator('#account-delete-dialog')).toHaveAttribute(
-    'aria-labelledby',
-    `account-delete-title-${n}`,
-  );
-}
-
-/** The deletion's step `n` is the one in view, wherever the focus is. */
-const deletionStepIs = (page: Page, n: number) =>
-  expect(
-    page.locator('#account-delete-dialog > :is(section, form):visible'),
-  ).toHaveId(`account-delete-${n}`);
 
 /** Takes the deletion's sheet to the step that takes the code just sent. */
 async function askForDeletion(page: Page) {

@@ -1,3 +1,4 @@
 {
-  "entry": ["scripts/*.mjs", "tests/simulation.ts", "src/worker-preview.ts"]
+  "entry": ["scripts/*.mjs", "tests/simulation.ts", "src/worker-preview.ts"],
+  "ignoreBinaries": ["openssl"]
 }
