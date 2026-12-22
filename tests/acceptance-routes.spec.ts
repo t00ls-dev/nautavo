@@ -326,6 +326,28 @@ const forecastOf = (page: Page, points: State['points']) =>
   });
 
 /**
+ * Hides the markers, and only them, until the function it returns is called.
+ * The sheet is one the page adopts: the site's policy refuses the style that
+ * `screenshot` would add, and says so nowhere but in the console.
+ */
+async function hideMarkers(page: Page) {
+  const sheet = await page.evaluateHandle(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('.route-marker { visibility: hidden !important; }');
+    document.adoptedStyleSheets.push(sheet);
+    return sheet;
+  });
+  for (const marker of await page.locator('.route-marker').all())
+    await expect(marker).toBeHidden();
+  return () =>
+    sheet.evaluate((hiding) => {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
+        (sheet) => sheet !== hiding,
+      );
+    });
+}
+
+/**
  * The map in Plan as it is seen: where each marker stands, to the pixel, and
  * the picture of the map and the route's line in the part nothing covers,
  * right of or above the panel. The markers are elements over the map, whose
@@ -359,11 +381,9 @@ async function mapSeen(page: Page) {
       };
     }),
   );
-  const picture = await page.screenshot({
-    clip,
-    scale: 'css',
-    style: '.route-marker { visibility: hidden !important; }',
-  });
+  const show = await hideMarkers(page);
+  const picture = await page.screenshot({ clip, scale: 'css' });
+  await show();
   return { markers, picture: picture.toString('base64') };
 }
 /** The map once it has stopped: seen twice the same. */
