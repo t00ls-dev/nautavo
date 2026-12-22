@@ -190,6 +190,22 @@ export async function openAccount(page: Page) {
   await expect(page.locator('#account-in')).toBeVisible();
 }
 
+/** The deletion's sheet, its step `n` in view with the focus on its title. */
+export async function deletionStep(page: Page, n: number) {
+  await expect(page.locator(`#account-delete-title-${n}`)).toBeFocused();
+  await deletionStepIs(page, n);
+  await expect(page.locator('#account-delete-dialog')).toHaveAttribute(
+    'aria-labelledby',
+    `account-delete-title-${n}`,
+  );
+}
+
+/** The deletion's step `n` is the one in view, wherever the focus is. */
+export const deletionStepIs = (page: Page, n: number) =>
+  expect(
+    page.locator('#account-delete-dialog > :is(section, form):visible'),
+  ).toHaveId(`account-delete-${n}`);
+
 /** Waits until the app has made its library database (version 3). */
 async function libraryReady(page: Page) {
   await expect

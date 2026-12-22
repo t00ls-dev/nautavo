@@ -1,0 +1,293 @@
+import { test, expect } from '@playwright/test';
+import { decodeState } from '../src/core';
+import { NOINDEX, SECURITY_HEADERS } from '../src/security-headers';
+import {
+  closeNetwork,
+  exportAs,
+  gpxPoints,
+  openArea,
+  previewBase,
+  requestsTo,
+  routeReady,
+  ROUTERS,
+  separatePages,
+} from './app-helpers';
+import { readFile } from 'node:fs/promises';
+
+// Acceptance (docs/TESTING.md): the addresses people already have, which any
+// new frontend keeps answering as they are here. They run on a production
+// build, served by Vite's preview or, with `npm run test:worker`, by the real
+// Worker. What other specs prove is not repeated: .html pages and trailing
+// slashes (offline.spec.ts), the page not found itself (not-found.spec.ts),
+// ?lang= on each page (metadata.spec.ts) and each area opened at its address
+// (areas.spec.ts).
+
+/** A made-up route, as each version of the format first wrote its link. */
+const LINKS = {
+  // By the last version before #v2=, with the units and speed of the time.
+  v1: '#v1=eyJ2ZXJzaW9uIjoxLCJ1bml0cyI6Im1ldHJpYyIsInBvaW50cyI6W3sibmFtZSI6Ik1pcmFudGUgZG8gRmFyb2wiLCJjb29yZCI6Wy0yMi45MywtNDMuMjRdfSx7Im5hbWUiOiJDYWbDqSBkYSBTZXJyYSIsImNvb3JkIjpbLTIyLjk0MSwtNDMuMjA1XX0seyJuYW1lIjoiUHJhaWEgQ29tcHJpZGEiLCJjb29yZCI6Wy0yMi45NywtNDMuMTldfV0sInByZWZlciI6dHJ1ZSwibmFtZSI6IlZvbHRhIGRhcyBUcsOqcyBQcmFpYXMiLCJvc3JtIjoiaHR0cHM6Ly9yb3V0ZXIucHJvamVjdC1vc3JtLm9yZyIsInZhbGhhbGxhIjoiaHR0cHM6Ly92YWxoYWxsYTEub3BlbnN0cmVldG1hcC5kZSIsIm5vbWluYXRpbSI6Imh0dHBzOi8vbm9taW5hdGltLm9wZW5zdHJlZXRtYXAub3JnIiwiYXZlcmFnZVNwZWVkS21oIjo2MH0',
+  // By the first version that wrote #v2= (#10), with the same.
+  v2: '#v2=NcxNCsIwEEDhqwyznpYkjUrXBXeCoLgJWQykQqA1Muml9Bq9WP_333vOObxF4c_QQkhwZUkdUmFMWVdU2Ko01pPDht_jDwLDoxXhHVi9CXVayF04MjSp_0oMB7msQtfekyZ8pW7g-ZLhKeM_w5pkJOyRFJ2VnwA',
+} as const;
+const ROUTE = {
+  name: 'Volta das Três Praias',
+  points: [
+    { name: 'Mirante do Farol', coord: [-22.93, -43.24] },
+    { name: 'Café da Serra', coord: [-22.941, -43.205] },
+    { name: 'Praia Comprida', coord: [-22.97, -43.19] },
+  ],
+};
+
+/** What the preview server cannot answer as published: a file's plain 404. */
+const onWorker = () => test.info().config.metadata.worker === true;
+
+test('every page answers 200 at its address, and /404 still does', async ({
+  request,
+}) => {
+  for (const path of [
+    'plan',
+    'saved',
+    'account',
+    'settings',
+    ...separatePages,
+    // The page not found at its own address: kept as it is (2026-12-22).
+    '404',
+  ]) {
+    const response = await request.get(previewBase + path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()['content-type'], path).toMatch(/^text\/html/);
+  }
+});
+
+test('the root and the addresses beside a page lead to it with their query', async ({
+  request,
+}) => {
+  for (const [from, status, to] of [
+    ['', 302, 'plan'],
+    ['?lang=pt', 302, 'plan?lang=pt'],
+    ['index.html', 302, 'plan'],
+    ['index.html?lang=pt', 302, 'plan?lang=pt'],
+    ['plan/', 307, 'plan'],
+    ['saved/?lang=pt', 307, 'saved?lang=pt'],
+    ['account/', 307, 'account'],
+    ['settings/', 307, 'settings'],
+    ['help/?lang=pt', 307, 'help?lang=pt'],
+    [
+      'help.html?lang=pt&section=elevation',
+      307,
+      'help?lang=pt&section=elevation',
+    ],
+    ['404.html', 307, '404'],
+  ] as const) {
+    const response = await request.get(previewBase + from, { maxRedirects: 0 });
+    expect(response.status(), from).toBe(status);
+    expect(new URL(response.headers().location, previewBase).href, from).toBe(
+      previewBase + to,
+    );
+  }
+});
+
+test('an unknown address is a real 404, never the app or a page of its own', async ({
+  request,
+}) => {
+  for (const path of [
+    'nope',
+    'nope?lang=pt',
+    'plan/extra',
+    'saved/x',
+    'help/elevation',
+    'Help',
+    'PLAN',
+    'a/b/c',
+  ]) {
+    const response = await request.get(previewBase + path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(404);
+    expect(await response.text(), path).toContain('id="not-found-en"');
+    const headers = response.headers();
+    for (const [name, value] of Object.entries({
+      ...SECURITY_HEADERS,
+      ...NOINDEX,
+      'Cache-Control': 'no-store',
+    }))
+      expect(headers[name.toLowerCase()], `${path} ${name}`).toBe(value);
+  }
+});
+
+test('a missing file or .html page is a plain or a real 404 on the Worker', async ({
+  request,
+}) => {
+  test.skip(!onWorker(), 'Only the Worker answers these as published');
+  for (const path of ['saved.html', 'unknown.html']) {
+    const response = await request.get(previewBase + path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(404);
+    expect(await response.text(), path).toContain('id="not-found-en"');
+  }
+  for (const path of [
+    'assets/missing.js',
+    'favicon.ico',
+    'plan.htm',
+    'api/nope',
+  ]) {
+    const response = await request.get(previewBase + path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(404);
+    expect(response.headers()['content-type'], path).toMatch(/^text\/plain/);
+    expect(await response.text(), path).toBe('Not found');
+  }
+});
+
+test('a route link at an unknown address opens no route and asks no router', async ({
+  page,
+}) => {
+  await closeNetwork(page);
+  const asked = requestsTo(page, ROUTERS);
+  const address = `${previewBase}saved/x?lang=pt${LINKS.v2}`;
+  const response = await page.goto(address);
+  expect(response!.status()).toBe(404);
+  await expect(page.locator('#not-found-pt h1')).toBeVisible();
+  await expect(page.locator('#map')).toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe('/saved/x');
+  expect(asked).toEqual([]);
+});
+
+for (const version of ['v1', 'v2'] as const)
+  test(`a #${version}= link as first written opens its route at every address it may point to`, async ({
+    page,
+  }) => {
+    // Seven openings of the app.
+    test.setTimeout(90_000);
+    await closeNetwork(page);
+    const asked = requestsTo(page, ROUTERS);
+    for (const [address, area, language] of [
+      ['', 'plan', 'en'],
+      ['?lang=pt', 'plan', 'pt'],
+      ['index.html?lang=pt', 'plan', 'pt'],
+      ['plan?lang=en', 'plan', 'en'],
+      ['saved?lang=pt', 'saved', 'pt'],
+      ['settings', 'settings', 'en'],
+      // This build has no accounts, where the area is Plan.
+      ['account?lang=pt', 'plan', 'pt'],
+    ] as const) {
+      asked.length = 0;
+      await page.goto('about:blank');
+      await page.goto(previewBase + address + LINKS[version]);
+      await expect(page.locator('body')).toHaveAttribute('data-area', area);
+      await expect(page.locator('html')).toHaveAttribute(
+        'lang',
+        language === 'pt' ? 'pt-BR' : 'en',
+      );
+      await routeReady(page);
+      // The address of the area, with the route in today's format.
+      const { pathname, search, hash } = new URL(page.url());
+      expect([pathname, search], address).toEqual([
+        `/${area}`,
+        language === 'pt' ? '?lang=pt' : '',
+      ]);
+      expect(hash, address).toMatch(/^#v2=/);
+      expect(decodeState(hash), address).toMatchObject(ROUTE);
+      // A link holds the points alone: the router gave the road, which here
+      // goes straight through them, in their order.
+      expect(asked.length, address).toBeGreaterThan(0);
+      await openArea(page, 'plan');
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        exportAs(page, 'download'),
+      ]);
+      expect(download.suggestedFilename()).toBe('volta-das-tres-praias.gpx');
+      const track = gpxPoints(await readFile(await download.path(), 'utf8'));
+      // Each leg starts where the one before it ends.
+      expect(
+        track.filter((point, i) => String(point) !== String(track[i - 1])),
+        address,
+      ).toEqual(ROUTE.points.map((point) => point.coord));
+    }
+  });
+
+/** Every section of Help a link may name (`?section=`), as of 2026-12-22. */
+const SECTIONS = [
+  'create',
+  'layers',
+  'touch',
+  'map',
+  'main-roads',
+  'saved',
+  'account',
+  'gpx',
+  'image',
+  'print',
+  'weather',
+  'elevation',
+  'surface',
+  'crossings',
+  'shoulder',
+  'attention',
+  'navigate',
+  'travel',
+  'activities',
+  'daylight',
+  'time',
+  'units',
+  'lock',
+  'settings',
+  'privacy',
+  'open-source',
+];
+for (const language of ['en', 'pt'] as const)
+  test(`?section= opens Help at each of its sections and keeps the route for the planner, in ${language}`, async ({
+    page,
+  }) => {
+    await closeNetwork(page);
+    const query = language === 'pt' ? '?lang=pt' : '';
+    /** Opens `address` and waits for `section` at the top, below the header. */
+    const opens = async (address: string, section: string) => {
+      await page.goto(previewBase + address + LINKS.v2);
+      const heading = page.locator(`#${section}-${language}`);
+      await expect(heading, address).toBeInViewport();
+      const { pathname, search, hash } = new URL(page.url());
+      expect([pathname, search, hash], address).toEqual([
+        '/help',
+        query,
+        LINKS.v2,
+      ]);
+      const [top, header] = await Promise.all([
+        heading.evaluate((e) => e.getBoundingClientRect().top),
+        page
+          .locator('header')
+          .evaluate((e) => e.getBoundingClientRect().bottom),
+      ]);
+      expect(top, address).toBeGreaterThanOrEqual(header - 1);
+    };
+    for (const section of SECTIONS)
+      await opens(`help?lang=${language}&section=${section}`, section);
+    // Through a redirect, which the browser follows with the route.
+    await opens(`help.html?lang=${language}&section=attention`, 'attention');
+    await expect(page.locator('#nav-plan')).toHaveAttribute(
+      'href',
+      `./plan${query}${LINKS.v2}`,
+    );
+    // An unknown one opens Help at its top.
+    await page.goto(`${previewBase}help?lang=${language}&section=no-such`);
+    await expect(page.locator(`#help-${language} h1`)).toBeInViewport();
+  });
+
+test('every public page reads without JavaScript, in English whatever its ?lang=', async ({
+  browser,
+}) => {
+  // Portuguese without JavaScript stays as it is: not shown (2026-12-22).
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await closeNetwork(page);
+  for (const path of separatePages)
+    for (const query of ['', '?lang=pt']) {
+      await page.goto(previewBase + path + query);
+      const article = page.locator('article:visible');
+      await expect(article, path + query).toHaveCount(1);
+      await expect(article).toHaveAttribute('id', /-en$/);
+      await expect(article.locator('h1')).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    }
+  // The app says what it needs and links to Help.
+  await page.goto(`${previewBase}plan`);
+  await expect(page.locator('noscript')).toBeVisible();
+  await expect(page.locator('noscript a')).toHaveAttribute('href', './help');
+  await context.close();
+});

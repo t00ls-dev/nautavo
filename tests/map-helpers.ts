@@ -4,6 +4,7 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test';
+import type { Coord } from '../src/core';
 
 /** 256 px tiles: Terrarium sea level for terrain, a green field for imagery. */
 const TERRAIN_PNG =
@@ -322,6 +323,75 @@ export function markerOffset(
       box.top + box.height / 2 - origin.top - point.y,
     );
   }, coord);
+}
+/** Web Mercator, as the map draws a coordinate, with the world 1 wide. */
+const mercator = ([lat, lon]: Coord) => ({
+  x: lon / 360,
+  y: -Math.asinh(Math.tan((lat * Math.PI) / 180)) / (2 * Math.PI),
+});
+/**
+ * Which of `coords` the planner map draws in the route's color, as seen on
+ * the screen alone, so it holds on a production build too. The first and last
+ * markers, whose tips stand on the coordinates `ends`, give the map's place
+ * and scale, north up. Those off the map or under something else are left
+ * out: `seen` counts the others and `drawn` those with the line on them.
+ */
+export async function routeLineAt(
+  page: Page,
+  coords: Coord[],
+  ends: readonly [Coord, Coord],
+): Promise<{ seen: number; drawn: number }> {
+  const tips = await page.locator('.route-marker').evaluateAll((markers) =>
+    [markers[0], markers.at(-1)!].map((marker) => {
+      const box = marker.getBoundingClientRect();
+      return { x: box.left + box.width / 2, y: box.bottom - 2 };
+    }),
+  );
+  const [a, b] = ends.map(mercator);
+  const scale =
+    Math.hypot(tips[1].x - tips[0].x, tips[1].y - tips[0].y) /
+    Math.hypot(b.x - a.x, b.y - a.y);
+  const pixels = coords.map(mercator).map(({ x, y }) => ({
+    x: Math.round(tips[0].x + (x - a.x) * scale),
+    y: Math.round(tips[0].y + (y - a.y) * scale),
+  }));
+  const shot = await page.screenshot({ scale: 'css' });
+  return page.evaluate(
+    async ([png, pixels]) => {
+      // Built from the bytes: the page's policy refuses fetching data: URLs.
+      const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
+      const image = await createImageBitmap(
+        new Blob([bytes], { type: 'image/png' }),
+      );
+      const context = new OffscreenCanvas(image.width, image.height).getContext(
+        '2d',
+      )!;
+      context.drawImage(image, 0, 0);
+      const canvas = document.querySelector('#map canvas.maplibregl-canvas');
+      // The Standard map's route line, #12796e.
+      const line = [0x12, 0x79, 0x6e];
+      const near = 3;
+      let seen = 0,
+        drawn = 0;
+      for (const { x, y } of pixels) {
+        if (document.elementFromPoint(x, y) !== canvas) continue;
+        seen++;
+        const { data } = context.getImageData(
+          x - near,
+          y - near,
+          2 * near + 1,
+          2 * near + 1,
+        );
+        for (let i = 0; i < data.length; i += 4)
+          if (line.every((value, k) => Math.abs(data[i + k] - value) < 12)) {
+            drawn++;
+            break;
+          }
+      }
+      return { seen, drawn };
+    },
+    [shot.toString('base64'), pixels] as const,
+  );
 }
 /**
  * Closes the route panel on a phone and waits until the fitted route is

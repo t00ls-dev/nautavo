@@ -16,6 +16,8 @@
     "format:check": "prettier --check .",
     "knip": "knip",
     "test:browser": "playwright test",
+    "test:worker": "playwright test --config tests/worker.config.ts",
+    "measure": "playwright test --config tests/measure.config.ts",
     "lighthouse": "node scripts/lighthouse.mjs",
     "deploy": "wrangler deploy",
     "migrate": "wrangler d1 migrations apply DB"
@@ -29,6 +31,7 @@
     "posthog-js": "^1.467.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@cloudflare/workers-types": "^5.20261217.1",
     "@eslint/js": "^10.0.0",
     "@playwright/test": "^1.66.1",

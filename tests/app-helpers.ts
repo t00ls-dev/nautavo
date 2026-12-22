@@ -7,6 +7,7 @@ import {
 import {
   defaults,
   encodeState,
+  type Coord,
   type Route as PlannedRoute,
   type State,
 } from '../src/core';
@@ -14,6 +15,7 @@ import { GEOCODE_PATH, type GeocodeKind } from '../src/geocode-format';
 import { encodePolyline } from '../src/road-attributes';
 import { REGION_PATH } from '../src/region';
 import { LIBRARY_DATABASE } from '../src/saved-routes';
+import { mockBasemap } from './map-helpers';
 
 /**
  * A saved route as kept before turn directions (#23): its steps have a kind
@@ -151,6 +153,10 @@ export const separatePages = ['help', 'changelog', ...contentPages] as const;
 /** Every page's public path, the app first. */
 export const pagePaths = ['', ...separatePages] as const;
 
+/** The window of a phone and of a computer, for what runs on one of each. */
+export const PHONE = { width: 390, height: 844 };
+export const COMPUTER = { width: 1280, height: 800 };
+
 /** The site's approximate-region endpoint (src/worker.ts) as a route pattern. */
 export const regionRoute = `**${REGION_PATH}`;
 /** An answer of that endpoint: Paris, as Cloudflare would place a visitor. */
@@ -183,26 +189,35 @@ export function osrmPoints(url: string): number[][] {
     .split(';')
     .map((p) => p.split(',').map(Number));
 }
-/** An OSRM answer that goes straight through the requested points. */
+/** What a mocked router answers with; `road` is the one between two points. */
+interface RouterAnswer {
+  distance?: number;
+  duration?: number;
+  legs?: unknown[];
+  road?: Coord[];
+}
+/** An OSRM answer that goes straight through the requested points, or by `road`. */
 export function osrmAnswer(
   url: string,
   {
     distance = 42000,
     duration = 2940,
     legs = [] as unknown[],
-  }: { distance?: number; duration?: number; legs?: unknown[] } = {},
+    road,
+  }: RouterAnswer = {},
 ) {
   const coords = osrmPoints(url);
+  const coordinates = road?.map(([lat, lon]) => [lon, lat]) ?? coords;
   return {
     code: 'Ok',
     waypoints: coords.map((location) => ({ location, distance: 0 })),
-    routes: [{ distance, duration, geometry: { coordinates: coords }, legs }],
+    routes: [{ distance, duration, geometry: { coordinates }, legs }],
   };
 }
 /**
  * A Valhalla `/route` answer that goes straight through the requested
- * locations, one leg between each pair, with the totals of `osrmAnswer`
- * and the names and references of its steps, when given.
+ * locations, or by `road`, one leg between each pair, with the totals of
+ * `osrmAnswer` and the names and references of its steps, when given.
  */
 export function valhallaAnswer(
   url: string,
@@ -210,7 +225,8 @@ export function valhallaAnswer(
     distance = 42000,
     duration = 2940,
     legs: steps = [] as unknown[],
-  }: Parameters<typeof osrmAnswer>[1] = {},
+    road,
+  }: RouterAnswer = {},
 ) {
   const { locations } = JSON.parse(new URL(url).searchParams.get('json')!) as {
     locations: { lat: number; lon: number }[];
@@ -219,11 +235,12 @@ export function valhallaAnswer(
     const from = locations[i],
       length = distance / 1000 / (locations.length - 1),
       time = duration / (locations.length - 1);
+    const shape = road ?? [
+      [from.lat, from.lon],
+      [to.lat, to.lon],
+    ];
     return {
-      shape: encodePolyline([
-        [from.lat, from.lon],
-        [to.lat, to.lon],
-      ]),
+      shape: encodePolyline(shape),
       maneuvers: [
         ...((
           steps[i] as
@@ -236,7 +253,12 @@ export function valhallaAnswer(
           begin_shape_index: 0,
           street_names: [s.name, s.ref].filter(Boolean),
         })) ?? [{ type: 1, length, time, begin_shape_index: 0 }]),
-        { type: 4, length: 0, time: 0, begin_shape_index: 1 },
+        {
+          type: 4,
+          length: 0,
+          time: 0,
+          begin_shape_index: shape.length - 1,
+        },
       ],
     };
   });
@@ -258,6 +280,16 @@ export function osrmFirstState(): State {
   state.avoidUnpaved = false;
   return state;
 }
+/** A made-up route of three points, for what needs a stop. */
+export const COAST_LOOP: State = {
+  ...defaults(),
+  name: 'Coast loop',
+  points: [
+    { name: 'Lighthouse', coord: [-22.93, -43.24] },
+    { name: 'Café', coord: [-22.95, -43.21] },
+    { name: 'Long beach', coord: [-22.9675, -43.165] },
+  ],
+};
 /** The app with no points and OSRM routing first (`osrmFirstState`). */
 export const osrmFirst = () => base + encodeState(osrmFirstState());
 /** The app with a route of two points, in English or with `?lang=pt`. */
@@ -285,7 +317,7 @@ export function routedPoints(url: string): number | null {
  */
 export async function mockRouting(
   target: Page | BrowserContext,
-  options?: Parameters<typeof osrmAnswer>[1],
+  options?: RouterAnswer,
 ) {
   await target.route('**/route/v1/driving/**', (r) =>
     r.fulfill({ json: osrmAnswer(r.request().url(), options) }),
@@ -294,7 +326,39 @@ export async function mockRouting(
     r.fulfill({ json: valhallaAnswer(r.request().url(), options) }),
   );
 }
+/**
+ * Closes the network of a page on any server, the real Worker included
+ * (tests/worker.config.ts), whose proxies would ask the services: every
+ * other site and the site's own API answer from here, the map and the
+ * routers with their mocks. A change to `router` changes their next answer.
+ */
+export async function closeNetwork(
+  target: Page | BrowserContext,
+  router?: RouterAnswer,
+) {
+  await target.route('https://**/*', (r) => r.fulfill({ status: 204 }));
+  await target.route('**/api/**', (r) => r.fulfill({ status: 503 }));
+  await mockBasemap(target);
+  await mockRouting(target, router);
+}
+/** Any request to OSRM or Valhalla, directly or through the site's proxy. */
+export const ROUTERS =
+  /\/api\/(osrm|valhalla)\/|\/\/router\.project-osrm\.org|\/\/valhalla1\.openstreetmap\.de/;
+/** What would route, search or forecast again. */
+export const LOOKUPS =
+  /\/route\/v1\/|route\?json=|trace_route|geocode|api\.open-meteo\.com/;
+/** The addresses `page` asks from now on, of those `matching`, as they come. */
+export function requestsTo(page: Page, matching: RegExp): string[] {
+  const asked: string[] = [];
+  page.on('request', (request) => {
+    if (matching.test(request.url())) asked.push(request.url());
+  });
+  return asked;
+}
 
+/** The route is calculated, so it can be saved and exported. */
+export const routeReady = (page: Page) =>
+  expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
 /** The `[lat, lon]` of every track point of a GPX text, in order. */
 export const gpxPoints = (xml: string): number[][] =>
   [...xml.matchAll(/<trkpt lat="([^"]+)" lon="([^"]+)"/g)].map((m) => [
