@@ -1,0 +1,23 @@
+---
+import English from '../articles/plan-a-cycling-route/en.astro';
+import Portuguese from '../articles/plan-a-cycling-route/pt.astro';
+import { faq } from '../articles/plan-a-cycling-route/faq';
+import TextLayout from '../layouts/TextLayout.astro';
+---
+
+<TextLayout
+  page="cycling"
+  class="help-page content-page"
+  article={{
+    headline: {
+      en: 'How to plan a cycling route',
+      pt: 'Como planejar uma rota de ciclismo',
+    },
+    datePublished: '2026-12-05',
+    dateModified: '2026-12-15',
+    faq,
+  }}
+>
+  <English />
+  <Portuguese />
+</TextLayout>

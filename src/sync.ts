@@ -3,7 +3,7 @@
 // current, the account's changes are read and applied, then the entries changed
 // here are sent, the latest write of each entry winning. Entries are compressed
 // here and checked here when they arrive, like a backup; the Worker never reads
-// them. A sign-in in Settings turns it on (src/account-ui.ts).
+// them. A sign-in in My account turns it on (src/app/account/sign-in.ts).
 import { deflateSync, Inflate, strFromU8, strToU8 } from 'fflate';
 import { fromBase64Url, toBase64Url } from './core';
 import { request, ServerError } from './http';

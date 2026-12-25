@@ -430,7 +430,7 @@ header button.icon-control {
 }
 
 /* The planner: a panel beside (or over) a map that fills the viewport,
-   less the main navigation (src/app-areas.ts): a rail on the left on wide
+   less the main navigation (src/app/AppNav.tsx): a rail on the left on wide
    screens, a bar at the bottom on phones. `--nav-block` is the bar's height
    with the home indicator's safe area, which the bar takes, so what is drawn
    above it keeps only `--main-safe-bottom`; `--app-h` is the height left. */
@@ -506,7 +506,7 @@ header button.icon-control {
 
 /* The main navigation (src/app-nav.ts): Plan, Saved, My account and More on
    phones, on wide screens every area and no More; also on the pages opened on their
-   own (src/page-nav.html). Fixed and before the page's other parts, with no
+   own (src/components/PageNav.astro). Fixed and before the page's other parts, with no
    layer of its own, so what opens from the planner over the
    whole screen (the Export and Map layers sheets, full screen, dialogs)
    covers it; nothing else reaches it, since the planner stops where it
@@ -655,7 +655,7 @@ header button.icon-control {
    (600 px), Settings leaves the menu for it. It takes the home indicator's
    safe area. Moving a point with the crosshair folds it away, giving the map
    its room; while the on-screen keyboard is open (`keyboard-open`,
-   src/app-areas.ts), the field being typed in hides it in place, behind the
+   src/screen-keyboard.ts), the field being typed in hides it in place, behind the
    keyboard, so nothing moves while the keyboard opens, except on
    a phone held sideways, where the panel beside the map is too short to
    spare the bar's room and gets it back (`--nav-typing-block`). */
@@ -844,9 +844,9 @@ header button.icon-control {
   border-right: 1px solid var(--color-border);
   background: var(--color-surface);
 }
-/* The brand heads each area as it heads Plan's panel: the same one, moved
-   to the area shown (`placeBrand` in src/app-areas.ts), so Plan's header
-   left beneath is not drawn. */
+/* The brand heads each area as it heads Plan's panel: one, in the
+   head of the area shown (src/app/Brand.tsx), so Plan's header left beneath
+   is not drawn. */
 body:not([data-area='plan']) .sheet > header {
   visibility: hidden;
 }
@@ -2519,7 +2519,7 @@ body.plan-empty .import-button .button-label {
     animation: none;
   }
 }
-/* The optional account (src/account-ui.ts): My account in rows like
+/* The optional account (src/app/account/): My account in rows like
    Settings, the profile icon first in the column of the rows' icons, and the
    sign-in and deletion sheets with a field whose label sits above it. */
 .account-section {
@@ -2825,8 +2825,8 @@ body.plan-empty .import-button .button-label {
   color: var(--color-primary);
   font-weight: 600;
 }
-/* Takes no tap for now (src/account-ui.ts), as a disabled button looks, but
-   keeps the focus. */
+/* Takes no tap for now (src/app/account/WaitingButton.tsx), as a disabled
+   button looks, but keeps the focus. */
 :is(.account-flow, .account-delete-sheet)
   .account-action[aria-disabled='true'] {
   border-color: var(--color-border);
@@ -4089,7 +4089,7 @@ dialog.nav-notice.account-delete-sheet::after {
    would reach the half sheet, which keeps its summary whole, so Compass,
    Undo and Redo stand side by side in a strip at the top of the map,
    between the brand and the column of Locate, Layers and More; they come
-   first in the page there too (TOOL_STRIP, src/map-controls.ts), so the
+   first in the page there too (TOOL_STRIP, src/app/plan/MapTools.tsx), so the
    keyboard follows the strip, then the column. */
 @media (max-width: 759px) and (min-height: 501px) and (max-height: 633px) {
   .map-corner > .map-action-control {
@@ -4292,7 +4292,7 @@ dialog.nav-notice.account-delete-sheet::after {
   /* Beside the open panel the row of tools keeps 8 px from it: where the
      map is too narrow for the whole row (568 px, or a notch's safe areas),
      its last group goes below the first two, and the notices and Map layers
-     below both (map-tools-wrapped, src/map-controls.ts). */
+     below both (map-tools-wrapped, src/app/plan/MapTools.tsx). */
   .planner:not(.panel-closed):not(.map-fullscreen) .map-action-control {
     max-width: calc(
       100vw - var(--side-panel) - 18px - env(safe-area-inset-right, 0px)

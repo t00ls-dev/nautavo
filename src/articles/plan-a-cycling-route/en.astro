@@ -1,0 +1,101 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="en" id="cycling-en">
+  <h1>How to plan a cycling route</h1>
+  <p>
+    Nautavo plans a route on real roads and shows what you will meet along it:
+    the weather at the time you pass each place, the climbs, the surface and the
+    crossings. This guide walks through planning a cycling route with it, from
+    the first point to the file on your bike computer. For the file itself, see
+    <a href="./create-a-gpx-file" data-page-link>how to create a GPX file</a>.
+  </p>
+  <h2>Plan the route</h2>
+  <p>
+    Open <a href="./plan" data-page-link>Nautavo</a> and enter the start and the
+    destination: an address, a latitude and longitude, or a point on the map.
+    Add stops where the ride must pass, drag the route line to make it take
+    another road, and drag the points in the list to change their order. Round
+    trip brings the route back to the start, and Reverse swaps its direction.
+    The route is calculated again after every change.
+  </p>
+  <h2>Choose the road preferences</h2>
+  <p>
+    Two options shape the route, and both are on to begin with. Prefer main
+    roads favors main roads and flags the local stretches of 500 m or more that
+    remain; turned off, the route is no longer steered toward them. Avoid
+    unpaved roads leaves out the unpaved roads mapped in OpenStreetMap, although
+    the start and the end may still be on one; when avoiding them makes the
+    route much longer, a notice says by how much. Both are preferences, not
+    guarantees.
+  </p>
+  <p>
+    Nautavo routes on streets and roads, following traffic rules; it does not
+    plan along cycle paths or trails. For a route along them, import a GPX track
+    drawn elsewhere: Nautavo keeps its shape.
+  </p>
+  <h2>Set your speed and departure</h2>
+  <p>
+    Times along the route come from the average speed you set, so the arrival
+    and the time you pass each place match your pace. The departure starts as
+    the next full or half hour and moves forward on its own; choose a date and
+    time to plan a ride on another day, up to 16 days ahead.
+  </p>
+  <h2>Check the weather at the time you pass</h2>
+  <p>
+    Weather samples the route at regular distances and shows each place's
+    forecast for the hour you reach it: the conditions, the temperature, the
+    rain and the wind. The wind is compared with your direction there, so each
+    card says headwind, tailwind or crosswind. Cards turn yellow, orange or red
+    for risks such as heavy rain, thunderstorms, strong gusts, ice or extreme
+    heat. When part of the ride falls in the dark, a notice below the trip line
+    says so, and the Daylight coloring shows which stretches.
+  </p>
+  <h2>Check the elevation and climbs</h2>
+  <p>
+    Elevation shows the profile of the route and the climbs it finds. The Grade
+    coloring, in Layers and analyses, colors the route itself: gray for flat
+    stretches under 3%, orange for climbs of 3 to 8%, red for steeper ones and
+    blue for descents. A file with recorded elevation uses it directly.
+  </p>
+  <h2>Check the surface and crossings</h2>
+  <p>
+    The Surface coloring colors the route by road surface, with each surface's
+    share in the legend. It comes from OpenStreetMap: where a road has no
+    surface mapped, ordinary roads are taken as paved, so a stretch shown as
+    paved may still be unpaved. The Crossings coloring shows the bridges,
+    tunnels and ferries along the route, and toll booths, gates and border
+    controls as icons on the line.
+  </p>
+  <h2>Take the route with you</h2>
+  <ul>
+    <li>
+      Export the full track as GPX, or a TCX or FIT course with a course point
+      at each turn for a bike computer or watch.
+    </li>
+    <li>
+      Print route makes a PDF booklet for A4 paper with the map, the profile,
+      turn by turn directions and the weather.
+    </li>
+    <li>
+      Copy link sends the route to someone, and Route image draws it for social
+      media.
+    </li>
+    <li>Save route keeps it on this device under a name.</li>
+    <li>
+      Navigate follows the route on a phone. It is experimental today: it runs
+      in the browser and needs the screen on and the tab open.
+    </li>
+  </ul>
+  <p>
+    The <a href="./help" data-page-link>help</a> covers every option, and
+    <a href="./compare-route-planners" data-page-link
+      >route planners compared</a
+    >
+    shows how Nautavo fits beside other apps.
+  </p>
+  <h2>Frequently asked questions</h2>
+  <Faq questions={faq.en} />
+</article>

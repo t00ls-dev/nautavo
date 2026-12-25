@@ -59,13 +59,13 @@ Use Node.js as `.nvmrc` and `package.json` (`engines`) set it and `npm ci` for a
 ```sh
 npm run lint
 npm run format:check
-npm run knip                               # unused code check
-npx vitest run tests/<name>.test.ts        # each unit test file that covers the change
+npm run knip                                 # unused code check
+npx vitest run tests/<name>.test.ts          # each unit test file that covers the change
 npm run build
-npm run test:react -- tests/<name>.spec.ts # each spec that covers the change; --last-failed after a fix
+npm run test:browser -- tests/<name>.spec.ts # each spec that covers the change; --last-failed after a fix
 ```
 
-- Locally, run only the test files that cover the change, named on the command line as above: the unit test files and the browser specs that exercise it. The complete unit and browser suites run only in GitHub Actions, in the pull request's CI (`npm test` in the static-check job, `npm run test:react` in its 8 shards), which must pass before merging; never run `npm test` or `npm run test:react` without the files that cover the change, also when CI is unavailable (say so instead).
+- Locally, run only the test files that cover the change, named on the command line as above: the unit test files and the browser specs that exercise it. The complete unit and browser suites run only in GitHub Actions, in the pull request's CI (`npm test` in the static-check job, `npm run test:browser` in its 8 shards), which must pass before merging; never run `npm test` or `npm run test:browser` without the files that cover the change, also when CI is unavailable (say so instead).
 - For documentation-only edits, run `npm run format:check` and check the documented commands and paths against the repository.
 - Regular tests mock every external HTTP service, including tiles and IP lookup; date-sensitive tests fix the clock; tests stay independent of order, shared files and persistent state. Shared mocks and helpers live in `tests/app-helpers.ts` and `tests/map-helpers.ts`, never copied between spec files.
 - The opt-in checks (`npm run test:integration`, `npm run test:tracks`, `npm run test:worker`, `npm run measure`, `node scripts/browser-check.mjs`, `npm run lighthouse`) use real services, local files or the real Worker; run them only when `docs/TESTING.md` says they apply (`test:tracks` after any change to the track matching, `test:worker` after a change to addresses, headers or the Worker, `lighthouse` for a new public page) and report whether they actually ran. Recorded tracks hold personal locations and are never committed.
@@ -86,6 +86,8 @@ Before changing anything, read the documents of every subject the task touches; 
 - Tests, CI, Lighthouse and the opt-in scripts: [`docs/TESTING.md`](docs/TESTING.md).
 - Accessibility: the checks of every screen, the known problems and what only a person or a device can tell: [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md).
 - Deployment, Wrangler, security headers, workflows, Cloudflare and the preview: [`docs/HOSTING.md`](docs/HOSTING.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md) (Publication); self-hosted copies: [`docs/SELF-HOSTING.md`](docs/SELF-HOSTING.md).
+
+[`docs/HISTORY.md`](docs/HISTORY.md) says how the code came to its structure; nothing in it is a rule.
 
 ## Decisions that stay
 
@@ -113,5 +115,5 @@ Before a change is reported as done or its PR is opened, review its own diff for
 - All repository documentation, templates, code comments, commit messages, pull request titles and bodies and GitHub repository text are in English only; Portuguese is supported only in the website interface (`src/i18n.ts`, help and localized metadata). Keep English source keys and Portuguese translations together in `src/i18n.ts` and check both language directions.
 - Write the name as Nautavo and follow `docs/BRAND.md` (Name and writing) in everything the project ships or keeps: no em dash, straight quotes, page titles as `Nautavo: <subject>`, no filler or hype. Never use emoji as interface icons or decoration; use the inline SVG system in `src/icons.ts`. Do not add project UI screenshots to the repository or the README.
 - Check every interface change at its extremes before it is called done or offered for approval: 320 px through 360, 390 and 430 px phones to wide desktop, both languages, the longest realistic values and fonts wider than the local one (CI renders with DejaVu Sans); fix what wraps, overflows, overlaps or is clipped, then keep the case in a browser test that measures it.
-- Update the README and help when user-visible behavior changes, and add the change to `CHANGELOG.md` and both languages of `changelog.html` under the date of the merge; internal changes get no entry. Check whether SEO and the GitHub About section need an update for every change that adds, removes or renames a main feature, external service, supported file format or public page, and say in the report or PR whether SEO was checked and why it did or did not change.
+- Update the README and help when user-visible behavior changes, and add the change to `CHANGELOG.md` and both languages of What's new (`src/articles/changelog/`) under the date of the merge; internal changes get no entry. Check whether SEO and the GitHub About section need an update for every change that adds, removes or renames a main feature, external service, supported file format or public page, and say in the report or PR whether SEO was checked and why it did or did not change.
 - Keep redistributed dependency notices in `public/THIRD_PARTY_NOTICES.txt` current in the same change as the dependency.

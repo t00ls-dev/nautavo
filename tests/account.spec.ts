@@ -1633,8 +1633,10 @@ const routeChange = (route: SavedRoute) => ({
   deleted: false,
   body: bodyOf(JSON.stringify(route)),
 });
-/** Keeps in `page`, through the app's own module as the development
- * server gives it, what `account` answered for entries sent from there. */
+/**
+ * Keeps in `page`, through the app's own module, what `account` answered for
+ * entries sent from there.
+ */
 async function recordAnswers(
   page: Page,
   account: string,

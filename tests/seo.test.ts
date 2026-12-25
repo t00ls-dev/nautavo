@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canonicalUrl, updateSeo } from '../src/seo';
-import { BUILD_INPUT } from '../vite.config';
-import { readRepoFile as read } from './repo-files';
+import { builtPages, readPage, readRepoFile as read } from './repo-files';
 
 const pages = [
   ['app', 'plan.html'],
@@ -28,7 +27,7 @@ const alternates = () =>
 
 function load(file: string) {
   document.documentElement.innerHTML = new DOMParser().parseFromString(
-    read(file),
+    readPage(file),
     'text/html',
   ).documentElement.innerHTML;
 }
@@ -44,14 +43,10 @@ describe('SEO metadata', () => {
 
   it('every built page is covered here, and so in the sitemap and Lighthouse', () => {
     // scripts/lighthouse.mjs audits the sitemap, which the last test below
-    // compares with these pages: a new Vite entry must be added to `pages`.
-    const input = BUILD_INPUT;
-    // The retired service worker entry (src/sw.ts) is not a page, and the
-    // page not found (404.html) is never indexed nor in the sitemap.
-    const htmlInputs = Object.values(input).filter(
-      (file) => file.endsWith('.html') && file !== '404.html',
-    );
-    expect(htmlInputs.sort()).toEqual(pages.map(([, file]) => file).sort());
+    // compares with these pages: a new one of src/pages/ must be added to
+    // `pages`, but for the page not found, never indexed nor in the sitemap.
+    const built = builtPages().filter((file) => file !== '404.html');
+    expect(built.sort()).toEqual(pages.map(([, file]) => file).sort());
   });
 
   it.each(pages)(

@@ -1,0 +1,18 @@
+---
+import English from '../articles/privacy/en.astro';
+import Portuguese from '../articles/privacy/pt.astro';
+import TextLayout from '../layouts/TextLayout.astro';
+---
+
+<TextLayout
+  page="privacy"
+  class="help-page content-page"
+  article={{
+    headline: { en: 'Privacy', pt: 'Privacidade' },
+    datePublished: '2026-12-05',
+    dateModified: '2026-12-20',
+  }}
+>
+  <English />
+  <Portuguese />
+</TextLayout>

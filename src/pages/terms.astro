@@ -1,0 +1,18 @@
+---
+import English from '../articles/terms/en.astro';
+import Portuguese from '../articles/terms/pt.astro';
+import TextLayout from '../layouts/TextLayout.astro';
+---
+
+<TextLayout
+  page="terms"
+  class="help-page content-page"
+  article={{
+    headline: { en: 'Terms of use', pt: 'Termos de uso' },
+    datePublished: '2026-12-05',
+    dateModified: '2026-12-19',
+  }}
+>
+  <English />
+  <Portuguese />
+</TextLayout>

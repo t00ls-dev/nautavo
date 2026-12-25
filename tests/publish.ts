@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
 import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -36,9 +36,6 @@ test.use({ viewport: COMPUTER, locale: 'en-US', timezoneId: 'UTC' });
 
 const file = (version: Published, name: string) =>
   readFile(path.join(sites[version].site, name));
-/** The page a version has for an area: its own, or Plan's for all. */
-const pageOf = (version: Published, area: string) =>
-  file(version, `areas/${area}.html`).catch(() => file(version, 'plan.html'));
 const isAsset = ({ path }: { path: string }) => path.startsWith('/assets/');
 /** What went wrong with a file: not there, or a page in its place. */
 const lost = () =>
@@ -151,6 +148,38 @@ for (const [from, to] of [
     expect(problems).toEqual([]);
   });
 
+/**
+ * Waits until `page` has had nothing on its way for half a second, as
+ * Playwright's `networkidle` does, but an error has come once it is answered:
+ * Chromium does not always tell the end of a missing file asked for more than
+ * once, and that wait then lasts for good.
+ */
+function quietNetwork(page: Page) {
+  const coming = new Set<Request>();
+  let changed = Date.now();
+  const ended = (request: Request) => {
+    coming.delete(request);
+    changed = Date.now();
+  };
+  page.on('request', (request) => {
+    coming.add(request);
+    changed = Date.now();
+  });
+  page.on('requestfinished', ended);
+  page.on('requestfailed', ended);
+  page.on('response', (answer) => {
+    if (answer.status() >= 400) ended(answer.request());
+  });
+  return () =>
+    expect
+      .poll(() =>
+        Date.now() - changed < 500
+          ? ['something just now']
+          : Array.from(coming, (request) => request.url()),
+      )
+      .toEqual([]);
+}
+
 /** Opens every area some times, each request answered by either version. */
 async function between(page: Page, versions: [Published, Published]) {
   let seed = 7;
@@ -159,10 +188,11 @@ async function between(page: Page, versions: [Published, Published]) {
     return versions[seed % 2];
   });
   await closeNetwork(page);
+  const quiet = quietNetwork(page);
   for (let round = 0; round < 4; round++)
     for (const area of ['plan', 'saved', 'settings', 'account', 'help']) {
       await page.goto(`${previewBase}${area}?lang=${round % 2 ? 'pt' : 'en'}`);
-      await page.waitForLoadState('networkidle');
+      await quiet();
       // Nothing of the round before is kept.
       await page.context().clearCookies();
       const session = await page.context().newCDPSession(page);
@@ -236,7 +266,9 @@ test('each version serves its own pages, and every file of both as it was built'
     for (const area of ['saved', 'settings', 'account']) {
       const page = await request.get(`${previewBase}${area}`);
       expect(page.status()).toBe(200);
-      expect(await page.body()).toEqual(await pageOf(version, area));
+      expect(await page.body()).toEqual(
+        await file(version, `areas/${area}.html`),
+      );
       expect(page.headers()['cache-control']).toContain('max-age=0');
       const slash = await request.get(`${previewBase}${area}/`, {
         maxRedirects: 0,

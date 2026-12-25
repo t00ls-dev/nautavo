@@ -1,9 +1,9 @@
 // The development mode (#520, docs/HOSTING.md), which the Wrangler profile
 // `preview` (wrangler.jsonc) is in and no other: the build takes it from the
-// profile CLOUDFLARE_ENV names (`isPreviewProfile`, vite.config.ts) and the
+// profile CLOUDFLARE_ENV names (`isPreviewProfile`, config/profile.ts) and the
 // Worker, whose request limits it turns off, from that profile's own entry
 // (src/worker-preview.ts). No variable or request chooses it.
-// Runtime imports keep their extension: vite.config.ts loads this file.
+// Runtime imports keep their extension: astro.config.ts loads this file.
 import { BRAND_PATH } from './brand-assets.ts';
 
 /** What a Wrangler profile runs and the variables it has. */
@@ -67,27 +67,9 @@ const DEV_ICONS: Record<string, string> = {
 /** The brand file a development build uses for `file`. */
 export const devBrandFile = (file: string): string => DEV_ICONS[file] ?? file;
 
-/** The text of a page or of the manifest with the development icons. */
+/** The text of the manifest with the development icons. */
 export const devIcons = (text: string): string =>
   text.replace(
     /\/src\/brand\/([\w.-]+)/g,
     (_, file: string) => BRAND_PATH + devBrandFile(file),
-  );
-
-/**
- * A page of a development build: the site's, with the development icons and
- * no indexing. Its name, title and header stay the site's, so the preview
- * shows what is to be published and only the icon tells it apart.
- */
-export const devPage = (html: string): string =>
-  devIcons(html).replace(/(<meta name="robots" content=")[^"]*/, '$1noindex');
-
-/**
- * A page behind Cloudflare Access (BEHIND_ACCESS, wrangler.jsonc): its manifest is asked for with the site's cookies, which Access needs
- * and a browser leaves out of a manifest's request by default.
- */
-export const withCookies = (html: string): string =>
-  html.replace(
-    '<link rel="manifest"',
-    '<link rel="manifest" crossorigin="use-credentials"',
   );

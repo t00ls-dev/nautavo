@@ -35,7 +35,7 @@ export function createRouteFit(map: PlannerMap, coords: () => Coord[]) {
       $('sheet'),
       $('sheet').querySelector('header'),
       // At Plan's place in every area: beside another one the header is
-      // left without it (`placeBrand` in src/app-areas.ts).
+      // left without it (src/app/Brand.tsx).
       document.querySelector('.brand'),
       $('map-note'),
       // The closed Elevation button over the map on wide screens.

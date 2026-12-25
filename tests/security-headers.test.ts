@@ -13,10 +13,10 @@ import {
   HSTS,
   SECURITY_HEADERS,
   securityHeaders,
-  withHeadersStamp,
+  headersStamp,
 } from '../src/security-headers';
 import worker from '../src/worker';
-import { readRepoFile } from './repo-files';
+import { builtPages, readPage, readRepoFile } from './repo-files';
 
 const CSP = 'Content-Security-Policy';
 const directives = (policy: string) =>
@@ -131,10 +131,9 @@ describe('security headers', () => {
   });
 
   it('stamp the pages anew when the analytics are added', async () => {
-    const page = readRepoFile('plan.html');
-    expect(
-      await withHeadersStamp(page, undefined, { analytics: true }),
-    ).not.toBe(await withHeadersStamp(page));
+    expect(await headersStamp(undefined, { analytics: true })).not.toBe(
+      await headersStamp(),
+    );
   });
 
   it('differ on the development server only by its styles and local servers', () => {
@@ -181,14 +180,21 @@ describe('security headers', () => {
 
   it('keep only the preview out of search engines', async () => {
     const rules = readRepoFile('public/_headers');
-    expect(headersFile(rules)).not.toContain('X-Robots-Tag');
-    const preview = headersFile(rules, undefined, {}, true);
-    expect(preview.slice(preview.lastIndexOf('/*\n'))).toContain(
+    const everyPath = (file: string) => file.slice(file.lastIndexOf('/*\n'));
+    expect(everyPath(headersFile(rules))).not.toContain('X-Robots-Tag');
+    expect(everyPath(headersFile(rules, undefined, {}, true))).toContain(
       '\n  X-Robots-Tag: noindex\n',
     );
-    const page = readRepoFile('plan.html');
-    expect(await withHeadersStamp(page, undefined, {}, true)).not.toBe(
-      await withHeadersStamp(page),
+    // On the site, only the areas' own pages, whose address is another.
+    const lines = rules.split('\n');
+    expect(lines.filter((line) => line.includes('X-Robots-Tag'))).toHaveLength(
+      1,
+    );
+    expect(lines.slice(lines.indexOf('/areas/*') + 1).slice(0, 2)).toContain(
+      '  X-Robots-Tag: noindex',
+    );
+    expect(await headersStamp(undefined, {}, true)).not.toBe(
+      await headersStamp(),
     );
   });
 
@@ -199,20 +205,14 @@ describe('security headers', () => {
       expect(Object.keys(headers)).not.toContain('Cross-Origin-Opener-Policy');
   });
 
-  it('stamp every page, so a change to them reaches stored pages', async () => {
-    const page = readRepoFile('plan.html');
-    const stamp = (html: string) =>
-      /<!-- Security headers ([0-9a-f]{16}) /.exec(html)?.[1];
-    const ours = await withHeadersStamp(page);
-    expect(stamp(ours)).toBeDefined();
-    expect(ours.indexOf('Security headers')).toBeLessThan(
-      ours.indexOf('</head>'),
-    );
-    // The same headers, the same page; others (no HSTS) change it.
-    expect(await withHeadersStamp(page)).toBe(ours);
-    expect(
-      stamp(await withHeadersStamp(page, 'https://routes.example.org/')),
-    ).not.toBe(stamp(ours));
+  it('are stamped in every page, so a change to them reaches stored pages', async () => {
+    const ours = await headersStamp();
+    expect(ours).toMatch(/^<!-- Security headers [0-9a-f]{16} /);
+    for (const page of builtPages())
+      expect(readPage(page).split('</head>')[0], page).toContain(ours);
+    // The same headers, the same stamp; others (no HSTS) change it.
+    expect(await headersStamp()).toBe(ours);
+    expect(await headersStamp('https://routes.example.org/')).not.toBe(ours);
   });
 
   it('keep Cloudflare from rewriting every page in the sitemap and every area', () => {

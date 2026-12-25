@@ -1,0 +1,17 @@
+---
+import type { Faq } from './schema';
+
+// The questions of a page (its faq.ts), which its JSON-LD tells too.
+interface Props {
+  questions: Faq['en'];
+}
+---
+
+<section class="faq" data-faq>
+  {Astro.props.questions.map(({ question, answer }) => (
+    <>
+      <h3>{question}</h3>
+      <p>{answer}</p>
+    </>
+  ))}
+</section>

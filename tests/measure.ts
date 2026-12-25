@@ -51,7 +51,7 @@ interface Visit {
   does?: Deed;
   moments: Moments;
 }
-// The React app has the field before it answers, with `data-first`.
+// The page has the field before the app answers, with `data-first`.
 const PLAN: Moments = {
   usable: 'html:not([data-first]) [data-area="plan"] #location-0:enabled',
 };
@@ -314,8 +314,8 @@ test('measures what a visit downloads and how long it takes', async () => {
     await browsing(first, 'computer', {}, async (context) => {
       const page = await context.newPage();
       await page.goto(`${root}saved`);
-      // The library is open. The React app has no list of places.
-      await expectSaved(page, { routes: 0, ...(!appOnly && { places: 0 }) });
+      // The library is open.
+      await expectSaved(page, { routes: 0, places: 0 });
       await putRows(page, {
         routes: ['Coast loop', 'Hills', 'Ferry and back'].map((name, i) => ({
           ...record(),

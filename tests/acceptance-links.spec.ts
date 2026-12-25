@@ -14,10 +14,10 @@ import {
 } from './app-helpers';
 import { readFile } from 'node:fs/promises';
 
-// Acceptance (docs/TESTING.md): the addresses people already have, which any
-// new frontend keeps answering as they are here. They run on a production
-// build, served by Vite's preview or, with `npm run test:worker`, by the real
-// Worker. What other specs prove is not repeated: .html pages and trailing
+// Acceptance (docs/TESTING.md): the addresses people already have, which
+// every version keeps answering as they are here. They run on a build without
+// accounts and, with `npm run test:worker`, on the site as it is published.
+// What other specs prove is not repeated: .html pages and trailing
 // slashes (offline.spec.ts), the page not found itself (not-found.spec.ts),
 // ?lang= on each page (metadata.spec.ts) and each area opened at its address
 // (areas.spec.ts).
@@ -37,9 +37,6 @@ const ROUTE = {
     { name: 'Praia Comprida', coord: [-22.97, -43.19] },
   ],
 };
-
-/** What the preview server cannot answer as published: a file's plain 404. */
-const onWorker = () => test.info().config.metadata.worker === true;
 
 test('every page answers 200 at its address, and /404 still does', async ({
   request,
@@ -113,10 +110,9 @@ test('an unknown address is a real 404, never the app or a page of its own', asy
   }
 });
 
-test('a missing file or .html page is a plain or a real 404 on the Worker', async ({
+test('a missing file or .html page is a plain or a real 404', async ({
   request,
 }) => {
-  test.skip(!onWorker(), 'Only the Worker answers these as published');
   for (const path of ['saved.html', 'unknown.html']) {
     const response = await request.get(previewBase + path, { maxRedirects: 0 });
     expect(response.status(), path).toBe(404);

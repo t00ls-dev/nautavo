@@ -4,7 +4,7 @@ import { daylightOf, nextSunrise, sunTimes } from './daylight';
 
 /**
  * The dark part of the trip, for the Attention row of the panel
- * (`src/attention-ui.ts`): the distance in the dark and, when one helps, the
+ * (`src/attention-words.ts`): the distance in the dark and, when one helps, the
  * departure that avoids it, or that no departure does at this speed; null
  * when the whole trip is in daylight or there is no departure. Text stays in
  * English source form for the DOM translator.

@@ -1,0 +1,96 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="en" id="gpx-en">
+  <h1>How to create a GPX file</h1>
+  <p>
+    A GPX file holds a route as a track and a list of named points, and almost
+    every GPS device, watch and navigation app can open one. This guide shows
+    how to create a GPX file in Nautavo from a route you plan on the map, and
+    how to use it afterwards.
+  </p>
+  <h2>What a GPX file is</h2>
+  <p>
+    GPX (GPS Exchange Format) is an open text format. A route file carries a
+    track, the line to follow, made of many points with their latitude and
+    longitude, and waypoints, the named places along the way. It can also carry
+    the elevation of each point. Because the format is open, a GPX file made in
+    one app opens in another.
+  </p>
+  <h2>Create a GPX file in Nautavo</h2>
+  <ol>
+    <li>
+      Open <a href="./plan" data-page-link>Nautavo</a> and enter the start and
+      the destination: an address, a latitude and longitude, or a point you
+      choose on the map.
+    </li>
+    <li>
+      Add stops where the route must pass. To make the route take another road,
+      drag its line; to change the order of the points, drag them in the list.
+    </li>
+    <li>
+      Check the route on the map and in the summary: the distance, the time at
+      your average speed and the roads it uses.
+    </li>
+    <li>
+      Choose Export, pick GPX under Route file and download the file. On a
+      phone, the share sheet can send it straight to another app.
+    </li>
+  </ol>
+  <p>
+    The route is calculated again after every change, so the file always matches
+    what the map shows.
+  </p>
+  <h2>What goes in the file</h2>
+  <ul>
+    <li>
+      The complete track of the route, with every point of the road geometry.
+    </li>
+    <li>Your stops, as named waypoints.</li>
+    <li>
+      Separate segments where the route has them, such as an imported track
+      recorded in parts.
+    </li>
+    <li>
+      The elevation the page already has: recorded in an imported file, or the
+      profile loaded when you open Elevation. Open Elevation before you download
+      to include it.
+    </li>
+    <li>
+      The route name, which names the file and the track; without one, the start
+      and the destination do.
+    </li>
+  </ul>
+  <h2>Turn another file into GPX</h2>
+  <p>
+    Nautavo also imports GPX, FIT and TCX files, so it can turn a FIT or TCX
+    file into GPX. Choose Import and pick the file. A course or a route opens in
+    the planner; an activity with recorded times opens on its own page, where
+    Use as route brings it to the planner. Then export it as GPX. Recorded
+    times, heart rate and other sensor data stay out of the exported file.
+  </p>
+  <h2>Use the file on a device or in another app</h2>
+  <p>
+    Copy the file to the GPS device, or open it in the app you navigate with.
+    Open source apps such as OsmAnd and Organic Maps import GPX files and work
+    offline with maps you download. Nautavo itself has no offline mode today: it
+    runs in the browser and needs a connection. For a GPS device or watch that
+    announces turns, export a TCX or FIT course instead: the same track with a
+    course point at each turn and at each route point. Choose FIT for a device
+    that opens only FIT courses.
+  </p>
+  <p>
+    To keep the route in Nautavo, choose Save route; to send it to someone, copy
+    its link. The <a href="./help" data-page-link>help</a> covers every option,
+    <a href="./plan-a-cycling-route" data-page-link
+      >how to plan a cycling route</a
+    >
+    covers the weather, climbs and surface along a route, and
+    <a href="./komoot-alternative" data-page-link>Nautavo and Komoot</a>
+    shows how to bring routes from Komoot.
+  </p>
+  <h2>Frequently asked questions</h2>
+  <Faq questions={faq.en} />
+</article>

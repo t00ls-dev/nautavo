@@ -51,7 +51,7 @@ const checks = {
   '/': ({ status, to }) =>
     (status !== 302 || new URL(to, origin).pathname !== '/plan') &&
     `${status} ${to}`,
-  '/assets/react-none-00000000.js': ({ status, type }) =>
+  '/assets/app-none-00000000.js': ({ status, type }) =>
     (status !== 404 || type !== 'text/plain') && `${status} ${type}`,
 };
 for (const name of names.filter((name) => name.startsWith('assets/')))
@@ -62,7 +62,7 @@ for (const name of names.filter((name) => name.startsWith('assets/')))
     return !cache.includes('immutable') && `Cache-Control: ${cache}`;
   };
 // An area with a page of its own has it at its name, as Plan
-// (public/_redirects, scripts/build-react.mjs).
+// (public/_redirects, config/pages.ts).
 for (const name of names.filter((name) =>
   /^(areas\/)?(?!404)[\w-]+\.html$/.test(name),
 ))

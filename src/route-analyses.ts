@@ -7,7 +7,7 @@ import {
   attentionStretches,
   type AttentionKind,
 } from './attention';
-import type { AttentionSummary } from './attention-ui';
+import type { AttentionSummary } from './attention-words';
 import { avoidsUnpaved, type Coord, type Route, type State } from './core';
 import {
   crossingRanges,

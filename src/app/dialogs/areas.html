@@ -1,0 +1,276 @@
+<dialog
+  id="nav-notice"
+  class="nav-notice"
+  aria-labelledby="nav-notice-title"
+  tabindex="-1"
+>
+  <h2 id="nav-notice-title">
+    Before you go <span class="experimental-tag">Experimental</span>
+  </h2>
+  <ul>
+    <li class="nav-notice-experimental">
+      <!-- Each part is its own text: the spaces between them stay when the
+           parts are translated. -->
+      <span
+        ><span
+          >Navigation is still being tested and can go wrong, especially without
+          signal. For long trips, you can</span
+        >
+        <button id="nav-notice-export" class="link-button" type="button">
+          export the route
+        </button>
+        <span>to a navigation app.</span></span
+      >
+    </li>
+    <li class="nav-notice-warning">
+      <span
+        >Avoid handling the phone while moving: use a mount in view and check
+        the route before you leave.</span
+      >
+    </li>
+    <li>
+      <span
+        >Keep this tab open and the screen on, or the browser stops following
+        you.</span
+      >
+    </li>
+    <li class="nav-notice-reroute">
+      <span
+        >Off the route, a way back is recalculated when online; turn it off to
+        follow the planned track exactly.</span
+      >
+    </li>
+  </ul>
+  <label class="check"
+    ><input id="nav-notice-reroute" type="checkbox" checked /><span
+      >Recalculate off route</span
+    ></label
+  >
+  <label class="check"
+    ><input id="nav-notice-voice" type="checkbox" /><span
+      >Speak the directions</span
+    ></label
+  >
+  <label class="check nav-notice-hide"
+    ><input id="nav-notice-hide" type="checkbox" /><span
+      >Don't show this notice again</span
+    ></label
+  >
+  <button id="nav-notice-start" class="primary" type="button">
+    Start navigation
+  </button>
+</dialog>
+<dialog
+  id="nav-screen"
+  class="nav-screen"
+  aria-label="Navigation"
+  tabindex="-1"
+>
+  <div class="top-edge" aria-hidden="true"></div>
+  <div class="nav-banner">
+    <div class="nav-banner-main">
+      <span id="nav-turn" class="nav-turn"></span>
+      <div class="nav-banner-text">
+        <div id="nav-distance" class="nav-distance"></div>
+        <div id="nav-road" class="nav-road"></div>
+        <div id="nav-toward" class="nav-toward" hidden></div>
+      </div>
+    </div>
+    <div id="nav-then" class="nav-then" hidden>
+      <span>Then</span><span id="nav-then-icon" class="nav-then-icon"></span
+      ><span id="nav-then-distance"></span>
+    </div>
+    <div
+      id="nav-pass"
+      class="nav-pass"
+      role="group"
+      aria-labelledby="nav-pass-title"
+      hidden
+    >
+      <p id="nav-pass-title" class="nav-pass-title">Which way are you going?</p>
+      <div id="nav-pass-options" class="nav-pass-options"></div>
+    </div>
+    <p id="nav-hint" class="nav-hint" hidden>Straight line, not by road</p>
+    <p id="nav-announce" class="sr-only" aria-live="polite"></p>
+  </div>
+  <div id="nav-stage" class="nav-stage">
+    <div id="nav-rotor" class="nav-rotor"><div id="nav-map"></div></div>
+    <div class="nav-chips">
+      <div
+        id="nav-replay-notices"
+        class="nav-replay-notices"
+        role="status"
+      ></div>
+      <p id="nav-sun" class="nav-chip" hidden></p>
+      <p id="nav-attention" class="nav-chip" hidden></p>
+      <p id="nav-waiting" class="nav-chip" hidden>
+        <span>Waiting for GPS</span>
+      </p>
+      <p id="nav-gps" class="nav-chip" hidden>
+        <span>Weak GPS signal</span>
+      </p>
+      <p id="nav-compass" class="nav-chip" hidden>
+        <span>Compass imprecise. Move the phone in a figure 8.</span>
+      </p>
+      <p
+        id="nav-auto-reroute"
+        class="nav-chip ok nav-auto-reroute"
+        hidden
+        role="status"
+      >
+        <span>Automatic recalculation on</span
+        ><button id="nav-auto-reroute-off" type="button">Turn off</button>
+      </p>
+      <p id="nav-rerouted" class="nav-chip ok" hidden role="status">
+        <span>Route recalculated</span>
+      </p>
+      <p id="nav-reroute-failed" class="nav-chip" hidden>
+        <span>Could not recalculate the route</span>
+      </p>
+      <p id="nav-no-gl" class="nav-chip" hidden>
+        <span>This browser cannot draw the map. Follow the directions.</span>
+      </p>
+      <p id="nav-no-map" class="nav-chip" hidden>
+        <span>No map. The route and your position still show.</span>
+      </p>
+    </div>
+    <div class="nav-map-tools">
+      <button id="nav-overview" class="nav-map-button" type="button"></button
+      ><button
+        id="nav-values"
+        class="nav-map-button"
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded="false"
+        aria-controls="nav-values-menu"
+        hidden
+      ></button
+      ><button
+        id="nav-voice"
+        class="nav-map-button"
+        type="button"
+        aria-pressed="false"
+      ></button
+      ><button
+        id="nav-compass-button"
+        class="nav-map-button"
+        type="button"
+        hidden
+      ></button>
+    </div>
+    <div
+      id="nav-values-menu"
+      class="nav-values-menu"
+      role="menu"
+      aria-label="Values shown"
+      hidden
+    ></div>
+    <button
+      id="nav-reroute"
+      class="nav-resume nav-reroute"
+      type="button"
+      hidden
+    ></button>
+    <p id="nav-speed" class="nav-speed" hidden>
+      <span id="nav-speed-value" class="nav-speed-value"></span
+      ><span id="nav-speed-unit" class="nav-speed-unit">km/h</span>
+    </p>
+    <button id="nav-resume" class="nav-resume" type="button" hidden></button>
+  </div>
+  <div class="nav-bar">
+    <ol id="nav-list" class="nav-list" aria-label="Upcoming turns" hidden></ol>
+    <div class="nav-bar-row">
+      <button
+        id="nav-list-toggle"
+        class="nav-list-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="nav-list"
+        aria-label="Upcoming turns"
+        title="Upcoming turns"
+      >
+        <span class="sheet-handle" aria-hidden="true"></span>
+      </button>
+      <div class="nav-eta">
+        <div id="nav-time" class="nav-time"></div>
+        <div id="nav-rest" class="nav-rest"></div>
+      </div>
+      <button id="nav-stop" class="nav-stop" type="button">End</button>
+    </div>
+    <div id="nav-activity" class="nav-activity" hidden></div>
+    <div id="nav-replay" class="nav-replay" hidden>
+      <button id="nav-replay-toggle" type="button"></button
+      ><input
+        id="nav-replay-position"
+        class="range-input"
+        type="range"
+        min="0"
+        max="1000"
+        step="1"
+        value="0"
+        aria-label="Position along the route"
+      /><select id="nav-replay-rate" aria-label="Playback speed">
+        <option value="1">1×</option>
+        <option value="2">2×</option>
+        <option value="5">5×</option>
+        <option value="10">10×</option>
+      </select>
+    </div>
+  </div>
+</dialog>
+<dialog
+  id="favorite-dialog"
+  class="nav-notice favorite-dialog"
+  aria-labelledby="favorite-title"
+  tabindex="-1"
+>
+  <form id="favorite-form" method="dialog" novalidate>
+    <h2 id="favorite-title">Add favorite</h2>
+    <fieldset class="favorite-kinds">
+      <legend class="sr-only">Icon</legend>
+      <label
+        ><input type="radio" name="favorite-kind" value="home" /><span
+          class="favorite-kind"
+          data-icon="home"
+          >Home</span
+        ></label
+      ><label
+        ><input type="radio" name="favorite-kind" value="work" /><span
+          class="favorite-kind"
+          data-icon="work"
+          >Work</span
+        ></label
+      ><label
+        ><input type="radio" name="favorite-kind" value="place" checked /><span
+          class="favorite-kind"
+          data-icon="star"
+          >Favorite</span
+        ></label
+      >
+    </fieldset>
+    <label for="favorite-where">Place</label>
+    <input
+      id="favorite-where"
+      type="text"
+      autocomplete="off"
+      enterkeyhint="search"
+      placeholder="Place or coordinates"
+    />
+    <div
+      id="favorite-where-results"
+      class="suggestions favorite-where-results"
+    ></div>
+    <label for="favorite-name">Name</label>
+    <input
+      id="favorite-name"
+      type="text"
+      maxlength="160"
+      autocomplete="off"
+      enterkeyhint="done"
+      placeholder="E.g. Corner bakery"
+    />
+    <p id="favorite-error" class="dialog-error" role="alert" hidden></p>
+    <button id="favorite-save" class="primary" type="submit">Save</button>
+    <button id="favorite-cancel" type="button">Cancel</button>
+  </form>
+</dialog>

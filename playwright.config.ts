@@ -1,6 +1,27 @@
 import { defineConfig } from '@playwright/test';
 import { availableParallelism } from 'node:os';
 import process from 'node:process';
+import { workerServer } from './tests/worker-server';
+
+// The browser specs, each on the site's real Worker (docs/TESTING.md), with
+// `npm run test:browser`, which makes the three builds first
+// (scripts/build-tested.mjs).
+/** The specs that open nothing but `previewBase` (tests/app-helpers.ts), and
+ * so run on the site's own build too (tests/worker.config.ts). */
+export const PRODUCTION_SPECS = [
+  'acceptance-links.spec.ts',
+  'acceptance-routes.spec.ts',
+  'not-found.spec.ts',
+  'offline.spec.ts',
+  'security-headers.spec.ts',
+];
+/** `previewBase`, `base` and `devBase` of tests/app-helpers.ts. */
+const sites = [
+  { name: 'site', port: 4175 },
+  { name: 'accounts', port: 5173 },
+  { name: 'development', port: 4176 },
+];
+
 export default defineConfig({
   testDir: 'tests',
   testMatch: '**/*.spec.ts',
@@ -20,41 +41,11 @@ export default defineConfig({
     // the UTC zone), while the initial map view still follows "en".
     locale: 'en-150',
   },
-  webServer: [
-    {
-      command: 'npm run dev -- --host 127.0.0.1',
-      url: 'http://127.0.0.1:5173/',
-      // Cloudflare's test widget, which always passes, so the account's
-      // section is there (account.spec.ts answers its script with a stub).
-      env: { VITE_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA' },
-      reuseExistingServer: !process.env.CI,
-      timeout: 30000,
-    },
-    {
-      // A production build for the offline tests (offline.spec.ts), with the
-      // retired service worker the development server lacks. Built fresh every
-      // run into an ignored folder, so it always matches the checkout. Its own
-      // port and folder, so it may run beside the maintainer's preview, which
-      // Vite's lock would refuse.
-      command:
-        'npx vite build --outDir .preview-test.local --emptyOutDir && npx vite preview --outDir .preview-test.local --host 127.0.0.1 --port 4175 --strictPort --bypass-lock',
-      url: 'http://127.0.0.1:4175/',
-      reuseExistingServer: false,
-      timeout: 120000,
-    },
-    {
-      // A build for the preview, in the development mode (dev-mode.spec.ts),
-      // given an analytics key to show that it leaves it out.
-      command:
-        'npx vite build --outDir .dev-mode-test.local --emptyOutDir && npx vite preview --outDir .dev-mode-test.local --host 127.0.0.1 --port 4176 --strictPort --bypass-lock',
-      url: 'http://127.0.0.1:4176/',
-      env: {
-        CLOUDFLARE_ENV: 'preview',
-        VITE_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
-        VITE_PUBLIC_POSTHOG_KEY: 'phc_never_in_development',
-      },
-      reuseExistingServer: false,
-      timeout: 120000,
-    },
-  ],
+  webServer: sites.map(({ name, port }) =>
+    workerServer({
+      site: `.browser-test.local/${name}`,
+      state: `.browser-test.local/state-${port}`,
+      port,
+    }),
+  ),
 });

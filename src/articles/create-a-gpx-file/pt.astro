@@ -1,0 +1,97 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="pt-BR" id="gpx-pt" hidden>
+  <h1>Como criar um arquivo GPX</h1>
+  <p>
+    Um arquivo GPX guarda uma rota como uma trilha e uma lista de pontos com
+    nome, e quase todo aparelho GPS, relógio e aplicativo de navegação abre esse
+    arquivo. Este guia mostra como criar um arquivo GPX no Nautavo a partir de
+    uma rota planejada no mapa, e como usar o arquivo depois.
+  </p>
+  <h2>O que é um arquivo GPX</h2>
+  <p>
+    GPX (GPS Exchange Format) é um formato de texto aberto. Um arquivo de rota
+    traz uma trilha, a linha a seguir, feita de muitos pontos com latitude e
+    longitude, e pontos de passagem, os lugares com nome ao longo do caminho.
+    Ele também pode trazer a elevação de cada ponto. Como o formato é aberto, um
+    GPX feito num aplicativo abre em outro.
+  </p>
+  <h2>Criar um arquivo GPX no Nautavo</h2>
+  <ol>
+    <li>
+      Abra o <a href="./plan" data-page-link>Nautavo</a> e informe o início e o
+      destino: um endereço, uma latitude e longitude, ou um ponto escolhido no
+      mapa.
+    </li>
+    <li>
+      Acrescente paradas onde a rota precisa passar. Para a rota pegar outra
+      rua, arraste a linha; para mudar a ordem dos pontos, arraste-os na lista.
+    </li>
+    <li>
+      Confira a rota no mapa e no resumo: a distância, o tempo na sua velocidade
+      média e as vias que ela usa.
+    </li>
+    <li>
+      Escolha Exportar, marque GPX em Arquivo da rota e baixe o arquivo. No
+      celular, a folha de compartilhamento pode mandar o arquivo direto para
+      outro aplicativo.
+    </li>
+  </ol>
+  <p>
+    A rota é calculada de novo a cada mudança, então o arquivo sempre
+    corresponde ao que o mapa mostra.
+  </p>
+  <h2>O que vai no arquivo</h2>
+  <ul>
+    <li>A trilha completa da rota, com todos os pontos do traçado das vias.</li>
+    <li>As suas paradas, como pontos de passagem com nome.</li>
+    <li>
+      Segmentos separados quando a rota tem, como uma trilha importada gravada
+      em partes.
+    </li>
+    <li>
+      A elevação que a página já tem: a gravada num arquivo importado, ou o
+      perfil carregado quando você abre Elevação. Abra Elevação antes de baixar
+      para incluí-la.
+    </li>
+    <li>
+      O nome da rota, que dá nome ao arquivo e à trilha; sem ele, valem o início
+      e o destino.
+    </li>
+  </ul>
+  <h2>Transformar outro arquivo em GPX</h2>
+  <p>
+    O Nautavo também importa arquivos GPX, FIT e TCX, então ele transforma um
+    arquivo FIT ou TCX em GPX. Escolha Importar e selecione o arquivo. Um
+    percurso ou uma rota abre no planejador; uma atividade com tempos gravados
+    abre numa página própria, onde Usar como rota a leva ao planejador. Depois
+    exporte em GPX. Os tempos gravados, a frequência cardíaca e outros dados de
+    sensor ficam fora do arquivo exportado.
+  </p>
+  <h2>Usar o arquivo num aparelho ou em outro aplicativo</h2>
+  <p>
+    Copie o arquivo para o aparelho GPS, ou abra no aplicativo com que você
+    navega. Aplicativos de código aberto como OsmAnd e Organic Maps importam
+    arquivos GPX e funcionam sem internet com os mapas que você baixa. O Nautavo
+    em si não tem modo offline hoje: roda no navegador e precisa de internet.
+    Para um aparelho GPS ou relógio que anuncia as curvas, exporte um percurso
+    TCX ou FIT: a mesma trilha com um ponto em cada curva e em cada ponto da
+    rota. Escolha FIT para um aparelho que só abre percursos FIT.
+  </p>
+  <p>
+    Para guardar a rota no Nautavo, escolha Salvar rota; para mandar a alguém,
+    copie o link. A <a href="./help" data-page-link>ajuda</a> explica cada
+    opção,
+    <a href="./plan-a-cycling-route" data-page-link
+      >como planejar uma rota de ciclismo</a
+    >
+    mostra o clima, as subidas e o pavimento ao longo da rota, e
+    <a href="./komoot-alternative" data-page-link>Nautavo e Komoot</a>
+    mostra como trazer rotas do Komoot.
+  </p>
+  <h2>Perguntas frequentes</h2>
+  <Faq questions={faq.pt} />
+</article>

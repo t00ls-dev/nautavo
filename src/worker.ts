@@ -8,7 +8,7 @@
 // (src/routing-proxy.ts) and /api/terrain/* the terrain proxy
 // (src/terrain-proxy.ts); the code of each loads on demand, as does the daily
 // cleanup of its Cron Trigger (src/account-cleanup.ts).
-// Runtime imports keep their extension: vite.config.ts loads this file.
+// Runtime imports keep their extension: config/dev-server.ts loads this file.
 import { Hono } from 'hono';
 import type { AccountEnv, ExecutionContext } from './account-env.ts';
 import type { GeocodeEnv } from './geocode.ts';

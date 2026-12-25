@@ -28,7 +28,7 @@ import { favorite } from './library-fixture';
 import { decodeState, defaults, encodeState } from '../src/core';
 import { mapIdle, mockBasemap, scriptedTouches } from './map-helpers';
 
-// The main navigation's four areas (src/app-areas.ts): Plan, Saved, Settings
+// The main navigation's four areas (src/app/AppNav.tsx): Plan, Saved, Settings
 // and My account, one shown at a time over a planner that stays as it was.
 
 test.afterEach(closeDevices);

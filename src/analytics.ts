@@ -6,7 +6,7 @@
 // hash. Nothing is stored on the device (`cookieless_mode: 'always'`), nobody
 // is identified (`person_profiles: 'never'`; `identify()` and `alias()` are
 // never called), and there is no autocapture or session replay.
-// The key is a build secret (vite.config.ts): without it this module is a
+// The key is a build secret (config/profile.ts): without it this module is a
 // no-op, and the build leaves the SDK out.
 import type {
   CaptureResult,

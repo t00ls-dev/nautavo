@@ -29,13 +29,13 @@ import {
   STATE,
 } from './kept-route';
 
-// Acceptance (docs/TESTING.md): what a person keeps, which any new frontend
+// Acceptance (docs/TESTING.md): what a person keeps, which every version
 // must keep too. A saved route is its own road, never one calculated again; a
 // change of area stays in the document, on the same map; a reload is another
 // document, which opens the same page and route. Everything is seen from
-// outside (the address, the screen, the files, the requests), on a production
-// build, served by Vite's preview or, with `npm run test:worker`, by the real
-// Worker. areas.spec.ts and public-nav.spec.ts hold the rest of the areas:
+// outside (the address, the screen, the files, the requests), on a build
+// without accounts and, with `npm run test:worker`, on the site as it is
+// published. areas.spec.ts and public-nav.spec.ts hold the rest of the areas:
 // the focus, the scroll, the history and each area at its address.
 
 /** The ways a route comes to be in Saved. */

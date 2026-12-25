@@ -2,7 +2,7 @@ import type { ExpressionSpecification } from 'maplibre-gl';
 import type { Activity } from './activity';
 import type { Coord, Route } from './core';
 import { byId as $, classVariable, text } from './dom';
-import { mapCorner } from './map-controls';
+import { mapCorner } from './map-corner';
 import type { MapMarker, PlannerMap } from './planner-map';
 import { lineFeature, RANK } from './map-features';
 import { sliceByRanges, type Range } from './route-slices';

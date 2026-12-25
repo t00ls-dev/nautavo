@@ -18,13 +18,17 @@ interface WorkerServer {
  */
 export const workerServer = ({ site, state, port, build }: WorkerServer) => ({
   command: [
-    ...(build ? [`npx vite build --outDir ${site} --emptyOutDir`] : []),
+    ...(build ? [`npx astro build --outDir ${site}`] : []),
     `npx wrangler dev --local --assets ${site} --persist-to ${state} --env-file /dev/null --port ${port} --inspector-port ${port + 2} --show-interactive-dev-session=false --log-level warn`,
   ].join(' && '),
   cwd: fileURLToPath(new URL('..', import.meta.url)),
   url: `http://127.0.0.1:${port}/plan`,
   // Never asks Cloudflare where this machine is: the region is a fixed one.
-  env: { ...build, CLOUDFLARE_CF_FETCH_ENABLED: 'false' },
+  env: {
+    ...build,
+    ASTRO_TELEMETRY_DISABLED: '1',
+    CLOUDFLARE_CF_FETCH_ENABLED: 'false',
+  },
   reuseExistingServer: false,
   timeout: 120000,
 });

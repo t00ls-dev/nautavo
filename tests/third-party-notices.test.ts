@@ -60,16 +60,11 @@ const words = (text: string) =>
     .filter(Boolean)
     .join(' ');
 
-/** The license in an installed file: the whole file, but for the two that
- * hold more than the license of the code bundled. */
+/** The license in an installed file: the whole file, but for a README, which
+ * holds more than it. */
 function licenseText(pkg: string, file: string): string {
   const text = readRepoFile(`node_modules/${pkg}/${file}`);
   if (file === 'README.md') return text.split(/^## License.*$/m)[1];
-  // Vite's own license; the rest is for what only its package carries.
-  if (pkg === 'vite')
-    return text
-      .split('# Licenses of bundled dependencies')[0]
-      .split('released under the MIT license:')[1];
   return text;
 }
 
@@ -125,47 +120,33 @@ const DECLARED_ORIGINS = [
 /** Where the code of each fragment traced by hand is in the bundles; an
  * empty list is code that is only mentioned in a comment of its package. */
 const FRAGMENTS: Record<string, string[]> = {
-  Wreck: ['browser assets/maplibre-gl.js', 'react assets/react-maplibre-gl.js'],
+  Wreck: ['browser assets/app-maplibre-gl.js'],
   'JavaFastPFOR IntWrapper': [
+    'browser assets/app-maplibre-gl.js',
     'browser assets/maplibre-gl-worker.mjs',
-    'browser assets/maplibre-gl.js',
-    'react assets/maplibre-gl-worker.mjs',
-    'react assets/react-maplibre-gl.js',
   ],
   'FastPFOR codec': [
+    'browser assets/app-maplibre-gl.js',
     'browser assets/maplibre-gl-worker.mjs',
-    'browser assets/maplibre-gl.js',
-    'react assets/maplibre-gl-worker.mjs',
-    'react assets/react-maplibre-gl.js',
   ],
   'Bazel VarInt': [
+    'browser assets/app-maplibre-gl.js',
     'browser assets/maplibre-gl-worker.mjs',
-    'browser assets/maplibre-gl.js',
-    'react assets/maplibre-gl-worker.mjs',
-    'react assets/react-maplibre-gl.js',
   ],
   Valibot: [],
   'node-buffer-more-ints': [
-    'browser assets/dist.js',
+    'browser assets/app-dist.js',
+    'browser assets/app-maplibre-gl.js',
     'browser assets/maplibre-gl-worker.mjs',
-    'browser assets/maplibre-gl.js',
-    'react assets/maplibre-gl-worker.mjs',
-    'react assets/react-dist.js',
-    'react assets/react-maplibre-gl.js',
   ],
   'feross/buffer encoding': [
-    'browser assets/dist.js',
+    'browser assets/app-dist.js',
     'browser assets/maplibre-gl-worker.mjs',
-    'react assets/maplibre-gl-worker.mjs',
-    'react assets/react-dist.js',
   ],
   'feross/buffer decoding': [
-    'browser assets/dist.js',
+    'browser assets/app-dist.js',
+    'browser assets/app-maplibre-gl.js',
     'browser assets/maplibre-gl-worker.mjs',
-    'browser assets/maplibre-gl.js',
-    'react assets/maplibre-gl-worker.mjs',
-    'react assets/react-dist.js',
-    'react assets/react-maplibre-gl.js',
   ],
 };
 
@@ -192,7 +173,7 @@ interface Bundled {
 }
 let bundled: Bundled;
 beforeAll(async () => {
-  // The two real bundles, built without vitest's own environment.
+  // The real bundles, built without vitest's own environment.
   const { stdout } = await promisify(execFile)(
     process.execPath,
     ['scripts/bundled-packages.mjs'],

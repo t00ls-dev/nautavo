@@ -1,0 +1,52 @@
+---
+import '../app/app.css';
+import { areaOf, type AppArea } from '../app/areas';
+import { firstHtml } from '../app/render';
+import Elevation from '../components/Elevation.astro';
+import Head from '../components/Head.astro';
+import { appSchema } from '../components/schema';
+import { texts } from '../seo';
+
+// A page of the app, open on one of its areas: the app itself as it opens
+// (src/app/render.tsx), which React takes over (src/app/main.tsx). The build
+// names in its two scripts the files the page asks for (config/pages.ts).
+interface Props {
+  path: `/${AppArea}`;
+}
+const area = areaOf(Astro.props.path);
+const names = texts[area === 'plan' ? 'app' : area];
+const english = await firstHtml(area, 'en');
+const portuguese = await firstHtml(area, 'pt');
+const first = import.meta.env.FIRST_SCRIPT;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    {/* Before the stylesheet: a script after it waits for it, and the page's
+      reading with it. */}
+    <script is:inline src={first}></script>
+    <Head page="app" title={names.en[0]} type="website" schema={appSchema()}>
+      {/* An email address is text: Safari and Chrome on an iPhone would link
+        it to the email app, with the label over it. */}
+      <meta name="format-detection" content="email=no" />
+    </Head>
+    <script>
+      import '../app/main';
+    </script>
+  </head>
+  <body class="planner plan-empty" data-area={area}>
+    <div class="top-edge" aria-hidden="true"></div>
+    <noscript
+      ><p>
+        Nautavo needs JavaScript to calculate routes and export GPX.
+        <a href="./help" target="_blank" rel="noopener noreferrer">Help</a>
+      </p></noscript
+    >
+    <div id="app" set:html={english} />
+    <template id="words-pt" data-title={names.pt[0]} set:html={portuguese} />
+    <script is:inline src={first}></script>
+    <div hidden><Elevation /></div>
+  </body>
+</html>

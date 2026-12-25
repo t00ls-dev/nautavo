@@ -1,0 +1,208 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="en" id="komoot-en">
+  <h1>Nautavo, a Komoot alternative for route planning</h1>
+  <p>
+    Nautavo plans routes in the browser and shows what lies along them: the
+    weather at the time you pass each place, the elevation, the surface and the
+    crossings. Komoot is an outdoor app built around navigation and its
+    community. This page compares them side by side, says where each one is
+    better and shows how to bring your routes from Komoot to Nautavo. Komoot's
+    features were checked on its official website and help pages in December
+    2026.
+  </p>
+  <h2>Nautavo and Komoot in short</h2>
+  <p>
+    Nautavo is a route planner that runs in any web browser, on a phone or a
+    computer, with nothing to install. You build and edit a route, check the
+    weather, elevation, surface and crossings along it, and take it with you as
+    a GPX, TCX or FIT file, a printed booklet or a link. Komoot is an outdoor
+    app for iOS and Android with a website, route planning by sport, offline
+    maps, voice navigation and a community that shares Highlights.
+  </p>
+  <h2>Side by side</h2>
+  <div
+    class="compare-table"
+    tabindex="0"
+    role="region"
+    aria-label="Nautavo and Komoot compared"
+  >
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Feature</th>
+          <th scope="col">Nautavo</th>
+          <th scope="col">Komoot</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Weather along the route</th>
+          <td>Forecast at the time you pass each place</td>
+          <td>Yes</td>
+        </tr>
+        <tr>
+          <th scope="row">File export</th>
+          <td>
+            Full GPX track, plus TCX and FIT courses with turns when available
+          </td>
+          <td>GPX, the route line only</td>
+        </tr>
+        <tr>
+          <th scope="row">Printing</th>
+          <td>
+            PDF booklet with the map and, when available, profile, turns and
+            weather
+          </td>
+          <td></td>
+        </tr>
+        <tr>
+          <th scope="row">Where it runs</th>
+          <td>Any web browser, on a phone or a computer</td>
+          <td>iOS and Android apps, and a website</td>
+        </tr>
+        <tr>
+          <th scope="row">File import</th>
+          <td>GPX, FIT and TCX, checked against the roads</td>
+          <td>GPX, FIT and TCX</td>
+        </tr>
+        <tr>
+          <th scope="row">Road details</th>
+          <td>
+            Surface from Open<wbr />Street<wbr />Map, bridges, tunnels, ferries
+            and tolls
+          </td>
+          <td>Way and surface types</td>
+        </tr>
+        <tr>
+          <th scope="row">Elevation profile</th>
+          <td>Yes, with climbs</td>
+          <td>Yes</td>
+        </tr>
+        <tr>
+          <th scope="row">Route planning</th>
+          <td>On roads, with Prefer main roads and Avoid unpaved roads</td>
+          <td>On roads and paths, by sport</td>
+        </tr>
+        <tr>
+          <th scope="row">Open source</th>
+          <td>Yes, MIT license</td>
+          <td></td>
+        </tr>
+        <tr>
+          <th scope="row">Voice navigation</th>
+          <td>Experimental, in the browser with the screen on</td>
+          <td>Yes, in the app</td>
+        </tr>
+        <tr>
+          <th scope="row">Offline maps</th>
+          <td>No</td>
+          <td>Yes</td>
+        </tr>
+        <tr>
+          <th scope="row">Community</th>
+          <td>No</td>
+          <td>Yes, Highlights</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Where Nautavo is better</h2>
+  <ul>
+    <li>
+      Weather when you get there. Nautavo shows the forecast at the time you
+      pass each place, from your departure and the average speed you set.
+    </li>
+    <li>
+      Files for your device. It exports the full track as GPX, plus TCX and FIT
+      courses with a course point at each turn.
+    </li>
+    <li>
+      Printing. Print route makes a PDF booklet for A4 paper with the map, the
+      profile, turn by turn directions and the weather.
+    </li>
+    <li>
+      Nothing to install. It opens in the browser on any phone or computer.
+    </li>
+    <li>
+      Files in. It imports GPX, FIT and TCX, and checks an imported track
+      against the roads.
+    </li>
+    <li>
+      Surface and crossings. It colors the route by road surface and shows its
+      bridges, tunnels, ferries, tolls and border controls.
+    </li>
+    <li>
+      Recorded activities. A recording opens on its own page, where you can
+      replay it with its speed, heart rate, cadence and power.
+    </li>
+    <li>
+      Sharing. A link opens the same route points, and Route image draws the
+      route for social media; an imported track is shared as its file.
+    </li>
+    <li>
+      Open source. The code is open source under the MIT license. Saved routes
+      and favorite places stay on your device, or sync with the optional
+      account;
+      <a href="./privacy" data-page-link
+        >visits are counted without cookies and without identifying you</a
+      >.
+    </li>
+  </ul>
+  <h2>Where Komoot is better</h2>
+  <ul>
+    <li>
+      Voice navigation. The Komoot app gives turn-by-turn voice directions and
+      finds a new way when you leave the route. Navigation in Nautavo is
+      experimental and runs in the browser, which stops tracking when the screen
+      turns off.
+    </li>
+    <li>
+      Mobile app and offline maps. Komoot keeps working without signal once its
+      maps are downloaded. Nautavo needs a connection to open.
+    </li>
+    <li>
+      Planning by sport. Komoot plans differently for road cycling, mountain
+      biking or hiking. Nautavo plans on roads, with directions that follow
+      traffic rules.
+    </li>
+    <li>
+      Community. Komoot users share Highlights, photos and tips about places.
+      Nautavo has no social features.
+    </li>
+  </ul>
+  <h2>How to move from Komoot to Nautavo</h2>
+  <ol>
+    <li>
+      In Komoot, open a saved route and choose Download GPX file. Komoot exports
+      one route at a time.
+    </li>
+    <li>
+      In Nautavo, choose Import and pick the file. GPX, FIT and TCX files all
+      work.
+    </li>
+    <li>
+      Nautavo checks the track against the roads once. Stretches it can match
+      follow the road, and the rest stays as recorded.
+    </li>
+    <li>
+      To keep the route, choose Save route and give it a name. To take it to a
+      device, use Export.
+    </li>
+  </ol>
+  <p>
+    The imported track keeps its shape. Turn directions for it are loaded when
+    you open the Itinerary or export a course with turns. See the
+    <a href="./help" data-page-link>help</a> for every step.
+  </p>
+  <h2>Frequently asked questions</h2>
+  <Faq questions={faq.en} />
+  <p class="compare-links">
+    See also:
+    <a href="./compare-route-planners" data-page-link>route planners compared</a
+    >.
+  </p>
+</article>

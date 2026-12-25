@@ -34,12 +34,12 @@ export default ts.config(
     },
   },
   {
-    files: ['react/**/*.ts', 'react/**/*.tsx'],
+    files: ['src/{app,session,map}/**/*.{ts,tsx}'],
     extends: [reactHooks.configs.flat.recommended],
   },
   {
     // The types of Astro and Vite alone take more memory than the rest of the check.
-    files: ['react/*.config.ts'],
+    files: ['astro.config.ts', 'config/site.ts'],
     extends: [ts.configs.disableTypeChecked],
   },
   {

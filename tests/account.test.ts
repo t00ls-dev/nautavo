@@ -74,7 +74,8 @@ import {
 } from './account-harness';
 import { onPreview } from './preview-env';
 import { readRepoFile } from './repo-files';
-import viteConfig from '../vite.config';
+import { siteProfile } from '../config/profile';
+import { publicFiles } from '../config/site-files';
 
 beforeAll(startAccounts, 60_000);
 afterAll(stopAccounts);
@@ -1494,20 +1495,9 @@ function runScript(
 async function builtHeaders(profile: string | undefined): Promise<string> {
   vi.stubEnv('CLOUDFLARE_ENV', profile);
   try {
-    const { plugins } = viteConfig({
-      command: 'build',
-      mode: 'production',
-    }) as {
-      plugins: {
-        name: string;
-        configResolved: (config: { root: string }) => void;
-        generateBundle: () => Promise<void>;
-      }[];
-    };
-    const rewrites = plugins.find(({ name }) => name === 'public-rewrites')!;
-    rewrites.configResolved({ root: process.cwd() });
+    const { generateBundle } = publicFiles(await siteProfile(true), false);
     const files: Record<string, string> = {};
-    await rewrites.generateBundle.call({
+    await (generateBundle as () => Promise<void>).call({
       emitFile: (file: { fileName: string; source: string }) =>
         void (files[file.fileName] = file.source),
     } as never);

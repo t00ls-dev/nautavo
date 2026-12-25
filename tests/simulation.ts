@@ -1,6 +1,6 @@
 // A simulation of the snackbar with made-up data (#453), to try it in the
 // real interface. Only the `simulation` mode puts it in the page
-// (vite.config.ts: `npm run simulation`, or a build in that mode for the
+// (config/dev-server.ts: `npm run simulation`, or a build in that mode for the
 // preview); the site's own build never does. With `?simulate=` the library
 // is a separate database of made-up entries and the account is never asked,
 // so the browser's own library and account stay as they are:

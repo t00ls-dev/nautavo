@@ -1,0 +1,42 @@
+---
+import Brand from '../components/Brand.astro';
+import Head from '../components/Head.astro';
+import PageNav from '../components/PageNav.astro';
+import { articleSchema, type ArticlePage } from '../components/schema';
+import type { SeoPage } from '../seo';
+
+// A page of text, with its two languages in it: src/help.ts shows the one of
+// the visit. Read inside the app, it is this same page (src/app-pages.ts).
+interface Props {
+  page: SeoPage;
+  class: string;
+  /** What an article tells search engines; Help and What's new are none. */
+  article?: ArticlePage;
+}
+const { page, class: name, article } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <Head
+      page={page}
+      type={article ? 'article' : 'website'}
+      schema={article && articleSchema(page, article)}
+    />
+    <script>
+      import '../help';
+    </script>
+  </head>
+  <body class={name} data-page={page}>
+    <div class="top-edge" aria-hidden="true"></div>
+    <header>
+      <Brand href="./plan" />
+    </header>
+    <main>
+      <slot />
+    </main>
+    <PageNav page={page} />
+  </body>
+</html>

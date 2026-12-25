@@ -1,0 +1,98 @@
+---
+import icon from '../brand/icon.svg?url';
+import icon32 from '../brand/icon-32.png?url';
+import icon180 from '../brand/icon-180.png?url';
+import { canonicalUrl, texts, type SeoPage } from '../seo';
+import { socialCard } from './schema';
+
+// What every page says of itself in its head. Only one that search engines may
+// list has a name in src/seo.ts, which holds its texts; the page not found has
+// its title alone. The canonical is set per language by src/seo.ts.
+type Props =
+  | {
+      page: SeoPage;
+      title?: string;
+      type: 'website' | 'article';
+      schema?: object;
+    }
+  | { page?: undefined; title: string };
+const props = Astro.props;
+const [title, description] = props.page
+  ? texts[props.page].en
+  : [props.title, ''];
+const english = props.page && canonicalUrl('en', props.page);
+const { PREVIEW, BEHIND_ACCESS, HEADERS_STAMP } = import.meta.env;
+const alt = 'Nautavo: Choose your roads. Download every turn.';
+---
+
+<meta
+  name="viewport"
+  content="width=device-width, initial-scale=1, viewport-fit=cover"
+/>
+<slot />
+<meta name="theme-color" content="#ffffff" />
+<meta
+  name="apple-mobile-web-app-status-bar-style"
+  content="black-translucent"
+/>
+<title>{props.title ?? title}</title>
+{description && <meta name="description" content={description} />}
+<meta
+  name="robots"
+  content={
+    props.page && !PREVIEW
+      ? 'index, follow, max-image-preview:large'
+      : 'noindex'
+  }
+/>
+<meta name="application-name" content="Nautavo" />
+{props.page && (
+  <>
+    <link rel="alternate" hreflang="en" href={english} />
+    <link
+      rel="alternate"
+      hreflang="pt-BR"
+      href={canonicalUrl('pt', props.page)}
+    />
+    <link rel="alternate" hreflang="x-default" href={english} />
+    {/* Cloudflare Access needs the site's cookies, which a browser leaves
+          out of a manifest's request by default. */}
+    <link
+      rel="manifest"
+      crossorigin={BEHIND_ACCESS ? 'use-credentials' : undefined}
+      href="/manifest.webmanifest"
+    />
+  </>
+)}
+<link rel="icon" type="image/svg+xml" href={icon} />
+<link rel="icon" type="image/png" sizes="32x32" href={icon32} />
+<link rel="apple-touch-icon" sizes="180x180" href={icon180} />
+{props.page && (
+  <>
+    <meta property="og:type" content={props.type} />
+    <meta property="og:site_name" content="Nautavo" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={english} />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content={socialCard} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={alt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={socialCard} />
+    <meta name="twitter:image:alt" content={alt} />
+    {props.schema && (
+      <script
+        is:inline
+        type="application/ld+json"
+        set:html={JSON.stringify(props.schema)}
+      />
+    )}
+  </>
+)}
+{/* A page whose text is unchanged is revalidated, and a browser then keeps
+     its stored headers: the stamp changes it with them. */}
+<Fragment set:html={HEADERS_STAMP} />
