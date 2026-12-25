@@ -39,7 +39,7 @@ CI runs the complete browser suite on the site as it is published (`npm run test
 
 Keep the existing minimatch override while upstream tools resolve vulnerable 10.x releases (GHSA-g3hv-75wg-m249); verify with `npm audit` before removing it.
 
-Keep the `css-select` and `css-what` overrides, which reach only `svgo` (brought in by Astro, for a feature the site does not use), until a release of `svgo` asks for those versions or newer ones itself, as svg/svgo#2357 proposes; then remove them, as they would hold the two packages back, and verify with `npm audit`.
+Keep the `css-select` and `css-what` overrides, which reach only `svgo` (brought in by Astro, for a feature the site does not use), until the lockfile holds a release of `svgo` that asks for those versions or newer ones itself, as svg/svgo#2357 proposes; then remove them, as they would hold the two packages back, and verify with `npm audit`.
 
 `npm run knip`, the unused code check (files, exports and dependencies), runs in CI's static checks; `knip.json` declares the two documented manual scripts and the `openssl` that `npm run measure` runs. Remove what it reports, or make it module-local, except migrations and legacy state/backup compatibility: keep those even when static analysis suggests otherwise, marking a deliberate export with a `/** @public */` JSDoc tag. Generated reports and local acceptance files belong in the ignored output directories.
 
