@@ -77,7 +77,7 @@ export interface Insets {
   left: number;
 }
 /** A box in page pixels, as `getBoundingClientRect` gives it. */
-type Box = Pick<DOMRect, 'top' | 'right' | 'bottom' | 'left'>;
+export type Box = Pick<DOMRect, 'top' | 'right' | 'bottom' | 'left'>;
 const EDGES = ['top', 'right', 'bottom', 'left'] as const;
 /** The larger of two insets on each side. */
 export const widestInsets = (a: Insets, b: Insets): Insets => ({

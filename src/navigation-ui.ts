@@ -8,6 +8,7 @@ import { meters, type Coord, type Route, type State, type Step } from './core';
 import { byId as $, SVG_NS, text } from './dom';
 import { t } from './i18n';
 import { icon, iconControl, type IconName } from './icons';
+import { touches } from './label-places';
 import { gpsPoint, locationError } from './location';
 import { navigationRoute } from './routing';
 import { creditsDialog } from './credits-dialog';
@@ -1756,7 +1757,8 @@ export function setupNavigation(deps: {
    * A short notice over the map for a few seconds: that a simulated route
    * uses no location, a stop an activity's replay skipped, or a highest
    * value it has just passed. Notices close together stack, each leaving on
-   * its own time; the oldest goes first when the stack is full.
+   * its own time; the oldest goes first when the stack is full or would
+   * reach the position mark (a phone held sideways, #544).
    */
   function replayNotice(
     name: IconName,
@@ -1776,6 +1778,13 @@ export function setupNavigation(deps: {
     while (stack.children.length >= NOTICE_STACK)
       stack.firstElementChild!.remove();
     stack.append(chip);
+    const mark = marker?.getElement();
+    while (
+      mark &&
+      stack.children.length > 1 &&
+      touches(chip.getBoundingClientRect(), mark.getBoundingClientRect())
+    )
+      stack.firstElementChild!.remove();
     const timer = window.setTimeout(() => {
       noticeTimers.delete(timer);
       chip.remove();
