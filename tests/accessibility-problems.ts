@@ -104,7 +104,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     name: /^(New code|Novo código|Send a new code|Enviar novo código)$/,
     screens: ['My account, its code', 'Delete account, step 3'],
     context:
-      'A choice of the code (waitWords in src/account-ui.ts): the button shows "New code in 58s" and keeps the plain name, so a screen reader is not told each second. A voice command finds it by "New code". The time left could describe the button instead.',
+      'A choice of the code (waitWords in src/app/account/): the button shows "New code in 58s" and keeps the plain name, so a screen reader is not told each second. A voice command finds it by "New code". The time left could describe the button instead.',
   },
   {
     problem: 'the open sheet leaves a strip of Layers and analyses',

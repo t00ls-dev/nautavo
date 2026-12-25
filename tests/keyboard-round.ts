@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import type { Finding } from './accessibility-problems';
 
 // Tab once around a screen, and to one control of it (keyboard.spec.ts,
-// react-first.spec.ts).
+// first-screen.spec.ts).
 
 /** What the page keeps while Tab goes once around a screen. */
 interface Round {

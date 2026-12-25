@@ -15,7 +15,8 @@ const area = (en: string, pt: string) =>
     en: [`Nautavo: ${en}`, app.en[1]],
     pt: [`Nautavo: ${pt}`, app.pt[1]],
   }) as const;
-const texts = {
+/** The title and the description of each page, by language. */
+export const texts = {
   app,
   saved: area('Saved', 'Salvos'),
   account: area('My account', 'Minha conta'),
@@ -101,14 +102,15 @@ const texts = {
     ],
   },
 } as const;
+export type SeoPage = keyof typeof texts;
 
 const SITE = import.meta.env.SITE_URL;
 /**
- * Every page has one indexable URL per language: English at the bare path
- * (also x-default) and Portuguese with `?lang=pt`, matching the hreflang
- * alternates in the HTML and the sitemap. The canonical is set only here, so
- * the raw HTML never names the English URL as canonical of the Portuguese one.
- * The app's areas are one page, whose URL is Plan's.
+ * Every page has one indexable URL per language: English at the bare path (also
+ * x-default) and Portuguese with `?lang=pt`, matching the hreflang alternates
+ * in the HTML (src/components/Head.astro) and the sitemap. The canonical is set
+ * only here, so the raw HTML never names the English URL as canonical of the
+ * Portuguese one. The app's areas are one page, whose URL is Plan's.
  */
 const PATHS = {
   app: 'plan',
@@ -132,17 +134,14 @@ export function languageQuery(language: 'en' | 'pt'): string {
 
 export function canonicalUrl(
   language: 'en' | 'pt',
-  page: keyof typeof texts = 'app',
+  page: SeoPage = 'app',
 ): string {
   return SITE + PATHS[page] + languageQuery(language);
 }
 
 /** The page the metadata is of, kept when only the language changes. */
-let shown: keyof typeof texts = 'app';
-export function updateSeo(
-  language: 'en' | 'pt',
-  page: keyof typeof texts = shown,
-): void {
+let shown: SeoPage = 'app';
+export function updateSeo(language: 'en' | 'pt', page: SeoPage = shown): void {
   shown = page;
   const pt = language === 'pt';
   const [title, description] = texts[page][language];

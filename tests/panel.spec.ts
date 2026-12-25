@@ -565,14 +565,10 @@ test.describe('bottom sheet', () => {
       'Route imported. Edits recalculate only the changed sections.';
     // Calculate route as after a failed calculation, when it shows (#296).
     await page.evaluate((text) => {
-      const { planner } = window as { planner?: { say(text: string): void } };
-      const status = document.getElementById('status')!;
-      // The app of react/ draws what its route says (docs/TESTING.md).
-      if (planner) planner.say(text);
-      else {
-        status.textContent = text;
-        status.removeAttribute('data-empty-prompt');
-      }
+      const { planner } = window as unknown as {
+        planner: { say(text: string): void };
+      };
+      planner.say(text);
       document.getElementById('calculate')!.hidden = false;
     }, message);
     const peek = page.locator('#peek-status');
@@ -2438,7 +2434,7 @@ for (const language of ['en', 'pt'] as const)
     const row = page.locator('#attention-alert');
     await expect(row).toBeVisible({ timeout: 15000 });
     // Every kind found, in miles, with the longest advice: the row's own
-    // markup, filled as `renderAttentionRow` fills it.
+    // markup, filled as TripCard fills it.
     const pt = language === 'pt';
     await row.evaluate((element, pt) => {
       const facts = pt

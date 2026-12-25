@@ -15,7 +15,6 @@ import {
   mockRouting,
   openSavedRoutes,
   openTab,
-  reactBuild,
   setLanguage,
   valhallaAnswer,
   serverFailure,
@@ -115,7 +114,7 @@ test("a new import cancels an imported track's directions under way", async ({
   await importTrack(page, 2000);
   await compareTrack(page);
   // The new track is checked at once: the queue is not held.
-  await expect.poll(() => traces.count, PROMPT).toBe(reactBuild() ? 1 : 2);
+  await expect.poll(() => traces.count, PROMPT).toBe(1);
   await expect(status(page)).toHaveText(IMPORTED, PROMPT);
   await expect.poll(() => directions.cancelled).toBe(1);
   // Steps the old track would have shown, had its answer been used.

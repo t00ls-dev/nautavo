@@ -3,13 +3,10 @@
     "scripts/*.mjs",
     "tests/simulation.ts",
     "src/worker-preview.ts",
-    "react/app/main.tsx",
-    "react/app/whole-part.ts",
-    "react/html/first.ts"
+    "src/app/main.tsx",
+    "src/app/whole-part.ts",
+    "src/app/first.ts",
+    "src/sw.ts"
   ],
-  "astro": {
-    "config": ["react/astro.config.ts", "react/scripts.config.ts"],
-    "entry": ["react/pages/*.astro"]
-  },
   "ignoreBinaries": ["openssl"]
 }

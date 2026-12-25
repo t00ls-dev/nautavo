@@ -1,0 +1,26 @@
+---
+import icon from '../brand/icon.svg?url';
+import name from '../brand/wordmark.svg?url';
+
+// The brand at the head of a page of text, a link to the planner.
+interface Props {
+  href: string;
+}
+---
+
+<a aria-label="Nautavo" class="brand" href={Astro.props.href}
+  ><img
+    class="brand-icon"
+    src={icon}
+    width="28"
+    height="28"
+    alt=""
+    aria-hidden="true"
+  /><img
+    class="brand-name"
+    src={name}
+    width="109"
+    height="20"
+    alt=""
+    aria-hidden="true"
+/></a>

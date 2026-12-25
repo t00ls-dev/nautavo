@@ -4,10 +4,11 @@ import { icon, iconControl, type IconName } from './icons';
 import { visibleMapHeight } from './panel';
 
 /**
- * Removing a route point from the map (#285): a trash zone at the bottom of
- * the map while a marker is dragged (drop it there), a popup on a tapped or
+ * Removing a route point from the map (#285): a trash zone at the bottom of the
+ * map while a marker is dragged (drop it there), a popup on a tapped or
  * right-clicked marker with Remove. The route edit itself stays in
- * `src/main.ts`, shared with the list's ×, and Undo restores it.
+ * `src/session/planner-session.ts`, shared with the list's ×, and Undo restores
+ * it.
  */
 
 /** How far around the trash circle a marker's tip still counts, in pixels. */

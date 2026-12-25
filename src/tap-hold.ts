@@ -18,11 +18,11 @@
  * followed by a quick new one is never blocked.
  */
 /**
- * A double tap as MapLibre's tap recognizer counts it, shared by the
- * planner's point menu, the main navigation (src/app-areas.ts) and the loupe
- * guard below, so all agree with the map's own double tap: a tap lasts less
- * than `touch` ms and moves less than `distance` px, and the second touch
- * starts within `interval` ms and `distance` px of the first tap.
+ * A double tap as MapLibre's tap recognizer counts it, shared by the planner's
+ * point menu, the main navigation (src/screen-keyboard.ts) and the loupe guard
+ * below, so all agree with the map's own double tap: a tap lasts less than
+ * `touch` ms and moves less than `distance` px, and the second touch starts
+ * within `interval` ms and `distance` px of the first tap.
  */
 const DOUBLE_TAP = { touch: 500, interval: 500, distance: 30 } as const;
 export interface TouchAt {

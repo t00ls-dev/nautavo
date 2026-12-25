@@ -3,7 +3,7 @@ import { isolate } from './map-features';
 import { creditsDialog } from './credits-dialog';
 import { mapCredits, type BaseLayer } from './basemap';
 import { optionalById } from './dom';
-import { mapCorner } from './map-controls';
+import { mapCorner } from './map-corner';
 import { lowLandscape, uprightPhone } from './panel';
 
 /** Room kept between the credits' 44 px button and a map tool, in pixels. */

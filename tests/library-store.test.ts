@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import type { PlannerSession } from '../react/session/planner-session';
-import { LibraryStore } from '../react/session/library-store';
+import type { PlannerSession } from '../src/session/planner-session';
+import { LibraryStore } from '../src/session/library-store';
 import {
   libraryChanges,
   listSavedRoutes,
@@ -10,7 +10,7 @@ import {
 } from '../src/saved-routes';
 import { record } from './library-fixture';
 
-// The list of saved routes in the React app, which reads every point of every
+// The list of saved routes, which reads every point of every
 // route: how often it does so while the account syncs.
 
 vi.mock('../src/saved-routes', async (original) => ({

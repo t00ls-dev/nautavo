@@ -1,0 +1,226 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="en" id="compare-en">
+  <h1>Route planners compared</h1>
+  <p>
+    Nautavo, Komoot, Strava, Ride with GPS and Plotaroute all plan routes on a
+    map, but each one is built around something different. Nautavo is built for
+    planning: it runs in the browser, shows the weather at the time you pass
+    each place and gives you the route as GPX, TCX and FIT files or a printed
+    booklet. The table compares the five, and the sections below say where each
+    one fits. To learn how to use Nautavo, see the
+    <a href="./help" data-page-link>help</a>.
+  </p>
+  <h2>Comparison table</h2>
+  <div
+    class="compare-table"
+    tabindex="0"
+    role="region"
+    aria-label="Route planners compared"
+  >
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Feature</th>
+          <th scope="col">Nautavo</th>
+          <th scope="col">Komoot</th>
+          <th scope="col">Strava</th>
+          <th scope="col">Ride with GPS</th>
+          <th scope="col">Plotaroute</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Weather along the route</th>
+          <td>Forecast at the time you pass each place</td>
+          <td>Yes</td>
+          <td></td>
+          <td>Wind forecasts and alerts</td>
+          <td>Forecast for a place</td>
+        </tr>
+        <tr>
+          <th scope="row">File export</th>
+          <td>Full GPX track, TCX and FIT courses with turns when available</td>
+          <td>GPX</td>
+          <td>GPX, TCX</td>
+          <td>GPX, TCX and FIT courses, KML, CSV</td>
+          <td>GPX, TCX, KML</td>
+        </tr>
+        <tr>
+          <th scope="row">Printing</th>
+          <td>
+            PDF booklet with the map and, when available, profile, turns and
+            weather
+          </td>
+          <td></td>
+          <td></td>
+          <td>PDF maps and cue sheets</td>
+          <td>Route guides</td>
+        </tr>
+        <tr>
+          <th scope="row">Where it runs</th>
+          <td>Any web browser, nothing to install</td>
+          <td>Apps and website</td>
+          <td>App and website</td>
+          <td>App and website</td>
+          <td>Website and mobile app</td>
+        </tr>
+        <tr>
+          <th scope="row">File import</th>
+          <td>GPX, FIT, TCX, checked against the roads</td>
+          <td>GPX, FIT, TCX</td>
+          <td>GPX</td>
+          <td>GPX, FIT, TCX, KML, KMZ</td>
+          <td>GPX, FIT, TCX, KML</td>
+        </tr>
+        <tr>
+          <th scope="row">Road details</th>
+          <td>Surface, bridges, tunnels, ferries and tolls</td>
+          <td>Way and surface types</td>
+          <td>Paved or dirt preference</td>
+          <td>Surface types</td>
+          <td>Road surface</td>
+        </tr>
+        <tr>
+          <th scope="row">Elevation profile</th>
+          <td>Yes, with climbs</td>
+          <td>Yes</td>
+          <td></td>
+          <td>Yes</td>
+          <td>Yes</td>
+        </tr>
+        <tr>
+          <th scope="row">Route planning</th>
+          <td>On roads, with Prefer main roads and Avoid unpaved roads</td>
+          <td>By sport</td>
+          <td>By sport, paved or dirt</td>
+          <td>For cycling, by surface</td>
+          <td>Walking, running and cycling</td>
+        </tr>
+        <tr>
+          <th scope="row">Open source</th>
+          <td>Yes, MIT license</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr>
+          <th scope="row">Voice navigation</th>
+          <td>Experimental, in the browser</td>
+          <td>Yes</td>
+          <td>Runs, walks and hikes</td>
+          <td>Yes</td>
+          <td>Yes, in beta</td>
+        </tr>
+        <tr>
+          <th scope="row">Offline maps</th>
+          <td>No</td>
+          <td>Yes</td>
+          <td>Offline routes</td>
+          <td>Yes</td>
+          <td></td>
+        </tr>
+        <tr>
+          <th scope="row">Community</th>
+          <td>No</td>
+          <td>Highlights</td>
+          <td>Segments, community routes</td>
+          <td>Clubs, route library</td>
+          <td>Clubs, forums, public routes</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Where Nautavo stands out</h2>
+  <ul>
+    <li>
+      Weather at the time you pass each place, from your departure and the
+      average speed you set.
+    </li>
+    <li>
+      The full track as GPX, plus TCX and FIT courses with a course point at
+      each turn.
+    </li>
+    <li>
+      A printed PDF booklet with the map, the profile, turn by turn directions
+      and the weather.
+    </li>
+    <li>
+      Nothing to install: it runs in the browser on any phone or computer.
+    </li>
+    <li>
+      GPX, FIT and TCX import, with the imported track checked against the
+      roads.
+    </li>
+    <li>
+      The road surface, and the bridges, tunnels, ferries, tolls and border
+      controls on the route.
+    </li>
+    <li>
+      Recorded activities replayed with their speed, heart rate, cadence and
+      power.
+    </li>
+    <li>Routes shared by link, and open source code under the MIT license.</li>
+  </ul>
+  <p>
+    It has no offline maps or community, and its navigation is experimental. See
+    <a href="./komoot-alternative" data-page-link
+      >Nautavo and Komoot side by side</a
+    >.
+  </p>
+  <h2>Komoot</h2>
+  <p>
+    An outdoor app for iOS and Android, with a website for planning. It plans by
+    sport, shows way and surface types, the elevation profile and the weather
+    along the route, and gives voice navigation with offline maps. Its community
+    shares Highlights. It imports GPX, FIT and TCX and exports GPX, as the route
+    line only.
+  </p>
+  <h2>Strava</h2>
+  <p>
+    A training and social platform with a route builder on the website and in
+    the app. The builder plans by sport, follows popular or direct ways, prefers
+    paved or dirt surfaces and shows the heatmap and segments. It creates routes
+    from GPX files and exports GPX and TCX. Turn-by-turn audio navigation covers
+    runs, walks and hikes, and routes can be saved for offline use.
+  </p>
+  <h2>Ride with GPS and Plotaroute</h2>
+  <p>
+    Ride with GPS is built for cycling. Its planner shows surface types and the
+    elevation profile, generates cue sheets, prints PDF maps and exports TCX and
+    FIT courses. Its app has voice navigation and offline maps, and Route
+    Conditions shows wind forecasts and weather alerts for a route. Clubs share
+    a route library.
+  </p>
+  <p>
+    Plotaroute is a website for walking, running and cycling routes, with many
+    editing tools, road surface, elevation statistics and printed route guides.
+    Its mobile app follows a route with voice navigation in beta, and its clubs
+    and forums share public routes.
+  </p>
+  <h2>How to choose</h2>
+  <ul>
+    <li>
+      To plan in the browser, see the weather, elevation, surface and crossings
+      along the route and take it as a file, a printout or a link: Nautavo.
+    </li>
+    <li>
+      To navigate with voice and offline maps on your phone: Komoot or Ride with
+      GPS.
+    </li>
+    <li>To train and follow a social feed: Strava.</li>
+    <li>For many route editing tools on a website: Plotaroute.</li>
+  </ul>
+  <h2>How we compared</h2>
+  <p>
+    Each feature was checked on the service's official website and help pages in
+    December 2026. Features change, so check the service itself before you
+    choose. This comparison is written by Nautavo.
+  </p>
+  <h2>Frequently asked questions</h2>
+  <Faq questions={faq.en} />
+</article>

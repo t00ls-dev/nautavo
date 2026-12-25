@@ -3,7 +3,7 @@
 // storage (the only kind on the Workers Free plan), hands out start times at
 // least PACE_MS apart to every Worker in the world. It keeps only the next
 // free start.
-// Runtime imports keep their extension: vite.config.ts loads this file.
+// Runtime imports keep their extension: config/dev-server.ts loads this file.
 import type { DurableObjectState } from '@cloudflare/workers-types/index.ts';
 
 /** Nominatim and the public routing servers allow one request a second for a

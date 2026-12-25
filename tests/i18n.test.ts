@@ -10,7 +10,7 @@ import {
   translate,
   translateDocument,
 } from '../src/i18n';
-import { readRepoFile as read, sourceFiles } from './repo-files';
+import { readPage, readRepoFile as read, sourceFiles } from './repo-files';
 afterEach(() => {
   setLanguage('en');
   document.body.replaceChildren();
@@ -195,6 +195,10 @@ describe('translation coverage', () => {
     // Ends a sync exchange, which says it did not finish (src/sync.ts).
     'Another account signed in.',
   ]);
+  /** The markup of the dialogs the modules of src/ draw in. */
+  const dialogs = ['areas', 'image', 'navigation', 'print'].map(
+    (name) => `src/app/dialogs/${name}.html`,
+  );
   const untranslated = (texts: Iterable<string>) =>
     [...new Set(texts)].filter(
       (text) =>
@@ -204,22 +208,45 @@ describe('translation coverage', () => {
         translate(text, 'pt') === text,
     );
 
-  it('translates every interface text and attribute in plan.html', () => {
-    const doc = new DOMParser().parseFromString(read('plan.html'), 'text/html');
+  it('translates every interface text and attribute of the app in HTML', () => {
     const texts: string[] = [];
-    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
-    let node: Node | null;
-    while ((node = walker.nextNode()))
-      if (!node.parentElement?.closest('script,style,textarea,noscript'))
-        texts.push((node.nodeValue ?? '').trim().replace(/\s+/g, ' '));
-    doc
-      .querySelectorAll('[placeholder],[aria-label],[title]')
-      .forEach((element) =>
-        ['placeholder', 'aria-label', 'title'].forEach((attr) => {
-          const value = element.getAttribute(attr);
-          if (value) texts.push(value);
-        }),
-      );
+    for (const html of [
+      ...['plan', 'areas/saved', 'areas/settings', 'areas/account'].map(
+        (page) => readPage(`${page}.html`),
+      ),
+      ...dialogs.map(read),
+    ]) {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+      let node: Node | null;
+      while ((node = walker.nextNode()))
+        if (!node.parentElement?.closest('script,style,textarea,noscript'))
+          texts.push((node.nodeValue ?? '').trim().replace(/\s+/g, ' '));
+      doc
+        .querySelectorAll('[placeholder],[aria-label],[title]')
+        .forEach((element) =>
+          ['placeholder', 'aria-label', 'title'].forEach((attr) => {
+            const value = element.getAttribute(attr);
+            if (value) texts.push(value);
+          }),
+        );
+    }
+    expect(texts.length).toBeGreaterThan(300);
+    expect(untranslated(texts)).toEqual([]);
+  });
+
+  it('translates every literal text the components show', () => {
+    // What `t` is given, and what a component gives another to show with it.
+    const texts = sourceFiles().flatMap((file) =>
+      Array.from(
+        read(file).matchAll(
+          /\bt\(\s*(?:'((?:[^'\\]|\\.)+)'|"([^"]+)")|\b(?:label|name|note|title|words)="([A-Z\d][^"]+)"|\bnote: '([^']+)'/g,
+        ),
+        ([, single, ...others]) =>
+          single?.replace(/\\'/g, "'") ?? others.find(Boolean)!,
+      ),
+    );
+    expect(texts.length).toBeGreaterThan(200);
     expect(untranslated(texts)).toEqual([]);
   });
 

@@ -5,14 +5,6 @@
 /** Where the brand files are referenced in the sources (pages and manifest). */
 export const BRAND_PATH = '/src/brand/';
 
-/** Brand files no page links to: the build emits them for the manifest and the sharing metadata. */
-export const UNLINKED_BRAND_FILES = [
-  'icon-192.png',
-  'icon-512.png',
-  'maskable-512.png',
-  'social-card.png',
-] as const;
-
 const BRAND_URL = /\/src\/brand\/([\w.-]+)/g;
 
 /** The brand files that `text` names. */

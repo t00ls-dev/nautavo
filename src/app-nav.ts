@@ -3,7 +3,7 @@ import { icon, iconControl, type IconName } from './icons';
 import { popupMenu } from './popup-menu';
 
 /**
- * What the main navigation shows, shared by the planner (src/app-areas.ts)
+ * What the main navigation shows, shared by the planner (src/app/AppNav.tsx)
  * and by the pages opened on their own, which carry the same bar
  * (src/help.ts): the places it has, and More with its menu. Help and What's
  * new are areas too, which show the text of their own pages

@@ -57,10 +57,10 @@ import { record, uuid } from './library-fixture';
 import type { Version, VersionPorts } from './switch.config';
 import { startSite } from './switch-server';
 
-// The site as it goes from the current app to the app of react/, and back
-// (docs/TESTING.md): one address, one profile on disk that nothing clears, and
-// two finished builds. What one app keeps, the other opens, changes and gives
-// back; a page left open while the version changes loses nothing.
+// The site as it goes from one version to the next, and back (docs/TESTING.md):
+// one address, one profile on disk that nothing clears, and two finished
+// builds. What one version keeps, the other opens, changes and gives back; a
+// page left open while the version changes loses nothing.
 
 let site: Awaited<ReturnType<typeof startSite<Version>>>;
 test.beforeAll(async () => {
@@ -68,7 +68,7 @@ test.beforeAll(async () => {
   const { versions } = test.info().config.metadata as {
     versions: VersionPorts;
   };
-  site = await startSite<Version>(versions, 'current');
+  site = await startSite<Version>(versions, 'before');
 });
 test.afterAll(async () => {
   await site.stop();
@@ -290,12 +290,12 @@ const deleteAll = async (page: Page) => {
 };
 
 for (const [first, second] of [
-  ['current', 'react'],
-  ['react', 'current'],
+  ['before', 'after'],
+  ['after', 'before'],
 ] satisfies [Version, Version][]) {
   const way = `${first}, ${second}, ${first}`;
 
-  test(`what one app keeps the other opens, changes and gives back: ${way}`, async () => {
+  test(`what one version keeps the other opens, changes and gives back: ${way}`, async () => {
     Object.assign(router, { road: SAVED_ROAD, distance: 26_000 });
     // The first: routes, places and choices.
     let now = await visit(first, `plan${encodeState(EDITED)}`);
@@ -407,7 +407,7 @@ for (const [first, second] of [
     expect(now.problems).toEqual([]);
   });
 
-  test(`a tab goes back and forward over the entries both apps left: ${way}`, async () => {
+  test(`a tab goes back and forward over the entries both versions left: ${way}`, async () => {
     const { page, problems } = await visit(first, 'plan?lang=en');
     await page.goto(`${previewBase}plan${encodeState(EDITED)}`);
     await page.reload();
@@ -453,8 +453,8 @@ for (const [first, second] of [
         reached ? route.fallback() : route.abort(),
       );
     };
-    // The first app, whose account does not answer, saves a long route and a
-    // place, and deletes a route the account never saw.
+    // The first version, whose account does not answer, saves a long route and
+    // a place, and deletes a route the account never saw.
     let { page, problems } = await visit(first, 'plan', account);
     await openArea(page, 'saved');
     await expectSaved(page, { routes: 0 });
@@ -485,7 +485,7 @@ for (const [first, second] of [
     const names = (rows: { name?: string }[]) =>
       rows.flatMap(({ name }) => name ?? []);
     expect(names((await kept(page)).routes)).toEqual(['Long day']);
-    // Another device, still in the first app, has it all and adds a place.
+    // Another device, still in the first version, has it all and adds a place.
     site.serve(first);
     const other = await device(browser, {
       site: `${previewBase}plan`,
@@ -546,8 +546,8 @@ for (const [first, second] of [
 }
 
 for (const [from, to] of [
-  ['current', 'react'],
-  ['react', 'current'],
+  ['before', 'after'],
+  ['after', 'before'],
 ] satisfies [Version, Version][])
   test(`a page left open as the site goes from ${from} to ${to} keeps its edit, and says what it cannot load`, async () => {
     Object.assign(router, { road: SAVED_ROAD, distance: 26_000 });

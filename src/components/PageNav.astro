@@ -1,0 +1,48 @@
+---
+// The app's main navigation (src/app-nav.ts) on the pages opened on their own,
+// its areas as links to their addresses, with the page's own place marked.
+interface Props {
+  page: string;
+}
+const { page } = Astro.props;
+/** What marks the place of `area`, where it is this page. */
+const here = (area: string) => (area === page ? 'page' : undefined);
+// On phones both are in More.
+const inMore = page === 'help' || page === 'changelog';
+---
+
+<nav id="app-nav" class="app-nav" aria-label="Main">
+  <a id="nav-plan" data-page-link href="./plan">Plan</a
+  ><a id="nav-saved" data-page-link href="./saved">Saved</a
+  ><a id="nav-account" data-page-link href="./account" hidden>My account</a
+  ><a id="nav-settings" data-page-link href="./settings">Settings</a
+  ><a id="nav-help" aria-current={here('help')} data-page-link href="./help"
+    >Help</a
+  ><a
+    id="nav-changelog"
+    aria-current={here('changelog')}
+    data-page-link
+    href="./changelog"
+    >What's new</a
+  ><button
+    id="nav-more"
+    aria-current={inMore ? 'true' : undefined}
+    type="button"
+    aria-expanded="false"
+    aria-controls="more-menu"
+  >
+    More
+  </button>
+</nav>
+<div id="more-menu" class="more-menu" role="group" aria-label="More" hidden>
+  <a id="more-settings" data-page-link href="./settings">Settings</a
+  ><a id="more-help" aria-current={here('help')} data-page-link href="./help"
+    >Help</a
+  ><a
+    id="more-changelog"
+    aria-current={here('changelog')}
+    data-page-link
+    href="./changelog"
+    >What's new</a
+  >
+</div>

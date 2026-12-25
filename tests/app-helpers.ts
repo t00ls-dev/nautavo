@@ -1,6 +1,5 @@
 import {
   expect,
-  test,
   type APIRequestContext,
   type BrowserContext,
   type Page,
@@ -135,9 +134,9 @@ export const shareMock = () => {
 /** The files shared on `page` (`shareMock`), as name and type. */
 export const sharedFiles = (page: Page) =>
   page.evaluate(() => (window as unknown as { shared?: string[] }).shared);
-/** The development server Playwright starts (playwright.config.ts). */
+/** The build with accounts (playwright.config.ts). */
 export const base = 'http://127.0.0.1:5173/';
-/** The production preview the offline tests use. */
+/** The site's own build, without accounts, as a copy of the project is. */
 export const previewBase = 'http://127.0.0.1:4175/';
 /** A build for the preview, in the development mode (src/dev-mode.ts). */
 export const devBase = 'http://127.0.0.1:4176/';
@@ -368,35 +367,29 @@ export const gpxPoints = (xml: string): number[][] =>
     Number(m[2]),
   ]);
 
-/** The page's own src/saved-routes.ts, as the development server or the app of
- * react/ (docs/TESTING.md) gives it. */
+/** The page's own src/saved-routes.ts, which a build for the specs keeps in
+ * reach (TESTED, src/app/main.tsx). */
 export const libraryOf = (page: Page) =>
-  page.evaluateHandle(async (react) => {
-    type Library = typeof import('../src/saved-routes');
-    if (react)
-      return (window as unknown as { savedRoutes: Library }).savedRoutes;
-    const path: string = '/src/saved-routes.ts';
-    return (await import(/* @vite-ignore */ path)) as Library;
-  }, reactBuild());
+  page.evaluateHandle(
+    () =>
+      (
+        window as unknown as {
+          savedRoutes: typeof import('../src/saved-routes');
+        }
+      ).savedRoutes,
+  );
 
 /**
- * From now on, the page loads the app module `path` (as the development
- * server serves it) with `from` replaced by `to`; says whether it was.
+ * From now on, the page loads the app with `from`, code as it was written,
+ * replaced by `to`; says whether it was.
  */
-export async function replaceInModule(
-  page: Page,
-  path: string,
-  from: string,
-  to: string,
-) {
+export async function replaceInApp(page: Page, from: string, to: string) {
   const swap = { done: false };
-  // The app of react/ has every module in files of its own names.
   await page.route(
-    ({ pathname }) =>
-      reactBuild() ? /^\/assets\/.+\.js$/.test(pathname) : pathname === path,
+    ({ pathname }) => /^\/assets\/.+\.js$/.test(pathname),
     async (route) => {
       // None: the page or the test ended with a file still on its way, as
-      // the app of react/ takes some once the page is idle.
+      // the app takes some once the page is idle.
       const file = await route
         .fetch()
         .then(async (response) => ({ response, code: await response.text() }))
@@ -606,22 +599,13 @@ export async function openTripOptions(page: Page) {
     await options.locator('> summary').click();
 }
 
-/** Whether the build of react/ is tested (react.config.ts). */
-export const reactBuild = () => test.info().config.metadata.react === true;
-/** For a spec about the app of react/ alone: the site's own run skips it. */
-export const reactOnly = () =>
-  test.skip(() => !reactBuild(), 'about the app of react/');
-
-/**
- * Compares the track just imported with the roads: the current app does it by
- * itself, and the app of react/ only by Calculate route.
- */
+/** Compares the track just imported with the roads, which only Calculate
+ * route does. */
 export async function compareTrack(page: Page) {
-  if (!reactBuild()) return;
   await expect(page.locator('#download')).toBeEnabled();
   await page.locator('#calculate').click();
 }
-/** The app's four areas, in the main navigation (src/app-areas.ts). */
+/** The app's four areas, in the main navigation (src/app/AppNav.tsx). */
 export type AppArea =
   'plan' | 'saved' | 'account' | 'settings' | 'help' | 'changelog';
 /**
@@ -737,8 +721,7 @@ export async function mapLibrary(request: APIRequestContext, url: string) {
   return /data-map="([^ "]+)/.exec(html)?.[1] ?? '/assets/maplibre-gl-';
 }
 
-/** Waits until the app answers: at once in the current one, which does as its
- * page loads, and in the app of react/ once it has taken its HTML over. */
+/** Waits until the app answers, once it has taken its page's HTML over. */
 export const taken = (page: Page) =>
   expect(page.locator('html')).not.toHaveAttribute('data-first');
 

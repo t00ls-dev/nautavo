@@ -4,7 +4,7 @@ There are two ways to run a copy: the static files alone, on any web server, or 
 
 In both, set `SITE_URL` to your address so the canonical and sharing URLs, the sitemap and robots.txt name it instead of nautavo.com (`src/site.ts`). It must be the root of a host: the app is built for the `/` base, and the build stops with an error for a path, query or fragment.
 
-`SITE_URL` does not change the texts. [`privacy.html`](../privacy.html) and [`terms.html`](../terms.html) describe nautavo.com, its services and its contact address, so write your own before publishing a copy.
+`SITE_URL` does not change the texts. The privacy page and the terms ([`src/articles/privacy/`](../src/articles/privacy/), [`src/articles/terms/`](../src/articles/terms/)) describe nautavo.com, its services and its contact address, so write your own before publishing a copy.
 
 ## Static files only
 

@@ -82,13 +82,3 @@ export function onlineAttempt(): (attempt: () => void) => boolean {
     return true;
   };
 }
-
-/** Shows `notice` while the browser reports no connection. */
-export function watchConnection(notice: HTMLElement): void {
-  const update = () => {
-    notice.hidden = navigator.onLine;
-  };
-  update();
-  window.addEventListener('online', update);
-  window.addEventListener('offline', update);
-}

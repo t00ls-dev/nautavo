@@ -13,7 +13,7 @@ import { waveOnce } from './navi-wave';
 import { AREA_LOOKS, navControl, opensElsewhere, setupMore } from './app-nav';
 import { watchInput } from './focus-ring';
 import { linkPages, openSection } from './page-links';
-import './styles';
+import './style.css';
 // Shared by the separate pages: help, What's new, the comparisons, the guides,
 // privacy and terms, each named by its body's data-page.
 const PAGES = [
@@ -35,7 +35,8 @@ const language: Language = isLanguage(linked) ? linked : preferredLanguage();
 const navWords: [HTMLElement, string][] = [];
 /**
  * The pages opened on their own carry the planner's main navigation
- * (src/page-nav.html, src/app-nav.ts), its areas as links to their addresses.
+ * (src/components/PageNav.astro, src/app-nav.ts), its areas as links to their
+ * addresses.
  */
 function setupNav() {
   for (const [area, look] of Object.entries(AREA_LOOKS))

@@ -9,15 +9,30 @@ const ROOT = resolve(__dirname, '..');
 /** The absolute path of a repository file or folder, such as `docs`. */
 export const repoPath = (path: string): string => resolve(ROOT, path);
 
-/** The text of a repository file, such as `plan.html` or `src/seo.ts`. */
+/** The text of a repository file, such as `src/seo.ts`. */
 export const readRepoFile = (path: string): string =>
   readFileSync(resolve(ROOT, path), 'utf8');
 
+/** The builds the unit tests read pages of (tests/built-pages.ts). */
+export type Built = 'site' | 'preview';
+/** Their folder. */
+export const BUILT = '.unit-test.local';
+/** A page as the build has it, such as `plan.html`. */
+export const readPage = (page: string, built: Built = 'site'): string =>
+  readRepoFile(`${BUILT}/${built}/${page}`);
+/** Every page of the site, but those of the app's areas beside Plan, which
+ * have no address of their own name (public/_redirects). */
+export const builtPages = (): string[] =>
+  readdirSync(resolve(ROOT, BUILT, 'site')).filter((file) =>
+    file.endsWith('.html'),
+  );
+
 /** The application's TypeScript sources, as paths like `src/seo.ts`. */
 export const sourceFiles = (): string[] =>
-  readdirSync(resolve(ROOT, 'src'))
-    .filter((file) => file.endsWith('.ts'))
-    .map((file) => `src/${file}`);
+  readdirSync(resolve(ROOT, 'src'), { recursive: true, encoding: 'utf8' })
+    .filter((file) => /\.tsx?$/.test(file))
+    .map((file) => `src/${file}`)
+    .sort();
 
 /** Binary and generated files, never read as text. */
 const NOT_TEXT =

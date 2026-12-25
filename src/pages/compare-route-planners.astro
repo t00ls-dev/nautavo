@@ -1,0 +1,23 @@
+---
+import English from '../articles/compare-route-planners/en.astro';
+import Portuguese from '../articles/compare-route-planners/pt.astro';
+import { faq } from '../articles/compare-route-planners/faq';
+import TextLayout from '../layouts/TextLayout.astro';
+---
+
+<TextLayout
+  page="compare"
+  class="help-page content-page"
+  article={{
+    headline: {
+      en: 'Route planners compared',
+      pt: 'Comparativo de planejadores de rotas',
+    },
+    datePublished: '2026-12-05',
+    dateModified: '2026-12-15',
+    faq,
+  }}
+>
+  <English />
+  <Portuguese />
+</TextLayout>

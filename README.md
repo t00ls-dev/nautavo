@@ -60,26 +60,26 @@ The [Help page](https://nautavo.com/help) and [services and privacy](docs/SERVIC
 npm ci            # install with Node.js 22.23.4+ (.nvmrc; Node 24.15+ and 26+ also supported)
 npm run dev       # serve at http://localhost:5173/
 npm run build     # type-check and build the production version
-npm run preview   # preview the production build
+npm run preview   # serve that build with its Worker at http://localhost:4173/
 ```
 
 ## Validation
 
 ```sh
-npx playwright install chromium            # once, for browser tests
-npm run lint                               # ESLint
-npm run format:check                       # Prettier
-npm run knip                               # unused files, exports and dependencies
-npx vitest run tests/<name>.test.ts        # each unit test file the change affects (public services mocked)
-npm run test:react -- tests/<name>.spec.ts # each browser spec the change affects
-npm run build                              # TypeScript check and production build
+npx playwright install chromium              # once, for browser tests
+npm run lint                                 # ESLint
+npm run format:check                         # Prettier
+npm run knip                                 # unused files, exports and dependencies
+npx vitest run tests/<name>.test.ts          # each unit test file the change affects (public services mocked)
+npm run test:browser -- tests/<name>.spec.ts # each browser spec the change affects
+npm run build                                # TypeScript check and production build
 ```
 
-Locally, run only the test files the change affects, named on the command line. The complete unit and browser suites (`npm test`, `npm run test:react`) run only in GitHub Actions, in every pull request's CI. Opt-in checks that use real services, local files or the real Worker (`npm run test:integration`, `npm run test:tracks`, `npm run test:worker`, `npm run measure`, `npm run lighthouse`, `node scripts/browser-check.mjs`) are described in [docs/TESTING.md](docs/TESTING.md#local-validation).
+Locally, run only the test files the change affects, named on the command line. The complete unit and browser suites (`npm test`, `npm run test:browser`) run only in GitHub Actions, in every pull request's CI. Opt-in checks that use real services, local files or the real Worker (`npm run test:integration`, `npm run test:tracks`, `npm run test:worker`, `npm run measure`, `npm run lighthouse`, `node scripts/browser-check.mjs`) are described in [docs/TESTING.md](docs/TESTING.md#local-validation).
 
 ## Deployment
 
-GitHub Actions runs checks on pull requests and pushes to `main`, and successful builds of the current `main` commit deploy to Cloudflare Workers, as static assets, at `https://nautavo.com/`. A Lighthouse workflow, run on demand, audits the live site. Changes reach `main` only through pull requests that pass CI. Vite uses `/` as its base path; see the [brand and hosting notes](docs/BRAND.md) before changing the hosting path. To publish your own copy at another domain, see [self-hosting](docs/SELF-HOSTING.md).
+GitHub Actions runs checks on pull requests and pushes to `main`, and successful builds of the current `main` commit deploy to Cloudflare Workers, as static assets, at `https://nautavo.com/`. A Lighthouse workflow, run on demand, audits the live site. Changes reach `main` only through pull requests that pass CI. The site uses `/` as its base path; see the [brand and hosting notes](docs/BRAND.md) before changing the hosting path. To publish your own copy at another domain, see [self-hosting](docs/SELF-HOSTING.md).
 
 ## Contributing
 

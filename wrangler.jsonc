@@ -85,7 +85,7 @@
   "analytics_engine_datasets": [
     { "binding": "PROXY_USAGE", "dataset": "nautavo_proxy_usage_local" },
   ],
-  // ACCOUNTS is read by the build too (vite.config.ts): a page built for an
+  // ACCOUNTS is read by the build too (config/profile.ts): a page built for an
   // environment without accounts has no account section. Turnstile's site key
   // is not here: the build takes it from VITE_PUBLIC_TURNSTILE_SITE_KEY, out
   // of the repository, and without it shows no account section either.

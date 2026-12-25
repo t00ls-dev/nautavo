@@ -2,15 +2,15 @@ import { defineConfig } from '@playwright/test';
 import process from 'node:process';
 import { workerServer } from './worker-server';
 
-// What a person keeps, and a page left open, as the site goes from the current
-// app to the app of react/ and back (switch.ts, docs/TESTING.md). Opt-in, with
+// What a person keeps, and a page left open, as the site goes from one
+// version to the next and back (switch.ts, docs/TESTING.md). Opt-in, with
 // `npm run test:switch`, on two finished builds with accounts:
-//   CURRENT  the folder of the current app's (default: .switch-test.local/current)
-//   REACT    the folder of the app of react/ (default: .switch-test.local/react)
-const { CURRENT, REACT } = process.env;
+//   BEFORE  the folder of the version live (default: .switch-test.local/before)
+//   AFTER   the folder of the next one (default: .switch-test.local/after)
+const { BEFORE, AFTER } = process.env;
 const versions = {
-  current: { site: CURRENT ?? '.switch-test.local/current', port: 4200 },
-  react: { site: REACT ?? '.switch-test.local/react', port: 4204 },
+  before: { site: BEFORE ?? '.switch-test.local/before', port: 4200 },
+  after: { site: AFTER ?? '.switch-test.local/after', port: 4204 },
 };
 export type Version = keyof typeof versions;
 export type VersionPorts = Record<Version, { port: number }>;

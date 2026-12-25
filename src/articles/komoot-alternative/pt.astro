@@ -1,0 +1,215 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="pt-BR" id="komoot-pt" hidden>
+  <h1>Nautavo, uma alternativa ao Komoot para planejar rotas</h1>
+  <p>
+    O Nautavo planeja rotas no navegador e mostra o que há ao longo delas: o
+    clima na hora em que você passa por cada lugar, a elevação, o pavimento e as
+    travessias. O Komoot é um aplicativo de atividades ao ar livre feito em
+    torno da navegação e da comunidade. Esta página compara os dois lado a lado,
+    diz onde cada um é melhor e mostra como levar suas rotas do Komoot para o
+    Nautavo. Os recursos do Komoot foram conferidos no site oficial e nas
+    páginas de ajuda dele em dezembro de 2026.
+  </p>
+  <h2>Nautavo e Komoot em resumo</h2>
+  <p>
+    O Nautavo é um planejador de rotas que roda em qualquer navegador, no
+    celular ou no computador, sem instalar nada. Você cria e edita a rota,
+    confere o clima, a elevação, o pavimento e as travessias ao longo dela e
+    leva a rota como arquivo GPX, TCX ou FIT, livreto impresso ou link. O Komoot
+    é um aplicativo de atividades ao ar livre para iOS e Android, com site,
+    planejamento por modalidade, mapas offline, navegação por voz e uma
+    comunidade que compartilha Destaques.
+  </p>
+  <h2>Lado a lado</h2>
+  <div
+    class="compare-table"
+    tabindex="0"
+    role="region"
+    aria-label="Nautavo e Komoot comparados"
+  >
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Recurso</th>
+          <th scope="col">Nautavo</th>
+          <th scope="col">Komoot</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Clima ao longo da rota</th>
+          <td>Previsão na hora em que você passa por cada lugar</td>
+          <td>Sim</td>
+        </tr>
+        <tr>
+          <th scope="row">Exportar arquivos</th>
+          <td>
+            Trilha completa em GPX, e percursos TCX e FIT com as curvas, quando
+            disponíveis
+          </td>
+          <td>GPX, só o traçado</td>
+        </tr>
+        <tr>
+          <th scope="row">Impressão</th>
+          <td>
+            Livreto em PDF com o mapa e, quando disponíveis, perfil, curvas e
+            clima
+          </td>
+          <td></td>
+        </tr>
+        <tr>
+          <th scope="row">Onde funciona</th>
+          <td>Qualquer navegador, no celular ou no computador</td>
+          <td>Aplicativos para iOS e Android, e site</td>
+        </tr>
+        <tr>
+          <th scope="row">Importar arquivos</th>
+          <td>GPX, FIT e TCX, conferidos com as ruas</td>
+          <td>GPX, FIT e TCX</td>
+        </tr>
+        <tr>
+          <th scope="row">Detalhes da via</th>
+          <td>
+            Pavimento pelo Open<wbr />Street<wbr />Map, pontes, túneis, balsas e
+            pedágios
+          </td>
+          <td>Tipos de via e de piso</td>
+        </tr>
+        <tr>
+          <th scope="row">Perfil de elevação</th>
+          <td>Sim, com as subidas</td>
+          <td>Sim</td>
+        </tr>
+        <tr>
+          <th scope="row">Planejamento</th>
+          <td>
+            Pelas ruas, com Preferir vias principais e Evitar vias sem asfalto
+          </td>
+          <td>Por ruas e trilhas, por modalidade</td>
+        </tr>
+        <tr>
+          <th scope="row">Código aberto</th>
+          <td>Sim, licença MIT</td>
+          <td></td>
+        </tr>
+        <tr>
+          <th scope="row">Navegação por voz</th>
+          <td>Experimental, no navegador com a tela ligada</td>
+          <td>Sim, no aplicativo</td>
+        </tr>
+        <tr>
+          <th scope="row">Mapas offline</th>
+          <td>Não</td>
+          <td>Sim</td>
+        </tr>
+        <tr>
+          <th scope="row">Comunidade</th>
+          <td>Não</td>
+          <td>Sim, Destaques</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Onde o Nautavo é melhor</h2>
+  <ul>
+    <li>
+      O clima quando você chega. O Nautavo mostra a previsão na hora em que você
+      passa por cada lugar, a partir da partida e da velocidade média que você
+      escolhe.
+    </li>
+    <li>
+      Arquivos para o seu aparelho. Exporta a trilha completa em GPX, além de
+      percursos TCX e FIT com um ponto em cada curva.
+    </li>
+    <li>
+      Impressão. Imprimir rota gera um livreto em PDF para papel A4, com o mapa,
+      o perfil, as instruções curva a curva e o clima.
+    </li>
+    <li>
+      Nada para instalar. Ele abre no navegador de qualquer celular ou
+      computador.
+    </li>
+    <li>
+      Arquivos de entrada. Importa GPX, FIT e TCX e confere a trilha importada
+      com as ruas.
+    </li>
+    <li>
+      Pavimento e travessias. Colore a rota pelo pavimento e mostra as pontes,
+      túneis, balsas, pedágios e fronteiras dela.
+    </li>
+    <li>
+      Atividades gravadas. Uma gravação abre numa página própria, onde você pode
+      revê-la com velocidade, frequência cardíaca, cadência e potência.
+    </li>
+    <li>
+      Compartilhamento. Um link abre os mesmos pontos da rota, e Imagem da rota
+      desenha a rota para as redes sociais; uma trilha importada é compartilhada
+      pelo arquivo.
+    </li>
+    <li>
+      Código aberto. O código é aberto, sob a licença MIT. As rotas salvas e os
+      lugares favoritos ficam no aparelho, ou sincronizam com a conta opcional;
+      <a href="./privacy" data-page-link
+        >as visitas são contadas sem cookies e sem identificar você</a
+      >.
+    </li>
+  </ul>
+  <h2>Onde o Komoot é melhor</h2>
+  <ul>
+    <li>
+      Navegação por voz. O aplicativo do Komoot dá instruções por voz curva a
+      curva e acha outro caminho quando você sai da rota. A navegação do Nautavo
+      é experimental e roda no navegador, que para de acompanhar a posição
+      quando a tela apaga.
+    </li>
+    <li>
+      Aplicativo e mapas offline. O Komoot continua funcionando sem sinal depois
+      que os mapas são baixados. O Nautavo precisa de conexão para abrir.
+    </li>
+    <li>
+      Planejamento por modalidade. O Komoot planeja de um jeito para ciclismo de
+      estrada, outro para mountain bike e outro para caminhada. O Nautavo
+      planeja pelas ruas, com instruções que seguem as regras de trânsito.
+    </li>
+    <li>
+      Comunidade. Quem usa o Komoot compartilha Destaques, fotos e dicas sobre
+      lugares. O Nautavo não tem recursos sociais.
+    </li>
+  </ul>
+  <h2>Como mudar do Komoot para o Nautavo</h2>
+  <ol>
+    <li>
+      No Komoot, abra uma rota salva e escolha baixar o arquivo GPX. O Komoot
+      exporta uma rota por vez.
+    </li>
+    <li>
+      No Nautavo, escolha Importar e selecione o arquivo. Arquivos GPX, FIT e
+      TCX funcionam.
+    </li>
+    <li>
+      O Nautavo confere a trilha com as ruas uma vez. Os trechos que ele
+      reconhece seguem a rua, e o resto fica como foi gravado.
+    </li>
+    <li>
+      Para guardar a rota, escolha Salvar rota e dê um nome a ela. Para levá-la
+      a um aparelho, use Exportar.
+    </li>
+  </ol>
+  <p>
+    A trilha importada mantém o traçado. As instruções de curva são carregadas
+    quando você abre o Itinerário ou exporta um percurso com as curvas. Veja a
+    <a href="./help" data-page-link>ajuda</a> para cada passo.
+  </p>
+  <h2>Perguntas frequentes</h2>
+  <Faq questions={faq.pt} />
+  <p class="compare-links">
+    Veja também o
+    <a href="./compare-route-planners" data-page-link
+      >comparativo de planejadores de rotas</a
+    >.
+  </p>
+</article>

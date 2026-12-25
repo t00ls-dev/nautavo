@@ -30,7 +30,7 @@ export interface SnackbarNotice {
 /**
  * Where the snackbar shows: the open modal dialog on top, whose outside is
  * inert while it shows, else the page. A dialog shown as modal by making the
- * rest of the page inert (`showAsModal` in account-ui.ts) counts as one.
+ * rest of the page inert (src/app/account/DeleteSheet.tsx) counts as one.
  */
 const host = (): HTMLElement =>
   [...document.querySelectorAll('dialog')]

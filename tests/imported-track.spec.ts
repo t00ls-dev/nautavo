@@ -6,7 +6,6 @@ import {
   gpxPoints,
   exportAs,
   compareTrack,
-  reactBuild,
   setLanguage,
 } from './app-helpers';
 import { at, north, road } from './local-frame';
@@ -67,9 +66,7 @@ const importTrack = (page: Page, points: [number, number][]) =>
 /** What the status line says as that ends with the track aligned. */
 const aligned = (page: Page) =>
   expect(page.locator('#status')).toHaveText(
-    reactBuild()
-      ? 'Route calculated along the imported track.'
-      : 'Track aligned to the roads.',
+    'Route calculated along the imported track.',
   );
 async function exported(page: Page) {
   const [download] = await Promise.all([
@@ -106,10 +103,7 @@ test('an import says so once, and a later failed import shows its error alone', 
     .poll(() =>
       page.evaluate(() => (window as unknown as { seen: string[] }).seen),
     )
-    .toEqual([
-      ...(reactBuild() ? [] : ['Checking the track against the roads…']),
-      'Route ready.',
-    ]);
+    .toEqual(['Route ready.']);
   await expect(line).toHaveAttribute('aria-live', 'off');
   // A file that is not a track: its error alone, the earlier notice gone.
   await page.locator('#import').setInputFiles({
@@ -192,9 +186,7 @@ test('a late track check keeps the error of a newer failed import', async ({
   });
   await importTrack(page, withZigzag);
   await compareTrack(page);
-  await expect(page.locator('#status')).toHaveText(
-    reactBuild() ? 'Calculating…' : 'Checking the track against the roads…',
-  );
+  await expect(page.locator('#status')).toHaveText('Calculating…');
   await page.locator('#import').setInputFiles({
     name: 'notes.txt',
     mimeType: 'text/plain',

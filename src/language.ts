@@ -129,20 +129,3 @@ export function setLanguage(lang: Language): void {
   speakLanguage(lang);
   translateDocument();
 }
-export function observeTranslations(): void {
-  let pending = false;
-  new MutationObserver(() => {
-    if (pending) return;
-    pending = true;
-    queueMicrotask(() => {
-      pending = false;
-      translateDocument();
-    });
-  }).observe(document.body, {
-    subtree: true,
-    childList: true,
-    characterData: true,
-    attributes: true,
-    attributeFilter: ['placeholder', 'aria-label', 'title'],
-  });
-}

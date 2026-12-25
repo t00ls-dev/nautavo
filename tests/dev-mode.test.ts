@@ -6,15 +6,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   devBrandFile,
   devIcons,
-  devPage,
   inDevelopment,
   isDevelopment,
-  withCookies,
 } from '../src/dev-mode';
-import { readRepoFile } from './repo-files';
-import viteConfig, { BUILD_INPUT } from '../vite.config';
-
-let config = viteConfig;
+import { siteProfile } from '../config/profile';
+import { builtPages, readPage, readRepoFile } from './repo-files';
 
 afterEach(() => void vi.unstubAllEnvs());
 
@@ -26,19 +22,15 @@ it("is on only in the environment the preview's entry makes, behind Access", () 
     expect(isDevelopment(env)).toBe(false);
 });
 
-it('gives each development build an ID of its own, even of one commit in one second', () => {
-  const buildId = () =>
-    JSON.parse(
-      (
-        config({ command: 'build', mode: 'production' }) as {
-          define: Record<string, string>;
-        }
-      ).define['import.meta.env.BUILD_ID'],
-    ) as string;
+it('gives each development build an ID of its own, even of one commit in one second', async () => {
+  const buildId = async () => {
+    const { constants } = await siteProfile(true);
+    return JSON.parse(constants['import.meta.env.BUILD_ID']) as string;
+  };
   vi.stubEnv('CLOUDFLARE_ENV', 'preview');
   vi.useFakeTimers({ now: Date.UTC(2026, 11, 19, 12) });
   try {
-    const ids = [buildId(), buildId()];
+    const ids = [await buildId(), await buildId()];
     for (const id of ids)
       expect(id).toMatch(/^([0-9a-f]{7,}(-dirty)?|unknown)-20261219T120000Z-/);
     expect(ids[0]).not.toBe(ids[1]);
@@ -46,34 +38,50 @@ it('gives each development build an ID of its own, even of one commit in one sec
     vi.useRealTimers();
   }
   vi.stubEnv('CLOUDFLARE_ENV', 'prod');
-  expect(buildId()).toBe('');
+  expect(await buildId()).toBe('');
 });
 
+/** The pages of a build, whose files' names have a hash of their contents,
+ * and whose stamp is of their own headers. */
+const pages = [
+  ...builtPages(),
+  ...['saved', 'settings', 'account'].map((area) => `areas/${area}.html`),
+];
+const unstamped = (html: string) =>
+  html
+    .replace(/<!-- Security headers [0-9a-f]{16} /, '<!-- Security headers ')
+    .replace(/(\/assets\/[\w.-]+)-[\w-]{8}(?=\.\w+)/g, '$1');
+
 it('changes only the icons and the indexing of a page', () => {
-  const pages = Object.values(BUILD_INPUT).filter((f) => f.endsWith('.html'));
-  expect(pages.length).toBeGreaterThan(5);
+  expect(pages.length).toBeGreaterThan(8);
   for (const file of pages) {
-    const source = readRepoFile(file);
-    const page = devPage(source);
+    const site = unstamped(readPage(file));
+    const page = unstamped(readPage(file, 'preview'));
     // Each icon the page names is the development one, and none is left.
-    expect(page, file).not.toMatch(/\/src\/brand\/icon(-\d+)?\.(svg|png)/);
-    expect(page, file).toContain('/src/brand/icon-dev-midnight.svg');
-    expect(page, file).toContain('/src/brand/icon-dev-midnight-180.png');
+    expect(page, file).not.toMatch(/\/assets\/icon(-\d+)?\.(svg|png)/);
+    expect(page, file).toContain('/assets/icon-dev-midnight.svg');
+    expect(page, file).toContain('/assets/icon-dev-midnight-180.png');
     expect(page, file).not.toMatch(/name="robots" content="index/);
-    // Nothing else: its title, names and header are the site's.
+    // Nothing else but the files of Development in Settings and how it asks
+    // for the manifest: its title, names and header are the site's.
     const rest = (html: string) =>
       html
         .replaceAll('icon-dev-midnight', 'icon')
-        .replace(/(<meta name="robots" content=")[^"]*/, '$1');
-    expect(rest(page), file).toBe(rest(source));
+        .replace(/(<meta name="robots" content=")[^"]*/, '$1')
+        .replace(/<link [^>]*href="\/assets\/dev-settings\.[^>]*>/g, '')
+        .replace(/ ?\/assets\/dev-settings\.\w+/g, '')
+        .replace(' crossorigin="use-credentials"', '');
+    expect(rest(page), file).toBe(rest(site));
   }
 });
 
-it("asks for the manifest with the site's cookies behind Access, and changes nothing else", () => {
-  const source = readRepoFile('plan.html');
-  const page = withCookies(source);
-  expect(page).toContain('<link rel="manifest" crossorigin="use-credentials"');
-  expect(page.replace(' crossorigin="use-credentials"', '')).toBe(source);
+it("asks for the manifest with the site's cookies behind Access", () => {
+  const link = '<link rel="manifest" crossorigin="use-credentials"';
+  // The page not found has none.
+  for (const file of pages.filter((file) => file !== '404.html')) {
+    expect(readPage(file, 'preview'), file).toContain(link);
+    expect(readPage(file), file).not.toContain('use-credentials');
+  }
 });
 
 describe('the Wrangler profile chooses the mode of a build', () => {
@@ -83,7 +91,7 @@ describe('the Wrangler profile chooses the mode of a build', () => {
   }
   /** The build's settings for the profile `name` (undefined for none), its
    * entry and variables changed by `change` (undefined removes one). */
-  function built(name: string | undefined, change: Change = {}) {
+  async function built(name: string | undefined, change: Change = {}) {
     const dir = mkdtempSync(path.join(tmpdir(), 'profile-'));
     const { config: wrangler } = ts.parseConfigFileTextToJson(
       'wrangler.jsonc',
@@ -99,45 +107,39 @@ describe('the Wrangler profile chooses the mode of a build', () => {
     vi.stubEnv('CLOUDFLARE_ENV', name);
     try {
       process.chdir(dir);
-      const { define, plugins, preview } = config({
-        command: 'build',
-        mode: 'production',
-      }) as {
-        define: Record<string, string>;
-        plugins: { name: string }[];
-        preview: { headers: Record<string, string> };
-      };
+      const { development, constants } = await siteProfile(true);
       return {
-        preview: define['import.meta.env.PREVIEW'],
-        hasId: define['import.meta.env.BUILD_ID'] !== '""',
-        cookies: define['import.meta.env.BEHIND_ACCESS'],
-        analytics: define['import.meta.env.VITE_PUBLIC_POSTHOG_KEY'],
-        noindex: 'X-Robots-Tag' in preview.headers,
-        icons: plugins.some(({ name }) => name === 'development-pages'),
+        development,
+        preview: constants['import.meta.env.PREVIEW'],
+        hasId: constants['import.meta.env.BUILD_ID'] !== '""',
+        cookies: constants['import.meta.env.BEHIND_ACCESS'],
+        analytics: constants['import.meta.env.VITE_PUBLIC_POSTHOG_KEY'],
       };
     } finally {
       process.chdir(root);
       rmSync(dir, { recursive: true });
     }
   }
-  const dev = { preview: 'true', hasId: true, noindex: true, icons: true };
-  const site = { preview: 'false', hasId: false, noindex: false, icons: false };
+  const dev = { development: true, preview: 'true', hasId: true };
+  const site = { development: false, preview: 'false', hasId: false };
 
-  it('preview in the development mode, prod and none as the site', () => {
-    expect(built('preview')).toMatchObject(dev);
-    expect(built('prod')).toMatchObject(site);
-    expect(built(undefined)).toMatchObject(site);
+  it('preview in the development mode, prod and none as the site', async () => {
+    expect(await built('preview')).toMatchObject(dev);
+    expect(await built('prod')).toMatchObject(site);
+    expect(await built(undefined)).toMatchObject(site);
   });
 
-  it('whatever the variables, ENV included', () => {
-    expect(built('preview', { vars: { ENV: 'prod' } })).toMatchObject(dev);
+  it('whatever the variables, ENV included', async () => {
+    expect(await built('preview', { vars: { ENV: 'prod' } })).toMatchObject(
+      dev,
+    );
     for (const vars of [{ ENV: 'dev' }, { BEHIND_ACCESS: 'on' }])
-      expect(built('prod', { vars })).toMatchObject(site);
+      expect(await built('prod', { vars })).toMatchObject(site);
   });
 
-  it('and an unknown or incoherent one stops it', () => {
+  it('and an unknown or incoherent one stops it', async () => {
     for (const name of ['dev', 'PREVIEW', 'preview '])
-      expect(() => built(name), name).toThrow('has no variables');
+      await expect(built(name), name).rejects.toThrow('has no variables');
     for (const [name, change] of [
       ['prod', { main: 'src/worker-preview.ts' }],
       ['preview', { main: undefined }],
@@ -145,22 +147,20 @@ describe('the Wrangler profile chooses the mode of a build', () => {
       ['preview', { vars: { BEHIND_ACCESS: undefined } }],
       ['preview', { vars: { BEHIND_ACCESS: 'off' } }],
     ] as [string, Change][])
-      expect(
-        () => built(name, change),
+      await expect(
+        built(name, change),
         `${name} ${JSON.stringify(change)}`,
-      ).toThrow('does not agree');
+      ).rejects.toThrow('does not agree');
   });
 
   it("keeps the preview's cookies for Access and out of the analytics", async () => {
     vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_of_the_site');
-    vi.resetModules();
-    ({ default: config } = await import('../vite.config'));
-    expect(built('preview')).toMatchObject({
+    expect(await built('preview')).toMatchObject({
       cookies: '"on"',
       analytics: '""',
     });
     // The site: the cookies of its account only, and the analytics.
-    expect(built('prod')).toMatchObject({
+    expect(await built('prod')).toMatchObject({
       cookies: '""',
       analytics: '"phc_of_the_site"',
     });

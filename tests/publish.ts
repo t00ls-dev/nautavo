@@ -36,9 +36,6 @@ test.use({ viewport: COMPUTER, locale: 'en-US', timezoneId: 'UTC' });
 
 const file = (version: Published, name: string) =>
   readFile(path.join(sites[version].site, name));
-/** The page a version has for an area: its own, or Plan's for all. */
-const pageOf = (version: Published, area: string) =>
-  file(version, `areas/${area}.html`).catch(() => file(version, 'plan.html'));
 const isAsset = ({ path }: { path: string }) => path.startsWith('/assets/');
 /** What went wrong with a file: not there, or a page in its place. */
 const lost = () =>
@@ -236,7 +233,9 @@ test('each version serves its own pages, and every file of both as it was built'
     for (const area of ['saved', 'settings', 'account']) {
       const page = await request.get(`${previewBase}${area}`);
       expect(page.status()).toBe(200);
-      expect(await page.body()).toEqual(await pageOf(version, area));
+      expect(await page.body()).toEqual(
+        await file(version, `areas/${area}.html`),
+      );
       expect(page.headers()['cache-control']).toContain('max-age=0');
       const slash = await request.get(`${previewBase}${area}/`, {
         maxRedirects: 0,

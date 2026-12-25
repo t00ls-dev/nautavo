@@ -1,7 +1,7 @@
 import { gunzipSync, strFromU8 } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CaptureResult } from 'posthog-js/dist/module.slim.no-external';
-import { readRepoFile } from './repo-files';
+import { readPage } from './repo-files';
 
 /** A route in the address, as a shared link carries it. */
 const ROUTE_HASH = '#v2=eJyrVkosLcnXzcnPS1eyUlAqzy_KSVGqBQBOOgdV';
@@ -187,7 +187,7 @@ describe('the events that may leave the page', () => {
         '$screen_width',
       ]),
     );
-    const page = readRepoFile('privacy.html').replace(/\s+/g, ' ');
+    const page = readPage('privacy.html').replace(/\s+/g, ' ');
     for (const words of [
       'time zone',
       "browser's language",

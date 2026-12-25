@@ -1,0 +1,14 @@
+---
+// Elevation, which src/elevation-ui.ts draws and React only puts in its place
+// in Plan (src/app/plan/RouteTabs.tsx).
+---
+
+<details id="elevation" class="elevation">
+  <summary>Elevation</summary>
+  <p id="elevation-status" class="hint" role="status"></p>
+  <button id="elevation-retry" type="button" hidden>Try again</button>
+  <div class="elevation-body">
+    <div id="elevation-chart"></div>
+    <div id="elevation-stats" class="elevation-stats"></div>
+  </div>
+</details>

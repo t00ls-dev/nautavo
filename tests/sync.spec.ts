@@ -44,7 +44,7 @@ import {
   mockTurnDirections,
   openSavedRoutes,
   openTab,
-  replaceInModule,
+  replaceInApp,
   routeBeforeTurns,
   openArea,
 } from './app-helpers';
@@ -291,9 +291,8 @@ const after = (cursor: string) =>
  * later version's format, as after an update; says whether it did.
  */
 const readLaterVersion = (page: Page) =>
-  replaceInModule(
+  replaceInApp(
     page,
-    '/src/core.ts',
     'x.version !== 1 ||',
     '(x.version !== 1 && x.version !== 9) ||',
   );

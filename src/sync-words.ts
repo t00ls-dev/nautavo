@@ -1,5 +1,5 @@
 // How the page words what the account's sync left on this device, shared by
-// My account (src/account-ui.ts) and Saved routes (src/library-ui.ts).
+// My account (src/app/account/) and Saved routes (src/app/SavedArea.tsx).
 import { getLanguage } from './i18n';
 import type { NotOnAccount, Refusal } from './saved-routes';
 import type { AccountSpace, SyncKind } from './sync-format';

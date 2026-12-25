@@ -1,8 +1,9 @@
 // Security headers of every response: the static files through _headers
-// (vite.config.ts), the Worker's own answers (src/worker.ts) and the local
-// servers, so the browser tests run under the same policy.
-// With its extension, like every runtime import of a file vite.config.ts
-// loads (src/worker.ts too), for Vite's native config loader.
+// (config/site-files.ts), the Worker's own answers (src/worker.ts) and the
+// development server (config/dev-server.ts), so the app always runs under the
+// same policy.
+// With its extension, like every runtime import of a file the configuration
+// loads (config/, src/worker.ts too), which Node.js itself reads.
 import { DEFAULT_SITE_URL } from './site.ts';
 
 /** What the app loads, by kind. Services must be https on the published
@@ -81,7 +82,7 @@ const ANALYTICS_SOURCES = ['https://eu.i.posthog.com'];
  */
 const TURNSTILE_SOURCES = ['https://challenges.cloudflare.com'];
 
-/** What a build adds to the app (vite.config.ts): the analytics, with their
+/** What a build adds to the app (config/profile.ts): the analytics, with their
  * key, and the account, where its environment has accounts. */
 export interface BuildSources {
   analytics?: boolean;
@@ -204,13 +205,12 @@ const publishedHeaders = (
 ];
 
 /**
- * A page with a stamp of the security headers its build publishes, as an
- * HTML comment. A page whose text is unchanged is revalidated, and a browser
+ * The stamp of the security headers its build publishes that each page has, as
+ * an HTML comment. A page whose text is unchanged is revalidated, and a browser
  * then keeps its stored headers: one a new build removes would stay. The
  * stamp changes the page with its headers, so every browser takes both anew.
  */
-export async function withHeadersStamp(
-  html: string,
+export async function headersStamp(
   site = DEFAULT_SITE_URL,
   sources: BuildSources = {},
   noindex = false,
@@ -224,8 +224,5 @@ export async function withHeadersStamp(
   const stamp = [...new Uint8Array(digest).slice(0, 8)]
     .map((byte) => byte.toString(16).padStart(2, '0'))
     .join('');
-  return html.replace(
-    '</head>',
-    `  <!-- Security headers ${stamp} (src/security-headers.ts) -->\n  </head>`,
-  );
+  return `<!-- Security headers ${stamp} (src/security-headers.ts) -->`;
 }

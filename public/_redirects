@@ -1,5 +1,6 @@
-# The app's addresses (docs/HOSTING.md, read by vite.config.ts too): its areas
-# are one page, plan.html, which /saved, /account and /settings serve as well.
+# The app's addresses (docs/HOSTING.md, read by config/dev-server.ts too). Plan
+# is plan.html; the other areas are the same app, in pages of a folder that only
+# these rules name, so no address but their own serves them.
 # The root has no page yet and goes to Plan for now: a temporary redirect, so
 # a home page can take its place. The query goes along, and the browser keeps
 # the fragment, which holds a link's route.
@@ -8,6 +9,6 @@
 /saved/ /saved 307
 /account/ /account 307
 /settings/ /settings 307
-/saved /plan 200
-/account /plan 200
-/settings /plan 200
+/saved /areas/saved 200
+/account /areas/account 200
+/settings /areas/settings 200

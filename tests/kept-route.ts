@@ -27,8 +27,8 @@ import { record } from './library-fixture';
 import { mapCanvas, routeLineAt } from './map-helpers';
 import { readFile } from 'node:fs/promises';
 
-// What a person keeps, as acceptance-routes.spec.ts and the React app's
-// own spec (react-areas.spec.ts) both check it (docs/TESTING.md).
+// What a person keeps, as acceptance-routes.spec.ts and area-changes.spec.ts
+// both check it (docs/TESTING.md).
 
 const round = (n: number) => Math.round(n * 1e6) / 1e6;
 /** A road from Start, west, to Destination, east on the same parallel. */

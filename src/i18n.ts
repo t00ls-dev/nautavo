@@ -322,7 +322,7 @@ const pt: Record<string, string> = {
   Delete: 'Excluir',
   'Save backup': 'Salvar backup',
   'Import backup': 'Importar backup',
-  // The optional account in Settings (src/account-ui.ts).
+  // The optional account (src/app/account/).
   'My account': 'Minha conta',
   'Sent to': 'Enviado para',
   'Edit email': 'Editar e-mail',
@@ -483,7 +483,6 @@ const pt: Record<string, string> = {
   'Unnamed road': 'Via sem nome',
   'Zoom in': 'Aproximar',
   'Zoom out': 'Afastar',
-  'Place your start on the map': 'Posicione o início no mapa',
 
   'Plan your route': 'Criar rota',
   Points: 'Pontos',
@@ -503,13 +502,13 @@ const pt: Record<string, string> = {
   'Release to remove': 'Solte para remover',
   'Prefer main roads': 'Preferir vias principais',
   Settings: 'Ajustes',
-  // The main navigation's areas (src/app-areas.ts).
+  // The main navigation's areas (src/app/AppNav.tsx).
   Main: 'Principal',
   Plan: 'Planejar',
   Saved: 'Salvos',
   More: 'Mais',
   'Loading…': 'Carregando…',
-  // Opening a saved route over unsaved work (src/library-ui.ts).
+  // Opening a saved route over unsaved work (src/app/SavedArea.tsx).
   'Open another route?': 'Abrir outra rota?',
   'The route you are editing is not saved. Opening this one replaces it; Undo brings it back.':
     'A rota em edição não está salva. Abrir esta a substitui; Desfazer a traz de volta.',
@@ -540,11 +539,6 @@ const pt: Record<string, string> = {
   'Link copied.': 'Link copiado.',
   'Link copied. Opening it recalculates the route, which can differ from the imported track; share the GPX for the exact track.':
     'Link copiado. Ao abrir, a rota é recalculada e pode diferir da trilha importada; compartilhe o GPX para a trilha exata.',
-  'Checking the track against the roads…': 'Conferindo a trilha com as ruas…',
-  'Route imported. No connection: the track will be checked against the roads when the connection returns.':
-    'Rota importada. Sem conexão: a trilha será conferida com as ruas quando a conexão voltar.',
-  'Route imported. The track could not be checked against the roads now.':
-    'Rota importada. Não foi possível conferir a trilha com as ruas agora.',
   '1 point far from the track was not imported.':
     '1 ponto longe da trilha não foi importado.',
   '1 point past the 50-point limit was not imported.':
@@ -1128,7 +1122,7 @@ const patterns: Words['patterns'] = [
       `Limite de uso ${kind === 'Weather' ? 'do clima' : 'da elevação'} atingido. Tente em ${n}${unit}.`,
   ],
   [/^Recalculate in (\d+) s$/, (n) => `Recalcular em ${n} s`],
-  // The account's last sync and its request limits (src/account-ui.ts).
+  // The account's last sync and its request limits (src/app/account/).
   [/^Synced at (.+)$/, (time) => `Sincronizado às ${time}`],
   [
     /^([\d.,]+|< 1) KB of ([\d.,]+) KB$/,
