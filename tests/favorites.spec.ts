@@ -31,6 +31,7 @@ import {
   expectSaved,
   openFavorites,
   exportAs,
+  geocodeRoute,
   pauseClock,
 } from './app-helpers';
 import { closeDevices, device } from './account-browser';
@@ -1743,4 +1744,163 @@ for (const { list, open, rows, message, tab } of LISTS)
     await page.clock.runFor(8100);
     await expect(undo).toHaveCount(0);
     await expect(row).toBeFocused();
+  });
+
+/** Keeps My location waiting until `answerLocation`. */
+const holdLocation = (page: Page) =>
+  page.addInitScript(() => {
+    const asked: { found: PositionCallback; failed: PositionErrorCallback }[] =
+      [];
+    Object.assign(window, { asked });
+    Object.defineProperty(navigator.geolocation, 'getCurrentPosition', {
+      value: (found: PositionCallback, failed: PositionErrorCallback) =>
+        asked.push({ found, failed }),
+    });
+  });
+/** Answers every My location waiting: at `coord`, or refused. */
+const answerLocation = (page: Page, coord: [number, number] | null) =>
+  page.evaluate((coord) => {
+    const { asked } = window as unknown as {
+      asked: { found: PositionCallback; failed: PositionErrorCallback }[];
+    };
+    for (const { found, failed } of asked.splice(0))
+      if (coord)
+        found({
+          coords: { latitude: coord[0], longitude: coord[1], accuracy: 5 },
+        } as GeolocationPosition);
+      else failed({ code: 1 } as GeolocationPositionError);
+  }, coord);
+/** Opens Home's edit and asks for My location in it. */
+async function locateHome(page: Page) {
+  await editOf(page, 'Home').click();
+  const sheet = page.locator('#favorite-dialog');
+  await sheet.locator('#favorite-where').focus();
+  await sheet.getByRole('option', { name: 'My location' }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as unknown as { asked: unknown[] }).asked.length,
+      ),
+    )
+    .toBe(1);
+  return sheet;
+}
+/** Leaves the sheet for Work's edit, with a name typed in it. */
+async function onToWork(page: Page) {
+  const sheet = page.locator('#favorite-dialog');
+  await sheet.locator('#favorite-cancel').click();
+  await expect(sheet).toBeHidden();
+  await editOf(page, 'Work').click();
+  await sheet.locator('#favorite-name').fill('Office');
+}
+/** Work's edit is as `onToWork` left it. */
+async function workAsLeft(page: Page) {
+  await page.waitForTimeout(300);
+  const sheet = page.locator('#favorite-dialog');
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator('#favorite-name')).toHaveValue('Office');
+  await expect(sheet.locator('#favorite-where')).toHaveValue(
+    '-22.93000, -43.24000',
+  );
+  await expect(sheet.locator('#favorite-error')).toBeHidden();
+}
+
+test('a location refused late says so only in the favorite sheet that asked for it', async ({
+  browser,
+}) => {
+  const page = await keeping(browser, {
+    beforeReload: (page) => void holdLocation(page),
+  });
+  await openFavorites(page);
+  const sheet = await locateHome(page);
+  await onToWork(page);
+  await answerLocation(page, null);
+  await workAsLeft(page);
+  await sheet.locator('#favorite-cancel').click();
+  await locateHome(page);
+  await answerLocation(page, null);
+  await expect(sheet.locator('#favorite-error')).toHaveText(
+    'Your location is not available.',
+  );
+});
+
+test('a search that fails late says so only in the favorite sheet that made it', async ({
+  browser,
+}) => {
+  const page = await keeping(browser);
+  const asked: (() => void)[] = [];
+  await page.route(geocodeRoute('search'), async (route) => {
+    await new Promise<void>((resolve) => asked.push(resolve));
+    await route.fulfill({ status: 502, json: { error: 'upstream' } });
+  });
+  await openFavorites(page);
+  const sheet = page.locator('#favorite-dialog');
+  const search = async (text: string) => {
+    await editOf(page, 'Home').click();
+    await sheet.locator('#favorite-where').fill(text);
+    await sheet.locator('#favorite-where').press('Enter');
+    await expect.poll(() => asked.length).toBe(1);
+  };
+  const fail = () => asked.pop()!();
+  await search('Bakery street');
+  await onToWork(page);
+  fail();
+  await workAsLeft(page);
+  await sheet.locator('#favorite-cancel').click();
+  await search('Market street');
+  fail();
+  await expect(sheet.locator('#favorite-error')).toHaveText(
+    'Search is unavailable right now.',
+  );
+});
+
+/** Keeps what is written to the favorites from ending until `endWrites`. */
+const holdWrites = (page: Page) =>
+  page.evaluate(() => {
+    const held = { on: true, abort: false };
+    Object.assign(window, { held });
+    const proto = IDBDatabase.prototype;
+    const transaction = Object.getOwnPropertyDescriptor(proto, 'transaction')!
+      .value as IDBDatabase['transaction'];
+    proto.transaction = function (this: IDBDatabase, names, mode, options) {
+      const tx = Reflect.apply(transaction, this, [names, mode, options]);
+      if (mode !== 'readwrite') return tx;
+      const wait = () => {
+        if (held.on) tx.objectStore('favorites').count().onsuccess = wait;
+        else if (held.abort) tx.abort();
+      };
+      wait();
+      return tx;
+    };
+  });
+const endWrites = (page: Page, abort: boolean) =>
+  page.evaluate(
+    (abort) =>
+      Object.assign((window as unknown as { held: object }).held, {
+        on: false,
+        abort,
+      }),
+    abort,
+  );
+for (const ends of ['well', 'badly'] as const)
+  test(`a save that ends late and ${ends} leaves the sheet of another favorite as it is`, async ({
+    browser,
+  }) => {
+    const page = await keeping(browser);
+    await openFavorites(page);
+    await holdWrites(page);
+    const sheet = page.locator('#favorite-dialog');
+    await editOf(page, 'Home').click();
+    await sheet.locator('#favorite-name').fill('Zoo');
+    await sheet.locator('#favorite-save').click();
+    await onToWork(page);
+    await hearSnackbar(page);
+    await endWrites(page, ends === 'badly');
+    await workAsLeft(page);
+    // It was saved all the same, and that is said; or it was not.
+    const saved = ends === 'well';
+    expect(await heard(page, SAID.en.saved)).toHaveLength(saved ? 1 : 0);
+    await expect(page.locator('#favorite-list strong')).toHaveText(
+      saved ? ['Work', 'Zoo'] : ['Home', 'Work'],
+    );
   });

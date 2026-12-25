@@ -73,6 +73,9 @@ export function favoriteDialog(services: {
     place?: string | undefined;
     shown: string;
   } | null = null;
+  /** Whether `edit` is still what the sheet is open for: an answer that comes
+   * later than that is not for what it shows. */
+  const asking = (edit: FavoriteEdit | null) => dialog.open && current === edit;
   const kind = () =>
     (kinds.find((k) => k.checked)?.value ?? 'place') as FavoriteKind;
   const fail = (message: string) => {
@@ -104,11 +107,15 @@ export function favoriteDialog(services: {
       {
         label: 'My location',
         icon: 'locate',
-        run: () =>
-          void services
-            .locate()
-            .then((coord) => choose(coord))
-            .catch(() => fail('Your location is not available.')),
+        run: () => {
+          const edit = current;
+          void services.locate().then(
+            (coord) => choose(coord),
+            () => {
+              if (asking(edit)) fail('Your location is not available.');
+            },
+          );
+        },
       },
     ],
   });
@@ -123,9 +130,10 @@ export function favoriteDialog(services: {
     const coord = parseCoordinates(query);
     if (coord) return choose(coord);
     if (query.length < 3) return fail('Enter a place or valid coordinates.');
+    const edit = current;
     void services.search(query).then(
       (found) => {
-        if (!dialog.open || where.value.trim() !== query) return;
+        if (!asking(edit) || where.value.trim() !== query) return;
         if (!found.length)
           return fail(
             'No address found. Try a nearby street, city, or coordinates.',
@@ -143,7 +151,9 @@ export function favoriteDialog(services: {
           }),
         );
       },
-      () => fail('Search is unavailable right now.'),
+      () => {
+        if (asking(edit)) fail('Search is unavailable right now.');
+      },
     );
   });
   // Home and Work fill an empty name, or replace the other's default.
@@ -175,10 +185,12 @@ export function favoriteDialog(services: {
     error.hidden = true;
     void edit.save(name.value, kind(), place.coord, place.place).then(
       () => {
-        dialog.close();
+        // Saved even if the sheet was left meanwhile, or is on another by now.
+        if (asking(edit)) dialog.close();
         edit.saved();
       },
       (e: unknown) => {
+        if (!asking(edit)) return;
         fail((e as Error).message);
         name.focus();
       },
