@@ -798,10 +798,14 @@ for (const { width, height } of [
     await page.setViewportSize({ width, height });
     await routed(page, 'pt');
     const route = new URL(page.url()).hash;
-    /** The mark and the name of each brand a finger can reach. */
+    /** The mark and the name of each brand a finger can reach, once drawn: an
+     * image not drawn yet has the proportion of its attributes, not its own. */
     const brands = () =>
-      page.evaluate(() =>
-        [...document.querySelectorAll('.brand')]
+      page.evaluate(async () => {
+        const images =
+          document.querySelectorAll<HTMLImageElement>('.brand img');
+        await Promise.all([...images].map((image) => image.decode()));
+        return [...document.querySelectorAll('.brand')]
           .filter((brand) => {
             const box = brand
               .querySelector('.brand-icon')!
@@ -817,8 +821,8 @@ for (const { width, height } of [
               const box = brand.querySelector(part)!.getBoundingClientRect();
               return box.width ? [box.x, box.y, box.width, box.height] : null;
             }),
-          ),
-      );
+          );
+      });
     /** Every brand in the page, by the part it heads and whether it links. */
     const placed = () =>
       page.evaluate(() =>

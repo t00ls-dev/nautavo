@@ -75,6 +75,18 @@ if (words) {
       },
       true,
     );
+  // A link pressed before React listens is followed by the browser itself, to
+  // an address of the page's HTML, which knows no route: it takes this one's.
+  addEventListener(
+    'click',
+    ({ target }) => {
+      if (!('first' in page.dataset && 'route' in page.dataset)) return;
+      const link = (target as Element).closest('a');
+      if (link?.origin === location.origin && !link.hash)
+        link.hash = location.hash;
+    },
+    true,
+  );
   // Enter in a field, before React listens, would load the page again.
   addEventListener('submit', (event) => {
     if ('first' in page.dataset) event.preventDefault();

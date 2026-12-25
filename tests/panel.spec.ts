@@ -18,6 +18,7 @@ import {
   twoPointLink,
   PLANNER_OVERLAYS,
   openArea,
+  taken,
 } from './app-helpers';
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (route) => route.fulfill({ status: 204 }));
@@ -1348,6 +1349,7 @@ for (const width of [320, 390, 430])
         insets: { top: 59, bottom: 34 },
       });
       await page.goto(base);
+      await taken(page);
       const header = page.locator('header').first();
       const gap = async () => {
         const box = (await header.boundingBox())!;

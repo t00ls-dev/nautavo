@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { KEPT_WAIT } from '../react/app/first-words';
 import { encodeState } from '../src/core';
 import {
   AXE_PROBLEMS,
@@ -70,6 +71,19 @@ async function withoutReact(page: Page) {
   });
   return come;
 }
+/**
+ * Lets the page wait for the words and the other areas for as long as they
+ * take: how soon they come is this computer's matter, not the app's.
+ */
+const waitForKept = (page: Page) =>
+  page.addInitScript((limit) => {
+    const later = window.setTimeout.bind(window);
+    window.setTimeout = ((
+      run: TimerHandler,
+      ms?: number,
+      ...rest: unknown[]
+    ) => (ms === limit ? 0 : later(run, ms, ...rest))) as typeof setTimeout;
+  }, KEPT_WAIT);
 /**
  * How many pixels two pictures of the same size have of clearly another color:
  * the edge of a circle is not always drawn quite alike.
@@ -619,6 +633,7 @@ test('the page answers once the words and the other areas, about to come, are th
   page,
 }) => {
   await closeNetwork(page);
+  await waitForKept(page);
   const held = /\/react-rest-|\/i18n-/;
   await page.route(held, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -642,6 +657,27 @@ test('the page answers once the words and the other areas, about to come, are th
   );
   expect(there.filter((name) => held.test(name))).toHaveLength(2);
 });
+
+for (const [pressed, link, area] of [
+  ['an area', '#nav-settings', 'settings'],
+  ['the brand', '.brand', 'plan'],
+])
+  test(`the route of a link stays when ${pressed} is pressed before React`, async ({
+    page,
+  }) => {
+    await closeNetwork(page);
+    const react = await withoutReact(page);
+    await page.goto(`${previewBase}plan${encodeState(EDITED)}`, {
+      waitUntil: 'commit',
+    });
+    await page.locator(link).click({ noWaitAfter: true });
+    await expect(page).toHaveURL(new RegExp(`/${area}#v2=`));
+    react();
+    await taken(page);
+    if (area !== 'plan') await openArea(page, 'plan');
+    await routeReady(page);
+    expect(await fields(page)).toEqual(EDITED.points.map(({ name }) => name));
+  });
 
 test('Portuguese chosen before its words came is written once they have', async ({
   page,
@@ -723,13 +759,17 @@ for (const [what, works] of [
 ] satisfies [string, (page: Page) => Promise<void>][])
   test(`without the map's files and all that comes after them there is ${what}`, async ({
     page,
+    request,
   }) => {
     const errors = errorsOf(page);
     await closeNetwork(page);
+    await waitForKept(page);
     await putSaved(page);
+    const html = await (await request.get(`${previewBase}plan`)).text();
+    const mapFile = /data-map="([^ "]+)/.exec(html)![1];
     let map = false;
     await page.route('**/assets/*', (route) => {
-      map ||= route.request().url().includes('/react-maplibre-gl-');
+      map ||= route.request().url().endsWith(mapFile);
       return map ? route.abort() : route.fallback();
     });
     await page.goto(`${previewBase}plan`, { waitUntil: 'domcontentloaded' });

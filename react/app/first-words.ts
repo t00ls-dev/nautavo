@@ -33,7 +33,7 @@ export const firstWords = (): Promise<void> =>
  * other areas. */
 export const KEPT = 'kept';
 /** Milliseconds the app waits for them, asked for well before it runs. */
-const KEPT_WAIT = 200;
+export const KEPT_WAIT = 200;
 /** Resolves once they did, or that long has passed. */
 export const kept = (): Promise<void> =>
   new Promise((resolve) => {

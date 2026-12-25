@@ -8,6 +8,7 @@ import {
   COMPUTER,
   exportAs,
   gpxPoints,
+  libraryEntry,
   mockRouting,
   openArea,
   PHONE,
@@ -482,20 +483,7 @@ test('a recording with times opens to be looked at, over the draft as it was, an
   expect(gpxPoints(written)).toEqual(gpxPoints(recording));
   await saveRoute(page);
   await expect(notice(page)).toHaveText('Route saved on this device.');
-  const kept = await page.evaluate(
-    () =>
-      new Promise<string>((resolve, reject) => {
-        const open = indexedDB.open('nautavo');
-        open.onerror = () => reject(new Error('not opened'));
-        open.onsuccess = () => {
-          const read = open.result
-            .transaction('routes')
-            .objectStore('routes')
-            .getAll();
-          read.onsuccess = () => resolve(JSON.stringify(read.result));
-        };
-      }),
-  );
+  const kept = JSON.stringify(await libraryEntry(page, 'routes'));
   for (const text of [written, kept]) {
     expect(text).not.toContain(iso(0).slice(0, 13));
     expect(text).not.toMatch(/<\/ele><(?!\/trkpt)|TrackPoint|"times"|"hr"/);
