@@ -2064,6 +2064,22 @@ div.step-item {
   justify-content: space-between;
   gap: 8px;
 }
+/* With Undo, or an error, it stays in view over a list longer than the screen:
+   the row deleted may be the last one. No row the focus reaches stops under
+   it. */
+:is(#library-status, #favorite-status):is(.error, :has(button)) {
+  position: sticky;
+  /* The top of the area, over its padding. */
+  top: -16px;
+  z-index: 1;
+  background: var(--color-surface);
+}
+:is(#library-status, #favorite-status):is(.error, :has(button))
+  ~ *
+  .library-row
+  > * {
+  scroll-margin-top: 52px;
+}
 #library-status:empty,
 #favorite-status:empty,
 #backup-status:empty {

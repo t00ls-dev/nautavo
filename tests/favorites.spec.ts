@@ -1599,3 +1599,148 @@ for (const language of LANGUAGES)
       expect(await libraryEntry(page, 'favorites')).toEqual(before);
       expect(await heard(page)).toEqual([]);
     });
+
+/** The most pixels of `part` cut at one of its edges, by the screen or by what
+ * scrolls it. */
+const cut = (part: Locator) =>
+  part.evaluate(
+    (element) =>
+      new Promise<number>((done) => {
+        const seen = new IntersectionObserver(([entry]) => {
+          seen.disconnect();
+          const { boundingClientRect: whole, intersectionRect: shown } = entry;
+          done(
+            Math.max(
+              shown.top - whole.top,
+              whole.bottom - shown.bottom,
+              shown.left - whole.left,
+              whole.right - shown.right,
+            ),
+          );
+        });
+        seen.observe(element);
+      }),
+  );
+/**
+ * The most that `cut` may be with no pixel of the screen lost. The message is
+ * at half a pixel in its list, under a title 27.5 px tall, and a browser may
+ * round where it stays: Chromium 161 cut 0.5 px of it. That changes nothing
+ * drawn; 1 px does.
+ */
+const ROUNDING = 0.75;
+
+for (const { list, open, rows, message, deleted } of LISTS)
+  for (const language of LANGUAGES)
+    test(`the last of many ${list} deleted leaves Undo in view, over no focused row (${language})`, async ({
+      browser,
+    }) => {
+      test.setTimeout(90000);
+      const page = await device(browser, { rows: many(30), language });
+      // Undo stays for as long as the checks take.
+      await page.clock.install();
+      await pauseClock(page);
+      const line = page.locator(message);
+      const undo = line.getByRole('button');
+      for (const [i, [width, height]] of [
+        [320, 568],
+        [390, 844],
+        [1280, 800],
+      ].entries()) {
+        await page.setViewportSize({ width, height });
+        await open(page);
+        const last = lastDelete(page, rows);
+        await last.scrollIntoViewIfNeeded();
+        await last.click();
+        await expect(page.locator(rows)).toHaveCount(29 - i);
+        await expect(line).toContainText(SAID[language][deleted]);
+        await expect(undo).toHaveText(SAID[language].undo);
+        for (const part of [line, undo])
+          await expect.poll(() => cut(part)).toBeLessThan(ROUNDING);
+        // Half a pixel in all, as Chromium 161 cuts, in a browser that does not.
+        const rest = 0.5 - (await cut(line));
+        await line.evaluate((element, rest) => {
+          element.style.translate = `0 ${-rest}px`;
+        }, rest);
+        await expect.poll(() => cut(line)).toBeLessThan(ROUNDING);
+        await line.evaluate((element) => {
+          element.style.translate = '';
+        });
+        // The list is still at its end, and Undo takes a tap.
+        await expect(page.locator(rows).last()).toBeInViewport({ ratio: 1 });
+        await undo.click({ trial: true });
+        // Up the list by keyboard, no control stops under the message.
+        await page.locator(rows).last().getByRole('button').last().focus();
+        for (let step = 0; step < 24; step++) {
+          await page.keyboard.press('Shift+Tab');
+          expect(
+            await page.evaluate((message) => {
+              const box = document.activeElement!.getBoundingClientRect();
+              const over = document
+                .querySelector(message)!
+                .getBoundingClientRect();
+              return {
+                row: !!document.activeElement!.closest('.library-row'),
+                clear: box.top >= over.bottom && box.bottom <= innerHeight,
+              };
+            }, message),
+          ).toEqual({ row: true, clear: true });
+        }
+        // Back, the message stays at the top of its list.
+        await undo.click();
+        await expect(page.locator(rows)).toHaveCount(30 - i);
+        await expect(undo).toHaveCount(0);
+        await page.locator(rows).last().scrollIntoViewIfNeeded();
+        await expect(line).not.toBeInViewport();
+        await page.locator(rows).first().getByRole('button').last().click();
+        await expect(page.locator(rows)).toHaveCount(29 - i);
+        await page.clock.runFor(8100);
+        await expect(line).toBeEmpty();
+      }
+    });
+
+for (const { list, open, rows, message, tab } of LISTS)
+  test(`the focus goes from the Undo that leaves to the tab of ${list}, and from nowhere else`, async ({
+    browser,
+  }) => {
+    const page = await device(browser, { rows: many(30) });
+    await page.clock.install();
+    await page.setViewportSize({ width: 390, height: 600 });
+    await open(page);
+    const undo = page.locator(message).getByRole('button');
+    /** Where the row above the deleted one is: the list does not move. */
+    const place = async () =>
+      Math.round((await page.locator(rows).nth(19).boundingBox())!.y);
+    // Pressed.
+    await page.locator(rows).nth(20).getByRole('button').last().click();
+    await undo.focus();
+    const at = await place();
+    await page.keyboard.press('Enter');
+    await expect(undo).toHaveCount(0);
+    await expect(page.locator(tab)).toBeFocused();
+    await expect(page.locator(rows)).toHaveCount(30);
+    await expect(page.locator(tab)).toBeFocused();
+    expect(await place()).toBe(at);
+    // Another deletion while it has the focus: it is the new one's Undo.
+    await page.locator(rows).nth(20).getByRole('button').last().click();
+    await undo.focus();
+    await page
+      .locator(rows)
+      .nth(18)
+      .getByRole('button')
+      .last()
+      .evaluate((button: HTMLElement) => button.click());
+    await expect(page.locator(rows)).toHaveCount(28);
+    await expect(undo).toBeFocused();
+    // Its time up.
+    await page.clock.runFor(8100);
+    await expect(undo).toHaveCount(0);
+    await expect(page.locator(tab)).toBeFocused();
+    // The focus elsewhere stays there.
+    await page.locator(rows).nth(20).getByRole('button').last().click();
+    await expect(undo).toBeVisible();
+    const row = page.locator(rows).nth(17).getByRole('button').first();
+    await row.focus();
+    await page.clock.runFor(8100);
+    await expect(undo).toHaveCount(0);
+    await expect(row).toBeFocused();
+  });
