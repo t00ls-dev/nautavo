@@ -479,7 +479,8 @@ const pt: Record<string, string> = {
 
   'Round trip added. Check stops on divided roads.':
     'Ida e volta adicionada. Confira os pontos em vias de pistas separadas.',
-  'Copy the link from your address bar.': 'Copie o link na barra de endereços.',
+  'Link not copied. Copy it from your address bar.':
+    'Link não copiado. Copie-o na barra de endereços.',
   'Return to start': 'Volta ao início',
   'Unnamed road': 'Via sem nome',
   'Zoom in': 'Aproximar',

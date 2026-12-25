@@ -27,6 +27,8 @@ import { Fit, le, name, recordFields, semi } from './fit-fixture';
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { chooseUnits, setSpeed } from './unit-settings';
 import {
+  heard,
+  hearSnackbar,
   base,
   mockRouting,
   osrmAnswer,
@@ -1677,6 +1679,76 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
           page.url(),
         );
       }
+    });
+
+  for (const language of ['en', 'pt'] as const)
+    test(`a copy that fails says so, with or without a clipboard, and one that worked never does (${language})`, async ({
+      page,
+      context,
+    }) => {
+      const failed = {
+        en: 'Link not copied. Copy it from your address bar.',
+        pt: 'Link não copiado. Copie-o na barra de endereços.',
+      }[language];
+      const copied = { en: 'Link copied.', pt: 'Link copiado.' }[language];
+      const errors: string[] = [];
+      page.on('pageerror', ({ message }) => errors.push(message));
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      // What the analytics would do wrong is not the copy's.
+      const swap = await replaceInApp(
+        page,
+        'track("route_shared")',
+        'if (window.untracked) throw new Error("untracked"); track("route_shared")',
+      );
+      await setup(page);
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto(twoPointLink(language));
+      await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+      expect(swap.done).toBe(true);
+      await hearSnackbar(page);
+      const bar = page.locator('#snackbar .snackbar-bar');
+      for (const [i, clipboard] of ['refused', 'none'].entries()) {
+        await page.evaluate((clipboard) => {
+          Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value:
+              clipboard === 'none'
+                ? undefined
+                : {
+                    writeText: () =>
+                      Promise.reject(new DOMException('No', 'NotAllowedError')),
+                  },
+          });
+        }, clipboard);
+        await exportAs(page, 'share');
+        await expect(bar).toHaveAttribute('data-kind', 'error');
+        await expect(bar.locator('.snackbar-message')).toHaveText(failed);
+        await expect(page.locator('#export-menu')).toBeHidden();
+        await expect
+          .poll(async () => (await heard(page, failed)).length)
+          .toBe(i + 1);
+        for (const width of widths) {
+          await page.setViewportSize({ width, height: 640 });
+          expect(await fitsWidth(page, '#snackbar .snackbar-bar')).toEqual({
+            inside: true,
+            whole: true,
+            page: true,
+          });
+        }
+        await bar.getByRole('button').click();
+      }
+      expect(errors).toEqual([]);
+      expect(await heard(page, copied)).toEqual([]);
+      await page.evaluate(() => {
+        delete (navigator as { clipboard?: Clipboard }).clipboard;
+        Object.assign(window, { untracked: true });
+      });
+      await exportAs(page, 'share');
+      await expect(bar.locator('.snackbar-message')).toHaveText(copied);
+      await page.waitForTimeout(300);
+      await expect(bar.locator('.snackbar-message')).toHaveText(copied);
+      expect(errors).toEqual(['untracked']);
+      expect(await heard(page, failed)).toHaveLength(2);
     });
 
   /**
