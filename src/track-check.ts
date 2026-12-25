@@ -40,7 +40,8 @@ export interface TrackCheck {
 }
 export type CheckOutcome =
   | { kind: 'checked'; check: TrackCheck }
-  | { kind: 'limit' }
+  /** What a person is told of the limit. */
+  | { kind: 'limit'; message: string }
   | { kind: 'too-long' }
   | { kind: 'failed' }
   /** The result failed `safeResult`: the recorded track is kept. */
@@ -108,7 +109,9 @@ export async function checkTrack(
       });
     }
   } catch (e) {
-    return { kind: e instanceof ValhallaLimitError ? 'limit' : 'failed' };
+    return e instanceof ValhallaLimitError
+      ? { kind: 'limit', message: e.message }
+      : { kind: 'failed' };
   }
   const matched: Coord[][] = [];
   // A piece the matcher could not cover (it returned little or nothing) is

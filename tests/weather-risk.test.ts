@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { weatherDescription } from '../src/weather-cards';
 import {
   alertKey,
   classifyWeather,
@@ -7,7 +8,7 @@ import {
   type CardSample,
   WEATHER_THRESHOLDS as T,
 } from '../src/weather-risk';
-import { setLanguage, t, weatherDescription } from '../src/i18n';
+import { setLanguage, t } from '../src/i18n';
 import type { WeatherHour } from '../src/weather';
 const normal: WeatherHour = {
   time: 0,

@@ -1,12 +1,12 @@
 import {
   highlightLayers,
-  lineFeature,
   MapPopup,
   outsideMap,
-  RANK,
   type MapMarker,
   type PlannerMap,
 } from './planner-map';
+import { lineFeature, RANK } from './map-features';
+import { countdown, retryIn, UsageLimitError } from './open-meteo-budget';
 import { detectClimbs, hardestClimb, type Climb } from './climbs';
 import type { Coord, Route, State } from './core';
 import { departureOf } from './departure';
@@ -26,12 +26,7 @@ import {
   type ProfilePoint,
   knownSamples,
 } from './elevation';
-import {
-  countdown,
-  fetchElevations,
-  retryIn,
-  UsageLimitError,
-} from './open-meteo';
+import { fetchElevations } from './open-meteo';
 import {
   indexTrack,
   legDistances,

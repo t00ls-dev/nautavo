@@ -28,8 +28,7 @@ import {
 const PIECE_CACHE = 100,
   PIECE_FRESH = 15 * 60_000;
 /** What a road data usage limit (HTTP 429) says, wherever it shows. */
-export const ROAD_DATA_LIMIT =
-  'Road data usage limit reached. Try again later.';
+const ROAD_DATA_LIMIT = 'Road data usage limit reached. Try again later.';
 export class ValhallaLimitError extends Error {
   constructor() {
     super(ROAD_DATA_LIMIT);

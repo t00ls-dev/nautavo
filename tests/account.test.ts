@@ -1665,30 +1665,34 @@ describe('the environments', () => {
       await write();
     });
 
-    it('after the build, which is made for prod, and before anything is sent', () => {
+    it('after the builds, which are made for prod, and before anything is sent', () => {
       const steps = readRepoFile('.github/workflows/deploy.yml')
         .replace(/^ *#.*$/gm, '')
         .split(/^ {6}- /m);
-      const at = (command: string) => {
-        const found = steps.flatMap((step, i) =>
-          step.includes(command) ? [i] : [],
-        );
-        expect(found, command).toHaveLength(1);
-        return found[0];
-      };
+      const at = (command: string) =>
+        steps.flatMap((step, i) => (step.includes(command) ? [i] : []));
+      const [sent, published] = at('npm run deploy');
       const order = [
-        at('npm run build'),
+        at('build-versions.mjs'),
+        at('.publish.local/live\n'),
         at('worker-config.mjs'),
+        [sent],
+        // The version just sent, then what is live by now.
+        at('.publish.local/previous/dist\n'),
+        at('live-version.mjs "$SHA" "$PREVIOUS"'),
         at('npm run migrate'),
-        at('npm run deploy'),
+        [published],
+        at('"$SITE_ORIGIN" dist\n'),
       ];
-      expect(order).toEqual([...order].sort((a, b) => a - b));
+      expect(order.map(({ length }) => length)).toEqual(order.map(() => 1));
+      expect(order.flat()).toEqual(order.flat().sort((a, b) => a - b));
       // The build without a name is prod's (dev-mode.test.ts).
-      expect(steps[order[0]]).not.toContain('CLOUDFLARE_ENV');
-      for (const i of order.slice(1))
-        expect(steps[i]).toContain('CLOUDFLARE_ENV: prod');
-      for (const i of order.slice(2))
-        expect(steps[i]).toContain('--config .deploy.local/wrangler.json');
+      expect(steps[order[0][0]]).not.toContain('CLOUDFLARE_ENV');
+      expect(steps[order[2][0]]).toContain('CLOUDFLARE_ENV: prod');
+      for (const step of [...at('npm run migrate'), sent, published]) {
+        expect(steps[step]).toContain('CLOUDFLARE_ENV: prod');
+        expect(steps[step]).toContain('--config .deploy.local/wrangler.json');
+      }
     });
   });
 

@@ -129,15 +129,6 @@ export function setupPointMenu(
       /* Optional feedback. */
     }
   });
-  // The browser's own long-press menu and text selection never belong on
-  // the map surface; form fields and the route panel are unaffected.
-  container.addEventListener('contextmenu', (event) => {
-    if (matchMedia('(pointer: coarse)').matches) event.preventDefault();
-  });
-  container.addEventListener('selectstart', (event) => {
-    if (!(event.target as Element | null)?.closest?.('input,textarea'))
-      event.preventDefault();
-  });
   const touching = (on: boolean) =>
     document.documentElement.classList.toggle('map-touching', on);
   container.addEventListener('pointerdown', (event) => {

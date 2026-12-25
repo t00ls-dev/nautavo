@@ -6,7 +6,7 @@ Thanks for your interest in improving Nautavo, a static route planner with GPX e
 
 Nautavo has two parts, both published on Cloudflare Workers:
 
-- **A static interface**: HTML, TypeScript and MapLibre GL JS built with Vite and served as static files. Route editing, GPX import and export, saved routes and preferences work in the browser.
+- **A static interface**: HTML, TypeScript, React and MapLibre GL JS built with Astro and Vite and served as static files. Route editing, GPX import and export, saved routes and preferences work in the browser.
 - **A small backend**, the Worker in [`src/worker.ts`](src/worker.ts). It answers the approximate region of the connection, passes search (Nominatim), routing (OSRM and Valhalla) and terrain tile requests on to their services through proxies that limit and cache requests as each service's terms ask, and serves the optional account. The account signs in with an email code and syncs only saved routes and favorite places, kept in Cloudflare D1, while preferences stay on the device ([`docs/ACCOUNTS.md`](docs/ACCOUNTS.md)). The app works without an account.
 
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) says which file is responsible for each part, and [`docs/NETWORK.md`](docs/NETWORK.md) when each request is made.
@@ -54,13 +54,16 @@ Repository documentation, templates, code comments, commit messages, pull reques
 
 ## Publication
 
-Every merge to `main` publishes https://nautavo.com/: CI runs the static checks, unit tests, build and the complete browser suite on the merge commit, and when they pass the Deploy workflow builds that commit, publishes it and checks that the site serves it and that its account answers. There are no releases or release branches.
+Every merge to `main` publishes https://nautavo.com/: CI runs the static checks, unit tests, build, the complete browser suite and a rehearsal of the publication on the merge commit, and when they pass the Deploy workflow builds that commit, publishes it and checks that the site serves it, every page and file, and that its account answers. There are no releases or release branches.
 
 - **Order:** one deployment runs at a time, and only the current commit of `main` is published, so an older run never replaces a newer one. A commit whose CI fails is not published, and the site keeps the previous one.
-- **Which version is live:** the `prod` environment in GitHub lists each deployment with its commit, and each Worker version carries the commit as its tag.
-- **Rollback:** revert the commit in a pull request. When that cannot wait, the maintainer runs `npx wrangler rollback <version id> --env prod` (or Deployments in the Cloudflare dashboard) and then reverts it, since the next merge publishes `main` again.
+- **Two versions each time:** a page asks for its files as they are needed, and each Worker version has only its own, so while a new one reaches every place, and for a tab opened before it, a file of the other would be missing. So Deploy first publishes the version live again, its own Worker and pages, with the hashed files of the next one too: nothing a person sees changes. A minute after the site has them all, it publishes the next one, with the files of both. The next deployment starts from whatever is live by then, so no publication needs a step of its own, whatever it changes.
+- **What Deploy checks first:** it builds the commit live again, and stops with the site unchanged unless what it built is the site, every page and file byte by byte (`scripts/check-site.mjs`). The build is the same in any folder, so only a change of the build keys or of what is live tells them apart.
+- **Which version is live:** the `prod` environment in GitHub lists each deployment with its commit, and each Worker version carries the commit as its tag; of the two with the same tag, the message of the first says whose files it has too.
+- **Rollback:** revert the commit in a pull request. When that cannot wait, the maintainer runs `npx wrangler rollback <version id> --env prod` with the ID in the summary of the Deploy run (or Deployments in the Cloudflare dashboard): the version before, with the files of both, so tabs left open keep working. From then on Deploy publishes nothing, neither an older run started again nor another change merged, which would both bring back what was taken out: it stops and names the version live. Before merging the correction, allow it over that version, once: `gh variable set PUBLISH_OVER --env prod --body <version id live>`. The variable stops counting as soon as another version is live.
+- **When Deploy refuses the version live** though nobody rolled back, as after a change of a build key, the same variable turns the check of its files into a warning. Tabs left open then may miss a file, as they would with a single version.
 - **Database:** before publishing, Deploy applies the new D1 migrations of the commit to prod. Migrations only go forward and only add, so the version still published keeps working on the new schema, and a rollback of the code leaves the database as it is.
-- **Failure:** a failed migration or deployment leaves the published version in place; a failed check of the published page leaves a red run to look into at once.
+- **Failure:** a failure before the next version is published, a migration's included, leaves the site as it was, at most with files that no page asks for; a failed check of the published page leaves a red run to look into at once.
 
 Changelog entries are listed by the date of their merge, newest first; they are live once merged. There are no versions.
 

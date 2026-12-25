@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
+import { bearingBetween } from '../src/track-position';
 import {
-  bearingBetween,
   windRelation,
   windStrength,
   windFlowDirection,

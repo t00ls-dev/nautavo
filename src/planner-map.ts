@@ -6,7 +6,7 @@ import type {
   Marker as GLMarker,
   StyleSpecification,
 } from 'maplibre-gl';
-import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
+import type { Feature, FeatureCollection } from 'geojson';
 import type { Coord } from './core';
 import {
   countMapRequest,
@@ -14,6 +14,7 @@ import {
   reportMapResults,
 } from './basemap';
 import { optionalById } from './dom';
+import { isolate, lngLat } from './map-features';
 
 /**
  * The planner map (#133): one MapLibre map, created after the first painted
@@ -30,7 +31,6 @@ export interface Pixel {
   x: number;
   y: number;
 }
-const lngLat = (c: Coord): [number, number] => [c[1], c[0]];
 export const toCoord = (ll: { lat: number; lng: number }): Coord => [
   ll.lat,
   ll.lng,
@@ -658,58 +658,6 @@ export class PlannerMap {
   size(): Pixel {
     return { x: this.container.clientWidth, y: this.container.clientHeight };
   }
-}
-
-/** A line feature from [lat, lon] coordinates. */
-export function lineFeature(
-  coords: Coord[],
-  properties: Record<string, unknown> = {},
-): Feature<LineString> {
-  return {
-    type: 'Feature',
-    properties,
-    geometry: { type: 'LineString', coordinates: coords.map(lngLat) },
-  };
-}
-/** A point feature from a [lat, lon] coordinate. */
-export function pointFeature(
-  coord: Coord,
-  properties: Record<string, unknown> = {},
-): Feature<Point> {
-  return {
-    type: 'Feature',
-    properties,
-    geometry: { type: 'Point', coordinates: lngLat(coord) },
-  };
-}
-/**
- * Draw order of the overlays above the base map, low to high, as the former
- * Leaflet panes: route, coloring, marks, highlighted stretches, cursors.
- */
-export const RANK = {
-  accuracy: 10,
-  route: 20,
-  coloring: 30,
-  marks: 40,
-  highlight: 50,
-} as const;
-
-/**
- * Keeps clicks, drags and wheel on a control from reaching the map. Pointer
- * events still bubble, so menus close on a press outside them.
- */
-export function isolate(element: HTMLElement) {
-  for (const type of [
-    'mousedown',
-    'touchstart',
-    'dblclick',
-    'wheel',
-    'contextmenu',
-    'click',
-  ])
-    element.addEventListener(type, (event) => event.stopPropagation(), {
-      passive: type !== 'contextmenu' && type !== 'click',
-    });
 }
 
 /** A chosen stretch (climb or unpaved section): wide amber, as before. */

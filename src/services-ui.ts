@@ -1,6 +1,6 @@
 import { byId as $, text } from './dom';
+import { openMeteoUsage } from './open-meteo-budget';
 import { getLanguage } from './i18n';
-import { openMeteoUsage } from './open-meteo';
 import {
   lastRouteSource,
   onServiceChange,

@@ -16,7 +16,7 @@ SITE_URL=https://routes.example.org/ npm run build
 Then serve `dist/`:
 
 - The host must serve pages without their extension (`/help` from `help.html`), as nginx does with `try_files $uri $uri.html $uri/ =404`; to show the page not found, point the host's 404 at `404.html` (nginx: `error_page 404 /404.html;`).
-- The app is one page, `plan.html`, at `/plan`, `/saved`, `/account` and `/settings`, and the root goes to `/plan`. Cloudflare reads this from `_redirects`; nginx does it with `location = / { return 302 /plan$is_args$args; }` and `location ~ ^/(saved|account|settings)$ { rewrite ^ /plan.html break; }`.
+- The app is at `/plan` (`plan.html`), `/saved`, `/account` and `/settings` (`areas/<name>.html`), and the root goes to `/plan`. Cloudflare reads this from `_redirects`; nginx does it with `location = / { return 302 /plan$is_args$args; }` and `location ~ ^/(saved|account|settings)$ { rewrite ^/(.*)$ /areas/$1.html break; }`.
 - Without the Worker there is no `/api`: the first map view skips the approximate region (`/api/region`), and the page asks the search, routing and terrain services directly when their proxies do not answer.
 - Do not set `VITE_PUBLIC_TURNSTILE_SITE_KEY`: without it the build has no My account, which needs the Worker.
 - Security headers come with the build as `_headers`, a file Cloudflare reads; another host should send the same ones, from [`src/security-headers.ts`](../src/security-headers.ts). Their policy lets the site connect only to itself and the services it uses, listed by address.

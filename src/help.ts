@@ -13,7 +13,7 @@ import { waveOnce } from './navi-wave';
 import { AREA_LOOKS, navControl, opensElsewhere, setupMore } from './app-nav';
 import { watchInput } from './focus-ring';
 import { linkPages, openSection } from './page-links';
-import './style.css';
+import './styles';
 // Shared by the separate pages: help, What's new, the comparisons, the guides,
 // privacy and terms, each named by its body's data-page.
 const PAGES = [

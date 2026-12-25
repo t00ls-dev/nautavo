@@ -10,7 +10,7 @@ A static web tool that turns addresses, coordinates and map points into a GPX 1.
 - **Edit:** add a stop by dragging the route line, move, remove and reorder points on the map or in the list, reverse, add a return trip, undo, redo and lock the route.
 - **Review** distance, time from your own average speed, an itinerary with turn directions, elevation and climbs, road surface and daylight.
 - **Weather** along the route for the departure time, with wind relative to the route and risk alerts.
-- **Import** GPX, FIT and TCX tracks, aligned to the roads actually taken, and **export** GPX 1.1 with the complete track and named waypoints, or a TCX or FIT course with the turns for GPS devices and watches, all with the elevation already loaded.
+- **Import** GPX, FIT and TCX tracks as they were recorded, aligned to the roads actually taken when you ask, and **export** GPX 1.1 with the complete track and named waypoints, or a TCX or FIT course with the turns for GPS devices and watches, all with the elevation already loaded.
 - **Navigate** on a phone (experimental) with turn directions, a heading-up map, a way back to the route and optional spoken directions.
 - **Replay** recorded activities at their own pace, with moving time, speeds, heart rate, cadence, power and temperature, charts with a shared cursor and the track colored by speed, heart rate, power or grade, apart from the route you are planning.
 - **Layers and analyses:** standard, topographic and satellite, with route coloring by daylight, grade, surface, crossings (bridges, tunnels, ferries, tolls, gates and borders), mapped shoulders or attention (steep, unpaved and dark stretches in one view).
@@ -71,11 +71,11 @@ npm run lint                               # ESLint
 npm run format:check                       # Prettier
 npm run knip                               # unused files, exports and dependencies
 npx vitest run tests/<name>.test.ts        # each unit test file the change affects (public services mocked)
-npx playwright test tests/<name>.spec.ts   # each browser spec the change affects
+npm run test:react -- tests/<name>.spec.ts # each browser spec the change affects
 npm run build                              # TypeScript check and production build
 ```
 
-Locally, run only the test files the change affects, named on the command line. The complete unit and browser suites (`npm test`, `npm run test:browser`) run only in GitHub Actions, in every pull request's CI. Opt-in checks that use real services, local files or the real Worker (`npm run test:integration`, `npm run test:tracks`, `npm run test:worker`, `npm run measure`, `npm run lighthouse`, `node scripts/browser-check.mjs`) are described in [docs/TESTING.md](docs/TESTING.md#local-validation).
+Locally, run only the test files the change affects, named on the command line. The complete unit and browser suites (`npm test`, `npm run test:react`) run only in GitHub Actions, in every pull request's CI. Opt-in checks that use real services, local files or the real Worker (`npm run test:integration`, `npm run test:tracks`, `npm run test:worker`, `npm run measure`, `npm run lighthouse`, `node scripts/browser-check.mjs`) are described in [docs/TESTING.md](docs/TESTING.md#local-validation).
 
 ## Deployment
 

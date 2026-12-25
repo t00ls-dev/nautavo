@@ -673,7 +673,7 @@ export interface ParsedTrack {
   routeEnds?: { name: string; coord: Coord }[];
 }
 
-const MAX_IMPORT_BYTES = 10_000_000;
+export const MAX_IMPORT_BYTES = 10_000_000;
 
 const recordedElevation = (value: number): number | null =>
   Number.isFinite(value) && value > -500 && value < 9000 ? value : null;

@@ -86,3 +86,17 @@ export function stopTapHoldLoupe(): void {
     passive: true,
   });
 }
+
+/**
+ * The browser's own long-press menu and text selection never belong on the
+ * map surface; form fields and the route panel are unaffected.
+ */
+export function keepBrowserMenuOff(surface: HTMLElement): void {
+  surface.addEventListener('contextmenu', (event) => {
+    if (matchMedia('(pointer: coarse)').matches) event.preventDefault();
+  });
+  surface.addEventListener('selectstart', (event) => {
+    if (!(event.target as Element | null)?.closest?.('input,textarea'))
+      event.preventDefault();
+  });
+}

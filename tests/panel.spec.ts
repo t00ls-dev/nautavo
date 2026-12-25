@@ -562,8 +562,14 @@ test.describe('bottom sheet', () => {
       'Route imported. Edits recalculate only the changed sections.';
     // Calculate route as after a failed calculation, when it shows (#296).
     await page.evaluate((text) => {
-      document.getElementById('status')!.textContent = text;
-      document.getElementById('status')!.removeAttribute('data-empty-prompt');
+      const { planner } = window as { planner?: { say(text: string): void } };
+      const status = document.getElementById('status')!;
+      // The app of react/ draws what its route says (docs/TESTING.md).
+      if (planner) planner.say(text);
+      else {
+        status.textContent = text;
+        status.removeAttribute('data-empty-prompt');
+      }
       document.getElementById('calculate')!.hidden = false;
     }, message);
     const peek = page.locator('#peek-status');
@@ -1619,6 +1625,7 @@ for (const width of [390, 1280])
   }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(base);
+    await expect(page.locator('#route-tabs')).toBeAttached();
     // In the page, so the focus order follows what is seen.
     expect(
       await page.evaluate(() =>
@@ -1934,6 +1941,7 @@ for (const [width, height] of [
         state.name = name;
         await page.goto('about:blank');
         await page.goto(base + encodeState(state));
+        await expect(page.locator('#travel-route')).toBeAttached();
         // A font wider than the local one.
         await page.evaluate(() => {
           for (const id of ['route-name', 'travel-route'])

@@ -22,7 +22,7 @@ jobs:
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     environment:
       name: prod
       url: ${{ vars.SITE_ORIGIN }}/
@@ -49,6 +49,8 @@ jobs:
         if: steps.current.outputs.publish == 'true'
         with:
           ref: ${{ env.SHA }}
+          # The commit live too, which is built again.
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.current.outputs.publish == 'true'
@@ -57,21 +59,46 @@ jobs:
           cache: npm
       - run: npm ci
         if: steps.current.outputs.publish == 'true'
+      # Each publication follows the version live, whatever it is, and is
+      # refused after a rollback (scripts/live-version.mjs), so a run of
+      # before it, run again, puts nothing back.
+      - name: Find the version live
+        id: live
+        if: steps.current.outputs.publish == 'true'
+        run: node scripts/live-version.mjs "$SHA"
+        env:
+          PUBLISH_OVER: ${{ vars.PUBLISH_OVER }}
+          CLOUDFLARE_ENV: prod
+          # No Wrangler usage telemetry from deploys.
+          WRANGLER_SEND_METRICS: 'false'
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       # The usage analytics' project key (src/analytics.ts) and Turnstile's
       # site key for the account's sign-in (src/turnstile.ts), public by
       # nature (the page carries them) but kept out of the repository; a build
       # without the first has no analytics, without the second no account.
-      - run: npm run build
-        if: steps.current.outputs.publish == 'true'
+      # Both versions are built with them.
+      - name: Build the version live and the next one
+        if: steps.live.outputs.publish == 'true'
+        run: node scripts/build-versions.mjs "$PREVIOUS"
         env:
+          PREVIOUS: ${{ steps.live.outputs.previous }}
           VITE_PUBLIC_POSTHOG_KEY: ${{ secrets.VITE_PUBLIC_POSTHOG_KEY }}
           VITE_PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.VITE_PUBLIC_TURNSTILE_SITE_KEY }}
+      # The version live goes up once more below, so it must have been built
+      # as it is live, page by page and file by file. Else it stops here, with
+      # the site unchanged; PUBLISH_OVER makes it a warning, as after a change
+      # of one of the keys above.
+      - name: Check the version live was built as it is
+        if: steps.live.outputs.publish == 'true'
+        continue-on-error: ${{ steps.live.outputs.over == 'true' }}
+        run: node scripts/check-site.mjs "$SITE_ORIGIN" .publish.local/live
       # prod has ACCOUNTS on (wrangler.jsonc): a build without the account's
       # section, as one without Turnstile's site key is, would publish a
       # Worker with accounts behind a page without them. Only a build with
       # the account allows Turnstile in its headers.
       - name: Check the build has the account
-        if: steps.current.outputs.publish == 'true'
+        if: steps.live.outputs.publish == 'true'
         run: |
           if ! grep -q 'https://challenges.cloudflare.com' dist/_headers; then
             echo "::error::This build has no account section: is the prod secret VITE_PUBLIC_TURNSTILE_SITE_KEY set?"
@@ -79,49 +106,100 @@ jobs:
           fi
       # wrangler.jsonc with the site's custom domain, AUTH_URL, the code
       # email's sender and prod's D1 database ID, written to the ignored
-      # .deploy.local/wrangler.json that the next two steps use. A missing or
-      # malformed value stops the deployment here, with the site unchanged.
-      # The database ID is a secret only so the public logs never show it.
+      # .deploy.local/wrangler.json of each version, that the steps below
+      # use. A missing or malformed value stops the deployment here, with the
+      # site unchanged. The database ID is a secret only so the public logs
+      # never show it.
       - name: Write the Worker's configuration
-        if: steps.current.outputs.publish == 'true'
-        run: node scripts/worker-config.mjs
+        if: steps.live.outputs.publish == 'true'
+        run: |
+          node scripts/worker-config.mjs
+          (cd .publish.local/previous && node scripts/worker-config.mjs)
         env:
           CLOUDFLARE_ENV: prod
           EMAIL_FROM: ${{ vars.EMAIL_FROM }}
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
-      # The Worker's secrets live in this environment and go up with its
-      # version below. A missing one stops the deployment here, before the
-      # migrations, naming only what is missing; this step learns whether
-      # each is set, never its value.
+      # The Worker's secrets live in this environment and go up with each
+      # version below. A missing one stops the deployment here, before
+      # anything is published, naming only what is missing; this step learns
+      # whether each is set, never its value.
       - name: Check the Worker's secrets
-        if: steps.current.outputs.publish == 'true'
+        if: steps.live.outputs.publish == 'true'
         run: node scripts/worker-secrets.mjs
         env:
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET != '' && 'set' || '' }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY != '' && 'set' || '' }}
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY != '' && 'set' || '' }}
           RATE_LIMIT_KEY: ${{ secrets.RATE_LIMIT_KEY != '' && 'set' || '' }}
+      # While a deployment reaches every place, a page just given by one
+      # version asks the other for its files, and a tab left open asks for
+      # them later. So the version live goes up again first, its own Worker
+      # and pages with the files of the next one too: nothing a person sees
+      # changes, and it is the version to roll back to.
+      # Each version is tagged with its commit (what Cloudflare lists) and has
+      # the Worker's secrets in it (--secrets-file, which adds to the
+      # version's secrets and deletes none). They pass through a JSON file in
+      # a folder only this job's user reads, under the runner's temporary
+      # folder, removed when the step ends, even on a failure.
+      - name: Publish the version live with the files of the next one
+        if: steps.live.outputs.publish == 'true'
+        working-directory: .publish.local/previous
+        run: |
+          secrets_dir="$(mktemp -d "$RUNNER_TEMP/worker-secrets.XXXXXX")"
+          trap 'rm -rf "$secrets_dir"' EXIT
+          node scripts/worker-secrets.mjs "$secrets_dir/secrets.json"
+          npm run deploy -- --config .deploy.local/wrangler.json \
+            --secrets-file "$secrets_dir/secrets.json" \
+            --tag "${PREVIOUS:0:12}" \
+            --message "main $PREVIOUS, with the files of ${SHA:0:12}"
+        env:
+          PREVIOUS: ${{ steps.live.outputs.previous }}
+          CLOUDFLARE_ENV: prod
+          # No Wrangler usage telemetry from deploys.
+          WRANGLER_SEND_METRICS: 'false'
+          # Where Wrangler writes the ID of the version it published.
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/between.ndjson
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          RATE_LIMIT_KEY: ${{ secrets.RATE_LIMIT_KEY }}
+      # The next version goes live only over a site that has all its files
+      # already. This sees the place nearest to it, and Cloudflare takes up to
+      # a few seconds to reach the others: hence the minute.
+      - name: Check the site has the files of both
+        if: steps.live.outputs.publish == 'true'
+        run: |
+          rollback=$(jq -rs 'map(select(.type == "deploy"))[-1].version_id' "$RUNNER_TEMP/between.ndjson")
+          echo "To go back to the version live before $SHA: \`npx wrangler rollback $rollback --env prod\` (CONTRIBUTING.md, Publication)." >> "$GITHUB_STEP_SUMMARY"
+          node scripts/check-site.mjs "$SITE_ORIGIN" .publish.local/previous/dist
+          sleep 60
+      # Someone may have rolled the site back meanwhile.
+      - name: Check nothing else was published
+        if: steps.live.outputs.publish == 'true'
+        run: node scripts/live-version.mjs "$SHA" "$PREVIOUS"
+        env:
+          PREVIOUS: ${{ steps.live.outputs.previous }}
+          CLOUDFLARE_ENV: prod
+          # No Wrangler usage telemetry from deploys.
+          WRANGLER_SEND_METRICS: 'false'
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       # Brings prod's D1 to the migrations of this commit before its code
       # goes live. Migrations only add (migrations/), so the code still
       # published keeps working on the new schema, and a failure here stops
-      # the deployment with the site unchanged. The token reaches only this
-      # step and the next.
+      # the deployment with the version live before.
       - run: npm run migrate -- --remote --config .deploy.local/wrangler.json
-        if: steps.current.outputs.publish == 'true'
+        if: steps.live.outputs.publish == 'true'
         env:
           CLOUDFLARE_ENV: prod
           # No Wrangler usage telemetry from deploys.
           WRANGLER_SEND_METRICS: 'false'
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      # Publishes dist/ as Workers static assets, tagged with its commit (the
-      # version Cloudflare lists, and the one to roll back to), with the
-      # Worker's secrets in that same version (--secrets-file, which adds to
-      # the version's secrets and deletes none). They pass through a JSON
-      # file in a folder only this job's user reads, under the runner's
-      # temporary folder, removed when the step ends, even on a failure.
-      - name: Publish the Worker
-        if: steps.current.outputs.publish == 'true'
+      - name: Publish the next version
+        if: steps.live.outputs.publish == 'true'
         run: |
           secrets_dir="$(mktemp -d "$RUNNER_TEMP/worker-secrets.XXXXXX")"
           trap 'rm -rf "$secrets_dir"' EXIT
@@ -139,22 +217,13 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
           RATE_LIMIT_KEY: ${{ secrets.RATE_LIMIT_KEY }}
-      # The root must lead to the page just built (it redirects to Plan,
-      # public/_redirects), and the account's Worker must answer (200 without
-      # a session); a failure here leaves a red run to act on
-      # (CONTRIBUTING.md, Publication).
+      # The whole site must be the one just built, and the account's Worker
+      # must answer (200 without a session); a failure here leaves a red run
+      # to act on (CONTRIBUTING.md, Publication).
       - name: Check the published site
-        if: steps.current.outputs.publish == 'true'
+        if: steps.live.outputs.publish == 'true'
         run: |
-          for attempt in 1 2 3 4 5 6; do
-            if curl -fsSL --max-time 20 "$SITE_ORIGIN/" -o /tmp/live.html &&
-              cmp -s /tmp/live.html dist/plan.html &&
-              curl -fsS --max-time 20 "$SITE_ORIGIN/api/auth/get-session" \
-                -o /dev/null; then
-              echo "$SITE_ORIGIN serves $SHA, with the account."
-              exit 0
-            fi
-            sleep 10
-          done
-          echo "::error::$SITE_ORIGIN does not serve the page built from $SHA with the account."
-          exit 1
+          node scripts/check-site.mjs "$SITE_ORIGIN" dist
+          curl -fsS --max-time 20 --retry 5 --retry-all-errors \
+            "$SITE_ORIGIN/api/auth/get-session" -o /dev/null
+          echo "$SITE_ORIGIN serves $SHA, with the account."

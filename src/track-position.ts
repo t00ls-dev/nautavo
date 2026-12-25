@@ -1,5 +1,4 @@
 import { firstIndex, meters, type Coord } from './core';
-import { bearingBetween } from './weather-wind';
 
 /**
  * Relates a position to the full-resolution route track, locally and without
@@ -8,6 +7,22 @@ import { bearingBetween } from './weather-wind';
  * local bearing. Edges exist only inside GPX segments, so nothing is projected
  * across a segment gap. Used by resuming, navigation and arrival estimates.
  */
+
+/** Initial great-circle bearing. Coincident/antipodal points have no unique bearing. */
+export function bearingBetween(a: Coord, b: Coord): number | null {
+  const rad = Math.PI / 180;
+  const latA = a[0] * rad,
+    latB = b[0] * rad,
+    longitude = (b[1] - a[1]) * rad;
+  const x = Math.sin(longitude) * Math.cos(latB);
+  const y =
+    Math.cos(latA) * Math.sin(latB) -
+    Math.sin(latA) * Math.cos(latB) * Math.cos(longitude);
+  if (Math.hypot(x, y) < 1e-12) return null;
+  const angle = (Math.atan2(x, y) / rad + 360) % 360;
+  // Treat floating-point noise around the north/360° boundary consistently.
+  return angle < 1e-9 || angle > 360 - 1e-9 ? 0 : angle;
+}
 
 interface Edge {
   a: Coord;
@@ -452,4 +467,17 @@ export function rejoinPoint(
     straight: chosen.straight,
     bearing: bearingBetween(coord, chosen.coord) ?? 0,
   };
+}
+
+/** No distance is invented across separate GPX segments. */
+export function cumulativeTrack(
+  segments: Coord[][],
+): { coord: Coord; distance: number }[] {
+  let distance = 0;
+  return segments.flatMap((segment) =>
+    segment.map((coord, i) => {
+      if (i) distance += meters(segment[i - 1], coord);
+      return { coord, distance };
+    }),
+  );
 }

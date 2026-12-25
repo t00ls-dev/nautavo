@@ -116,8 +116,9 @@ export async function mapIdle(page: Page) {
   });
 }
 /** Turns the planner map to `degrees` from north, which shows the compass. */
-export const turnMap = (page: Page, degrees: number) =>
-  page.evaluate((d) => {
+export async function turnMap(page: Page, degrees: number) {
+  await mapReady(page);
+  await page.evaluate((d) => {
     (
       window as unknown as {
         plannerMap: { gl(): { setBearing(b: number): void } };
@@ -126,6 +127,7 @@ export const turnMap = (page: Page, degrees: number) =>
       .gl()
       .setBearing(d);
   }, degrees);
+}
 /**
  * A mouse drag on the planner map that pans it, `by` page pixels from a start
  * near `near` (map pixels). The canvas itself is under both ends (no marker,

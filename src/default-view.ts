@@ -1,4 +1,5 @@
 import { validCoord, type Coord } from './core';
+import { PREFERENCE, readPreference } from './preferences';
 
 export interface View {
   center: Coord;
@@ -91,6 +92,17 @@ export function defaultView(
   }
   return view(20, 0, 1);
 }
+
+/** Where the map opens with nothing to frame, from the device's own region. */
+export const localView = (): View =>
+  defaultView(
+    Intl.DateTimeFormat().resolvedOptions().timeZone,
+    navigator.languages,
+  );
+
+/** Open near me, in Settings. */
+export const opensNearMe = (): boolean =>
+  readPreference(PREFERENCE.detectRegion) !== 'false';
 
 export function serializeView(view: View): string {
   return JSON.stringify({

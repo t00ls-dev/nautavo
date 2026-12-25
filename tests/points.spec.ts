@@ -44,6 +44,7 @@ import {
   routeBeforeTurns,
   osrmFirstState,
   pressMapTool,
+  reactBuild,
   replaceInModule,
   geocodeRoute,
   serverFailure,
@@ -1691,8 +1692,8 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
     const swap = await replaceInModule(
       page,
       '/src/core.ts',
-      'const MAX_LINK = 6e4;',
-      `const MAX_LINK = ${limit};`,
+      ' MAX_LINK = 6e4;',
+      ` MAX_LINK = ${limit};`,
     );
     await setup(page);
     await page.goto(
@@ -2180,7 +2181,7 @@ for (const width of [390, 1280])
         // In the page, so every position is tried within the test's time: the
         // route opened from Saved, then its list read again.
         const moved = await page.evaluate(
-          async ([end, group, groups]) => {
+          async ([end, group, groups, react]) => {
             const panel = document.querySelector<HTMLElement>('#route-panel')!;
             const button = () =>
               [
@@ -2195,7 +2196,9 @@ for (const width of [390, 1280])
               document.getElementById('nav-saved')!.click();
               const original = button();
               original.click();
-              while (original.isConnected) await frame();
+              // The app of react/ keeps the row it has: a time of its own.
+              if (react) for (let n = 0; n < 5; n++) await frame();
+              else while (original.isConnected) await frame();
               await frame();
               const after = panel.scrollTop;
               if (document.activeElement !== panel.querySelector(':scope > h1'))
@@ -2204,7 +2207,7 @@ for (const width of [390, 1280])
             }
             return moved;
           },
-          [end, group, SCROLL_GROUPS] as const,
+          [end, group, SCROLL_GROUPS, reactBuild()] as const,
         );
         // The summary passes 57 px, where the field's fit moved the panel.
         expect(end).toBeGreaterThanOrEqual(57);

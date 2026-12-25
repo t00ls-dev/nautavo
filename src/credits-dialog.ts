@@ -1,0 +1,93 @@
+import type { MapCredit } from './basemap';
+import { icon } from './icons';
+
+/**
+ * A round info button that opens a modal list of credits, shared by the
+ * planner map and the navigation map so neither shows a credit line.
+ */
+export function creditsDialog(options: {
+  id: string;
+  name: string;
+  /** Where focus goes on close when the button itself is hidden. */
+  fallback?: () => HTMLElement | null;
+}) {
+  const container = document.createElement('div');
+  container.className = options.name;
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = `${options.name}-toggle`;
+  toggle.setAttribute('aria-label', 'Map credits');
+  toggle.title = 'Map credits';
+  toggle.setAttribute('aria-haspopup', 'dialog');
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-controls', options.id);
+  toggle.append(icon('info'));
+  container.append(toggle);
+  const dialog = document.createElement('dialog');
+  dialog.id = options.id;
+  dialog.className = `${options.name}-dialog credits-dialog`;
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.setAttribute('aria-labelledby', `${options.id}-title`);
+  dialog.innerHTML = `<h2 id="${options.id}-title">Map credits</h2><ul></ul><form method="dialog"><button autofocus>Close</button></form>`;
+  const closeButton = dialog.querySelector<HTMLButtonElement>('button')!;
+  toggle.onclick = () => {
+    dialog.showModal();
+    toggle.setAttribute('aria-expanded', 'true');
+    closeButton.focus();
+  };
+  dialog.addEventListener('close', () => {
+    toggle.setAttribute('aria-expanded', 'false');
+    if (getComputedStyle(toggle).visibility === 'hidden')
+      options.fallback?.()?.focus();
+    else toggle.focus();
+  });
+  dialog.addEventListener('click', (event) => {
+    const box = dialog.getBoundingClientRect();
+    if (
+      event.target === dialog &&
+      (event.clientX < box.left ||
+        event.clientX > box.right ||
+        event.clientY < box.top ||
+        event.clientY > box.bottom)
+    )
+      dialog.close();
+  });
+  // Native modal behavior makes the map inert; wrap Tab at both ends as well.
+  dialog.addEventListener('keydown', (event) => {
+    event.stopPropagation();
+    if (event.key !== 'Tab') return;
+    const items = [...dialog.querySelectorAll<HTMLElement>('a[href],button')];
+    const first = items[0],
+      last = items.at(-1)!;
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+  /** Replaces the list: linked credits, then plain notes. */
+  function setCredits(credits: MapCredit[], notes: string[] = []) {
+    if (dialog.open) dialog.close();
+    dialog.querySelector('ul')!.replaceChildren(
+      ...credits.map(({ text, url }) => {
+        const item = document.createElement('li');
+        const link = document.createElement('a');
+        link.textContent = text;
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        item.append(link);
+        return item;
+      }),
+      ...notes.map((text) => {
+        const item = document.createElement('li');
+        item.textContent = text;
+        return item;
+      }),
+    );
+  }
+  return { elements: [container, dialog], setCredits };
+}

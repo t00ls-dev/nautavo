@@ -60,7 +60,7 @@ type Answer = (
  * `seen` hears each one's path and query, and `change` may change what the
  * Worker answers.
  */
-async function routeAccount(
+export async function routeAccount(
   page: Page,
   jar: CookieJar,
   seen: (path: string) => void = () => undefined,

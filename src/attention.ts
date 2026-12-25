@@ -1,5 +1,5 @@
 import type { IconName } from './icons';
-import type { Range } from './route-overlays';
+import type { Range } from './route-slices';
 
 /**
  * Attention (#43): the stretches of a route worth a look before leaving,

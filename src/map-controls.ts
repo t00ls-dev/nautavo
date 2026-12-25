@@ -1,6 +1,7 @@
 import { icon, iconControl } from './icons';
 import { popupMenu } from './popup-menu';
-import { isolate, type PlannerMap } from './planner-map';
+import type { PlannerMap } from './planner-map';
+import { isolate } from './map-features';
 import { byId as $, optionalById } from './dom';
 import { COMPACT } from './panel';
 

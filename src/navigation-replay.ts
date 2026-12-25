@@ -1,5 +1,8 @@
-import { pointAtDistance, type TrackIndex } from './track-position';
-import { bearingBetween } from './weather-wind';
+import {
+  pointAtDistance,
+  type TrackIndex,
+  bearingBetween,
+} from './track-position';
 import { travelTimeSeconds } from './travel-time';
 import type { Coord } from './core';
 

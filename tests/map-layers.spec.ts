@@ -609,6 +609,7 @@ for (const width of [320, 430])
       await page.setViewportSize({ width, height: 800 });
       await page.goto(language === 'pt' ? `${base}?lang=pt` : base);
       await page.locator('#layers-toggle').click();
+      await expect(page.locator('#layers-menu')).toBeVisible();
       const boxes = await page
         .locator('.coloring-group [data-coloring]:visible')
         .evaluateAll((buttons) =>

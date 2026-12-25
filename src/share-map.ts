@@ -1,10 +1,6 @@
-import {
-  basemapStyle,
-  countMapRequest,
-  fetchStyle,
-  reportMapResults,
-  STYLE_URL,
-} from './basemap';
+import { basemapStyle, countMapRequest, reportMapResults } from './basemap';
+import { STYLE_URL } from './map-services';
+import { fetchStyle } from './map-style';
 import type { Coord } from './core';
 import { loadMapLibre } from './maplibre-loader';
 import { extent } from './arrays';

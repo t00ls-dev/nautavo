@@ -7,7 +7,8 @@ import {
   type Activity,
 } from './activity';
 import type { IconName } from './icons';
-import type { Coloring, Range } from './route-overlays';
+import type { Coloring } from './route-overlays';
+import type { Range } from './route-slices';
 import { speedFromKmh } from './travel-time';
 import { distanceUnits } from './unit-preferences';
 import { withUnit } from './units';

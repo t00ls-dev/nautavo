@@ -485,8 +485,11 @@ test('departure changes keep the field in place without scroll anchoring', async
   await setup(page, true, 60, false, true);
   await fetchWeather(page);
   // Like Safari, which does not compensate for content resized above.
-  await page.addStyleTag({
-    content: '* { overflow-anchor: none !important; }',
+  // A sheet of the page's own, which its Content-Security-Policy allows.
+  await page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('* { overflow-anchor: none !important; }');
+    document.adoptedStyleSheets.push(sheet);
   });
   await openTripOptions(page);
   const box = page.locator('#auto-departure');
@@ -2493,7 +2496,7 @@ for (const [code, name, description] of [
     const symbol = card.locator(`.weather-card-conditions .icon-${name}`);
     await expect(symbol).toHaveCount(1);
     await expect(symbol).toHaveAttribute('aria-hidden', 'true');
-    await expect(symbol).toHaveAttribute('stroke-width', '2');
+    await expect(symbol).toHaveCSS('stroke-width', '2px');
     const geometry = await page
       .locator('.weather-marker-symbol')
       .first()

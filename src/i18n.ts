@@ -1,43 +1,6 @@
-import { updateSeo } from './seo';
-import type { IconName } from './icons';
-import { PREFERENCE, readPreference, writePreference } from './preferences';
-export type Language = 'en' | 'pt';
-let language: Language = 'en';
-export function isLanguage(value: unknown): value is Language {
-  return value === 'en' || value === 'pt';
-}
-export function getLanguage(): Language {
-  return language;
-}
-export function detectLanguage(
-  langs: readonly string[] = navigator.languages,
-): Language {
-  for (const lang of langs) {
-    const prefix = lang.toLowerCase().split('-')[0];
-    if (isLanguage(prefix)) return prefix;
-  }
-  return 'en';
-}
-export function storedLanguage(): Language | undefined {
-  const value = readPreference(PREFERENCE.language);
-  return isLanguage(value) ? value : undefined;
-}
-export function rememberLanguage(lang: Language): void {
-  if (!isLanguage(lang)) return;
-  writePreference(PREFERENCE.language, lang);
-}
-export function preferredLanguage(): Language {
-  return storedLanguage() ?? detectLanguage();
-}
-/**
- * The query that keeps a page in `lang`: `?lang=pt` for Portuguese and, for
- * English, nothing (the canonical bare URL) unless this device would open the
- * bare URL in Portuguese.
- */
-export function pageQuery(lang: Language): string {
-  if (lang === 'pt') return '?lang=pt';
-  return preferredLanguage() === 'en' ? '' : '?lang=en';
-}
+import { translate, setWords, type Words } from './language';
+export * from './language';
+
 /**
  * Portuguese translations. Glossary (one term per concept, #212, #298):
  * Partida is the departure time, Saída a roundabout exit, Início / Destino /
@@ -996,7 +959,7 @@ const pt: Record<string, string> = {
   'Surface, crossings and shoulders are printed once loaded on the map.':
     'Pavimento, travessias e acostamento entram na impressão depois de carregados no mapa.',
 };
-const patterns: [RegExp, (...args: string[]) => string][] = [
+const patterns: Words['patterns'] = [
   [/^Edit favorite: (.+)$/, (name) => `Editar favorito: ${name}`],
   [/^Delete favorite: (.+)$/, (name) => `Excluir favorito: ${name}`],
   [
@@ -1067,7 +1030,7 @@ const patterns: [RegExp, (...args: string[]) => string][] = [
   [
     /^Set (the start|the destination|stop \d+) on the map$/,
     (p) =>
-      `Defina ${p === 'the start' ? 'o início' : p === 'the destination' ? 'o destino' : 'a ' + t(p.replace('stop', 'Stop')).toLowerCase()} no mapa`,
+      `Defina ${p === 'the start' ? 'o início' : p === 'the destination' ? 'o destino' : 'a ' + translate(p.replace('stop', 'Stop'), 'pt').toLowerCase()} no mapa`,
   ],
 
   [
@@ -1316,130 +1279,4 @@ function lowerPt(instruction: string): string {
   const text = spokenInstruction(instruction);
   return text.charAt(0).toLowerCase() + text.slice(1);
 }
-export function t(value: string): string {
-  return translate(value, language);
-}
-/** Translates English source text into `lang` without changing the page language. */
-export function translate(value: string, lang: Language): string {
-  if (lang === 'en') return value;
-  // Runs of spaces and line breaks become one space; the no-break space
-  // between a number and its unit (`withUnit`) stays.
-  const normalized = value.trim().replace(/[^\S\u00a0]+/g, ' ');
-  if (pt[normalized]) return pt[normalized];
-  for (const [pattern, replace] of patterns) {
-    const m = normalized.match(pattern);
-    if (m) return replace(...m.slice(1));
-  }
-  return value;
-}
-const originals = new WeakMap<Node, string>();
-/**
- * Each translated attribute's English source and the translation written for
- * it: a value the code sets later differs from that translation, so it
- * becomes the new source instead of being turned back into the old one.
- */
-const attributes = new WeakMap<
-  Element,
-  Map<string, { original: string; written: string }>
->();
-const OWN_LANGUAGE = 'article[lang]';
-export function translateDocument(root: Document | Element = document): void {
-  // An article in a language of its own (Help, What's new) is no source text.
-  const walker = document.createTreeWalker(
-    root,
-    NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
-    (node) =>
-      node instanceof Element
-        ? node.matches(OWN_LANGUAGE)
-          ? NodeFilter.FILTER_REJECT
-          : NodeFilter.FILTER_SKIP
-        : NodeFilter.FILTER_ACCEPT,
-  );
-  let node: Node | null;
-  while ((node = walker.nextNode())) {
-    if (node.parentElement?.closest('script,style,textarea,option')) continue;
-    const original = originals.get(node) ?? node.nodeValue ?? '';
-    originals.set(node, original);
-    const translated = t(original);
-    if (node.nodeValue !== translated) node.nodeValue = translated;
-  }
-  root.querySelectorAll('[placeholder],[aria-label],[title]').forEach((e) => {
-    if (e.closest(OWN_LANGUAGE)) return;
-    let map = attributes.get(e);
-    if (!map) {
-      map = new Map();
-      attributes.set(e, map);
-    }
-    for (const attr of ['placeholder', 'aria-label', 'title']) {
-      if (!e.hasAttribute(attr)) continue;
-      const value = e.getAttribute(attr)!,
-        seen = map.get(attr);
-      const original = seen && value === seen.written ? seen.original : value;
-      const translated = t(original);
-      map.set(attr, { original, written: translated });
-      if (value !== translated) e.setAttribute(attr, translated);
-    }
-  });
-}
-export function setLanguage(lang: Language): void {
-  language = lang;
-  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
-  updateSeo(lang);
-  translateDocument();
-}
-export function observeTranslations(): void {
-  let pending = false;
-  new MutationObserver(() => {
-    if (pending) return;
-    pending = true;
-    queueMicrotask(() => {
-      pending = false;
-      translateDocument();
-    });
-  }).observe(document.body, {
-    subtree: true,
-    childList: true,
-    characterData: true,
-    attributes: true,
-    attributeFilter: ['placeholder', 'aria-label', 'title'],
-  });
-}
-
-/** Open-Meteo WMO interpretation codes; text keys use the normal DOM translator. */
-export function weatherDescription(code: number | null): {
-  icon: IconName;
-  text: string;
-} {
-  const codes: Record<number, [IconName, string]> = {
-    0: ['weather-sun', 'Clear sky'],
-    1: ['weather-partly-cloudy', 'Mainly clear'],
-    2: ['weather-partly-cloudy', 'Partly cloudy'],
-    3: ['weather-cloud', 'Overcast'],
-    45: ['weather-fog', 'Fog'],
-    48: ['weather-fog', 'Freezing fog'],
-    51: ['weather-drizzle', 'Light drizzle'],
-    53: ['weather-drizzle', 'Moderate drizzle'],
-    55: ['weather-drizzle', 'Dense drizzle'],
-    56: ['weather-freezing-rain', 'Freezing drizzle'],
-    57: ['weather-freezing-rain', 'Freezing drizzle'],
-    61: ['weather-rain', 'Light rain'],
-    63: ['weather-rain', 'Moderate rain'],
-    65: ['weather-heavy-rain', 'Heavy rain'],
-    66: ['weather-freezing-rain', 'Freezing rain'],
-    67: ['weather-freezing-rain', 'Freezing rain'],
-    71: ['weather-snow', 'Light snow'],
-    73: ['weather-snow', 'Moderate snow'],
-    75: ['weather-snow', 'Heavy snow'],
-    77: ['weather-snow', 'Snow grains'],
-    80: ['weather-rain', 'Rain showers'],
-    81: ['weather-rain', 'Rain showers'],
-    82: ['weather-heavy-rain', 'Heavy rain showers'],
-    85: ['weather-snow', 'Snow showers'],
-    86: ['weather-snow', 'Snow showers'],
-    95: ['weather-thunderstorm', 'Thunderstorm'],
-    96: ['weather-hail', 'Thunderstorm with hail'],
-    99: ['weather-hail', 'Thunderstorm with hail'],
-  };
-  const [icon, text] = codes[code ?? -1] ?? ['help', 'Weather unavailable'];
-  return { icon, text };
-}
+setWords({ words: pt, patterns });

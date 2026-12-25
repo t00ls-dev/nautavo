@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  LOUPE,
-  loupeCenter,
-  placementMode,
-  rememberPlacementMode,
-} from '../src/point-placement';
+import { placementMode, rememberPlacementMode } from '../src/placement-mode';
+import { LOUPE, loupeCenter } from '../src/point-placement';
 
 const phone = { x: 390, y: 700 };
 const half = LOUPE.size / 2 + LOUPE.margin;

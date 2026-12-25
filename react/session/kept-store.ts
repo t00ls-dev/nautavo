@@ -1,0 +1,92 @@
+import { Store } from './store';
+
+/** What a list says of the last thing done to it. */
+interface ListMessage {
+  text: string;
+  error: boolean;
+  /** Takes a deletion back, for as long as the message is there. */
+  undo?: () => void;
+}
+export interface KeptView {
+  message: ListMessage;
+  /** Whether the last read went well; undefined until the first one ends. */
+  wasRead: boolean | undefined;
+}
+/** Milliseconds Undo stays after a deletion (src/library-ui.ts). */
+const UNDO_TIME = 8000;
+
+/**
+ * A list kept in this device's library: read again as it changes, where a
+ * failed read keeps what was read before, and with an Undo for deletions.
+ */
+export abstract class KeptStore<View extends KeptView> extends Store<View> {
+  /** The read under way, and whether the list changed since it began. */
+  private reading: Promise<void> | undefined;
+  private changed = false;
+  private undoTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Reads what is kept now, as a change of the view. */
+  protected abstract load(): Promise<Partial<View>>;
+  /** What is said while the list cannot be read, and of what fails in it. */
+  protected abstract readonly unreadable: string;
+  protected abstract readonly refused: string;
+
+  /**
+   * Reads the list, one read at a time: a change meanwhile is read right
+   * after, and what was read before it is not shown.
+   */
+  read(): Promise<void> {
+    this.changed = true;
+    return (this.reading ??= this.readAll());
+  }
+  /** Once no read is under way. */
+  protected async settled(): Promise<void> {
+    while (this.reading) await this.reading;
+  }
+  private async readAll(): Promise<void> {
+    let change: Partial<View> | undefined;
+    while (this.changed) {
+      this.changed = false;
+      change = await this.load().catch(() => undefined);
+    }
+    this.reading = undefined;
+    const failed = this.snapshot().wasRead === false;
+    if (change) {
+      this.show({ ...change, wasRead: true });
+      if (failed) this.say('');
+    } else {
+      this.show({ wasRead: false } as Partial<View>);
+      this.say(this.unreadable, true);
+    }
+  }
+  say(text: string, error = false, undo?: () => void): void {
+    clearTimeout(this.undoTimer);
+    const message = { text, error, ...(undo ? { undo } : {}) };
+    this.show({ message } as Partial<View>);
+  }
+  /** Deletes an entry, and offers to put it back. */
+  protected async take<Entry>(
+    deletion: Promise<Entry | undefined>,
+    restore: (entry: Entry) => Promise<boolean>,
+    words: { deleted: string; restored: string; taken: string },
+  ): Promise<void> {
+    try {
+      const deleted = await deletion;
+      if (deleted) {
+        const undo = async () => {
+          const restored = await restore(deleted);
+          this.say(restored ? words.restored : words.taken, !restored);
+          await this.read();
+        };
+        this.say(words.deleted, false, () => {
+          // Once: the button goes with the message.
+          this.say('');
+          undo().catch(() => this.say(this.refused, true));
+        });
+        this.undoTimer = setTimeout(() => this.say(''), UNDO_TIME);
+      }
+      await this.read();
+    } catch {
+      this.say(this.refused, true);
+    }
+  }
+}

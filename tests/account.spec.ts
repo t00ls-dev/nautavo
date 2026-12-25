@@ -48,9 +48,11 @@ import {
 } from './account-harness';
 import {
   libraryEntry,
+  libraryOf,
   openArea,
   openSavedRoutes,
   snackbarSpeech,
+  taken,
 } from './app-helpers';
 import { bodyOf, favorite, record, uuid } from './library-fixture';
 
@@ -71,6 +73,7 @@ const LONG_ADDRESS = 'maria.fernanda.albuquerque@example.com';
  * area's title; no field takes the focus, so no keyboard comes up by
  * itself. */
 async function openSignIn(page: Page) {
+  await taken(page);
   await page.locator('#nav-account').click();
   await expect(page.locator('#account-out')).toBeVisible();
   // The area's title the first time; where the focus was when it was left
@@ -602,7 +605,8 @@ for (const width of [320, 390, 402, 430])
     expect(await fill(resend)).toBe('rgb(255, 255, 255)');
     await resend.tap();
     await expect(verify).toBeVisible();
-    expect(await widget('#account-code-check')).toEqual(first);
+    // Its room takes the form's width as its size is observed, a frame later.
+    await expect.poll(() => widget('#account-code-check')).toEqual(first);
     expect(await layoutProblems(page)).toEqual([]);
     expect(codes).toHaveLength(1);
     await verify.tap();
@@ -1633,14 +1637,10 @@ async function recordAnswers(
   account: string,
   answers: SyncAnswer[],
 ) {
-  await page.evaluate(
-    async ([account, answers]) => {
-      const path: string = '/src/saved-routes.ts';
-      const library = (await import(
-        /* @vite-ignore */ path
-      )) as typeof import('../src/saved-routes');
-      await library.recordAnswers(account, answers, new Date().toISOString());
-    },
+  const library = await libraryOf(page);
+  await library.evaluate(
+    (library, [account, answers]) =>
+      library.recordAnswers(account, answers, new Date().toISOString()),
     [account, answers] as const,
   );
 }
@@ -2365,13 +2365,12 @@ test("drop the account's space on a sign-in to another account, and never keep a
   await expect(page.locator('#account-space-value')).toHaveText('–');
   expect((await syncState(page))?.space).toBeUndefined();
   // A late answer of Ana's account is not kept for Bob's.
-  await page.evaluate(async (ana) => {
-    const path: string = '/src/saved-routes.ts';
-    const library = (await import(
-      /* @vite-ignore */ path
-    )) as typeof import('../src/saved-routes');
-    await library.recordSpace(ana, { used: 1_900_000, limit: 2_000_000 });
-  }, ana);
+  const library = await libraryOf(page);
+  await library.evaluate(
+    (library, ana) =>
+      library.recordSpace(ana, { used: 1_900_000, limit: 2_000_000 }),
+    ana,
+  );
   expect((await syncState(page))?.space).toBeUndefined();
   await expect(page.locator('#account-space-value')).toHaveText('–');
   // Bob's own answer comes: his account is empty.
@@ -3073,10 +3072,16 @@ test('an ended session asks to sign in again, with its address, and stops syncin
 /**
  * Layout problems in My account and the account's open sheet: anything past an edge or below the screen,
  * text meant for one line that wraps, and an address shown cut that does
- * not keep the whole as its title.
+ * not keep the whole as its title. Measured once a frame's sizes are
+ * observed, as it is drawn: Turnstile's widget has a height before the form
+ * makes room for it, in that same frame (`followCheck`, src/turnstile.ts).
  */
 const layoutProblems = (page: Page) =>
-  page.evaluate(() => {
+  page.evaluate(async () => {
+    // Not a timer: some of the tests hold the page's clock.
+    await new Promise((observed) =>
+      new ResizeObserver(observed).observe(document.body),
+    );
     const out: string[] = [];
     const sheet = document.querySelector<HTMLElement>(
       'dialog.account-delete-sheet[open]',

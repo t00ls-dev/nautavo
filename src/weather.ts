@@ -1,12 +1,13 @@
+import { departureError, forecastBounds, HOUR } from './departure-time';
 import { meters, type Coord, type Point, type Route } from './core';
 import { travelTimeSeconds } from './travel-time';
-import { bearingBetween } from './weather-wind';
-import { indexTrack, pointAtDistance } from './track-position';
-const FORECAST_DAYS = 16;
-const PAST_WEATHER_DAYS = 90;
-export const HOUR = 3_600_000;
+import {
+  bearingBetween,
+  cumulativeTrack,
+  indexTrack,
+  pointAtDistance,
+} from './track-position';
 export const MAX_WEATHER_POINTS = 20;
-export const DEFAULT_WEATHER_URL = 'https://api.open-meteo.com';
 export interface WeatherPoint {
   coord: Coord;
   distance: number;
@@ -34,50 +35,6 @@ export interface WeatherForecast {
   hours: WeatherHour[][];
   start: number;
   end: number;
-}
-/** UTC calendar days: today through day 15, inclusive. */
-export function forecastBounds(now = Date.now()): {
-  start: number;
-  end: number;
-} {
-  const day = new Date(now).setUTCHours(0, 0, 0, 0);
-  return { start: day, end: day + FORECAST_DAYS * 24 * HOUR - HOUR };
-}
-export function departureError(value: string, now = Date.now()): string | null {
-  const time = Date.parse(value);
-  if (!value || !Number.isFinite(time))
-    return 'Choose a departure date and time.';
-  if (time < forecastBounds(now).start - PAST_WEATHER_DAYS * 24 * HOUR)
-    return 'Departure must be within the last 90 days.';
-  if (time + HOUR > forecastBounds(now).end)
-    return 'Departure and arrival, including the weather margin, must fit within the 16-day forecast.';
-  return null;
-}
-/**
- * Suggested departure: the next :00 or :30 at or after `now`, in the device's
- * local time (10:07 → 10:30, 10:40 → 11:00, 10:30:00 stays). Counted on the
- * instant, in the local offset at `now`, so it is always within 30 minutes,
- * also in the hour that repeats when daylight saving time ends (#460).
- */
-export function nextDepartureSlot(now = Date.now()): number {
-  const SLOT = 30 * 60_000;
-  const offset = -new Date(now).getTimezoneOffset() * 60_000;
-  return Math.ceil((now + offset) / SLOT) * SLOT - offset;
-}
-export function localDateTime(value: string): string {
-  const d = new Date(value);
-  if (!Number.isFinite(d.getTime())) return '';
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-/** No distance is invented across separate GPX segments. */
-export function cumulativeTrack(segments: Coord[][]): WeatherPoint[] {
-  let distance = 0;
-  return segments.flatMap((segment) =>
-    segment.map((coord, i) => {
-      if (i) distance += meters(segment[i - 1], coord);
-      return { coord, distance };
-    }),
-  );
 }
 export function passageTime(
   point: WeatherPoint,

@@ -1,26 +1,8 @@
-import type { Coord } from './core';
-
 /** Meteorological direction is where wind comes FROM, clockwise from north. */
 const WIND_DIRECTION_THRESHOLDS = {
   calmKmh: 1,
   alignedDegrees: 45,
 } as const;
-
-/** Initial great-circle bearing. Coincident/antipodal points have no unique bearing. */
-export function bearingBetween(a: Coord, b: Coord): number | null {
-  const rad = Math.PI / 180;
-  const latA = a[0] * rad,
-    latB = b[0] * rad,
-    longitude = (b[1] - a[1]) * rad;
-  const x = Math.sin(longitude) * Math.cos(latB);
-  const y =
-    Math.cos(latA) * Math.sin(latB) -
-    Math.sin(latA) * Math.cos(latB) * Math.cos(longitude);
-  if (Math.hypot(x, y) < 1e-12) return null;
-  const angle = (Math.atan2(x, y) / rad + 360) % 360;
-  // Treat floating-point noise around the north/360° boundary consistently.
-  return angle < 1e-9 || angle > 360 - 1e-9 ? 0 : angle;
-}
 
 export function windRelation(
   speedKmh: number | null,

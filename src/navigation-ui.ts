@@ -10,17 +10,17 @@ import { t } from './i18n';
 import { icon, iconControl, type IconName } from './icons';
 import { gpsPoint, locationError } from './location';
 import { navigationRoute } from './routing';
-import { creditsDialog } from './map-credits';
+import { creditsDialog } from './credits-dialog';
 import {
   NEUTRAL_STYLE,
-  STYLE_URL,
-  fetchStyle,
   mapPixelRatio,
   countMapRequest,
   refetchTilesOnline,
   reportMapResults,
   vectorCredits,
 } from './basemap';
+import { STYLE_URL } from './map-services';
+import { fetchStyle } from './map-style';
 import { loadMapLibre } from './maplibre-loader';
 import { maneuverText, stepRoad, stepToward, towardText } from './maneuvers';
 import { navigationStyle } from './navigation-style';

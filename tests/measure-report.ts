@@ -22,7 +22,7 @@ function quantile(values: readonly number[], at: number): number {
   const [low, high] = [sorted[Math.floor(i)], sorted[Math.ceil(i)]];
   return low + (high - low) * (i % 1);
 }
-const ms = (n: number) => Math.round(n).toLocaleString('en');
+const ms = (n: number) => Math.round(n).toLocaleString('en').replace('-0', '0');
 const kb = (bytes: number) => (bytes / 1000).toFixed(1);
 
 /** The results that `of` gives the same name, in the order they came. */
@@ -93,23 +93,37 @@ const downloads = (results: readonly Result[]) =>
 /** Every moment of a visit, in the order a person meets them. */
 const MOMENTS = [
   'text',
+  'words',
   'largest',
   'usable',
   'list',
   'route',
+  'found',
   'map',
+  'moved',
+  'parts',
   'shown',
   'blocked',
 ];
-/** A table of `of` for each moment the visits have. */
+/** A table of `of` for each moment the visits have; one that a visit never
+ * came to is said to be missing, not left out of the others. */
 function moments(results: readonly Result[], of: (taken: number[]) => string) {
   const columns = MOMENTS.filter((m) =>
     results.some(({ times }) => m in times),
   );
   return table(results, columns, (same) =>
-    columns.map((moment) =>
-      moment in same[0].times ? of(same.map(({ times }) => times[moment])) : '',
-    ),
+    columns.map((moment) => {
+      const expected = results.some(
+        ({ visit, times }) => visit === same[0].visit && moment in times,
+      );
+      if (!expected) return '';
+      const taken = same
+        .filter(({ times }) => Number.isFinite(times[moment]))
+        .map(({ times }) => times[moment]);
+      const never = same.length - taken.length;
+      if (!taken.length) return 'never';
+      return `${of(taken)}${never ? `, never in ${never} of ${same.length}` : ''}`;
+    }),
   );
 }
 /** The median and, around it, the middle half of the rounds. */
@@ -124,6 +138,31 @@ function apart(taken: number[]): string {
   return ms(Math.abs(quantile(even, 0.5) - quantile(odd, 0.5)));
 }
 
+/**
+ * How much later each moment comes than in the first site, round by round:
+ * the median of the differences and their middle half.
+ */
+function later(results: readonly Result[]): string {
+  const [{ site: base }] = results;
+  const pairs = results
+    .filter(({ site }) => site !== base)
+    .flatMap((r) => {
+      const pair = results.find(
+        ({ site, visit, round }) =>
+          site === base && visit === r.visit && round === r.round,
+      );
+      if (!pair) return [];
+      const times = Object.fromEntries(
+        Object.entries(r.times).map(([name, at]) => [
+          name,
+          at - pair.times[name],
+        ]),
+      );
+      return [{ ...r, site: `${r.site} less ${base}`, times }];
+    });
+  return pairs.length ? moments(pairs, typical) : 'One site alone.';
+}
+
 /** The report of `results`, in Markdown, under what `about` says of them. */
 export const reportOf = (results: readonly Result[], about: string[]) =>
   `${[
@@ -136,6 +175,8 @@ export const reportOf = (results: readonly Result[], about: string[]) =>
         downloads(all),
         'When each moment comes, in ms: the median and the middle half of the rounds:',
         moments(all, typical),
+        'How much later than in the first site, in the same round:',
+        later(all),
         'How far apart the medians of the even and the odd rounds are, in ms:',
         moments(all, apart),
       ],

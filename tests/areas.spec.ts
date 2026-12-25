@@ -1063,9 +1063,9 @@ test('each area of the navigation is a link to its address, which a new tab open
   await routed(page, 'pt');
   const { hash } = await planner(page);
   for (const area of AREAS)
-    await expect(page.locator(`#nav-${area}`)).toHaveAttribute(
+    await expect(page.locator(`#nav-${area}`)).toHaveJSProperty(
       'href',
-      `./${area}?lang=pt${hash}`,
+      `${base}${area}?lang=pt${hash}`,
     );
   const [apart] = await Promise.all([
     context.waitForEvent('page'),
@@ -1693,7 +1693,7 @@ test('the area shows at once while My account loads slowly, its place held, and 
   await page.setViewportSize({ width: 390, height: 844 });
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
-  await page.route(/account-ui/, async (route) => {
+  await page.route(/account-ui|AccountPanel/, async (route) => {
     await held;
     await route.continue();
   });
@@ -1741,12 +1741,12 @@ test('My account that fails to load says so under its title and loads when enter
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route(/account-ui/, (route) => route.abort());
+  await page.route(/account-ui|AccountPanel/, (route) => route.abort());
   await routed(page);
   await openArea(page, 'account');
   await expect(page.locator('#account-offline')).not.toBeEmpty();
   await expect(page.locator('#account-loading')).toBeHidden();
-  await page.unroute(/account-ui/);
+  await page.unroute(/account-ui|AccountPanel/);
   await openArea(page, 'plan');
   await openArea(page, 'account');
   await expect(page.locator('#account-offline')).toBeEmpty();

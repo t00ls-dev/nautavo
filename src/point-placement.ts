@@ -6,20 +6,9 @@
 // - Crosshair: tapping a marker enters an adjust mode with a fixed marker at
 //   the map center; the map pans under it until Confirm.
 // Both only change how a point is moved; the point is set as before.
-import { isolate, type PlannerMap } from './planner-map';
+import type { PlannerMap } from './planner-map';
+import { isolate } from './map-features';
 import type { Coord } from './core';
-import { PREFERENCE, readPreference, writePreference } from './preferences';
-
-export type PlacementMode = 'loupe' | 'crosshair';
-
-export function placementMode(): PlacementMode {
-  return readPreference(PREFERENCE.pointPlacement) === 'crosshair'
-    ? 'crosshair'
-    : 'loupe';
-}
-export function rememberPlacementMode(mode: PlacementMode): void {
-  writePreference(PREFERENCE.pointPlacement, mode === 'loupe' ? null : mode);
-}
 
 /** Loupe diameter, magnification and lift above the marker tip (CSS px). */
 export const LOUPE = { size: 120, zoom: 2, lift: 116, margin: 8 };

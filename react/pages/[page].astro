@@ -1,0 +1,16 @@
+---
+import pages from 'virtual:site-pages';
+import TextPage from '../html/TextPage.astro';
+
+// Help, What's new, the comparisons, the guides, privacy and terms.
+export const getStaticPaths = () =>
+  Object.keys(pages)
+    .filter((page) => page !== 'plan' && page !== '404')
+    .map((page) => ({ params: { page } }));
+---
+
+<TextPage name={Astro.params.page!}>
+  <script>
+    import '../../src/help';
+  </script>
+</TextPage>

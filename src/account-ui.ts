@@ -11,15 +11,28 @@ import {
   askDeletionCode,
   confirmDeletionCode,
   deleteAccount,
-  exportAccount,
-  FAILED,
   NO_ANSWER,
   refusal,
   signIn,
   signOut,
   TOO_MANY_CODES,
 } from './account-client';
+import { downloadAccountData } from './account-data';
+import { drawCaret, keepAboveKeyboard, keepStill } from './account-fields';
 import { CODE_WAIT, DELETION_EXPIRED } from './account-format';
+import {
+  codeOf,
+  counted,
+  isCode,
+  newCodeIn,
+  nextSecond,
+  onlyHereWords,
+  reason,
+  REPEAT_MS,
+  STEPS,
+  syncedLine,
+  type Limit,
+} from './account-words';
 import { track } from './analytics';
 import { showArea, showFrom } from './app-areas';
 import { opensElsewhere } from './app-nav';
@@ -36,11 +49,10 @@ import {
   type SyncAccount,
 } from './saved-routes';
 import { linkPages } from './page-links';
-import { exportFile, JSON_TYPES, sharesFirst } from './share-file';
 import { notify, type SnackbarKind } from './snackbar';
-import type { AccountSpace, SyncKind } from './sync-format';
-import { syncNow, syncOutcome, type OnlyHere, type SyncOutcome } from './sync';
-import { notOnAccount, spaceWords, when } from './sync-words';
+import type { AccountSpace } from './sync-format';
+import { syncNow, syncOutcome, type OnlyHere } from './sync';
+import { notOnAccount, spaceWords } from './sync-words';
 import {
   dropPass,
   followCheck,
@@ -48,13 +60,6 @@ import {
   turnstilePass,
   type ReadyCheck,
 } from './turnstile';
-
-const CODE = /^\d{6}$/;
-/** Enter held down repeats well within this. */
-const REPEAT_MS = 1000;
-/** What a code pasted from an email may hold between its digits: spaces,
- * no-break and thin ones included, and the zero-width characters. */
-const SPACES = /[\s\u200b-\u200d\u2060]+/g;
 
 /** A field in a card: its label above, `input` below. */
 const inCard = (id: string, label: string, input: string) =>
@@ -116,8 +121,6 @@ const PANEL = `<section class="settings-section account-section" aria-labelledby
 <p id="account-status" class="hint" role="status"></p>
 </section>`;
 
-/** The steps of the deletion, each in a block of its own in the sheet. */
-const STEPS = 4;
 /** The head of the deletion's step `n`: how far it is, then its title, which
  * takes the focus as the step shows and reads as the sheet's name. */
 const stepHead = (n: number, title: string) =>
@@ -195,10 +198,6 @@ function sheet(id: string, title: string, html: string): HTMLDialogElement {
   return dialog;
 }
 
-/** The message of a refusal, or the general one. */
-const reason = (error: unknown) =>
-  error instanceof AccountError ? error.message : FAILED;
-
 /** Writes `text` with the address in it (and its full stop) on a line of its
  * own where it does not fit beside the rest; one too long for that breaks
  * after its @ first. */
@@ -226,62 +225,6 @@ function showError(line: HTMLElement, message: string) {
   line.hidden = !message;
 }
 
-/**
- * The account's sync line, as source text, and its icon: "Synced at" only
- * for a sync of this page that the account took whole; a time from before
- * is only the last sync, never a confirmation.
- */
-function syncedLine(
-  account: SyncAccount,
-  outcome: SyncOutcome,
-): { text: string; icon: IconName } {
-  if (
-    outcome.state === 'done' &&
-    (outcome.onlyHere.length || account.unread?.length)
-  )
-    return { text: 'Not everything synced', icon: 'alert' };
-  if (outcome.state === 'done' && account.lastSync) {
-    const { time, date } = when(account.lastSync);
-    return {
-      text: date ? `Synced on ${date} at ${time}` : `Synced at ${time}`,
-      icon: 'check',
-    };
-  }
-  if (outcome.state === 'pending') return { text: 'Syncing…', icon: 'clock' };
-  if (!account.lastSync) return { text: 'Not synced yet', icon: 'clock' };
-  const { time, date } = when(account.lastSync);
-  return {
-    text: date ? `Last synced on ${date} at ${time}` : `Last synced at ${time}`,
-    icon: 'clock',
-  };
-}
-
-/** "1 route …" or "N routes …" before `what`, named after what `entries`
- * hold: routes, places, or both as items. */
-function counted(entries: readonly { kind: SyncKind }[], what: string) {
-  const n = entries.length;
-  const kinds = new Set(entries.map((entry) => entry.kind));
-  const noun = kinds.size > 1 ? 'item' : kinds.has('route') ? 'route' : 'place';
-  return `${n} ${noun}${n === 1 ? '' : 's'} ${what}`;
-}
-
-/** The notice's count and its control, named after what it lists. */
-function onlyHereWords(entries: readonly OnlyHere[]): {
-  count: string;
-  see: string;
-} {
-  const kinds = new Set(entries.map((entry) => entry.kind));
-  return {
-    count: counted(entries, 'only on this device'),
-    see:
-      kinds.size > 1
-        ? 'See items'
-        : kinds.has('route')
-          ? 'See routes'
-          : 'See places',
-  };
-}
-
 /** The entries the last sync left only on this device, by name, each
  * named in full over why. */
 function onlyHereList(list: HTMLElement, entries: readonly OnlyHere[]) {
@@ -304,28 +247,20 @@ function onlyHereList(list: HTMLElement, entries: readonly OnlyHere[]) {
   );
 }
 
-/** Runs `task` with `button` showing `busy` meanwhile. */
-async function busy<T>(
-  button: HTMLButtonElement,
-  label: string,
-  task: () => Promise<T>,
-): Promise<T> {
+/** Shows `button` at work, with `label`, until what it returns is called. */
+function busy(button: HTMLButtonElement, label: string): () => void {
   const text = button.querySelector('.button-label') ?? button;
   const idle = text.textContent;
   button.disabled = true;
   text.textContent = label;
-  try {
-    return await task();
-  } finally {
+  return () => {
     button.disabled = false;
     text.textContent = idle;
-  }
+  };
 }
 
-/** The code in `input`, pasted or filled in as the email shows it: its
- * spaces go before its six digits are counted. */
-const readCode = (input: HTMLInputElement) =>
-  input.value.replace(SPACES, '').slice(0, 6);
+/** The code in `input`. */
+const readCode = (input: HTMLInputElement) => codeOf(input.value);
 /** Keeps what is typed in `input` a code, and no longer a refused one. */
 function tidyCode(input: HTMLInputElement) {
   input.removeAttribute('aria-invalid');
@@ -338,40 +273,6 @@ function correctCode(input: HTMLInputElement) {
   input.focus();
   input.select();
 }
-/**
- * Draws the caret of a code's field right after its last digit. The space
- * between the digits is the field's letter spacing, which the browser also
- * puts after the last one, and its own caret after that space. The digits,
- * the selection and the caret anywhere else stay the browser's.
- */
-function drawCaret(input: HTMLInputElement) {
-  const caret = input.nextElementSibling as HTMLElement;
-  const draw = () => {
-    const end = input.value.length;
-    const last =
-      end > 0 &&
-      document.activeElement === input &&
-      input.selectionStart === end;
-    input.classList.toggle('caret-drawn', last);
-    caret.textContent = last ? input.value : '';
-    // Steady while typing, as the browser's.
-    for (const blink of caret.getAnimations()) blink.currentTime = 0;
-  };
-  for (const event of ['focus', 'blur', 'input', 'select', 'keyup', 'click'])
-    input.addEventListener(event, draw);
-  document.addEventListener('selectionchange', draw);
-}
-
-/** A limit reached: until when, as its answer said, and for a code asked
- * for, the address it was for. */
-interface Limit {
-  until: number;
-  email?: string;
-  /** The minute after a code sent: New code alone waits for it, saying how
-   * long is left. */
-  spacing?: true;
-}
-
 /** Writes `button`'s `own` words or, while `limit` holds it, when another code
  * may be asked for. A screen reader gets the plain name, which does not
  * change each second. */
@@ -381,12 +282,6 @@ function waitWords(button: HTMLElement, own: string, limit: Limit | null) {
   if (limit) button.setAttribute('aria-label', t(own));
   else button.removeAttribute('aria-label');
 }
-
-/** When another code may be asked for, in whole seconds. */
-const newCodeIn = ({ until }: Limit) =>
-  `New code in ${Math.max(1, Math.ceil((until - Date.now()) / 1000))}s`;
-/** How long those seconds stay true, in ms: until the next one ends. */
-const nextSecond = ({ until }: Limit) => (until - Date.now()) % 1000 || 1000;
 
 /** A button's text in a span, after its icon. */
 function withIcon(button: HTMLElement, name: IconName) {
@@ -828,7 +723,7 @@ export function setupAccount(): {
     event.preventDefault();
     if (held(confirm)) return;
     const code = readCode(otp);
-    if (!CODE.test(code) || !codeEmail) {
+    if (!isCode(code) || !codeEmail) {
       correctCode(otp);
       tell('error', 'Enter the 6-digit code.', otp);
       return;
@@ -942,32 +837,10 @@ export function setupAccount(): {
     report: (message: string) => void,
   ) => {
     report('');
-    void busy(button, t('Exporting…'), exportAccount).then(
-      async ({ text, unreadable }) => {
-        track('account_used', { action: 'exported' });
-        const result = await exportFile(
-          text,
-          `nautavo-account-${new Date().toISOString().slice(0, 10)}.json`,
-          {
-            share: sharesFirst(),
-            types: JSON_TYPES,
-            downloadType: 'application/json',
-          },
-        );
-        // Entries this version could not read are in the file as stored.
-        if (result !== 'cancelled' && unreadable)
-          report(
-            unreadable === 1
-              ? '1 item could not be read here and is in the file as stored.'
-              : `${unreadable} items could not be read here and are in the file as stored.`,
-          );
-      },
-      async (error: unknown) => {
-        if (error instanceof AccountError && error.status === 401)
-          await setSyncActive(false);
-        report(reason(error));
-      },
-    );
+    const idle = busy(button, t('Exporting…'));
+    void downloadAccountData(idle).then((message) => {
+      if (message) report(message);
+    });
   };
   $('account-export').onclick = () =>
     downloadData($<HTMLButtonElement>('account-export'), say);
@@ -1246,7 +1119,7 @@ function setupDeletion(
     event.preventDefault();
     if (working) return;
     const code = readCode(otp);
-    if (!CODE.test(code)) {
+    if (!isCode(code)) {
       correctCode(otp);
       say(3, 'Enter the 6-digit code.');
       return;
@@ -1354,38 +1227,4 @@ function setupDeletion(
   $('language').addEventListener('change', update);
   keepAboveKeyboard(dialog);
   keepStill(dialog);
-}
-
-/**
- * Marks the steps whose content the sheet has no room for (`scrolls`), the
- * only ones a drag moves (style.css): anywhere else, a drag would move the
- * page under the sheet.
- */
-function keepStill(dialog: HTMLDialogElement) {
-  const bodies = [...dialog.querySelectorAll<HTMLElement>('.delete-body')];
-  const measure = new ResizeObserver(() => {
-    for (const body of bodies)
-      body.classList.toggle('scrolls', body.scrollHeight > body.clientHeight);
-  });
-  for (const body of bodies) {
-    measure.observe(body);
-    measure.observe(body.firstElementChild!);
-  }
-}
-
-/** Keeps an open sheet, its fields and its buttons, above a phone's keyboard,
- * which covers the page without making it shorter. */
-function keepAboveKeyboard(dialog: HTMLDialogElement) {
-  const viewport = window.visualViewport;
-  if (!viewport) return;
-  const place = () => {
-    // Zoomed in, the visible part says nothing of a keyboard.
-    const covered =
-      dialog.open && viewport.scale === 1
-        ? Math.max(0, innerHeight - viewport.offsetTop - viewport.height)
-        : 0;
-    dialog.style.setProperty('--keyboard', `${Math.round(covered)}px`);
-  };
-  viewport.addEventListener('resize', place);
-  viewport.addEventListener('scroll', place);
 }

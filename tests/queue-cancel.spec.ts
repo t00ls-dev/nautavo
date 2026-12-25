@@ -10,10 +10,12 @@ import { encodePolyline } from '../src/road-attributes';
 import {
   answerLate,
   base,
+  compareTrack,
   holdRequests,
   mockRouting,
   openSavedRoutes,
   openTab,
+  reactBuild,
   setLanguage,
   valhallaAnswer,
   serverFailure,
@@ -25,7 +27,8 @@ import { mapReady, mockBasemap } from './map-helpers';
 const PROMPT = { timeout: 10000 };
 const status = (page: Page) => page.locator('#status');
 /** The track check has ended: aligned, not checked, or nothing to change. */
-const IMPORTED = /^(Track aligned to the roads|Route imported|Route ready)\./;
+const IMPORTED =
+  /^(Track aligned to the roads|Route (imported|ready|calculated along the imported track))\./;
 
 async function setup(page: Page) {
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
@@ -79,6 +82,7 @@ test('a new import cancels the track check under way, and its late answer change
   await page.goto(base);
   await mapReady(page);
   await importTrack(page, 2000);
+  await compareTrack(page);
   await expect.poll(() => check.held.length, PROMPT).toBe(1);
   check.hold = false;
   await importTrack(page, 3000);
@@ -109,8 +113,9 @@ test("a new import cancels an imported track's directions under way", async ({
   await expect.poll(() => directions.held.length, PROMPT).toBe(1);
   directions.hold = false;
   await importTrack(page, 2000);
+  await compareTrack(page);
   // The new track is checked at once: the queue is not held.
-  await expect.poll(() => traces.count, PROMPT).toBe(2);
+  await expect.poll(() => traces.count, PROMPT).toBe(reactBuild() ? 1 : 2);
   await expect(status(page)).toHaveText(IMPORTED, PROMPT);
   await expect.poll(() => directions.cancelled).toBe(1);
   // Steps the old track would have shown, had its answer been used.

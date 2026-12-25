@@ -1,7 +1,14 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { encodePolyline } from '../src/road-attributes';
-import { base, gpxPoints, exportAs, setLanguage } from './app-helpers';
+import {
+  base,
+  gpxPoints,
+  exportAs,
+  compareTrack,
+  reactBuild,
+  setLanguage,
+} from './app-helpers';
 import { at, north, road } from './local-frame';
 import { mapReady, mockBasemap, overlayCount } from './map-helpers';
 const gpx = (points: [number, number][]) =>
@@ -57,6 +64,13 @@ const importTrack = (page: Page, points: [number, number][]) =>
     mimeType: 'application/gpx+xml',
     buffer: Buffer.from(gpx(points)),
   });
+/** What the status line says as that ends with the track aligned. */
+const aligned = (page: Page) =>
+  expect(page.locator('#status')).toHaveText(
+    reactBuild()
+      ? 'Route calculated along the imported track.'
+      : 'Track aligned to the roads.',
+  );
 async function exported(page: Page) {
   const [download] = await Promise.all([
     page.waitForEvent('download'),
@@ -92,7 +106,10 @@ test('an import says so once, and a later failed import shows its error alone', 
     .poll(() =>
       page.evaluate(() => (window as unknown as { seen: string[] }).seen),
     )
-    .toEqual(['Checking the track against the roads…', 'Route ready.']);
+    .toEqual([
+      ...(reactBuild() ? [] : ['Checking the track against the roads…']),
+      'Route ready.',
+    ]);
   await expect(line).toHaveAttribute('aria-live', 'off');
   // A file that is not a track: its error alone, the earlier notice gone.
   await page.locator('#import').setInputFiles({
@@ -110,9 +127,8 @@ test('a track is aligned to the roads after import, and the recording can be kep
 }) => {
   const requests = await setup(page);
   await importTrack(page, withZigzag);
-  await expect(page.locator('#status')).toHaveText(
-    'Track aligned to the roads.',
-  );
+  await compareTrack(page);
+  await aligned(page);
   expect(requests.trace).toBe(1);
   expect(requests.routing).toBe(0);
   const notes = page.locator('#summary-notes');
@@ -175,8 +191,9 @@ test('a late track check keeps the error of a newer failed import', async ({
     await r.fallback();
   });
   await importTrack(page, withZigzag);
+  await compareTrack(page);
   await expect(page.locator('#status')).toHaveText(
-    'Checking the track against the roads…',
+    reactBuild() ? 'Calculating…' : 'Checking the track against the roads…',
   );
   await page.locator('#import').setInputFiles({
     name: 'notes.txt',
@@ -204,6 +221,7 @@ for (const [width, language] of [
     await setup(page);
     if (language === 'pt') await setLanguage(page, 'pt');
     await importTrack(page, withPath);
+    await compareTrack(page);
     const warning = page.locator('#summary-notes .unfollowable');
     await expect(warning).toContainText(
       language === 'pt'
@@ -229,17 +247,16 @@ test('on an imported track, Calculate route, Reverse and Round trip never rerout
   // The matcher draws its road 10 m beside the recording.
   const requests = await setup(page, road(0, 3000, 50, 10));
   await importTrack(page, road(0, 3000));
-  await expect(page.locator('#status')).toHaveText(
-    'Track aligned to the roads.',
-  );
+  await compareTrack(page);
+  await aligned(page);
   await page.locator('#calculate').click();
   await expect(page.locator('#status')).toHaveText(
     'Route calculated along the imported track.',
   );
   // The road, with its directions (Rua shows abbreviated as R.).
   await expect(page.locator('#itinerary')).toContainText('Depart R. A');
-  const aligned = await exported(page);
-  for (const c of aligned) expect(north(c)).toBeCloseTo(10, 0);
+  const track = await exported(page);
+  for (const c of track) expect(north(c)).toBeCloseTo(10, 0);
   await page.locator('#reverse').click();
   await expect(page.locator('#status')).toHaveText('Route ready.');
   await page.locator('#roundtrip').click();
@@ -282,9 +299,8 @@ test('the named ends of a file survive the check, the export and a new import', 
     mimeType: 'application/gpx+xml',
     buffer: Buffer.from(named),
   });
-  await expect(page.locator('#status')).toHaveText(
-    'Track aligned to the roads.',
-  );
+  await compareTrack(page);
+  await aligned(page);
   // No stops added between the named ends, which follow the road.
   expect(await fields()).toEqual(['Praia', 'Lagoa']);
   const [download] = await Promise.all([

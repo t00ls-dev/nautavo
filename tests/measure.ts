@@ -30,7 +30,8 @@ import {
 } from './app-helpers';
 import { favorite, record, uuid } from './library-fixture';
 import type { MeasuredSite } from './measure.config';
-import { hostOf, startNetwork } from './measure-network';
+import { FOUND_PLACE, hostOf, startNetwork } from './measure-network';
+import { recorder, seenIn, type Deed, type Moments } from './measure-recorder';
 import { reportOf, type Result } from './measure-report';
 
 // What a visit to the site downloads and how long a person waits for it, to
@@ -40,20 +41,29 @@ import { reportOf, type Result } from './measure-report';
 
 const ROUTE_LINK = `plan${encodeState(COAST_LOOP)}`;
 
-/** What a person waits for: the first frame in which each selector matches. */
-type Moments = Record<string, string>;
 interface Visit {
   name: string;
   /** The address opened, from the site's root. */
   path: string;
   /** Pressed once that page is still: the visit starts with the press. */
   press?: string;
+  /** What a person does as soon as the page lets them, once (`recorder`). */
+  does?: Deed;
   moments: Moments;
 }
-const PLAN: Moments = { usable: '[data-area="plan"] #location-0:enabled' };
+// The React app has the field before it answers, with `data-first`.
+const PLAN: Moments = {
+  usable: 'html:not([data-first]) [data-area="plan"] #location-0:enabled',
+};
 /** The visits measured with nothing kept and with everything kept. */
 const VISITS: Visit[] = [
   { name: 'Plan', path: 'plan', moments: PLAN },
+  {
+    name: 'Plan in Portuguese',
+    path: 'plan?lang=pt',
+    // Its title in Portuguese, where the first text may be in English.
+    moments: { ...PLAN, words: 'html[lang^="pt"] #plan-title' },
+  },
   {
     name: 'Plan with a route link',
     path: ROUTE_LINK,
@@ -66,6 +76,30 @@ const VISITS: Visit[] = [
   },
   { name: 'Help', path: 'help', moments: {} },
   { name: 'Help to Plan', path: 'help', press: '#nav-plan', moments: PLAN },
+];
+/** The same pages used at once: the search answered, the area or the map there. */
+const DEEDS: Visit[] = [
+  {
+    name: 'Plan, typed in',
+    path: 'plan',
+    does: 'types',
+    moments: {
+      ...PLAN,
+      found: `#suggestions-0 [role="option"][aria-label^="${FOUND_PLACE}"]`,
+    },
+  },
+  {
+    name: 'Plan, left for Saved',
+    path: 'plan',
+    does: 'opens Saved',
+    moments: { ...PLAN, list: '[data-area="saved"] #saved-list .library-open' },
+  },
+  {
+    name: 'Plan with a route link, map dragged',
+    path: ROUTE_LINK,
+    does: 'drags the map',
+    moments: { ...PLAN, moved: 'html[data-moved]' },
+  },
 ];
 /** The other pages of text, measured with nothing kept. */
 const PAGES: Visit[] = [
@@ -102,65 +136,6 @@ const DEVICES = {
 };
 type Device = keyof typeof DEVICES;
 
-/**
- * Notes in every page, as they come, its moments and what delays them: the
- * first text (`text`), the largest thing in view (`largest`), the map's first
- * drawing (`map`) and each of `moments`, in milliseconds from the press that
- * led to the page or from its start, and for how long it could not have
- * answered (`blocked`: of each task, what is over 50 ms).
- */
-const recorder = (moments: Moments) => {
-  const from = Number(window.name || performance.timeOrigin);
-  const now = (at = performance.now()) => performance.timeOrigin + at - from;
-  const seen: Record<string, number> = { blocked: 0 };
-  Object.assign(window, { seen });
-  const watch = (type: string, note: (entry: PerformanceEntry) => void) =>
-    new PerformanceObserver((list) => list.getEntries().forEach(note)).observe({
-      type,
-      buffered: true,
-    });
-  watch('paint', ({ name, startTime }) => {
-    if (name === 'first-contentful-paint') seen.text = now(startTime);
-  });
-  watch('largest-contentful-paint', ({ startTime }) => {
-    seen.largest = now(startTime);
-  });
-  watch('longtask', ({ duration }) => {
-    seen.blocked += duration - 50;
-  });
-  for (const name of ['drawArrays', 'drawElements'] as const) {
-    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with this
-    const draw = WebGL2RenderingContext.prototype[name] as (
-      ...a: unknown[]
-    ) => void;
-    WebGL2RenderingContext.prototype[name] = function (
-      this: WebGL2RenderingContext,
-      ...rest: unknown[]
-    ) {
-      seen.map ??= now();
-      draw.apply(this, rest);
-    };
-  }
-  const look = () => {
-    const left = Object.entries(moments).filter(([name]) => !(name in seen));
-    for (const [name, selector] of left)
-      if (document.querySelector(selector)) seen[name] = now();
-    if (left.length) requestAnimationFrame(look);
-  };
-  requestAnimationFrame(look);
-  // The one thing of a page the next one can read.
-  addEventListener(
-    'click',
-    ({ timeStamp }) => {
-      window.name = String(performance.timeOrigin + timeStamp);
-    },
-    { capture: true },
-  );
-};
-const seenIn = (page: Page) =>
-  page.evaluate(
-    () => (window as unknown as { seen: Record<string, number> }).seen,
-  );
 /** The milliseconds from the next press until `selector` is on the screen. */
 const shownIn = (selector: string) =>
   new Promise<number>((done) =>
@@ -229,6 +204,12 @@ async function follow(page: Page, device: Device, network: Network) {
   };
 }
 
+/** `list` from its `by`th on, and then what came before. */
+const turned = <T>(list: readonly T[], by: number): T[] => {
+  const from = by % list.length;
+  return [...list.slice(from), ...list.slice(0, from)];
+};
+
 /** The files of a build under one name, as the documentation reads it. */
 async function fingerprint(folder: string) {
   const files = await readdir(folder, { recursive: true, withFileTypes: true });
@@ -262,17 +243,20 @@ async function browsers() {
 }
 
 test('measures what a visit downloads and how long it takes', async () => {
-  const { sites, runs } = test.info().config.metadata as {
+  const { sites, runs, appOnly, only } = test.info().config.metadata as {
     sites: MeasuredSite[];
     runs: number;
+    appOnly: boolean;
+    only: string;
   };
+  const pages = appOnly ? [] : PAGES;
   const network = await startNetwork(sites);
   const folder = await mkdtemp(path.join(tmpdir(), 'nautavo-profiles-'));
   /** Runs `use` in a browser on `profile`, as `device`. */
   const browsing = async (
     profile: string,
     device: Device,
-    moments: Moments,
+    watched: Partial<Pick<Visit, 'moments' | 'does'>>,
     use: (context: BrowserContext) => Promise<void>,
   ) => {
     const context = await chromium.launchPersistentContext(profile, {
@@ -282,7 +266,7 @@ test('measures what a visit downloads and how long it takes', async () => {
       args: ['--no-sandbox', ...network.args],
     });
     try {
-      await context.addInitScript(recorder, moments);
+      await context.addInitScript(recorder, { moments: {}, ...watched });
       await use(context);
     } finally {
       await context.close();
@@ -293,7 +277,7 @@ test('measures what a visit downloads and how long it takes', async () => {
     page: Page,
     root: string,
     device: Device,
-    { path: address, press, moments }: Visit,
+    { path: address, press, does, moments }: Visit,
   ) => {
     const still = await follow(page, device, network);
     network.taken();
@@ -304,26 +288,34 @@ test('measures what a visit downloads and how long it takes', async () => {
       await page.locator(press).click();
       await page.waitForURL(`${root}plan`);
     }
-    for (const selector of Object.values(moments))
-      await expect(page.locator(selector).first()).toBeAttached({
-        timeout: 60_000,
-      });
+    if (does)
+      // What a version never does is reported as such (measure-report.ts).
+      await expect
+        .poll(async () => Object.keys(await seenIn(page)), { timeout: 60_000 })
+        .toEqual(expect.arrayContaining(['usable', 'map']));
+    else
+      for (const selector of Object.values(moments))
+        await expect(page.locator(selector).first()).toBeAttached({
+          timeout: 60_000,
+        });
     await still();
     return seenIn(page);
   };
   /**
    * The profiles the visits start from: `first` has routes and places saved
    * and none of the site's files, and `third` has visited each page twice, as
-   * a browser keeps a script compiled from its second visit on.
+   * a browser keeps a script compiled from its second visit on. That one only
+   * if a visit chosen starts from it (`later`).
    */
-  const profiles = async (site: string) => {
+  const profiles = async (site: string, later: boolean) => {
     const root = `https://${hostOf(site)}/`;
     const first = path.join(folder, `${site}-first`);
     const third = path.join(folder, `${site}-third`);
     await browsing(first, 'computer', {}, async (context) => {
       const page = await context.newPage();
       await page.goto(`${root}saved`);
-      await expectSaved(page, { routes: 0, places: 0 });
+      // The library is open. The React app has no list of places.
+      await expectSaved(page, { routes: 0, ...(!appOnly && { places: 0 }) });
       await putRows(page, {
         routes: ['Coast loop', 'Hills', 'Ferry and back'].map((name, i) => ({
           ...record(),
@@ -336,6 +328,7 @@ test('measures what a visit downloads and how long it takes', async () => {
       const session = await context.newCDPSession(page);
       await session.send('Network.clearBrowserCache');
     });
+    if (!later) return { first, third };
     await cp(first, third, { recursive: true });
     for (let time = 0; time < 2; time++)
       await browsing(third, 'computer', {}, async (context) => {
@@ -348,24 +341,36 @@ test('measures what a visit downloads and how long it takes', async () => {
     return { first, third };
   };
 
+  const tasks = (Object.keys(DEVICES) as Device[]).flatMap((device) => [
+    ...[...VISITS, ...DEEDS, ...pages].map((visit) => ({
+      device,
+      cache: 'first' as const,
+      visit,
+    })),
+    ...[...VISITS, ...DEEDS].map((visit) => ({
+      device,
+      cache: 'third' as const,
+      visit,
+    })),
+    { device, cache: 'third' as const, visit: undefined },
+  ]);
+  const chosen = tasks.filter(({ device, cache, visit }) =>
+    new RegExp(only).test(`${device}, ${cache}: ${visit?.name ?? 'areas'}`),
+  );
+
   const results: Result[] = [];
   try {
     const kept = new Map<string, Awaited<ReturnType<typeof profiles>>>();
-    for (const { name } of sites) kept.set(name, await profiles(name));
-    const tasks = (Object.keys(DEVICES) as Device[]).flatMap((device) => [
-      ...[...VISITS, ...PAGES].map((visit) => ({
-        device,
-        cache: 'first' as const,
-        visit,
-      })),
-      ...VISITS.map((visit) => ({ device, cache: 'third' as const, visit })),
-      { device, cache: 'third' as const, visit: undefined },
-    ]);
+    for (const { name } of sites) {
+      const later = chosen.some(({ cache }) => cache === 'third');
+      kept.set(name, await profiles(name, later));
+    }
     for (let round = 0; round < runs; round++) {
-      // From another place each round, and the versions in turn.
-      const from = (round * 7) % tasks.length;
-      const order = [...tasks.slice(from), ...tasks.slice(0, from)];
-      const versions = round % 2 ? [...sites].reverse() : sites;
+      // From another place each round; each version comes first, last and
+      // between the others as often, and after each of them.
+      const order = turned(chosen, round * 7);
+      const versions = turned(sites, round >> 1);
+      if (round % 2) versions.reverse();
       for (const { device, cache, visit } of order)
         for (const { name: site } of versions) {
           const root = `https://${hostOf(site)}/`;
@@ -383,38 +388,33 @@ test('measures what a visit downloads and how long it takes', async () => {
               files,
             });
           };
-          await browsing(
-            profile,
-            device,
-            visit?.moments ?? {},
-            async (context) => {
-              const page = await context.newPage();
-              if (visit)
-                return add(visit.name, await take(page, root, device, visit));
-              const still = await follow(page, device, network);
-              await page.goto(root + ROUTE_LINK);
-              await expect(page.locator('#download')).toBeEnabled({
-                timeout: 60_000,
-              });
-              await still();
-              for (const [name, area, selector] of AREAS) {
-                network.taken();
-                let button = page.locator(`#nav-${area}`);
-                if (!(await button.isVisible())) {
-                  await page.locator('#nav-more').click();
-                  button = page.locator(`#more-${area}`);
-                }
-                const shown = page.evaluate(
-                  shownIn,
-                  `[data-area="${area}"] ${selector}`,
-                );
-                await button.click();
-                const times = { shown: await shown };
-                await still();
-                add(name, times);
+          await browsing(profile, device, visit ?? {}, async (context) => {
+            const page = await context.newPage();
+            if (visit)
+              return add(visit.name, await take(page, root, device, visit));
+            const still = await follow(page, device, network);
+            await page.goto(root + ROUTE_LINK);
+            await expect(page.locator('#download')).toBeEnabled({
+              timeout: 60_000,
+            });
+            await still();
+            for (const [name, area, selector] of AREAS) {
+              network.taken();
+              let button = page.locator(`#nav-${area}`);
+              if (!(await button.isVisible())) {
+                await page.locator('#nav-more').click();
+                button = page.locator(`#more-${area}`);
               }
-            },
-          );
+              const shown = page.evaluate(
+                shownIn,
+                `[data-area="${area}"] ${selector}`,
+              );
+              await button.click();
+              const times = { shown: await shown };
+              await still();
+              add(name, times);
+            }
+          });
           await rm(profile, { recursive: true });
         }
       console.log(`Round ${round + 1} of ${runs}`);

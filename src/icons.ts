@@ -162,6 +162,11 @@ const paths = {
   power: '<path d="M13 3 6 13h5l-1 8 7-10h-5Z"/>',
 } as const;
 export type IconName = keyof typeof paths;
+/** What an icon draws and is called, for a page that writes its own SVG. */
+export const iconParts = (name: IconName) => ({
+  html: paths[name],
+  className: `button-icon icon-${name}`,
+});
 export function icon(name: IconName): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
@@ -174,8 +179,9 @@ export function icon(name: IconName): SVGSVGElement {
   svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
-  svg.classList.add('button-icon', `icon-${name}`);
-  svg.innerHTML = paths[name];
+  const { html, className } = iconParts(name);
+  svg.setAttribute('class', className);
+  svg.innerHTML = html;
   return svg;
 }
 /** Labels remain English source keys; the existing DOM observer translates them. */
