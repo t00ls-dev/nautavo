@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mapIdle, mapReady, mockBasemap, overlayLines } from './map-helpers';
-import { base, mockRegion, taken } from './app-helpers';
+import { mapIdle, mockBasemap, overlayLines } from './map-helpers';
+import { importTrack, mockRegion } from './app-helpers';
 
 // The planner map's direction arrows where a route comes near itself (#467):
 // a one-way zigzag, a tight one-way bend whose legs run a few meters apart,
@@ -29,30 +29,6 @@ const run = (
 // Hills along the road, steeper than 8 %, at the same height whichever way
 // the route passes: the climbs out are the descents back.
 const height = (lon: number) => 100 + 60 * Math.sin(lon * 200);
-
-async function importTrack(
-  page: Page,
-  name: string,
-  points: [number, number][],
-) {
-  await page.goto(base);
-  await taken(page);
-  await mapReady(page);
-  const trkpts = points
-    .map(
-      ([lat, lon]) =>
-        `<trkpt lat="${lat.toFixed(7)}" lon="${lon.toFixed(7)}"><ele>${height(lon).toFixed(1)}</ele></trkpt>`,
-    )
-    .join('');
-  await page.locator('#import').setInputFiles({
-    name: `${name}.gpx`,
-    mimeType: 'application/gpx+xml',
-    buffer: Buffer.from(
-      `<gpx><trk><name>${name}</name><trkseg>${trkpts}</trkseg></trk></gpx>`,
-    ),
-  });
-  await expect(page.locator('#route-name')).toHaveValue(name);
-}
 
 interface Arrow {
   two: boolean;
@@ -183,7 +159,7 @@ test('a one-way zigzag keeps its arrows the way each leg goes, however near the 
   const legs = Array.from({ length: 8 }, (_, i) =>
     run(i % 2 ? 0.27 : 0, i % 2 ? 0 : 0.27, () => north(80 * i)),
   ).flat();
-  await importTrack(page, 'Zigzag', legs);
+  await importTrack(page, 'Zigzag', legs, height);
   for (const zoom of ZOOMS) {
     const arrows = await arrowsAt(page, [north(280), 0.135], zoom);
     expect(arrows.length, `arrows at zoom ${zoom}`).toBeGreaterThan(0);
@@ -206,10 +182,12 @@ test('a one-way zigzag keeps its arrows the way each leg goes, however near the 
 test('a road taken back the same way carries two-way arrows at every zoom, and its grade both ways', async ({
   page,
 }) => {
-  await importTrack(page, 'Out and back', [
-    ...run(0, 0.27),
-    ...run(0.27, 0).slice(1),
-  ]);
+  await importTrack(
+    page,
+    'Out and back',
+    [...run(0, 0.27), ...run(0.27, 0).slice(1)],
+    height,
+  );
   await page.locator('#layers-toggle').click();
   await page.locator('[data-coloring="grade"]').click();
   await page.keyboard.press('Escape');
@@ -228,10 +206,12 @@ test('a road that divides and joins again: two-way where it is one, each carriag
 }) => {
   // 30 km out and back; from 10 to 20 km the return runs 25 m north.
   const apart = (lon: number) => (lon > 0.09 && lon < 0.18 ? north(25) : 0);
-  await importTrack(page, 'Divides and joins', [
-    ...run(0, 0.27),
-    ...run(0.27, 0, apart).slice(1),
-  ]);
+  await importTrack(
+    page,
+    'Divides and joins',
+    [...run(0, 0.27), ...run(0.27, 0, apart).slice(1)],
+    height,
+  );
   await page.locator('#layers-toggle').click();
   await page.locator('[data-coloring="grade"]').click();
   await page.keyboard.press('Escape');
@@ -277,10 +257,12 @@ for (const apart of [5, 6, 7])
     page,
   }) => {
     // 30 km east, a tight turn, 30 km back west on a road of its own.
-    await importTrack(page, `Bend ${apart} m`, [
-      ...run(0, 0.27),
-      ...run(0.27, 0, () => north(apart)),
-    ]);
+    await importTrack(
+      page,
+      `Bend ${apart} m`,
+      [...run(0, 0.27), ...run(0.27, 0, () => north(apart))],
+      height,
+    );
     expect(await twoWayData(page)).toBe(false);
     for (const zoom of ZOOMS) {
       const arrows = await arrowsAt(page, [0, 0.135], zoom);
@@ -297,10 +279,12 @@ test('a road taken back the same way, its points recorded at other places, keeps
 }) => {
   // The way back on the same line, each point halfway between two of the
   // way out.
-  await importTrack(page, 'Back the same way', [
-    ...run(0, 0.27),
-    ...run(0.2695, 0.0005),
-  ]);
+  await importTrack(
+    page,
+    'Back the same way',
+    [...run(0, 0.27), ...run(0.2695, 0.0005)],
+    height,
+  );
   expect(await twoWayData(page)).toBe(true);
   for (const zoom of ZOOMS) {
     const arrows = await arrowsAt(page, [0, 0.135], zoom);
@@ -319,10 +303,12 @@ for (const apart of [7, 2])
     page,
   }) => {
     const off = (lon: number) => (lon > 0.09 && lon < 0.18 ? north(apart) : 0);
-    await importTrack(page, `Return ${apart} m off`, [
-      ...run(0, 0.27),
-      ...run(0.27, 0, off).slice(1),
-    ]);
+    await importTrack(
+      page,
+      `Return ${apart} m off`,
+      [...run(0, 0.27), ...run(0.27, 0, off).slice(1)],
+      height,
+    );
     for (const zoom of ZOOMS) {
       const arrows = await arrowsAt(page, [0, zoom === 9 ? 0.135 : 0.09], zoom);
       expect(arrows.length, `arrows at zoom ${zoom}`).toBeGreaterThan(0);
