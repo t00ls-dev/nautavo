@@ -1824,6 +1824,25 @@ test('a location refused late says so only in the favorite sheet that asked for 
   );
 });
 
+test('a location found late is the place only of the favorite it was asked for', async ({
+  browser,
+}) => {
+  const page = await keeping(browser, {
+    beforeReload: (page) => void holdLocation(page),
+  });
+  await openFavorites(page);
+  const sheet = await locateHome(page);
+  await onToWork(page);
+  await answerLocation(page, [10, 20]);
+  await workAsLeft(page);
+  await sheet.locator('#favorite-cancel').click();
+  await locateHome(page);
+  await answerLocation(page, [10, 20]);
+  await expect(sheet.locator('#favorite-where')).toHaveValue(
+    '10.00000, 20.00000',
+  );
+});
+
 test('a search that fails late says so only in the favorite sheet that made it', async ({
   browser,
 }) => {

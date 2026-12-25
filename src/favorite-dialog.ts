@@ -110,7 +110,9 @@ export function favoriteDialog(services: {
         run: () => {
           const edit = current;
           void services.locate().then(
-            (coord) => choose(coord),
+            (coord) => {
+              if (asking(edit)) choose(coord);
+            },
             () => {
               if (asking(edit)) fail('Your location is not available.');
             },
