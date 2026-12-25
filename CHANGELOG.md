@@ -10,9 +10,12 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 - An imported track stays as it was recorded. Aligning it to the roads starts only with Calculate route, as a step of its own that Undo takes back, and no longer by itself after the import.
 - On a first visit over a slow connection, Plan shows its text sooner, above all in Portuguese, while the rest of the page still loads.
+- Import backup, in Settings, has an icon of its own: a page with an arrow going into it, no longer nearly the one of Save backup.
+- Changing a favorite place no longer shows a notice over the screen, as its row already shows the change; screen readers still say it was saved.
 
 ### Fixed
 
+- Actions say how they went where it was missing or lost: Save backup says that its download started, a link that could not be copied says so, a deleted route or favorite place keeps its Undo in view in a long list, and an answer that comes late to the sheet of a favorite place no longer changes the one opened after it.
 - Going to another area before the page of a route link has finished loading keeps the route.
 - A file chosen in Import before the page has finished loading is imported.
 - On an imported track, Try again after an edit that could not be calculated keeps the rest of the track as it was, instead of calculating the whole route anew.
