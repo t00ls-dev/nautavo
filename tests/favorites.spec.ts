@@ -1454,3 +1454,83 @@ for (const { list, store, open, rows, message, deleted, unreadable } of LISTS)
     await expect(page.locator(rows)).toHaveCount(1);
     await expect(line).toHaveText(/restored\.$/);
   });
+
+for (const language of LANGUAGES)
+  test(`Save backup says that its download started, and nothing of a share (${language})`, async ({
+    browser,
+  }) => {
+    const say = SAID[language];
+    const page = await keeping(browser, { language });
+    const seen = downloads(page);
+    const bar = page.locator('#snackbar .snackbar-message');
+    const save = page.locator('#backup-routes');
+    await openArea(page, 'settings');
+    await hearSnackbar(page);
+    expect(await savedBackup(page)).toEqual({
+      routes: ['Weekend'],
+      favorites: ['Home', 'Work'],
+    });
+    await expect(bar).toHaveText(say.backup);
+    await expect
+      .poll(async () => (await heard(page, say.backup)).length)
+      .toBe(1);
+    await expect(save).toBeFocused();
+    await page.locator('#snackbar .snackbar-dismiss').click();
+    // Through the share sheet: sent, left, and one that failed, which is a
+    // download after all.
+    const share = (error: string | null) =>
+      page.evaluate((error) => {
+        const match = window.matchMedia.bind(window);
+        window.matchMedia = (query) =>
+          query === '(pointer: coarse)'
+            ? ({ matches: true } as MediaQueryList)
+            : match(query);
+        Object.assign(window, { shares: 0 });
+        Object.defineProperties(navigator, {
+          canShare: { configurable: true, value: () => true },
+          share: {
+            configurable: true,
+            value: () => {
+              (window as unknown as { shares: number }).shares++;
+              return error
+                ? Promise.reject(new DOMException('No', error))
+                : Promise.resolve();
+            },
+          },
+        });
+      }, error);
+    const shares = () =>
+      page.evaluate(() => (window as unknown as { shares: number }).shares);
+    for (const error of [null, 'AbortError']) {
+      await share(error);
+      await save.click();
+      await expect.poll(shares).toBe(1);
+      await page.waitForTimeout(300);
+      expect(await snackbarShown(page, '#snackbar')).toEqual(SNACKBAR_GONE);
+    }
+    expect(seen).toHaveLength(1);
+    await share('NotAllowedError');
+    await save.click();
+    await expect(bar).toHaveText(say.backup);
+    expect(seen).toHaveLength(2);
+    expect(await heard(page, say.backup)).toHaveLength(2);
+  });
+
+for (const language of LANGUAGES)
+  test(`a refused backup never says that its download started, until one does (${language})`, async ({
+    browser,
+  }) => {
+    const say = SAID[language];
+    const page = await failing(browser, ['favorites'], { language });
+    await openArea(page, 'settings');
+    await hearSnackbar(page);
+    await notSaved(page, say.notSaved);
+    await readsWork(page);
+    await notSaved(page, say.notSaved);
+    await expectSaved(page, { routes: 1, places: 1 });
+    expect(await heard(page, say.backup)).toEqual([]);
+    await savedBackup(page);
+    await expect(page.locator('#snackbar .snackbar-message')).toHaveText([
+      say.backup,
+    ]);
+  });

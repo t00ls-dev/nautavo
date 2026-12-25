@@ -262,6 +262,14 @@ function Backup() {
               share: sharesFirst(),
               types: JSON_TYPES,
               downloadType: 'application/json',
+            }).then((result) => {
+              // The share sheet said the rest.
+              if (result === 'downloaded')
+                notify({
+                  kind: 'success',
+                  message: 'Backup download started.',
+                  from: currentTarget,
+                });
             });
           }}
         >

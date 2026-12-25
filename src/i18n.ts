@@ -97,6 +97,7 @@ const pt: Record<string, string> = {
   'Favorite deleted.': 'Favorito excluído.',
   'Could not access favorites.': 'Não foi possível acessar os favoritos.',
   'Backup not saved': 'Backup não salvo',
+  'Backup download started.': 'Download do backup iniciado.',
   'All data was read. Tap Save backup again.':
     'Todos os dados foram lidos. Toque em Salvar backup novamente.',
   'Could not read all data. No backup was saved.':
