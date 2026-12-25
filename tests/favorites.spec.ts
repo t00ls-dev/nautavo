@@ -1338,3 +1338,119 @@ for (const language of LANGUAGES)
       say.copied,
     );
   });
+
+/** A backup holding one route more than `keeping` and `failing` have. */
+const coastBackup = {
+  name: 'backup.json',
+  mimeType: 'application/json',
+  buffer: Buffer.from(
+    JSON.stringify({
+      format: 'nautavo-library',
+      version: 1,
+      routes: [{ ...record(), id: undefined, name: 'Coast ride' }],
+      favorites: [],
+    }),
+  ),
+};
+for (const stores of [
+  ['favorites'],
+  ['routes'],
+  ['routes', 'favorites'],
+] as Store[][])
+  test(`what was imported stays said as ${stores.join(' and ')} can be read again`, async ({
+    browser,
+  }) => {
+    const page = await failing(browser, stores);
+    await openArea(page, 'settings');
+    const status = page.locator('#backup-status');
+    await expect(status).toHaveText(READ_FAILED);
+    await readsWork(page);
+    await page.locator('#restore-routes').setInputFiles(coastBackup);
+    await expectSaved(page, { routes: 2, places: 1 });
+    await page.waitForTimeout(1000);
+    await expect(status).toHaveText(
+      'Imported 1 route. Existing names were kept.',
+    );
+    await expect(status).not.toHaveClass(/error/);
+    for (const list of ['#library-status', '#favorite-status'])
+      await expect(page.locator(list)).toBeEmpty();
+  });
+
+/** The two lists of Saved, as the tests of what a deletion says go over them. */
+const LISTS = [
+  {
+    list: 'routes',
+    store: 'routes',
+    open: openSavedRoutes,
+    rows: '#saved-list .library-row',
+    message: '#library-status',
+    tab: '#saved-tab-routes',
+    deleted: 'deletedRoute',
+    unreadable: 'Local route storage is unavailable in this browser.',
+  },
+  {
+    list: 'favorite places',
+    store: 'favorites',
+    open: openFavorites,
+    rows: '#favorite-list .library-row',
+    message: '#favorite-status',
+    tab: '#saved-tab-places',
+    deleted: 'deletedPlace',
+    unreadable: 'Could not access favorites.',
+  },
+] as const;
+/** `count` saved routes and as many favorites, in the order of their lists. */
+const many = (count: number) => {
+  const numbers = Array.from({ length: count }, (_, i) =>
+    String(i + 1).padStart(2, '0'),
+  );
+  return {
+    routes: numbers.map((n) => ({
+      ...record(),
+      id: uuid(100 + Number(n)),
+      key: `route ${n}`,
+      name: `Route ${n}`,
+    })),
+    favorites: numbers.map((n) =>
+      favorite(`Place ${n}`, uuid(200 + Number(n))),
+    ),
+  };
+};
+/** The delete button of the last row of a list. */
+const lastDelete = (page: Page, rows: string) =>
+  page.locator(rows).last().getByRole('button').last();
+
+for (const { list, store, open, rows, message, deleted, unreadable } of LISTS)
+  test(`Undo of a deletion in ${list} outlives a list that cannot be read, and one read again`, async ({
+    browser,
+  }) => {
+    const page = await failing(browser, [], { rows: many(2) });
+    await page.clock.install();
+    await open(page);
+    const line = page.locator(message);
+    const undo = line.getByRole('button', { name: 'Undo' });
+    await expect(page.locator(rows)).toHaveCount(2);
+    await page.evaluate(
+      (store) => (window as unknown as { failing: Failing }).failing.add(store),
+      store,
+    );
+    // Deleted, though the list cannot be read after: Undo first, then why.
+    await lastDelete(page, rows).click();
+    await expect(line).toContainText(SAID.en[deleted]);
+    await page.waitForTimeout(500);
+    await expect(undo).toBeVisible();
+    await expect(line).not.toHaveClass(/error/);
+    await page.clock.runFor(8100);
+    await expect(undo).toHaveCount(0);
+    await expect(line).toHaveText(unreadable);
+    await expect(line).toHaveClass(/error/);
+    // Read again with the next deletion: its Undo stays, and works.
+    await readsWork(page);
+    await page.locator(rows).first().getByRole('button').last().click();
+    await expect(page.locator(rows)).toHaveCount(0);
+    await page.waitForTimeout(500);
+    await expect(line).toContainText(SAID.en[deleted]);
+    await undo.click();
+    await expect(page.locator(rows)).toHaveCount(1);
+    await expect(line).toHaveText(/restored\.$/);
+  });

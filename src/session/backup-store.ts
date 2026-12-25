@@ -56,9 +56,11 @@ export class BackupStore extends Store<BackupView> {
       (!reads.includes(undefined) &&
         lists.routes.length + lists.favorites.length > 0);
     if (available !== this.snapshot().available) this.show({ available });
-    // At once, with no tap, and gone once both are read.
-    if (failed) this.say(READ_FAILED, true);
-    else if (this.failed) this.say('');
+    // As it begins, with no tap, and gone once both are read: what an import
+    // says meanwhile stays.
+    if (failed && !this.failed) this.say(READ_FAILED, true);
+    else if (!failed && this.snapshot().message.text === READ_FAILED)
+      this.say('');
     this.failed = failed;
   }
   /** The same message again is left as it is, so it is not said twice. */

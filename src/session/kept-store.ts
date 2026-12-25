@@ -52,10 +52,13 @@ export abstract class KeptStore<View extends KeptView> extends Store<View> {
     const failed = this.snapshot().wasRead === false;
     if (change) {
       this.show({ ...change, wasRead: true });
-      if (failed) this.say('');
+      // Only its own message goes: what was done meanwhile stays said.
+      if (failed && this.snapshot().message.text === this.unreadable)
+        this.say('');
     } else {
       this.show({ wasRead: false } as Partial<View>);
-      this.say(this.unreadable, true);
+      // An Undo is not taken away: this is said once it leaves.
+      if (!this.snapshot().message.undo) this.say(this.unreadable, true);
     }
   }
   say(text: string, error = false, undo?: () => void): void {
@@ -82,7 +85,10 @@ export abstract class KeptStore<View extends KeptView> extends Store<View> {
           this.say('');
           undo().catch(() => this.say(this.refused, true));
         });
-        this.undoTimer = setTimeout(() => this.say(''), UNDO_TIME);
+        this.undoTimer = setTimeout(() => {
+          const unread = this.snapshot().wasRead === false;
+          this.say(unread ? this.unreadable : '', unread);
+        }, UNDO_TIME);
       }
       await this.read();
     } catch {
