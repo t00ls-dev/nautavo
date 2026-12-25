@@ -1,4 +1,15 @@
 {
-  "entry": ["scripts/*.mjs", "tests/simulation.ts", "src/worker-preview.ts"],
+  "entry": [
+    "scripts/*.mjs",
+    "tests/simulation.ts",
+    "src/worker-preview.ts",
+    "react/app/main.tsx",
+    "react/app/whole-part.ts",
+    "react/html/first.ts"
+  ],
+  "astro": {
+    "config": ["react/astro.config.ts", "react/scripts.config.ts"],
+    "entry": ["react/pages/*.astro"]
+  },
   "ignoreBinaries": ["openssl"]
 }

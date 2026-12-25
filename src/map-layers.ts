@@ -3,18 +3,18 @@ import type { PlannerMap } from './planner-map';
 import { setupMapCredits } from './map-credits';
 import {
   NEUTRAL_STYLE,
-  STYLE_URL,
   basemapStyle,
-  fetchStyle,
   mapPixelRatio,
   terrainProxyUrl,
-  webglSupported,
   withTerrainFallback,
   type BaseLayer,
   type TerrainSources,
 } from './basemap';
+import { STYLE_URL } from './map-services';
+import { fetchStyle } from './map-style';
 import { TERRAIN_MAXZOOM, TERRAIN_URL } from './terrain-format';
 import { loadMapLibre } from './maplibre-loader';
+import { webglSupported } from './webgl';
 import { byId as $ } from './dom';
 import { uprightPhone } from './panel';
 import { PREFERENCE, readPreference, writePreference } from './preferences';
@@ -52,7 +52,12 @@ const FIRST_LOAD_PIXEL_RATIO = 0.5;
  * style, the route and markers still draw over a neutral background with a
  * notice; without WebGL there is no map, and a notice says the panel works.
  */
-export function setupMapLayers(map: PlannerMap) {
+/** `asked` is the style, where the page asked for it before this map's own
+ * code was there. */
+export function setupMapLayers(
+  map: PlannerMap,
+  asked?: ReturnType<typeof fetchStyle>,
+) {
   const updateCredits = setupMapCredits(map);
   let active: BaseLayer = 'standard';
   const saved = readPreference(PREFERENCE.mapLayer);
@@ -62,6 +67,8 @@ export function setupMapLayers(map: PlannerMap) {
     terrain: TerrainSources | null = null,
     terrainLoading: Promise<TerrainSources | null> | null = null,
     revision = 0;
+  /** False without WebGL, or once MapLibre itself could not be loaded. */
+  let drawable = webglSupported();
   /** Contours are generated on the device from the same terrain tiles,
    * asked of the site's proxy, and of S3 for a tile the proxy failed. Both
    * sources share maplibre-contour's one worker. */
@@ -105,13 +112,15 @@ export function setupMapLayers(map: PlannerMap) {
     map.setStyle(currentStyle());
   };
   const loadBase = async () => {
-    base ??= await fetchStyle(STYLE_URL);
+    base ??= await (asked ?? fetchStyle(STYLE_URL));
+    asked = undefined;
     $('map-no-style').hidden = Boolean(base);
   };
   // A style that failed (offline, for instance) is asked once more when the
   // connection returns, as routing does; never in a loop.
   window.addEventListener('online', () => {
-    if (base || !map.gl()) return;
+    // MapLibre may still be on its way: the map then opens with the style.
+    if (base || !drawable) return;
     void loadBase().then(() => (base ? apply() : undefined));
   });
   /**
@@ -133,15 +142,14 @@ export function setupMapLayers(map: PlannerMap) {
     gl.once('idle', sharpen);
   };
   const start = async () => {
-    if (!webglSupported()) {
+    if (!drawable) {
       $('map-no-gl').hidden = false;
       // Tools for a map that cannot be drawn go too (#216); Undo stays.
       $('map').parentElement!.classList.add('no-map');
       return;
     }
     try {
-      const ml = await loadMapLibre();
-      await loadBase();
+      const [ml] = await Promise.all([loadMapLibre(), loadBase()]);
       if (active === 'topographic') await loadTerrain();
       // Created with the final style, so the first load draws one style only.
       const gl = map.create(ml, currentStyle(), {
@@ -151,6 +159,7 @@ export function setupMapLayers(map: PlannerMap) {
       // A layer chosen while terrain was still loading.
       if (active === 'topographic' && !terrain) void apply();
     } catch {
+      drawable = false;
       $('map-no-style').hidden = false;
     }
   };

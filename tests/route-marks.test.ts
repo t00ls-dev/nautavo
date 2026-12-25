@@ -5,7 +5,6 @@ import { metersPerPixel } from '../src/planner-map';
 import {
   arrowRuns,
   coincidentRangesOf,
-  passOf,
   passRangesOf,
   placeArrows,
   repeatedRanges,
@@ -14,6 +13,7 @@ import {
   splitByRepeat,
 } from '../src/route-marks';
 import { PASS_LINE, passPixels } from '../src/route-overlays';
+import { passOf } from '../src/route-passes';
 import { indexTrack, pointAtDistance } from '../src/track-position';
 
 // About 111.2 m per 0.001°; tracks along the equator or the prime meridian.

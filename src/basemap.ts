@@ -4,14 +4,14 @@ import type {
   SourceSpecification,
   StyleSpecification,
 } from 'maplibre-gl';
+import { EOX_URL, mapService } from './map-services';
 import {
   countRequest,
   reportFailure,
-  reportResponse,
   reportResult,
   type ServiceId,
 } from './service-status';
-import { TERRAIN_MAXZOOM, TERRAIN_PATH, TERRAIN_URL } from './terrain-format';
+import { TERRAIN_MAXZOOM, TERRAIN_PATH } from './terrain-format';
 
 /**
  * One vector base map for the planner and the navigation map: OpenFreeMap's
@@ -25,14 +25,11 @@ export interface MapCredit {
   url: string;
 }
 
-/** OpenFreeMap's public vector style (#140). */
-export const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 /** EOxCloudless imagery is published up to zoom 14 (about 10 m). */
 const SATELLITE_MAXZOOM = 14;
-const eox = 'https://tiles.maps.eox.at/wmts/1.0.0/';
 
 /** The latest edition EOX publishes, the most recent imagery it has. */
-export const SATELLITE_URL = `${eox}s2cloudless-2025_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg`;
+export const SATELLITE_URL = `${EOX_URL}s2cloudless-2025_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg`;
 
 /** Without the style, the route and markers draw on this background. */
 export const NEUTRAL_STYLE: StyleSpecification = {
@@ -408,35 +405,6 @@ export function basemapStyle(
   };
 }
 
-const styles = new Map<string, Promise<StyleSpecification | null>>();
-/** The OpenFreeMap style, fetched once per page without credentials. */
-export function fetchStyle(
-  url = STYLE_URL,
-): Promise<StyleSpecification | null> {
-  let style = styles.get(url);
-  if (!style) {
-    const service = mapService(url);
-    if (service) countRequest(service);
-    style = fetch(url, { credentials: 'omit' })
-      .then((response) => {
-        if (service) reportResponse(service, response);
-        return response.ok
-          ? (response.json() as Promise<StyleSpecification>)
-          : null;
-      })
-      .catch(() => {
-        if (service) reportFailure(service);
-        return null;
-      });
-    // A failed load is asked again next time, not remembered.
-    void style.then((value) => {
-      if (!value) styles.delete(url);
-    });
-    styles.set(url, style);
-  }
-  return style.then((value) => (value ? clone(value) : null));
-}
-
 /** A tile's place in the tile pyramid, as MapLibre reloads it. */
 interface TileId {
   x: number;
@@ -489,26 +457,6 @@ function reportMapFailure(service: ServiceId, status: number | undefined) {
   else reportResult(service, status === 429 ? 'limit' : 'error', { status });
 }
 
-/** The map services and their addresses, for the service diagnostics (#51). */
-const MAP_SERVICES: readonly [ServiceId, string][] = [
-  ['openfreemap', STYLE_URL],
-  ['terrain', TERRAIN_URL],
-  ['eox', eox],
-];
-/** The address of a map service, or undefined for another service. */
-export function mapServiceUrl(id: ServiceId): string | undefined {
-  return MAP_SERVICES.find(([service]) => service === id)?.[1];
-}
-function mapService(url: string | undefined): ServiceId | undefined {
-  try {
-    const host = url && new URL(url).hostname;
-    return MAP_SERVICES.find(
-      ([, address]) => new URL(address).hostname === host,
-    )?.[0];
-  } catch {
-    return undefined;
-  }
-}
 /**
  * MapLibre's `transformRequest` for every map: counts each request to a map
  * service (#51) and changes nothing.
@@ -574,16 +522,6 @@ function rendersOnCpu(): boolean {
       : '';
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
     return SOFTWARE_RENDERER.test(renderer);
-  } catch {
-    return false;
-  }
-}
-
-/** Whether the browser can draw a WebGL map at all. */
-export function webglSupported(): boolean {
-  try {
-    const canvas = document.createElement('canvas');
-    return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
   } catch {
     return false;
   }

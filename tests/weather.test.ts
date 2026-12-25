@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  departureError,
+  forecastBounds,
+  HOUR,
+  localDateTime,
+} from '../src/departure-time';
+import {
   defaults,
   decodeState,
   encodeState,
@@ -8,12 +14,7 @@ import {
 } from '../src/core';
 import { speedToKmh, travelTimeSeconds } from '../src/travel-time';
 import {
-  cumulativeTrack,
-  departureError,
-  forecastBounds,
   forecastInterval,
-  HOUR,
-  localDateTime,
   nearestHour,
   passageTime,
   refineSamples,
@@ -24,6 +25,7 @@ import {
   weatherWindow,
   type WeatherHour,
 } from '../src/weather';
+import { cumulativeTrack } from '../src/track-position';
 const now = Date.parse('2026-11-07T10:00:00Z');
 const route: Route = {
   segments: [

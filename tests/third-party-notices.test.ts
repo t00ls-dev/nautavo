@@ -80,6 +80,10 @@ function licenseText(pkg: string, file: string): string {
 const READ_BY_HAND: Record<string, string[]> = {
   'fflate 0.8.4': [],
   'maplibre-contour 0.2.0': ['d3-contour', 'vt-pbf', 'pbf', 'tslib'],
+  'react 19.3.1': [],
+  'react-dom 19.3.1': [],
+  'react-router 8.5.5': [],
+  'scheduler 0.28.0': [],
 };
 
 /**
@@ -121,33 +125,47 @@ const DECLARED_ORIGINS = [
 /** Where the code of each fragment traced by hand is in the bundles; an
  * empty list is code that is only mentioned in a comment of its package. */
 const FRAGMENTS: Record<string, string[]> = {
-  Wreck: ['browser assets/maplibre-gl.js'],
+  Wreck: ['browser assets/maplibre-gl.js', 'react assets/react-maplibre-gl.js'],
   'JavaFastPFOR IntWrapper': [
     'browser assets/maplibre-gl-worker.mjs',
     'browser assets/maplibre-gl.js',
+    'react assets/maplibre-gl-worker.mjs',
+    'react assets/react-maplibre-gl.js',
   ],
   'FastPFOR codec': [
     'browser assets/maplibre-gl-worker.mjs',
     'browser assets/maplibre-gl.js',
+    'react assets/maplibre-gl-worker.mjs',
+    'react assets/react-maplibre-gl.js',
   ],
   'Bazel VarInt': [
     'browser assets/maplibre-gl-worker.mjs',
     'browser assets/maplibre-gl.js',
+    'react assets/maplibre-gl-worker.mjs',
+    'react assets/react-maplibre-gl.js',
   ],
   Valibot: [],
   'node-buffer-more-ints': [
     'browser assets/dist.js',
     'browser assets/maplibre-gl-worker.mjs',
     'browser assets/maplibre-gl.js',
+    'react assets/maplibre-gl-worker.mjs',
+    'react assets/react-dist.js',
+    'react assets/react-maplibre-gl.js',
   ],
   'feross/buffer encoding': [
     'browser assets/dist.js',
     'browser assets/maplibre-gl-worker.mjs',
+    'react assets/maplibre-gl-worker.mjs',
+    'react assets/react-dist.js',
   ],
   'feross/buffer decoding': [
     'browser assets/dist.js',
     'browser assets/maplibre-gl-worker.mjs',
     'browser assets/maplibre-gl.js',
+    'react assets/maplibre-gl-worker.mjs',
+    'react assets/react-dist.js',
+    'react assets/react-maplibre-gl.js',
   ],
 };
 

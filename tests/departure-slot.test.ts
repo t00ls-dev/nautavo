@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { nextDepartureSlot } from '../src/departure-time';
 import { defaults } from '../src/core';
-import { nextDepartureSlot } from '../src/weather';
 
 const zone = process.env.TZ;
 afterEach(() => {

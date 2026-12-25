@@ -1,11 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { HOUR } from '../src/departure-time';
 import {
   parseWeather,
   weatherForecast,
   weatherUrl,
   WEATHER_VARIABLES,
 } from '../src/open-meteo';
-import { HOUR } from '../src/weather';
 import { weatherResponse } from './weather-fixture';
 const start = Date.parse('2026-11-08T10:00:00Z'),
   end = start + 5 * HOUR;

@@ -24,8 +24,13 @@ export class UndoHistory<T, A = unknown> {
   get mark(): object {
     return this.present;
   }
-  record(next: T): void {
-    if (JSON.stringify(next) === JSON.stringify(this.present.value)) return;
+  /**
+   * Another step, unless nothing changed. `always` is for a change the value
+   * does not tell, such as another road through the same points.
+   */
+  record(next: T, always = false): void {
+    if (!always && JSON.stringify(next) === JSON.stringify(this.present.value))
+      return;
     this.past.push(this.present);
     if (this.past.length > this.limit) this.past.shift();
     this.future = [];

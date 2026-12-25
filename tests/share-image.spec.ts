@@ -176,17 +176,22 @@ for (const [lang, width] of [
     const distance = indexTrack([segments[0]]).total;
     const ratio = (distance - 10) / indexTrack(segments).total;
     const chart = page.locator('#elevation-chart .chart-frame');
-    await chart.evaluate((frame, ratio) => {
-      const box = frame.querySelector('svg')!.getBoundingClientRect();
-      frame.dispatchEvent(
-        new PointerEvent('pointermove', {
-          bubbles: true,
-          clientX: box.left + box.width * ((4 + ratio * 292) / 300),
-          clientY: box.top + box.height / 2,
-        }),
-      );
-    }, ratio);
-    await expect(page.locator('.elevation-readout')).toContainText('200 m');
+    // Again if the chart was drawn anew meanwhile, which starts with no reading.
+    await expect(async () => {
+      await chart.evaluate((frame, ratio) => {
+        const box = frame.querySelector('svg')!.getBoundingClientRect();
+        frame.dispatchEvent(
+          new PointerEvent('pointermove', {
+            bubbles: true,
+            clientX: box.left + box.width * ((4 + ratio * 292) / 300),
+            clientY: box.top + box.height / 2,
+          }),
+        );
+      }, ratio);
+      await expect(page.locator('.elevation-readout')).toContainText('200 m', {
+        timeout: 500,
+      });
+    }).toPass({ timeout: 5000 });
     // The cursor and the climb's summit mark the end of the first segment,
     // not the start of the higher one at the same distance.
     const summit = segments[0].at(-1)!;

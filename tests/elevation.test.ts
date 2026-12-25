@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { retryIn, countdown } from '../src/open-meteo-budget';
 import type { Coord } from '../src/core';
 import { importGpx, meters } from '../src/core';
 import {
@@ -17,8 +18,6 @@ import {
   elevationUrl,
   fetchElevations,
   parseElevation,
-  retryIn,
-  countdown,
 } from '../src/open-meteo';
 
 const east = (n: number, offset = 0): Coord[] =>

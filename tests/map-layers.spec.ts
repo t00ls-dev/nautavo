@@ -26,6 +26,7 @@ import {
   twoPointLink,
   openArea,
   expectSaved,
+  taken,
 } from './app-helpers';
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (route) => route.fulfill({ status: 204 }));
@@ -417,6 +418,7 @@ test('menu works by keyboard, closes outside and translates both ways', async ({
   page,
 }) => {
   await page.goto(base);
+  await taken(page);
   await page.locator('#layers-toggle').focus();
   await page.keyboard.press('Enter');
   await expect(
@@ -455,6 +457,7 @@ test('blocked localStorage does not prevent layer switching', async ({
     }),
   );
   await page.goto(base);
+  await taken(page);
   await page.locator('#layers-toggle').click();
   await page
     .getByRole('menuitemradio', { name: 'Satellite', exact: true })
@@ -471,6 +474,7 @@ test('mobile layers stay accessible without overlapping other map controls or th
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto(base);
+  await taken(page);
   await page
     .locator('#add')
     .evaluate((button) => (button as HTMLElement).click());
@@ -488,6 +492,8 @@ test('mobile layers stay accessible without overlapping other map controls or th
     ).toBe(true);
   }
   await page.locator('#layers-toggle').click();
+  // As the map comes, when that is after the press.
+  await expect(page.locator('#layers-menu')).toBeVisible();
   // A sheet from the bottom of the screen, over the route panel (#308).
   const menu = (await page.locator('#layers-menu').boundingBox())!;
   expect(menu.x).toBe(0);
@@ -608,7 +614,9 @@ for (const width of [320, 430])
     }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(language === 'pt' ? `${base}?lang=pt` : base);
+      await taken(page);
       await page.locator('#layers-toggle').click();
+      await expect(page.locator('#layers-menu')).toBeVisible();
       const boxes = await page
         .locator('.coloring-group [data-coloring]:visible')
         .evaluateAll((buttons) =>
@@ -677,6 +685,7 @@ test('satellite overzoom enlarges native level 14 imagery instead of requesting 
     if (match) zooms.push(Number(match[1]));
   });
   await page.goto(base);
+  await taken(page);
   await page.locator('#import').setInputFiles({
     name: 'near.gpx',
     mimeType: 'application/gpx+xml',

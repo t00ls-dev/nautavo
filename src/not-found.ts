@@ -5,7 +5,7 @@ import {
   rememberLanguage,
 } from './i18n';
 import { byId as $ } from './dom';
-import './style.css';
+import './styles';
 
 /**
  * The page the Worker serves with status 404 for page addresses no file

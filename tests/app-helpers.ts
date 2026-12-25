@@ -1,5 +1,7 @@
 import {
   expect,
+  test,
+  type APIRequestContext,
   type BrowserContext,
   type Page,
   type Route,
@@ -366,6 +368,17 @@ export const gpxPoints = (xml: string): number[][] =>
     Number(m[2]),
   ]);
 
+/** The page's own src/saved-routes.ts, as the development server or the app of
+ * react/ (docs/TESTING.md) gives it. */
+export const libraryOf = (page: Page) =>
+  page.evaluateHandle(async (react) => {
+    type Library = typeof import('../src/saved-routes');
+    if (react)
+      return (window as unknown as { savedRoutes: Library }).savedRoutes;
+    const path: string = '/src/saved-routes.ts';
+    return (await import(/* @vite-ignore */ path)) as Library;
+  }, reactBuild());
+
 /**
  * From now on, the page loads the app module `path` (as the development
  * server serves it) with `from` replaced by `to`; says whether it was.
@@ -377,11 +390,19 @@ export async function replaceInModule(
   to: string,
 ) {
   const swap = { done: false };
+  // The app of react/ has every module in files of its own names.
   await page.route(
-    (url) => url.pathname === path,
+    ({ pathname }) =>
+      reactBuild() ? /^\/assets\/.+\.js$/.test(pathname) : pathname === path,
     async (route) => {
-      const response = await route.fetch();
-      const code = await response.text();
+      // None: the page or the test ended with a file still on its way, as
+      // the app of react/ takes some once the page is idle.
+      const file = await route
+        .fetch()
+        .then(async (response) => ({ response, code: await response.text() }))
+        .catch(() => null);
+      if (!file) return;
+      const { response, code } = file;
       const changed = code.replace(from, to);
       swap.done ||= changed !== code;
       await route.fulfill({ response, body: changed });
@@ -585,6 +606,21 @@ export async function openTripOptions(page: Page) {
     await options.locator('> summary').click();
 }
 
+/** Whether the build of react/ is tested (react.config.ts). */
+export const reactBuild = () => test.info().config.metadata.react === true;
+/** For a spec about the app of react/ alone: the site's own run skips it. */
+export const reactOnly = () =>
+  test.skip(() => !reactBuild(), 'about the app of react/');
+
+/**
+ * Compares the track just imported with the roads: the current app does it by
+ * itself, and the app of react/ only by Calculate route.
+ */
+export async function compareTrack(page: Page) {
+  if (!reactBuild()) return;
+  await expect(page.locator('#download')).toBeEnabled();
+  await page.locator('#calculate').click();
+}
 /** The app's four areas, in the main navigation (src/app-areas.ts). */
 export type AppArea =
   'plan' | 'saved' | 'account' | 'settings' | 'help' | 'changelog';
@@ -594,6 +630,8 @@ export type AppArea =
  */
 export async function openArea(page: Page, area: AppArea) {
   await expect(page.locator('body')).toHaveAttribute('data-area', /./);
+  // More does nothing before.
+  await taken(page);
   const button = page.locator(`#nav-${area}`);
   if (!(await button.isVisible())) {
     await page.locator('#nav-more').click();
@@ -692,6 +730,17 @@ export async function openTab(page: Page, id: RouteTab) {
   }
   await page.locator(`#tab-${id}`).click();
 }
+
+/** The address of MapLibre's file, as the page at `url` names it. */
+export async function mapLibrary(request: APIRequestContext, url: string) {
+  const html = await (await request.get(url)).text();
+  return /data-map="([^ "]+)/.exec(html)?.[1] ?? '/assets/maplibre-gl-';
+}
+
+/** Waits until the app answers: at once in the current one, which does as its
+ * page loads, and in the app of react/ once it has taken its HTML over. */
+export const taken = (page: Page) =>
+  expect(page.locator('html')).not.toHaveAttribute('data-first');
 
 /** Simulate route, beside the route's name (and Navigate on phones). */
 export async function travelRoute(page: Page) {

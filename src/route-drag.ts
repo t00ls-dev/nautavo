@@ -1,11 +1,6 @@
 import type { Coord, Route } from './core';
-import {
-  RANK,
-  lineFeature,
-  type MapMarker,
-  type PlannerMap,
-  type Pixel,
-} from './planner-map';
+import type { MapMarker, PlannerMap, Pixel } from './planner-map';
+import { RANK, lineFeature } from './map-features';
 import {
   indexTrack,
   legPositions,

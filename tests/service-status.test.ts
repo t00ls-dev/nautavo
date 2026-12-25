@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { openMeteoUsage } from '../src/open-meteo-budget';
 import { json, request } from '../src/http';
-import { openMeteoUsage } from '../src/open-meteo';
 import { serviceRecord, type ServiceId } from '../src/service-status';
 
 afterEach(() => {

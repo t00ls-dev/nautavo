@@ -33,6 +33,40 @@ import { byId as $, text } from './dom';
  * in; `renderSummary` in `src/main.ts` puts it together with the rest.
  */
 
+/** The summary's numbers, in words: `day` only when it is another one. */
+export function summaryFigures(
+  route: Route,
+  speedKmh: number,
+  departure: number,
+  locale: string,
+): {
+  distance: string;
+  time: string;
+  arrival: { time: string; day: string | null } | null;
+} {
+  const duration = travelTimeSeconds(route.distance, speedKmh);
+  const arrival = new Date(departure + duration * 1000);
+  return {
+    distance: distanceLabel(route.distance, distanceUnits(), locale),
+    time: durationLabel(duration),
+    arrival: Number.isFinite(departure)
+      ? {
+          time: arrival.toLocaleTimeString(locale, {
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
+          day:
+            arrival.toDateString() === new Date(departure).toDateString()
+              ? null
+              : arrival.toLocaleDateString(locale, {
+                  month: 'short',
+                  day: 'numeric',
+                }),
+        }
+      : null,
+  };
+}
+
 /**
  * The summary's numbers (#302): distance, ascent and the arrival when there
  * is a departure, with the time from the traveler's speed (never the
@@ -46,7 +80,12 @@ export function summaryStats(
   departure: number,
   locale: string,
 ) {
-  const duration = travelTimeSeconds(route.distance, speedKmh);
+  const { distance, time, arrival } = summaryFigures(
+    route,
+    speedKmh,
+    departure,
+    locale,
+  );
   const stats = document.createElement('dl');
   stats.className = 'stats';
   const stat = (label: string, value: string, note: string[] = []) => {
@@ -67,33 +106,16 @@ export function summaryStats(
     item.append(term, data);
     stats.append(item);
   };
-  const distance = distanceLabel(route.distance, distanceUnits(), locale);
   stat('Distance', distance);
   stat('Ascent', '');
   const ascent = stats.lastElementChild!.querySelector('dd')!;
   ascent.id = 'summary-ascent';
-  const time = durationLabel(duration);
-  if (Number.isFinite(departure)) {
-    const arrival = new Date(departure + duration * 1000);
-    // The date is added only when the arrival is on another day.
-    const day =
-      arrival.toDateString() === new Date(departure).toDateString()
-        ? []
-        : [
-            arrival.toLocaleDateString(locale, {
-              month: 'short',
-              day: 'numeric',
-            }),
-          ];
-    stat(
-      'Arrival',
-      arrival.toLocaleTimeString(locale, {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-      [time, ...day],
-    );
-  } else stat('Time', time);
+  if (arrival)
+    stat('Arrival', arrival.time, [
+      time,
+      ...(arrival.day ? [arrival.day] : []),
+    ]);
+  else stat('Time', time);
   return {
     stats,
     ascent,

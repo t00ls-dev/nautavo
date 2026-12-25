@@ -323,7 +323,9 @@ test('the navigation screen still opens without a connection, since it loads onc
       page.evaluate(() =>
         performance
           .getEntriesByType('resource')
-          .some((entry) => /\/navigation-ui-[\w-]+\.js$/.test(entry.name)),
+          .some((entry) =>
+            /[/-]navigation(?:-ui)?-[\w-]{8}\.js$/.test(entry.name),
+          ),
       ),
     )
     .toBe(true);

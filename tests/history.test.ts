@@ -52,6 +52,16 @@ it('keeps the attachment when an unchanged value is recorded again', () => {
   h.record(1);
   expect(h.attachment).toBe(route);
 });
+it('records an equal value as another step when told that something else changed', () => {
+  const h = new UndoHistory<number, string>(1);
+  h.attach('A');
+  h.record(1, true);
+  h.attach('B');
+  expect(h.undo()).toBe(1);
+  expect(h.attachment).toBe('A');
+  expect(h.redo()).toBe(1);
+  expect(h.attachment).toBe('B');
+});
 it('marks a step until undo goes back past it', () => {
   const h = new UndoHistory(0);
   h.record(1);

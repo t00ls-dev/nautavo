@@ -209,7 +209,7 @@ const KEYBOARD = 120;
  * field with the focus and no keyboard, as after it is put down, keeps the
  * bar in view and working.
  */
-function watchKeyboard() {
+export function watchKeyboard(): void {
   const viewport = window.visualViewport;
   if (!viewport) return;
   let width = 0,
@@ -244,7 +244,7 @@ function watchKeyboard() {
  * too. Every other tap, and a screen reader's or a keyboard's press, stays
  * the browser's own click.
  */
-function finishTapAfterKeyboard(nav: HTMLElement) {
+export function finishTapAfterKeyboard(nav: HTMLElement): void {
   let control: HTMLElement | null = null,
     down: TouchAt | null = null;
   const at = (event: TouchEvent): TouchAt => {

@@ -1,0 +1,21 @@
+---
+import pages from 'virtual:site-pages';
+import { partsOf } from './parts-of';
+
+// A page of text, as it is written, with the script it is given.
+interface Props {
+  name: string;
+}
+const { head, body, attributes } = partsOf(pages[Astro.props.name]);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <Fragment set:html={head} />
+    <slot />
+  </head>
+  <body {...attributes}>
+    <Fragment set:html={body} />
+  </body>
+</html>

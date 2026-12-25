@@ -21,6 +21,7 @@ import {
   watchBehindMore,
   type AppArea,
   expectSaved,
+  taken,
 } from './app-helpers';
 import { closeDevices, device, mockTurnstile } from './account-browser';
 import { favorite } from './library-fixture';
@@ -798,10 +799,14 @@ for (const { width, height } of [
     await page.setViewportSize({ width, height });
     await routed(page, 'pt');
     const route = new URL(page.url()).hash;
-    /** The mark and the name of each brand a finger can reach. */
+    /** The mark and the name of each brand a finger can reach, once drawn: an
+     * image not drawn yet has the proportion of its attributes, not its own. */
     const brands = () =>
-      page.evaluate(() =>
-        [...document.querySelectorAll('.brand')]
+      page.evaluate(async () => {
+        const images =
+          document.querySelectorAll<HTMLImageElement>('.brand img');
+        await Promise.all([...images].map((image) => image.decode()));
+        return [...document.querySelectorAll('.brand')]
           .filter((brand) => {
             const box = brand
               .querySelector('.brand-icon')!
@@ -817,8 +822,8 @@ for (const { width, height } of [
               const box = brand.querySelector(part)!.getBoundingClientRect();
               return box.width ? [box.x, box.y, box.width, box.height] : null;
             }),
-          ),
-      );
+          );
+      });
     /** Every brand in the page, by the part it heads and whether it links. */
     const placed = () =>
       page.evaluate(() =>
@@ -878,6 +883,7 @@ test("an area's title has a ring from the keyboard only, with the focus on it ei
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${base}plan`);
+  await taken(page);
   const ringed = async (area: AppArea, ring: boolean) => {
     const title = page.locator(`#${area}-title`);
     await expect(title).toBeFocused();
@@ -917,6 +923,7 @@ test('a control focused on the way between areas has a ring from the keyboard on
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${base}plan`);
+  await taken(page);
   // As an iPhone does, with no focus left on the handle.
   await page
     .locator('#panel-toggle')
@@ -962,6 +969,7 @@ test('a control focused on the way between areas has a ring from the keyboard on
   }
   for (const path of ['plan', 'help']) {
     await page.goto(base + path);
+    await taken(page);
     await page.locator('#nav-more').focus();
     await page.keyboard.press('Enter');
     await ringed('more-settings');
@@ -1063,9 +1071,9 @@ test('each area of the navigation is a link to its address, which a new tab open
   await routed(page, 'pt');
   const { hash } = await planner(page);
   for (const area of AREAS)
-    await expect(page.locator(`#nav-${area}`)).toHaveAttribute(
+    await expect(page.locator(`#nav-${area}`)).toHaveJSProperty(
       'href',
-      `./${area}?lang=pt${hash}`,
+      `${base}${area}?lang=pt${hash}`,
     );
   const [apart] = await Promise.all([
     context.waitForEvent('page'),
@@ -1693,7 +1701,7 @@ test('the area shows at once while My account loads slowly, its place held, and 
   await page.setViewportSize({ width: 390, height: 844 });
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
-  await page.route(/account-ui/, async (route) => {
+  await page.route(/account-ui|AccountPanel/, async (route) => {
     await held;
     await route.continue();
   });
@@ -1741,12 +1749,12 @@ test('My account that fails to load says so under its title and loads when enter
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route(/account-ui/, (route) => route.abort());
+  await page.route(/account-ui|AccountPanel/, (route) => route.abort());
   await routed(page);
   await openArea(page, 'account');
   await expect(page.locator('#account-offline')).not.toBeEmpty();
   await expect(page.locator('#account-loading')).toBeHidden();
-  await page.unroute(/account-ui/);
+  await page.unroute(/account-ui|AccountPanel/);
   await openArea(page, 'plan');
   await openArea(page, 'account');
   await expect(page.locator('#account-offline')).toBeEmpty();

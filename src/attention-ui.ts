@@ -43,13 +43,8 @@ export function setupAttentionRow(show: () => void): void {
   row.onclick = show;
 }
 
-export function renderAttentionRow(
-  summary: AttentionSummary | null,
-  locale: string,
-): void {
-  const row = $<HTMLButtonElement>('attention-alert');
-  row.hidden = !summary;
-  if (!summary) return;
+/** What the row says: its findings, each whole, or a line, then the advice. */
+export function attentionWords(summary: AttentionSummary, locale: string) {
   const units = distanceUnits();
   const distance = (meters: number) => distanceLabel(meters, units, locale);
   const { stretches, grades, surface, dark, daylight } = summary;
@@ -66,7 +61,37 @@ export function renderAttentionRow(
       : []),
     ...(dark ? [`${distance(dark.distance)} in the dark`] : []),
   ];
-  const lines: HTMLElement[] = [];
+  const mayBeUnpaved = summary.mayBeUnpaved && !surface;
+  return {
+    facts,
+    lines: [
+      ...(facts.length
+        ? []
+        : [
+            // Only what was checked: without a departure, nothing of the dark.
+            grades && surface
+              ? daylight
+                ? 'No steep, unpaved or dark stretch on this route.'
+                : 'No steep or unpaved stretch on this route.'
+              : 'Steep grades, unpaved roads and the dark',
+          ]),
+      ...(mayBeUnpaved ? ['This route may use unpaved roads.'] : []),
+      ...(dark?.advice ? [dark.advice] : []),
+    ],
+    /** Amber only when there is something to look at. */
+    calm: !facts.length && !mayBeUnpaved,
+  };
+}
+
+export function renderAttentionRow(
+  summary: AttentionSummary | null,
+  locale: string,
+): void {
+  const row = $<HTMLButtonElement>('attention-alert');
+  row.hidden = !summary;
+  if (!summary) return;
+  const { facts, lines: words, calm } = attentionWords(summary, locale);
+  const lines = words.map((line) => text('span', line, 'route-alert-detail'));
   if (facts.length) {
     const list = document.createElement('span');
     list.className = 'route-alert-detail attention-facts';
@@ -74,30 +99,9 @@ export function renderAttentionRow(
     facts.forEach((fact, i) =>
       list.append(...(i ? [' '] : []), text('span', fact)),
     );
-    lines.push(list);
-  } else
-    lines.push(
-      text(
-        'span',
-        // Only what was checked: without a departure, nothing of the dark.
-        grades && surface
-          ? daylight
-            ? 'No steep, unpaved or dark stretch on this route.'
-            : 'No steep or unpaved stretch on this route.'
-          : 'Steep grades, unpaved roads and the dark',
-        'route-alert-detail',
-      ),
-    );
-  if (summary.mayBeUnpaved && !surface)
-    lines.push(
-      text('span', 'This route may use unpaved roads.', 'route-alert-detail'),
-    );
-  if (dark?.advice) lines.push(text('span', dark.advice, 'route-alert-detail'));
-  // Amber only when there is something to look at.
-  row.classList.toggle(
-    'route-alert-calm',
-    !facts.length && !(summary.mayBeUnpaved && !surface),
-  );
+    lines.unshift(list);
+  }
+  row.classList.toggle('route-alert-calm', calm);
   row
     .querySelector('.route-alert-text')!
     .replaceChildren(text('span', 'Attention', 'route-alert-title'), ...lines);

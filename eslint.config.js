@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import reactHooks from 'eslint-plugin-react-hooks';
 import ts from 'typescript-eslint';
 export default ts.config(
   {
@@ -12,12 +13,13 @@ export default ts.config(
       'all-blob-reports/**',
       'coverage/**',
       '.wrangler/**',
+      '**/.astro/**',
     ],
   },
   js.configs.recommended,
   ...ts.configs.recommended,
   {
-    files: ['**/*.ts'],
+    files: ['**/*.ts', '**/*.tsx'],
     extends: [...ts.configs.recommendedTypeChecked],
     languageOptions: {
       parserOptions: {
@@ -32,6 +34,15 @@ export default ts.config(
     },
   },
   {
+    files: ['react/**/*.ts', 'react/**/*.tsx'],
+    extends: [reactHooks.configs.flat.recommended],
+  },
+  {
+    // The types of Astro and Vite alone take more memory than the rest of the check.
+    files: ['react/*.config.ts'],
+    extends: [ts.configs.disableTypeChecked],
+  },
+  {
     files: ['**/*.js', '**/*.mjs'],
     languageOptions: {
       globals: {
@@ -40,6 +51,7 @@ export default ts.config(
         Image: 'readonly',
         console: 'readonly',
         fetch: 'readonly',
+        AbortSignal: 'readonly',
         document: 'readonly',
         window: 'readonly',
         getComputedStyle: 'readonly',

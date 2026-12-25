@@ -14,9 +14,9 @@ import {
   type RejoinPoint,
   type TrackIndex,
   type TrackPass,
+  bearingBetween,
 } from './track-position';
 import { withUnit, type DistanceUnits } from './units';
-import { bearingBetween } from './weather-wind';
 import { append } from './arrays';
 
 /**

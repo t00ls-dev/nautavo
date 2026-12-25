@@ -1630,28 +1630,34 @@ describe('the environments', () => {
       ]);
     });
 
-    it('not with a missing or malformed value', async () => {
-      await refuses('SITE_ORIGIN', { SITE_ORIGIN: '' });
-      await refuses('SITE_ORIGIN', { SITE_ORIGIN: 'http://example.com' });
-      await refuses('EMAIL_FROM', { EMAIL_FROM: 'no-reply@example.com' });
-      await refuses('D1_DATABASE_ID', { D1_DATABASE_ID: 'prod' });
-      await refuses('CLOUDFLARE_ENV', { CLOUDFLARE_ENV: '' });
-      await refuses('no environment', { CLOUDFLARE_ENV: 'unknown' });
-    });
+    it.each([
+      ['SITE_ORIGIN', { SITE_ORIGIN: '' }],
+      ['SITE_ORIGIN', { SITE_ORIGIN: 'http://example.com' }],
+      ['EMAIL_FROM', { EMAIL_FROM: 'no-reply@example.com' }],
+      ['D1_DATABASE_ID', { D1_DATABASE_ID: 'prod' }],
+      ['CLOUDFLARE_ENV', { CLOUDFLARE_ENV: '' }],
+      ['no environment', { CLOUDFLARE_ENV: 'unknown' }],
+    ])(
+      'not with a missing or malformed value: %s, by %o',
+      (reason, env: Record<string, string>) => refuses(reason, env),
+    );
 
-    it('never the preview: neither its build, its profile nor its entry', async () => {
+    it("never the preview's build or profile", async () => {
       const preview = await builtHeaders('preview');
       expect(preview).toContain('X-Robots-Tag: noindex');
       await build(preview);
       await refuses('not of a build for the environment prod');
       await refuses('never published', { CLOUDFLARE_ENV: 'preview' });
-      // Nor a build that names no profile, or none at all.
+    });
+
+    it('never a build that names no profile, or none at all', async () => {
       await build(readRepoFile('public/_headers'));
       await refuses('not of a build');
       await rm(path.join(dir, 'dist/_headers'));
       await refuses('not of a build');
-      // prod with the preview's entry, though built for prod.
-      await build(await builtHeaders('prod'));
+    });
+
+    it("never prod with the preview's entry, though built for prod", async () => {
       const file = path.join(dir, 'wrangler.jsonc');
       const config = await readFile(file, 'utf8');
       const name = '"name": "nautavo-prod",';
@@ -1665,30 +1671,34 @@ describe('the environments', () => {
       await write();
     });
 
-    it('after the build, which is made for prod, and before anything is sent', () => {
+    it('after the builds, which are made for prod, and before anything is sent', () => {
       const steps = readRepoFile('.github/workflows/deploy.yml')
         .replace(/^ *#.*$/gm, '')
         .split(/^ {6}- /m);
-      const at = (command: string) => {
-        const found = steps.flatMap((step, i) =>
-          step.includes(command) ? [i] : [],
-        );
-        expect(found, command).toHaveLength(1);
-        return found[0];
-      };
+      const at = (command: string) =>
+        steps.flatMap((step, i) => (step.includes(command) ? [i] : []));
+      const [sent, published] = at('npm run deploy');
       const order = [
-        at('npm run build'),
+        at('build-versions.mjs'),
+        at('.publish.local/live\n'),
         at('worker-config.mjs'),
+        [sent],
+        // The version just sent, then what is live by now.
+        at('.publish.local/previous/dist\n'),
+        at('live-version.mjs "$SHA" "$PREVIOUS"'),
         at('npm run migrate'),
-        at('npm run deploy'),
+        [published],
+        at('"$SITE_ORIGIN" dist\n'),
       ];
-      expect(order).toEqual([...order].sort((a, b) => a - b));
+      expect(order.map(({ length }) => length)).toEqual(order.map(() => 1));
+      expect(order.flat()).toEqual(order.flat().sort((a, b) => a - b));
       // The build without a name is prod's (dev-mode.test.ts).
-      expect(steps[order[0]]).not.toContain('CLOUDFLARE_ENV');
-      for (const i of order.slice(1))
-        expect(steps[i]).toContain('CLOUDFLARE_ENV: prod');
-      for (const i of order.slice(2))
-        expect(steps[i]).toContain('--config .deploy.local/wrangler.json');
+      expect(steps[order[0][0]]).not.toContain('CLOUDFLARE_ENV');
+      expect(steps[order[2][0]]).toContain('CLOUDFLARE_ENV: prod');
+      for (const step of [...at('npm run migrate'), sent, published]) {
+        expect(steps[step]).toContain('CLOUDFLARE_ENV: prod');
+        expect(steps[step]).toContain('--config .deploy.local/wrangler.json');
+      }
     });
   });
 

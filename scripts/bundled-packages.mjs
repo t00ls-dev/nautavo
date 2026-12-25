@@ -1,8 +1,10 @@
-// The npm packages whose code the project redistributes, read from the two
-// bundles themselves rather than from the lockfile: the browser build with
-// prod's features (the analytics and the account, with made-up public keys)
-// and the Worker as `wrangler deploy --dry-run` bundles it. It publishes
-// nothing, needs no credential and writes only to a temporary folder.
+// The npm packages whose code the project redistributes, read from the
+// bundles themselves rather than from the lockfile: the browser builds, of the
+// first app and of react/, with prod's features (the analytics and the
+// account, with made-up public keys), and the Worker as `wrangler deploy
+// --dry-run` bundles it. It publishes
+// nothing, needs no credential and writes only to an ignored folder it removes,
+// in the project's own disk: Astro moves its files from there.
 //   node scripts/bundled-packages.mjs
 // Prints JSON that tests/third-party-notices.test.ts checks
 // public/THIRD_PARTY_NOTICES.txt against:
@@ -22,7 +24,6 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { promisify } from 'node:util';
@@ -55,43 +56,56 @@ const SNIPPETS = {
  * a line that also has a link or a license. */
 const ATTRIBUTION =
   /\b(?:Adapted|Ported|Copied|Borrowed|Inlined|Taken) from\b|(?:\b(?:(?:adapted|ported|copied|borrowed|inlined|taken) from|[Bb]ased on|[Ii]nspired by|code below from)\b|[Ss]ource: (?=http)).*(?:https?:|github\.com|\bMIT\b|\bISC\b|\bBSD\b|Apache)/;
-/** The browser build's modules from packages: those with code left in a
+/** The browser builds' modules from packages: those with code left in a
  * chunk, stylesheets, and files published whole. */
-async function browserModules() {
+async function browserModules(folder) {
   Object.assign(process.env, {
     NODE_ENV: 'production',
     CLOUDFLARE_ENV: 'prod',
     VITE_PUBLIC_POSTHOG_KEY: 'phc_made_up',
     VITE_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
+    // Of react/astro.config.ts: where it writes, and a name for its script.
+    REACT_ENTRY: path.join(folder, 'react'),
+    REACT_FIRST: '/assets/react-first.js',
+    ASTRO_TELEMETRY_DISABLED: '1',
   });
-  const { build } = await import('vite');
   const ids = new Set();
   const outputs = [];
+  /** Notes what a build has, and its files as `label`'s. */
+  const packages = (label) => ({
+    name: 'bundled-packages',
+    // Not where Astro makes the pages' HTML: that code is not published.
+    applyToEnvironment: ({ name }) => name === 'client',
+    generateBundle(_, bundle) {
+      for (const id of this.getModuleIds())
+        if (/\.css($|\?)/.test(id)) ids.add(id);
+      for (const output of Object.values(bundle)) {
+        if (/\.m?js$/.test(output.fileName))
+          outputs.push([
+            `${label} ${output.fileName.replace(/-[\w-]{8}(?=\.)/, '')}`,
+            String(output.code ?? output.source),
+          ]);
+        if (output.type === 'asset')
+          for (const name of output.originalFileNames)
+            ids.add(path.resolve(name));
+        else
+          for (const [id, module] of Object.entries(output.modules))
+            if (module.renderedLength > 0) ids.add(id);
+      }
+    },
+  });
+  const { build } = await import('vite');
   await build({
     logLevel: 'error',
     build: { write: false },
-    plugins: [
-      {
-        name: 'bundled-packages',
-        generateBundle(_, bundle) {
-          for (const id of this.getModuleIds())
-            if (/\.css($|\?)/.test(id)) ids.add(id);
-          for (const output of Object.values(bundle))
-            if (/\.m?js$/.test(output.fileName))
-              outputs.push([
-                `browser ${output.fileName.replace(/-[\w-]{8}(?=\.)/, '')}`,
-                String(output.code ?? output.source),
-              ]);
-          for (const output of Object.values(bundle))
-            if (output.type === 'asset')
-              for (const name of output.originalFileNames)
-                ids.add(path.resolve(name));
-            else
-              for (const [id, module] of Object.entries(output.modules))
-                if (module.renderedLength > 0) ids.add(id);
-        },
-      },
-    ],
+    plugins: [packages('browser')],
+  });
+  const astro = await import('astro');
+  await astro.build({
+    root: '.',
+    configFile: 'react/astro.config.ts',
+    logLevel: 'error',
+    vite: { plugins: [packages('react')] },
   });
   return { modules: [...ids].filter(packageOf), outputs };
 }
@@ -129,10 +143,12 @@ async function workerModules(folder) {
 
 const sorted = (names) => [...new Set(names)].sort();
 
-const folder = await mkdtemp(path.join(tmpdir(), 'bundled-packages-'));
+const IGNORED = '.bundled-packages.local';
+await mkdir(IGNORED, { recursive: true });
+const folder = await mkdtemp(path.resolve(IGNORED, 'run-'));
 try {
   const [browser, worker] = await Promise.all([
-    browserModules(),
+    browserModules(folder),
     workerModules(folder),
   ]);
   const embedded = {};

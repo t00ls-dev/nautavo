@@ -15,6 +15,10 @@ export const UNLINKED_BRAND_FILES = [
 
 const BRAND_URL = /\/src\/brand\/([\w.-]+)/g;
 
+/** The brand files that `text` names. */
+export const brandFiles = (text: string): string[] =>
+  Array.from(text.matchAll(BRAND_URL), ([, file]) => file);
+
 /** Replaces each `/src/brand/<file>` with its built URL; a file the build did not emit is an error. */
 export function hashedBrandUrls(
   text: string,

@@ -1,20 +1,13 @@
 import { departureOf } from './departure';
+import { DEFAULT_WEATHER_URL } from './open-meteo-budget';
 import { RoutingCache } from './routing-cache';
 import { setupWeather } from './weather-ui';
-import { darkTrip } from './daylight-ui';
 import { renderAttentionRow, setupAttentionRow } from './attention-ui';
-import {
-  markDirectionsChecked,
-  updateSavedSteps,
-  type SavedRoute,
-} from './saved-routes';
-import { missingDirections, sameRoad } from './directions';
-import {
-  indexTrack,
-  legDistances,
-  legPositions,
-  pointAtDistance,
-} from './track-position';
+import type { SavedRoute } from './saved-routes';
+import { missingDirections } from './directions';
+import { routeDirections } from './route-directions';
+import { setupRouteAnalyses } from './route-analyses';
+import { legPositions } from './track-position';
 import {
   speedToKmh,
   speedFromKmh,
@@ -49,7 +42,7 @@ import {
   removeServiceWorker,
   watchConnection,
 } from './offline';
-import './style.css';
+import './styles';
 import {
   defaults,
   avoidsUnpaved,
@@ -82,14 +75,12 @@ import {
   mayDetour,
   unpavedRoute,
 } from './routing';
-import { osrmMatch } from './route-match';
 import {
   defaultPhotonUrl,
   placeName,
   searchAddress,
   shortName,
 } from './search';
-import { ROAD_DATA_LIMIT } from './valhalla-trace';
 import {
   isImportedRoute,
   legsAt,
@@ -112,34 +103,8 @@ import { courseCues, generateFit, generateTcx } from './course-export';
 import { setupPointMenu } from './point-menu';
 import { navigationSwitches } from './navigation-settings';
 import { resumableNavigation } from './navigation-resume';
-import { setupElevation } from './elevation-ui';
-import { setupRoadAttributes } from './road-attributes-ui';
-import { SURFACE_KINDS, surfaceRanges, type SurfaceRange } from './surface';
-import {
-  SHOULDER_KINDS,
-  shoulderLength,
-  shoulderRanges,
-  type ShoulderKind,
-} from './shoulders';
-import { kindShare, type KindRange } from './road-attributes';
-import {
-  crossingRanges,
-  crossings as findCrossings,
-  crossingTotals,
-  isStretch,
-  type Crossing,
-  type CrossingKind,
-} from './crossings';
-import { elevationStats, gradeRanges, trackElevations } from './elevation';
-import { setupRouteOverlays } from './route-overlays';
-import { passesFor, setupRouteMarks, splitByRepeat } from './route-marks';
-import {
-  highlightLayers,
-  lineFeature,
-  PlannerMap,
-  RANK,
-  type MapMarker,
-} from './planner-map';
+import { highlightLayers, PlannerMap, type MapMarker } from './planner-map';
+import { lineFeature, RANK } from './map-features';
 import { createRouteFit } from './route-fit';
 import { setupLibrary } from './library-ui';
 import {
@@ -153,26 +118,18 @@ import {
   setupFerryAlert,
 } from './summary-ui';
 import { checkTrack, type TrackCheck } from './track-check';
-import { daylightOf } from './daylight';
-import {
-  ATTENTION_KINDS,
-  attentionRanges,
-  attentionStretches,
-  type AttentionKind,
-} from './attention';
 import { addressAutocomplete, placeOption } from './autocomplete';
 import { setupMapView } from './map-view';
-import { defaultView } from './default-view';
+import { localView } from './default-view';
 import { routeLineColor, setupMapLayers } from './map-layers';
 import { moveItem, setupPointOrder } from './point-order';
 import { gpsPoint, getPosition, locationError, positionView } from './location';
 import {
-  createCrosshair,
-  createLoupe,
   placementMode,
   rememberPlacementMode,
   type PlacementMode,
-} from './point-placement';
+} from './placement-mode';
+import { createCrosshair, createLoupe } from './point-placement';
 import { setupMapControls } from './map-controls';
 import {
   areaChanges,
@@ -196,11 +153,11 @@ import {
   sheetCoversMap,
 } from './panel';
 import { setupRouteTabs } from './route-tabs';
-import { stopTapHoldLoupe } from './tap-hold';
+import { keepBrowserMenuOff, stopTapHoldLoupe } from './tap-hold';
 import { keepPageScale } from './page-zoom';
 import { setupRouteDrag } from './route-drag';
 import { createPointPopup, createTrash, pointRole } from './point-removal';
-import { activityOf, activityProfile, type Activity } from './activity';
+import { activityOf, type Activity } from './activity';
 import { setupActivityView } from './activity-ui';
 import {
   pointsRange,
@@ -209,13 +166,12 @@ import {
   trackLanguage,
   trackPreference,
 } from './analytics';
-import { activityColorings } from './activity-colorings';
-import { icon, iconControl, type IconName } from './icons';
+import { icon, iconControl } from './icons';
 import { coordText, FAVORITE_ICONS } from './favorite-dialog';
-import { byId as $, measureApart, optionalById, text, whenIdle } from './dom';
+import { byId as $, optionalById, text, whenIdle } from './dom';
+import { fitLines } from './field-place';
 import { setupServices } from './services-ui';
-import { mapServiceUrl } from './basemap';
-import { DEFAULT_WEATHER_URL } from './weather';
+import { mapServiceUrl } from './map-services';
 import {
   chosenDistanceUnits,
   chosenTemperatureUnits,
@@ -315,11 +271,8 @@ const routingCache = new RoutingCache();
 /** The last displayed imported track and the points it was shown for. */
 let trackBase: { route: Route; points: Coord[] } | null = null;
 let autocompleteCleanups: (() => void)[] = [];
-const localView = defaultView(
-  Intl.DateTimeFormat().resolvedOptions().timeZone,
-  navigator.languages,
-);
-const map = new PlannerMap($('map'), localView.center, localView.zoom);
+const opening = localView();
+const map = new PlannerMap($('map'), opening.center, opening.zoom);
 if (import.meta.env.DEV)
   (window as unknown as { plannerMap: PlannerMap }).plannerMap = map;
 // Touch devices that can share files export through the share sheet, with a
@@ -590,431 +543,50 @@ const weather = setupWeather(
 );
 /** Recorded `<ele>` of imported GPX routes, in page memory only. */
 const recordedElevation = new WeakMap<Route, (number | null)[][]>();
-const elevation = setupElevation(map, {
+const analyses = setupRouteAnalyses(map, {
   state: () => state,
-  endpoint: () => weather.endpoint(),
+  route: () => current,
+  speedKmh: () => speedKmh,
+  locale: pageLocale,
+  activity: () => openActivity(),
   recorded: (route) => recordedElevation.get(route),
-  speed: () => speedKmh,
-  // The Grade coloring and Show ascent are explicit choices that need the
-  // profile too; a recorded profile asks for nothing.
-  wanted: () =>
-    overlays.active() === 'grade' ||
-    overlays.active() === 'attention' ||
-    ascentShown ||
-    (!!current && recordedElevation.has(current)),
-  onProfile: () => {
-    overlays.refresh();
+  reveal: revealMap,
+  padding: () => routeFit.padding(),
+  fit: () => routeFit.fit(),
+  onChange: () => {
+    refreshAscent();
     refreshAttention();
     refreshExportElevation();
-    refreshAscent();
-    refreshPrint();
-    // A terrain profile is levelled across tunnels and bridges.
-    attributes.want();
   },
-  structures: () => roadViews()?.structures ?? null,
-  onStatus: () => refreshAscent(),
+  onPrintable: () => refreshPrint(),
 });
-/** Show ascent was chosen in the summary: later routes show it too (#302). */
-let ascentShown = false;
+const { elevation, overlays, departureTime } = analyses;
+/** Closes the sheet that covers the map, for what is about to show on it. */
+function revealMap() {
+  if (!$('route-panel').hidden && sheetCoversMap()) $('panel-toggle').click();
+}
 /** The summary's Ascent, from the profile when it is known. */
 function refreshAscent() {
   const cell = optionalById('summary-ascent');
   if (!cell) return;
-  const loaded = elevation.profile();
-  showAscent(
-    cell,
-    loaded
-      ? (elevationStats(loaded.profile, loaded.source)?.ascent ?? null)
-      : null,
-    elevation.loading(),
-    pageLocale(),
-    () => {
-      ascentShown = true;
-      // On wide screens the profile opens with it, in the strip under the
-      // map (#305); opening it is the same explicit choice.
-      if (!compactLayout()) $<HTMLDetailsElement>('elevation').open = true;
-      elevation.want();
-      refreshAscent();
-    },
-  );
-}
-const attributes = setupRoadAttributes({
-  state: () => state,
-  // The Surface, Crossings and Shoulder colorings, and a terrain profile
-  // (levelled across tunnels and bridges), are the explicit choices that
-  // need the road attributes, asked once for all.
-  wanted: () => {
-    const id = overlays.active();
-    if (
-      id === 'surface' ||
-      id === 'crossings' ||
-      id === 'shoulder' ||
-      id === 'attention'
-    )
-      return id;
-    return elevation.profile()?.source === 'terrain' ? 'elevation' : null;
-  },
-  onChange: () => {
-    // A levelled profile changes the chart, the ascent and the Grade coloring.
-    elevation.refresh();
-    refreshAscent();
-    overlays.refresh();
-    refreshAttention();
-  },
-  // The printed route shows no status of theirs: only new attributes (its
-  // surface) rebuild its sheet.
-  onLoaded: () => refreshPrint(),
-});
-/** The surface, crossings and shoulders of the loaded attributes, made once each. */
-const attributeViews = new WeakMap<
-  object,
-  {
-    surface: SurfaceRange[];
-    shoulders: KindRange<ShoulderKind>[];
-    crossings: Crossing[];
-    structures: { from: number; to: number }[];
-  }
->();
-function roadViews() {
-  const loaded = attributes.loaded();
-  if (!loaded) return null;
-  let views = attributeViews.get(loaded);
-  if (!views) {
-    const crossings = findCrossings(loaded.edges);
-    views = {
-      surface: surfaceRanges(loaded.edges, loaded.total),
-      shoulders: shoulderRanges(loaded.edges, loaded.total),
-      crossings,
-      structures: crossings.filter(
-        (c) => c.kind === 'tunnel' || c.kind === 'bridge',
-      ),
-    };
-    attributeViews.set(loaded, views);
-  }
-  return views;
-}
-const surfaceOf = () => roadViews()?.surface ?? null;
-/**
- * The grade classes of the elevation profile shown, made once per profile and
- * shared by the Grade and Attention colorings (null while none is loaded).
- */
-const grades = new WeakMap<object, ReturnType<typeof gradeRanges>>();
-function gradesOf() {
-  const loaded = elevation.profile();
-  if (!loaded) return null;
-  let ranges = grades.get(loaded.profile);
-  if (!ranges) {
-    ranges = gradeRanges(loaded.profile, loaded.source);
-    grades.set(loaded.profile, ranges);
-  }
-  return ranges;
-}
-/** The light along a route at the departure, shared by Daylight and Attention. */
-function daylightRanges(route: Route) {
-  const departure = departureTime();
-  return Number.isFinite(departure)
-    ? daylightOf(route, departure, speedKmh).ranges
-    : null;
-}
-const crossingsOf = () => roadViews()?.crossings ?? null;
-const shouldersOf = () => roadViews()?.shoulders ?? null;
-const overlays = setupRouteOverlays(map, {
-  route: () => current,
-  repeats: {
-    of: passesFor,
-    split: splitByRepeat,
-  },
-  activity: () => openActivity(),
-  // A legend item frames its places clear of the interface over the map.
-  focus: (coords) => {
-    if (!coords.length) return;
-    if (!$('route-panel').hidden && sheetCoversMap()) $('panel-toggle').click();
-    map.fit(coords, { padding: routeFit.padding(), maxZoom: 16 });
-  },
-});
-const marks = setupRouteMarks(map, {
-  route: () => current,
-});
-const departureTime = () =>
-  departureOf(state) ? Date.parse(departureOf(state)!) : NaN;
-overlays.register({
-  id: 'grade',
-  label: 'Grade',
-  icon: 'slope-up',
-  legend: [
-    { kind: 'steep-down', label: 'Steep descent (8%+)' },
-    { kind: 'down', label: 'Descent (3–8%)' },
-    { kind: 'flat', label: 'Flat (under 3%)' },
-    { kind: 'up', label: 'Climb (3–8%)' },
-    { kind: 'steep-up', label: 'Steep climb (8%+)' },
-  ],
-  unavailable: () => null,
-  // A compact color scale on the map; the ranges above are read out in full.
-  scale: {
-    start: 'slope-down',
-    end: 'slope-up',
-    limits: ['−8%', '−3%', '+3%', '+8%'],
-  },
-  // Drawn once the elevation profile arrives (requested on this choice).
-  ranges: () => gradesOf() ?? [],
-  // An activity's own recorded altitude, with no request.
-  activityRanges: (activity) =>
-    gradeRanges(activityProfile(activity), 'recorded'),
-  activate: () => elevation.want(),
-});
-overlays.register({
-  id: 'surface',
-  label: 'Surface',
-  icon: 'surface',
-  // Paved and unpaved; Unknown only when the route has unmatched stretches.
-  get legend() {
-    const present = new Set(surfaceOf()?.map((r) => r.kind));
-    return SURFACE_KINDS.filter(
-      ({ kind }) => kind !== 'unknown' || present.has(kind),
-    );
-  },
-  unavailable: () => null,
-  // Drawn once the road attributes arrive (requested on this choice).
-  ranges: () => surfaceOf() ?? [],
-  activate: () => attributes.want(),
-  legendValue: (kind) => {
-    const ranges = surfaceOf();
-    return ranges ? kindShare(ranges, kind) : null;
-  },
-  legendStatus: () => attributes.status(),
-});
-overlays.register({
-  id: 'daylight',
-  label: 'Daylight',
-  icon: 'sunset',
-  legend: [
-    { kind: 'day', label: 'Day' },
-    { kind: 'twilight', label: 'Twilight' },
-    { kind: 'night', label: 'Dark' },
-  ],
-  unavailable: () =>
-    Number.isFinite(departureTime()) ? null : 'Choose a departure date',
-  ranges: (route) => daylightRanges(route) ?? [],
-});
-/** Icons of the crossings drawn on the route (#39). */
-const CROSSING_ICONS: Record<CrossingKind, IconName> = {
-  bridge: 'bridge',
-  tunnel: 'tunnel',
-  ferry: 'ferry',
-  toll: 'toll',
-  gate: 'gate',
-  border: 'border',
-};
-/** Where each stretch is: its middle, or its place when it has no length. */
-function stretchCoords(
-  route: Route,
-  list: { from: number; to: number }[],
-): Coord[] {
-  const index = indexTrack(route.segments);
-  return list.flatMap((c) => {
-    const point = pointAtDistance(index, (c.from + c.to) / 2);
-    return point ? [point.coord] : [];
+  showAscent(cell, analyses.ascent(), elevation.loading(), pageLocale(), () => {
+    // On wide screens the profile opens with it, in the strip under the
+    // map (#305); opening it is the same explicit choice.
+    if (!compactLayout()) $<HTMLDetailsElement>('elevation').open = true;
+    analyses.showAscent();
   });
-}
-overlays.register({
-  id: 'crossings',
-  label: 'Crossings',
-  icon: 'crossings',
-  // Only the kinds the route has, with their count, length and icon.
-  get legend() {
-    return crossingTotals(crossingsOf() ?? []).map(({ kind, label }) => ({
-      kind,
-      label,
-      icon: CROSSING_ICONS[kind],
-    }));
-  },
-  unavailable: () => null,
-  ranges: () => {
-    const loaded = attributes.loaded();
-    return loaded ? crossingRanges(crossingsOf() ?? [], loaded.total) : [];
-  },
-  activate: () => attributes.want(),
-  legendValue: (kind) => {
-    const total = crossingTotals(crossingsOf() ?? []).find(
-      (t) => t.kind === kind,
-    );
-    if (!total) return null;
-    const locale = pageLocale();
-    return isStretch(total.kind)
-      ? `${total.count} · ${distanceLabel(total.length, distanceUnits(), locale)}`
-      : String(total.count);
-  },
-  // The folded legend's total: how many crossings the route has.
-  legendTotal: () => {
-    const count = crossingsOf()?.length ?? 0;
-    return count ? String(count) : null;
-  },
-  legendStatus: () =>
-    attributes.status() ??
-    (crossingsOf()?.length === 0
-      ? { text: 'No crossing mapped on this route.' }
-      : null),
-  // Both ends of each stretch, so the whole bridge or tunnel is in view.
-  legendFocus: (kind) =>
-    current
-      ? stretchCoords(
-          current,
-          (crossingsOf() ?? [])
-            .filter((c) => c.kind === kind)
-            .flatMap((c) => [
-              { ...c, to: c.from },
-              { ...c, from: c.to },
-            ]),
-        )
-      : [],
-  marks: (route) =>
-    (crossingsOf() ?? [])
-      .filter((c) => c.kind !== 'bridge')
-      .map((c) => ({
-        kind: c.kind,
-        icon: CROSSING_ICONS[c.kind],
-        coord: stretchCoords(route, [c])[0],
-      }))
-      .filter((m) => !!m.coord),
-});
-overlays.register({
-  id: 'shoulder',
-  label: 'Shoulder',
-  icon: 'shoulder',
-  legend: SHOULDER_KINDS,
-  unavailable: () => null,
-  // Drawn once the road attributes arrive (requested on this choice).
-  ranges: () => shouldersOf() ?? [],
-  activate: () => attributes.want(),
-  legendValue: (kind) => {
-    const ranges = shouldersOf();
-    return ranges ? kindShare(ranges, kind) : null;
-  },
-  // Valhalla cannot tell a road without a shoulder from an unmapped one:
-  // a route with none mapped says so rather than showing "not mapped" alone.
-  legendStatus: () =>
-    attributes.status() ??
-    (shouldersOf() && !shoulderLength(shouldersOf()!)
-      ? { text: 'No shoulder mapped on this route.' }
-      : null),
-});
-/**
- * Attention (#43): a summary of the Grade, Surface and Daylight colorings,
- * read from the ranges they already have (the same elevation profile, road
- * attributes and daylight, from the same requests and caches); choosing it
- * asks for the profile and the attributes as those colorings do. Made again
- * only when one of them changes.
- */
-let attention: {
-  sources: unknown[];
-  stretches: Record<AttentionKind, { from: number; to: number }[]>;
-} | null = null;
-function stretchesOf(route: Route) {
-  const grade = gradesOf(),
-    surface = surfaceOf(),
-    daylight = daylightRanges(route);
-  const sources = [route, grade, surface, daylight];
-  if (!attention || sources.some((value, i) => value !== attention!.sources[i]))
-    attention = {
-      sources,
-      stretches: attentionStretches({ grade, surface, daylight }),
-    };
-  return attention.stretches;
-}
-overlays.register({
-  id: 'attention',
-  label: 'Attention',
-  icon: 'alert',
-  // Only the kinds the route has, with how many stretches and their length.
-  get legend() {
-    const found = current ? stretchesOf(current) : null;
-    return ATTENTION_KINDS.filter(({ kind }) => found?.[kind].length);
-  },
-  unavailable: () => null,
-  ranges: (route) =>
-    attentionRanges(stretchesOf(route), indexTrack(route.segments).total),
-  activate: () => {
-    elevation.want();
-    attributes.want();
-  },
-  legendValue: (kind) => {
-    const list = current ? stretchesOf(current)[kind as AttentionKind] : [];
-    if (!list?.length) return null;
-    const length = list.reduce((n, r) => n + r.to - r.from, 0);
-    return `${list.length} · ${distanceLabel(length, distanceUnits(), pageLocale())}`;
-  },
-  legendTotal: () => {
-    const found = current ? stretchesOf(current) : null;
-    const count = found
-      ? Object.values(found).reduce((n, list) => n + list.length, 0)
-      : 0;
-    return count ? String(count) : null;
-  },
-  legendStatus: () => {
-    const status = attributes.status();
-    if (status) return status;
-    if (elevation.loading()) return { text: 'Loading elevation…' };
-    if (!elevation.profile())
-      return { text: 'Grades not checked: elevation unavailable.' };
-    if (!attributes.loaded()) return null;
-    const found = current ? stretchesOf(current) : null;
-    return found && !Object.values(found).some((list) => list.length)
-      ? { text: 'No steep, unpaved or dark stretch on this route.' }
-      : null;
-  },
-  // Both ends of each stretch, so the whole of it is in view.
-  legendFocus: (kind) =>
-    current
-      ? stretchCoords(
-          current,
-          (stretchesOf(current)[kind as AttentionKind] ?? []).flatMap((r) => [
-            { from: r.from, to: r.from },
-            { from: r.to, to: r.to },
-          ]),
-        )
-      : [],
-});
-/** Shows a coloring with the route in view, clear of the sheet. */
-function showColoring(id: string) {
-  overlays.choose(id);
-  if (!$('route-panel').hidden && sheetCoversMap()) $('panel-toggle').click();
-  if (current) routeFit.fit();
 }
 // The Attention row under the trip line shows its coloring, the explicit
 // choice that loads what it reads; each notice below it shows where.
-setupAttentionRow(() => showColoring('attention'));
-/** A route's Attention stretches, and whether grades and surface are loaded. */
-function attentionOf(route: Route) {
-  return {
-    stretches: stretchesOf(route),
-    grades: !!gradesOf(),
-    surface: !!surfaceOf(),
-  };
-}
+setupAttentionRow(() => analyses.showColoring('attention'));
 /** The Attention row of the route shown, from what the page already has. */
 function refreshAttention() {
-  renderAttentionRow(
-    current
-      ? {
-          ...attentionOf(current),
-          dark: darkTrip(state, current, speedKmh),
-          daylight: Number.isFinite(departureTime()),
-          mayBeUnpaved:
-            avoidsUnpaved(state) && current.provider.startsWith('OSRM'),
-        }
-      : null,
-    pageLocale(),
-  );
+  renderAttentionRow(analyses.attentionRow(), pageLocale());
 }
-setupFerryAlert(() => showColoring('crossings'));
+setupFerryAlert(() => analyses.showColoring('crossings'));
 setupDetourAlert(() => {
   if (!editBlocked()) setAvoidUnpaved(false);
 });
-for (const coloring of activityColorings({
-  activity: () => openActivity(),
-  locale: pageLocale,
-}))
-  overlays.register(coloring);
 // Registered after the weather handler, which stores the new departure first.
 $('departure').addEventListener('change', (event) => {
   // The automatic departure moving is a CustomEvent, not the user's choice.
@@ -1746,29 +1318,8 @@ function clearSummary() {
   renderFerryAlert(null);
   renderDetourAlert(null, undefined, '');
   maneuverLayer.clearLayers();
-  elevation.setRoute(null);
-  attributes.setRoute(null);
-  overlays.refresh();
-  renderAttentionRow(null, '');
-  refreshExportElevation();
-  marks.refresh();
+  analyses.show(null);
 }
-const ROAD_CHANGED =
-  'Directions not added: the road has changed. Calculate route to update it.';
-/**
- * Directions asked per route, in flight or done, so re-rendering never asks
- * again and an export started meanwhile waits for the same request (#452).
- */
-const directionsAsked = new WeakMap<Route, Promise<void>>();
-/**
- * Routes whose directions failed (not offline): the next explicit use asks
- * once more, as "Try again later" says, never a re-render (#452).
- */
-const directionsFailed = new WeakSet<Route>();
-/** Progress or outcome of a directions request, per route. */
-const directionsStatus = new WeakMap<Route, string>();
-/** Directions that failed offline wait for the connection (one attempt). */
-const directionsOnline = onlineAttempt();
 /** Itinerary open across re-renders (language, units, new directions). */
 let itineraryOpen = false;
 /**
@@ -1777,112 +1328,26 @@ let itineraryOpen = false;
  */
 let savedOrigin: Route | null = null;
 
-/**
- * Adds missing turn directions without changing the geometry: map matching
- * for an imported track, or one step-only route request for a route saved
- * before directions existed (kept only when it follows the same road).
- */
-function addDirections(route: Route, explicit = false): Promise<void> {
-  const need = missingDirections(route);
-  if (!need) return Promise.resolve();
-  const asked = directionsAsked.get(route);
-  if (asked && !(explicit && directionsFailed.has(route))) return asked;
-  directionsFailed.delete(route);
-  const request = askDirections(route, need);
-  directionsAsked.set(route, request);
-  return request;
-}
-async function askDirections(
-  route: Route,
-  need: NonNullable<ReturnType<typeof missingDirections>>,
-) {
-  const version = revision;
-  const shown = () => current === route && revision === version;
-  const show = (message: string) => {
-    directionsStatus.set(route, message);
+const directions = routeDirections({
+  state: () => state,
+  following: (route) => {
+    const version = revision;
+    return () => current === route && revision === version;
+  },
+  task: routeTask,
+  savedAs: (route) =>
+    savedOrigin === route ? library.savedOnScreen() : undefined,
+  stored: () => void library.refreshSavedRoutes(),
+  progress: (message) => {
     const element = optionalById('directions-status');
-    if (element && shown()) {
-      element.textContent = t(message);
-      element.hidden = false;
-    }
-  };
-  show('Finding directions…');
-  try {
-    const steps = await routeTask(route, async (signal) => {
-      if (need === 'match')
-        // Traces restart at every route point, so after an edit only the legs
-        // next to the changed point are requested again; the rest is cached.
-        return osrmMatch(
-          state.osrm,
-          route.segments,
-          legDistances(
-            route.segments,
-            state.points.flatMap((p) => (p.coord ? [p.coord] : [])),
-          ),
-          shown,
-          (done, all) => show(`Finding directions… ${done}/${all}`),
-          signal,
-        );
-      // The router that made the saved route is asked first, so the fresh
-      // route can follow the same road.
-      const fresh = await calculate(
-        structuredClone(state),
-        shown,
-        null,
-        route.provider.startsWith('Valhalla') ? 'valhalla' : 'osrm',
-        signal,
-      );
-      return sameRoad(route, fresh) ? fresh.steps : null;
-    });
-    if (!shown()) return;
-    if (steps) {
-      route.steps = steps;
-      directionsStatus.delete(route);
-      const savedId = savedOrigin === route && library.savedOnScreen();
-      if (savedId)
-        void updateSavedSteps(savedId, route)
-          .then(() => library.refreshSavedRoutes())
-          .catch(() => {
-            /* Directions still show; the saved entry keeps its old steps. */
-          });
-    } else {
-      directionsStatus.set(route, ROAD_CHANGED);
-      // Remembered in the saved entry: reopening does not ask again.
-      const savedId = savedOrigin === route && library.savedOnScreen();
-      if (savedId)
-        void markDirectionsChecked(savedId)
-          .then(() => library.refreshSavedRoutes())
-          .catch(() => {
-            /* Only means it may be asked again next time. */
-          });
-    }
-  } catch (error) {
-    if (!shown() || (error as Error).name === 'AbortError') return;
-    // Offline: asked again when the connection returns, if the Itinerary is
-    // open then, or the next time it opens; until then the route stays tried,
-    // so re-rendering the summary asks nothing.
-    if (
-      directionsOnline(() => {
-        directionsAsked.delete(route);
-        if (current === route) renderSummary(route);
-      })
-    ) {
-      directionsStatus.set(
-        route,
-        'No connection. Directions will be added when the connection returns.',
-      );
-    } else {
-      directionsFailed.add(route);
-      directionsStatus.set(
-        route,
-        need === 'match'
-          ? 'Directions unavailable for this track.'
-          : 'Directions unavailable. Try again later.',
-      );
-    }
-  }
-  if (current === route) renderSummary(route);
-}
+    if (!element) return;
+    element.textContent = t(message);
+    element.hidden = false;
+  },
+  ended: (route) => {
+    if (current === route) renderSummary(route);
+  },
+});
 
 /** Meters from a route point to the road the route uses, above which it warns. */
 const FAR_FROM_ROAD = 500;
@@ -1961,13 +1426,7 @@ function renderSummary(route: Route) {
     avoidsUnpaved(state) ? detours.get(route) : undefined,
     locale,
   );
-  elevation.setRoute(route);
-  refreshAscent();
-  attributes.setRoute(route);
-  overlays.refresh();
-  refreshAttention();
-  refreshExportElevation();
-  marks.refresh();
+  analyses.show(route);
   const chips = document.createElement('div');
   chips.className = 'chips';
   const refs = highways(route.steps);
@@ -1985,18 +1444,19 @@ function renderSummary(route: Route) {
   );
   // Directions missing (imported track, or saved before they existed) are
   // fetched when the itinerary is opened; their progress or outcome shows here.
-  const directions = text('p', directionsStatus.get(route) ?? '', 'hint');
-  directions.id = 'directions-status';
-  directions.hidden = !directionsStatus.has(route);
-  roads.append(directions);
+  const said = directions.status(route);
+  const progress = text('p', said ?? '', 'hint');
+  progress.id = 'directions-status';
+  progress.hidden = !said;
+  roads.append(progress);
   roads.open = itineraryOpen;
   roads.addEventListener('toggle', () => {
     // Opened by the traveler, not restored by a re-render: an explicit use.
     const opened = roads.open && !itineraryOpen;
     itineraryOpen = roads.open;
-    if (roads.open) void addDirections(route, opened);
+    if (roads.open) void directions.add(route, opened);
   });
-  if (roads.open) void addDirections(route);
+  if (roads.open) void directions.add(route);
   if (local.length) {
     roads.append(
       text('p', 'Highlighted roads are local sections to review.', 'hint'),
@@ -2269,7 +1729,7 @@ async function followImported(base: Route) {
   if (outcome.kind !== 'checked' || !outcome.check.complete) {
     status(
       outcome.kind === 'limit'
-        ? ROAD_DATA_LIMIT
+        ? outcome.message
         : 'The route could not be calculated along the imported track now. The imported track is kept.',
       true,
     );
@@ -2558,6 +2018,7 @@ const routeDrag = setupRouteDrag(map, {
   },
   loupe,
 });
+keepBrowserMenuOff(map.container);
 setupPointMenu(map, {
   click: (coord) => {
     if (!crosshair.active && clickPlaces())
@@ -2774,20 +2235,8 @@ function setAvoidUnpaved(avoid: boolean) {
   else state.avoidUnpaved = false;
   changed(true);
 }
-/**
- * The name field is the summary's title on wide screens: it wraps like a
- * title, up to three lines, and holds one line of text (Enter ends it).
- */
-function fitRouteName() {
-  const field = $<HTMLTextAreaElement>('route-name');
-  const height = measureApart(field, (copy) => {
-    copy.style.height = '';
-    // Unnamed, it is as tall as the route's ends it shows.
-    copy.value = field.value || field.placeholder;
-    return copy.scrollHeight;
-  });
-  field.style.height = `${height + 2}px`;
-}
+/** The name field is the summary's title on wide screens: Enter ends it. */
+const fitRouteName = () => fitLines($<HTMLTextAreaElement>('route-name'));
 function showRouteName(name: string) {
   $<HTMLTextAreaElement>('route-name').value = name;
   fitRouteName();
@@ -2837,19 +2286,6 @@ const exportName = () => {
   const points = namedEnds(state.points);
   return state.name || `${points[0].name} to ${points.at(-1)!.name}`;
 };
-/**
- * Elevation of every track point for the exports, from what the page already
- * has: recorded in the imported file, else the profile Elevation loaded for
- * this route. Never a request (#290).
- */
-function exportElevations(route: Route) {
-  const recorded = recordedElevation.get(route);
-  if (recorded) return recorded;
-  const loaded = elevation.profile();
-  return loaded?.source === 'terrain'
-    ? trackElevations(route.segments, loaded.profile)
-    : undefined;
-}
 /** Elevation is never requested for an export: say when it is missing. */
 const WITHOUT_ELEVATION = 'Download started, without elevation.';
 const SHARED_WITHOUT_ELEVATION = 'Shared without elevation.';
@@ -2858,13 +2294,8 @@ const SHARED_WITHOUT_ELEVATION = 'Shared without elevation.';
  * neither recorded nor loaded by Elevation.
  */
 function refreshExportElevation() {
-  $('export-no-elevation').hidden = !current || exportsElevation(current);
-}
-/** Whether a file of the route carries elevation: recorded or loaded. */
-function exportsElevation(route: Route) {
-  return (
-    recordedElevation.has(route) || elevation.profile()?.source === 'terrain'
-  );
+  $('export-no-elevation').hidden =
+    !current || analyses.exportsElevation(current);
 }
 function gpxContent(): string {
   return generateGpx(
@@ -2872,7 +2303,7 @@ function gpxContent(): string {
     state.points,
     exportName(),
     undefined,
-    exportElevations(current!),
+    analyses.exportElevations(current!),
   );
 }
 /** The course formats: how each is written, shared and announced. */
@@ -2899,7 +2330,7 @@ async function exportCourse(format: keyof typeof COURSES, share: boolean) {
   const course = COURSES[format];
   const route = current;
   if (!route) return;
-  await addDirections(route, true);
+  await directions.add(route, true);
   if (current !== route) return;
   const cues = courseCues(
     route,
@@ -2915,7 +2346,7 @@ async function exportCourse(format: keyof typeof COURSES, share: boolean) {
       ...(Number.isFinite(departureTime())
         ? { date: new Date(departureTime()) }
         : {}),
-      elevations: exportElevations(route),
+      elevations: analyses.exportElevations(route),
     }),
     filename(state.points, state.name, format),
     { share, types: course.types, downloadType: course.downloadType },
@@ -2944,7 +2375,7 @@ function exported(
 ) {
   const from = $('export');
   if (kind) notify({ kind, message, from });
-  else if (route && !exportsElevation(route))
+  else if (route && !analyses.exportsElevation(route))
     notify({
       kind: 'warning',
       message:
@@ -3207,8 +2638,7 @@ function openSavedRoute(record: SavedRoute): boolean {
   if (isImportedRoute(current)) rememberAutomaticStops(state.points);
   // Tried before and the road had changed: show that, ask nothing.
   if (record.directionsChecked) {
-    directionsAsked.set(current, Promise.resolve());
-    directionsStatus.set(current, ROAD_CHANGED);
+    directions.changedBefore(current);
   }
   syncUrl();
   library.showSaved(record.id, undoHistory.mark);
@@ -3251,7 +2681,7 @@ const navigation = onDemand(() =>
       locale: pageLocale,
       status,
       switches,
-      attention: () => (current ? stretchesOf(current) : null),
+      attention: () => (current ? analyses.stretchesOf(current) : null),
     }),
   ),
 );
@@ -3399,12 +2829,12 @@ const printRoute = onDemand(() =>
         generatedName(state.points[i])
           ? (stopLabel(state.points[i]) ?? t(pointLabel(i)))
           : state.points[i].name,
-      surface: surfaceOf,
-      shoulders: shouldersOf,
-      crossings: crossingsOf,
-      attention: () => (current ? attentionOf(current) : null),
+      surface: analyses.surfaceOf,
+      shoulders: analyses.shouldersOf,
+      crossings: analyses.crossingsOf,
+      attention: () => (current ? analyses.attentionOf(current) : null),
       link: routeLink,
-      addDirections,
+      addDirections: directions.add,
       fileName: (extension) => filename(state.points, state.name, extension),
       locale: pageLocale,
     }),

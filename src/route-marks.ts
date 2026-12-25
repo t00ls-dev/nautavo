@@ -1,14 +1,11 @@
 import { meters, type Coord, type Route } from './core';
 import { byId as $ } from './dom';
-import { indexTrack, pointAtDistance, type TrackIndex } from './track-position';
+import { indexTrack, pointAtDistance } from './track-position';
 import type { SymbolLayerSpecification } from 'maplibre-gl';
-import { sliceInOrder, type Range } from './route-overlays';
-import {
-  lineFeature,
-  pointFeature,
-  RANK,
-  type PlannerMap,
-} from './planner-map';
+import { angleBetween, MIN_APART, OPPOSITE, SAMPLE } from './route-passes';
+import { sliceInOrder, type Range } from './route-slices';
+import type { PlannerMap } from './planner-map';
+import { lineFeature, pointFeature, RANK } from './map-features';
 import {
   PREFERENCE,
   readPreference,
@@ -22,17 +19,9 @@ import {
  * the route, links, GPX and weather requests are untouched.
  */
 
-const SAMPLE = 20,
-  NEAR = 20,
-  MIN_APART = 200,
-  OPPOSITE = 120,
+const NEAR = 20,
   MIN_RANGE = 100,
   CELL = 30;
-
-const angleBetween = (a: number, b: number) => {
-  const d = Math.abs(a - b) % 360;
-  return d > 180 ? 360 - d : d;
-};
 
 interface Sample {
   at: number;
@@ -321,62 +310,6 @@ export function coincidentRangesOf(segments: Coord[][]): Range[] {
     });
   }
   return out.filter((r) => r.to - r.from >= MIN_RANGE);
-}
-
-/** How far apart two passes of the same road may be for weather labels. */
-const PASS_NEAR = 50;
-export type Pass = 'outbound' | 'return';
-
-/**
- * Which pass over a road used both ways a point belongs to: `return` when an
- * earlier part of the track (at least 200 m before) runs within 50 m of it in
- * the opposite direction, `outbound` when a later part does, otherwise null.
- * Uses the same direction rule as the out-and-back lines.
- */
-export function passOf(
-  index: TrackIndex,
-  distance: number,
-  coord: Coord,
-  bearing: number | null | undefined,
-): Pass | null {
-  if (bearing === null || bearing === undefined || !index.edges.length)
-    return null;
-  let later = false;
-  for (let at = 0; at <= index.total; at += SAMPLE) {
-    if (Math.abs(at - distance) < MIN_APART) continue;
-    const point = pointAtDistance(index, at)!;
-    if (
-      point.bearing !== null &&
-      angleBetween(point.bearing, bearing) > OPPOSITE &&
-      meters(point.coord, coord) <= PASS_NEAR
-    ) {
-      if (at < distance) return 'return';
-      later = true;
-    }
-  }
-  return later ? 'outbound' : null;
-}
-
-const passCache = new WeakMap<Route, Map<string, Pass | null>>();
-/** Passes of weather samples on a route, computed once per route and sample. */
-export function weatherPasses(
-  route: Route,
-  samples: { distance: number; coord: Coord; bearing?: number | null }[],
-): (Pass | null)[] {
-  let known = passCache.get(route);
-  if (!known) {
-    known = new Map();
-    passCache.set(route, known);
-  }
-  let index: TrackIndex | null = null;
-  return samples.map((s) => {
-    const key = `${s.distance}|${s.bearing}`;
-    if (!known.has(key)) {
-      index ??= indexTrack(route.segments);
-      known.set(key, passOf(index, s.distance, s.coord, s.bearing));
-    }
-    return known.get(key)!;
-  });
 }
 
 const cache = new WeakMap<Route, Range[]>();

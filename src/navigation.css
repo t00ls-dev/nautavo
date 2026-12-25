@@ -1,0 +1,1022 @@
+/* The navigation screen and the replay of an activity (src/navigation-ui.ts),
+   after src/style.css, whose tokens and controls they use. */
+dialog.nav-screen {
+  touch-action: none;
+  outline: none;
+  /* No callout, loupe or text selection from touches on the map. */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #e9ece9;
+  color: var(--color-text);
+  font-size: 16px;
+  overflow: hidden;
+}
+dialog.nav-screen[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.nav-screen::backdrop {
+  background: #e9ece9;
+}
+/* The banner floats over the map as a rounded card; the map runs under it.
+   `--nav-top` (set from its height) keeps notices and buttons below it. */
+.nav-banner {
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--safe-top) + 8px);
+  right: 8px;
+  left: 8px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--color-primary-strong);
+  color: #fff;
+  box-shadow: var(--shadow-raised);
+}
+.nav-banner-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px 12px;
+}
+.nav-turn {
+  display: flex;
+  flex: none;
+}
+.nav-turn .button-icon {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  stroke-width: 2.4;
+}
+.nav-banner .mirror,
+.nav-then .mirror,
+.nav-list .mirror {
+  transform: scaleX(-1);
+}
+.nav-banner-text {
+  min-width: 0;
+}
+.nav-distance {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nav-road {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* The first destination on the sign at the maneuver (#135), below a named
+   road: smaller, two lines at most. */
+.nav-toward {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: 16px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  opacity: 0.9;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.nav-toward[hidden] {
+  display: none;
+}
+.nav-banner .sign-route,
+.nav-banner .sign-exit {
+  font-size: 15px;
+  vertical-align: 2px;
+}
+.nav-then {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  background: #093827;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.nav-then[hidden] {
+  display: none;
+}
+/* Where the route uses the same road more than once, the banner asks which
+   pass the traveler is on (#191): one compact row per pass, its next route
+   point (cut short) and the distance left, which always tells them apart. */
+.choosing-pass .nav-banner-main {
+  display: none;
+}
+.nav-pass {
+  padding: 10px 12px 12px;
+}
+.nav-pass[hidden] {
+  display: none;
+}
+.nav-pass-title {
+  margin: 0 4px 8px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.nav-pass-options {
+  display: grid;
+  gap: 6px;
+}
+.nav-pass-options button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: left;
+}
+.nav-pass-options .button-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--color-primary-strong);
+}
+.nav-pass-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nav-pass-left {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Off the route: the banner turns amber and says the arrow is a straight
+   line, not a road to follow. */
+.off-route .nav-banner {
+  background: var(--color-warning);
+}
+.nav-hint {
+  margin: 0;
+  padding: 6px 16px;
+  background: #5a3308;
+  font-size: 15px;
+}
+.nav-hint[hidden] {
+  display: none;
+}
+.nav-turn .rejoin {
+  transition: transform 0.3s ease-out;
+}
+.nav-then-icon {
+  display: flex;
+}
+.nav-then-icon .button-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.nav-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #e9ece9;
+}
+.nav-rotor {
+  position: absolute;
+  inset: 0;
+  /* Its own stacking layer, turned or not, so the map's panes never cover
+     the buttons and notices above it. */
+  z-index: 0;
+  transform-origin: 50% 50%;
+}
+#nav-map {
+  width: 100%;
+  height: 100%;
+  background: #e9ece9;
+}
+.nav-position {
+  display: grid;
+  place-items: center;
+}
+.nav-mark {
+  display: block;
+  width: 40px;
+  height: 40px;
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px #1b293466);
+}
+/* White with a sea-green edge, so it stands out on the route line it sits
+   on and against the dot's own ring. */
+.nav-mark-cone {
+  fill: #fff;
+  stroke: var(--color-primary);
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+.nav-mark-dot {
+  fill: var(--color-primary);
+  stroke: #fff;
+  stroke-width: 3;
+}
+.nav-position.weak .nav-mark {
+  opacity: 0.75;
+}
+.nav-accuracy {
+  fill: #0b72c6;
+  fill-opacity: 0.18;
+  stroke: #0b72c6;
+  stroke-opacity: 0.5;
+  stroke-width: 2;
+}
+.nav-route,
+.nav-travelled {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nav-chip {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 92px);
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid var(--color-warning-border);
+  border-radius: 18px;
+  background: var(--color-warning-bg);
+  box-shadow: var(--shadow-control);
+  color: var(--color-warning);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.nav-chip[hidden] {
+  display: none;
+}
+/* Notices stack down the left side when more than one shows. */
+.nav-chips {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--nav-top, 0px) + 12px);
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: calc(100% - 92px);
+}
+.nav-chips .nav-chip {
+  position: static;
+  max-width: none;
+}
+.nav-chip .button-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+/* A replay's notices (#156), stacked in arrival order. */
+.nav-replay-notices {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.nav-replay-notices:empty {
+  display: none;
+}
+/* Each notice is drawn as the peak labels on the planner map, white with the
+   value's color on its border and icon, the value in bold; a skipped stop, or
+   a simulated route's first notice, in neutral grey, which the colors of the
+   peaks (style.css) replace whichever file comes first. */
+:where(.nav-replay-notice) {
+  --extreme: var(--color-border-strong);
+}
+.nav-replay-notice {
+  gap: 6px;
+  padding: 6px 12px 6px 10px;
+  border: 2px solid var(--extreme);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.nav-replay-notice .button-icon {
+  color: var(--extreme);
+}
+.nav-replay-notice b {
+  white-space: nowrap;
+}
+/* Route overview and compass, a column at the top right of the map. */
+.nav-map-tools {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--nav-top, 0px) + 12px);
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.nav-map-button {
+  box-shadow: var(--shadow-control);
+}
+/* The needle points to north on the map: red north half, grey south half. */
+.nav-map-tools #nav-compass-button .button-icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  stroke: none;
+}
+#nav-compass-button .needle-north {
+  fill: var(--color-danger);
+}
+#nav-compass-button .needle-south {
+  fill: #8795a1;
+}
+.nav-map-button[hidden],
+.nav-resume[hidden] {
+  display: none;
+}
+/* Re-center, at the bottom left as in common navigation apps: back to
+   following from any other view, where a thumb reaches it. */
+.nav-resume {
+  position: absolute;
+  z-index: 3;
+  bottom: 32px;
+  left: 12px;
+  min-height: 48px;
+  padding: 0 20px 0 16px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+  color: var(--color-primary-strong);
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.nav-resume .button-icon {
+  fill: currentColor;
+}
+/* Off the route: Recalculate route, above Re-center when both show. */
+.nav-reroute {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-warning);
+}
+.nav-reroute .button-icon {
+  fill: none;
+}
+.nav-reroute:disabled {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+.nav-reroute[hidden] {
+  display: none;
+}
+.nav-reroute:has(~ .nav-resume:not([hidden])) {
+  bottom: 92px;
+}
+/* Current speed (#136): a round badge at the bottom left of the map, above
+   Re-center and Recalculate route when they show. */
+.nav-speed {
+  position: absolute;
+  z-index: 3;
+  bottom: 32px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin: 0;
+  border: 2px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+  color: var(--color-text);
+  line-height: 1;
+  text-align: center;
+}
+.nav-speed[hidden] {
+  display: none;
+}
+/* Recalculate route comes before the badge in the page, so the stage, not
+   a later sibling, says which buttons show (#207). */
+.nav-stage:has(.nav-resume:not([hidden])) .nav-speed,
+.nav-stage:has(.nav-reroute:not([hidden])) .nav-speed {
+  bottom: 92px;
+}
+.nav-stage:has(.nav-reroute:not([hidden])):has(.nav-resume:not([hidden]))
+  .nav-speed {
+  bottom: 152px;
+}
+.nav-speed-value {
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.nav-speed-unit {
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.nav-chip.ok {
+  border-color: var(--color-primary);
+  background: var(--color-soft);
+  color: var(--color-primary-strong);
+}
+/* Sunset or sunrise ahead, and the steep or unpaved stretch ahead (#43):
+   neutral chips on one line, not alerts. */
+.nav-chips #nav-sun,
+.nav-chips #nav-attention {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nav-chips #nav-sun .button-icon,
+.nav-chips #nav-attention .button-icon {
+  color: var(--color-warning);
+}
+/* Automatic recalculation at start, with a way to turn it off. */
+/* Icon and text on one row, the button under the text. */
+.nav-chips .nav-auto-reroute {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  row-gap: 6px;
+  padding: 8px 14px 10px;
+}
+.nav-auto-reroute button {
+  grid-column: 2;
+  justify-self: start;
+}
+.nav-auto-reroute button {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--color-primary);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-primary-strong);
+  font: inherit;
+  font-weight: 600;
+}
+.nav-credits {
+  position: absolute;
+  z-index: 3;
+  right: 12px;
+  bottom: 12px;
+}
+.nav-credits-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: var(--shadow-control);
+}
+.nav-bar {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  /* A sheet, like the route panel: rounded top and a handle; the iPhone's
+     home indicator area takes the bottom's 12 px rather than adding to it. */
+  padding: 0 16px max(12px, env(safe-area-inset-bottom, 0px));
+  border-radius: 16px 16px 0 0;
+  background: var(--color-surface);
+  box-shadow: 0 -4px 20px #1b293426;
+}
+/* With the upcoming list open, the bar and its list cover the map's
+   buttons and badges instead of slipping under them (#207), and the list's
+   rounded top takes over from the bar's. */
+.nav-bar:has(.nav-list:not([hidden])) {
+  z-index: 4;
+  border-radius: 0;
+}
+/* The upcoming list (#137): the whole bar opens it, a chevron beside the
+   time says so, and it shows as a panel over the map. */
+.nav-bar {
+  cursor: pointer;
+}
+/* Drags on the bar open and close the list, not the page. */
+.nav-eta {
+  touch-action: none;
+}
+/* The handle opens the upcoming list; the whole bar around it does too. */
+.nav-list-toggle {
+  grid-column: 1 / -1;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.nav-list-toggle:hover {
+  background: none;
+}
+.nav-list-toggle[aria-expanded='true'] .sheet-handle {
+  background: var(--color-primary);
+}
+.nav-list {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  max-height: 50dvh;
+  margin: 0;
+  padding: 8px 16px;
+  overflow-y: auto;
+  border-radius: 16px 16px 0 0;
+  background: var(--color-surface);
+  box-shadow: 0 -4px 20px #1b293426;
+  list-style: none;
+}
+.nav-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 17px;
+}
+.nav-list li:last-child {
+  border-bottom: 0;
+}
+.nav-list-icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  color: var(--color-primary);
+}
+.nav-list-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nav-list-stop .nav-list-text {
+  font-weight: 700;
+}
+/* The stretch the traveler is on (#252): highlighted across the list, with
+   its number among the route's stretches below the road. */
+.nav-list li.nav-list-current {
+  margin: 0 -16px;
+  padding: 6px 16px 6px 12px;
+  border-left: 4px solid var(--color-primary);
+  background: var(--color-soft);
+}
+/* Two lines: the road or stop, and below it the stretch's number or the
+   arrival. */
+.nav-list-text > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nav-list-current .nav-list-text > :first-child {
+  font-weight: 700;
+}
+.nav-list-detail {
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+.nav-list-distance {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+/* The handle across the top, then the time and distance on the left and
+   End on the right; the row's wrapper steps aside for the grid, and the
+   replay controls span both columns below. */
+.nav-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: center;
+}
+.nav-bar-row {
+  display: contents;
+}
+.nav-eta {
+  grid-column: 1;
+  margin-top: 4px;
+}
+.nav-stop {
+  grid-column: 2;
+  margin-top: 4px;
+}
+.nav-replay {
+  grid-column: 1 / -1;
+}
+.nav-eta {
+  flex: 1;
+  min-width: 0;
+}
+.nav-time {
+  color: var(--color-primary);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nav-rest {
+  color: var(--color-text-muted);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nav-stop {
+  flex: none;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 2px solid var(--color-danger);
+  border-radius: var(--radius-large);
+  color: var(--color-danger);
+  font-size: 17px;
+  font-weight: 700;
+}
+.nav-stop:hover {
+  background: var(--color-danger-bg);
+}
+/* Replay (#154): play, position and speed instead of the GPS status. */
+.nav-replay {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.nav-replay[hidden] {
+  display: none;
+}
+.nav-replay button {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+}
+.nav-replay input {
+  flex: 1;
+  min-width: 0;
+}
+.nav-replay select {
+  flex: none;
+  min-height: 44px;
+  font-size: 16px;
+}
+/* Landscape (#252), real and simulated navigation alike: the map fills the
+   screen, and the guidance is two cards on its left, the maneuver at the top
+   and the time with End (or the replay controls) at the bottom, with the map
+   in view between them; the upcoming list opens in the bottom card. The
+   map's buttons and notices sit beside the cards. */
+@media (orientation: landscape) and (min-width: 560px) {
+  dialog.nav-screen[open] {
+    --nav-cards: calc(
+      clamp(260px, 40vw, 340px) + env(safe-area-inset-left, 0px)
+    );
+    display: grid;
+    grid-template-columns: var(--nav-cards) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .nav-stage {
+    grid-area: 1 / 1 / 3 / 3;
+  }
+  .nav-banner {
+    position: relative;
+    grid-area: 1 / 1;
+    top: auto;
+    right: auto;
+    left: auto;
+    margin: calc(var(--safe-top) + 8px) 8px 0
+      calc(8px + env(safe-area-inset-left, 0px));
+  }
+  .nav-map-tools,
+  .nav-chips {
+    top: calc(var(--safe-top) + 12px);
+  }
+  .nav-chips {
+    left: calc(var(--nav-cards) + 4px);
+    max-width: calc(100% - var(--nav-cards) - 84px);
+  }
+  .nav-reroute,
+  .nav-resume {
+    left: calc(var(--nav-cards) + 4px);
+  }
+  .nav-map-tools,
+  .nav-credits {
+    right: calc(12px + env(safe-area-inset-right, 0px));
+  }
+  .nav-credits {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  /* The speed badge sits above the credits, clear of the cards. */
+  .nav-speed,
+  .nav-stage:has(.nav-resume:not([hidden])) .nav-speed,
+  .nav-stage:has(.nav-reroute:not([hidden])) .nav-speed,
+  .nav-stage:has(.nav-reroute:not([hidden])):has(.nav-resume:not([hidden]))
+    .nav-speed {
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    left: auto;
+  }
+  /* The bottom card: its height follows what it holds, up to the banner;
+     an open list takes the room the card has left and scrolls. */
+  .nav-bar,
+  .nav-bar:has(.nav-list:not([hidden])) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    grid-area: 2 / 1;
+    z-index: 4;
+    align-self: end;
+    max-height: calc(100% - 16px);
+    /* As far from the bottom edge as the banner is from the top one, over
+       the home indicator's inset, which leaves the card's left side free. */
+    margin: 8px 8px 8px calc(8px + env(safe-area-inset-left, 0px));
+    padding-bottom: 12px;
+    border-radius: 16px;
+    box-shadow: var(--shadow-raised);
+  }
+  .nav-list {
+    position: static;
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: none;
+    margin: 0 -16px;
+    border-bottom: 1px solid var(--color-border);
+    border-radius: 16px 16px 0 0;
+    box-shadow: none;
+  }
+  /* The time and End share a row when the card is wide enough for both,
+     End otherwise on its own row below. */
+  .nav-bar-row {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 12px;
+  }
+  .nav-list-toggle {
+    flex: 0 0 100%;
+  }
+  .nav-eta {
+    flex: 1 0 auto;
+  }
+  .nav-stop {
+    margin-left: auto;
+  }
+  .nav-replay {
+    flex: none;
+  }
+}
+/* Short landscape screens (phones): smaller guidance text, so the cards
+   leave the map in view between them. */
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 500px) {
+  .nav-banner-main {
+    gap: 10px;
+    padding: 10px 12px 8px;
+  }
+  .nav-turn .button-icon {
+    width: 44px;
+    height: 44px;
+  }
+  .nav-distance {
+    font-size: 28px;
+  }
+  .nav-road {
+    font-size: 17px;
+  }
+  .nav-then,
+  .nav-hint {
+    padding: 4px 12px;
+    font-size: 14px;
+  }
+  .nav-list-toggle {
+    height: 16px;
+  }
+  .nav-time {
+    font-size: 24px;
+  }
+  .nav-rest {
+    font-size: 15px;
+  }
+  .nav-stop {
+    min-height: 44px;
+  }
+  /* End keeps its word only, so it fits beside the time. */
+  .nav-stop .button-icon {
+    display: none;
+  }
+  .nav-replay {
+    margin-top: 6px;
+  }
+  .nav-replay button {
+    width: 44px;
+    height: 44px;
+  }
+  .nav-resume {
+    min-height: 44px;
+    padding: 0 14px 0 12px;
+    font-size: 15px;
+  }
+}
+.activity-replay .nav-list-toggle,
+.activity-replay #nav-list {
+  display: none;
+}
+/* The activity replay (#156): the map stays clear and the bottom card is a
+   data page, as on bike computers (Wahoo ELEMNT, Garmin Edge): a grid of
+   fields split by hairlines, each a short label over a large value and its
+   unit, in fixed places so nothing moves as digits change. Navigation's
+   banner, speed badge, voice and compass have no use in a replay. */
+.activity-replay .nav-banner,
+.activity-replay #nav-speed,
+.activity-replay #nav-voice,
+.activity-replay #nav-compass-button {
+  display: none;
+}
+.activity-replay .nav-map-tools,
+.activity-replay .nav-chips {
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+}
+.activity-replay .nav-bar {
+  padding-top: 8px;
+  cursor: auto;
+}
+/* A smaller time on the data page: the fields are its content. */
+.activity-replay .nav-time {
+  font-size: 24px;
+}
+.activity-replay .nav-rest {
+  font-size: 15px;
+}
+.nav-activity {
+  display: grid;
+  grid-column: 1 / -1;
+  /* Values size themselves to a column's width (below). */
+  container-type: inline-size;
+  grid-template-columns: repeat(var(--tracks, 3), minmax(0, 1fr));
+  margin: 6px -16px 0;
+  border-top: 1px solid var(--color-border);
+}
+.nav-activity[hidden],
+.nav-activity-value[hidden] {
+  display: none;
+}
+.nav-activity-value {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  padding: 5px 12px 6px;
+  /* Hairlines right and below each field, as on a bike computer. */
+  box-shadow:
+    inset -1px 0 0 var(--color-border),
+    inset 0 -1px 0 var(--color-border);
+}
+.nav-activity-label {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.nav-activity-reading {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+.nav-activity-reading b {
+  color: var(--color-text);
+  /* As large as a column allows for five characters and the unit
+     (+1672 m, 50/50 %), from 15 px on the narrowest to 26 px; the wider
+     fields of a shorter line keep that size. */
+  font-size: clamp(15px, calc((100cqi / var(--columns, 3) - 34px) / 3.2), 26px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+/* A 12-hour time is the longest reading with its AM or PM. */
+.nav-activity-clock .nav-activity-reading:has(small:not(:empty)) b {
+  font-size: clamp(13px, calc((100cqi / var(--columns, 3) - 46px) / 3.2), 22px);
+}
+.nav-activity-reading small {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+/* Held sideways on a low screen, the card keeps the time beside End and
+   its controls in view: the fields scroll when even three a row are too
+   many for the height. */
+@media (orientation: landscape) and (min-width: 560px) {
+  .activity-replay .nav-bar {
+    max-height: calc(100% - 16px);
+  }
+  .activity-replay .nav-bar-row {
+    flex-wrap: nowrap;
+  }
+  .activity-replay .nav-eta {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .activity-replay .nav-rest {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .activity-replay .nav-stop {
+    flex: none;
+  }
+  .activity-replay .nav-activity {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+/* Denser fields (four a row upright, three sideways): two lines held
+   upright, three beside the map held sideways, on any phone. */
+.nav-activity.dense .nav-activity-value {
+  padding-inline: 8px;
+}
+.nav-activity.dense .nav-activity-reading {
+  gap: 2px;
+}
+@media (max-width: 359px) {
+  .nav-activity-value {
+    padding-inline: 10px;
+  }
+  .nav-activity-label {
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+}
+.nav-values-menu {
+  position: absolute;
+  z-index: 4;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  right: calc(68px + env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100% - 92px);
+  /* Never under the card: it scrolls when the map is short. */
+  max-height: calc(100% - 24px - env(safe-area-inset-top, 0px));
+  overflow-y: auto;
+  min-width: 200px;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+}
+.nav-values-menu[hidden] {
+  display: none;
+}
+.nav-values-menu .check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 8px;
+  white-space: nowrap;
+}

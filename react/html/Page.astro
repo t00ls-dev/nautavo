@@ -1,0 +1,53 @@
+---
+import '../app/app.css';
+import process from 'node:process';
+import pages from 'virtual:site-pages';
+import { areaOf, type AppArea } from '../app/areas';
+import { partsOf } from './parts-of';
+import { elevation, firstHtml } from './render';
+
+interface Props {
+  path: `/${AppArea}`;
+}
+const area = areaOf(Astro.props.path);
+const english = await firstHtml(area, 'en');
+const portuguese = await firstHtml(area, 'pt');
+// The metadata and the words for a browser without JavaScript, as plan.html
+// has them.
+const { head, body } = partsOf(pages.plan);
+const metadata = head
+  .replace(/<meta charset[^>]*>/, '')
+  .replace(/<title>.*?<\/title>/s, () => `<title>${english.title}</title>`)
+  // The page is sent as it is written, not compressed: less its notes and
+  // indentation.
+  .replace(/<!--(?! Security).*?-->/gs, '')
+  .replace(/\s+/g, ' ');
+const noscript = /<noscript\s*>.*?<\/noscript\s*>/s.exec(body)![0];
+const first = process.env.REACT_FIRST;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    {/* Before the stylesheet: a script after it waits for it, and the page's
+      reading with it. */}
+    <script is:inline src={first}></script>
+    <Fragment set:html={metadata} />
+    <script>
+      import '../app/main';
+    </script>
+  </head>
+  <body class="planner plan-empty" data-area={area}>
+    <div class="top-edge" aria-hidden="true"></div>
+    <Fragment set:html={noscript} />
+    <div id="app" set:html={english.html} />
+    <template
+      id="words-pt"
+      data-title={portuguese.title}
+      set:html={portuguese.html}
+    />
+    <script is:inline src={first}></script>
+    <div hidden set:html={elevation} />
+  </body>
+</html>

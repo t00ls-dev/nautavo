@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
+import { HOUR } from '../src/departure-time';
 import { WeatherCache } from '../src/weather-cache';
-import { HOUR, type WeatherHour, type WeatherPoint } from '../src/weather';
+import { type WeatherHour, type WeatherPoint } from '../src/weather';
 const base = 'https://weather.test';
 const point: WeatherPoint = { coord: [10.1234, 20.6544], distance: 0 };
 const hours = Array.from({ length: 4 }, (_, i): WeatherHour => ({

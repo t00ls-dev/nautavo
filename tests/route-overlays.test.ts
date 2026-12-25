@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { meters, type Coord } from '../src/core';
 import { attentionRanges, attentionStretches } from '../src/attention';
-import { sliceByRanges, sliceInOrder, type Range } from '../src/route-overlays';
+import { sliceByRanges, sliceInOrder, type Range } from '../src/route-slices';
 import {
   passRangesOf,
   repeatedRanges,

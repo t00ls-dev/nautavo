@@ -1,5 +1,5 @@
 import type { State } from './core';
-import { departureError, nextDepartureSlot } from './weather';
+import { departureError, nextDepartureSlot } from './departure-time';
 import { PREFERENCE, readPreference, writePreference } from './preferences';
 
 /**

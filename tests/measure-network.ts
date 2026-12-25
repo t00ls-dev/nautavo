@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash, X509Certificate } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { createSecureServer } from 'node:http2';
+import { createSecureServer, type Http2ServerResponse } from 'node:http2';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -51,6 +51,8 @@ const nothing: Answer = {
   body: Buffer.alloc(0),
   size: 0,
 };
+/** The place every search finds. */
+export const FOUND_PLACE = 'Made-up lighthouse';
 /** What a service answers: the site's proxies, the forecast and the map. */
 function service(url: URL): Answer {
   const { host, pathname } = url;
@@ -58,6 +60,17 @@ function service(url: URL): Answer {
   if (pathname.startsWith(OSRM_PATH)) return json(osrmAnswer(url.href, ROUTER));
   if (pathname.startsWith(VALHALLA_PATH))
     return json(valhallaAnswer(url.href, ROUTER));
+  if (host === 'photon.komoot.io')
+    return json({
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [2.35, 48.86] },
+          properties: { name: FOUND_PLACE, city: 'Paris', country: 'France' },
+        },
+      ],
+    });
   if (host === 'api.open-meteo.com') return json(weatherResponse(url));
   if (host === 'tiles.openfreemap.org' && pathname.startsWith('/styles/'))
     return json(BASEMAP_STYLE);
@@ -133,6 +146,11 @@ export async function startNetwork(sites: readonly MeasuredSite[]) {
   const sent: Sent[] = [];
   let last = Date.now();
   const kept = new Map<string, Promise<Answer>>();
+  /** What is on its way, once the server itself is as slow as a network. */
+  let line:
+    { response: Http2ServerResponse; body: Buffer; at: number }[] | null = null;
+  let latency = 0;
+  let pace: ReturnType<typeof setInterval> | undefined;
   const server = createSecureServer(tls, (request, response) => {
     const url = new URL(request.url, `https://${request.authority}`);
     const address = url.pathname + url.search;
@@ -159,8 +177,13 @@ export async function startNetwork(sites: readonly MeasuredSite[]) {
             size: same ? 0 : size,
           });
       });
-      response.writeHead(same ? 304 : status, headers);
-      response.end(same ? '' : body);
+      const send = () => {
+        response.writeHead(same ? 304 : status, headers);
+        if (same || !line) response.end(same ? '' : body);
+        else line.push({ response, body, at: 0 });
+      };
+      if (line) setTimeout(send, latency);
+      else send();
     });
   });
   await new Promise<void>((ready) =>
@@ -185,6 +208,46 @@ export async function startNetwork(sites: readonly MeasuredSite[]) {
     taken: () => sent.splice(0),
     /** For how long it has sent nothing, in milliseconds. */
     still: () => Date.now() - last,
+    /**
+     * From here on it answers as over a network with those limits, a packet of
+     * each answer at a time. What the browser's own emulation does, but for
+     * one thing: that lets in at once all that is on its way as it changes, so
+     * no connection can be lost with it.
+     */
+    slow: (limits: { latency: number; downloadThroughput: number }) => {
+      line = [];
+      ({ latency } = limits);
+      let then = performance.now();
+      let owed = 0;
+      pace = setInterval(() => {
+        const now = performance.now();
+        owed += ((now - then) * limits.downloadThroughput) / 1000;
+        then = now;
+        if (!line!.length) owed = 0;
+        while (line!.length && owed > 0) {
+          const next = line!.shift()!;
+          const packet = next.body.subarray(next.at, next.at + 1400);
+          next.at += packet.length;
+          owed -= packet.length;
+          if (next.at < next.body.length) {
+            next.response.write(packet);
+            line!.push(next);
+          } else next.response.end(packet);
+        }
+      }, 2);
+    },
+    /** Nothing more comes of what was asked for, nor of what will be. */
+    cut: () => {
+      clearInterval(pace);
+      line ??= [];
+      latency = 2 ** 30;
+    },
+    /** Back to answering at once. */
+    whole: () => {
+      clearInterval(pace);
+      line = null;
+      latency = 0;
+    },
     stop: () => server.close(),
   };
 }

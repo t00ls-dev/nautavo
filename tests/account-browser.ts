@@ -20,7 +20,7 @@ import {
   type SyncAccount,
 } from '../src/saved-routes';
 import { ask, PASS } from './account-harness';
-import { base, setLanguage } from './app-helpers';
+import { base, setLanguage, taken } from './app-helpers';
 import { mockBasemap } from './map-helpers';
 
 /** A device's session cookies, set and cleared by the Worker's answers. */
@@ -60,7 +60,7 @@ type Answer = (
  * `seen` hears each one's path and query, and `change` may change what the
  * Worker answers.
  */
-async function routeAccount(
+export async function routeAccount(
   page: Page,
   jar: CookieJar,
   seen: (path: string) => void = () => undefined,
@@ -365,5 +365,6 @@ export async function device(
   await putRows(page, options.rows ?? {}, options.sync);
   options.beforeReload?.(page);
   await page.reload();
+  await taken(page);
   return page;
 }

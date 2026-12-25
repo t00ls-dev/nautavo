@@ -8,3 +8,4 @@ blob-report/
 all-blob-reports/
 coverage/
 .wrangler/
+.astro/

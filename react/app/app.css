@@ -1,0 +1,31 @@
+/* The app's root adds no box of its own: the stylesheet of the current app
+   lays out what is in it as the page's own content. */
+#app {
+  display: contents;
+}
+
+/* Before React (react/html/first.ts): the words in English wait for those in
+   Portuguese, and a link's route for React, with nothing said of an empty one. */
+html[data-first='pt'] #app,
+html[data-first][data-route] :is(#start-options, #peek-status, #map-note) {
+  visibility: hidden;
+}
+/* Phones set points by their field or by moving a marker: there the note says
+   only that the route is locked. */
+@media (pointer: coarse) {
+  #map-note:not([data-locked]) {
+    display: none;
+  }
+}
+
+/* What each icon of src/icons.ts says of itself, once for those that React
+   draws: as weak as there, below any rule of the stylesheet. */
+:where(.button-icon) {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

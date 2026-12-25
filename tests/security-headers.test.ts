@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SATELLITE_URL, STYLE_URL } from '../src/basemap';
+import { DEFAULT_WEATHER_URL } from '../src/open-meteo-budget';
+import { SATELLITE_URL } from '../src/basemap';
+import { STYLE_URL } from '../src/map-services';
 import { TERRAIN_URL } from '../src/terrain-format';
 import { defaults } from '../src/core';
 import { defaultPhotonUrl } from '../src/search';
@@ -15,7 +17,6 @@ import {
 } from '../src/security-headers';
 import worker from '../src/worker';
 import { readRepoFile } from './repo-files';
-import { DEFAULT_WEATHER_URL } from '../src/weather';
 
 const CSP = 'Content-Security-Policy';
 const directives = (policy: string) =>

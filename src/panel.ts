@@ -22,9 +22,10 @@ export const COMPACT = '(max-width: 759px), (max-height: 500px)';
 export const compactLayout = (): boolean => matchMedia(COMPACT).matches;
 /** A phone in landscape: the sheet is a panel on the left, never dragged (#252). */
 const SIDE_SHEET = '(orientation: landscape) and (max-height: 500px)';
+/** The route panel beside the map, on a phone held sideways. */
+export const sideSheet = (): boolean => matchMedia(SIDE_SHEET).matches;
 /** The open sheet covers the map: showing a place there closes it first. */
-export const sheetCoversMap = (): boolean =>
-  compactLayout() && !matchMedia(SIDE_SHEET).matches;
+export const sheetCoversMap = (): boolean => compactLayout() && !sideSheet();
 /** A phone held sideways under 375 px tall (#252). */
 export const lowLandscape = (): boolean =>
   matchMedia('(orientation: landscape) and (max-height: 374px)').matches;
@@ -38,8 +39,7 @@ export const uprightPhone = (): boolean =>
  * Export over a dimmed page: a sheet from the bottom on a phone held
  * upright, a card over the route panel on one held sideways.
  */
-const exportOverPage = (): boolean =>
-  uprightPhone() || matchMedia(SIDE_SHEET).matches;
+export const exportOverPage = (): boolean => uprightPhone() || sideSheet();
 /** Height of the map left in view above the bottom sheet, in pixels. */
 export function visibleMapHeight(container: HTMLElement): number {
   const box = container.getBoundingClientRect();
@@ -195,7 +195,7 @@ export function setupPanel(map: PlannerMap): void {
   type Drag = { y: number; height: number; closed: number; moved: boolean };
   let drag: (Drag & { id: number }) | null = null;
   let pointerToggle = -Infinity;
-  const sheetDrags = () => compactLayout() && !matchMedia(SIDE_SHEET).matches;
+  const sheetDrags = () => compactLayout() && !sideSheet();
   const startDrag = (y: number): Drag => ({
     y,
     height: sheet.getBoundingClientRect().height,
@@ -432,7 +432,7 @@ export function setupPanel(map: PlannerMap): void {
   // whole. The upright sheet keeps the field in view on its own.
   fields.addEventListener('input', (event) => {
     const field = event.target as HTMLElement;
-    if (!matchMedia(SIDE_SHEET).matches || !inField(field)) return;
+    if (!sideSheet() || !inField(field)) return;
     requestAnimationFrame(() => {
       if (document.activeElement !== field) return;
       const box = field.getBoundingClientRect(),
@@ -521,7 +521,7 @@ export function exportFormat(): ExportFormat {
  * own width, again whenever it, the title or the language changes; wide
  * screens, without Navigate, keep Simulate route's icon and words.
  */
-function fitRouteActions() {
+export function fitRouteActions() {
   const band = document.querySelector<HTMLElement>('.summary-head')!,
     navigate = $('navigate');
   // Each fit is tried on a copy of the band (`measureApart`), so the band

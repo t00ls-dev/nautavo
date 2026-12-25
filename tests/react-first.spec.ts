@@ -1,0 +1,1062 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { KEPT_WAIT } from '../react/app/first-words';
+import { encodeState } from '../src/core';
+import {
+  AXE_PROBLEMS,
+  KEYBOARD_PROBLEMS,
+  knownOn,
+  sorted,
+  type KnownProblem,
+} from './accessibility-problems';
+import { activityGpx, ride } from './activity-fixture';
+import {
+  closeNetwork,
+  COMPUTER,
+  exportAs,
+  mapLibrary,
+  openArea,
+  PHONE,
+  previewBase,
+  reactOnly,
+  requestsTo,
+  routeReady,
+  ROUTERS,
+  taken,
+  travelRoute,
+} from './app-helpers';
+import { axeFindings } from './axe-check';
+import { EDITED, fields, NAME, putSaved } from './kept-route';
+import { round, settled, tabTo } from './keyboard-round';
+import { favorite } from './library-fixture';
+import { mapCanvas } from './map-helpers';
+import type { Screen, View } from './screens';
+
+// The React app (react/, docs/TESTING.md) from its first HTML, made by
+// Astro, until React has taken it over; what a phone does with its panel; and
+// its two areas by axe-core and by the keyboard.
+
+reactOnly();
+
+const WORDS = {
+  en: {
+    plan: ['Nautavo: Route Planner & GPX Export', 'Plan a route'],
+    saved: ['Nautavo: Saved', 'Saved'],
+  },
+  pt: {
+    plan: ['Nautavo: Planejador de rotas e exportação GPX', 'Planeje uma rota'],
+    saved: ['Nautavo: Salvos', 'Salvos'],
+  },
+} as const;
+type Language = keyof typeof WORDS;
+const TITLE = { plan: '#plan-title', saved: '#saved-title' };
+
+/** What the page's own errors, React's and the security policy's say. */
+function errorsOf(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  page.on('console', (message) => {
+    const text = message.text();
+    // The answers of the closed network.
+    if (message.type() === 'error' && !text.startsWith('Failed to load'))
+      errors.push(text);
+  });
+  return errors;
+}
+/** Keeps React's file from the page until the function it returns is called. */
+async function withoutReact(page: Page) {
+  let come = () => {};
+  const wait = new Promise<void>((resolve) => (come = resolve));
+  await page.route('**/assets/react-app-*.js', async (route) => {
+    await wait;
+    await route.continue();
+  });
+  return come;
+}
+/**
+ * Lets the page wait for the words and the other areas for as long as they
+ * take: how soon they come is this computer's matter, not the app's.
+ */
+const waitForKept = (page: Page) =>
+  page.addInitScript((limit) => {
+    const later = window.setTimeout.bind(window);
+    window.setTimeout = ((
+      run: TimerHandler,
+      ms?: number,
+      ...rest: unknown[]
+    ) => (ms === limit ? 0 : later(run, ms, ...rest))) as typeof setTimeout;
+  }, KEPT_WAIT);
+/**
+ * How many pixels two pictures of the same size have of clearly another color:
+ * the edge of a circle is not always drawn quite alike.
+ */
+async function changed(page: Page, pictures: Buffer[]) {
+  const apart = await page.context().newPage();
+  const count = await apart.evaluate(
+    async (pictures) => {
+      const [before, after] = await Promise.all(
+        pictures.map(async (picture) => {
+          const image = new Image();
+          image.src = `data:image/png;base64,${picture}`;
+          await image.decode();
+          const { width, height } = image;
+          const canvas = new OffscreenCanvas(width, height).getContext('2d')!;
+          canvas.drawImage(image, 0, 0);
+          return canvas.getImageData(0, 0, width, height);
+        }),
+      );
+      if (before.width !== after.width || before.height !== after.height)
+        return Infinity;
+      return before.data.filter(
+        (value, i) => Math.abs(value - after.data[i]) > 48,
+      ).length;
+    },
+    pictures.map((picture) => picture.toString('base64')),
+  );
+  await apart.close();
+  return count;
+}
+/** Notes each text the area's title shows, and each move of the page. */
+const watchTitle = (page: Page, title: string) =>
+  page.addInitScript((title) => {
+    const seen = { titles: [] as string[], moves: 0 };
+    Object.assign(window, { seen });
+    const look = () => {
+      const shown = document.querySelector<HTMLElement>(title);
+      const text = shown?.checkVisibility({ visibilityProperty: true })
+        ? shown.innerText
+        : '';
+      if (text && seen.titles.at(-1) !== text) seen.titles.push(text);
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries())
+        seen.moves += (entry as unknown as { value: number }).value;
+    }).observe({ type: 'layout-shift', buffered: true });
+  }, title);
+const titleSeen = (page: Page) =>
+  page.evaluate(
+    () =>
+      (window as unknown as { seen: { titles: string[]; moves: number } }).seen,
+  );
+
+for (const { how, language, locale, query, kept } of [
+  { how: 'by default', language: 'en', locale: 'en-US', query: '' },
+  { how: 'of its address', language: 'pt', locale: 'en-US', query: '?lang=pt' },
+  { how: 'of the device', language: 'pt', locale: 'pt-BR', query: '' },
+  {
+    how: 'chosen before',
+    language: 'en',
+    locale: 'pt-BR',
+    query: '',
+    kept: 'en',
+  },
+] satisfies (Record<'how' | 'locale' | 'query', string> & {
+  language: Language;
+  kept?: string;
+})[])
+  for (const area of ['plan', 'saved'] as const)
+    for (const size of [PHONE, COMPUTER])
+      test.describe(() => {
+        test.use({ locale });
+        test(`${area} shows its title in the language ${how} (${language}) before React, which changes nothing of it, at ${size.width} px`, async ({
+          page,
+        }) => {
+          const errors = errorsOf(page);
+          const [title, heading] = WORDS[language][area];
+          await page.setViewportSize(size);
+          await closeNetwork(page);
+          if (kept)
+            await page.addInitScript(
+              (kept) => localStorage.setItem('language', kept),
+              kept,
+            );
+          await watchTitle(page, TITLE[area]);
+          const react = await withoutReact(page);
+          await page.goto(`${previewBase}${area}${query}`, {
+            waitUntil: 'commit',
+          });
+          await expect(page.locator('html')).toHaveAttribute('data-first', '');
+          await expect(page.locator(TITLE[area])).toHaveText(heading);
+          await expect(page.locator(TITLE[area])).toBeInViewport();
+          await expect(page).toHaveTitle(title);
+          await expect(page.locator('html')).toHaveAttribute(
+            'lang',
+            language === 'pt' ? 'pt-BR' : 'en',
+          );
+          await page.evaluate(() => document.fonts.ready);
+          const look = async () => ({
+            words: await page.locator('#app-nav, #sheet').allInnerTexts(),
+            // Nothing is there twice.
+            twice: await page.evaluate(() => {
+              const ids = [...document.querySelectorAll('[id]')].map(
+                (e) => e.id,
+              );
+              return ids.filter((id, i) => ids.indexOf(id) !== i);
+            }),
+          });
+          await expect(page.locator('.brand img').first()).toHaveJSProperty(
+            'complete',
+            true,
+          );
+          const picture = () =>
+            page
+              .locator(area === 'plan' ? '#sheet' : '#saved-title')
+              .screenshot();
+          const before = await look();
+          const pictured = await picture();
+          expect(before.twice).toEqual([]);
+          const element = await page.locator(TITLE[area]).elementHandle();
+          react();
+          await taken(page);
+          await mapCanvas(page).waitFor();
+          expect(await look()).toEqual(before);
+          expect(await changed(page, [pictured, await picture()])).toBe(0);
+          // The same element, not another one in its place.
+          expect(
+            await page
+              .locator(TITLE[area])
+              .evaluate((now, first) => now === first, element),
+          ).toBe(true);
+          expect(
+            await page.evaluate(() => document.activeElement?.tagName),
+          ).toBe('BODY');
+          const { titles, moves } = await titleSeen(page);
+          expect(titles).toEqual([heading]);
+          expect(moves).toBeLessThan(0.01);
+          expect(errors).toEqual([]);
+        });
+      });
+
+for (const { typed, before, after } of [
+  { typed: 'partly', before: 'Farol inv', after: 'entado' },
+  { typed: 'whole', before: 'Farol inventado', after: '' },
+])
+  for (const size of [PHONE, COMPUTER])
+    test(`what is typed ${typed} before React stays, with the focus, and is searched, at ${size.width} px`, async ({
+      page,
+    }) => {
+      const errors = errorsOf(page);
+      await page.setViewportSize(size);
+      await closeNetwork(page);
+      const searched = requestsTo(page, /photon\.komoot\.io/);
+      const react = await withoutReact(page);
+      await page.goto(`${previewBase}plan?lang=pt`, { waitUntil: 'commit' });
+      const field = page.locator('#location-0');
+      await field.click();
+      await page.keyboard.type(before);
+      // Enter loads nothing.
+      await page.keyboard.press('Enter');
+      react();
+      await taken(page);
+      await expect(field).toBeFocused();
+      await page.keyboard.type(after);
+      await expect(field).toHaveValue('Farol inventado');
+      await expect
+        .poll(() => searched.map((url) => new URL(url).searchParams.get('q')))
+        .toContain('Farol inventado');
+      await expect(field).toBeFocused();
+      expect(errors).toEqual([]);
+    });
+
+test('an area chosen while its file is on the way says it is loading, then shows, and one that failed is asked for again', async ({
+  page,
+}) => {
+  await closeNetwork(page);
+  await putSaved(page);
+  let fail = () => {};
+  const failed = new Promise<void>((resolve) => (fail = resolve));
+  const file = '**/assets/react-rest-*.js';
+  await page.route(file, async (route) => {
+    await failed;
+    await route.abort();
+  });
+  await page.goto(`${previewBase}plan`, { waitUntil: 'domcontentloaded' });
+  await taken(page);
+  await page.locator('#nav-saved').click();
+  await expect(page.locator('#saved-title')).toBeFocused();
+  await expect(page.locator('#saved-loading')).toBeVisible();
+  fail();
+  await expect(page.locator('#saved-offline')).toContainText(
+    'needs a connection',
+  );
+  await page.unroute(file);
+  await page.locator('#nav-plan').click();
+  await page.locator('#nav-saved').click();
+  await expect(page.locator('.library-open')).toBeVisible();
+});
+
+const chooseTrack = (page: Page, times: boolean) =>
+  page.locator('#import').setInputFiles({
+    name: 'ride.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(activityGpx(ride(), { times })),
+  });
+
+// In Safari a file that fails as another imports it, and in every browser a
+// part that fails as it runs, would stay failed (react/app/whole-part.ts).
+for (const [what, file] of [
+  ['a file it shares', '**/assets/react-picture-*.js'],
+  ['its stylesheet', '**/assets/print-*.css'],
+])
+  test(`the printed route opens with a connection after ${what} did not come without one`, async ({
+    page,
+  }) => {
+    await closeNetwork(page);
+    await page.route(file, (route) => route.abort());
+    await page.goto(`${previewBase}plan`);
+    await chooseTrack(page, false);
+    await exportAs(page, 'print-route');
+    await expect(page.locator('#status')).toContainText('needs a connection');
+    await expect(page.locator('#print-dialog')).toBeHidden();
+    await page.unroute(file);
+    await exportAs(page, 'print-route');
+    await expect(page.locator('#print-dialog')).toBeVisible();
+  });
+
+test('a field chosen on a phone before React raises the sheet, which goes back after it', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await closeNetwork(page);
+  const react = await withoutReact(page);
+  await page.goto(`${previewBase}plan`, { waitUntil: 'commit' });
+  await page.locator('#location-1').click();
+  react();
+  await expect(page.locator('body')).toHaveClass(/sheet-full/);
+  // At the top of the panel, with its menu under it: a keyboard covers half.
+  const field = (await page.locator('#location-1').boundingBox())!;
+  expect(field.y).toBeLessThan(PHONE.height / 3);
+  await expect(page.locator('#suggestions-1')).toBeVisible();
+  await page.locator('#location-1').blur();
+  await expect(page.locator('body')).not.toHaveClass(/sheet-full/);
+});
+
+test('a file chosen before React is imported once', async ({ page }) => {
+  const errors = errorsOf(page);
+  await closeNetwork(page);
+  const react = await withoutReact(page);
+  await page.goto(`${previewBase}plan`, { waitUntil: 'commit' });
+  await page.locator('#import').setInputFiles({
+    name: 'ride.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(
+      '<gpx><trk><name>Ride</name><trkseg><trkpt lat="-22.9" lon="-43.4"/><trkpt lat="-22.9" lon="-43.39"/></trkseg></trk></gpx>',
+    ),
+  });
+  react();
+  await expect(page.locator('#download')).toBeEnabled();
+  // Read, the field lets it go: the same file can be chosen again.
+  await expect(page.locator('#import')).toHaveValue('');
+  // One step to undo, not two.
+  await page.locator('#undo').click();
+  await expect(page.locator('#download')).toBeDisabled();
+  await expect(page.locator('#undo')).toBeDisabled();
+  expect(errors).toEqual([]);
+});
+
+test('a backup chosen in Settings before React is imported', async ({
+  page,
+}) => {
+  const errors = errorsOf(page);
+  await closeNetwork(page);
+  const react = await withoutReact(page);
+  await page.goto(`${previewBase}settings`, { waitUntil: 'commit' });
+  await page.locator('#restore-routes').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        format: 'nautavo-library',
+        version: 1,
+        routes: [],
+        favorites: [favorite()],
+      }),
+    ),
+  });
+  react();
+  await expect(page.locator('#backup-status')).toHaveText(
+    'Imported 0 routes and 1 favorite. Existing names were kept.',
+  );
+  await expect(page.locator('#restore-routes')).toHaveValue('');
+  expect(errors).toEqual([]);
+});
+
+/** Every choice Settings shows in the page's HTML: what is kept of it before,
+ * if not nothing, what is chosen and what is kept then. */
+const CHOICES = [
+  { id: 'language', key: 'language', choose: 'pt', kept: 'pt' },
+  { id: 'distance-units', key: 'distance-units', choose: 'imperial' },
+  { id: 'temperature-units', key: 'temperature-units', choose: 'fahrenheit' },
+  { id: 'point-placement', key: 'point-placement', choose: 'crosshair' },
+  { id: 'detect-region', key: 'detect-region', choose: false, kept: 'false' },
+  { id: 'nav-notice-setting', key: 'navigation-notice', choose: false },
+  { id: 'auto-reroute-setting', key: 'auto-reroute', choose: false },
+  { id: 'voice-setting', key: 'navigation-voice', choose: true, kept: 'on' },
+].map(
+  (choice: {
+    id: string;
+    key: string;
+    choose: string | boolean;
+    kept?: string;
+  }) => ({
+    kept: typeof choice.choose === 'string' ? choice.choose : 'off',
+    ...choice,
+  }),
+);
+const choose = (field: Locator, value: string | boolean) =>
+  typeof value === 'string'
+    ? field.selectOption(value).then(() => undefined)
+    : field.setChecked(value);
+const expectChosen = (field: Locator, value: string | boolean) =>
+  typeof value === 'string'
+    ? expect(field).toHaveValue(value)
+    : expect(field).toBeChecked({ checked: value });
+/** Notes each time a preference is written, until the page goes. */
+const watchWrites = (page: Page) =>
+  page.addInitScript(() => {
+    const writes: string[] = [];
+    Object.assign(window, { writes });
+    for (const name of ['setItem', 'removeItem'] as const) {
+      const write: (...what: string[]) => void = Reflect.get(
+        Storage.prototype,
+        name,
+      );
+      Storage.prototype[name] = function (...what: string[]) {
+        writes.push(what[0]);
+        write.apply(this, what);
+      };
+    }
+  });
+const writesOf = (page: Page, key: string) =>
+  page.evaluate(
+    (key) =>
+      (window as unknown as { writes: string[] }).writes.filter(
+        (written) => written === key,
+      ).length,
+    key,
+  );
+
+for (const { id, key, choose: chosen, kept } of CHOICES)
+  test(`${id} chosen in Settings before React is kept, once, and what is chosen later wins`, async ({
+    page,
+  }) => {
+    const errors = errorsOf(page);
+    await closeNetwork(page);
+    await watchWrites(page);
+    const field = page.locator(`#${id}`);
+    const stored = () => page.evaluate((key) => localStorage.getItem(key), key);
+    const react = await withoutReact(page);
+    await page.goto(`${previewBase}settings`, { waitUntil: 'commit' });
+    const first = await field.evaluate((element) =>
+      element instanceof HTMLSelectElement
+        ? element.value
+        : (element as HTMLInputElement).checked,
+    );
+    await choose(field, chosen);
+    react();
+    await taken(page);
+    await expect.poll(stored).toBe(kept);
+    await expectChosen(field, chosen);
+    // The map, the sync and all else that comes after it have run.
+    await mapCanvas(page).waitFor({ state: 'attached' });
+    await expectChosen(field, chosen);
+    expect(await writesOf(page, key)).toBe(1);
+    // Through another area, and as the page opens again.
+    await openArea(page, 'plan');
+    await openArea(page, 'settings');
+    await expectChosen(field, chosen);
+    await page.goto('about:blank');
+    await page.goto(`${previewBase}settings`);
+    await taken(page);
+    await expectChosen(field, chosen);
+    // The page's HTML shows what it would without a choice, until React.
+    await choose(field, first);
+    await openArea(page, 'plan');
+    await openArea(page, 'settings');
+    await expectChosen(field, first);
+    await page.reload();
+    await taken(page);
+    await expectChosen(field, first);
+    expect(errors).toEqual([]);
+  });
+
+// The app writes the address right before React takes the page over, both in
+// one task: a choice comes just before them, or as soon as they end.
+for (const before of [true, false])
+  test(`a choice made just ${before ? 'before' : 'after'} React takes the page over is kept`, async ({
+    page,
+  }) => {
+    await closeNetwork(page);
+    await page.addInitScript((before) => {
+      const replace = history.replaceState.bind(history);
+      history.replaceState = (...entry) => {
+        replace(...entry);
+        history.replaceState = replace;
+        const choose = () => {
+          document.body.dataset.chosen = String(
+            'first' in document.documentElement.dataset,
+          );
+          const list =
+            document.querySelector<HTMLSelectElement>('#distance-units')!;
+          list.value = 'imperial';
+          for (const type of ['input', 'change'])
+            list.dispatchEvent(new Event(type, { bubbles: true }));
+          document.querySelector<HTMLInputElement>('#voice-setting')!.click();
+        };
+        if (before) choose();
+        else queueMicrotask(choose);
+      };
+    }, before);
+    await page.goto(`${previewBase}settings`);
+    await taken(page);
+    await expect(page.locator('body')).toHaveAttribute(
+      'data-chosen',
+      String(before),
+    );
+    await expect(page.locator('#distance-units')).toHaveValue('imperial');
+    await expect(page.locator('#voice-setting')).toBeChecked();
+    expect(
+      await page.evaluate(() =>
+        ['distance-units', 'navigation-voice'].map((key) =>
+          localStorage.getItem(key),
+        ),
+      ),
+    ).toEqual(['imperial', 'on']);
+  });
+
+test('of several choices before React the last one is kept, the others with it, in Portuguese too', async ({
+  page,
+}) => {
+  const errors = errorsOf(page);
+  await closeNetwork(page);
+  const react = await withoutReact(page);
+  await page.goto(`${previewBase}settings?lang=pt`, { waitUntil: 'commit' });
+  await expect(page.locator('html')).toHaveAttribute('data-first', '');
+  await page.locator('#distance-units').selectOption('imperial');
+  await page.locator('#distance-units').selectOption('metric');
+  await page.locator('#voice-setting').check();
+  await page.locator('#auto-reroute-setting').uncheck();
+  await page.locator('#auto-reroute-setting').check();
+  await page.locator('#language').selectOption('en');
+  react();
+  await taken(page);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('#settings-title')).toHaveText('Settings');
+  await expect(page.locator('#language')).toHaveValue('en');
+  await expect(page.locator('#distance-units')).toHaveValue('metric');
+  await expect(page.locator('#voice-setting')).toBeChecked();
+  await expect(page.locator('#auto-reroute-setting')).toBeChecked();
+  expect(
+    await page.evaluate(() =>
+      ['language', 'distance-units', 'navigation-voice', 'auto-reroute'].map(
+        (key) => localStorage.getItem(key),
+      ),
+    ),
+  ).toEqual(['en', 'metric', 'on', null]);
+  expect(errors).toEqual([]);
+});
+
+test("what is kept shows over the page's HTML, and a choice made there over what is kept", async ({
+  page,
+}) => {
+  await closeNetwork(page);
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('kept')) return;
+    sessionStorage.setItem('kept', '');
+    localStorage.setItem('distance-units', 'imperial');
+    localStorage.setItem('point-placement', 'crosshair');
+    localStorage.setItem('navigation-voice', 'on');
+    localStorage.setItem('auto-reroute', 'off');
+  });
+  const react = await withoutReact(page);
+  await page.goto(`${previewBase}settings`, { waitUntil: 'commit' });
+  // It shows Auto, and off for the voice: a tap turns that on, as it is.
+  await page.locator('#distance-units').selectOption('metric');
+  await page.locator('#voice-setting').check();
+  react();
+  await taken(page);
+  await expect(page.locator('#distance-units')).toHaveValue('metric');
+  await expect(page.locator('#voice-setting')).toBeChecked();
+  await expect(page.locator('#point-placement')).toHaveValue('crosshair');
+  await expect(page.locator('#auto-reroute-setting')).not.toBeChecked();
+});
+
+test('English chosen while the words in Portuguese still come stays', async ({
+  page,
+}) => {
+  await closeNetwork(page);
+  let come = () => {};
+  const wait = new Promise<void>((resolve) => (come = resolve));
+  await page.route('**/assets/i18n-*.js', async (route) => {
+    await wait;
+    await route.continue();
+  });
+  await page.goto(`${previewBase}settings`);
+  await taken(page);
+  await page.locator('#language').selectOption('pt');
+  await page.locator('#language').selectOption('en');
+  const words = page.waitForResponse('**/assets/i18n-*.js');
+  come();
+  await (await words).finished();
+  // Long enough for the words to be read.
+  await page.waitForTimeout(500);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('#language')).toHaveValue('en');
+});
+
+// What React's own handlers do not hear is wired as it takes the page over,
+// by the code shared with the current app.
+for (const [button, menu] of [
+  ['nav-more', 'more-menu'],
+  ['map-more', 'map-more-menu'],
+  ['layers-toggle', 'layers-menu'],
+])
+  test(`${button} opens its menu from the instant the page answers`, async ({
+    page,
+  }) => {
+    await closeNetwork(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript((id) => {
+      // Before any other task: no real press comes sooner. The app may run
+      // before the page's DOMContentLoaded, so the document is what it sees.
+      new MutationObserver((_, seen) => {
+        if ('first' in document.documentElement.dataset) return;
+        seen.disconnect();
+        document.getElementById(id)!.click();
+      }).observe(document, { subtree: true, attributeFilter: ['data-first'] });
+    }, button);
+    await page.goto(`${previewBase}plan`);
+    await expect(page.locator(`#${menu}`)).toBeVisible();
+  });
+
+test('the page answers once the words and the other areas, about to come, are there', async ({
+  page,
+}) => {
+  await closeNetwork(page);
+  await waitForKept(page);
+  const held = /\/react-rest-|\/i18n-/;
+  await page.route(held, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await route.fallback();
+  });
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const page = document.documentElement;
+      new MutationObserver((_, seen) => {
+        if ('first' in page.dataset) return;
+        seen.disconnect();
+        const files = performance.getEntriesByType('resource');
+        Object.assign(window, { there: files.map(({ name }) => name) });
+      }).observe(page, { attributeFilter: ['data-first'] });
+    });
+  });
+  await page.goto(`${previewBase}plan`);
+  await taken(page);
+  const there = await page.evaluate(
+    () => (window as unknown as { there: string[] }).there,
+  );
+  expect(there.filter((name) => held.test(name))).toHaveLength(2);
+});
+
+for (const [pressed, link, area] of [
+  ['an area', '#nav-settings', 'settings'],
+  ['the brand', '.brand', 'plan'],
+])
+  test(`the route of a link stays when ${pressed} is pressed before React`, async ({
+    page,
+  }) => {
+    await closeNetwork(page);
+    const react = await withoutReact(page);
+    await page.goto(`${previewBase}plan${encodeState(EDITED)}`, {
+      waitUntil: 'commit',
+    });
+    await page.locator(link).click({ noWaitAfter: true });
+    await expect(page).toHaveURL(new RegExp(`/${area}#v2=`));
+    react();
+    await taken(page);
+    if (area !== 'plan') await openArea(page, 'plan');
+    await routeReady(page);
+    expect(await fields(page)).toEqual(EDITED.points.map(({ name }) => name));
+  });
+
+test('Portuguese chosen before its words came is written once they have', async ({
+  page,
+}) => {
+  await closeNetwork(page);
+  let come = () => {};
+  const wait = new Promise<void>((resolve) => (come = resolve));
+  await page.route('**/assets/i18n-*.js', async (route) => {
+    await wait;
+    await route.continue();
+  });
+  await page.goto(`${previewBase}settings`);
+  await taken(page);
+  await page.locator('#language').selectOption('pt');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  come();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+  await expect(page.locator('#settings-title')).toHaveText('Ajustes');
+  await expect(page.locator('#nav-saved')).toContainText('Salvos');
+});
+
+/** Gives the page a file by Import. */
+// What the current app does without a connection from its first instant on.
+for (const [what, works] of [
+  [
+    'Portuguese, in Settings',
+    async (page) => {
+      await openArea(page, 'settings');
+      await page.locator('#language').selectOption('pt');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+      await expect(page.locator('#settings-title')).toHaveText('Ajustes');
+    },
+  ],
+  [
+    'a saved route',
+    async (page) => {
+      await openArea(page, 'saved');
+      await page.locator('.library-open').click();
+      await expect(page.locator('#route-name')).toHaveValue(NAME);
+    },
+  ],
+  [
+    'a file, imported and exported',
+    async (page) => {
+      await chooseTrack(page, false);
+      const [file] = await Promise.all([
+        page.waitForEvent('download'),
+        exportAs(page, 'download'),
+      ]);
+      expect(file.suggestedFilename()).toBe('morning-ride.gpx');
+    },
+  ],
+  [
+    'a recording, to be looked at',
+    async (page) => {
+      await chooseTrack(page, true);
+      await expect(page.locator('#activity-title')).toHaveText('Morning ride');
+      await expect(page.locator('#activity-stats dt').first()).toBeVisible();
+    },
+  ],
+  [
+    'the navigation, on its whole screen',
+    async (page) => {
+      await chooseTrack(page, false);
+      await travelRoute(page);
+      const rest = page.locator('#nav-rest');
+      const before = await rest.innerText();
+      await page.locator('#nav-replay-toggle').click();
+      await expect(rest).not.toHaveText(before);
+      const { width, height } = page.viewportSize()!;
+      expect(await page.locator('#nav-screen').boundingBox()).toEqual({
+        x: 0,
+        y: 0,
+        width,
+        height,
+      });
+    },
+  ],
+] satisfies [string, (page: Page) => Promise<void>][])
+  test(`without the map's files and all that comes after them there is ${what}`, async ({
+    page,
+    request,
+  }) => {
+    const errors = errorsOf(page);
+    await closeNetwork(page);
+    await waitForKept(page);
+    await putSaved(page);
+    const mapFile = await mapLibrary(request, `${previewBase}plan`);
+    let map = false;
+    await page.route('**/assets/*', (route) => {
+      map ||= route.request().url().endsWith(mapFile);
+      return map ? route.abort() : route.fallback();
+    });
+    await page.goto(`${previewBase}plan`, { waitUntil: 'domcontentloaded' });
+    await taken(page);
+    await works(page);
+    expect(map).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+test('each area has a page of its own at its address, which no browser keeps without asking', async ({
+  request,
+}) => {
+  const titles: (string | undefined)[] = [];
+  for (const area of ['plan', 'saved', 'settings', 'account']) {
+    const response = await request.get(previewBase + area, { maxRedirects: 0 });
+    expect(response.status(), area).toBe(200);
+    expect(response.headers()['cache-control'], area).toBe(
+      'public, max-age=0, must-revalidate, no-transform',
+    );
+    expect(response.headers()['x-robots-tag'], area).toBeUndefined();
+    titles.push(/<title>([^<]*)/.exec(await response.text())?.[1]);
+  }
+  // This build has no accounts.
+  expect(titles.slice(0, 3)).toEqual([
+    'Nautavo: Route Planner & GPX Export',
+    'Nautavo: Saved',
+    'Nautavo: Settings',
+  ]);
+  // Where the pages are, which nothing leads to.
+  const apart = await request.get(`${previewBase}areas/saved`);
+  expect(apart.headers()['cache-control']).not.toContain('immutable');
+  expect(apart.headers()['x-robots-tag']).toBe('noindex');
+});
+
+test('Help and the page not found load nothing of React', async ({ page }) => {
+  await closeNetwork(page);
+  const loaded = requestsTo(page, /\/assets\/.*\.js/);
+  for (const address of ['help', 'nowhere']) {
+    loaded.length = 0;
+    await page.goto(`${previewBase}${address}`);
+    await expect(page.locator('h1:visible')).toBeVisible();
+    expect(loaded).not.toEqual([]);
+    expect(loaded.filter((url) => url.includes('/react-'))).toEqual([]);
+  }
+});
+
+test('a route link says nothing of an empty route before React', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await closeNetwork(page);
+  const react = await withoutReact(page);
+  await page.goto(`${previewBase}plan${encodeState(EDITED)}`, {
+    waitUntil: 'commit',
+  });
+  await expect(page.locator('#plan-title')).toBeVisible();
+  await expect(page.locator('#start-options')).toBeHidden();
+  await expect(page.locator('#peek-status')).toBeHidden();
+  react();
+  await routeReady(page);
+  expect(await fields(page)).toEqual(EDITED.points.map(({ name }) => name));
+});
+
+test('Plan with no route has Import alone, with its words, in the bar under its choices', async ({
+  page,
+}) => {
+  for (const { width, height } of [
+    COMPUTER,
+    { width: 760, height: 900 },
+    PHONE,
+    { width: 320, height: 568 },
+  ]) {
+    await page.setViewportSize({ width, height });
+    await closeNetwork(page);
+    await page.goto(`${previewBase}plan`);
+    await taken(page);
+    await expect(page.locator('#start-map')).toBeVisible();
+    await expect(page.locator('#start-import')).toBeVisible();
+    for (const id of ['save-route', 'export'])
+      await expect(page.locator(`#${id}`)).toBeHidden();
+    await expect(page.locator('.import-button .button-label')).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+  }
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
+  const height = (page: Page) =>
+    page.locator('#sheet').evaluate((e) => e.getBoundingClientRect().height);
+  /** The height once it rests. */
+  const rests = async (page: Page) => {
+    let last = -1;
+    await expect
+      .poll(
+        async () => {
+          const before = last;
+          last = await height(page);
+          return last === before;
+        },
+        { intervals: [100] },
+      )
+      .toBe(true);
+    return last;
+  };
+  /** A finger drags what is at `from` by `by` pixels down. */
+  async function drag(page: Page, from: { x: number; y: number }, by: number) {
+    const session = await page.context().newCDPSession(page);
+    const touch = (type: string, y?: number) =>
+      session.send('Input.dispatchTouchEvent', {
+        type: type as 'touchStart',
+        touchPoints: y === undefined ? [] : [{ x: from.x, y }],
+      });
+    await touch('touchStart', from.y);
+    for (let step = 1; step <= 8; step++)
+      await touch('touchMove', from.y + (by * step) / 8);
+    await touch('touchEnd');
+    await session.detach();
+  }
+  const middle = async (page: Page, selector: string) => {
+    const box = (await page.locator(selector).boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+
+  test('a finger drags the panel to its heights, a tap closes and opens it, and a field raises it', async ({
+    page,
+  }) => {
+    await closeNetwork(page);
+    await page.goto(`${previewBase}plan`);
+    await taken(page);
+    const half = await rests(page);
+    await drag(page, await middle(page, '#panel-toggle'), -300);
+    const full = await rests(page);
+    expect(full).toBeGreaterThan(half + 150);
+    // From inside, where it has nothing to scroll.
+    await drag(page, await middle(page, '#plan-title'), 260);
+    expect(await rests(page)).toBe(half);
+    await page.locator('#panel-toggle').tap();
+    const closed = await rests(page);
+    expect(closed).toBeLessThan(half - 100);
+    await expect(page.locator('#route-panel')).toBeHidden();
+    await page.locator('#panel-toggle').tap();
+    expect(await rests(page)).toBe(half);
+    await page.locator('#location-1').tap();
+    expect(await rests(page)).toBe(full);
+    await expect(page.locator('#location-1')).toBeFocused();
+    await expect(page.locator('#suggestions-1')).toContainText('Choose on map');
+    await page.locator('#location-1').evaluate((e) => e.blur());
+    await expect.poll(() => rests(page)).toBe(half);
+  });
+
+  test('start and destination are chosen on the map, and only then a route is asked', async ({
+    page,
+  }) => {
+    await closeNetwork(page);
+    const asked = requestsTo(page, ROUTERS);
+    await page.goto(`${previewBase}plan?lang=pt`);
+    await mapCanvas(page).waitFor();
+    await page.locator('#start-map').tap();
+    await expect(page.locator('.placement-pin')).toBeVisible();
+    await expect(page.locator('#route-panel')).toBeHidden();
+    await expect(page.locator('#placement-text')).toHaveText(
+      'Mova o mapa para posicionar o ponto 1',
+    );
+    await page.locator('.placement-bar .primary').tap();
+    await expect(page.locator('.route-marker')).toHaveCount(1);
+    await page.locator('#panel-toggle').tap();
+    await page.locator('#location-1').tap();
+    await page
+      .locator('#suggestions-1 [role="option"]', { hasText: 'mapa' })
+      .tap();
+    await expect(page.locator('.placement-pin')).toBeVisible();
+    await drag(page, { x: 195, y: 300 }, 120);
+    expect(asked).toEqual([]);
+    await page.locator('.placement-bar .primary').tap();
+    await routeReady(page);
+    await expect(page.locator('.route-marker')).toHaveCount(2);
+    expect(asked).toHaveLength(1);
+  });
+});
+
+/** The screens the React app has, each as a person comes to it. */
+async function* screens(
+  page: Page,
+  { language, ...size }: View,
+): AsyncGenerator<Screen> {
+  await page.setViewportSize(size);
+  await closeNetwork(page);
+  await putSaved(page);
+  await page.goto('about:blank');
+  await page.goto(`${previewBase}plan?lang=${language}`);
+  await mapCanvas(page).waitFor();
+  yield 'Plan without a route';
+  await page.locator('#location-0').click();
+  await expect(
+    page.locator('#suggestions-0 [role="option"]').first(),
+  ).toBeVisible();
+  yield 'A point in use';
+  await page.goto('about:blank');
+  await page.goto(`${previewBase}plan?lang=${language}${encodeState(EDITED)}`);
+  await routeReady(page);
+  await expect(page.locator('.route-marker')).toHaveCount(EDITED.points.length);
+  yield 'Plan with a route';
+  await page.locator('#export').click();
+  await expect(page.locator('#export-menu')).toBeVisible();
+  yield 'Export';
+  await page.keyboard.press('Escape');
+  await page.locator('#save-route').click();
+  await expect(page.locator('#save-dialog')).toBeVisible();
+  yield 'Save route';
+  await page.keyboard.press('Escape');
+  await page.locator('#nav-saved').click();
+  await expect(page.locator('.library-open')).toBeVisible();
+  yield 'Saved routes';
+  await page.locator('.library-open').click();
+  await expect(page.locator('#replace-dialog')).toBeVisible();
+  yield 'Open another route';
+}
+/** Nothing but what the current app is known to have on the same screen. */
+const onlyKnown = (
+  { others }: Awaited<ReturnType<typeof sorted>>,
+  screen: Screen,
+) => expect.soft(others, `new in ${screen}`).toEqual([]);
+
+for (const view of [
+  { ...PHONE, language: 'pt' },
+  { ...PHONE, language: 'en' },
+  { ...COMPUTER, language: 'en' },
+  { ...COMPUTER, language: 'pt' },
+] satisfies View[]) {
+  const where = `at ${view.width} px (${view.language})`;
+  const known = (screen: Screen, all: readonly KnownProblem[]) =>
+    // Whatever the name of the route.
+    knownOn(screen, view, all).map((entry) => ({ ...entry, name: /./ }));
+
+  test(`axe-core finds nothing new in Plan and Saved, ${where}`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    for await (const screen of screens(page, view)) {
+      const found = await axeFindings(
+        page,
+        screen,
+        known(screen, AXE_PROBLEMS),
+      );
+      onlyKnown(found, screen);
+    }
+  });
+
+  test(`Tab reaches every control of Plan and Saved, in order, in sight and with a ring, ${where}`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    for await (const screen of screens(page, view)) {
+      const expected = known(screen, KEYBOARD_PROBLEMS);
+      onlyKnown(await sorted(page, await round(page), expected), screen);
+      if (screen === 'Export') await page.locator('#export').focus();
+    }
+  });
+}
+
+test('a route is opened, saved under another name and opened again by the keyboard alone', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize(COMPUTER);
+  await closeNetwork(page);
+  await putSaved(page);
+  await page.goto('about:blank');
+  await page.goto(`${previewBase}plan${encodeState(EDITED)}`);
+  await routeReady(page);
+  await tabTo(page, '#save-route');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#save-dialog:focus-within')).toBeVisible();
+  await tabTo(page, '#save-name');
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('By keyboard');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#save-dialog')).toBeHidden();
+  await settled(page);
+  await tabTo(page, '#nav-saved');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#saved-title')).toBeFocused();
+  await expect(page.locator('.library-open')).toHaveCount(2);
+  await tabTo(page, `.library-open[title="${NAME}"]`);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('body')).toHaveAttribute('data-area', 'plan');
+  await expect(page.locator('#route-name')).toHaveValue(NAME);
+});

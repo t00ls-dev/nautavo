@@ -215,11 +215,11 @@ test('English pages keep ?lang=en only where the device would open the bare URL 
   await expect(page.locator('#language')).toHaveValue('en');
   await expect(page.locator('#nav-help')).toHaveAttribute(
     'href',
-    /^\.\/help\?lang=en#v2=/,
+    /^\.?\/help\?lang=en#v2=/,
   );
   await expect(page.locator('#nav-changelog')).toHaveAttribute(
     'href',
-    /^\.\/changelog\?lang=en#v2=/,
+    /^\.?\/changelog\?lang=en#v2=/,
   );
   // Opened over the planner, so a reload there stays in English.
   await openArea(page, 'help');
@@ -355,7 +355,8 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
     const file = () => art.evaluate((e: HTMLImageElement) => e.src);
     const size = () => art.evaluate((e) => e.getBoundingClientRect().height);
     const still = await file();
-    expect(still).toMatch(/navi\.webp$/);
+    // A production build adds a hash to the names.
+    expect(still).toMatch(/navi(-[\w-]{8})?\.webp$/);
     const height = await size();
     await art.scrollIntoViewIfNeeded();
     if (reducedMotion === 'reduce') {
@@ -363,7 +364,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       expect(await file()).toBe(still);
       return;
     }
-    await expect.poll(file).toMatch(/navi-wave\.avif$/);
+    await expect.poll(file).toMatch(/navi-wave(-[\w-]{8})?\.avif$/);
     // The wave keeps the picture's place: nothing around it moves.
     expect(await size()).toBe(height);
     await page.clock.runFor(3000);
@@ -423,7 +424,7 @@ test("the main navigation's More and the help page link to What's new in the cho
   await setLanguage(page, 'pt');
   const link = page.locator('#more-changelog');
   await expect(link).toHaveText('Novidades');
-  await expect(link).toHaveAttribute('href', /^\.\/changelog\?lang=pt#/);
+  await expect(link).toHaveAttribute('href', /^\.?\/changelog\?lang=pt#/);
   await page.goto(base + 'help?lang=pt#v2=abc');
   await expect(
     page.locator('#help-pt a[data-page-link][href^="./changelog"]'),

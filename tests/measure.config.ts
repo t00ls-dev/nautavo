@@ -9,6 +9,9 @@ import { workerServer } from './worker-server';
 //   SITES  finished builds to compare in the same rounds, each `name=folder`,
 //          with a comma between them (default: this checkout, built with
 //          prod's features under made-up public keys)
+//   ONLY   `app` leaves out the other pages of text
+//   VISITS a pattern of the visits to measure alone, each named as
+//          `phone, first: Plan` or `computer, third: areas`, for a quick look
 const given = process.env.SITES?.split(',').map((site) => site.split('='));
 const sites = (given ?? [['checkout', '.measure.local/site']]).map(
   ([name, folder], i) => ({ name, folder, port: 4180 + 4 * i }),
@@ -23,7 +26,12 @@ export default defineConfig({
   workers: 1,
   timeout: 0,
   reporter: 'list',
-  metadata: { sites, runs: Number(process.env.RUNS ?? 10) },
+  metadata: {
+    sites,
+    runs: Number(process.env.RUNS ?? 10),
+    appOnly: process.env.ONLY === 'app',
+    only: process.env.VISITS ?? '',
+  },
   webServer: sites.map(({ folder, port }) =>
     workerServer({
       site: folder,
