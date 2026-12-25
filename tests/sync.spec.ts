@@ -24,7 +24,9 @@ import {
   anotherTab,
   CookieJar,
   closeDevices,
+  deletionStep,
   device,
+  mockTurnstile,
   openAccount,
   patchSyncState,
   putRows,
@@ -41,11 +43,15 @@ import {
   userId,
 } from './account-harness';
 import {
+  heard,
+  hearSnackbar,
   libraryEntry,
   libraryOf,
   mockTurnDirections,
+  openFavorites,
   openSavedRoutes,
   openTab,
+  pauseClock,
   replaceInApp,
   routeBeforeTurns,
   openArea,
@@ -251,11 +257,13 @@ async function boundDevice(
   browser: Browser,
   cookie: string,
   rows: { routes?: LibraryRow[]; favorites?: LibraryRow[] } = {},
+  language = 'en',
 ) {
   const requests: string[] = [];
   const page = await device(browser, {
     jar: new CookieJar(cookie),
     rows,
+    language,
     sync: { active: true, account: await userId(), email: 'ana@example.com' },
     seen: (path) => {
       if (path.startsWith(SYNC_PATH))
@@ -1300,6 +1308,64 @@ const accountHas = async (page: Page) => {
     .sort();
 };
 const syncLine = (page: Page) => page.locator('#account-synced');
+const syncButton = (page: Page) => page.locator('#account-sync');
+const syncNote = (page: Page) => page.locator('#account-sync-note');
+/** What Sync now says when there is nothing else to say. */
+const NEUTRAL = 'Saved routes and favorites';
+/** Longer than a press counts as the last one repeated. */
+const NOT_REPEATED = 1_100;
+/** Counts from now on the exchanges `page` begins with the account, each
+ * with the lock its tabs share, whatever requests each one takes. */
+async function exchangesOf(page: Page) {
+  await page.evaluate(() => {
+    const { locks } = navigator;
+    const request = locks.request.bind(locks) as (
+      name: string,
+      options: LockOptions,
+      run: LockGrantedCallback<unknown>,
+    ) => Promise<unknown>;
+    Object.assign(window, { exchanges: 0 });
+    locks.request = ((
+      name: string,
+      options: LockOptions,
+      run: LockGrantedCallback<unknown>,
+    ) =>
+      request(name, options, (lock) => {
+        if (lock) (window as unknown as { exchanges: number }).exchanges++;
+        return run(lock);
+      })) as typeof locks.request;
+  });
+  return () =>
+    page.evaluate(() => (window as unknown as { exchanges: number }).exchanges);
+}
+/** What a screen reader hears from now on of the sync and in the snackbar,
+ * each text as many times as it is said. */
+async function hears(page: Page) {
+  await page.evaluate(() => {
+    const heard: string[] = [];
+    Object.assign(window, { heard });
+    new MutationObserver((changes) => {
+      const regions = new Set(
+        changes.map(({ target }) =>
+          (target instanceof Element ? target : target.parentElement)?.closest(
+            '#account-sync-said, #snackbar [role="status"]',
+          ),
+        ),
+      );
+      for (const region of regions)
+        if (region?.textContent) heard.push(region.textContent);
+    }).observe(document.body, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
+  return () =>
+    page.evaluate(() => (window as unknown as { heard: string[] }).heard);
+}
+/** The person comes back to the window of `page`. */
+const lookedAt = (page: Page) =>
+  page.evaluate(() => window.dispatchEvent(new Event('focus')));
 /** Shows My account once this page's sync took everything; the time kept. */
 async function openSynced(page: Page) {
   await openAccount(page);
@@ -1493,9 +1559,15 @@ test('an entry renamed by what a stale answer brought is not said to be synced u
   expect(kinds(requests)).toEqual(['read', 'send', 'read']);
   expect((await syncState(page))?.lastSync).toBe(T0);
   await expect(syncLine(page)).toHaveText(/^Last synced /);
-  await page.reload();
-  await openSynced(page);
+  await expect(syncNote(page)).toHaveText('Some changes not synced');
+  // One press sends it.
+  requests.length = 0;
+  await syncButton(page).click();
+  await expect(syncLine(page)).toHaveText(/^Synced at /);
+  await expect(syncNote(page)).toHaveText(NEUTRAL);
+  expect(kinds(requests)).toEqual(['read', 'send']);
   expect(await waiting(page)).toEqual([]);
+  expect(await accountHas(page)).toContain('Office (2)');
 });
 
 test('the time is kept only for the sign-in the sync began with', async ({
@@ -1564,15 +1636,27 @@ for (const [what, unsent] of [
       await expect(syncLine(tab)).toHaveText(/^Last synced at /);
     }
     requests.length = 0;
-    // Left and come back to.
+    const heard = await hears(page);
+    // Looked at again, then left and come back to.
+    await lookedAt(page);
+    await expect(syncLine(page)).toHaveText(/^Last synced at /);
+    await expect(syncNote(page)).toHaveText('Some changes not synced');
     await openArea(page, 'plan');
     await openAccount(page);
     await expect(syncLine(page)).toHaveText(/^Last synced at /);
-    // Proving that nothing is asked takes time on purpose.
+    await expect(syncNote(page)).toHaveText('Some changes not synced');
+    // Proving that nothing is asked or said takes time on purpose.
     await page.waitForTimeout(PAST_TIMERS);
     expect(requests).toEqual([]);
+    expect(await heard()).toEqual([]);
     expect(await waiting(page)).toEqual(['Two']);
     expect((await syncState(page))!.lastSync).toBe(lastSync);
+    // One press sends it.
+    await syncButton(page).click();
+    await expect(syncLine(page)).toHaveText(/^Synced at /);
+    await expect(syncNote(page)).toHaveText(NEUTRAL);
+    expect(kinds(requests)).toEqual(['read', 'send']);
+    expect(await accountHas(page)).toEqual(['One', 'Two']);
   });
 
 test('the time of a sync is refused while anything here is missing from the account', async ({
@@ -1625,6 +1709,624 @@ test('the time of a sync is refused while anything here is missing from the acco
   ).toBe(false);
 });
 
+test('Sync now makes one sync a press, and none while one runs or as the same press again', async ({
+  browser,
+}) => {
+  test.slow();
+  const { page, requests } = await boundDevice(browser, await signedIn());
+  const since = await openSynced(page);
+  const exchanges = await exchangesOf(page);
+  const button = syncButton(page);
+  /** What `act` asked for, once nothing more can follow. */
+  const asked = async (act: () => Promise<unknown>) => {
+    requests.length = 0;
+    const before = await exchanges();
+    await act();
+    // Proving that no request follows takes time on purpose.
+    await page.waitForTimeout(PAST_TIMERS);
+    await expect(button).not.toHaveAttribute('aria-disabled');
+    return [(await exchanges()) - before, ...kinds(requests)];
+  };
+  await expect(button).toHaveAccessibleName('Sync now');
+  await expect(button).toHaveAccessibleDescription(NEUTRAL);
+  expect(await asked(() => button.click()), 'idle').toEqual([1, 'read']);
+  expect((await syncState(page))!.lastSync! > since).toBe(true);
+  await expect(syncLine(page)).toHaveText(/^Synced at /);
+
+  // An entry waits with no sync of its own on the way.
+  await putRows(page, {
+    favorites: [{ ...favorite('Home', X), changedAt: T1 }],
+  });
+  expect(await asked(() => button.click()), 'waiting').toEqual([
+    1,
+    'read',
+    'send',
+  ]);
+
+  const pressedThroughout = async (begin: () => Promise<unknown>) => {
+    const read = await hold(page, (request) => request.method() === 'GET');
+    await button.focus();
+    await begin();
+    await read.reached;
+    for (let i = 0; i < 3; i++) {
+      await page.waitForTimeout(NOT_REPEATED);
+      await expect(button).toHaveAttribute('aria-disabled', 'true');
+      await expect(syncLine(page)).toHaveText('Syncing…');
+      await expect(button).toBeFocused();
+      await page.keyboard.press('Enter');
+    }
+    read.release();
+  };
+  expect(
+    await asked(() => pressedThroughout(() => button.click())),
+    'during its own',
+  ).toEqual([1, 'read']);
+  expect(
+    await asked(() => pressedThroughout(() => saveHere(page, 'One'))),
+    'during an automatic one',
+  ).toEqual([1, 'read', 'send']);
+  await expect(button).toBeFocused();
+
+  // A double tap or Enter held down, each sync ended before the next press.
+  const now = Date.now();
+  const pressAt = async (ms: number) => {
+    await page.clock.setFixedTime(now + ms);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+    await expect(button).not.toHaveAttribute('aria-disabled');
+  };
+  expect(
+    await asked(async () => {
+      for (const ms of [0, 30, 500, 1_400, 2_300]) await pressAt(ms);
+    }),
+    'repeated',
+  ).toEqual([1, 'read']);
+  expect(await asked(() => pressAt(2_300 + NOT_REPEATED)), 'later').toEqual([
+    1,
+    'read',
+  ]);
+});
+
+test('Sync now takes the place of the sync a change waits for, and a later change keeps its own', async ({
+  browser,
+}) => {
+  const { page, requests, sends } = await boundDevice(
+    browser,
+    await signedIn(),
+  );
+  await openSynced(page);
+  const exchanges = await exchangesOf(page);
+  requests.length = 0;
+  await saveHere(page, 'One');
+  await syncButton(page).click();
+  await page.waitForTimeout(PAST_TIMERS);
+  expect(kinds(requests)).toEqual(['read', 'send']);
+  expect(await exchanges()).toBe(1);
+  expect(await accountHas(page)).toEqual(['One']);
+
+  // One that fails: nothing is sent by itself after it.
+  sends.fail = true;
+  requests.length = 0;
+  await saveHere(page, 'Two');
+  await syncButton(page).click();
+  await expect(syncNote(page)).toHaveText('Did not finish. Try again.');
+  await expect(syncLine(page)).toHaveText(/^Last synced at /);
+  await page.waitForTimeout(PAST_TIMERS);
+  expect(kinds(requests)).toEqual(['read', 'send']);
+  expect(await exchanges()).toBe(2);
+  expect(await waiting(page)).toEqual(['Two']);
+  // It goes with the next one.
+  sends.fail = false;
+  await syncButton(page).click();
+  await expect(syncLine(page)).toHaveText(/^Synced at /);
+  await expect(syncNote(page)).toHaveText(NEUTRAL);
+  expect(await waiting(page)).toEqual([]);
+
+  // A change made while it runs is said once with it, by its own sync.
+  await page.waitForTimeout(NOT_REPEATED);
+  const heard = await hears(page);
+  requests.length = 0;
+  const send = await hold(page, (request) => request.method() === 'POST');
+  await saveHere(page, 'Three');
+  await syncButton(page).click();
+  await send.reached;
+  await saveHere(page, 'Four');
+  await page.waitForTimeout(PAST_TIMERS);
+  send.release();
+  await expect(syncLine(page)).toHaveText(/^Synced at /);
+  expect(await waiting(page)).toEqual([]);
+  expect(kinds(requests)).toEqual(['read', 'send', 'read', 'send']);
+  await expect
+    .poll(heard)
+    .toEqual(['Syncing…', expect.stringMatching(/^Synced at /)]);
+});
+
+test('offline, Sync now is held and says why, leaves nothing for later, and follows the connection', async ({
+  browser,
+}) => {
+  const { page, requests } = await boundDevice(browser, await signedIn());
+  await openSynced(page);
+  const exchanges = await exchangesOf(page);
+  const heard = await hears(page);
+  const button = syncButton(page);
+  const online = (on: boolean) => page.context().setOffline(!on);
+  requests.length = 0;
+  await online(false);
+  await expect(button).toHaveAttribute('aria-disabled', 'true');
+  await expect(button).toHaveAccessibleDescription('Needs a connection');
+  expect(await heard()).toEqual([]);
+  // Said at each press, the same words too.
+  await button.focus();
+  for (const times of [1, 2]) {
+    await page.keyboard.press('Enter');
+    await expect
+      .poll(heard)
+      .toEqual(Array<string>(times).fill('Needs a connection'));
+    await page.waitForTimeout(NOT_REPEATED);
+  }
+  await expect(button).toBeFocused();
+  await online(true);
+  await expect(button).not.toHaveAttribute('aria-disabled');
+  await expect(syncNote(page)).toHaveText(NEUTRAL);
+  await page.waitForTimeout(PAST_TIMERS);
+  expect(requests).toEqual([]);
+
+  // A change made offline keeps its one attempt, presses or not.
+  await online(false);
+  await saveHere(page, 'One');
+  await page.waitForTimeout(PAST_TIMERS);
+  await button.press('Enter');
+  await online(true);
+  await page.waitForTimeout(PAST_TIMERS);
+  expect(kinds(requests)).toEqual(['read', 'send']);
+  expect(await exchanges()).toBe(1);
+  await expect(button).not.toHaveAttribute('aria-disabled');
+  await expect(syncLine(page)).toHaveText(/^Synced at /);
+});
+
+test('a change made during a press keeps its one attempt for when the connection returns', async ({
+  browser,
+}) => {
+  const { page, requests } = await boundDevice(browser, await signedIn());
+  await openSynced(page);
+  const exchanges = await exchangesOf(page);
+  requests.length = 0;
+  const send = await hold(page, (request) => request.method() === 'POST');
+  await saveHere(page, 'One');
+  await syncButton(page).click();
+  await send.reached;
+  // Its own sync comes due while the one asked for still runs.
+  await saveHere(page, 'Late');
+  await page.waitForTimeout(PAST_TIMERS);
+  await page.context().setOffline(true);
+  send.release();
+  await expect(syncLine(page)).toHaveText(/^Last synced at /);
+  await expect(syncNote(page)).toHaveText('Needs a connection');
+  expect(await waiting(page)).toEqual(['Late']);
+  expect(kinds(requests)).toEqual(['read', 'send']);
+  requests.length = 0;
+  const before = await exchanges();
+  await page.context().setOffline(false);
+  await expect(syncLine(page)).toHaveText(/^Synced at /);
+  // Proving that no more follows takes time on purpose.
+  await page.waitForTimeout(PAST_TIMERS);
+  expect(kinds(requests)).toEqual(['read', 'send']);
+  expect((await exchanges()) - before).toBe(1);
+  expect(await accountHas(page)).toEqual(['Late', 'One']);
+});
+
+test('a press before the sync of the page opening takes its place only once it got to the account', async ({
+  browser,
+}) => {
+  test.slow();
+  const { page, requests } = await boundDevice(browser, await signedIn());
+  await openSynced(page);
+  // The page's own sync waits here for the test to begin it.
+  const swap = await replaceInApp(
+    page,
+    '({ setupSync }) => setupSync()',
+    '({ setupSync }) => Object.assign(window, { setupSync })',
+  );
+  const opened = async () => {
+    await page.reload();
+    await openAccount(page);
+    await page.waitForFunction(() => 'setupSync' in window);
+    requests.length = 0;
+  };
+  const begin = () =>
+    page.evaluate(() =>
+      (window as unknown as { setupSync: () => void }).setupSync(),
+    );
+  await opened();
+  expect(swap.done).toBe(true);
+  await syncButton(page).click();
+  await expect(syncLine(page)).toHaveText(/^Synced at /);
+  await begin();
+  await page.waitForTimeout(PAST_TIMERS);
+  expect(kinds(requests), 'synced').toEqual(['read']);
+  // The changes made after it still sync.
+  await saveHere(page, 'One');
+  await page.waitForTimeout(PAST_TIMERS);
+  expect(kinds(requests), 'a change').toEqual(['read', 'read', 'send']);
+
+  await opened();
+  await page.context().setOffline(true);
+  await syncButton(page).press('Enter');
+  await begin();
+  await page.context().setOffline(false);
+  await page.waitForTimeout(PAST_TIMERS);
+  expect(kinds(requests), 'offline').toEqual(['read']);
+
+  await opened();
+  await page.evaluate(
+    () =>
+      new Promise<void>((taken) => {
+        void navigator.locks.request(
+          'nautavo-sync',
+          () =>
+            new Promise<void>((free) => {
+              Object.assign(window, { free });
+              taken();
+            }),
+        );
+      }),
+  );
+  await syncButton(page).click();
+  await expect(syncNote(page)).toHaveText('Another tab was syncing');
+  await page.evaluate(() => (window as unknown as { free: () => void }).free());
+  await begin();
+  await page.waitForTimeout(PAST_TIMERS);
+  expect(kinds(requests), 'another tab').toEqual(['read']);
+});
+
+for (const [language, words] of [
+  [
+    'en',
+    {
+      syncing: 'Syncing…',
+      last: /^Last synced at /,
+      synced: /^Synced at /,
+      failed: 'Did not finish. Try again.',
+      limited: 'Too many requests. Try later.',
+    },
+  ],
+  [
+    'pt',
+    {
+      syncing: 'Sincronizando…',
+      last: /^Última sincronização às /,
+      synced: /^Sincronizado às /,
+      failed: 'Não terminou. Tente de novo.',
+      limited: 'Muitos pedidos. Tente depois.',
+    },
+  ],
+] as const)
+  test(`a sync that fails says how once if asked for, only shows it if not, and keeps the last time (${language})`, async ({
+    browser,
+  }) => {
+    test.slow();
+    const { page, requests } = await boundDevice(
+      browser,
+      await signedIn(),
+      {},
+      language,
+    );
+    const swap = await replaceInApp(
+      page,
+      'var DEADLINE_MS = 3e4',
+      'var DEADLINE_MS = { valueOf: () => window.deadline ?? 3e4 }',
+    );
+    // Short only while nothing answers: a slow answer is still one in time.
+    const deadline = (ms?: number) =>
+      page.evaluate((deadline) => void Object.assign(window, { deadline }), ms);
+    await page.reload();
+    await openAccount(page);
+    expect(swap.done).toBe(true);
+    await expect(syncLine(page)).toHaveText(words.synced);
+    let answer: 'none' | 'abort' | number | undefined;
+    let tried = 0;
+    await page.route(
+      (url) => url.pathname === SYNC_PATH,
+      (route) => {
+        if (answer === undefined) return route.fallback();
+        tried++;
+        if (answer === 'abort') return route.abort();
+        if (answer === 'none') return new Promise<void>(() => {});
+        return route.fulfill({ status: answer });
+      },
+    );
+    const button = syncButton(page);
+    await button.focus();
+    const heard = await hears(page);
+    let said = 0;
+    for (const [failure, note] of [
+      [503, words.failed],
+      ['abort', words.failed],
+      ['none', words.failed],
+      [429, words.limited],
+    ] as const) {
+      await deadline(failure === 'none' ? 500 : undefined);
+      const { lastSync } = (await syncState(page))!;
+      for (const requested of [true, false]) {
+        const what = `${failure} ${requested ? 'requested' : 'automatic'}`;
+        answer = failure;
+        tried = 0;
+        if (requested) await page.keyboard.press('Enter');
+        else await saveHere(page, `Place ${failure}`);
+        await page.waitForTimeout(PAST_TIMERS);
+        expect(tried, what).toBe(1);
+        await expect(syncNote(page), what).toHaveText(note);
+        await expect(syncLine(page), what).toHaveText(words.last);
+        expect((await syncState(page))!.lastSync, what).toBe(lastSync);
+        await expect(button, what).toBeFocused();
+        await expect(button, what).not.toHaveAttribute('aria-disabled');
+        const now = await heard();
+        expect(now.slice(said), what).toEqual(
+          requested ? [words.syncing, note] : [],
+        );
+        said = now.length;
+      }
+      // Nothing was lost, and the next press sends it.
+      expect(await waiting(page)).toEqual([`Place ${failure}`]);
+      answer = undefined;
+      await deadline();
+      requests.length = 0;
+      await page.keyboard.press('Enter');
+      await expect(syncLine(page)).toHaveText(words.synced);
+      await expect(syncNote(page)).not.toHaveText(note);
+      expect(kinds(requests)).toEqual(['read', 'send']);
+      expect(await waiting(page)).toEqual([]);
+      await expect.poll(async () => (await heard()).length).toBe(said + 2);
+      expect((await heard()).slice(said)).toEqual([
+        words.syncing,
+        expect.stringMatching(words.synced),
+      ]);
+      said += 2;
+      await page.waitForTimeout(NOT_REPEATED);
+    }
+  });
+
+test('Sync now says when the account did not take everything, and when its time could not be kept', async ({
+  browser,
+}) => {
+  const { page } = await boundDevice(browser, await signedIn());
+  const lastSync = await openSynced(page);
+  const heard = await hears(page);
+  // The last write of a sync fails.
+  await page.evaluate(() => {
+    const store = IDBObjectStore.prototype;
+    Object.assign(window, { put: Reflect.get(store, 'put') });
+    store.put = function (this: IDBObjectStore, value: unknown) {
+      const { lastSync } = value as { lastSync?: string };
+      if (lastSync && lastSync > new Date(Date.now() - 1_000).toISOString())
+        throw new Error('No room');
+      return (window as unknown as { put: IDBObjectStore['put'] }).put.call(
+        this,
+        value,
+      );
+    };
+  });
+  await page.waitForTimeout(NOT_REPEATED);
+  await syncButton(page).click();
+  await expect(syncNote(page)).toHaveText('Did not finish. Try again.');
+  await expect(syncLine(page)).toHaveText(/^Last synced at /);
+  expect((await syncState(page))?.lastSync).toBe(lastSync);
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.put = (
+      window as unknown as { put: IDBObjectStore['put'] }
+    ).put;
+  });
+
+  // An entry refused, then one of the account that does not read: each is
+  // listed apart, and the sync is not said to be whole.
+  await page.route(`**${SYNC_PATH}`, (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({
+          json: { results: [{ id: X, status: 'limit', held: false }] },
+        })
+      : route.fallback(),
+  );
+  await putRows(page, {
+    favorites: [{ ...favorite('Home', X), changedAt: T1 }],
+  });
+  await page.waitForTimeout(NOT_REPEATED);
+  await syncButton(page).click();
+  await expect(syncLine(page)).toHaveText('Not everything synced');
+  await expect(syncNote(page)).toHaveText(NEUTRAL);
+  await expect(page.locator('#account-only-here')).toBeVisible();
+  await expect
+    .poll(heard)
+    .toEqual([
+      'Syncing…',
+      'Did not finish. Try again.',
+      'Syncing…',
+      'Not everything synced',
+    ]);
+  expect((await syncState(page))?.lastSync).toBe(lastSync);
+
+  // Another sign-in whose first sync fails lists nothing of the last one.
+  await patchSyncState(page, { signedInAt: T2 });
+  await page.route(`**${SYNC_PATH}?**`, (route) =>
+    route.fulfill({ status: 503 }),
+  );
+  await page.waitForTimeout(NOT_REPEATED);
+  await syncButton(page).click();
+  await expect(syncNote(page)).toHaveText('Did not finish. Try again.');
+  await expect(page.locator('#account-only-here')).toBeHidden();
+});
+
+test('Sync now after the session ended asks to sign in again, saying so once, with the focus on a control or title that shows', async ({
+  browser,
+}) => {
+  test.slow();
+  const ENDED = 'Your session ended. Sign in again.';
+  const cookie = await signedIn();
+  for (const what of [
+    'the answer',
+    'another tab ended it',
+    'another tab signed out',
+    'the answer, on Plan',
+    'the answer to an automatic one',
+    'signed out meanwhile',
+  ] as const) {
+    const { page, requests } = await boundDevice(browser, cookie, {
+      favorites: [{ ...favorite('Home', X), changedAt: T1 }],
+    });
+    await mockTurnstile(page);
+    await patchSyncState(page, { signedInAt: T1 });
+    await page.reload();
+    await openSynced(page);
+    const heard = await hears(page);
+    const button = syncButton(page);
+    const title = page.locator('#account-title');
+    let over = false;
+    await page.route(
+      (url) => url.pathname === SYNC_PATH,
+      (route) => (over ? route.fulfill({ status: 401 }) : route.fallback()),
+    );
+    requests.length = 0;
+    await button.focus();
+    const read = await hold(page, (request) => request.method() === 'GET');
+    if (what === 'another tab ended it')
+      await patchSyncState(page, { active: false });
+    else if (what === 'another tab signed out')
+      await patchSyncState(page, { active: false, signedInAt: undefined });
+    else over = what !== 'signed out meanwhile';
+    if (what === 'the answer to an automatic one') await saveHere(page, 'One');
+    else await page.keyboard.press('Enter');
+    if (!what.startsWith('another tab')) {
+      await read.reached;
+      await expect(button).toBeFocused();
+      if (what === 'the answer, on Plan') {
+        await openArea(page, 'plan');
+        await page.locator('#nav-plan').focus();
+      } else if (what === 'signed out meanwhile')
+        await page.locator('#account-sign-out').click();
+      read.release();
+    }
+    await expect
+      .poll(async () => (await syncState(page))?.active, { message: what })
+      .toBe(false);
+    if (what === 'the answer, on Plan') {
+      await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+        ENDED,
+      );
+      await expect(page.locator('#nav-plan')).toBeFocused();
+    } else {
+      await expect(page.locator('#account-out'), what).toBeVisible();
+      await expect(button, what).toBeHidden();
+      await expect(title, what).toBeFocused();
+      await expect(page.locator('#account-email')).toHaveValue(
+        'ana@example.com',
+      );
+    }
+    // Proving that nothing more is said or asked takes time on purpose.
+    await page.waitForTimeout(500);
+    expect(await heard(), what).toEqual(
+      {
+        'the answer': ['Syncing…', ENDED],
+        'another tab ended it': [ENDED],
+        'another tab signed out': [],
+        'the answer, on Plan': ['Syncing…', ENDED],
+        'the answer to an automatic one': [],
+        'signed out meanwhile': [
+          'Syncing…',
+          'Signed out. Your routes stay on this device.',
+        ],
+      }[what],
+    );
+    expect(requests.filter((path) => path === 'POST')).toEqual([]);
+    expect(await names(page, 'favorites')).toContain('Home');
+    await page.context().close();
+  }
+});
+
+test("Sync now beside another tab's sync asks nothing, claims nothing, and learns of it once looked at", async ({
+  browser,
+}) => {
+  test.slow();
+  const cookie = await signedIn();
+  const { page: first, requests } = await boundDevice(browser, cookie);
+  await openSynced(first);
+  const asked: string[] = [];
+  const second = await anotherTab(first, new CookieJar(cookie), (path) => {
+    if (path.startsWith(SYNC_PATH))
+      asked.push(path === SYNC_PATH ? 'POST' : path);
+  });
+  // The second with a whole sync of its own before.
+  await openSynced(second);
+  const isGet = (request: Request) => request.method() === 'GET';
+
+  asked.length = 0;
+  let read = await hold(first, isGet);
+  await syncButton(first).click();
+  await read.reached;
+  const heard = await hears(second);
+  await syncButton(second).click();
+  await expect(syncNote(second)).toHaveText('Another tab was syncing');
+  await expect(syncLine(second)).toHaveText(/^Last synced at /);
+  await expect(syncButton(second)).not.toHaveAttribute('aria-disabled');
+  await expect.poll(heard).toEqual(['Another tab was syncing']);
+  read.release();
+  await expect(syncLine(first)).toHaveText(/^Synced at /);
+  await expect(syncNote(second)).toHaveText('Another tab was syncing');
+  await lookedAt(second);
+  await expect(syncNote(second)).toHaveText(NEUTRAL);
+  await expect(syncLine(second)).toHaveText(/^Last synced at /);
+  // Proving that no request follows takes time on purpose.
+  await second.waitForTimeout(PAST_TIMERS);
+  expect(asked).toEqual([]);
+  expect(await heard()).toEqual(['Another tab was syncing']);
+
+  // A press refused leaves a change's own sync as it was. The clock of every
+  // tab is stopped, so that sync comes due only once the first one is gone.
+  await second.clock.install();
+  await pauseClock(second);
+  read = await hold(first, isGet);
+  await syncButton(first).click();
+  await read.reached;
+  await saveHere(second, 'One');
+  await syncButton(second).click();
+  await second.clock.runFor(500);
+  await expect(syncNote(second)).toHaveText('Another tab was syncing');
+  // The first tab closes in the middle of its sync.
+  await first.close();
+  expect(asked).toEqual([]);
+  await second.clock.resume();
+  await expect(syncLine(second)).toHaveText(/^Synced at /);
+  expect(kinds(asked)).toEqual(['read', 'send']);
+  await second.waitForTimeout(NOT_REPEATED);
+  let { lastSync } = (await syncState(second))!;
+  await syncButton(second).click();
+  await syncedAfter(second, lastSync);
+  expect(kinds(asked)).toEqual(['read', 'send', 'read']);
+  expect(requests).not.toContain('POST');
+
+  // An edit in the second during the third's send is never the third's. With
+  // every tab's clock stopped, its own sync comes due only once that ended.
+  const third = await anotherTab(second, new CookieJar(cookie));
+  await openSynced(third);
+  const send = await hold(third, (request) => request.method() === 'POST');
+  await saveHere(third, 'Two');
+  await syncButton(third).click();
+  await send.reached;
+  asked.length = 0;
+  await pauseClock(second);
+  await saveHere(second, 'Three');
+  send.release();
+  await expect(syncNote(third)).toHaveText('Some changes not synced');
+  await expect(syncLine(third)).toHaveText(/^Last synced at /);
+  ({ lastSync } = (await syncState(second))!);
+  await second.clock.resume();
+  await syncedAfter(second, lastSync);
+  await expect(syncLine(second)).toHaveText(/^Synced at /);
+  expect(kinds(asked)).toEqual(['read', 'send']);
+  await lookedAt(third);
+  await expect(syncNote(third)).toHaveText(NEUTRAL);
+  await expect(syncLine(third)).toHaveText(/^Last synced at /);
+  expect(await waiting(third)).toEqual([]);
+});
+
 /** Holds the next whole read of the favorites of `page` after the database
  * answered it, as a large library takes long to be read. */
 async function holdLibrary(page: Page) {
@@ -1662,17 +2364,77 @@ test('a read of the account that ends late never undoes what a newer one found',
   const { page } = await boundDevice(browser, await signedIn());
   await openSynced(page);
   const library = await holdLibrary(page);
-  // Each time it is come back to, My account reads again.
-  await openArea(page, 'plan');
-  await openAccount(page);
+  await lookedAt(page);
   await library.reached;
   // Another tab signs out meanwhile.
   await patchSyncState(page, { active: false });
-  await openArea(page, 'plan');
-  await openArea(page, 'account');
+  await lookedAt(page);
   await expect(page.locator('#account-in')).toBeHidden();
   await library.release();
   // Proving that nothing changes takes time on purpose.
   await page.waitForTimeout(300);
   await expect(page.locator('#account-in')).toBeHidden();
+});
+
+test("Sync now leaves a notice, an Undo and what an import said as they are, and only the session's end takes the notice's place", async ({
+  browser,
+}) => {
+  const ENDED = 'Your session ended. Sign in again.';
+  const { page } = await boundDevice(browser, await signedIn(), {
+    favorites: [{ ...favorite('Home', uuid(5)), changedAt: T1 }],
+  });
+  await mockTurnstile(page);
+  await openSynced(page);
+  await patchSyncState(page, { signedInAt: T1 });
+  // Stopped, so nothing leaves because its time is up.
+  await page.clock.install();
+  await pauseClock(page);
+  const notice = page.locator('#snackbar .snackbar-message');
+  await restore(
+    page,
+    backupFile([inBackup('Coast ride', T1)]),
+    IMPORTED_SYNCED,
+  );
+  await openArea(page, 'settings');
+  await page.locator('#backup-routes').click();
+  await expect(notice).toHaveText('Backup download started.');
+  await openFavorites(page);
+  await page.locator('#favorite-list .library-row button').last().click();
+  const deleted = page.locator('#favorite-status');
+  await expect(deleted).toContainText('Favorite deleted.');
+
+  await hearSnackbar(page);
+  await openAccount(page);
+  await syncButton(page).click();
+  await page.clock.runFor(500);
+  await expect(page.locator('#account-sync-said')).toHaveText(/^Synced at /);
+  expect(await waiting(page)).toEqual([]);
+  await expect(notice).toHaveText('Backup download started.');
+  expect(await heard(page)).toEqual([]);
+  await openFavorites(page);
+  await expect(deleted).toContainText('Favorite deleted.');
+  await deleted.getByRole('button', { name: 'Undo' }).click();
+  await expect(deleted).toHaveText('Favorite restored.');
+  await openArea(page, 'settings');
+  await expect(page.locator('#backup-status')).toHaveText(IMPORTED_SYNCED);
+
+  // Pressed right after a dialog closed, the session over.
+  await page.route(
+    (url) => url.pathname === SYNC_PATH,
+    (route) => route.fulfill({ status: 401 }),
+  );
+  await openAccount(page);
+  await page.clock.runFor(NOT_REPEATED);
+  await page.locator('#account-delete').click();
+  await deletionStep(page, 1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#account-delete-dialog')).toBeHidden();
+  await syncButton(page).click();
+  await page.clock.runFor(500);
+  await expect(notice).toHaveText(ENDED);
+  await page.clock.runFor(500);
+  expect(await heard(page)).toEqual([
+    { text: ENDED, where: 'page', settled: expect.any(Number) },
+  ]);
+  expect((await heard(page))[0].settled).toBeGreaterThanOrEqual(99);
 });

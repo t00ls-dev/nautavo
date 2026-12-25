@@ -186,9 +186,10 @@ async function entries<T extends object>(name: Store): Promise<T[]> {
 }
 /**
  * Tells when the library changed: `local` after a write made on this device,
- * `synced` after changes from the account were applied (src/sync.ts), and
+ * `synced` after changes from the account were applied (src/sync.ts),
  * `account` when only what the device knows of the account changed (a
- * sign-in, a sign-out, an ended session or a sync done).
+ * sign-in, a sign-out, an ended session or a sync done), and `syncing` when
+ * a sync of this page begins or ends (`isSyncing`).
  */
 export const libraryChanges = new EventTarget();
 /**

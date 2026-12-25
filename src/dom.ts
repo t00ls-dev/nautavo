@@ -4,10 +4,13 @@
  * absent (created later, or on another page); `text` creates an element
  * with its text, `classVariable` reads a custom property a class sets,
  * `whenIdle` runs a task once the page has loaded and the browser is idle,
- * `measureApart` measures a layout on a copy out of the page's flow, and
- * `SVG_NS` is the namespace of every SVG element made in code.
+ * `measureApart` measures a layout on a copy out of the page's flow,
+ * `SVG_NS` is the namespace of every SVG element made in code and
+ * `REPEAT_MS` tells one press repeated from another.
  */
 export const SVG_NS = 'http://www.w3.org/2000/svg';
+/** Enter held down repeats well within this. */
+export const REPEAT_MS = 1000;
 export const byId = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 export const optionalById = <T extends HTMLElement = HTMLElement>(

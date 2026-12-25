@@ -3,9 +3,11 @@
 // current, the account's changes are read and applied, then the entries changed
 // here are sent, the latest write of each entry winning. Entries are compressed
 // here and checked here when they arrive, like a backup; the Worker never reads
-// them. A sign-in in My account turns it on (src/app/account/sign-in.ts).
+// them. A sign-in in My account turns it on, and Sync now there asks for one
+// (src/app/account/sign-in.ts).
 import { deflateSync, Inflate, strFromU8, strToU8 } from 'fflate';
 import { fromBase64Url, toBase64Url } from './core';
+import { REPEAT_MS } from './dom';
 import { request, ServerError } from './http';
 import { onlineAttempt } from './offline';
 import {
@@ -279,12 +281,17 @@ let onlyHere: OnlyHere[] = [];
  * again too, but nothing of them is missing there. */
 let absent: AbsentEntry[] = [];
 
+/** Why a sync left something here unconfirmed: it did not finish, for the
+ * connection or the server (`failed`) or for the account's limit of requests
+ * (`limited`); another tab was at it, whose result this page does not know;
+ * or an entry here still waits to be sent (`changes`). */
+export type SyncReason = 'failed' | 'limited' | 'other-tab' | 'changes';
 /** What this page knows of its syncs: none ended yet (`pending`), the last
- * one left something here unconfirmed (offline, failed, run by another tab,
- * or an entry that still waits), or the last one finished at `at`, with the
- * entries the account refused, only on this device. */
+ * one, at `at`, left something here unconfirmed, for `reason`, or it finished
+ * then, with the entries the account refused, only on this device. */
 export interface SyncOutcome {
   state: 'pending' | 'unconfirmed' | 'done';
+  reason?: SyncReason;
   at?: string;
   onlyHere: readonly OnlyHere[];
 }
@@ -321,7 +328,7 @@ export async function confirmedOutcome(
     (await nothingWaits(absent).catch(() => false))
   )
     return known;
-  return { ...known, state: 'unconfirmed' };
+  return { ...known, state: 'unconfirmed', reason: 'changes' };
 }
 
 /** An entry kept only here, for `reason`; a deletion mark has nothing to
@@ -446,40 +453,67 @@ async function push(read: string): Promise<'sent' | 'stale' | 'moved'> {
 let running: Promise<void> | null = null;
 let again = false;
 let lastSync = 0;
+/** This page's exchange with the account began at least once. */
+let exchanged = false;
+/** The wait of a change made here, before the sync it starts. */
+let settling: ReturnType<typeof setTimeout> | undefined;
 const waitOnline = onlineAttempt();
+
+let syncing = false;
+/** Whether this page is at a sync, which `syncing` of `libraryChanges` tells;
+ * another tab's is not known here. */
+export const isSyncing = () => syncing;
+function setSyncing(on: boolean): void {
+  syncing = on;
+  libraryChanges.dispatchEvent(new Event('syncing'));
+}
 
 /**
  * Records how this page's sync ended for `account`, as it was when the sync
- * began, and says so to the account's view. "Synced at" only when the account
- * has everything of this device and this device read everything of it.
+ * began, and says so to the account's view: before its exchange was done, for
+ * `failure`, or with it. "Synced at" only when the account has everything of
+ * this device and this device read everything of it.
  */
-async function settle(account: SyncAccount, exchanged: boolean): Promise<void> {
+async function settle(
+  account: SyncAccount,
+  failure?: SyncReason,
+): Promise<void> {
   const at = new Date().toISOString();
   const { unread } = (await syncAccount().catch(() => undefined)) ?? {};
-  const complete =
-    exchanged &&
-    (onlyHere.length > 0 ||
-      (unread?.length ?? 0) > 0 ||
-      (await markSynced(at, account.signedInAt, absent).catch(() => false)));
+  let reason = failure;
+  if (!failure && !onlyHere.length && !unread?.length)
+    reason = await markSynced(at, account.signedInAt, absent).then(
+      (kept) => (kept ? undefined : 'changes'),
+      () => 'failed',
+    );
   outcome = {
     signIn: signInOf(account),
-    state: complete ? 'done' : 'unconfirmed',
+    state: reason ? 'unconfirmed' : 'done',
+    ...(reason ? { reason } : {}),
     at,
-    onlyHere: exchanged ? onlyHere : syncOutcome(account).onlyHere,
+    onlyHere: failure ? syncOutcome(account).onlyHere : onlyHere,
   };
   libraryChanges.dispatchEvent(new Event('account'));
 }
 
-/** One exchange with the account, while a sign-in is current. */
-async function syncOnce(): Promise<void> {
+/**
+ * One exchange with the account, while a sign-in is current. One the person
+ * asked for (`requested`) leaves no attempt for when the connection returns,
+ * and takes the place of the sync a change made before it waits for.
+ */
+async function syncOnce(requested: boolean): Promise<void> {
   const account = await syncAccount().catch(() => undefined);
   if (!account?.active) return;
   // Offline: one attempt when the connection returns, never a retry loop.
-  if (waitOnline(() => void syncNow())) {
-    await settle(account, false);
+  if (requested ? !navigator.onLine : waitOnline(() => void syncNow())) {
+    await settle(account, 'failed');
     return;
   }
-  const exchange = async () => {
+  const exchange = async (): Promise<undefined> => {
+    exchanged = true;
+    // What waits is read after this: a change made later has its own sync.
+    if (requested) clearTimeout(settling);
+    setSyncing(true);
     let read = await pull();
     await recheck();
     for (;;) {
@@ -490,34 +524,58 @@ async function syncOnce(): Promise<void> {
     }
   };
   // One tab at a time; another one already syncing does it for all.
-  const done = await (
+  const failure = await (
     navigator.locks
       ? navigator.locks.request(
           'nautavo-sync',
           { ifAvailable: true },
-          (lock) => (lock ? exchange().then(() => true) : false),
+          (lock) => (lock ? exchange() : ('other-tab' as const)),
         )
-      : exchange().then(() => true)
-  ).catch(() => false);
+      : exchange()
+  ).catch((error: unknown) =>
+    error instanceof ServerError && error.status === 429 ? 'limited' : 'failed',
+  );
   lastSync = Date.now();
-  await settle(account, done);
+  await settle(account, failure);
+}
+
+/** Syncs, and once more for each time it was asked for meanwhile. */
+function run(requested: boolean): Promise<void> {
+  running = (async () => {
+    let asked = requested;
+    do {
+      again = false;
+      await syncOnce(asked);
+      asked = false;
+    } while (again);
+  })().finally(() => {
+    running = null;
+    setSyncing(false);
+  });
+  return running;
 }
 
 /** Syncs now, or once more after the exchange under way. */
 export function syncNow(): Promise<void> {
-  if (running) {
-    again = true;
-    return running;
-  }
-  running = (async () => {
-    do {
-      again = false;
-      await syncOnce();
-    } while (again);
-  })().finally(() => {
-    running = null;
-  });
+  if (!running) return run(false);
+  again = true;
   return running;
+}
+
+/** When Sync now was last pressed, whatever came of it. */
+let pressed = 0;
+/**
+ * The sync a press of Sync now asks for, one exchange at most, and its end;
+ * null when the press asks for nothing: while this page is at a sync, or as
+ * the same press again (a double tap, Enter held down). Offline it ends at
+ * once. It leaves nothing to be done later in any case.
+ */
+export function requestSync(): Promise<void> | null {
+  const now = Date.now();
+  const repeated = now - pressed < REPEAT_MS;
+  pressed = now;
+  if (repeated || running) return null;
+  return navigator.onLine ? run(true) : Promise.resolve();
 }
 
 /**
@@ -526,11 +584,13 @@ export function syncNow(): Promise<void> {
  * sign-in. Failures wait for the next of these, with no retry.
  */
 export function setupSync(): void {
-  void syncNow();
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  // One asked for before this is the page's first, if it got to the account.
+  void Promise.resolve(running).then(() => {
+    if (!exchanged) void syncNow();
+  });
   libraryChanges.addEventListener('local', () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => void syncNow(), SETTLE_MS);
+    clearTimeout(settling);
+    settling = setTimeout(() => void syncNow(), SETTLE_MS);
   });
   document.addEventListener('visibilitychange', () => {
     if (

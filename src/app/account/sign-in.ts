@@ -13,11 +13,13 @@ import {
   newCodeIn,
   nextSecond,
   reason,
-  REPEAT_MS,
+  syncedLine,
+  syncNote,
   type Limit,
 } from '../../account-words';
 import { track } from '../../analytics';
-import { byId } from '../../dom';
+import { byId, REPEAT_MS } from '../../dom';
+import { pause } from '../../http';
 import { onlineAttempt } from '../../offline';
 import {
   bindSyncAccount,
@@ -30,6 +32,8 @@ import {
 import { notify, type SnackbarKind } from '../../snackbar';
 import {
   confirmedOutcome,
+  isSyncing,
+  requestSync,
   syncNow,
   syncOutcome,
   type SyncOutcome,
@@ -65,6 +69,10 @@ export interface AccountView {
   exporting: boolean;
   /** What this page's last sync came to, read with `known`. */
   outcome: SyncOutcome;
+  /** This page is at a sync, asked for or not. */
+  syncing: boolean;
+  /** What a screen reader hears of the sync asked for, in English. */
+  syncSaid: string;
   /** What the area says below all of it, in English. */
   message: string;
 }
@@ -97,6 +105,9 @@ export function heldBack(view: AccountView, button: SignInButton): boolean {
 }
 const addressOf = (typed: string) => typed.trim().toLowerCase();
 const TITLE = 'account-title';
+/** How long what is said of a sync stays empty at each press, so the same
+ * words are heard again. */
+const SAID_AGAIN_MS = 100;
 
 /**
  * My account (docs/ACCOUNTS.md): the sign-in, by a code sent to an email, and
@@ -120,6 +131,8 @@ export class AccountStore extends Store<AccountView> {
   private told: Limit | null = null;
   private limitTimer: number | undefined;
   private waitOnline = onlineAttempt();
+  /** A press of Sync now waits for its end. */
+  private syncAsked = false;
   /** The last read of what the device knows of the account. */
   private reading: Promise<void> = Promise.resolve();
   private reads = 0;
@@ -137,10 +150,32 @@ export class AccountStore extends Store<AccountView> {
       signInLimit: null,
       exporting: false,
       outcome: syncOutcome(undefined),
+      syncing: false,
+      syncSaid: '',
       message: '',
     });
     for (const change of ['account', 'synced'])
       libraryChanges.addEventListener(change, () => void this.read());
+    libraryChanges.addEventListener('syncing', () => {
+      // Its end shows with what it came to, read again.
+      if (!isSyncing()) void this.read();
+      else
+        this.show({
+          syncing: true,
+          syncSaid: this.syncAsked ? 'Syncing…' : '',
+        });
+    });
+    // Another tab may have synced, or signed out, meanwhile.
+    const seenAgain = () => {
+      if (
+        this.shown &&
+        accountOf(this.snapshot()) &&
+        document.visibilityState === 'visible'
+      )
+        void this.read();
+    };
+    window.addEventListener('focus', seenAgain);
+    document.addEventListener('visibilitychange', seenAgain);
   }
 
   /** Reads what the device knows of the account and, while the area shows,
@@ -155,12 +190,21 @@ export class AccountStore extends Store<AccountView> {
       : syncOutcome(known);
     // Another one began since: what it finds is newer.
     if (turn !== this.reads) return this.reading;
-    this.show({ read: true, known, outcome });
-    this.signInView(this.shown && !accountOf(this.snapshot()));
+    const focused =
+      this.shown && byId('account-in').contains(document.activeElement);
+    this.show({ read: true, known, outcome, syncing: isSyncing() });
+    const signedOut = !accountOf(this.snapshot());
+    // The control it was on went with the account's rows.
+    if (focused && signedOut) this.focusTitle();
+    this.signInView(this.shown && signedOut);
+  }
+  /** The area's title takes the focus, with no keyboard. */
+  private focusTitle(): void {
+    focusOn(TITLE, { preventScroll: true });
   }
   async enter(): Promise<void> {
     this.shown = true;
-    this.show({ message: '' });
+    this.show({ message: '', syncSaid: '' });
     await this.read();
   }
   leave(): void {
@@ -463,7 +507,7 @@ export class AccountStore extends Store<AccountView> {
         this.show({ message: '', codeEmail: null });
         await this.read();
         this.progress('account-sign-in');
-        focusOn(TITLE, { preventScroll: true });
+        this.focusTitle();
         await syncNow();
         await this.read();
       },
@@ -483,6 +527,29 @@ export class AccountStore extends Store<AccountView> {
     );
   }
 
+  /**
+   * Asks for a sync now. My account shows how it ended, and says it once to
+   * screen readers; a press that asks for nothing says nothing.
+   */
+  async sync(): Promise<void> {
+    const asked = requestSync();
+    if (!asked) return;
+    this.syncAsked = true;
+    this.show({ syncSaid: '' });
+    await Promise.all([asked, pause(SAID_AGAIN_MS)]);
+    this.syncAsked = false;
+    await this.read();
+    const { known, outcome } = this.snapshot();
+    if (known?.active)
+      this.show({
+        syncSaid:
+          syncNote(known, outcome, !navigator.onLine) ??
+          syncedLine(known, outcome, false).text,
+      });
+    // The session ended, in this tab or another; a sign-out has said its own.
+    else if (known?.signedInAt) await this.ended();
+  }
+
   /** Signs out, keeping what is on this device. */
   signOut(): void {
     // Offline, the session ends on the Worker once the connection returns;
@@ -493,8 +560,8 @@ export class AccountStore extends Store<AccountView> {
     void stopSync().then(async () => {
       this.show({ message: '' });
       await this.read();
-      // The button pressed is gone: the area's title, with no keyboard.
-      focusOn(TITLE, { preventScroll: true });
+      // The button pressed is gone.
+      this.focusTitle();
       this.tell(
         'success',
         'Signed out. Your routes stay on this device.',
@@ -502,11 +569,12 @@ export class AccountStore extends Store<AccountView> {
       );
     });
   }
-  /** The Worker refused the session: it is over here too. */
+  /** The Worker refused the session: it is over here too. Told in any area,
+   * the focus moves only in this one. */
   async ended(): Promise<void> {
     await setSyncActive(false);
     await this.read();
-    focusOn(TITLE, { preventScroll: true });
+    if (this.shown) this.focusTitle();
     this.tell('error', 'Your session ended. Sign in again.', TITLE);
   }
   /** Hands the account's data over, telling `say` what is to be said. */

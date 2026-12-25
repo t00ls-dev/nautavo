@@ -238,7 +238,10 @@ export const syncState = (page: Page) =>
   );
 
 /** Changes what the device knows of the account (the `sync` store). */
-export const patchSyncState = (page: Page, patch: Partial<SyncAccount>) =>
+export const patchSyncState = (
+  page: Page,
+  patch: { [K in keyof SyncAccount]?: SyncAccount[K] | undefined },
+) =>
   page.evaluate(
     ([database, change]) =>
       new Promise<void>((resolve) => {
