@@ -18,6 +18,7 @@ import {
   pressMapTool,
   openArea,
   expectSaved,
+  taken,
 } from './app-helpers';
 import { weatherResponse } from './weather-fixture';
 import { REGION_PATH } from '../src/region';
@@ -83,6 +84,7 @@ test('granted GPS centers the marker and accuracy circle without storing or tran
     if (r.url().includes(REGION_PATH)) ipRequests++;
   });
   await page.goto(base);
+  await taken(page);
   await locate(page);
   await expect(page.locator('.location-accuracy')).toHaveCount(1);
   await expect(page.locator('.location-dot')).toHaveCount(1);
@@ -142,6 +144,7 @@ test('a location turned on by tap comes back with a page restored from the back/
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation(position);
   await page.goto(base);
+  await taken(page);
   await locate(page);
   await expect(page.locator('.location-dot')).toHaveCount(1);
   // Left for Help: location stops, as on every page hide.
@@ -167,6 +170,7 @@ test('a one-time grant gone back to prompt is not used again from the back/forwa
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation(position);
   await page.goto(base);
+  await taken(page);
   await locate(page);
   await expect(page.locator('.location-dot')).toHaveCount(1);
   await transition(page, 'pagehide', true);
@@ -196,6 +200,7 @@ test('denial is actionable and points remain editable without automatic re-promp
     });
   });
   await page.goto(base);
+  await taken(page);
   await locate(page);
   await expect(page.locator('#snackbar .snackbar-message')).toContainText(
     'browser site settings',
@@ -290,6 +295,7 @@ for (const mode of [
         });
     });
     await page.goto(base);
+    await taken(page);
     await page.waitForTimeout(mode === 'timeout' ? 3800 : 350);
     expect(requests).toBe(mode === 'disabled' ? 0 : 1);
     // Zoom 10 in Leaflet is zoom 9 of the 512 px vector tiles.
@@ -299,6 +305,7 @@ for (const mode of [
     await expect(page.locator('#location-notice')).toBeHidden();
     await expect(page.locator('#status')).not.toHaveClass('error');
     await page.reload();
+    await taken(page);
     await page.waitForTimeout(100);
     expect(requests).toBe(mode === 'disabled' ? 0 : 1);
   });
@@ -312,6 +319,7 @@ for (const mobile of [false, true]) {
     );
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto(base);
+    await taken(page);
     const mapBox = await page.locator('#map').boundingBox();
     // The map fills what the main navigation and the panel leave: all the
     // height above the bar on a phone, all the width beside the rail and
@@ -326,6 +334,7 @@ for (const mobile of [false, true]) {
     await page.locator('#panel-toggle').click();
     await expect(page.locator('#route-panel')).toBeHidden();
     await page.reload();
+    await taken(page);
     await expect(page.locator('#route-panel')).toBeHidden();
     await page.locator('#panel-toggle').click();
     await expect(page.locator('#route-panel')).toBeVisible();
@@ -411,6 +420,7 @@ for (const code of [2, 3]) {
       });
     }, code);
     await page.goto(base);
+    await taken(page);
     await locate(page);
     await expect(page.locator('#snackbar .snackbar-message')).toContainText(
       code === 3 ? 'timed out' : 'unavailable',
@@ -425,6 +435,7 @@ test('unsupported browser explains map alternative', async ({ page }) => {
     Object.defineProperty(navigator, 'geolocation', { value: undefined }),
   );
   await page.goto(base);
+  await taken(page);
   await locate(page);
   await expect(page.locator('#snackbar .snackbar-message')).toContainText(
     'does not support location',
@@ -491,6 +502,7 @@ test('insecure context explains HTTPS requirement', async ({ page }) => {
     Object.defineProperty(window, 'isSecureContext', { value: false }),
   );
   await page.goto(base);
+  await taken(page);
   await locate(page);
   await expect(page.locator('#snackbar .snackbar-message')).toContainText(
     'requires HTTPS',
@@ -643,6 +655,7 @@ test('the dot follows, and the button re-centers a panned map without ever turni
     });
   });
   await page.goto(base);
+  await taken(page);
   await locate(page);
   await expect(page.locator('#location-notice')).toContainText(
     'Finding your location',
@@ -731,6 +744,7 @@ test('a dot without new fixes turns grey', async ({ page }) => {
     }),
   );
   await page.goto(base);
+  await taken(page);
   await locate(page);
   await expect(page.locator('.location-dot')).not.toHaveClass(/stale/);
   await page.clock.runFor(31_000);

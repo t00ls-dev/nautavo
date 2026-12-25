@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mapIdle, mapReady, mockBasemap, overlayLines } from './map-helpers';
-import { base, mockRegion } from './app-helpers';
+import { base, mockRegion, taken } from './app-helpers';
 
 // The planner map's direction arrows where a route comes near itself (#467):
 // a one-way zigzag, a tight one-way bend whose legs run a few meters apart,
@@ -36,6 +36,7 @@ async function importTrack(
   points: [number, number][],
 ) {
   await page.goto(base);
+  await taken(page);
   await mapReady(page);
   const trkpts = points
     .map(

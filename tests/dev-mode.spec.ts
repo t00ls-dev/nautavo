@@ -34,6 +34,7 @@ import {
   parisRegion,
   previewBase,
   serverFailure,
+  taken,
 } from './app-helpers';
 import { mockBasemap } from './map-helpers';
 
@@ -98,6 +99,7 @@ test("the titles are the site's on every page, through languages and areas", asy
         [dev, devBase],
       ] as const) {
         await page.goto(`${base}${path}?lang=${language}`);
+        await taken(page);
         await expect(page.locator('html')).toHaveAttribute(
           'lang',
           language === 'pt' ? 'pt-BR' : 'en',
@@ -449,6 +451,7 @@ async function plannedRoute(context: BrowserContext, site: string) {
       .poll(() => requests.some((r) => r.url().includes(part)), part)
       .toBe(true);
   await page.goto(site);
+  await taken(page);
   await asked('/api/region');
   await page.locator('#location-0').fill('-22.93, -43.24');
   await page.locator('#location-0').press('Enter');

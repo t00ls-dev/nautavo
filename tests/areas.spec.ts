@@ -21,6 +21,7 @@ import {
   watchBehindMore,
   type AppArea,
   expectSaved,
+  taken,
 } from './app-helpers';
 import { closeDevices, device, mockTurnstile } from './account-browser';
 import { favorite } from './library-fixture';
@@ -882,6 +883,7 @@ test("an area's title has a ring from the keyboard only, with the focus on it ei
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${base}plan`);
+  await taken(page);
   const ringed = async (area: AppArea, ring: boolean) => {
     const title = page.locator(`#${area}-title`);
     await expect(title).toBeFocused();
@@ -921,6 +923,7 @@ test('a control focused on the way between areas has a ring from the keyboard on
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${base}plan`);
+  await taken(page);
   // As an iPhone does, with no focus left on the handle.
   await page
     .locator('#panel-toggle')
@@ -966,6 +969,7 @@ test('a control focused on the way between areas has a ring from the keyboard on
   }
   for (const path of ['plan', 'help']) {
     await page.goto(base + path);
+    await taken(page);
     await page.locator('#nav-more').focus();
     await page.keyboard.press('Enter');
     await ringed('more-settings');

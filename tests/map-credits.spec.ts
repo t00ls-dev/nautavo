@@ -6,7 +6,7 @@ import {
   mockBasemap,
   turnMap,
 } from './map-helpers';
-import { base, mockRouting, openArea, setLanguage } from './app-helpers';
+import { base, mockRouting, openArea, setLanguage, taken } from './app-helpers';
 import { defaults, encodeState } from '../src/core';
 test.use({ isMobile: true, hasTouch: true });
 test.beforeEach(async ({ page }) => {
@@ -32,6 +32,7 @@ for (const [width, height] of [
     }) => {
       await page.setViewportSize({ width, height });
       await page.goto(base);
+      await taken(page);
       const toggle = page.locator('.map-credits-toggle');
       // Phones, upright or sideways (#252), where the panel lies on the map:
       // a bottom sheet upright, a panel on the left sideways.

@@ -493,6 +493,7 @@ test('wide screens collapse the side panel from its header', async ({
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(base);
+  await taken(page);
   const map = () => page.locator('#map').boundingBox();
   // Beside the main navigation's 96 px rail and the 400 px panel.
   expect((await map())!.width).toBe(784);
@@ -559,6 +560,7 @@ test.describe('bottom sheet', () => {
     page,
   }) => {
     await page.goto(base);
+    await taken(page);
     const message =
       'Route imported. Edits recalculate only the changed sections.';
     // Calculate route as after a failed calculation, when it shows (#296).
@@ -598,6 +600,7 @@ test.describe('bottom sheet', () => {
     context,
   }) => {
     await page.goto(base);
+    await taken(page);
     // Heights of the 780 px above the main navigation's bar: 55% half open,
     // all but the top 60 px full.
     const half = await sheetHeight(page);
@@ -650,6 +653,7 @@ test.describe('bottom sheet', () => {
     }) => {
       await mockRouting(page);
       await page.goto(route ? twoPointLink('pt') : `${base}plan?lang=pt`);
+      await taken(page);
       if (route)
         await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
       const handle = page.locator('#panel-toggle');
@@ -732,6 +736,7 @@ test.describe('bottom sheet', () => {
     page,
   }) => {
     await page.goto(base);
+    await taken(page);
     // Clicks that reach the page outside the handle: the one a touch sends
     // after its release, aimed at what is under the finger once the sheet moved.
     await page.evaluate(() => {
@@ -766,6 +771,7 @@ test.describe('bottom sheet', () => {
 
   test('arrow keys on the handle change the sheet height', async ({ page }) => {
     await page.goto(base);
+    await taken(page);
     const handle = page.locator('#panel-toggle');
     await handle.focus();
     await page.keyboard.press('ArrowUp');
@@ -1254,6 +1260,7 @@ test.describe('on an iPhone', () => {
     page,
   }) => {
     await page.goto(base);
+    await taken(page);
     const touch = (selector: string) =>
       page.locator(selector).evaluate((e) => getComputedStyle(e).touchAction);
     expect(await touch('html')).toBe('manipulation');
@@ -1303,6 +1310,7 @@ for (const path of ['', 'help'])
       insets: { top: 59, bottom: 34 },
     });
     await page.goto(base + path);
+    await taken(page);
     expect(
       await page
         .locator('meta[name="apple-mobile-web-app-status-bar-style"]')
@@ -1682,6 +1690,7 @@ test.describe('point fields on the sheet', () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 664 });
     await page.goto(base);
+    await taken(page);
     const field = page.locator('#location-0');
     // Where the sheet is once the focus handlers have run (the next task),
     // which is where iOS finds it to bring the field into view; an animated

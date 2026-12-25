@@ -629,6 +629,8 @@ export type AppArea =
  */
 export async function openArea(page: Page, area: AppArea) {
   await expect(page.locator('body')).toHaveAttribute('data-area', /./);
+  // More does nothing before.
+  await taken(page);
   const button = page.locator(`#nav-${area}`);
   if (!(await button.isVisible())) {
     await page.locator('#nav-more').click();

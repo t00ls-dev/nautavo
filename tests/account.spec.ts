@@ -234,6 +234,7 @@ test('a notice that shows as the sign-in comes into view stays reachable by tap 
   );
   await mockTurnstile(page);
   await page.reload();
+  await taken(page);
   await page.locator('#locate').click();
   const bar = page.locator('#snackbar .snackbar-bar');
   await expect(bar).toBeVisible();
@@ -868,6 +869,7 @@ for (const { language, width, says, refused, dismiss } of [
     const leave = async () => {
       await putRows(page, {}, { active: true, email: ADDRESS });
       await page.reload();
+      await taken(page);
       await page.locator('#account-sign-out').click();
       await expect(page.locator('#account-out')).toBeVisible();
       await expect(bar).toBeVisible();
@@ -897,6 +899,7 @@ for (const { language, width, says, refused, dismiss } of [
     await expect(notice).not.toHaveText(says);
     // Nor a reload or an area change, with no sign-out.
     await page.reload();
+    await taken(page);
     await page.locator('#nav-saved').click();
     await page.locator('#nav-account').click();
     await expect(send).toBeVisible();
