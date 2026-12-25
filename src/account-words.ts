@@ -35,8 +35,8 @@ export const reason = (error: unknown) =>
 
 /**
  * The account's sync line, as source text, and its icon: "Synced at" only
- * for a sync of this page that the account took whole; a time from before
- * is only the last sync, never a confirmation.
+ * for a sync of this page that the account took whole; a time from before,
+ * or of another tab, is only the last sync, never a confirmation.
  */
 export function syncedLine(
   account: SyncAccount,
@@ -47,7 +47,11 @@ export function syncedLine(
     (outcome.onlyHere.length || account.unread?.length)
   )
     return { text: 'Not everything synced', icon: 'alert' };
-  if (outcome.state === 'done' && account.lastSync) {
+  if (
+    outcome.state === 'done' &&
+    account.lastSync &&
+    account.lastSync === outcome.at
+  ) {
     const { time, date } = when(account.lastSync);
     return {
       text: date ? `Synced on ${date} at ${time}` : `Synced at ${time}`,

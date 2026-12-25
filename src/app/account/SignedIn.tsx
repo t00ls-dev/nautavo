@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { counted, onlyHereWords, syncedLine } from '../../account-words';
 import { t } from '../../i18n';
 import type { IconName } from '../../icons';
-import { syncOutcome, type OnlyHere } from '../../sync';
+import type { OnlyHere } from '../../sync';
 import type { AccountSpace } from '../../sync-format';
 import { notOnAccount, spaceWords } from '../../sync-words';
 import { Icon } from '../Icon';
@@ -134,8 +134,8 @@ export function SignedIn({
 }) {
   const known = useStore(account, accountOf);
   const exporting = useStore(account, (view) => view.exporting);
+  const outcome = useStore(account, (view) => view.outcome);
   const address = known?.email ?? '';
-  const outcome = syncOutcome(known ?? undefined);
   const synced = known && syncedLine(known, outcome);
   const unread = known?.unread ?? [];
   return (

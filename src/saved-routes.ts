@@ -918,9 +918,74 @@ export async function recordSpace(
     'account',
   );
 }
-/** Records a sync done with the account. */
-export const markSynced = (at: string): Promise<void> =>
-  changeSyncAccount((old) => ({ ...old, lastSync: at }));
+/** A deletion made here that the account refused, for the version sent. */
+export interface AbsentEntry {
+  kind: SyncKind;
+  id: string;
+  changedAt: string;
+}
+/**
+ * Whether the account lacks nothing of an entry here: it does not wait to be
+ * sent, or it is a deletion refused of an entry the account does not hold
+ * (`absent`), which leaves nothing to do there, though its mark stays.
+ */
+const isSettled = (
+  kind: SyncKind,
+  row: LibraryRow,
+  absent: readonly AbsentEntry[],
+): boolean =>
+  !isPending(row) ||
+  ('deleted' in row &&
+    absent.some(
+      (entry) =>
+        entry.kind === kind &&
+        entry.id === row.id &&
+        entry.changedAt === row.changedAt,
+    ));
+/** Whether the account lacks nothing of this device, as `markSynced` asks. */
+export const nothingWaits = async (
+  absent: readonly AbsentEntry[],
+): Promise<boolean> =>
+  (await pendingEntries()).pending.every(({ kind, row }) =>
+    isSettled(kind, row, absent),
+  );
+/**
+ * Records a sync that ended at `at`, for the sign-in it began with
+ * (`signedInAt`), and says whether it did: not while an entry here waits
+ * (`isSettled`), as one changed during the sync does, nor with one of the
+ * account's unread.
+ */
+export function markSynced(
+  at: string,
+  signedInAt: string | undefined,
+  absent: readonly AbsentEntry[],
+): Promise<boolean> {
+  return readWrite(
+    [...STORES, SYNC_STORE],
+    (tx) => {
+      let kept = false;
+      const sync = tx.objectStore(SYNC_STORE);
+      const all = STORES.map((name) => tx.objectStore(name).getAll());
+      const known = sync.get('account');
+      // Asked last, so it is answered after the entries.
+      known.onsuccess = () => {
+        const old = known.result as SyncAccount | undefined;
+        kept =
+          old?.active === true &&
+          old.signedInAt === signedInAt &&
+          !old.unread?.length &&
+          STORES.every((name, index) =>
+            (all[index].result as LibraryRow[]).every((row) =>
+              isSettled(KIND_OF[name], row, absent),
+            ),
+          );
+        if (kept) sync.put({ ...old, lastSync: at });
+      };
+      return () => kept;
+    },
+    'account',
+  );
+}
 /**
  * Binds the device to `account`, with `fields` (a sign-in's address and
  * time). When it synced with another one before, every entry waits to be

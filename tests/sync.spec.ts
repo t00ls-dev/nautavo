@@ -21,6 +21,7 @@ import {
   type SyncResult,
 } from '../src/sync-format';
 import {
+  anotherTab,
   CookieJar,
   closeDevices,
   device,
@@ -41,6 +42,7 @@ import {
 } from './account-harness';
 import {
   libraryEntry,
+  libraryOf,
   mockTurnDirections,
   openSavedRoutes,
   openTab,
@@ -1261,4 +1263,416 @@ test('directions added on their own never overwrite a later edit made on another
   });
   expect(await stored()).toEqual(before);
   await page.context().close();
+});
+
+// "Synced at" is a promise that all of this device is on the account (#543).
+
+/** Saves a favorite `name` as the app does, at a place of its own. */
+async function saveHere(page: Page, name: string) {
+  const library = await libraryOf(page);
+  await library.evaluate(
+    (library, name) => library.saveFavorite(name, [-22.93, -43.24]),
+    name,
+  );
+}
+/** The names of what waits here to be sent, a deletion as `deleted`. */
+const waiting = async (page: Page) =>
+  (await libraryOf(page)).evaluate(async (library) =>
+    (await library.pendingEntries()).pending.map(({ row }) =>
+      'name' in row ? row.name : 'deleted',
+    ),
+  );
+/** The names of the account's favorites, as this device's copies say. */
+const accountHas = async (page: Page) => {
+  const ids = (
+    await env.DB.prepare(
+      'SELECT "id" FROM "sync_entry" WHERE "deleted" = 0 AND "kind" = ?1',
+    )
+      .bind('favorite')
+      .all<{ id: string }>()
+  ).results.map(({ id }) => id);
+  const rows = (await libraryEntry(page, 'favorites')) as {
+    id: string;
+    name?: string;
+  }[];
+  return rows
+    .flatMap(({ id, name }) => (name && ids.includes(id) ? [name] : []))
+    .sort();
+};
+const syncLine = (page: Page) => page.locator('#account-synced');
+/** Shows My account once this page's sync took everything; the time kept. */
+async function openSynced(page: Page) {
+  await openAccount(page);
+  await expect(syncLine(page)).toHaveText(/^Synced at /);
+  return (await syncState(page))!.lastSync!;
+}
+/** Longer than a change waits to be sent, for what must not follow. */
+const PAST_TIMERS = 3_000;
+/** A read or a send, as `requests` of `boundDevice` lists it. */
+const kinds = (requests: string[]) =>
+  requests.map((path) => (path === 'POST' ? 'send' : 'read'));
+
+/** The page is shown again, as after another tab or app. */
+const shownAgain = (page: Page) =>
+  page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+test('the automatic sync asks once when the page opens, after a change or several, and back online', async ({
+  browser,
+}) => {
+  const { page, requests } = await boundDevice(browser, await signedIn());
+  await openSynced(page);
+  const asked = async (what: () => Promise<unknown>) => {
+    requests.length = 0;
+    await what();
+    // Proving that no request follows takes time on purpose.
+    await page.waitForTimeout(PAST_TIMERS);
+    return kinds(requests);
+  };
+  expect(await asked(() => page.reload()), 'opened').toEqual(['read']);
+  expect(await asked(() => saveHere(page, 'One')), 'a change').toEqual([
+    'read',
+    'send',
+  ]);
+  const several = async () => {
+    await saveHere(page, 'Two');
+    await saveHere(page, 'Three');
+  };
+  expect(await asked(several), 'two changes').toEqual(['read', 'send']);
+  const offline = async () => {
+    await page.context().setOffline(true);
+    await saveHere(page, 'Four');
+  };
+  expect(await asked(offline), 'offline').toEqual([]);
+  const online = () => page.context().setOffline(false);
+  expect(await asked(online), 'online').toEqual(['read', 'send']);
+  expect(await accountHas(page)).toEqual(['Four', 'One', 'Three', 'Two']);
+});
+
+test('a page shown again asks only after ten minutes', async ({ browser }) => {
+  const { page, requests } = await boundDevice(browser, await signedIn());
+  await openSynced(page);
+  requests.length = 0;
+  const now = Date.now();
+  for (const [minutes, reads] of [
+    [9, []],
+    [11, ['read']],
+    [12, ['read']],
+  ] as const) {
+    await page.clock.setFixedTime(now + minutes * 60_000);
+    await shownAgain(page);
+    // Proving that no request follows takes time on purpose.
+    await page.waitForTimeout(1_000);
+    expect(kinds(requests), `after ${minutes} minutes`).toEqual(reads);
+  }
+});
+
+test('a change made while a send is on its way is not said to be synced until its own sync', async ({
+  browser,
+}) => {
+  const { page, requests } = await boundDevice(browser, await signedIn());
+  const lastSync = await openSynced(page);
+  const send = await hold(page, (request) => request.method() === 'POST');
+  requests.length = 0;
+  await saveHere(page, 'One');
+  await send.reached;
+  await saveHere(page, 'Two');
+  // The change's own sync, held as it begins: the first one is over.
+  const next = await hold(page, (request) => request.method() === 'GET');
+  send.release();
+  await next.reached;
+  expect(await waiting(page)).toEqual(['Two']);
+  expect((await syncState(page))?.lastSync).toBe(lastSync);
+  await expect(syncLine(page)).not.toHaveText(/^Synced at /);
+  next.release();
+  await syncedAfter(page, lastSync);
+  await expect(syncLine(page)).toHaveText(/^Synced at /);
+  expect(await waiting(page)).toEqual([]);
+  expect(await accountHas(page)).toEqual(['One', 'Two']);
+  expect(kinds(requests)).toEqual(['read', 'send', 'read', 'send']);
+});
+
+test("an edit dated before the account's copy is never said to be synced", async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  const theirs = { ...favorite('Home', X), changedAt: T3 };
+  await fromAnotherDevice(cookie, [sent('favorite', theirs)]);
+  const { page, requests } = await boundDevice(browser, cookie);
+  const lastSync = await openSynced(page);
+  // As a device whose clock is behind writes it, the account's copy read.
+  await putRows(page, {
+    favorites: [{ ...theirs, name: 'Home edited', changedAt: T1 }],
+  });
+  requests.length = 0;
+  await page.reload();
+  await openAccount(page);
+  await expect.poll(() => kinds(requests)).toEqual(['read', 'send', 'read']);
+  // Proving that no request follows takes time on purpose.
+  await page.waitForTimeout(PAST_TIMERS);
+  expect(kinds(requests)).toEqual(['read', 'send', 'read']);
+  expect(await waiting(page)).toEqual(['Home edited']);
+  expect((await syncState(page))?.lastSync).toBe(lastSync);
+  await expect(syncLine(page)).toHaveText(/^Last synced /);
+  // Nor when the page is shown again before its ten minutes.
+  requests.length = 0;
+  await shownAgain(page);
+  await page.waitForTimeout(500);
+  expect(requests).toEqual([]);
+});
+
+test('a refused deletion leaves the sync complete only when the account holds no copy', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  for (const [held, complete] of [
+    [false, true],
+    [true, false],
+    [undefined, false],
+  ] as const) {
+    const { page, requests } = await boundDevice(browser, cookie);
+    await openSynced(page);
+    await patchSyncState(page, { lastSync: T0 });
+    await putRows(page, {
+      favorites: [{ id: X, deleted: true, changedAt: T1 }],
+    });
+    await page.route(`**${SYNC_PATH}`, (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({
+            json: { results: [{ id: X, status: 'limit', held }] },
+          })
+        : route.fallback(),
+    );
+    requests.length = 0;
+    await page.reload();
+    await openAccount(page);
+    await page.waitForTimeout(PAST_TIMERS);
+    const now = (await syncState(page))?.lastSync;
+    expect(now === T0, `held ${held}`).toBe(!complete);
+    await expect(syncLine(page), `held ${held}`).toHaveText(
+      complete ? /^Synced at / : /^Last synced /,
+    );
+    // Read again, by the same rule.
+    await openArea(page, 'plan');
+    await openAccount(page);
+    await page.waitForTimeout(300);
+    await expect(syncLine(page), `held ${held}`).toHaveText(
+      complete ? /^Synced at / : /^Last synced /,
+    );
+    // The mark stays, to be sent again.
+    expect(await waiting(page)).toEqual(['deleted']);
+    await page.context().close();
+  }
+});
+
+test('an entry renamed by what a stale answer brought is not said to be synced until it is sent', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  const { page, requests } = await boundDevice(browser, cookie);
+  await openSynced(page);
+  const mine = { ...favorite('Home', X), changedAt: T1 };
+  await putRows(page, {
+    favorites: [
+      mine,
+      { ...favorite('Office', uuid(5)), changedAt: T1, syncedAt: T1 },
+    ],
+  });
+  await patchSyncState(page, { lastSync: T0 });
+  const send = await hold(page, (request) => request.method() === 'POST');
+  requests.length = 0;
+  await page.reload();
+  await send.reached;
+  // Meanwhile another device gives it the name of the other place here.
+  await fromAnotherDevice(cookie, [
+    sent('favorite', { ...mine, name: 'Office', changedAt: T3 }),
+  ]);
+  send.release();
+  await expect.poll(() => waiting(page)).toEqual(['Office (2)']);
+  await openAccount(page);
+  await page.waitForTimeout(PAST_TIMERS);
+  expect(kinds(requests)).toEqual(['read', 'send', 'read']);
+  expect((await syncState(page))?.lastSync).toBe(T0);
+  await expect(syncLine(page)).toHaveText(/^Last synced /);
+  await page.reload();
+  await openSynced(page);
+  expect(await waiting(page)).toEqual([]);
+});
+
+test('the time is kept only for the sign-in the sync began with', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  const { page } = await boundDevice(browser, cookie);
+  await openSynced(page);
+  // Another sign-in while the account is read.
+  await patchSyncState(page, { signedInAt: T1, lastSync: T0 });
+  const read = await hold(page, (request) => request.method() === 'GET');
+  await page.reload();
+  await read.reached;
+  await patchSyncState(page, { signedInAt: T2 });
+  read.release();
+  await openAccount(page);
+  await page.waitForTimeout(1_000);
+  expect((await syncState(page))?.lastSync).toBe(T0);
+  await expect(syncLine(page)).not.toHaveText(/^Synced /);
+});
+
+test("another tab's sync is the last one, never said to be this page's", async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  const { page } = await boundDevice(browser, cookie);
+  await openSynced(page);
+  // Each tab with a sync of its own; then one more in the first.
+  const tab = await anotherTab(page, new CookieJar(cookie));
+  const since = await openSynced(tab);
+  await saveHere(page, 'One');
+  await syncedAfter(page, since);
+  await openArea(tab, 'plan');
+  await openAccount(tab);
+  await expect(syncLine(tab)).toHaveText(/^Last synced at /);
+  await expect(syncLine(page)).toHaveText(/^Synced at /);
+});
+
+for (const [what, unsent] of [
+  ['closed before its sync', 'closed'],
+  ['whose sync failed', 'failed'],
+] as const)
+  test(`a change of another tab ${what} is not said to be synced`, async ({
+    browser,
+  }) => {
+    const cookie = await signedIn();
+    const { page, requests } = await boundDevice(browser, cookie);
+    // Only one tab syncs at a time: the first one's ends before the next.
+    await openSynced(page);
+    const tab = await anotherTab(page, new CookieJar(cookie));
+    const since = await openSynced(tab);
+    await saveHere(page, 'One');
+    await syncedAfter(page, since);
+    await expect(syncLine(page)).toHaveText(/^Synced at /);
+    const { lastSync } = (await syncState(page))!;
+
+    let failures = 0;
+    await tab.route(`**${SYNC_PATH}**`, (route) => {
+      failures++;
+      return route.fulfill({ status: 503 });
+    });
+    await saveHere(tab, 'Two');
+    if (unsent === 'closed') await tab.close();
+    else {
+      await expect.poll(() => failures).toBe(1);
+      await expect(syncLine(tab)).toHaveText(/^Last synced at /);
+    }
+    requests.length = 0;
+    // Left and come back to.
+    await openArea(page, 'plan');
+    await openAccount(page);
+    await expect(syncLine(page)).toHaveText(/^Last synced at /);
+    // Proving that nothing is asked takes time on purpose.
+    await page.waitForTimeout(PAST_TIMERS);
+    expect(requests).toEqual([]);
+    expect(await waiting(page)).toEqual(['Two']);
+    expect((await syncState(page))!.lastSync).toBe(lastSync);
+  });
+
+test('the time of a sync is refused while anything here is missing from the account', async ({
+  browser,
+}) => {
+  const { page } = await boundDevice(browser, await signedIn());
+  await openSynced(page);
+  const mark = { kind: 'favorite' as const, id: X, changedAt: T1 };
+  const marked = async (
+    rows: { favorites?: LibraryRow[] },
+    state: Parameters<typeof patchSyncState>[1] = {},
+    absent: (typeof mark)[] = [],
+  ) => {
+    await patchSyncState(page, {
+      active: true,
+      signedInAt: T1,
+      lastSync: T0,
+      unread: [],
+      ...state,
+    });
+    await putRows(page, rows);
+    const kept = await (
+      await libraryOf(page)
+    ).evaluate(
+      (library, [at, signedInAt, absent]) =>
+        library.markSynced(at, signedInAt, absent),
+      [T3, T1, absent] as const,
+    );
+    expect((await syncState(page))?.lastSync).toBe(kept ? T3 : T0);
+    return kept;
+  };
+  expect(await marked({})).toBe(true);
+  expect(await marked({}, { signedInAt: T2 })).toBe(false);
+  expect(await marked({}, { active: false })).toBe(false);
+  expect(await marked({}, { unread: [{ ...mark, from: '' }] })).toBe(false);
+  const deleted = { id: X, deleted: true as const, changedAt: T1 };
+  expect(await marked({ favorites: [deleted] })).toBe(false);
+  expect(await marked({}, {}, [mark])).toBe(true);
+  // A later deletion of it is another one.
+  expect(
+    await marked({ favorites: [{ ...deleted, changedAt: T2 }] }, {}, [mark]),
+  ).toBe(false);
+  // An entry the account does not have is never settled by its refusal.
+  expect(
+    await marked(
+      { favorites: [{ ...favorite('Home', X), changedAt: T1 }] },
+      {},
+      [mark],
+    ),
+  ).toBe(false);
+});
+
+/** Holds the next whole read of the favorites of `page` after the database
+ * answered it, as a large library takes long to be read. */
+async function holdLibrary(page: Page) {
+  await page.evaluate(() => {
+    const store = IDBObjectStore.prototype;
+    const own = Object.getOwnPropertyDescriptor(store, 'getAll')!;
+    const getAll = own.value as (this: IDBObjectStore) => IDBRequest<unknown[]>;
+    store.getAll = function (this: IDBObjectStore) {
+      const request = getAll.call(this);
+      if (this.name !== 'favorites') return request;
+      Object.defineProperty(store, 'getAll', own);
+      const late = {
+        result: [] as unknown[],
+        onsuccess: () => undefined as void,
+      };
+      request.onsuccess = () => {
+        late.result = request.result;
+        Object.assign(window, { releaseLibrary: () => late.onsuccess() });
+      };
+      return late as unknown as typeof request;
+    };
+  });
+  return {
+    reached: page.waitForFunction(() => 'releaseLibrary' in window),
+    release: () =>
+      page.evaluate(() =>
+        (window as unknown as { releaseLibrary: () => void }).releaseLibrary(),
+      ),
+  };
+}
+
+test('a read of the account that ends late never undoes what a newer one found', async ({
+  browser,
+}) => {
+  const { page } = await boundDevice(browser, await signedIn());
+  await openSynced(page);
+  const library = await holdLibrary(page);
+  // Each time it is come back to, My account reads again.
+  await openArea(page, 'plan');
+  await openAccount(page);
+  await library.reached;
+  // Another tab signs out meanwhile.
+  await patchSyncState(page, { active: false });
+  await openArea(page, 'plan');
+  await openArea(page, 'account');
+  await expect(page.locator('#account-in')).toBeHidden();
+  await library.release();
+  // Proving that nothing changes takes time on purpose.
+  await page.waitForTimeout(300);
+  await expect(page.locator('#account-in')).toBeHidden();
 });

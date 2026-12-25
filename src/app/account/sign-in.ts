@@ -28,7 +28,12 @@ import {
   type SyncAccount,
 } from '../../saved-routes';
 import { notify, type SnackbarKind } from '../../snackbar';
-import { syncNow } from '../../sync';
+import {
+  confirmedOutcome,
+  syncNow,
+  syncOutcome,
+  type SyncOutcome,
+} from '../../sync';
 import {
   dropPass,
   readyCheck,
@@ -58,6 +63,8 @@ export interface AccountView {
   codeLimit: Limit | null;
   signInLimit: Limit | null;
   exporting: boolean;
+  /** What this page's last sync came to, read with `known`. */
+  outcome: SyncOutcome;
   /** What the area says below all of it, in English. */
   message: string;
 }
@@ -113,6 +120,9 @@ export class AccountStore extends Store<AccountView> {
   private told: Limit | null = null;
   private limitTimer: number | undefined;
   private waitOnline = onlineAttempt();
+  /** The last read of what the device knows of the account. */
+  private reading: Promise<void> = Promise.resolve();
+  private reads = 0;
 
   constructor() {
     super({
@@ -126,16 +136,26 @@ export class AccountStore extends Store<AccountView> {
       codeLimit: null,
       signInLimit: null,
       exporting: false,
+      outcome: syncOutcome(undefined),
       message: '',
     });
     for (const change of ['account', 'synced'])
       libraryChanges.addEventListener(change, () => void this.read());
   }
 
-  /** Reads what the device knows of the account. */
-  async read(): Promise<void> {
+  /** Reads what the device knows of the account and, while the area shows,
+   * whether all of it is there. */
+  read(): Promise<void> {
+    return (this.reading = this.readAs(++this.reads));
+  }
+  private async readAs(turn: number): Promise<void> {
     const known = await syncAccount().catch(() => undefined);
-    this.show({ read: true, known });
+    const outcome = this.shown
+      ? await confirmedOutcome(known)
+      : syncOutcome(known);
+    // Another one began since: what it finds is newer.
+    if (turn !== this.reads) return this.reading;
+    this.show({ read: true, known, outcome });
     this.signInView(this.shown && !accountOf(this.snapshot()));
   }
   async enter(): Promise<void> {

@@ -368,3 +368,19 @@ export async function device(
   await taken(page);
   return page;
 }
+
+/**
+ * Another tab of `page`'s device, on the planner: the same library and
+ * account, its requests heard by `seen`.
+ */
+export async function anotherTab(
+  page: Page,
+  jar: CookieJar,
+  seen?: (path: string) => void,
+): Promise<Page> {
+  const tab = await page.context().newPage();
+  await routeAccount(tab, jar, seen);
+  await tab.goto(base);
+  await taken(tab);
+  return tab;
+}
