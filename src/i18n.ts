@@ -86,6 +86,8 @@ const pt: Record<string, string> = {
   'Edit favorite': 'Editar favorito',
   'Shared without elevation.': 'Compartilhado sem elevação.',
   'Favorite saved on this device.': 'Favorito salvo neste dispositivo.',
+  'Could not save the favorite on this device.':
+    'Não foi possível salvar o favorito neste dispositivo.',
   'This point': 'Este ponto',
   'E.g. Corner bakery': 'Ex.: Padaria do bairro',
   Icon: 'Ícone',

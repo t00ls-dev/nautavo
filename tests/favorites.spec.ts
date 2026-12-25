@@ -1534,3 +1534,68 @@ for (const language of LANGUAGES)
       say.backup,
     ]);
   });
+
+/** Writes of favorites fail in the page as `how` says. */
+const failWrites = (page: Page, how: 'at once' | 'full') =>
+  page.evaluate((how) => {
+    if (how === 'at once') {
+      const proto = IDBDatabase.prototype;
+      const transaction = Object.getOwnPropertyDescriptor(proto, 'transaction')!
+        .value as IDBDatabase['transaction'];
+      proto.transaction = function (this: IDBDatabase, names, mode, options) {
+        if (mode === 'readwrite')
+          throw new DOMException('Internal error', 'UnknownError');
+        return Reflect.apply(transaction, this, [names, mode, options]);
+      };
+      return;
+    }
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore) {
+      const { transaction } = this;
+      Object.defineProperty(transaction, 'error', {
+        value: new DOMException('Quota exceeded', 'QuotaExceededError'),
+      });
+      transaction.abort();
+      return undefined as never;
+    };
+  }, how);
+for (const language of LANGUAGES)
+  for (const how of ['at once', 'full'] as const)
+    test(`a favorite that storage refuses (${how}) says so in the language of the page (${language})`, async ({
+      browser,
+    }) => {
+      const say = SAID[language];
+      const page = await keeping(browser, { language });
+      await page.setViewportSize({ width: 320, height: 640 });
+      await openFavorites(page);
+      await failWrites(page, how);
+      await hearSnackbar(page);
+      const before = await libraryEntry(page, 'favorites');
+      const sheet = page.locator('#favorite-dialog');
+      const [name, where, error] = ['name', 'where', 'error'].map((field) =>
+        sheet.locator(`#favorite-${field}`),
+      );
+      for (const act of ['add', 'edit'] as const) {
+        if (act === 'add') await page.locator('#add-favorite').click();
+        else await editOf(page, 'Home', language).click();
+        await where.fill('-22.9, -43.1');
+        await name.fill('Bakery');
+        await sheet.locator('#favorite-save').click();
+        await expect(error).toHaveText(say.notStored);
+        await expect(sheet).toBeVisible();
+        await expect(name).toBeFocused();
+        await expect(name).toHaveValue('Bakery');
+        await expect(where).toHaveValue('-22.90000, -43.10000');
+        expect(
+          await error.evaluate((e) => e.scrollWidth <= e.clientWidth),
+        ).toBe(true);
+        // A name in use keeps its own words.
+        if (act === 'edit' && how === 'full') {
+          await name.fill('Work');
+          await sheet.locator('#favorite-save').click();
+          await expect(error).toHaveText(say.taken);
+        }
+        await sheet.locator('#favorite-cancel').click();
+      }
+      expect(await libraryEntry(page, 'favorites')).toEqual(before);
+      expect(await heard(page)).toEqual([]);
+    });
