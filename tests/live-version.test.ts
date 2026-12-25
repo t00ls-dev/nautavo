@@ -97,12 +97,15 @@ console.log(JSON.stringify(
     expect({ code, outputs }).toEqual({ code: 1, outputs: '' });
   };
 
-  it('is the one before the next, of whatever commit it is', async () => {
-    const [one, two, three] = commits;
+  it('is the one before the next', async () => {
+    const [one, two] = commits;
     const { outputs } = await ask([['a', one]], ['a'], [two]);
     expect(outputs).toBe(`publish=true\nprevious=${one}\nover=false\n`);
-    // The one between them too, live when a run stopped halfway.
-    const between = await ask(
+  });
+
+  it('is the one between them too, live when a run stopped halfway', async () => {
+    const [one, two, three] = commits;
+    const { outputs } = await ask(
       [
         ['a', one],
         ['b', one],
@@ -111,7 +114,7 @@ console.log(JSON.stringify(
       ['a', 'b'],
       [three, one],
     );
-    expect(between.outputs).toBe(outputs);
+    expect(outputs).toBe(`publish=true\nprevious=${one}\nover=false\n`);
   });
 
   it('is not published again', async () => {
@@ -128,21 +131,35 @@ console.log(JSON.stringify(
     expect(outputs).toContain('publish=false\n');
   });
 
-  it('has nothing published over it after a rollback, unless it is named', async () => {
-    const [one, two, three] = commits;
-    const back = [
+  describe('after a rollback', () => {
+    const back = () =>
       [
-        ['a', one],
-        ['b', two],
-      ],
-      ['a', 'b', 'a'],
-    ] satisfies [[string, string][], string[]];
-    // The run of before it, run again, and another change.
-    for (const next of [two, three])
-      await refused('rolled back from the version b to a', ...back, [next]);
-    await refused('rolled back', ...back, [two], { PUBLISH_OVER: 'b' });
-    const { outputs } = await ask(...back, [three], { PUBLISH_OVER: 'a' });
-    expect(outputs).toBe(`publish=true\nprevious=${one}\nover=true\n`);
+        [
+          ['a', commits[0]],
+          ['b', commits[1]],
+        ],
+        ['a', 'b', 'a'],
+      ] satisfies [[string, string][], string[]];
+
+    it.each([
+      ['the run of before it, run again', 1, {}],
+      ['another change', 2, {}],
+      ['the run, with another version named', 1, { PUBLISH_OVER: 'b' }],
+    ])('is not published over by %s', (_, next, env) =>
+      refused(
+        'rolled back from the version b to a',
+        ...back(),
+        [commits[next]],
+        env,
+      ),
+    );
+
+    it('is published over once it is named', async () => {
+      const [one, , three] = commits;
+      const env = { PUBLISH_OVER: 'a' };
+      const { outputs } = await ask(...back(), [three], env);
+      expect(outputs).toBe(`publish=true\nprevious=${one}\nover=true\n`);
+    });
   });
 
   it('is found after a rollback to one older than the list', async () => {
@@ -159,26 +176,45 @@ console.log(JSON.stringify(
     );
   });
 
-  it('has nothing published over it when it is not one the next comes after', async () => {
-    const [one, two, three] = commits;
-    await refused('was not published by Deploy', [['a']], ['a'], [two]);
-    await refused(
+  it.each<[string, string, () => Parameters<typeof ask>]>([
+    [
+      'has no commit',
       'was not published by Deploy',
-      [['a', '0123456789ab']],
-      ['a'],
-      [two],
-    );
-    await refused('does not come after', [['a', aside]], ['a'], [two]);
-    await refused('does not come after', [['a', three]], ['a'], [two]);
-    await refused('no longer of', [['a', two]], ['a'], [three, one]);
-    await refused(
+      () => [[['a']], ['a'], [commits[1]]],
+    ],
+    [
+      'is of an unknown commit',
+      'was not published by Deploy',
+      () => [[['a', '0123456789ab']], ['a'], [commits[1]]],
+    ],
+    [
+      'is of another branch',
+      'does not come after',
+      () => [[['a', aside]], ['a'], [commits[1]]],
+    ],
+    [
+      'is of a later commit',
+      'does not come after',
+      () => [[['a', commits[2]]], ['a'], [commits[1]]],
+    ],
+    [
+      'is no longer the one expected',
+      'no longer of',
+      () => [[['a', commits[1]]], ['a'], [commits[2], commits[0]]],
+    ],
+    [
+      'shares the requests with another',
       'divided between versions',
-      [
-        ['a', one],
-        ['b', one],
+      () => [
+        [
+          ['a', commits[0]],
+          ['b', commits[0]],
+        ],
+        ['a', ['a', 'b']],
+        [commits[1]],
       ],
-      ['a', ['a', 'b']],
-      [two],
-    );
-  });
+    ],
+  ])('has nothing published over it when it %s', (_, reason, run) =>
+    refused(reason, ...run()),
+  );
 });

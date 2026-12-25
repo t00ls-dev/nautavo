@@ -296,6 +296,8 @@ for (const mode of [
     });
     await page.goto(base);
     await taken(page);
+    // It is asked as the map comes.
+    if (mode !== 'disabled') await expect.poll(() => requests).toBe(1);
     await page.waitForTimeout(mode === 'timeout' ? 3800 : 350);
     expect(requests).toBe(mode === 'disabled' ? 0 : 1);
     // Zoom 10 in Leaflet is zoom 9 of the 512 px vector tiles.

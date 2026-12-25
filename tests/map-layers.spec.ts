@@ -492,6 +492,8 @@ test('mobile layers stay accessible without overlapping other map controls or th
     ).toBe(true);
   }
   await page.locator('#layers-toggle').click();
+  // As the map comes, when that is after the press.
+  await expect(page.locator('#layers-menu')).toBeVisible();
   // A sheet from the bottom of the screen, over the route panel (#308).
   const menu = (await page.locator('#layers-menu').boundingBox())!;
   expect(menu.x).toBe(0);

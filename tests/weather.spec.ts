@@ -21,6 +21,7 @@ import {
   pauseClock,
   pressMapTool,
   expectSaved,
+  mapLibrary,
 } from './app-helpers';
 const gpx =
   '<gpx><trk><name>Weather route</name><trkseg><trkpt lat="0" lon="0"/><trkpt lat="0" lon="1"/></trkseg></trk></gpx>';
@@ -2460,6 +2461,43 @@ test('changing passage speed selects the wind at the new hour without another re
   expect(calls).toBe(1);
 });
 
+/** Checks that the first weather icon on the map is in the middle of its box. */
+async function expectCentered(page: Page) {
+  const geometry = await page
+    .locator('.weather-marker-symbol')
+    .first()
+    .locator('svg')
+    .evaluate((svg) => {
+      const b = (svg as SVGSVGElement).getBBox();
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    });
+  expect(geometry.x).toBeCloseTo(12, 2);
+  expect(geometry.y).toBeCloseTo(12, 2);
+}
+
+test('a forecast that comes before the map has its icons centered too', async ({
+  page,
+  request,
+}) => {
+  const mapFile = await mapLibrary(request, `${base}plan`);
+  let come = () => {};
+  const wait = new Promise<void>((resolve) => (come = resolve));
+  await page.route(
+    (url) => url.pathname.startsWith(mapFile),
+    async (route) => {
+      await wait;
+      await route.continue();
+    },
+  );
+  await setup(page);
+  await date(page);
+  await fetchWeather(page);
+  await expect(page.locator('.weather-card').first()).toBeVisible();
+  come();
+  await expect(page.locator('.weather-marker').first()).toBeVisible();
+  await expectCentered(page);
+});
+
 for (const [code, name, description] of [
   [0, 'weather-sun', 'Clear sky'],
   [2, 'weather-partly-cloudy', 'Partly cloudy'],
@@ -2497,16 +2535,7 @@ for (const [code, name, description] of [
     await expect(symbol).toHaveCount(1);
     await expect(symbol).toHaveAttribute('aria-hidden', 'true');
     await expect(symbol).toHaveCSS('stroke-width', '2px');
-    const geometry = await page
-      .locator('.weather-marker-symbol')
-      .first()
-      .locator('svg')
-      .evaluate((svg) => {
-        const b = (svg as SVGSVGElement).getBBox();
-        return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-      });
-    expect(geometry.x).toBeCloseTo(12, 2);
-    expect(geometry.y).toBeCloseTo(12, 2);
+    await expectCentered(page);
     await expect(card.locator('.weather-card-conditions')).toContainText(
       description,
     );

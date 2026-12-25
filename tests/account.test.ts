@@ -1630,28 +1630,34 @@ describe('the environments', () => {
       ]);
     });
 
-    it('not with a missing or malformed value', async () => {
-      await refuses('SITE_ORIGIN', { SITE_ORIGIN: '' });
-      await refuses('SITE_ORIGIN', { SITE_ORIGIN: 'http://example.com' });
-      await refuses('EMAIL_FROM', { EMAIL_FROM: 'no-reply@example.com' });
-      await refuses('D1_DATABASE_ID', { D1_DATABASE_ID: 'prod' });
-      await refuses('CLOUDFLARE_ENV', { CLOUDFLARE_ENV: '' });
-      await refuses('no environment', { CLOUDFLARE_ENV: 'unknown' });
-    });
+    it.each([
+      ['SITE_ORIGIN', { SITE_ORIGIN: '' }],
+      ['SITE_ORIGIN', { SITE_ORIGIN: 'http://example.com' }],
+      ['EMAIL_FROM', { EMAIL_FROM: 'no-reply@example.com' }],
+      ['D1_DATABASE_ID', { D1_DATABASE_ID: 'prod' }],
+      ['CLOUDFLARE_ENV', { CLOUDFLARE_ENV: '' }],
+      ['no environment', { CLOUDFLARE_ENV: 'unknown' }],
+    ])(
+      'not with a missing or malformed value: %s, by %o',
+      (reason, env: Record<string, string>) => refuses(reason, env),
+    );
 
-    it('never the preview: neither its build, its profile nor its entry', async () => {
+    it("never the preview's build or profile", async () => {
       const preview = await builtHeaders('preview');
       expect(preview).toContain('X-Robots-Tag: noindex');
       await build(preview);
       await refuses('not of a build for the environment prod');
       await refuses('never published', { CLOUDFLARE_ENV: 'preview' });
-      // Nor a build that names no profile, or none at all.
+    });
+
+    it('never a build that names no profile, or none at all', async () => {
       await build(readRepoFile('public/_headers'));
       await refuses('not of a build');
       await rm(path.join(dir, 'dist/_headers'));
       await refuses('not of a build');
-      // prod with the preview's entry, though built for prod.
-      await build(await builtHeaders('prod'));
+    });
+
+    it("never prod with the preview's entry, though built for prod", async () => {
       const file = path.join(dir, 'wrangler.jsonc');
       const config = await readFile(file, 'utf8');
       const name = '"name": "nautavo-prod",';

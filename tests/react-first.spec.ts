@@ -13,6 +13,7 @@ import {
   closeNetwork,
   COMPUTER,
   exportAs,
+  mapLibrary,
   openArea,
   PHONE,
   previewBase,
@@ -765,8 +766,7 @@ for (const [what, works] of [
     await closeNetwork(page);
     await waitForKept(page);
     await putSaved(page);
-    const html = await (await request.get(`${previewBase}plan`)).text();
-    const mapFile = /data-map="([^ "]+)/.exec(html)![1];
+    const mapFile = await mapLibrary(request, `${previewBase}plan`);
     let map = false;
     await page.route('**/assets/*', (route) => {
       map ||= route.request().url().endsWith(mapFile);

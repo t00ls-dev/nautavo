@@ -420,6 +420,7 @@ test('long press on the map cannot start a native text selection, but the panel 
     panelText: false,
   });
   // Page selection is off only while a finger is on the map.
+  await mapReady(page);
   const box = (await page.locator('#map').boundingBox())!;
   const session = await context.newCDPSession(page);
   await session.send('Input.dispatchTouchEvent', {

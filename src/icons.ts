@@ -203,7 +203,12 @@ export function iconControl(
 
 /** Center the painted geometry, not the SVG baseline or unused viewBox space. */
 export function centerIcon(svg: SVGSVGElement): void {
-  const box = svg.getBBox();
+  // Of a copy in the page: a marker made before the map is there is not.
+  const copy = svg.cloneNode(true) as SVGSVGElement;
+  Object.assign(copy.style, { position: 'absolute', visibility: 'hidden' });
+  document.body.append(copy);
+  const box = copy.getBBox();
+  copy.remove();
   if (!box.width || !box.height) return;
   const group = document.createElementNS(SVG_NS, 'g');
   group.setAttribute(

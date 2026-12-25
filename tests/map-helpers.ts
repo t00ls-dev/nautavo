@@ -94,10 +94,10 @@ export async function mapReady(page: Page) {
   await page.waitForFunction(() =>
     (
       window as unknown as {
-        plannerMap: { gl(): { loaded(): boolean } | null };
+        plannerMap?: { gl(): { loaded(): boolean } | null };
       }
     ).plannerMap
-      .gl()
+      ?.gl()
       ?.loaded(),
   );
 }
@@ -109,9 +109,9 @@ export async function mapIdle(page: Page) {
   await page.waitForFunction(() => {
     const gl = (
       window as unknown as {
-        plannerMap: { gl(): { isMoving(): boolean } | null };
+        plannerMap?: { gl(): { isMoving(): boolean } | null };
       }
-    ).plannerMap.gl();
+    ).plannerMap?.gl();
     return !!gl && !gl.isMoving();
   });
 }

@@ -1,6 +1,7 @@
 import {
   expect,
   test,
+  type APIRequestContext,
   type BrowserContext,
   type Page,
   type Route,
@@ -728,6 +729,12 @@ export async function openTab(page: Page, id: RouteTab) {
     return;
   }
   await page.locator(`#tab-${id}`).click();
+}
+
+/** The address of MapLibre's file, as the page at `url` names it. */
+export async function mapLibrary(request: APIRequestContext, url: string) {
+  const html = await (await request.get(url)).text();
+  return /data-map="([^ "]+)/.exec(html)?.[1] ?? '/assets/maplibre-gl-';
 }
 
 /** Waits until the app answers: at once in the current one, which does as its
