@@ -19,6 +19,8 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 - Actions say how they went where it was missing or lost: Save backup says that its download started, a link that could not be copied says so, a deleted route or favorite place keeps its Undo in view in a long list, and an answer that comes late to the sheet of a favorite place no longer changes the one opened after it.
 - My account says Synced at only when everything saved on this device is on the account. It could say so with a change still to be sent.
+- While navigating or simulating, on a road the route uses both ways, the way travelled and the way ahead both show at every zoom, the green inside a wider gray line on the road itself.
+- On the map of a recorded activity, the labels of the top speed, the highest heart rate and the highest point no longer cover one another, the start or the end; one with no room beside its point stands farther, with a thin line to it.
 
 ## 2026-12-25
 
