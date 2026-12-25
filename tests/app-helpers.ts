@@ -957,6 +957,59 @@ export function snackbarShown(page: Page, region: string) {
 }
 export const SNACKBAR_GONE = { bars: 0, said: '' };
 
+/** Words the snackbar's live region was given (`hearSnackbar`). */
+interface Heard {
+  text: string;
+  /** The dialog the region was in then, by its id, or `page`. */
+  where: string;
+  /** Milliseconds since a dialog last closed, or since the region was put
+   * there if that was later. */
+  settled: number;
+}
+/**
+ * Keeps, from now on, every text the snackbar's live region is given, also one
+ * taken away before it could be heard (`heard`).
+ */
+export const hearSnackbar = (page: Page) =>
+  page.evaluate(() => {
+    const heard: Heard[] = [];
+    Object.assign(window, { heard });
+    let since = -Infinity;
+    const LIVE = '#snackbar [role="status"]';
+    new MutationObserver((records) => {
+      const live = document.querySelector(LIVE);
+      let given = false;
+      for (const { type, target, addedNodes } of records) {
+        if (
+          (type === 'attributes' && !(target as HTMLDialogElement).open) ||
+          [...addedNodes].some((node) => node.contains(live))
+        )
+          since = performance.now();
+        else given ||= !!live?.contains(target);
+      }
+      if (!given || !live?.textContent) return;
+      heard.push({
+        text: live.textContent,
+        where: live.closest('dialog')?.id ?? 'page',
+        settled: performance.now() - since,
+      });
+    }).observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributeFilter: ['open'],
+    });
+  });
+/** What `hearSnackbar` kept so far of `words`, or all of it. */
+export const heard = (page: Page, words?: string) =>
+  page.evaluate(
+    (words) =>
+      (window as unknown as { heard: Heard[] }).heard.filter(
+        ({ text }) => words === undefined || text === words,
+      ),
+    words,
+  );
+
 /**
  * How a screen reader meets the snackbar of `region`: its live region says
  * the words alone, the words on the bar are not said twice, and its ×, out

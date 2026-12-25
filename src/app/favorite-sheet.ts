@@ -2,7 +2,7 @@ import { favoriteDialog, type FavoriteEdit } from '../favorite-dialog';
 import { getPosition, gpsPoint, positionView } from '../location';
 import type { Favorite } from '../saved-routes';
 import { defaultPhotonUrl, searchAddress } from '../search';
-import { notify } from '../snackbar';
+import { notify, say } from '../snackbar';
 import { favorites, map, planner } from './sessions';
 
 /** The sheet of src/favorite-dialog.ts, wired the first time it opens. */
@@ -16,19 +16,20 @@ function open(edit: FavoriteEdit): void {
   });
   sheet(edit);
 }
-const saved = () =>
-  notify({
-    kind: 'success',
-    message: 'Favorite saved on this device.',
-    from: document.getElementById('add-favorite')!,
-  });
+const SAVED = 'Favorite saved on this device.';
 
 export function addFavorite(): void {
   open({
     title: 'Add favorite',
     name: '',
     kind: 'place',
-    save: (...place) => favorites.add(...place).then(saved),
+    save: (...place) => favorites.add(...place),
+    saved: () =>
+      notify({
+        kind: 'success',
+        message: SAVED,
+        from: document.getElementById('add-favorite')!,
+      }),
   });
 }
 export function changeFavorite({
@@ -44,6 +45,8 @@ export function changeFavorite({
     kind: kind ?? 'place',
     coord,
     place,
-    save: (...changed) => favorites.change(id, ...changed).then(saved),
+    save: (...changed) => favorites.change(id, ...changed),
+    // Its row shows the change, with a notice showing left as it is.
+    saved: () => say(SAVED),
   });
 }

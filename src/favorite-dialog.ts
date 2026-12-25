@@ -36,6 +36,8 @@ export interface FavoriteEdit {
     coord: Coord,
     place?: string,
   ) => Promise<unknown>;
+  /** Says it was stored, once the sheet has closed. */
+  saved: () => void;
 }
 
 /**
@@ -171,13 +173,16 @@ export function favoriteDialog(services: {
       place = chosen;
     if (!place) return;
     error.hidden = true;
-    void edit
-      .save(name.value, kind(), place.coord, place.place)
-      .then(() => dialog.close())
-      .catch((e: unknown) => {
+    void edit.save(name.value, kind(), place.coord, place.place).then(
+      () => {
+        dialog.close();
+        edit.saved();
+      },
+      (e: unknown) => {
         fail((e as Error).message);
         name.focus();
-      });
+      },
+    );
   };
   return (edit: FavoriteEdit) => {
     current = edit;

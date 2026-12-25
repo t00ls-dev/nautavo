@@ -25,13 +25,17 @@ import {
   snackbarShown,
   snackbarSpeech,
   SNACKBAR_GONE,
+  hearSnackbar,
+  heard,
   openArea,
   expectSaved,
   openFavorites,
+  exportAs,
+  pauseClock,
 } from './app-helpers';
 import { closeDevices, device } from './account-browser';
 import { failReads, type Failing, type Store } from './failing-reads';
-import { favorite, record } from './library-fixture';
+import { favorite, record, uuid } from './library-fixture';
 import { mockBasemap } from './map-helpers';
 
 const start = '-22.930929, -43.238286',
@@ -241,6 +245,7 @@ for (const [language, said, width] of [
     await page.setViewportSize({ width, height: 640 });
     const { sheet, id, edit, save } = await editBesideTab(page, language, true);
     // Tab A saves: the sheet stays open with the reason, and no success.
+    await hearSnackbar(page);
     await sheet.getByRole('button', { name: save, exact: true }).click();
     const error = sheet.locator('#favorite-error');
     await expect(error).toHaveText(said);
@@ -256,6 +261,7 @@ for (const [language, said, width] of [
       true,
     );
     expect(await snackbarShown(page, '#snackbar')).toEqual(SNACKBAR_GONE);
+    expect(await heard(page)).toEqual([]);
     // The list is read again: the deleted row leaves it.
     await expectSaved(page, { places: 0 });
     await expect(
@@ -280,9 +286,10 @@ test('saving the edit of a favorite another tab left alone saves it under its id
   const { sheet, id, save } = await editBesideTab(page, 'en', false);
   await sheet.getByRole('button', { name: save, exact: true }).click();
   await expect(sheet).toBeHidden();
-  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
-    'Favorite saved on this device.',
-  );
+  // Its row shows it: said, with no bar.
+  await expect
+    .poll(() => snackbarShown(page, '#snackbar'))
+    .toEqual({ bars: 0, said: 'Favorite saved on this device.' });
   await expect(page.locator('#favorite-list .library-open strong')).toHaveText(
     'My home',
   );
@@ -1167,4 +1174,167 @@ for (const language of ['en', 'pt'] as const)
     });
     expect(await surfaceLayout(page, '#settings-area')).toEqual(opened);
     await page.context().close();
+  });
+
+// What an action says of itself (#501): what shows, what a screen reader is
+// told, once, and never a success that was not confirmed.
+
+/** The texts and names these tests read, in both languages. */
+const SAID = {
+  en: {
+    saved: 'Favorite saved on this device.',
+    copied: 'Link copied.',
+    edit: 'Edit favorite',
+    taken: 'A favorite with this name already exists.',
+    notStored: 'Could not save the favorite on this device.',
+    backup: 'Backup download started.',
+    notSaved: 'Backup not saved',
+    deletedPlace: 'Favorite deleted.',
+    deletedRoute: 'Saved route deleted.',
+    undo: 'Undo',
+  },
+  pt: {
+    saved: 'Favorito salvo neste dispositivo.',
+    copied: 'Link copiado.',
+    edit: 'Editar favorito',
+    taken: 'Já existe um favorito com este nome.',
+    notStored: 'Não foi possível salvar o favorito neste dispositivo.',
+    backup: 'Download do backup iniciado.',
+    notSaved: 'Backup não salvo',
+    deletedPlace: 'Favorito excluído.',
+    deletedRoute: 'Rota salva excluída.',
+    undo: 'Desfazer',
+  },
+};
+const LANGUAGES = ['en', 'pt'] as const;
+type Said = keyof typeof SAID;
+/** A device with a saved route, and Home and Work as favorites. */
+const keeping = (
+  browser: Browser,
+  options: Parameters<typeof device>[1] = {},
+) =>
+  device(browser, {
+    rows: {
+      routes: [record()],
+      favorites: [favorite(), favorite('Work', uuid(3))],
+    },
+    ...options,
+  });
+/** The Edit button of the favorite `name`. */
+const editOf = (page: Page, name: string, language: Said = 'en') =>
+  page.getByRole('button', {
+    name: `${SAID[language].edit}: ${name}`,
+    exact: true,
+  });
+/** Copies the saved route's link, whose notice is left showing. */
+async function copyLink(page: Page, language: Said) {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openArea(page, 'saved');
+  await page.locator('#saved-list .library-open').click();
+  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+  await exportAs(page, 'share');
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+    SAID[language].copied,
+  );
+}
+
+for (const language of LANGUAGES)
+  for (const before of ['no', 'a gone', 'a showing'] as const)
+    for (const act of ['edited', 'added'] as const)
+      test(`a favorite ${act} after ${before} notice is said once, on the page, after its sheet closed (${language})`, async ({
+        browser,
+      }) => {
+        const say = SAID[language];
+        const page = await keeping(browser, { language });
+        const bar = page.locator('#snackbar .snackbar-message');
+        if (before !== 'no') await copyLink(page, language);
+        if (before === 'a gone')
+          await page.locator('#snackbar .snackbar-dismiss').click();
+        await openFavorites(page);
+        const sheet = page.locator('#favorite-dialog');
+        if (act === 'added') await page.locator('#add-favorite').click();
+        else await editOf(page, 'Home', language).click();
+        await expect(sheet).toBeVisible();
+        if (act === 'added')
+          await sheet.locator('#favorite-where').fill('-22.9, -43.1');
+        // The new name puts an edited one after Work.
+        const name = act === 'added' ? 'Bakery' : 'Zoo';
+        await sheet.locator('#favorite-name').fill(name);
+        // Longer in the sheet than a region moved there waits for its words.
+        await page.waitForTimeout(150);
+        await hearSnackbar(page);
+        await sheet.locator('#favorite-save').click();
+        await expect(sheet).toBeHidden();
+        await expect
+          .poll(async () => (await heard(page, say.saved)).length)
+          .toBeGreaterThan(0);
+        // Nothing else comes, and nothing takes the words away.
+        await page.waitForTimeout(300);
+        const words = await heard(page, say.saved);
+        expect(words).toEqual([
+          { text: say.saved, where: 'page', settled: expect.any(Number) },
+        ]);
+        expect(words[0].settled).toBeGreaterThanOrEqual(99);
+        await expect(page.locator('body > #snackbar [role=status]')).toHaveText(
+          say.saved,
+        );
+        // An edit shows in its row alone: a notice showing stays, readable.
+        if (act === 'added') await expect(bar).toHaveText(say.saved);
+        else if (before === 'a showing') {
+          await expect(bar).toHaveText(say.copied);
+          await expect(bar).not.toHaveAttribute('aria-hidden');
+        } else await expect(bar).toHaveCount(0);
+        await expect(page.locator('#favorite-list strong')).toHaveText(
+          act === 'added' ? ['Bakery', 'Home', 'Work'] : ['Work', 'Zoo'],
+        );
+        await expect(
+          act === 'added'
+            ? page.locator('#add-favorite')
+            : editOf(page, 'Zoo', language),
+        ).toBeFocused();
+      });
+
+test('the words of an edit are still said when the notice showing leaves just before them', async ({
+  browser,
+}) => {
+  const page = await keeping(browser);
+  await page.clock.install();
+  await pauseClock(page);
+  await copyLink(page, 'en');
+  await openFavorites(page);
+  await editOf(page, 'Home').click();
+  const sheet = page.locator('#favorite-dialog');
+  await sheet.locator('#favorite-name').fill('Zoo');
+  await hearSnackbar(page);
+  await page.clock.runFor(7950);
+  await sheet.locator('#favorite-save').click();
+  await expect(sheet).toBeHidden();
+  await page.clock.runFor(60);
+  expect(await heard(page, SAID.en.saved)).toEqual([]);
+  await page.clock.runFor(1000);
+  await expect(page.locator('#snackbar .snackbar-bar')).toHaveCount(0);
+  expect(await heard(page, SAID.en.saved)).toHaveLength(1);
+});
+
+for (const language of LANGUAGES)
+  test(`the edit of a favorite to a name in use says why and never that it was saved (${language})`, async ({
+    browser,
+  }) => {
+    const say = SAID[language];
+    const page = await keeping(browser, { language });
+    await copyLink(page, language);
+    await openFavorites(page);
+    await editOf(page, 'Home', language).click();
+    const sheet = page.locator('#favorite-dialog');
+    await sheet.locator('#favorite-name').fill('Work');
+    await hearSnackbar(page);
+    await sheet.locator('#favorite-save').click();
+    await expect(sheet.locator('#favorite-error')).toHaveText(say.taken);
+    await expect(sheet.locator('#favorite-name')).toBeFocused();
+    await page.waitForTimeout(300);
+    await expect(sheet).toBeVisible();
+    expect(await heard(page)).toEqual([]);
+    await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+      say.copied,
+    );
   });
