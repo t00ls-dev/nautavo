@@ -4,6 +4,20 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
+## 2026-12-25
+
+### Changed
+
+- An imported track stays as it was recorded. Aligning it to the roads starts only with Calculate route, as a step of its own that Undo takes back, and no longer by itself after the import.
+- On a first visit over a slow connection, Plan shows its text sooner, above all in Portuguese, while the rest of the page still loads.
+
+### Fixed
+
+- Going to another area before the page of a route link has finished loading keeps the route.
+- A file chosen in Import before the page has finished loading is imported.
+- On an imported track, Try again after an edit that could not be calculated keeps the rest of the track as it was, instead of calculating the whole route anew.
+- The weather icons on the map are centered also when the forecast comes before the map.
+
 ## 2026-12-22
 
 ### Fixed
