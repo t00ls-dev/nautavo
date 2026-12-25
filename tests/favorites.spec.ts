@@ -1,5 +1,11 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, type Browser, type Page } from '@playwright/test';
+import {
+  test,
+  expect,
+  type Browser,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import {
   base,
   libraryEntry,
@@ -647,6 +653,43 @@ async function savedBackup(page: Page) {
     favorites: json.favorites.map((f) => f.name),
   };
 }
+
+/** What `button` draws. */
+const drawing = (button: Locator) => button.locator('svg').innerHTML();
+for (const language of ['en', 'pt'] as const)
+  test(`Import backup draws a page an arrow enters, apart from Save backup and Import in Plan (${language})`, async ({
+    browser,
+  }) => {
+    const page = await failing(browser, [], { language });
+    const plan = page.locator('label:has(#import)');
+    await expect(plan.locator('svg')).toHaveClass(/icon-upload/);
+    const upload = await drawing(plan);
+    await openArea(page, 'settings');
+    const save = page.locator('#backup-routes'),
+      restore = page.locator('label:has(#restore-routes)');
+    await expect(save.locator('svg')).toHaveClass(/icon-download/);
+    const icon = restore.locator('svg');
+    await expect(icon).toHaveClass(/icon-import/);
+    await expect(icon).toHaveAttribute('aria-hidden', 'true');
+    expect(
+      new Set([upload, await drawing(save), await drawing(restore)]).size,
+    ).toBe(3);
+    await expect(page.locator('#restore-routes')).toHaveAccessibleName(
+      language === 'pt' ? 'Importar backup' : 'Import backup',
+    );
+    // Each on one line, their icons of one size in one column.
+    for (const width of [320, 360, 390, 430, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const [own, other] = await Promise.all(
+        [icon, save.locator('svg')].map((svg) => svg.boundingBox()),
+      );
+      expect(own).toMatchObject({ x: other!.x, width: 20, height: 20 });
+      const rows = await Promise.all(
+        [save, restore].map(async (row) => (await row.boundingBox())!.height),
+      );
+      expect(rows[1]).toBe(rows[0]);
+    }
+  });
 
 for (const stores of [
   ['favorites'],

@@ -111,6 +111,9 @@ const paths = {
     '<path d="M4 12a8 8 0 0 1 14-5l2 2m0-4v4h-4m4 3a8 8 0 0 1-14 5l-2-2m0 4v-4h4"/>',
   refresh: '<path d="M20 12a8 8 0 1 1-3-6.2M20 4v4h-4"/>',
   download: '<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/>',
+  // Import backup (#542): a page an arrow enters.
+  import:
+    '<path d="M7 8V5a2 2 0 0 1 2-2h6l5 5v11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-3M14.5 3.5V9H20M2 12h11m0 0-3.5-3.5M13 12l-3.5 3.5"/>',
   // The optional account: My account in the main navigation, its badge and
   // Sign out.
   person:

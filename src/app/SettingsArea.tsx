@@ -269,7 +269,7 @@ function Backup() {
           {t('Save backup')}
         </button>
         <label className="file-button settings-row">
-          <Icon name="upload" />
+          <Icon name="import" />
           <span id="restore-label">{t('Import backup')}</span>
           <FileField
             id="restore-routes"
