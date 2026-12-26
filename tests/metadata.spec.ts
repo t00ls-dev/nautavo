@@ -276,8 +276,6 @@ for (const language of ['en', 'pt'] as const)
     await page.goto(`${base}help?lang=${language}#v2=abc`);
     const article = page.locator(`#help-${language}`);
     const links = article.locator('.help-index a');
-    // One link per section, in order.
-    expect(await links.count()).toBe(await article.locator('h2').count());
     const link = links.filter({
       hasText: language === 'pt' ? 'Atenção' : 'Attention',
     });
@@ -297,6 +295,46 @@ for (const language of ['en', 'pt'] as const)
   });
 
 for (const language of ['en', 'pt'] as const)
+  test(`the help and What's new fit from 320 px to desktop, with a wide font too, in ${language}`, async ({
+    page,
+  }) => {
+    await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
+    for (const path of ['help', 'changelog', 'changelog-2026-11']) {
+      await page.goto(`${base}${path}?lang=${language}`);
+      const article = page.locator(`#${path}-${language}`);
+      await expect(article).toBeVisible();
+      for (const font of ['', 'DejaVu Sans']) {
+        await article.evaluate((root, name) => {
+          root.style.fontFamily = name;
+        }, font);
+        for (const width of [320, 360, 390, 430, 1280]) {
+          await page.setViewportSize({ width, height: 700 });
+          const outside = await article.evaluate((root) =>
+            [...root.querySelectorAll('h1, h2, h3, p, li, a')]
+              .filter((part) => {
+                const { left, right } = part.getBoundingClientRect();
+                return (
+                  left < 0 ||
+                  right > document.documentElement.clientWidth ||
+                  (part.localName !== 'a' &&
+                    part.scrollWidth > part.clientWidth + 1)
+                );
+              })
+              .map((part) => part.textContent),
+          );
+          expect(outside, `${path} at ${width} px ${font}`).toEqual([]);
+          expect(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+            `${path} at ${width} px ${font}`,
+          ).toBe(true);
+        }
+      }
+    }
+  });
+
+for (const language of ['en', 'pt'] as const)
   test(`Navi sits beside Create a route without covering its text, from 200% text on a phone to desktop, in ${language}`, async ({
     page,
   }) => {
@@ -311,13 +349,13 @@ for (const language of ['en', 'pt'] as const)
       // Decorative: no name, no tab stop.
       await expect(art).toHaveAttribute('alt', '');
       await expect(art).not.toHaveAttribute('tabindex');
-      await expect(card.locator('h2')).toHaveText(
+      await expect(card.locator('h3')).toHaveText(
         language === 'pt' ? 'Criar uma rota' : 'Create a route',
       );
       expect(
         await overlapping(page, [
           '.help-navi-hello',
-          '.help-navi h2',
+          '.help-navi h3',
           '.help-navi-lead',
           '.help-navi-art',
         ]),
@@ -325,7 +363,7 @@ for (const language of ['en', 'pt'] as const)
       ).toEqual([]);
       const inside = await card.evaluate((box) => {
         const outer = box.getBoundingClientRect();
-        return [...box.querySelectorAll('p, h2, img')].every((e) => {
+        return [...box.querySelectorAll('p, h3, img')].every((e) => {
           const r = e.getBoundingClientRect();
           return (
             r.left >= outer.left &&

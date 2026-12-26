@@ -198,7 +198,8 @@ for (const version of ['v1', 'v2'] as const)
     }
   });
 
-/** Every section of Help a link may name (`?section=`), as of 2026-12-22. */
+/** Every section of Help a link may name (`?section=`): the 26 of 2026-12-22,
+ * then the ones added since. */
 const SECTIONS = [
   'create',
   'layers',
@@ -226,6 +227,12 @@ const SECTIONS = [
   'settings',
   'privacy',
   'open-source',
+  'import',
+  'start',
+  'tasks',
+  'analyses',
+  'controls',
+  'about',
 ];
 for (const language of ['en', 'pt'] as const)
   test(`?section= opens Help at each of its sections and keeps the route for the planner, in ${language}`, async ({
@@ -283,6 +290,23 @@ test("without JavaScript, What's new leads to its earlier months and back, all o
   await expect(first.last()).toBeVisible();
   await page.locator('#changelog-2026-11-en a[href="./changelog"]').click();
   await expect(page).toHaveURL(`${previewBase}changelog`);
+  await context.close();
+});
+
+test('without JavaScript, the index of Help opens each section', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await closeNetwork(page);
+  await page.goto(`${previewBase}help`);
+  for (const section of ['create', 'import', 'account', 'about']) {
+    await page
+      .locator(`#help-en .help-index [data-section=${section}]`)
+      .click();
+    await expect(page.locator(`#${section}-en`)).toBeInViewport();
+    await page.goBack();
+  }
   await context.close();
 });
 

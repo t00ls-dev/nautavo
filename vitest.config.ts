@@ -7,6 +7,7 @@ const PAGES = [
   'analytics',
   'changelog',
   'dev-mode',
+  'help',
   'i18n',
   'security-headers',
   'seo',
