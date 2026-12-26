@@ -899,21 +899,21 @@ import navi from '../../brand/navi.webp?url';
     afastar, ou toque duas vezes, segure e arraste para cima ou para baixo; ao
     soltar, o mapa volta para a sua posição e continua seguindo você. Arraste o
     mapa com um dedo para olhar em volta, ou gire-o com dois dedos. A rota à
-    frente é verde e a parte já percorrida, cinza, com o caminho à frente sempre
-    por cima; onde a rota usa uma via nos dois sentidos, de perto as duas
-    passagens aparecem lado a lado, cada uma à direita do seu sentido. Você é o
-    ponto verde, com o cone apontando o caminho. O botão da rota mostra a rota
-    inteira, onde também dá para ampliar e arrastar. Sempre que o mapa não
-    estiver seguindo você como de costume, Centralizar, no canto inferior
-    esquerdo, volta ao normal. Com o mapa girado, a bússola mostra onde fica o
-    norte; toque nela para pôr o norte para cima (seguindo você, o mapa fica com
-    o norte para cima até Centralizar). Um aviso no mapa diz quando o GPS está
-    sendo aguardado ou o sinal está fraco. O mapa da navegação é desenhado pelo
-    navegador a partir dos dados vetoriais do OpenFreeMap, então os nomes das
-    ruas ficam na posição de leitura, por mais que o mapa gire; os créditos
-    ficam no botão i, no canto inferior direito. Sem os dados do mapa, a rota e
-    a sua posição continuam na tela sobre um fundo neutro, e um navegador que
-    não consegue desenhar mapas (sem WebGL) mostra só as indicações.
+    frente é verde e a parte já percorrida é uma linha cinza mais larga por
+    baixo dela; numa via que a rota usa nos dois sentidos, o cinza aparece dos
+    dois lados do verde depois que você passou por ali. Você é o ponto verde,
+    com o cone apontando o caminho. O botão da rota mostra a rota inteira, onde
+    também dá para ampliar e arrastar. Sempre que o mapa não estiver seguindo
+    você como de costume, Centralizar, no canto inferior esquerdo, volta ao
+    normal. Com o mapa girado, a bússola mostra onde fica o norte; toque nela
+    para pôr o norte para cima (seguindo você, o mapa fica com o norte para cima
+    até Centralizar). Um aviso no mapa diz quando o GPS está sendo aguardado ou
+    o sinal está fraco. O mapa da navegação é desenhado pelo navegador a partir
+    dos dados vetoriais do OpenFreeMap, então os nomes das ruas ficam na posição
+    de leitura, por mais que o mapa gire; os créditos ficam no botão i, no canto
+    inferior direito. Sem os dados do mapa, a rota e a sua posição continuam na
+    tela sobre um fundo neutro, e um navegador que não consegue desenhar mapas
+    (sem WebGL) mostra só as indicações.
   </p>
   <p>
     Um aviso curto de segurança aparece sempre que a navegação começa: evite
@@ -1010,18 +1010,19 @@ import navi from '../../brand/navi.webp?url';
     minuto ou mais (aberto no computador, fechado no celular); passar o ponteiro
     ou o dedo sobre eles mostra cada valor naquele ponto, o tempo desde a
     partida e a hora, e marca o ponto no mapa. O mapa indica a velocidade
-    máxima, a maior frequência cardíaca e o ponto mais alto. Em Camadas do mapa,
-    Colorir a rota colore o trajeto pela velocidade, frequência cardíaca,
-    potência ou inclinação: cinco faixas espaçadas por igual dentro dos valores
-    da própria atividade (sem os 5 % mais lentos e mais rápidos), com os limites
-    na legenda, já que o Nautavo não guarda um perfil do ciclista, como a
-    frequência cardíaca máxima. Pavimento e Luz do dia precisam da rota do
-    planejador e ficam desligadas com uma atividade aberta; a coloração
-    escolhida aqui não fica guardada, e a do planejador volta ao fechar.
-    Reproduzir atividade reproduz sobre o mapa livre, no ritmo gravado, a 1×,
-    10×, 60× ou 300× do tempo real. O cartão embaixo é uma página de dados, como
-    num ciclocomputador: o tempo pedalado e a distância, e campos de velocidade,
-    frequência cardíaca, cadência, potência, equilíbrio de potência
+    máxima, a maior frequência cardíaca e o ponto mais alto; um rótulo sem
+    espaço ao lado do seu ponto fica mais longe, com uma linha fina até ele. Em
+    Camadas do mapa, Colorir a rota colore o trajeto pela velocidade, frequência
+    cardíaca, potência ou inclinação: cinco faixas espaçadas por igual dentro
+    dos valores da própria atividade (sem os 5 % mais lentos e mais rápidos),
+    com os limites na legenda, já que o Nautavo não guarda um perfil do
+    ciclista, como a frequência cardíaca máxima. Pavimento e Luz do dia precisam
+    da rota do planejador e ficam desligadas com uma atividade aberta; a
+    coloração escolhida aqui não fica guardada, e a do planejador volta ao
+    fechar. Reproduzir atividade reproduz sobre o mapa livre, no ritmo gravado,
+    a 1×, 10×, 60× ou 300× do tempo real. O cartão embaixo é uma página de
+    dados, como num ciclocomputador: o tempo pedalado e a distância, e campos de
+    velocidade, frequência cardíaca, cadência, potência, equilíbrio de potência
     esquerda/direita, altitude, inclinação e subida acumulada, com temperatura e
     hora para acrescentar; os campos ocupam o menor número de linhas que a tela
     permite. Dados exibidos, ao lado dos botões do mapa, escolhe os campos,

@@ -288,7 +288,8 @@ export function setupActivityCharts(deps: {
           className: 'chart-cursor',
           size: [16, 16],
           anchor: [8, 8],
-          z: 3,
+          // Above the peaks' labels: one never hides the place.
+          z: 5,
           group: deps.group,
         });
     };

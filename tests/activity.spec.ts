@@ -1,6 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
-import { base, coveredControls, overlapping, setLanguage } from './app-helpers';
-import { mapReady, mockBasemap } from './map-helpers';
+import {
+  base,
+  boxSettled,
+  coveredControls,
+  openArea,
+  overlapping,
+  setLanguage,
+} from './app-helpers';
+import { mapReady, mockBasemap, turnMap } from './map-helpers';
 import {
   activityGpx,
   clusteredPeaksRide,
@@ -431,6 +438,494 @@ test('a value the activity did not record is not offered as a coloring (#156)', 
   ).toHaveCount(0);
 });
 
+/** What `peakLabels.read` gives for the labels on screen now (#544). */
+interface PeakRead {
+  /** Everything a drawn label or its line covers, and labels missing. */
+  problems: string[];
+  /** Each label's middle from its point, px; null while it is hidden. */
+  at: ({ x: number; y: number } | null)[];
+}
+/**
+ * Puts `window.peakLabels` in the page: `read` checks the labels as drawn now,
+ * `painted` as the next frame draws them. The labels take one font.
+ */
+function peakLabelsInPage() {
+  type Point = { x: number; y: number };
+  const all = (selector: string) => [
+    ...document.querySelectorAll<HTMLElement>(selector),
+  ];
+  const drawn = (e: Element) => e.checkVisibility({ visibilityProperty: true });
+  const box = (e: Element) => e.getBoundingClientRect();
+  /** Boxes overlap by more than the half pixel layout rounds away. */
+  const meet = (a: DOMRect, b: DOMRect) =>
+    Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+  // Markers stand on whole pixels: what passes 1 px inside an edge is on it.
+  const inside = ({ x, y }: Point, b: DOMRect, edge = 1) =>
+    x > b.left + edge &&
+    x < b.right - edge &&
+    y > b.top + edge &&
+    y < b.bottom - edge;
+  const read = () => {
+    const map = box(document.querySelector('#map')!);
+    const covers = all(
+      '#sheet, #sheet header, #map-note, #map > .map-corner > *, #map > .map-credits',
+    )
+      .filter(drawn)
+      .map(box);
+    const ends = all('.activity-marker').map(box);
+    const problems: string[] = [];
+    const labels = all('.activity-peak').map((chip) => {
+      const marker = box(chip.parentElement!),
+        point = { x: marker.left, y: marker.top },
+        line = chip.parentElement!.querySelector('.activity-peak-line');
+      // The line's own box is turned with it: its points, one each 1%.
+      const { a, b } = new DOMMatrix(
+        line ? getComputedStyle(line).transform : '',
+      );
+      const length = line instanceof HTMLElement ? line.offsetWidth : 0;
+      // The square its ring takes, as drawn.
+      const ring =
+        parseFloat(getComputedStyle(chip.parentElement!, '::before').width) / 2;
+      return {
+        name: chip.textContent,
+        point,
+        ring: new DOMRect(point.x - ring, point.y - ring, 2 * ring, 2 * ring),
+        box: box(chip),
+        drawn: drawn(chip),
+        line:
+          line && drawn(line)
+            ? Array.from({ length: 100 }, (_, i) => ({
+                x: point.x + (a * length * i) / 100,
+                y: point.y + (b * length * i) / 100,
+              }))
+            : [],
+      };
+    });
+    for (const label of labels) {
+      const seen = (edge: number) =>
+        inside(label.point, map, edge) &&
+        !covers.some((c) => inside(label.point, c, -edge));
+      if (label.drawn ? !seen(-1) : seen(1))
+        problems.push(
+          `${label.name} ${label.drawn ? 'without its point' : 'missing'}`,
+        );
+      if (!label.drawn) continue;
+      const others = labels.filter((other) => other !== label && other.drawn);
+      const hits: [string, boolean][] = [
+        [
+          'leaves the map',
+          label.box.left < map.left - 0.5 ||
+            label.box.top < map.top - 0.5 ||
+            label.box.right > map.right + 0.5 ||
+            label.box.bottom > map.bottom + 0.5,
+        ],
+        ['is under the interface', covers.some((c) => meet(c, label.box))],
+        ['covers an end', ends.some((end) => meet(end, label.box))],
+        ['covers a label', others.some((other) => meet(other.box, label.box))],
+        // Also one that shows in part at an edge, its own label hidden.
+        [
+          "covers a point's ring",
+          labels.some((o) => o !== label && meet(o.ring, label.box)),
+        ],
+        [
+          'has its line over an end',
+          ends.some(
+            (end) =>
+              !inside(label.point, end, -1) &&
+              label.line.some((p) => inside(p, end)),
+          ),
+        ],
+        [
+          'has its line over a label',
+          others.some((o) => label.line.some((p) => inside(p, o.box))),
+        ],
+      ];
+      for (const [what, is] of hits)
+        if (is) problems.push(`${label.name} ${what}`);
+    }
+    return {
+      problems,
+      at: labels.map(({ point, box, drawn }) =>
+        drawn
+          ? {
+              x: box.left + box.width / 2 - point.x,
+              y: box.top + box.height / 2 - point.y,
+            }
+          : null,
+      ),
+    };
+  };
+  /** The labels as the next frame paints them, after the app's size observers. */
+  const painted = () =>
+    new Promise<PeakRead>((done) => {
+      const probe = document.createElement('i');
+      probe.style.cssText =
+        'position:fixed;visibility:hidden;width:1px;height:1px';
+      document.body.append(probe);
+      new ResizeObserver((_, observer) => {
+        observer.disconnect();
+        probe.remove();
+        done(read());
+      }).observe(probe);
+    });
+  /** Where the middle one of the three points is. */
+  const middle = () => {
+    const map = box(document.querySelector('#map')!),
+      point = box(document.querySelector('.activity-peak-hr')!);
+    return (window as unknown as PeakWindow).plannerMap
+      .gl()
+      .unproject([point.left - map.left, point.top - map.top]);
+  };
+  (window as unknown as PeakWindow).peakLabels = { read, painted, middle };
+  // One font, so the labels have the same width on every machine.
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(".activity-peak { font-family: 'DejaVu Sans' }");
+  document.adoptedStyleSheets.push(sheet);
+}
+/** How many labels are over 8 px from where they were, from their points. */
+const jumped = (before: PeakRead, now: PeakRead) =>
+  now.at.filter((at, i) => {
+    const was = before.at[i];
+    return at && was && Math.hypot(at.x - was.x, at.y - was.y) > 8;
+  }).length;
+interface GL {
+  jumpTo(camera: Record<string, unknown>): void;
+  easeTo(
+    camera: Record<string, unknown> & { easing: (t: number) => number },
+  ): void;
+  project(at: unknown): { x: number; y: number };
+  unproject(at: [number, number]): unknown;
+  panBy(by: [number, number], options: object): void;
+  getZoom(): number;
+  isMoving(): boolean;
+}
+interface PeakWindow {
+  plannerMap: { gl(): GL };
+  peakLabels: {
+    read(): PeakRead;
+    painted(): Promise<PeakRead>;
+    middle(): unknown;
+  };
+}
+/**
+ * Jumps over 8 px allowed over the test's zoom, turn and zoom out, on the same
+ * frames every time: 14 as it should be, 10 to 15 with labels narrower or
+ * wider, 33 or more when a label keeps only its side, not its place.
+ */
+const PEAK_JUMPS = 16;
+/** A frame of the page's clock, as Playwright steps it, ms: 60 a second. */
+const FRAME = 16;
+/** When the page opens for `peakRide`, and when its clock stops, always. */
+const RIDE_OPENS = Date.parse('2026-11-20T09:00:00-03:00'),
+  RIDE_STARTS = RIDE_OPENS + 60_000;
+/**
+ * Animates the map to `camera` around the peaks and reads the labels on every
+ * frame as painted. The clock, installed at `RIDE_OPENS` and stopped at
+ * `RIDE_STARTS`, moves only from one frame to the next, so a slow machine
+ * shows the same frames as a fast one.
+ */
+async function peakRide(page: Page, camera: object, duration: number) {
+  const problems = new Set<string>();
+  let jumps = 0,
+    before = await readPeaks(page);
+  await page.evaluate(
+    ([camera, duration]) => {
+      const { plannerMap, peakLabels } = window as unknown as PeakWindow;
+      plannerMap.gl().easeTo({
+        ...camera,
+        around: peakLabels.middle(),
+        duration,
+        essential: true,
+        easing: (t) => t,
+      });
+    },
+    [camera, duration] as const,
+  );
+  for (let moving = true; moving;) {
+    await page.clock.runFor(FRAME);
+    const now = await page.evaluate(async () => {
+      const { plannerMap, peakLabels } = window as unknown as PeakWindow;
+      const gl = plannerMap.gl(),
+        read = await peakLabels.painted();
+      return { ...read, zoom: gl.getZoom(), moving: gl.isMoving() };
+    });
+    for (const problem of now.problems)
+      problems.add(`${problem} at zoom ${now.zoom.toFixed(1)}`);
+    jumps += jumped(before, now);
+    before = now;
+    moving = now.moving;
+  }
+  return { problems: [...problems], jumps };
+}
+const readPeaks = (page: Page) =>
+  page.evaluate(() => (window as unknown as PeakWindow).peakLabels.read());
+/** Opens a ride whose peaks are close together, ready for `readPeaks`. */
+async function openPeaks(page: Page, at?: number) {
+  await setup(page);
+  await page.evaluate(peakLabelsInPage);
+  await importActivity(page, clusteredPeaksRide(at));
+  await expect(page.locator('.activity-peak')).toHaveCount(3);
+  // The opening frame, fitted again once the summary has its height.
+  await boxSettled(page, '.activity-start');
+}
+/**
+ * The page's coordinates of the peak labels' middle point, and the map moved
+ * so that it is at `x`, `y` px from the map's corner at `zoom`.
+ */
+const peakTo = (page: Page, x: number, y: number, zoom: number) =>
+  page.evaluate(
+    ([x, y, zoom]) => {
+      const { plannerMap, peakLabels } = window as unknown as PeakWindow;
+      const gl = plannerMap.gl(),
+        map = document.querySelector('#map')!.getBoundingClientRect();
+      gl.jumpTo({ zoom, around: peakLabels.middle() });
+      const now = document
+        .querySelector('.activity-peak-hr')!
+        .getBoundingClientRect();
+      gl.panBy([now.left - map.left - x, now.top - map.top - y], {
+        duration: 0,
+      });
+    },
+    [x, y, zoom] as const,
+  );
+
+for (const [width, height] of [
+  [320, 568],
+  [390, 844],
+  [1440, 900],
+] as const)
+  test(`peak labels cover nothing at any zoom or turn at ${width}x${height} (#544)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    // At the start, halfway and at the end, with the ends' marks near.
+    for (const at of [0, 200, 397]) {
+      await openPeaks(page, at);
+      const problems = await page.evaluate(() => {
+        const { plannerMap, peakLabels } = window as unknown as PeakWindow;
+        const gl = plannerMap.gl(),
+          around = peakLabels.middle();
+        const found = peakLabels.read().problems.map((p) => `opening: ${p}`);
+        for (const zoom of [10, 11, 12, 13, 14, 15, 16, 17])
+          for (const bearing of [0, 45, 90, 180]) {
+            gl.easeTo({ zoom, bearing, around, duration: 0, easing: (t) => t });
+            for (const problem of peakLabels.read().problems)
+              found.push(`zoom ${zoom} turned ${bearing}: ${problem}`);
+          }
+        return found;
+      });
+      expect(problems, `peaks from step ${at}`).toEqual([]);
+    }
+  });
+
+test('peak labels cover nothing during a zoom and a turn, and seldom jump (#544)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install({ time: RIDE_OPENS });
+  await openPeaks(page);
+  await page.clock.pauseAt(RIDE_STARTS);
+  // The compass comes over the map during the turn, beside the labels.
+  let jumps = 0;
+  for (const camera of [{ zoom: 16.5 }, { bearing: 170 }, { zoom: 10 }]) {
+    const seen = await peakRide(page, camera, 1200);
+    expect(seen.problems).toEqual([]);
+    jumps += seen.jumps;
+  }
+  expect(jumps).toBeLessThanOrEqual(PEAK_JUMPS);
+});
+
+/**
+ * Jumps over 8 px allowed over the test's zooms and pans in one step: 18 as it
+ * should be, 16 to 19 with labels narrower or wider, 36 or more when they are
+ * placed anew for any shorter line.
+ */
+const PEAK_STEP_JUMPS = 20;
+test('peak labels seldom jump when the view changes in one step (#544)', async ({
+  page,
+}) => {
+  // As the zoom buttons, the keyboard and a resize change it then.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 667, height: 375 });
+  let jumps = 0;
+  for (const at of [0, 200, 397]) {
+    await openPeaks(page, at);
+    const seen = await page.evaluate(() => {
+      const { plannerMap, peakLabels } = window as unknown as PeakWindow;
+      const gl = plannerMap.gl(),
+        around = peakLabels.middle();
+      const reads = [peakLabels.read()];
+      for (const zoom of [13, 14, 15, 16, 15, 14, 13, 12, 11, 10, 11, 12, 13]) {
+        gl.easeTo({ zoom, around, duration: 400, easing: (t) => t });
+        reads.push(peakLabels.read());
+      }
+      for (const [x, y] of [
+        ...[40, 40, 40, -40, -40, -40, -40, -40, -40, 40, 40, 40].map((x) => [
+          x,
+          0,
+        ]),
+        ...[40, 40, -40, -40, -40, -40, 40, 40].map((y) => [0, y]),
+      ]) {
+        gl.panBy([x, y], { duration: 400 });
+        reads.push(peakLabels.read());
+      }
+      return reads;
+    });
+    expect(
+      seen.flatMap(({ problems }) => problems),
+      `peaks from step ${at}`,
+    ).toEqual([]);
+    seen.forEach((now, i) => (jumps += i ? jumped(seen[i - 1], now) : 0));
+  }
+  expect(jumps).toBeLessThanOrEqual(PEAK_STEP_JUMPS);
+});
+
+test('peak labels stay clear of a compass that appears during a turn (#544)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install({ time: RIDE_OPENS });
+  await openPeaks(page);
+  const compass = page.locator('#compass');
+  await expect(compass).toBeHidden();
+  // Where the compass comes: read from a turned map, then turned back.
+  await turnMap(page, 20);
+  await expect(compass).toBeVisible();
+  const place = (await compass.boundingBox())!,
+    map = (await page.locator('#map').boundingBox())!;
+  await turnMap(page, 0);
+  await expect(compass).toBeHidden();
+  await peakTo(
+    page,
+    place.x - map.x - 50,
+    place.y - map.y + place.height / 2,
+    11,
+  );
+  expect((await readPeaks(page)).problems).toEqual([]);
+  await page.clock.pauseAt(RIDE_STARTS);
+  const { problems } = await peakRide(page, { bearing: 20 }, 600);
+  await expect(compass).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('peak labels keep clear after a pan, the sheet, a turned phone and other units (#544)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPeaks(page);
+  const clear = (what: string) =>
+    expect
+      .poll(async () => (await readPeaks(page)).problems, { message: what })
+      .toEqual([]);
+  const map = (await page.locator('#map').boundingBox())!;
+  const sheetTop = (await page.locator('#sheet').boundingBox())!.y;
+  // A pan that ends with the points close to the sheet and to the map's edge.
+  await peakTo(page, 60, sheetTop - map.y - 60, 13);
+  await page.evaluate(() =>
+    (window as unknown as PeakWindow).plannerMap
+      .gl()
+      .panBy([40, -40], { duration: 0 }),
+  );
+  await clear('pan');
+  // The sheet closed, with the points near the map's bottom, and open again.
+  await page.locator('#panel-toggle').click();
+  await boxSettled(page, '#sheet');
+  await clear('sheet closed');
+  await page.locator('#panel-toggle').click();
+  await boxSettled(page, '#sheet');
+  await clear('sheet open');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await clear('phone turned');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await clear('phone turned back');
+  // Longer values in place, with no movement of the map.
+  await setLanguage(page, 'pt');
+  await clear('Portuguese');
+  await openArea(page, 'settings');
+  await page.locator('#distance-units').selectOption('imperial');
+  await openArea(page, 'plan');
+  await expect(
+    page.locator('.activity-peak-altitude.activity-peak'),
+  ).toHaveText(/ft|pés/);
+  await clear('miles');
+});
+
+test('a peak label leaves with its point and comes back with it (#544)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPeaks(page);
+  await peakTo(page, 195, 150, 14);
+  for (const by of [
+    [20, 0],
+    [-20, 0],
+    [0, 20],
+    [0, -20],
+  ] as const) {
+    // Out, a step at a time, until no point is on the free map, and back.
+    const reads = await page.evaluate(([x, y]) => {
+      const { plannerMap, peakLabels } = window as unknown as PeakWindow;
+      const reads = [peakLabels.read()];
+      for (const way of [1, -1])
+        for (let step = 0; step < 30; step++) {
+          plannerMap.gl().panBy([way * x, way * y], { duration: 0 });
+          reads.push(peakLabels.read());
+        }
+      return reads;
+    }, by);
+    expect(reads.flatMap(({ problems }) => problems)).toEqual([]);
+    const shown = reads.map(({ at }) => at.filter((a) => a !== null).length);
+    expect([shown[0], Math.min(...shown), shown.at(-1)]).toEqual([3, 0, 3]);
+  }
+  // What a screen reader gets does not change with them: the summary's text.
+  for (const label of await page.locator('.activity-peak').all())
+    await expect(label).toHaveAttribute('aria-hidden', 'true');
+});
+
+test('a tap on the line of a peak label reaches the map (#544)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPeaks(page, 0);
+  const hits = [];
+  for (const zoom of [12, 13, 14, 15]) {
+    // At the map's left edge only one label fits beside its point.
+    await peakTo(page, 6, 150, zoom);
+    hits.push(
+      ...(await page
+        .locator('.activity-peak-line:not(.away)')
+        .evaluateAll((lines) =>
+          lines.map((line) => {
+            const { left, top, width, height } = line.getBoundingClientRect();
+            return document
+              .elementFromPoint(left + width / 2, top + height / 2)!
+              .classList.contains('maplibregl-canvas');
+          }),
+        )),
+    );
+  }
+  expect(hits).toContain(true);
+  expect(hits).not.toContain(false);
+});
+
+test("the charts' mark shows over the peak labels (#544)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openPeaks(page);
+  const chart = (await page
+    .locator('.activity-chart-hr .activity-chart-svg')
+    .boundingBox())!;
+  const order = (selector: string) =>
+    page
+      .locator(selector)
+      .evaluateAll((all) => all.map((e) => Number(getComputedStyle(e).zIndex)));
+  await page.mouse.move(chart.x + chart.width / 2, chart.y + chart.height / 2);
+  const [mark] = await order('.chart-cursor');
+  expect(mark).toBeGreaterThan(
+    Math.max(...(await order('.activity-peak-dot'))),
+  );
+});
+
 /** Peak labels covering one another or not whole on the map. */
 async function peakProblems(page: Page) {
   const problems = await overlapping(page, ['.activity-peak']);
@@ -535,6 +1030,29 @@ for (const [width, height] of [
         );
       expect(tall).toBe(0);
     });
+
+test('replay notices leave the position mark in sight on a small phone held sideways (#544)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.clock.install({ time: new Date('2026-11-20T09:00:00-03:00') });
+  await setup(page);
+  await importActivity(page, extremeRide());
+  await page.locator('#activity-replay').click();
+  await page.locator('#nav-replay-rate').selectOption('300');
+  await page.locator('#nav-replay-toggle').click();
+  await page.clock.runFor(1000);
+  // The newest stays whatever had to leave for it.
+  await expect(
+    page.locator('#nav-replay-notices > .nav-chip').last(),
+  ).toContainText('Max. power');
+  expect(
+    await overlapping(page, [
+      '#nav-replay-notices > .nav-chip',
+      '.nav-position',
+    ]),
+  ).toEqual([]);
+});
 
 test.describe('activity replay notices', () => {
   test.use({

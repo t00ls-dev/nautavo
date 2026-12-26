@@ -457,3 +457,116 @@ export async function chooseColoring(page: Page, id: string) {
   await page.locator(`[data-coloring="${id}"]`).click();
   await page.keyboard.press('Escape');
 }
+/** The grays of the way travelled on the navigation map, far and close up. */
+export const TRAVELLED = {
+  far: [0xa9, 0xb4, 0xbd],
+  near: [0x87, 0x95, 0xa1],
+} as const;
+export interface Band {
+  color: 'gray' | 'green';
+  /** Its center, px below (or, across the screen, right of) the point asked. */
+  at: number;
+  width: number;
+}
+/**
+ * The bands navigation draws across a road at a point of the screen, in
+ * order: `gray` the way travelled, `green` the way ahead. The strip read, 1
+ * px wide and `reach` px to each side, runs down the screen (a road going
+ * across it) or, with `along: 'x'`, across it. Each pixel is told apart into
+ * its shares of both colors over the ground at the strip's start, so an edge
+ * between pixels counts for the part it covers.
+ */
+export async function roadBands(
+  page: Page,
+  x: number,
+  y: number,
+  {
+    gray = TRAVELLED.near,
+    reach = 14,
+    along = 'y',
+  }: { gray?: readonly number[]; reach?: number; along?: 'x' | 'y' } = {},
+): Promise<Band[]> {
+  const down = along === 'y';
+  const left = Math.floor(down ? x : x - reach),
+    top = Math.floor(down ? y - reach : y),
+    length = 2 * reach + 1;
+  const shot = await page.screenshot({
+    clip: {
+      x: left,
+      y: top,
+      width: down ? 1 : length,
+      height: down ? length : 1,
+    },
+  });
+  return page.evaluate(
+    async ([png, gray, length, start, down]) => {
+      // Built from the bytes: the page's policy refuses fetching data: URLs.
+      const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
+      const image = await createImageBitmap(
+        new Blob([bytes], { type: 'image/png' }),
+      );
+      const context = new OffscreenCanvas(image.width, image.height).getContext(
+        '2d',
+      )!;
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, image.width, image.height);
+      const count = down ? image.height : image.width,
+        step = length / count,
+        aside = Math.floor((down ? image.width : image.height) / 2);
+      const color = (i: number) => {
+        const k = (down ? i * image.width + aside : aside * count + i) * 4;
+        return [data[k], data[k + 1], data[k + 2]];
+      };
+      const ground = color(0);
+      const from = (c: readonly number[]) => c.map((v, i) => v - ground[i]);
+      const dot = (a: number[], b: number[]) =>
+        a.reduce((sum, v, i) => sum + v * b[i], 0);
+      // The route's green, #12796e.
+      const u = from([0x12, 0x79, 0x6e]),
+        v = from(gray);
+      const uu = dot(u, u),
+        vv = dot(v, v),
+        uv = dot(u, v);
+      const bands: { color: 'gray' | 'green'; at: number; width: number }[] =
+        [];
+      for (const name of ['green', 'gray'] as const) {
+        let sum = 0,
+          moment = 0;
+        const close = () => {
+          // Less than half a pixel is the edge of something else.
+          if (sum * step > 0.5)
+            bands.push({ color: name, at: moment / sum, width: sum * step });
+          sum = moment = 0;
+        };
+        for (let i = 0; i < count; i++) {
+          const c = from(color(i));
+          const [a, b, c1, c2] =
+            name === 'green'
+              ? [dot(c, u), dot(c, v), vv, uv]
+              : [dot(c, v), dot(c, u), uu, uv];
+          const share = Math.min(1, (a * c1 - b * c2) / (uu * vv - uv * uv));
+          if (share > 0.2) {
+            sum += share;
+            moment += share * (start + (i + 0.5) * step);
+          } else close();
+        }
+        close();
+      }
+      return bands.sort((a, b) => a.at - b.at);
+    },
+    [
+      shot.toString('base64'),
+      gray,
+      length,
+      down ? top - y : left - x,
+      down,
+    ] as const,
+  );
+}
+/** The colors of bands, in order. */
+export const colors = (bands: Band[]) => bands.map(({ color }) => color);
+/** The middle of all the bands together, px from the point asked. */
+export const middle = (bands: Band[]) => {
+  const [first, last] = [bands[0], bands.at(-1)!];
+  return (first.at - first.width / 2 + last.at + last.width / 2) / 2;
+};

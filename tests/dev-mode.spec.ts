@@ -299,7 +299,12 @@ for (const { name, site, chosen } of [
         await openArea(page, 'settings');
         await page.locator('label:has(#show-turnstile)').click();
       }
-      /** The check at work in `container`, then passed. */
+      const notice = page.locator('.snackbar-message');
+      /**
+       * The check at work in `container`, then passed, until the page says
+       * its code was sent. The last code's notice is gone before the pass, so
+       * the one read is of this answer, which empties the code's field.
+       */
       const passes = async (
         container: string,
         above: string,
@@ -312,8 +317,12 @@ for (const { name, site, chosen } of [
         if (challenge || chosen) await expect(widget).toBeInViewport();
         // Out of view it takes no room in the form.
         else expect(await roomOver(page, above, button)).toBe(gap);
+        const codes = sent.length;
+        await expect(notice).toHaveCount(0);
         if (challenge) await widget.getByRole('button').click();
         else await releaseCheck(page);
+        await expect(notice).toHaveText('Code sent.');
+        expect(sent).toHaveLength(codes + 1);
       };
       await openArea(page, 'account');
       await page.locator('#account-email').fill('ana@example.com');
@@ -342,6 +351,9 @@ for (const { name, site, chosen } of [
         await page.clock.fastForward(61_000);
       }
       await expect(resend).not.toHaveAttribute('aria-disabled');
+      // The first code, typed, goes as the new one comes.
+      const otp = page.locator('#account-otp');
+      await otp.fill(lastCode());
       await resend.click();
       await passes(
         '#account-code-check',
@@ -349,8 +361,8 @@ for (const { name, site, chosen } of [
         '#account-sign-in',
         12,
       );
-      await expect.poll(() => sent.length).toBe(2);
-      await page.locator('#account-otp').fill(lastCode());
+      await expect(otp).toHaveValue('');
+      await otp.fill(lastCode());
       await page.locator('#account-sign-in').click();
       await expect(page.locator('#account-in')).toBeVisible();
 
@@ -359,6 +371,7 @@ for (const { name, site, chosen } of [
       await env.DB.prepare('DELETE FROM rate_limit').run();
       await page.locator('#account-delete').click();
       await page.locator('#account-delete-next').click();
+      const deletionOtp = page.locator('#account-delete-otp');
       for (const [check, above, button] of [
         ['#account-delete-check', '.delete-address', '#account-delete-send'],
         [
@@ -367,7 +380,6 @@ for (const { name, site, chosen } of [
           '#account-delete-resend',
         ],
       ]) {
-        const codes = sent.length;
         // The deletion's codes too wait a minute only on the site.
         if (button === '#account-delete-resend') {
           if (site === devBase)
@@ -381,17 +393,14 @@ for (const { name, site, chosen } of [
         const room = await roomOver(page, above, button);
         await page.locator(button).click();
         await passes(check, above, button, room);
-        await expect.poll(() => sent.length).toBe(codes + 1);
         await expect(page.locator('#account-delete-3')).toBeVisible();
-        await expect(page.locator('.snackbar-message')).toHaveText(
-          'Code sent.',
-        );
         // The check goes as its code is sent.
         await expect(
           page.locator('#account-delete-dialog .turnstile-stub'),
         ).toHaveCount(0);
+        await expect(deletionOtp).toHaveValue('');
+        await deletionOtp.fill(lastCode());
       }
-      await page.locator('#account-delete-otp').fill(lastCode());
       await page.locator('#account-delete-check-code').click();
       expect(await count('user')).toBe(1);
       await page.locator('#account-delete-word').fill('DELETE');

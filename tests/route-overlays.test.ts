@@ -2,11 +2,7 @@ import { expect, it } from 'vitest';
 import { meters, type Coord } from '../src/core';
 import { attentionRanges, attentionStretches } from '../src/attention';
 import { sliceByRanges, sliceInOrder, type Range } from '../src/route-slices';
-import {
-  passRangesOf,
-  repeatedRanges,
-  splitByRepeat,
-} from '../src/route-marks';
+import { passRangesOf, splitByRepeat } from '../src/route-marks';
 import { random } from './random';
 
 // About 111.2 m per 0.001° along the equator.
@@ -84,7 +80,7 @@ it('cuts ranges in order as a walk over every edge does, on generated tracks', (
       },
     );
     const total = segments.reduce((sum, s) => sum + length(s), 0);
-    const repeated = repeatedRanges(segments);
+    const repeated = passRangesOf(segments);
     if (repeated.length) withRepeats++;
     const cuts = [rnd() * total, rnd() * total].sort((a, b) => a - b);
     for (const [from, to] of [
@@ -93,13 +89,20 @@ it('cuts ranges in order as a walk over every edge does, on generated tracks', (
       [cuts[0], total],
       cuts,
     ]) {
-      const ranges = splitByRepeat([{ from, to, kind: 'route' }], repeated);
+      // Each pass a kind of its own, so touching pieces stay apart.
+      const ranges = splitByRepeat([{ from, to, kind: 'one' }], repeated).map(
+        (r): Range => ({
+          from: r.from,
+          to: r.to,
+          kind: r.repeated ? 'both' : 'one',
+        }),
+      );
       const walked = sliceByRanges(segments, ranges);
       const cut = sliceInOrder(segments, ranges);
       expect(
-        cut.map((p) => [p.kind, p.repeated, p.coords.length]),
+        cut.map((p) => [p.kind, p.coords.length]),
         `seed ${seed}`,
-      ).toEqual(walked.map((p) => [p.kind, p.repeated, p.coords.length]));
+      ).toEqual(walked.map((p) => [p.kind, p.coords.length]));
       cut.forEach((piece, i) =>
         piece.coords.forEach(([lat, lon], k) => {
           const [wlat, wlon] = walked[i].coords[k];
@@ -162,17 +165,26 @@ it('draws the same Attention stretches, and as many, however a road used both wa
   for (const r of ranges)
     if (r.kind !== 'road')
       (expected[r.kind] ??= []).push([Math.round(r.from), Math.round(r.to)]);
-  const before = drawn(repeatedRanges(segments)),
-    after = drawn(passRangesOf(segments));
+  const after = drawn(passRangesOf(segments));
   // The drawing cuts the stretches into more pieces, never into more stretches.
   expect(
     sliceByRanges(segments, splitByRepeat(ranges, passRangesOf(segments)))
       .length,
   ).toBeGreaterThan(Object.values(after).flat().length);
-  expect(before).toEqual(expected);
+  // The night cut around the climb that shows over it.
+  expect(expected).toEqual({
+    steep: [
+      [1500, 2500],
+      [9515, 10515],
+    ],
+    unpaved: [[5800, 6200]],
+    night: [
+      [9000, 9515],
+      [10515, 12015],
+    ],
+  });
   expect(after).toEqual(expected);
   const count = (found: Record<string, unknown[]>) =>
     Object.values(found).reduce((n, list) => n + list.length, 0);
-  expect(count(after)).toBe(count(before));
   expect(count(after)).toBe(5);
 });

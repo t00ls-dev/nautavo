@@ -7,10 +7,10 @@ import type { Coord } from './core';
 
 /**
  * What the navigation map draws over the base map: the route, the part
- * already travelled, the part still ahead (above it, so a road used both
- * ways never hides the way on), the accuracy ring of a weak fix and, off the
- * route, the dashed straight line back to it. All GeoJSON built from page
- * memory.
+ * already travelled, the part still ahead (above it, and narrower, so on a
+ * road used more than once both show), the accuracy ring of a weak fix and,
+ * off the route, the dashed straight line back to it. All GeoJSON built from
+ * page memory.
  *
  * The travelled and ahead lines hold the whole route once, cut into
  * stretches of `CHUNK_LENGTH` (`routeChunks`): the stretches behind and
@@ -31,18 +31,12 @@ export const lines = (segments: Coord[][]) => ({
   },
 });
 
-/**
- * Route pieces (`routePieces`, `routeChunks`) as features, each flagged
- * where the route uses the same road in the other direction too, with its
- * stretch's index when it has one.
- */
-export const passLines = (
-  pieces: { repeated: boolean; coords: Coord[]; chunk?: number }[],
-) => ({
+/** The stretches of a route (`routeChunks`) as features, each with its index. */
+export const chunkLines = (chunks: { chunk: number; coords: Coord[] }[]) => ({
   type: 'FeatureCollection' as const,
-  features: pieces.map(({ repeated, coords, chunk }) => ({
+  features: chunks.map(({ chunk, coords }) => ({
     type: 'Feature' as const,
-    properties: chunk === undefined ? { repeated } : { repeated, chunk },
+    properties: { chunk },
     geometry: {
       type: 'LineString' as const,
       coordinates: coords.map(lonLat),
@@ -50,25 +44,9 @@ export const passLines = (
   })),
 });
 
-/**
- * Close up, the two passes of a road used both ways draw side by side, each
- * `PASS_SHIFT` px right of its direction, as the planner draws them; from
- * `SIDE_BY_SIDE` down to `ONE_LINE` the shift shrinks to nothing and the
- * lines thin, so the whole route reads as one line, the way ahead above the
- * lighter way travelled.
- */
-const PASS_SHIFT = 5;
-const ONE_LINE = 13;
-const SIDE_BY_SIDE = 15;
-const passShift: ExpressionSpecification = [
-  'interpolate',
-  ['linear'],
-  ['zoom'],
-  ONE_LINE,
-  0,
-  SIDE_BY_SIDE,
-  ['case', ['get', 'repeated'], PASS_SHIFT, 0],
-];
+/** The zoom levels between which the lines grow to their full width. */
+const MIDDLE = 13;
+const NEAR = 15;
 const byZoom = (
   far: number,
   middle: number,
@@ -79,31 +57,37 @@ const byZoom = (
   ['zoom'],
   11,
   far,
-  ONE_LINE,
+  MIDDLE,
   middle,
-  SIDE_BY_SIDE,
+  NEAR,
   near,
 ];
+/**
+ * Every line draws on the route's own points, as the planner's does (#546):
+ * the whole route and the way travelled at full width, the way ahead a
+ * narrower core above them. Ahead of the traveler the core lies on the whole
+ * route, in the same green; over a stretch already travelled the gray shows
+ * on both sides of it, with no need to know which roads the route repeats.
+ */
 const ROUTE_COLOR = '#12796e';
 const ROUTE_WIDTH = byZoom(4, 5, 8);
+const AHEAD_WIDTH = byZoom(2, 3, 5);
 const LINE = { 'line-cap': 'round', 'line-join': 'round' } as const;
 const TRAVELLED_PAINT: NonNullable<LineLayerSpecification['paint']> = {
   'line-color': [
     'interpolate',
     ['linear'],
     ['zoom'],
-    ONE_LINE,
+    MIDDLE,
     '#a9b4bd',
-    SIDE_BY_SIDE,
+    NEAR,
     '#8795a1',
   ],
-  'line-width': byZoom(3, 4, 8),
-  'line-offset': passShift,
+  'line-width': ROUTE_WIDTH,
 };
 const AHEAD_PAINT: NonNullable<LineLayerSpecification['paint']> = {
   'line-color': ROUTE_COLOR,
-  'line-width': ROUTE_WIDTH,
-  'line-offset': passShift,
+  'line-width': AHEAD_WIDTH,
 };
 
 /**
@@ -189,7 +173,7 @@ export function addNavigationLayers(m: VectorMap) {
     type: 'line',
     source: 'route',
     layout: LINE,
-    paint: AHEAD_PAINT,
+    paint: { 'line-color': ROUTE_COLOR, 'line-width': ROUTE_WIDTH },
   });
   // The way travelled, then the way ahead above it, each its stretches
   // behind or ahead and then the stretch under way.

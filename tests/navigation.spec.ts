@@ -17,7 +17,14 @@ import {
   serverFailure,
   openArea,
 } from './app-helpers';
-import { BASEMAP_STYLE, chooseColoring, scriptedTouches } from './map-helpers';
+import {
+  BASEMAP_STYLE,
+  chooseColoring,
+  colors,
+  middle,
+  roadBands,
+  scriptedTouches,
+} from './map-helpers';
 import { encodeState } from '../src/core';
 // A route about 2.2 km east along a parallel, with a right turn at 1 km.
 const lat = -22.93;
@@ -1839,16 +1846,107 @@ test.describe('phone navigation', () => {
     await expect(page.locator('#nav-road')).not.toHaveText('Vista Chinesa');
     await expect(page.locator('#nav-screen')).toBeFocused();
     // Stopped, without a compass, the map stays north up: the way back
-    // ahead (west, to the left) draws in the route's color right of its
-    // direction (north, above the road), beside the way out travelled (gray,
-    // south of it), never under it.
+    // ahead (west, to the left) draws in the route's color on the road
+    // itself, over the way out travelled, whose gray shows on both sides.
     const arrow = (await page.locator('.nav-mark').boundingBox())!;
     const x = arrow.x + arrow.width / 2 - 60,
       y = arrow.y + arrow.height / 2;
     // The traveler's mark (#280): a sea-green dot on the position.
     expect(await pixel(page, x + 60, y)).toEqual([0x0f, 0x7a, 0x6b]);
-    await expect.poll(() => pixel(page, x, y - 6)).toEqual(ROUTE_COLOR);
-    expect(await pixel(page, x, y + 6)).toEqual([0x87, 0x95, 0xa1]);
+    await expect
+      .poll(async () => colors(await roadBands(page, x, y)))
+      .toEqual(['gray', 'green', 'gray']);
+    const across = await roadBands(page, x, y);
+    // Bare ground past its 8 px, centered on the road itself: 1.5 px below
+    // the traveler, whose fix is 3.3 m north of it.
+    expect(across.reduce((sum, b) => sum + b.width, 0)).toBeLessThan(9);
+    expect(Math.abs(middle(across) - 1.5)).toBeLessThan(0.75);
+  });
+
+  /**
+   * The route's colors on the road `ahead` px in front of the traveler
+   * (behind, below 0), which goes up the screen or, `to` one of its sides.
+   */
+  async function onTheRoad(
+    page: Page,
+    ahead: number,
+    to: 'up' | 'left' | 'right' = 'up',
+  ) {
+    const mark = (await page.locator('.nav-mark').boundingBox())!;
+    const x = mark.x + mark.width / 2,
+      y = mark.y + mark.height / 2;
+    return colors(
+      to === 'up'
+        ? await roadBands(page, x, y - ahead, { along: 'x' })
+        : await roadBands(page, x + (to === 'left' ? -ahead : ahead), y),
+    ).join(' ');
+  }
+  for (const { way, to, ahead, behind } of [
+    // To the turn, east; the way back passes behind the traveler too.
+    {
+      way: 'Vista Chinesa',
+      to: 'right',
+      ahead: 'green',
+      behind: 'gray green gray',
+    },
+    { way: 'Home', to: 'left', ahead: 'gray green gray', behind: 'gray' },
+  ] as const)
+    test(`on the way to ${way}, a reload draws the same lines again (#546)`, async ({
+      page,
+    }) => {
+      await outAndBack(page);
+      await page.locator('#navigate').click();
+      await page.locator('#nav-notice-start').click();
+      await page
+        .locator('#nav-pass-options button')
+        .filter({ hasText: way })
+        .click();
+      // Stopped, without a compass, the map stays north up.
+      await expect.poll(() => onTheRoad(page, 60, to)).toBe(ahead);
+      await expect.poll(() => onTheRoad(page, -60, to)).toBe(behind);
+      await page.reload();
+      await page
+        .getByRole('dialog', { name: 'Continue navigation?' })
+        .getByRole('button', { name: 'Continue navigation' })
+        .click();
+      // Its pass is known from the start, so the map turns to the road.
+      await expect(page.locator('.nav-mark')).toBeVisible();
+      await expect.poll(() => onTheRoad(page, 60)).toBe(ahead);
+      await expect.poll(() => onTheRoad(page, -60)).toBe(behind);
+    });
+
+  test('a recalculated route leaves nothing of the old one and shows both ways of a road (#546)', async ({
+    page,
+  }) => {
+    await ownFixes(page);
+    await outAndBack(page);
+    const asked = await mockReroute(page);
+    await page.locator('#navigate').click();
+    await page.locator('#nav-notice-start').click();
+    await sendFix(page, onRoute, t0 + 1000);
+    await page
+      .locator('#nav-pass-options button')
+      .filter({ hasText: 'Vista Chinesa' })
+      .click();
+    await expect
+      .poll(() => onTheRoad(page, -60, 'right'))
+      .toBe('gray green gray');
+    await offRouteFor21s(page);
+    await expect(page.locator('#nav-rerouted')).toBeVisible();
+    // Where the new path joins the road again, and 0.3 km past it, about
+    // 140 px at this zoom.
+    const [joined] = decodeURIComponent(
+      asked[0].split('/driving/')[1].split('?')[0].split(';').at(-1)!,
+    )
+      .split(',')
+      .map(Number);
+    await sendFix(page, [lat, joined + 0.001], t0 + 40_000);
+    await sendFix(page, [lat, joined + 0.003], t0 + 50_000);
+    await expect.poll(() => onTheRoad(page, 60)).toBe('green');
+    await expect.poll(() => onTheRoad(page, -60)).toBe('gray green gray');
+    // Before it only the way back is left: the way travelled there was the
+    // old route's.
+    await expect.poll(() => onTheRoad(page, -180)).toBe('green');
   });
 
   test('at the start of an out-and-back route, nothing is asked', async ({

@@ -145,16 +145,10 @@ const firstAbove = (values: number[], value: number) =>
 export function sliceInOrder(
   segments: Coord[][],
   ranges: Range[],
-): { kind: string; repeated: boolean; coords: Coord[] }[] {
+): { kind: string; coords: Coord[] }[] {
   const at = measure(segments);
-  const out: {
-    kind: string;
-    repeated: boolean;
-    coords: Coord[];
-    to: number;
-  }[] = [];
-  for (const range of ranges) {
-    const repeated = !!range.repeated;
+  const out: { kind: string; coords: Coord[]; to: number }[] = [];
+  for (const range of ranges)
     segments.forEach((segment, s) => {
       const d = at[s],
         last = segment.length - 1;
@@ -178,14 +172,12 @@ export function sliceInOrder(
       if (
         previous &&
         previous.kind === range.kind &&
-        previous.repeated === repeated &&
         previous.to === from &&
         d[0] < from
       ) {
         append(previous.coords, coords.slice(1));
         previous.to = to;
-      } else out.push({ kind: range.kind, repeated, coords, to });
+      } else out.push({ kind: range.kind, coords, to });
     });
-  }
-  return out.map(({ kind, repeated, coords }) => ({ kind, repeated, coords }));
+  return out.map(({ kind, coords }) => ({ kind, coords }));
 }

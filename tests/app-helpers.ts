@@ -16,7 +16,7 @@ import { GEOCODE_PATH, type GeocodeKind } from '../src/geocode-format';
 import { encodePolyline } from '../src/road-attributes';
 import { REGION_PATH } from '../src/region';
 import { LIBRARY_DATABASE } from '../src/saved-routes';
-import { mockBasemap } from './map-helpers';
+import { mapReady, mockBasemap } from './map-helpers';
 
 /**
  * A saved route as kept before turn directions (#23): its steps have a kind
@@ -725,6 +725,34 @@ export async function mapLibrary(request: APIRequestContext, url: string) {
 export const taken = (page: Page) =>
   expect(page.locator('html')).not.toHaveAttribute('data-first');
 
+/**
+ * The planner with a track imported from a file, `height` giving each
+ * point's elevation from its longitude.
+ */
+export async function importTrack(
+  page: Page,
+  name: string,
+  points: Coord[],
+  height: (lon: number) => number = () => 0,
+) {
+  await page.goto(base);
+  await taken(page);
+  await mapReady(page);
+  const trkpts = points
+    .map(
+      ([lat, lon]) =>
+        `<trkpt lat="${lat.toFixed(7)}" lon="${lon.toFixed(7)}"><ele>${height(lon).toFixed(1)}</ele></trkpt>`,
+    )
+    .join('');
+  await page.locator('#import').setInputFiles({
+    name: `${name}.gpx`,
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(
+      `<gpx><trk><name>${name}</name><trkseg>${trkpts}</trkseg></trk></gpx>`,
+    ),
+  });
+  await expect(page.locator('#route-name')).toHaveValue(name);
+}
 /** Simulate route, beside the route's name (and Navigate on phones). */
 export async function travelRoute(page: Page) {
   await page.locator('#travel-route').click();

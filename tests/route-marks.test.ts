@@ -7,7 +7,6 @@ import {
   coincidentRangesOf,
   passRangesOf,
   placeArrows,
-  repeatedRanges,
   routeChunks,
   routePieces,
   splitByRepeat,
@@ -24,54 +23,6 @@ const line = (from: number, to: number, step = 0.0005): Coord[] => {
     from + ((to - from) * i) / n,
   ]);
 };
-
-describe('repeated stretches', () => {
-  it('marks both passes of an out-and-back, from the start to the turn', () => {
-    // 2 km east, then back west on the same road.
-    const track = [...line(0, 0.018), ...line(0.018, 0).slice(1)];
-    const ranges = repeatedRanges([track]);
-    expect(ranges.length).toBe(2);
-    const [outbound, back] = ranges;
-    expect(outbound.from).toBeLessThan(50);
-    expect(outbound.to).toBeGreaterThan(1700);
-    expect(back.to).toBeGreaterThan(3900);
-    // Near the turn the passes are within 200 m of each other along the track.
-    expect(outbound.to).toBeLessThan(2000);
-  });
-
-  it('ignores a square loop and a figure-eight crossing', () => {
-    const d = 0.009; // about 1 km
-    const square: Coord[] = [
-      [0, 0],
-      [0, d],
-      [d, d],
-      [d, 0],
-      [0, 0],
-    ];
-    expect(repeatedRanges([square])).toEqual([]);
-    const eight: Coord[] = [
-      [0, 0],
-      [d, d],
-      [d, 0],
-      [0, d],
-      [0, 0],
-    ];
-    expect(repeatedRanges([eight])).toEqual([]);
-  });
-
-  it('keeps parallel roads more than 20 m apart separate', () => {
-    // 40 m apart (0.00036°), opposite directions.
-    const there = line(0, 0.018);
-    const back = line(0.018, 0).map(([, lon]): Coord => [0.00036, lon]);
-    expect(repeatedRanges([[...there, ...back]])).toEqual([]);
-  });
-
-  it('handles separate GPX segments and empty input', () => {
-    const ranges = repeatedRanges([line(0, 0.018), line(0.018, 0)]);
-    expect(ranges.length).toBe(2);
-    expect(repeatedRanges([])).toEqual([]);
-  });
-});
 
 describe('roads used both ways on the planner map (#467)', () => {
   // A track `apart` meters north of the equator: 0.0000089932° a meter.
@@ -143,8 +94,6 @@ describe('roads used both ways on the planner map (#467)', () => {
     );
     expect(parts[2]).toBeGreaterThan(12);
     expect(parts[2]).toBeLessThan(15);
-    // Before #467 the 15 m pair was one road drawn as two offset lines.
-    expect(repeatedRanges([outAndBack(15)]).length).toBe(2);
     // Roads farther apart are two roads.
     expect(passRangesOf([outAndBack(150)])).toEqual([]);
   });
@@ -338,55 +287,52 @@ describe('route pieces between two distances', () => {
       .slice(1)
       .reduce((sum, c, i) => sum + Math.abs(c[1] - coords[i][1]), 0);
 
-  it('cuts an out-and-back at the progress, flagging the passes', () => {
-    // 2 km east and back: the way travelled and the way ahead.
-    const outAndBack = route([[...line(0, 0.018), ...line(0.018, 0).slice(1)]]);
-    const total = routePieces(outAndBack).reduce(
-      (sum, p) => sum + length(p.coords),
-      0,
-    );
+  const sum = (pieces: Coord[][]) => pieces.reduce((n, p) => n + length(p), 0);
+  // 2 km east and back on the same road.
+  const outAndBack = route([[...line(0, 0.018), ...line(0.018, 0).slice(1)]]);
+
+  it('cuts an out-and-back at the progress, on the points of the route (#546)', () => {
     const travelled = routePieces(outAndBack, 0, 3000),
-      ahead = routePieces(outAndBack, 3000);
-    expect(travelled.some((p) => p.repeated)).toBe(true);
-    expect(ahead.every((p) => p.repeated)).toBe(true);
-    const sum = (pieces: { coords: Coord[] }[]) =>
-      pieces.reduce((n, p) => n + length(p.coords), 0);
-    expect(sum(travelled) + sum(ahead)).toBeCloseTo(total, 9);
+      ahead = routePieces(outAndBack, 3000, Infinity);
+    // One line each: a road used both ways cuts neither.
+    expect([travelled.length, ahead.length]).toEqual([1, 1]);
+    expect(sum([...travelled, ...ahead])).toBeCloseTo(
+      sum(outAndBack.segments),
+      9,
+    );
     // The way ahead starts at the progress, on the way back.
-    expect(ahead[0].coords[0][1]).toBeCloseTo(
-      0.018 - (3000 - 2002) / 111195,
-      3,
+    expect(ahead[0][0][1]).toBeCloseTo(0.018 - (3000 - 2002) / 111195, 3);
+    // Between the cuts, the route's own points.
+    expect(travelled[0].slice(0, -1)).toEqual(
+      outAndBack.segments[0].slice(0, travelled[0].length - 1),
     );
   });
 
-  it('returns a road used once whole, or nothing past its end', () => {
-    const once = route([line(0, 0.018)]);
-    expect(routePieces(once)).toEqual([
-      { repeated: false, coords: once.segments[0] },
-    ]);
-    expect(routePieces(once, 5000)).toEqual([]);
-    const [half] = routePieces(once, 0, 1000);
-    expect(half.repeated).toBe(false);
-    expect(half.coords.at(-1)![1]).toBeCloseTo(1000 / 111195, 4);
+  it('keeps separate GPX segments apart, and nothing past the end', () => {
+    const two = route([line(0, 0.018), line(0.02, 0.03)]);
+    const whole = routePieces(two, 0, Infinity);
+    expect(whole.map((p) => p.length)).toEqual(
+      two.segments.map((p) => p.length),
+    );
+    expect(sum(whole)).toBeCloseTo(sum(two.segments), 9);
+    expect(routePieces(two, 5000, Infinity)).toEqual([]);
+    const [half] = routePieces(two, 0, 1000);
+    expect(half.at(-1)![1]).toBeCloseTo(1000 / 111195, 4);
   });
 
   it('cuts the whole route into stretches that draw the same as its pieces', () => {
-    // 2 km east and back, in 700 m stretches: six, the last one short.
-    const outAndBack = route([[...line(0, 0.018), ...line(0.018, 0).slice(1)]]);
+    // In 700 m stretches: six, the last one short.
     const chunks = routeChunks(outAndBack, 700);
-    expect([...new Set(chunks.map((c) => c.chunk))]).toEqual([
-      0, 1, 2, 3, 4, 5,
-    ]);
-    // Each stretch is the route's pieces between its ends, flags included.
+    expect(chunks.map((c) => c.chunk)).toEqual([0, 1, 2, 3, 4, 5]);
+    // Each stretch is the route's pieces between its ends.
     for (let k = 0; k < 6; k++)
       expect(
-        chunks
-          .filter((c) => c.chunk === k)
-          .map(({ repeated, coords }) => ({ repeated, coords })),
+        chunks.filter((c) => c.chunk === k).map(({ coords }) => coords),
       ).toEqual(routePieces(outAndBack, k * 700, (k + 1) * 700));
-    const sum = (pieces: { coords: Coord[] }[]) =>
-      pieces.reduce((n, p) => n + length(p.coords), 0);
-    expect(sum(chunks)).toBeCloseTo(sum(routePieces(outAndBack)), 9);
+    expect(sum(chunks.map(({ coords }) => coords))).toBeCloseTo(
+      sum(outAndBack.segments),
+      9,
+    );
   });
 });
 

@@ -18,33 +18,37 @@ const FIT_GAP = 12;
 /** Fewer pixels than this left for the route: the covers are left out. */
 const FIT_MIN_SPACE = 48;
 
+/**
+ * What is drawn over the planner map: the bottom sheet and header on phones,
+ * the map note, the map tools and legend corners and the credits.
+ */
+export function mapCovers(): Element[] {
+  return [
+    $('sheet'),
+    $('sheet').querySelector('header'),
+    // At Plan's place in every area: beside another one the header is
+    // left without it (src/app/Brand.tsx).
+    document.querySelector('.brand'),
+    $('map-note'),
+    // The closed Elevation button over the map on wide screens.
+    document.querySelector('.elevation-strip #elevation:not([open])'),
+    ...$('map').querySelectorAll(':scope > .map-corner, :scope > .map-credits'),
+  ].filter((e): e is Element => !!e);
+}
+
 export function createRouteFit(map: PlannerMap, coords: () => Coord[]) {
   /**
    * Padding that frames the route clear of the interface drawn over the map
-   * (the bottom sheet and header on phones, the map note, the map tools and
-   * legend corners and the credits) with its markers whole; passing notices
-   * are left out. An axis left with less than `FIT_MIN_SPACE` (the full-height
-   * sheet) keeps only the markers' reach.
+   * (`mapCovers`) with its markers whole; passing notices are left out. An
+   * axis left with less than `FIT_MIN_SPACE` (the full-height sheet) keeps
+   * only the markers' reach.
    */
   function fitPadding(): Insets {
     const element = $('map'),
       box = element.getBoundingClientRect(),
       tools = optionalById('map-corner-top-right'),
       credits = element.querySelector(':scope > .map-credits');
-    const over = [
-      $('sheet'),
-      $('sheet').querySelector('header'),
-      // At Plan's place in every area: beside another one the header is
-      // left without it (src/app/Brand.tsx).
-      document.querySelector('.brand'),
-      $('map-note'),
-      // The closed Elevation button over the map on wide screens.
-      document.querySelector('.elevation-strip #elevation:not([open])'),
-
-      ...element.querySelectorAll(
-        ':scope > .map-corner, :scope > .map-credits',
-      ),
-    ].filter((e): e is Element => !!e && e.getClientRects().length > 0);
+    const over = mapCovers().filter((e) => e.getClientRects().length > 0);
     const boxes = new Map(over.map((e) => [e, e.getBoundingClientRect()]));
     // Avoid the aligned tools and credits from the same edge on an upright
     // phone. Padding the top for the tools and the bottom for the credits
