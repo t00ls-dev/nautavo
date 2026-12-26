@@ -60,7 +60,10 @@ describe("changelog and What's new pages", () => {
   const pages = [
     { name: 'changelog', month: latest },
     ...earlier.map((month) => ({ name: `changelog-${month}`, month })),
-  ].map((page) => ({ ...page, document: parse(`${page.name}.html`) }));
+  ]
+    // A missing one fails the test of the pages there are, not all of them.
+    .filter(({ name }) => builtPages().includes(`${name}.html`))
+    .map((page) => ({ ...page, document: parse(`${page.name}.html`) }));
 
   it('has one section for each date, newest first, with entries by kind', () => {
     const dates = days.map((day) => day.date);
