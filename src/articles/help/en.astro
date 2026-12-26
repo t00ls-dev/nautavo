@@ -856,20 +856,19 @@ import navi from '../../brand/navi.webp?url';
     tap with two fingers to zoom out, or double tap and hold and drag up or
     down; when you let go, the map slides back to your position and keeps
     following you. Drag the map with one finger to look around, or turn it with
-    two fingers. The route ahead is green and the part you have travelled gray,
-    with the way ahead always on top; where the route uses a road both ways,
-    close up the two passes show side by side, each on the right of its
-    direction. You are the green dot, its cone pointing the way. The route
-    button shows the whole route, where you can zoom and drag too. Whenever the
-    map is not following you as usual, Re-center at the bottom left goes back to
-    it. On a turned map, the compass shows where north is; tap it to put north
-    up (while following, the map then keeps north up until Re-center). A chip on
-    the map says when the GPS is awaited or its signal is weak. The navigation
-    map is drawn by your browser from OpenFreeMap vector data, so street names
-    stay upright however the map turns; its credits are behind the i button at
-    the bottom right. Without the map data the route and your position still
-    show over a plain background, and a browser that cannot draw maps (no WebGL)
-    shows only the directions.
+    two fingers. The route ahead is green and the part you have travelled a
+    wider gray line under it; on a road the route uses both ways, the gray shows
+    on both sides of the green once you have been there. You are the green dot,
+    its cone pointing the way. The route button shows the whole route, where you
+    can zoom and drag too. Whenever the map is not following you as usual,
+    Re-center at the bottom left goes back to it. On a turned map, the compass
+    shows where north is; tap it to put north up (while following, the map then
+    keeps north up until Re-center). A chip on the map says when the GPS is
+    awaited or its signal is weak. The navigation map is drawn by your browser
+    from OpenFreeMap vector data, so street names stay upright however the map
+    turns; its credits are behind the i button at the bottom right. Without the
+    map data the route and your position still show over a plain background, and
+    a browser that cannot draw maps (no WebGL) shows only the directions.
   </p>
   <p>
     A short safety notice shows each time navigation starts: avoid handling the
@@ -964,27 +963,28 @@ import navi from '../../brand/navi.webp?url';
     happened (open on a computer, closed on a phone); moving the pointer or a
     finger across them shows every value at that point, the time since the start
     and the time of day, and marks the point on the map. The map labels the top
-    speed, the highest heart rate and the highest point. In Layers and analyses,
-    Route coloring colors the track by speed, heart rate, power or grade: five
-    zones evenly spaced within the activity's own values (the slowest and
-    fastest 5 % left out), with their limits in the legend, since Nautavo keeps
-    no rider profile such as a maximum heart rate. Surface and Daylight need the
-    planner's route and are off while an activity is open; the coloring chosen
-    here is not kept, and the planner's returns on close. Play activity replays
-    it on a clear map at the recorded pace, at 1×, 10×, 60× or 300× real time.
-    The card below is a data page, as on a bike computer: the time ridden and
-    the distance, then fields for speed, heart rate, cadence, power, left/right
-    power balance, altitude, grade and climb so far, with temperature and time
-    of day to add; the fields share as few lines as the screen allows. Values
-    shown, beside the map buttons, picks the fields, remembered on this device.
-    A short notice marks the top speed and the highest heart rate, cadence,
-    power and point as the replay passes them, in the color of its label on the
-    map; notices that come together stack and each leaves after a few seconds.
-    Stops of a minute or more are skipped, with a short notice. Use as route
-    imports the same file as a route, as above. Close activity returns to the
-    planner exactly as you left it. The activity is read on this device only and
-    kept only while the page is open: it is not saved, linked or sent anywhere,
-    and no request is made besides the map.
+    speed, the highest heart rate and the highest point; a label with no room
+    beside its point stands farther, with a thin line to it. In Layers and
+    analyses, Route coloring colors the track by speed, heart rate, power or
+    grade: five zones evenly spaced within the activity's own values (the
+    slowest and fastest 5 % left out), with their limits in the legend, since
+    Nautavo keeps no rider profile such as a maximum heart rate. Surface and
+    Daylight need the planner's route and are off while an activity is open; the
+    coloring chosen here is not kept, and the planner's returns on close. Play
+    activity replays it on a clear map at the recorded pace, at 1×, 10×, 60× or
+    300× real time. The card below is a data page, as on a bike computer: the
+    time ridden and the distance, then fields for speed, heart rate, cadence,
+    power, left/right power balance, altitude, grade and climb so far, with
+    temperature and time of day to add; the fields share as few lines as the
+    screen allows. Values shown, beside the map buttons, picks the fields,
+    remembered on this device. A short notice marks the top speed and the
+    highest heart rate, cadence, power and point as the replay passes them, in
+    the color of its label on the map; notices that come together stack and each
+    leaves after a few seconds. Stops of a minute or more are skipped, with a
+    short notice. Use as route imports the same file as a route, as above. Close
+    activity returns to the planner exactly as you left it. The activity is read
+    on this device only and kept only while the page is open: it is not saved,
+    linked or sent anywhere, and no request is made besides the map.
   </p>
   <h2 id="daylight-en">Daylight</h2>
   <p>

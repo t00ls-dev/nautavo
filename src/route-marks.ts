@@ -19,9 +19,7 @@ import {
  * the route, links, GPX and weather requests are untouched.
  */
 
-const NEAR = 20,
-  MIN_RANGE = 100,
-  CELL = 30;
+const MIN_RANGE = 100;
 
 interface Sample {
   at: number;
@@ -54,10 +52,9 @@ function oppositeMatches(
     const point = pointAtDistance(index, at)!;
     samples.push({ at, coord: point.coord, bearing: point.bearing });
   }
-  const cell = Math.max(CELL, within);
   const scale = Math.cos((samples[0].coord[0] * Math.PI) / 180);
   const key = ([lat, lon]: Coord) =>
-    `${Math.floor((lat * 111195) / cell)},${Math.floor((lon * 111195 * scale) / cell)}`;
+    `${Math.floor((lat * 111195) / within)},${Math.floor((lon * 111195 * scale) / within)}`;
   const grid = new Map<string, number[]>();
   samples.forEach((s, i) => {
     const k = key(s.coord);
@@ -98,27 +95,6 @@ const sampleRange = (s: Sample, total: number) => ({
   from: Math.max(0, s.at - SAMPLE / 2),
   to: Math.min(total, s.at + SAMPLE / 2),
 });
-
-/**
- * Along-track ranges where the track runs over another part of itself in the
- * opposite direction. Crossings and bends are too short to count; parallel
- * roads more than about 20 m apart are not merged.
- */
-export function repeatedRanges(segments: Coord[][]): Range[] {
-  const found = oppositeMatches(segments, NEAR, (s, other) =>
-    meters(other.coord, s.coord),
-  );
-  if (!found) return [];
-  const ranges: Range[] = [];
-  found.samples.forEach((s, i) => {
-    if (!found.matches[i].length) return;
-    const { from, to } = sampleRange(s, found.total);
-    const last = ranges.at(-1);
-    if (last && from <= last.to + 1e-6) last.to = to;
-    else ranges.push({ from, to, kind: 'repeated', repeated: true });
-  });
-  return ranges.filter((r) => r.to - r.from >= MIN_RANGE);
-}
 
 /**
  * How far apart (meters) two opposite passes may be and still be the same
@@ -312,17 +288,6 @@ export function coincidentRangesOf(segments: Coord[][]): Range[] {
   return out.filter((r) => r.to - r.from >= MIN_RANGE);
 }
 
-const cache = new WeakMap<Route, Range[]>();
-/** Repeated ranges of a route, computed once per route object. */
-function repeatsFor(route: Route): Range[] {
-  let ranges = cache.get(route);
-  if (!ranges) {
-    ranges = repeatedRanges(route.segments);
-    cache.set(route, ranges);
-  }
-  return ranges;
-}
-
 const passes = new WeakMap<Route, Range[]>();
 /** The planner map's passes of a route (`passRangesOf`), once per route object. */
 export function passesFor(route: Route): Range[] {
@@ -381,26 +346,11 @@ function lengthOf(route: Route): number {
   return total;
 }
 
-/**
- * The route as drawn, from `from` to `to` meters along it (the whole route
- * by default): one piece per stretch, those travelled twice in opposite
- * directions flagged, so they draw as offset parallel lines.
- */
-export function routePieces(
-  route: Route,
-  from = 0,
-  to = Infinity,
-): { repeated: boolean; coords: Coord[] }[] {
-  const repeated = repeatsFor(route);
-  const total = lengthOf(route);
-  if (!repeated.length && from <= 0 && to >= total)
-    return route.segments.map((coords) => ({ repeated: false, coords }));
-  const end = Math.min(to, total);
-  if (end <= from) return [];
-  return sliceInOrder(
-    route.segments,
-    splitByRepeat([{ from, to: end, kind: 'route' }], repeated),
-  ).map(({ repeated, coords }) => ({ repeated, coords }));
+/** The route's track from `from` to `to` meters along it, one piece per segment. */
+export function routePieces(route: Route, from: number, to: number): Coord[][] {
+  return sliceInOrder(route.segments, [
+    { from, to: Math.min(to, lengthOf(route)), kind: 'route' },
+  ]).map(({ coords }) => coords);
 }
 
 const coincident = new WeakMap<Route, Range[]>();
@@ -565,7 +515,7 @@ export function placeArrows(
 }
 
 /**
- * The whole route as `routePieces` draws it, cut every `length` meters, each
+ * The whole route as `routePieces` cuts it, every `length` meters, each
  * piece tagged with the index of its stretch (`chunk`), so a map can show
  * the stretches behind and ahead by filtering instead of sending the track
  * again.
@@ -573,15 +523,15 @@ export function placeArrows(
 export function routeChunks(
   route: Route,
   length: number,
-): { chunk: number; repeated: boolean; coords: Coord[] }[] {
+): { chunk: number; coords: Coord[] }[] {
   const chunks = [];
   for (let chunk = 0; chunk * length < lengthOf(route); chunk++)
-    for (const piece of routePieces(
+    for (const coords of routePieces(
       route,
       chunk * length,
       (chunk + 1) * length,
     ))
-      chunks.push({ chunk, ...piece });
+      chunks.push({ chunk, coords });
   return chunks;
 }
 

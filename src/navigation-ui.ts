@@ -8,6 +8,7 @@ import { meters, type Coord, type Route, type State, type Step } from './core';
 import { byId as $, SVG_NS, text } from './dom';
 import { t } from './i18n';
 import { icon, iconControl, type IconName } from './icons';
+import { touches } from './label-places';
 import { gpsPoint, locationError } from './location';
 import { navigationRoute } from './routing';
 import { creditsDialog } from './credits-dialog';
@@ -41,9 +42,9 @@ import { navigationCompass } from './navigation-compass';
 import {
   addNavigationLayers,
   CHUNK_LENGTH,
+  chunkLines,
   circleAround,
   lines,
-  passLines,
   rejoinLine,
   splitAtChunk,
 } from './navigation-layers';
@@ -607,7 +608,7 @@ export function setupNavigation(deps: {
   const source = (id: string) => map?.getSource<GeoJSONSource>(id);
 
   function drawRoute(next: Route) {
-    void source('route')?.setData(passLines(routePieces(next)));
+    void source('route')?.setData(lines(next.segments));
     for (const id of ['travelled', 'travelled-now', 'ahead', 'ahead-now'])
       void source(id)?.setData(lines([]));
     // Its stretches are sent again with the next travelled line, also to
@@ -1072,7 +1073,7 @@ export function setupNavigation(deps: {
     if (chunked !== route) {
       chunked = route;
       chunkShown = -1;
-      const stretches = passLines(routeChunks(route, CHUNK_LENGTH));
+      const stretches = chunkLines(routeChunks(route, CHUNK_LENGTH));
       sending.push(travelled.setData(stretches), ahead.setData(stretches));
     }
     const chunk = Math.floor(progress / CHUNK_LENGTH);
@@ -1080,14 +1081,14 @@ export function setupNavigation(deps: {
       chunkShown = chunk;
       splitAtChunk(map, chunk);
     }
-    // The way ahead draws above the way travelled, so where the route uses
-    // a road both ways the part still to come is never hidden.
+    // The way ahead draws above the way travelled and narrower, so where the
+    // route uses a road again neither hides the other.
     sending.push(
       travelledNow.setData(
-        passLines(routePieces(route, chunk * CHUNK_LENGTH, progress)),
+        lines(routePieces(route, chunk * CHUNK_LENGTH, progress)),
       ),
       aheadNow.setData(
-        passLines(routePieces(route, progress, (chunk + 1) * CHUNK_LENGTH)),
+        lines(routePieces(route, progress, (chunk + 1) * CHUNK_LENGTH)),
       ),
     );
     void Promise.all(sending)
@@ -1756,7 +1757,8 @@ export function setupNavigation(deps: {
    * A short notice over the map for a few seconds: that a simulated route
    * uses no location, a stop an activity's replay skipped, or a highest
    * value it has just passed. Notices close together stack, each leaving on
-   * its own time; the oldest goes first when the stack is full.
+   * its own time; the oldest goes first when the stack is full or would
+   * reach the position mark (a phone held sideways, #544).
    */
   function replayNotice(
     name: IconName,
@@ -1776,6 +1778,13 @@ export function setupNavigation(deps: {
     while (stack.children.length >= NOTICE_STACK)
       stack.firstElementChild!.remove();
     stack.append(chip);
+    const mark = marker?.getElement();
+    while (
+      mark &&
+      stack.children.length > 1 &&
+      touches(chip.getBoundingClientRect(), mark.getBoundingClientRect())
+    )
+      stack.firstElementChild!.remove();
     const timer = window.setTimeout(() => {
       noticeTimers.delete(timer);
       chip.remove();
