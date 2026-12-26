@@ -475,6 +475,11 @@ for (const path of BOTH)
       await expect(article.locator('h1')).toBeInViewport();
       await expect(links).toHaveText([linkTo[other]]);
       await expect(links).toBeInViewport();
+      // On paper, only the text: the link would be its first line.
+      await page.emulateMedia({ media: 'print' });
+      await showsAlone(page, `${path}-${language}`);
+      await expect(links).toHaveCount(0);
+      await page.emulateMedia({ media: null });
       const parts = article.locator('h1, h2, h3, p, li');
       expect(await parts.count()).toBe(
         await parts.and(page.locator(':visible')).count(),

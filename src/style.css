@@ -825,7 +825,8 @@ header button.icon-control {
   }
 }
 @media print {
-  .help-page > .app-nav {
+  .help-page > .app-nav,
+  .help-page .language-links {
     display: none;
   }
 }
