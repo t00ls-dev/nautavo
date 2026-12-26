@@ -92,10 +92,26 @@ function ReplaceDialog({
 }
 
 /** What a list says, with Undo for a deletion. */
-function Message({ id, list }: { id: string; list: KeptStore<KeptView> }) {
+function Message({
+  id,
+  list,
+  tab,
+}: {
+  id: string;
+  list: KeptStore<KeptView>;
+  /** The list's tab, which takes the focus of an Undo that leaves. */
+  tab: string;
+}) {
   const { text, error, undo } = useStore(list, (view) => view.message);
+  const line = useRef<HTMLParagraphElement>(null);
+  useKeptFocus(line, tab);
   return (
-    <p id={id} className={`hint ${error ? 'error' : ''}`} role="status">
+    <p
+      ref={line}
+      id={id}
+      className={`hint ${error ? 'error' : ''}`}
+      role="status"
+    >
       {t(text)}
       {undo ? (
         <button type="button" className="ghost" onClick={undo}>
@@ -167,7 +183,7 @@ function Routes() {
   };
   return (
     <>
-      <Message id="library-status" list={library} />
+      <Message id="library-status" list={library} tab="saved-tab-routes" />
       <Loading id="saved-loading" list={library} />
       <div ref={list} id="saved-list">
         {rows?.length === 0 ? <Empty /> : null}
@@ -221,7 +237,7 @@ function Places() {
   };
   return (
     <>
-      <Message id="favorite-status" list={favorites} />
+      <Message id="favorite-status" list={favorites} tab="saved-tab-places" />
       <Loading id="favorites-loading" list={favorites} />
       <div ref={list} id="favorite-list">
         {wasRead && !all.length ? (

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { KEPT_WAIT } from '../src/app/first-words';
-import { encodeState } from '../src/core';
+import { defaults, encodeState } from '../src/core';
 import {
   AXE_PROBLEMS,
   KEYBOARD_PROBLEMS,
@@ -13,6 +13,8 @@ import {
   closeNetwork,
   COMPUTER,
   exportAs,
+  heard,
+  hearSnackbar,
   mapLibrary,
   openArea,
   PHONE,
@@ -45,6 +47,8 @@ const WORDS = {
   },
 } as const;
 type Language = keyof typeof WORDS;
+/** What a part of the page that cannot load says. */
+const OFFLINE = 'This needs a connection. Try again when you are back online.';
 const TITLE = { plan: '#plan-title', saved: '#saved-title' };
 
 /** What the page's own errors, React's and the security policy's say. */
@@ -281,6 +285,59 @@ test('an area chosen while its file is on the way says it is loading, then shows
   await page.locator('#nav-plan').click();
   await page.locator('#nav-saved').click();
   await expect(page.locator('.library-open')).toBeVisible();
+});
+
+/** The words in Portuguese, which no page of `page` gets for now. */
+async function withoutWords(page: Page) {
+  const file = '**/assets/i18n-*.js';
+  await page.route(file, (route) => route.abort());
+  return () => page.unroute(file);
+}
+test('a language that cannot load says so in Settings, where it was chosen, and works once it can', async ({
+  page,
+}) => {
+  await closeNetwork(page);
+  const words = await withoutWords(page);
+  await page.goto(`${previewBase}plan`);
+  await taken(page);
+  const status = await page.locator('#status').textContent();
+  await openArea(page, 'settings');
+  await hearSnackbar(page);
+  const language = page.locator('#language');
+  await language.selectOption('pt');
+  const bar = page.locator('#snackbar .snackbar-bar');
+  await expect(bar.locator('.snackbar-message')).toHaveText(OFFLINE);
+  await expect(bar).toHaveAttribute('data-kind', 'error');
+  await expect
+    .poll(async () => (await heard(page)).map(({ text }) => text))
+    .toEqual([OFFLINE]);
+  await expect(language).toHaveValue('en');
+  await expect(page.locator('#status')).toHaveText(status!);
+  // Its × gives the focus back to the choice, which now works.
+  await bar.getByRole('button').click();
+  await expect(language).toBeFocused();
+  await language.selectOption('pt');
+  await expect(bar).toBeVisible();
+  await words();
+  await language.selectOption('pt');
+  await expect(page.locator('#settings-title')).toHaveText('Ajustes');
+  await expect(language).toHaveValue('pt');
+  await expect(bar).toHaveCount(0);
+});
+test('a link in a language that cannot load says so in Plan alone', async ({
+  page,
+}) => {
+  await closeNetwork(page);
+  await withoutWords(page);
+  await page.goto(`${previewBase}plan`);
+  await taken(page);
+  const state = defaults();
+  state.language = 'pt';
+  state.points[0].coord = [-22.9, -43.1];
+  await page.evaluate((link) => (location.hash = link), encodeState(state));
+  await expect(page.locator('#status')).toHaveText(OFFLINE);
+  await expect(page.locator('#location-0')).toHaveValue(/-22\.9/);
+  await expect(page.locator('#snackbar')).toHaveCount(0);
 });
 
 const chooseTrack = (page: Page, times: boolean) =>

@@ -262,6 +262,14 @@ function Backup() {
               share: sharesFirst(),
               types: JSON_TYPES,
               downloadType: 'application/json',
+            }).then((result) => {
+              // The share sheet said the rest.
+              if (result === 'downloaded')
+                notify({
+                  kind: 'success',
+                  message: 'Backup download started.',
+                  from: currentTarget,
+                });
             });
           }}
         >
@@ -269,7 +277,7 @@ function Backup() {
           {t('Save backup')}
         </button>
         <label className="file-button settings-row">
-          <Icon name="upload" />
+          <Icon name="import" />
           <span id="restore-label">{t('Import backup')}</span>
           <FileField
             id="restore-routes"

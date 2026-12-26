@@ -4,6 +4,17 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
+## 2026-12-26
+
+### Changed
+
+- Import backup, in Settings, has an icon of its own: a page with an arrow going into it, no longer nearly the one of Save backup.
+- Changing a favorite place no longer shows a notice over the screen, as its row already shows the change; screen readers still say it was saved.
+
+### Fixed
+
+- Actions say how they went where it was missing or lost: Save backup says that its download started, a link that could not be copied says so, a deleted route or favorite place keeps its Undo in view in a long list, and an answer that comes late to the sheet of a favorite place no longer changes the one opened after it.
+
 ## 2026-12-25
 
 ### Changed

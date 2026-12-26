@@ -1,5 +1,11 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, type Browser, type Page } from '@playwright/test';
+import {
+  test,
+  expect,
+  type Browser,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import {
   base,
   libraryEntry,
@@ -19,13 +25,18 @@ import {
   snackbarShown,
   snackbarSpeech,
   SNACKBAR_GONE,
+  hearSnackbar,
+  heard,
   openArea,
   expectSaved,
   openFavorites,
+  exportAs,
+  geocodeRoute,
+  pauseClock,
 } from './app-helpers';
 import { closeDevices, device } from './account-browser';
 import { failReads, type Failing, type Store } from './failing-reads';
-import { favorite, record } from './library-fixture';
+import { favorite, record, uuid } from './library-fixture';
 import { mockBasemap } from './map-helpers';
 
 const start = '-22.930929, -43.238286',
@@ -235,6 +246,7 @@ for (const [language, said, width] of [
     await page.setViewportSize({ width, height: 640 });
     const { sheet, id, edit, save } = await editBesideTab(page, language, true);
     // Tab A saves: the sheet stays open with the reason, and no success.
+    await hearSnackbar(page);
     await sheet.getByRole('button', { name: save, exact: true }).click();
     const error = sheet.locator('#favorite-error');
     await expect(error).toHaveText(said);
@@ -250,6 +262,7 @@ for (const [language, said, width] of [
       true,
     );
     expect(await snackbarShown(page, '#snackbar')).toEqual(SNACKBAR_GONE);
+    expect(await heard(page)).toEqual([]);
     // The list is read again: the deleted row leaves it.
     await expectSaved(page, { places: 0 });
     await expect(
@@ -274,9 +287,10 @@ test('saving the edit of a favorite another tab left alone saves it under its id
   const { sheet, id, save } = await editBesideTab(page, 'en', false);
   await sheet.getByRole('button', { name: save, exact: true }).click();
   await expect(sheet).toBeHidden();
-  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
-    'Favorite saved on this device.',
-  );
+  // Its row shows it: said, with no bar.
+  await expect
+    .poll(() => snackbarShown(page, '#snackbar'))
+    .toEqual({ bars: 0, said: 'Favorite saved on this device.' });
   await expect(page.locator('#favorite-list .library-open strong')).toHaveText(
     'My home',
   );
@@ -647,6 +661,43 @@ async function savedBackup(page: Page) {
     favorites: json.favorites.map((f) => f.name),
   };
 }
+
+/** What `button` draws. */
+const drawing = (button: Locator) => button.locator('svg').innerHTML();
+for (const language of ['en', 'pt'] as const)
+  test(`Import backup draws a page an arrow enters, apart from Save backup and Import in Plan (${language})`, async ({
+    browser,
+  }) => {
+    const page = await failing(browser, [], { language });
+    const plan = page.locator('label:has(#import)');
+    await expect(plan.locator('svg')).toHaveClass(/icon-upload/);
+    const upload = await drawing(plan);
+    await openArea(page, 'settings');
+    const save = page.locator('#backup-routes'),
+      restore = page.locator('label:has(#restore-routes)');
+    await expect(save.locator('svg')).toHaveClass(/icon-download/);
+    const icon = restore.locator('svg');
+    await expect(icon).toHaveClass(/icon-import/);
+    await expect(icon).toHaveAttribute('aria-hidden', 'true');
+    expect(
+      new Set([upload, await drawing(save), await drawing(restore)]).size,
+    ).toBe(3);
+    await expect(page.locator('#restore-routes')).toHaveAccessibleName(
+      language === 'pt' ? 'Importar backup' : 'Import backup',
+    );
+    // Each on one line, their icons of one size in one column.
+    for (const width of [320, 360, 390, 430, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const [own, other] = await Promise.all(
+        [icon, save.locator('svg')].map((svg) => svg.boundingBox()),
+      );
+      expect(own).toMatchObject({ x: other!.x, width: 20, height: 20 });
+      const rows = await Promise.all(
+        [save, restore].map(async (row) => (await row.boundingBox())!.height),
+      );
+      expect(rows[1]).toBe(rows[0]);
+    }
+  });
 
 for (const stores of [
   ['favorites'],
@@ -1124,4 +1175,751 @@ for (const language of ['en', 'pt'] as const)
     });
     expect(await surfaceLayout(page, '#settings-area')).toEqual(opened);
     await page.context().close();
+  });
+
+// What an action says of itself (#501): what shows, what a screen reader is
+// told, once, and never a success that was not confirmed.
+
+/** The texts and names these tests read, in both languages. */
+const SAID = {
+  en: {
+    saved: 'Favorite saved on this device.',
+    copied: 'Link copied.',
+    edit: 'Edit favorite',
+    taken: 'A favorite with this name already exists.',
+    notStored: 'Could not save the favorite on this device.',
+    backup: 'Backup download started.',
+    notSaved: 'Backup not saved',
+    deletedPlace: 'Favorite deleted.',
+    deletedRoute: 'Saved route deleted.',
+    undo: 'Undo',
+  },
+  pt: {
+    saved: 'Favorito salvo neste dispositivo.',
+    copied: 'Link copiado.',
+    edit: 'Editar favorito',
+    taken: 'Já existe um favorito com este nome.',
+    notStored: 'Não foi possível salvar o favorito neste dispositivo.',
+    backup: 'Download do backup iniciado.',
+    notSaved: 'Backup não salvo',
+    deletedPlace: 'Favorito excluído.',
+    deletedRoute: 'Rota salva excluída.',
+    undo: 'Desfazer',
+  },
+};
+const LANGUAGES = ['en', 'pt'] as const;
+type Said = keyof typeof SAID;
+/** A device with a saved route, and Home and Work as favorites. */
+const keeping = (
+  browser: Browser,
+  options: Parameters<typeof device>[1] = {},
+) =>
+  device(browser, {
+    rows: {
+      routes: [record()],
+      favorites: [favorite(), favorite('Work', uuid(3))],
+    },
+    ...options,
+  });
+/** The Edit button of the favorite `name`. */
+const editOf = (page: Page, name: string, language: Said = 'en') =>
+  page.getByRole('button', {
+    name: `${SAID[language].edit}: ${name}`,
+    exact: true,
+  });
+/** Copies the saved route's link, whose notice is left showing. */
+async function copyLink(page: Page, language: Said) {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openArea(page, 'saved');
+  await page.locator('#saved-list .library-open').click();
+  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+  await exportAs(page, 'share');
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+    SAID[language].copied,
+  );
+}
+
+for (const language of LANGUAGES)
+  for (const before of ['no', 'a gone', 'a showing'] as const)
+    for (const act of ['edited', 'added'] as const)
+      test(`a favorite ${act} after ${before} notice is said once, on the page, after its sheet closed (${language})`, async ({
+        browser,
+      }) => {
+        const say = SAID[language];
+        const page = await keeping(browser, { language });
+        const bar = page.locator('#snackbar .snackbar-message');
+        if (before !== 'no') await copyLink(page, language);
+        if (before === 'a gone')
+          await page.locator('#snackbar .snackbar-dismiss').click();
+        await openFavorites(page);
+        const sheet = page.locator('#favorite-dialog');
+        if (act === 'added') await page.locator('#add-favorite').click();
+        else await editOf(page, 'Home', language).click();
+        await expect(sheet).toBeVisible();
+        if (act === 'added')
+          await sheet.locator('#favorite-where').fill('-22.9, -43.1');
+        // The new name puts an edited one after Work.
+        const name = act === 'added' ? 'Bakery' : 'Zoo';
+        await sheet.locator('#favorite-name').fill(name);
+        // Longer in the sheet than a region moved there waits for its words.
+        await page.waitForTimeout(150);
+        await hearSnackbar(page);
+        await sheet.locator('#favorite-save').click();
+        await expect(sheet).toBeHidden();
+        await expect
+          .poll(async () => (await heard(page, say.saved)).length)
+          .toBeGreaterThan(0);
+        // Nothing else comes, and nothing takes the words away.
+        await page.waitForTimeout(300);
+        const words = await heard(page, say.saved);
+        expect(words).toEqual([
+          { text: say.saved, where: 'page', settled: expect.any(Number) },
+        ]);
+        expect(words[0].settled).toBeGreaterThanOrEqual(99);
+        await expect(page.locator('body > #snackbar [role=status]')).toHaveText(
+          say.saved,
+        );
+        // An edit shows in its row alone: a notice showing stays, readable.
+        if (act === 'added') await expect(bar).toHaveText(say.saved);
+        else if (before === 'a showing') {
+          await expect(bar).toHaveText(say.copied);
+          await expect(bar).not.toHaveAttribute('aria-hidden');
+        } else await expect(bar).toHaveCount(0);
+        await expect(page.locator('#favorite-list strong')).toHaveText(
+          act === 'added' ? ['Bakery', 'Home', 'Work'] : ['Work', 'Zoo'],
+        );
+        await expect(
+          act === 'added'
+            ? page.locator('#add-favorite')
+            : editOf(page, 'Zoo', language),
+        ).toBeFocused();
+      });
+
+test('the words of an edit are still said when the notice showing leaves just before them', async ({
+  browser,
+}) => {
+  const page = await keeping(browser);
+  await page.clock.install();
+  await pauseClock(page);
+  await copyLink(page, 'en');
+  await openFavorites(page);
+  await editOf(page, 'Home').click();
+  const sheet = page.locator('#favorite-dialog');
+  await sheet.locator('#favorite-name').fill('Zoo');
+  await hearSnackbar(page);
+  await page.clock.runFor(7950);
+  await sheet.locator('#favorite-save').click();
+  await expect(sheet).toBeHidden();
+  await page.clock.runFor(60);
+  expect(await heard(page, SAID.en.saved)).toEqual([]);
+  await page.clock.runFor(1000);
+  await expect(page.locator('#snackbar .snackbar-bar')).toHaveCount(0);
+  expect(await heard(page, SAID.en.saved)).toHaveLength(1);
+});
+
+for (const language of LANGUAGES)
+  test(`the edit of a favorite to a name in use says why and never that it was saved (${language})`, async ({
+    browser,
+  }) => {
+    const say = SAID[language];
+    const page = await keeping(browser, { language });
+    await copyLink(page, language);
+    await openFavorites(page);
+    await editOf(page, 'Home', language).click();
+    const sheet = page.locator('#favorite-dialog');
+    await sheet.locator('#favorite-name').fill('Work');
+    await hearSnackbar(page);
+    await sheet.locator('#favorite-save').click();
+    await expect(sheet.locator('#favorite-error')).toHaveText(say.taken);
+    await expect(sheet.locator('#favorite-name')).toBeFocused();
+    await page.waitForTimeout(300);
+    await expect(sheet).toBeVisible();
+    expect(await heard(page)).toEqual([]);
+    await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+      say.copied,
+    );
+  });
+
+/** A backup holding one route more than `keeping` and `failing` have. */
+const coastBackup = {
+  name: 'backup.json',
+  mimeType: 'application/json',
+  buffer: Buffer.from(
+    JSON.stringify({
+      format: 'nautavo-library',
+      version: 1,
+      routes: [{ ...record(), id: undefined, name: 'Coast ride' }],
+      favorites: [],
+    }),
+  ),
+};
+for (const stores of [
+  ['favorites'],
+  ['routes'],
+  ['routes', 'favorites'],
+] as Store[][])
+  test(`what was imported stays said as ${stores.join(' and ')} can be read again`, async ({
+    browser,
+  }) => {
+    const page = await failing(browser, stores);
+    await openArea(page, 'settings');
+    const status = page.locator('#backup-status');
+    await expect(status).toHaveText(READ_FAILED);
+    await readsWork(page);
+    await page.locator('#restore-routes').setInputFiles(coastBackup);
+    await expectSaved(page, { routes: 2, places: 1 });
+    await page.waitForTimeout(1000);
+    await expect(status).toHaveText(
+      'Imported 1 route. Existing names were kept.',
+    );
+    await expect(status).not.toHaveClass(/error/);
+    for (const list of ['#library-status', '#favorite-status'])
+      await expect(page.locator(list)).toBeEmpty();
+  });
+
+/** The two lists of Saved, as the tests of what a deletion says go over them. */
+const LISTS = [
+  {
+    list: 'routes',
+    store: 'routes',
+    open: openSavedRoutes,
+    rows: '#saved-list .library-row',
+    message: '#library-status',
+    tab: '#saved-tab-routes',
+    deleted: 'deletedRoute',
+    unreadable: 'Local route storage is unavailable in this browser.',
+  },
+  {
+    list: 'favorite places',
+    store: 'favorites',
+    open: openFavorites,
+    rows: '#favorite-list .library-row',
+    message: '#favorite-status',
+    tab: '#saved-tab-places',
+    deleted: 'deletedPlace',
+    unreadable: 'Could not access favorites.',
+  },
+] as const;
+/** `count` saved routes and as many favorites, in the order of their lists. */
+const many = (count: number) => {
+  const numbers = Array.from({ length: count }, (_, i) =>
+    String(i + 1).padStart(2, '0'),
+  );
+  return {
+    routes: numbers.map((n) => ({
+      ...record(),
+      id: uuid(100 + Number(n)),
+      key: `route ${n}`,
+      name: `Route ${n}`,
+    })),
+    favorites: numbers.map((n) =>
+      favorite(`Place ${n}`, uuid(200 + Number(n))),
+    ),
+  };
+};
+/** The delete button of the last row of a list. */
+const lastDelete = (page: Page, rows: string) =>
+  page.locator(rows).last().getByRole('button').last();
+
+for (const { list, store, open, rows, message, deleted, unreadable } of LISTS)
+  test(`Undo of a deletion in ${list} outlives a list that cannot be read, and one read again`, async ({
+    browser,
+  }) => {
+    const page = await failing(browser, [], { rows: many(2) });
+    await page.clock.install();
+    await open(page);
+    const line = page.locator(message);
+    const undo = line.getByRole('button', { name: 'Undo' });
+    await expect(page.locator(rows)).toHaveCount(2);
+    await page.evaluate(
+      (store) => (window as unknown as { failing: Failing }).failing.add(store),
+      store,
+    );
+    // Deleted, though the list cannot be read after: Undo first, then why.
+    await lastDelete(page, rows).click();
+    await expect(line).toContainText(SAID.en[deleted]);
+    await page.waitForTimeout(500);
+    await expect(undo).toBeVisible();
+    await expect(line).not.toHaveClass(/error/);
+    await page.clock.runFor(8100);
+    await expect(undo).toHaveCount(0);
+    await expect(line).toHaveText(unreadable);
+    await expect(line).toHaveClass(/error/);
+    // Read again with the next deletion: its Undo stays, and works.
+    await readsWork(page);
+    await page.locator(rows).first().getByRole('button').last().click();
+    await expect(page.locator(rows)).toHaveCount(0);
+    await page.waitForTimeout(500);
+    await expect(line).toContainText(SAID.en[deleted]);
+    await undo.click();
+    await expect(page.locator(rows)).toHaveCount(1);
+    await expect(line).toHaveText(/restored\.$/);
+  });
+
+for (const language of LANGUAGES)
+  test(`Save backup says that its download started, and nothing of a share (${language})`, async ({
+    browser,
+  }) => {
+    const say = SAID[language];
+    const page = await keeping(browser, { language });
+    const seen = downloads(page);
+    const bar = page.locator('#snackbar .snackbar-message');
+    const save = page.locator('#backup-routes');
+    await openArea(page, 'settings');
+    await hearSnackbar(page);
+    expect(await savedBackup(page)).toEqual({
+      routes: ['Weekend'],
+      favorites: ['Home', 'Work'],
+    });
+    await expect(bar).toHaveText(say.backup);
+    await expect
+      .poll(async () => (await heard(page, say.backup)).length)
+      .toBe(1);
+    await expect(save).toBeFocused();
+    await page.locator('#snackbar .snackbar-dismiss').click();
+    // Through the share sheet: sent, left, and one that failed, which is a
+    // download after all.
+    const share = (error: string | null) =>
+      page.evaluate((error) => {
+        const match = window.matchMedia.bind(window);
+        window.matchMedia = (query) =>
+          query === '(pointer: coarse)'
+            ? ({ matches: true } as MediaQueryList)
+            : match(query);
+        Object.assign(window, { shares: 0 });
+        Object.defineProperties(navigator, {
+          canShare: { configurable: true, value: () => true },
+          share: {
+            configurable: true,
+            value: () => {
+              (window as unknown as { shares: number }).shares++;
+              return error
+                ? Promise.reject(new DOMException('No', error))
+                : Promise.resolve();
+            },
+          },
+        });
+      }, error);
+    const shares = () =>
+      page.evaluate(() => (window as unknown as { shares: number }).shares);
+    for (const error of [null, 'AbortError']) {
+      await share(error);
+      await save.click();
+      await expect.poll(shares).toBe(1);
+      await page.waitForTimeout(300);
+      expect(await snackbarShown(page, '#snackbar')).toEqual(SNACKBAR_GONE);
+    }
+    expect(seen).toHaveLength(1);
+    await share('NotAllowedError');
+    await save.click();
+    await expect(bar).toHaveText(say.backup);
+    expect(seen).toHaveLength(2);
+    expect(await heard(page, say.backup)).toHaveLength(2);
+  });
+
+for (const language of LANGUAGES)
+  test(`a refused backup never says that its download started, until one does (${language})`, async ({
+    browser,
+  }) => {
+    const say = SAID[language];
+    const page = await failing(browser, ['favorites'], { language });
+    await openArea(page, 'settings');
+    await hearSnackbar(page);
+    await notSaved(page, say.notSaved);
+    await readsWork(page);
+    await notSaved(page, say.notSaved);
+    await expectSaved(page, { routes: 1, places: 1 });
+    expect(await heard(page, say.backup)).toEqual([]);
+    await savedBackup(page);
+    await expect(page.locator('#snackbar .snackbar-message')).toHaveText([
+      say.backup,
+    ]);
+  });
+
+/** Writes of favorites fail in the page as `how` says. */
+const failWrites = (page: Page, how: 'at once' | 'full') =>
+  page.evaluate((how) => {
+    if (how === 'at once') {
+      const proto = IDBDatabase.prototype;
+      const transaction = Object.getOwnPropertyDescriptor(proto, 'transaction')!
+        .value as IDBDatabase['transaction'];
+      proto.transaction = function (this: IDBDatabase, names, mode, options) {
+        if (mode === 'readwrite')
+          throw new DOMException('Internal error', 'UnknownError');
+        return Reflect.apply(transaction, this, [names, mode, options]);
+      };
+      return;
+    }
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore) {
+      const { transaction } = this;
+      Object.defineProperty(transaction, 'error', {
+        value: new DOMException('Quota exceeded', 'QuotaExceededError'),
+      });
+      transaction.abort();
+      return undefined as never;
+    };
+  }, how);
+for (const language of LANGUAGES)
+  for (const how of ['at once', 'full'] as const)
+    test(`a favorite that storage refuses (${how}) says so in the language of the page (${language})`, async ({
+      browser,
+    }) => {
+      const say = SAID[language];
+      const page = await keeping(browser, { language });
+      await page.setViewportSize({ width: 320, height: 640 });
+      await openFavorites(page);
+      await failWrites(page, how);
+      await hearSnackbar(page);
+      const before = await libraryEntry(page, 'favorites');
+      const sheet = page.locator('#favorite-dialog');
+      const [name, where, error] = ['name', 'where', 'error'].map((field) =>
+        sheet.locator(`#favorite-${field}`),
+      );
+      for (const act of ['add', 'edit'] as const) {
+        if (act === 'add') await page.locator('#add-favorite').click();
+        else await editOf(page, 'Home', language).click();
+        await where.fill('-22.9, -43.1');
+        await name.fill('Bakery');
+        await sheet.locator('#favorite-save').click();
+        await expect(error).toHaveText(say.notStored);
+        await expect(sheet).toBeVisible();
+        await expect(name).toBeFocused();
+        await expect(name).toHaveValue('Bakery');
+        await expect(where).toHaveValue('-22.90000, -43.10000');
+        expect(
+          await error.evaluate((e) => e.scrollWidth <= e.clientWidth),
+        ).toBe(true);
+        // A name in use keeps its own words.
+        if (act === 'edit' && how === 'full') {
+          await name.fill('Work');
+          await sheet.locator('#favorite-save').click();
+          await expect(error).toHaveText(say.taken);
+        }
+        await sheet.locator('#favorite-cancel').click();
+      }
+      expect(await libraryEntry(page, 'favorites')).toEqual(before);
+      expect(await heard(page)).toEqual([]);
+    });
+
+/** The most pixels of `part` cut at one of its edges, by the screen or by what
+ * scrolls it. */
+const cut = (part: Locator) =>
+  part.evaluate(
+    (element) =>
+      new Promise<number>((done) => {
+        const seen = new IntersectionObserver(([entry]) => {
+          seen.disconnect();
+          const { boundingClientRect: whole, intersectionRect: shown } = entry;
+          done(
+            Math.max(
+              shown.top - whole.top,
+              whole.bottom - shown.bottom,
+              shown.left - whole.left,
+              whole.right - shown.right,
+            ),
+          );
+        });
+        seen.observe(element);
+      }),
+  );
+/**
+ * The most that `cut` may be with no pixel of the screen lost. The message is
+ * at half a pixel in its list, under a title 27.5 px tall, and a browser may
+ * round where it stays: Chromium 161 cut 0.5 px of it. That changes nothing
+ * drawn; 1 px does.
+ */
+const ROUNDING = 0.75;
+
+for (const { list, open, rows, message, deleted } of LISTS)
+  for (const language of LANGUAGES)
+    test(`the last of many ${list} deleted leaves Undo in view, over no focused row (${language})`, async ({
+      browser,
+    }) => {
+      test.setTimeout(90000);
+      const page = await device(browser, { rows: many(30), language });
+      // Undo stays for as long as the checks take.
+      await page.clock.install();
+      await pauseClock(page);
+      const line = page.locator(message);
+      const undo = line.getByRole('button');
+      for (const [i, [width, height]] of [
+        [320, 568],
+        [390, 844],
+        [1280, 800],
+      ].entries()) {
+        await page.setViewportSize({ width, height });
+        await open(page);
+        const last = lastDelete(page, rows);
+        await last.scrollIntoViewIfNeeded();
+        await last.click();
+        await expect(page.locator(rows)).toHaveCount(29 - i);
+        await expect(line).toContainText(SAID[language][deleted]);
+        await expect(undo).toHaveText(SAID[language].undo);
+        for (const part of [line, undo])
+          await expect.poll(() => cut(part)).toBeLessThan(ROUNDING);
+        // Half a pixel in all, as Chromium 161 cuts, in a browser that does not.
+        const rest = 0.5 - (await cut(line));
+        await line.evaluate((element, rest) => {
+          element.style.translate = `0 ${-rest}px`;
+        }, rest);
+        await expect.poll(() => cut(line)).toBeLessThan(ROUNDING);
+        await line.evaluate((element) => {
+          element.style.translate = '';
+        });
+        // The list is still at its end, and Undo takes a tap.
+        await expect(page.locator(rows).last()).toBeInViewport({ ratio: 1 });
+        await undo.click({ trial: true });
+        // Up the list by keyboard, no control stops under the message.
+        await page.locator(rows).last().getByRole('button').last().focus();
+        for (let step = 0; step < 24; step++) {
+          await page.keyboard.press('Shift+Tab');
+          expect(
+            await page.evaluate((message) => {
+              const box = document.activeElement!.getBoundingClientRect();
+              const over = document
+                .querySelector(message)!
+                .getBoundingClientRect();
+              return {
+                row: !!document.activeElement!.closest('.library-row'),
+                clear: box.top >= over.bottom && box.bottom <= innerHeight,
+              };
+            }, message),
+          ).toEqual({ row: true, clear: true });
+        }
+        // Back, the message stays at the top of its list.
+        await undo.click();
+        await expect(page.locator(rows)).toHaveCount(30 - i);
+        await expect(undo).toHaveCount(0);
+        await page.locator(rows).last().scrollIntoViewIfNeeded();
+        await expect(line).not.toBeInViewport();
+        await page.locator(rows).first().getByRole('button').last().click();
+        await expect(page.locator(rows)).toHaveCount(29 - i);
+        await page.clock.runFor(8100);
+        await expect(line).toBeEmpty();
+      }
+    });
+
+for (const { list, open, rows, message, tab } of LISTS)
+  test(`the focus goes from the Undo that leaves to the tab of ${list}, and from nowhere else`, async ({
+    browser,
+  }) => {
+    const page = await device(browser, { rows: many(30) });
+    await page.clock.install();
+    await page.setViewportSize({ width: 390, height: 600 });
+    await open(page);
+    const undo = page.locator(message).getByRole('button');
+    /** Where the row above the deleted one is: the list does not move. */
+    const place = async () =>
+      Math.round((await page.locator(rows).nth(19).boundingBox())!.y);
+    // Pressed.
+    await page.locator(rows).nth(20).getByRole('button').last().click();
+    await undo.focus();
+    const at = await place();
+    await page.keyboard.press('Enter');
+    await expect(undo).toHaveCount(0);
+    await expect(page.locator(tab)).toBeFocused();
+    await expect(page.locator(rows)).toHaveCount(30);
+    await expect(page.locator(tab)).toBeFocused();
+    expect(await place()).toBe(at);
+    // Another deletion while it has the focus: it is the new one's Undo.
+    await page.locator(rows).nth(20).getByRole('button').last().click();
+    await undo.focus();
+    await page
+      .locator(rows)
+      .nth(18)
+      .getByRole('button')
+      .last()
+      .evaluate((button: HTMLElement) => button.click());
+    await expect(page.locator(rows)).toHaveCount(28);
+    await expect(undo).toBeFocused();
+    // Its time up.
+    await page.clock.runFor(8100);
+    await expect(undo).toHaveCount(0);
+    await expect(page.locator(tab)).toBeFocused();
+    // The focus elsewhere stays there.
+    await page.locator(rows).nth(20).getByRole('button').last().click();
+    await expect(undo).toBeVisible();
+    const row = page.locator(rows).nth(17).getByRole('button').first();
+    await row.focus();
+    await page.clock.runFor(8100);
+    await expect(undo).toHaveCount(0);
+    await expect(row).toBeFocused();
+  });
+
+/** Keeps My location waiting until `answerLocation`. */
+const holdLocation = (page: Page) =>
+  page.addInitScript(() => {
+    const asked: { found: PositionCallback; failed: PositionErrorCallback }[] =
+      [];
+    Object.assign(window, { asked });
+    Object.defineProperty(navigator.geolocation, 'getCurrentPosition', {
+      value: (found: PositionCallback, failed: PositionErrorCallback) =>
+        asked.push({ found, failed }),
+    });
+  });
+/** Answers every My location waiting: at `coord`, or refused. */
+const answerLocation = (page: Page, coord: [number, number] | null) =>
+  page.evaluate((coord) => {
+    const { asked } = window as unknown as {
+      asked: { found: PositionCallback; failed: PositionErrorCallback }[];
+    };
+    for (const { found, failed } of asked.splice(0))
+      if (coord)
+        found({
+          coords: { latitude: coord[0], longitude: coord[1], accuracy: 5 },
+        } as GeolocationPosition);
+      else failed({ code: 1 } as GeolocationPositionError);
+  }, coord);
+/** Opens Home's edit and asks for My location in it. */
+async function locateHome(page: Page) {
+  await editOf(page, 'Home').click();
+  const sheet = page.locator('#favorite-dialog');
+  await sheet.locator('#favorite-where').focus();
+  await sheet.getByRole('option', { name: 'My location' }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as unknown as { asked: unknown[] }).asked.length,
+      ),
+    )
+    .toBe(1);
+  return sheet;
+}
+/** Leaves the sheet for Work's edit, with a name typed in it. */
+async function onToWork(page: Page) {
+  const sheet = page.locator('#favorite-dialog');
+  await sheet.locator('#favorite-cancel').click();
+  await expect(sheet).toBeHidden();
+  await editOf(page, 'Work').click();
+  await sheet.locator('#favorite-name').fill('Office');
+}
+/** Work's edit is as `onToWork` left it. */
+async function workAsLeft(page: Page) {
+  await page.waitForTimeout(300);
+  const sheet = page.locator('#favorite-dialog');
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator('#favorite-name')).toHaveValue('Office');
+  await expect(sheet.locator('#favorite-where')).toHaveValue(
+    '-22.93000, -43.24000',
+  );
+  await expect(sheet.locator('#favorite-error')).toBeHidden();
+}
+
+test('a location refused late says so only in the favorite sheet that asked for it', async ({
+  browser,
+}) => {
+  const page = await keeping(browser, {
+    beforeReload: (page) => void holdLocation(page),
+  });
+  await openFavorites(page);
+  const sheet = await locateHome(page);
+  await onToWork(page);
+  await answerLocation(page, null);
+  await workAsLeft(page);
+  await sheet.locator('#favorite-cancel').click();
+  await locateHome(page);
+  await answerLocation(page, null);
+  await expect(sheet.locator('#favorite-error')).toHaveText(
+    'Your location is not available.',
+  );
+});
+
+test('a location found late is the place only of the favorite it was asked for', async ({
+  browser,
+}) => {
+  const page = await keeping(browser, {
+    beforeReload: (page) => void holdLocation(page),
+  });
+  await openFavorites(page);
+  const sheet = await locateHome(page);
+  await onToWork(page);
+  await answerLocation(page, [10, 20]);
+  await workAsLeft(page);
+  await sheet.locator('#favorite-cancel').click();
+  await locateHome(page);
+  await answerLocation(page, [10, 20]);
+  await expect(sheet.locator('#favorite-where')).toHaveValue(
+    '10.00000, 20.00000',
+  );
+});
+
+test('a search that fails late says so only in the favorite sheet that made it', async ({
+  browser,
+}) => {
+  const page = await keeping(browser);
+  const asked: (() => void)[] = [];
+  await page.route(geocodeRoute('search'), async (route) => {
+    await new Promise<void>((resolve) => asked.push(resolve));
+    await route.fulfill({ status: 502, json: { error: 'upstream' } });
+  });
+  await openFavorites(page);
+  const sheet = page.locator('#favorite-dialog');
+  const search = async (text: string) => {
+    await editOf(page, 'Home').click();
+    await sheet.locator('#favorite-where').fill(text);
+    await sheet.locator('#favorite-where').press('Enter');
+    await expect.poll(() => asked.length).toBe(1);
+  };
+  const fail = () => asked.pop()!();
+  await search('Bakery street');
+  await onToWork(page);
+  fail();
+  await workAsLeft(page);
+  await sheet.locator('#favorite-cancel').click();
+  await search('Market street');
+  fail();
+  await expect(sheet.locator('#favorite-error')).toHaveText(
+    'Search is unavailable right now.',
+  );
+});
+
+/** Keeps what is written to the favorites from ending until `endWrites`. */
+const holdWrites = (page: Page) =>
+  page.evaluate(() => {
+    const held = { on: true, abort: false };
+    Object.assign(window, { held });
+    const proto = IDBDatabase.prototype;
+    const transaction = Object.getOwnPropertyDescriptor(proto, 'transaction')!
+      .value as IDBDatabase['transaction'];
+    proto.transaction = function (this: IDBDatabase, names, mode, options) {
+      const tx = Reflect.apply(transaction, this, [names, mode, options]);
+      if (mode !== 'readwrite') return tx;
+      const wait = () => {
+        if (held.on) tx.objectStore('favorites').count().onsuccess = wait;
+        else if (held.abort) tx.abort();
+      };
+      wait();
+      return tx;
+    };
+  });
+const endWrites = (page: Page, abort: boolean) =>
+  page.evaluate(
+    (abort) =>
+      Object.assign((window as unknown as { held: object }).held, {
+        on: false,
+        abort,
+      }),
+    abort,
+  );
+for (const ends of ['well', 'badly'] as const)
+  test(`a save that ends late and ${ends} leaves the sheet of another favorite as it is`, async ({
+    browser,
+  }) => {
+    const page = await keeping(browser);
+    await openFavorites(page);
+    await holdWrites(page);
+    const sheet = page.locator('#favorite-dialog');
+    await editOf(page, 'Home').click();
+    await sheet.locator('#favorite-name').fill('Zoo');
+    await sheet.locator('#favorite-save').click();
+    await onToWork(page);
+    await hearSnackbar(page);
+    await endWrites(page, ends === 'badly');
+    await workAsLeft(page);
+    // It was saved all the same, and that is said; or it was not.
+    const saved = ends === 'well';
+    expect(await heard(page, SAID.en.saved)).toHaveLength(saved ? 1 : 0);
+    await expect(page.locator('#favorite-list strong')).toHaveText(
+      saved ? ['Work', 'Zoo'] : ['Home', 'Work'],
+    );
   });

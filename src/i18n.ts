@@ -86,6 +86,8 @@ const pt: Record<string, string> = {
   'Edit favorite': 'Editar favorito',
   'Shared without elevation.': 'Compartilhado sem elevação.',
   'Favorite saved on this device.': 'Favorito salvo neste dispositivo.',
+  'Could not save the favorite on this device.':
+    'Não foi possível salvar o favorito neste dispositivo.',
   'This point': 'Este ponto',
   'E.g. Corner bakery': 'Ex.: Padaria do bairro',
   Icon: 'Ícone',
@@ -97,6 +99,7 @@ const pt: Record<string, string> = {
   'Favorite deleted.': 'Favorito excluído.',
   'Could not access favorites.': 'Não foi possível acessar os favoritos.',
   'Backup not saved': 'Backup não salvo',
+  'Backup download started.': 'Download do backup iniciado.',
   'All data was read. Tap Save backup again.':
     'Todos os dados foram lidos. Toque em Salvar backup novamente.',
   'Could not read all data. No backup was saved.':
@@ -478,7 +481,8 @@ const pt: Record<string, string> = {
 
   'Round trip added. Check stops on divided roads.':
     'Ida e volta adicionada. Confira os pontos em vias de pistas separadas.',
-  'Copy the link from your address bar.': 'Copie o link na barra de endereços.',
+  'Link not copied. Copy it from your address bar.':
+    'Link não copiado. Copie-o na barra de endereços.',
   'Return to start': 'Volta ao início',
   'Unnamed road': 'Via sem nome',
   'Zoom in': 'Aproximar',

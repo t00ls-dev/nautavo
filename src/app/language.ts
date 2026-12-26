@@ -1,4 +1,6 @@
+import { byId } from '../dom';
 import { speakLanguage, type Language } from '../i18n';
+import { notify } from '../snackbar';
 import { address } from './address';
 import { OFFLINE_PART } from './on-demand';
 import { device, planner } from './sessions';
@@ -7,6 +9,8 @@ import { loadWords, speaks } from './words';
 
 /** The language last asked for, whose words may still be to come. */
 let asked: Language;
+/** Takes away the notice of a choice that failed, once another works. */
+let refused: () => void = () => undefined;
 
 /**
  * Puts the whole page in `language`: React's text, the route's link, the
@@ -23,10 +27,20 @@ export function speak(language: Language, keep: boolean): void {
     };
     loadWords().then(
       still(() => speak(language, keep)),
-      still(() => planner.say(OFFLINE_PART, true)),
+      still(() => {
+        // Said where it was asked for: over Settings, or in Plan for a link.
+        if (keep)
+          refused = notify({
+            kind: 'error',
+            message: OFFLINE_PART,
+            from: byId('language'),
+          });
+        else planner.say(OFFLINE_PART, true);
+      }),
     );
     return;
   }
+  refused();
   // The words and the route first: what follows the device reads both.
   speakLanguage(language);
   planner.speak(language);

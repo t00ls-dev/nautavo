@@ -15,24 +15,25 @@ export function copyLink(button: HTMLElement, from: HTMLElement): boolean {
     return false;
   }
   const { isImported } = planner.snapshot();
-  navigator.clipboard
-    .writeText(link)
-    .then(() => {
-      track('route_shared');
-      notify({
-        kind: isImported ? 'info' : 'success',
-        message: isImported
-          ? 'Link copied. Opening it recalculates the route, which can differ from the imported track; share the GPX for the exact track.'
-          : 'Link copied.',
-        from,
-      });
-    })
-    .catch(() =>
-      notify({
-        kind: 'error',
-        message: 'Copy the link from your address bar.',
-        from,
-      }),
-    );
+  const copied = () => {
+    notify({
+      kind: isImported ? 'info' : 'success',
+      message: isImported
+        ? 'Link copied. Opening it recalculates the route, which can differ from the imported track; share the GPX for the exact track.'
+        : 'Link copied.',
+      from,
+    });
+    track('route_shared');
+  };
+  const failed = () =>
+    notify({
+      kind: 'error',
+      message: 'Link not copied. Copy it from your address bar.',
+      from,
+    });
+  // There is none on a page served without HTTPS.
+  const { clipboard } = navigator as Partial<Navigator>;
+  if (clipboard) clipboard.writeText(link).then(copied, failed);
+  else failed();
   return true;
 }

@@ -15,6 +15,16 @@ import { KeptStore, type KeptView } from './kept-store';
 /** Meters within which a point is that favorite. */
 const FAVORITE_HERE = 30;
 
+/**
+ * What a refused write says: why, when Nautavo knows; the browser's own words
+ * for a failed storage (a DOMException) say it in no language of the page.
+ */
+function refusal(error: unknown): never {
+  throw error instanceof DOMException
+    ? new Error('Could not save the favorite on this device.', { cause: error })
+    : error;
+}
+
 export interface FavoritesView extends KeptView {
   all: readonly Favorite[];
 }
@@ -57,7 +67,7 @@ export class FavoritesStore extends KeptStore<FavoritesView> {
     coord: Coord,
     place?: string,
   ): Promise<void> {
-    await saveFavorite(name, coord, kind, place);
+    await saveFavorite(name, coord, kind, place).catch(refusal);
     await this.read();
   }
   /** Changes a favorite, unless it is gone meanwhile, which it says. */
@@ -68,7 +78,9 @@ export class FavoritesStore extends KeptStore<FavoritesView> {
     coord: Coord,
     place?: string,
   ): Promise<void> {
-    const saved = await editFavorite(id, name, kind, coord, place);
+    const saved = await editFavorite(id, name, kind, coord, place).catch(
+      refusal,
+    );
     await this.read();
     if (!saved) throw new Error('This favorite was deleted in another tab.');
   }

@@ -11,8 +11,9 @@ export type SnackbarKind = 'success' | 'info' | 'warning' | 'error';
 /** How long a snackbar shows. */
 const SHOWN_MS = 8000;
 /**
- * The wait between a move of the live region and its words: a screen reader
- * says only what changes in a region it already knows.
+ * The wait between a move of the live region, or the close of a dialog that
+ * kept it inert, and its words: a screen reader says only what changes in a
+ * region it already knows.
  */
 const SAY_AFTER_MOVE_MS = 100;
 
@@ -47,6 +48,7 @@ const host = (): HTMLElement =>
  */
 function place(room: HTMLElement) {
   room.append(region!);
+  known = performance.now() + SAY_AFTER_MOVE_MS;
   if (room !== document.body) region!.inert = false;
 }
 
@@ -82,10 +84,33 @@ let region: HTMLElement | undefined,
   timer: number | undefined,
   sayTimer: number | undefined,
   from: HTMLElement | undefined,
-  // The words of the notice showing, until they are said.
-  unsaid: string | undefined;
+  // The words of the notice showing, or given with none, until they are said.
+  unsaid: string | undefined,
+  // Whether the last words were given with no notice of their own.
+  alone = false,
+  // When what the region says next is heard: it has been in its place, out of
+  // anything inert, for long enough.
+  known = 0;
 
-/** Says the notice's words after the live region's last move. */
+/** A dialog that closes takes the page, the region with it, out of inert. */
+function noteClosed(changes: MutationRecord[]) {
+  if (
+    changes.some(
+      ({ target }) => target instanceof HTMLDialogElement && !target.open,
+    )
+  )
+    known = performance.now() + SAY_AFTER_MOVE_MS;
+}
+/** From the start: a dialog may close just before the page's first notice. */
+const dialogs = import.meta.env.SSR
+  ? null
+  : new MutationObserver((changes) => {
+      noteClosed(changes);
+      if (bar) follow();
+    });
+dialogs?.observe(document.body, { subtree: true, attributeFilter: ['open'] });
+
+/** Says the words waiting once the live region is known where it is. */
 function sayLater() {
   clearTimeout(sayTimer);
   sayTimer = window.setTimeout(() => {
@@ -95,14 +120,20 @@ function sayLater() {
 }
 
 /**
- * Gives `words` to the live region: at once, or `later`, once a region just
- * made or moved is known.
+ * Gives `words` to the live region: at once, or once it is known, when it was
+ * just moved, or a dialog that kept it inert has just closed.
  */
-function speak(words: string, later: boolean) {
-  if (later) {
+function speak(words: string) {
+  noteClosed(dialogs!.takeRecords());
+  clearTimeout(sayTimer);
+  if (performance.now() < known) {
+    said!.textContent = '';
     unsaid = words;
     sayLater();
-  } else said!.textContent = words;
+  } else {
+    unsaid = undefined;
+    said!.textContent = words;
+  }
 }
 
 /**
@@ -143,12 +174,6 @@ function ensureRegion(): HTMLElement {
     },
     { capture: true },
   );
-  new MutationObserver(() => {
-    if (bar) follow();
-  }).observe(document.body, {
-    subtree: true,
-    attributeFilter: ['open'],
-  });
   return region;
 }
 
@@ -160,14 +185,17 @@ function ensureRegion(): HTMLElement {
  */
 function leave(slide: boolean) {
   clearTimeout(timer);
-  clearTimeout(sayTimer);
   const leaving = bar,
     back = from,
     focused = !!region?.contains(document.activeElement);
   bar = undefined;
   from = undefined;
-  unsaid = undefined;
-  if (said) said.textContent = '';
+  // Words given alone and still to be said are not the notice's.
+  if (!alone || !unsaid) {
+    clearTimeout(sayTimer);
+    unsaid = undefined;
+    if (said) said.textContent = '';
+  }
   if (slide && leaving) {
     leaving.classList.add('leaving');
     void Promise.all(leaving.getAnimations().map((a) => a.finished))
@@ -185,15 +213,13 @@ function leave(slide: boolean) {
  * already or not, can still be read on its bar.
  */
 export function say(message: string) {
-  // A region just made or moved is said once the screen reader knows it.
-  const later = !region || region.parentElement !== host();
+  // With no bar to show, a region just made waits as one just moved.
+  const moved = region?.parentElement !== host();
   ensureRegion();
-  if (later) place(host());
+  if (moved) place(host());
   bar?.querySelector('.snackbar-message')?.removeAttribute('aria-hidden');
-  clearTimeout(sayTimer);
-  unsaid = undefined;
-  if (later) said!.textContent = '';
-  speak(message, later);
+  alone = true;
+  speak(message);
 }
 
 /**
@@ -205,9 +231,8 @@ export function say(message: string) {
 export function notify(notice: SnackbarNotice): () => void {
   const room = ensureRegion();
   leave(false);
-  // Moved where it can be seen and reached: said once the move is known.
-  const moved = room.parentElement !== host();
-  if (moved) place(host());
+  // Where it can be seen and reached.
+  if (room.parentElement !== host()) place(host());
   const shown = document.createElement('div');
   shown.className = 'snackbar-bar';
   shown.dataset.kind = notice.kind;
@@ -232,7 +257,8 @@ export function notify(notice: SnackbarNotice): () => void {
   from = notice.from;
   bar = shown;
   room.append(shown);
-  speak(notice.message, moved);
+  alone = false;
+  speak(notice.message);
   timer = window.setTimeout(() => leave(true), SHOWN_MS);
   return () => {
     if (bar === shown) leave(false);
