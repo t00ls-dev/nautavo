@@ -14,7 +14,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 - Import backup, in Settings, has an icon of its own: a page with an arrow going into it, no longer nearly the one of Save backup.
 - Changing a favorite place no longer shows a notice over the screen, as its row already shows the change; screen readers still say it was saved.
-- What's new shows the latest month and loads less; each earlier month has a page of its own, linked above and below it.
+- What's new shows the latest month and loads less; each earlier month has a page of its own, linked at the top and the bottom of What's new.
 - Help starts with what most people look for: creating, saving, exporting and importing a route, and the account. Its index has five groups, long paragraphs are now shorter ones, and importing a file has a section of its own.
 
 ### Fixed
