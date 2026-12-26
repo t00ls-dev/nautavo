@@ -1,12 +1,17 @@
 import { useState } from 'react';
-import { counted, onlyHereWords, syncedLine } from '../../account-words';
+import {
+  counted,
+  onlyHereWords,
+  syncedLine,
+  syncNote,
+} from '../../account-words';
 import { t } from '../../i18n';
 import type { IconName } from '../../icons';
-import { syncOutcome, type OnlyHere } from '../../sync';
+import type { OnlyHere } from '../../sync';
 import type { AccountSpace } from '../../sync-format';
 import { notOnAccount, spaceWords } from '../../sync-words';
 import { Icon } from '../Icon';
-import { useStore } from '../use-store';
+import { useOffline, useStore } from '../use-store';
 import { accountOf, type AccountStore } from './sign-in';
 
 /** A row that is a button: its icon, then its words. */
@@ -21,6 +26,42 @@ function RowButton({
       <Icon name={icon} />
       <span className="button-label">{children}</span>
     </button>
+  );
+}
+
+/**
+ * Asks for a sync now: its name stays, and what stands in its way or how the
+ * last one ended is its description, drawn over the room the button keeps
+ * under its name. Held it is marked, not disabled, so it keeps the focus.
+ */
+function SyncNow({
+  note,
+  syncing,
+  held,
+  onPress,
+}: {
+  /** In English; none, what it syncs. */
+  note: string | null;
+  syncing: boolean;
+  held: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <>
+      <RowButton
+        id="account-sync"
+        icon="refresh"
+        className={syncing ? 'working' : ''}
+        aria-describedby="account-sync-note"
+        aria-disabled={held || undefined}
+        onClick={onPress}
+      >
+        <span className="account-row-text">{t('Sync now')}</span>
+      </RowButton>
+      <div id="account-sync-note" className="account-sub">
+        {t(note ?? 'Saved routes and favorites')}
+      </div>
+    </>
   );
 }
 
@@ -123,8 +164,8 @@ function OnlyOnThisDevice({ entries }: { entries: readonly OnlyHere[] }) {
   );
 }
 
-/** The account signed in to: its address, its last sync and its space, then
- * its data and its deletion. */
+/** The account signed in to: its address, its last sync, another one now and
+ * its space, then its data and its deletion. */
 export function SignedIn({
   account,
   onDelete,
@@ -134,9 +175,12 @@ export function SignedIn({
 }) {
   const known = useStore(account, accountOf);
   const exporting = useStore(account, (view) => view.exporting);
+  const outcome = useStore(account, (view) => view.outcome);
+  const syncing = useStore(account, (view) => view.syncing);
+  const syncSaid = useStore(account, (view) => view.syncSaid);
+  const offline = useOffline();
   const address = known?.email ?? '';
-  const outcome = syncOutcome(known ?? undefined);
-  const synced = known && syncedLine(known, outcome);
+  const synced = known && syncedLine(known, outcome, syncing);
   const unread = known?.unread ?? [];
   return (
     <div id="account-in" hidden={!known}>
@@ -163,6 +207,12 @@ export function SignedIn({
             </span>
           </span>
         </div>
+        <SyncNow
+          note={known && !syncing ? syncNote(known, outcome, offline) : null}
+          syncing={syncing}
+          held={syncing || offline}
+          onPress={() => void account.sync()}
+        />
         <Space space={known?.space} />
         <RowButton
           id="account-sign-out"
@@ -177,6 +227,9 @@ export function SignedIn({
           </span>
         </RowButton>
       </div>
+      <p id="account-sync-said" className="sr-only" role="status">
+        {t(syncSaid)}
+      </p>
       <OnlyOnThisDevice entries={outcome.onlyHere} />
       {/* Entries of the account this version could not read, until each reads
           or the account takes a newer one from here. */}

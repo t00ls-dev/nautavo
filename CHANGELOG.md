@@ -6,6 +6,10 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ## 2026-12-26
 
+### Added
+
+- Sync now, in My account, syncs saved routes and favorites at once, such as before you change device. When a sync does not finish, My account says so.
+
 ### Changed
 
 - Import backup, in Settings, has an icon of its own: a page with an arrow going into it, no longer nearly the one of Save backup.
@@ -14,6 +18,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 ### Fixed
 
 - Actions say how they went where it was missing or lost: Save backup says that its download started, a link that could not be copied says so, a deleted route or favorite place keeps its Undo in view in a long list, and an answer that comes late to the sheet of a favorite place no longer changes the one opened after it.
+- My account says Synced at only when everything saved on this device is on the account. It could say so with a change still to be sent.
 
 ## 2026-12-25
 

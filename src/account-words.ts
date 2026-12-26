@@ -3,15 +3,13 @@
 import { AccountError, FAILED } from './account-client';
 import type { IconName } from './icons';
 import type { SyncAccount } from './saved-routes';
-import type { OnlyHere, SyncOutcome } from './sync';
+import type { OnlyHere, SyncOutcome, SyncReason } from './sync';
 import type { SyncKind } from './sync-format';
 import { when } from './sync-words';
 
 /** The steps of the deletion, each in a block of its own in the sheet. */
 export const STEPS = 4;
 
-/** Enter held down repeats well within this. */
-export const REPEAT_MS = 1000;
 /** A limit reached: until when, as its answer said, and for a code asked
  * for, the address it was for. */
 export interface Limit {
@@ -34,33 +32,63 @@ export const reason = (error: unknown) =>
   error instanceof AccountError ? error.message : FAILED;
 
 /**
- * The account's sync line, as source text, and its icon: "Synced at" only
- * for a sync of this page that the account took whole; a time from before
- * is only the last sync, never a confirmation.
+ * The account's sync line, as source text, and its icon: "Syncing…" while
+ * this page runs one (`syncing`), then what is confirmed, "Synced at" only
+ * for a sync of this page that the account took whole; a time from before,
+ * or of another tab, is only the last sync, never a confirmation.
  */
 export function syncedLine(
   account: SyncAccount,
   outcome: SyncOutcome,
+  syncing: boolean,
 ): { text: string; icon: IconName } {
+  if (syncing) return { text: 'Syncing…', icon: 'clock' };
   if (
     outcome.state === 'done' &&
     (outcome.onlyHere.length || account.unread?.length)
   )
     return { text: 'Not everything synced', icon: 'alert' };
-  if (outcome.state === 'done' && account.lastSync) {
+  if (
+    outcome.state === 'done' &&
+    account.lastSync &&
+    account.lastSync === outcome.at
+  ) {
     const { time, date } = when(account.lastSync);
     return {
       text: date ? `Synced on ${date} at ${time}` : `Synced at ${time}`,
       icon: 'check',
     };
   }
-  if (outcome.state === 'pending') return { text: 'Syncing…', icon: 'clock' };
   if (!account.lastSync) return { text: 'Not synced yet', icon: 'clock' };
   const { time, date } = when(account.lastSync);
   return {
     text: date ? `Last synced on ${date} at ${time}` : `Last synced at ${time}`,
     icon: 'clock',
   };
+}
+
+/** Why the last sync left something here unconfirmed, as source text, short
+ * enough for one line of Sync now on the narrowest phone. */
+const UNCONFIRMED: Record<SyncReason, string> = {
+  failed: 'Did not finish. Try again.',
+  limited: 'Too many requests. Try later.',
+  'other-tab': 'Another tab was syncing',
+  changes: 'Some changes not synced',
+};
+/**
+ * What Sync now says besides its name, as source text: that it needs a
+ * connection, or how the last sync, asked for or not, left something here
+ * unconfirmed; null when there is nothing to say. A complete sync kept since
+ * then, as another tab's, takes the reason away.
+ */
+export function syncNote(
+  account: SyncAccount,
+  { reason, at = '' }: SyncOutcome,
+  offline: boolean,
+): string | null {
+  if (offline) return 'Needs a connection';
+  if (!reason || (account.lastSync ?? '') > at) return null;
+  return UNCONFIRMED[reason];
 }
 
 /** "1 route …" or "N routes …" before `what`, named after what `entries`

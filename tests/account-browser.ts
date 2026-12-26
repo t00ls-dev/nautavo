@@ -238,7 +238,10 @@ export const syncState = (page: Page) =>
   );
 
 /** Changes what the device knows of the account (the `sync` store). */
-export const patchSyncState = (page: Page, patch: Partial<SyncAccount>) =>
+export const patchSyncState = (
+  page: Page,
+  patch: { [K in keyof SyncAccount]?: SyncAccount[K] | undefined },
+) =>
   page.evaluate(
     ([database, change]) =>
       new Promise<void>((resolve) => {
@@ -367,4 +370,20 @@ export async function device(
   await page.reload();
   await taken(page);
   return page;
+}
+
+/**
+ * Another tab of `page`'s device, on the planner: the same library and
+ * account, its requests heard by `seen`.
+ */
+export async function anotherTab(
+  page: Page,
+  jar: CookieJar,
+  seen?: (path: string) => void,
+): Promise<Page> {
+  const tab = await page.context().newPage();
+  await routeAccount(tab, jar, seen);
+  await tab.goto(base);
+  await taken(tab);
+  return tab;
 }
