@@ -4397,6 +4397,10 @@ dialog.nav-notice.account-delete-sheet::after {
   z-index: 1;
   top: 0;
 }
+/* An address that names the whole text (`#help-en`) shows its title. */
+.help-page article {
+  scroll-margin-top: 80px;
+}
 /* Narrow phones keep the logo and drop the brand text on the page not found,
    the only one with a language menu in its header. */
 @media (max-width: 379px) {

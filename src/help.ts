@@ -50,7 +50,20 @@ function setupNav() {
       .querySelectorAll<HTMLElement>('.button-label')
       .forEach((label) => navWords.push([label, label.textContent]));
 }
-function apply() {
+/**
+ * The section, group or article of this page the hash names (`#import-en`, an
+ * address of the index before this script runs), without its language. Any
+ * other hash is the route's.
+ */
+function namedPart(): string | undefined {
+  const name = /^#([a-z\d-]{1,40})-(?:en|pt)$/.exec(location.hash)?.[1];
+  return name && optionalById(`${name}-${language}`)?.closest('article')
+    ? name
+    : undefined;
+}
+/** Shows the page in its language, with the route in `hash` in its address
+ * and its links. */
+function apply(hash: string) {
   const lang = language;
   document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
   $(`${page}-en`).hidden = lang !== 'en';
@@ -60,11 +73,11 @@ function apply() {
     label.textContent = translate(word, lang);
     label.closest('a, button')?.setAttribute('aria-label', label.textContent);
   }
-  linkPages(lang, location.hash);
+  linkPages(lang, hash);
   history.replaceState(
     history.state,
     '',
-    location.pathname + pageQuery(lang) + location.hash,
+    location.pathname + pageQuery(lang) + hash,
   );
 }
 document.addEventListener('click', (event) => {
@@ -76,14 +89,30 @@ const section = new URLSearchParams(location.search).get('section');
 // Reloaded where the planner had shown it (src/app-pages.ts), this page has the
 // planner's entries of the history as its own: going to one loads it.
 const address = location.pathname;
+// A hash typed in the address, or Back from a section opened before this script
+// ran, keeps the page: its links take the hash the address has now.
 addEventListener('popstate', () => {
-  if (location.pathname !== address) location.reload();
+  if (location.pathname !== address) {
+    location.reload();
+    return;
+  }
+  const part = namedPart();
+  apply(part ? '' : location.hash);
+  if (part) $(`${part}-${language}`).scrollIntoView();
 });
+const named = namedPart();
 setupNav();
-apply();
+apply(named ? '' : location.hash);
 markHomeScreenApp();
 removeServiceWorker();
 startAnalytics();
 document.querySelectorAll<HTMLImageElement>('img[data-wave]').forEach(waveOnce);
-if (section && /^[a-z-]{1,40}$/.test(section))
-  optionalById(`${section}-${language}`)?.scrollIntoView();
+const opened =
+  named ?? (section && /^[a-z-]{1,40}$/.test(section) ? section : undefined);
+const showOpened = () =>
+  optionalById(`${opened}-${language}`)?.scrollIntoView();
+if (opened) showOpened();
+// After a tap before this script ran, the browser goes back to the top as the
+// page finishes loading.
+if (named && document.readyState !== 'complete')
+  addEventListener('load', showOpened, { once: true });

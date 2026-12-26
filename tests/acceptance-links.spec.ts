@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { decodeState } from '../src/core';
 import { NOINDEX, SECURITY_HEADERS } from '../src/security-headers';
 import {
@@ -292,6 +292,89 @@ test("without JavaScript, What's new leads to its earlier months and back, all o
   await expect(page).toHaveURL(`${previewBase}changelog`);
   await context.close();
 });
+
+/** Whether `id` shows at the top, below the header. */
+async function opensBelowHeader(page: Page, id: string) {
+  const part = page.locator(`#${id}`);
+  await expect(part).toBeInViewport();
+  const header = (await page.locator('header').boundingBox())!;
+  await expect
+    .poll(async () => (await part.boundingBox())!.y)
+    .toBeGreaterThanOrEqual(header.y + header.height - 1);
+}
+for (const language of ['en', 'pt'] as const) {
+  const query = language === 'pt' ? '?lang=pt' : '';
+
+  test(`an anchor of a page opens that part in the page's language and is no route, in ${language}`, async ({
+    page,
+  }) => {
+    await closeNetwork(page);
+    for (const [path, part] of [
+      ['help', 'import'],
+      ['help', 'tasks'],
+      ['help', 'help'],
+      ['privacy', 'account'],
+      ['changelog-2026-11', 'changelog-2026-11'],
+    ])
+      for (const written of ['en', 'pt']) {
+        await page.goto('about:blank');
+        await page.goto(
+          `${previewBase}${path}?lang=${language}#${part}-${written}`,
+        );
+        await expect(page).toHaveURL(`${previewBase}${path}${query}`);
+        await opensBelowHeader(
+          page,
+          part === path ? `${part}-${language} h1` : `${part}-${language}`,
+        );
+        await expect(page.locator('#nav-plan')).toHaveAttribute(
+          'href',
+          `./plan${query}`,
+        );
+      }
+    // Typed on the page already open, too.
+    await page.goto(`${previewBase}help?lang=${language}`);
+    await page.evaluate(() => (location.hash = '#gpx-en'));
+    await expect(page).toHaveURL(`${previewBase}help${query}`);
+    await opensBelowHeader(page, `gpx-${language}`);
+    // The way back is Plan with no route, not a broken one.
+    await page.locator('#nav-plan').click();
+    await expect(page).toHaveURL(`${previewBase}plan${query}`);
+    // Anything else in the hash stays as it is.
+    for (const hash of [LINKS.v2, LINKS.v1, '#no-such-en']) {
+      await page.goto(`${previewBase}help?lang=${language}${hash}`);
+      await expect(page.locator('#nav-plan')).toHaveAttribute(
+        'href',
+        `./plan${query}${hash}`,
+      );
+      expect(new URL(page.url()).hash).toBe(hash);
+    }
+  });
+
+  test(`the index of Help tapped before the script runs opens the section in the page's language, in ${language}`, async ({
+    page,
+  }) => {
+    await closeNetwork(page);
+    let run!: () => void;
+    const held = new Promise<void>((done) => (run = done));
+    await page.route(/\.js(\?|$)/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    const address = `${previewBase}help?lang=${language}`;
+    await page.goto(address + LINKS.v2, { waitUntil: 'commit' });
+    await page.locator('#help-en .help-index [data-section=import]').click();
+    await expect(page).toHaveURL(`${address}#import-en`);
+    run();
+    await expect(page).toHaveURL(`${previewBase}help${query}`);
+    await opensBelowHeader(page, `import-${language}`);
+    const plan = page.locator('#nav-plan');
+    await expect(plan).toHaveAttribute('href', `./plan${query}`);
+    // Back returns to the page as it was opened, with its route.
+    await page.goBack();
+    await expect(plan).toHaveAttribute('href', `./plan${query}${LINKS.v2}`);
+    expect(new URL(page.url()).hash).toBe(LINKS.v2);
+  });
+}
 
 test('without JavaScript, the index of Help opens each section', async ({
   browser,
