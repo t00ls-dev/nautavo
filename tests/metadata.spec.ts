@@ -410,10 +410,31 @@ test("What's new has each language and its metadata and keeps the route for the 
     'https://nautavo.com/changelog',
   );
   // The help link keeps the language and the route, with no redundant ?lang=en.
-  await expect(page.locator('#changelog-en a[data-page-link]')).toHaveAttribute(
+  await expect(
+    page.locator('#changelog-en a[data-page-link][href^="./help"]'),
+  ).toHaveAttribute('href', './help#v2=abc');
+});
+
+test("What's new keeps the language and the route on the way to an earlier month and back", async ({
+  page,
+}) => {
+  await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
+  await page.goto(base + 'changelog?lang=pt#v2=abc');
+  await page
+    .locator('#changelog-pt a[href*="changelog-2026-11"]')
+    .first()
+    .click();
+  await expect(page).toHaveURL(base + 'changelog-2026-11?lang=pt#v2=abc');
+  await expect(page.locator('#changelog-2026-11-pt')).toBeVisible();
+  await expect(page.locator('#changelog-2026-11-en')).toBeHidden();
+  await expect(page).toHaveTitle('Nautavo: Novidades de novembro de 2026');
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
     'href',
-    './help#v2=abc',
+    'https://nautavo.com/changelog-2026-11?lang=pt',
   );
+  await page.locator('#changelog-2026-11-pt a[href^="./changelog?"]').click();
+  await expect(page).toHaveURL(base + 'changelog?lang=pt#v2=abc');
+  await expect(page.locator('#changelog-pt')).toBeVisible();
 });
 
 test("the main navigation's More and the help page link to What's new in the chosen language", async ({

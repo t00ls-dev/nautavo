@@ -2,7 +2,7 @@
 
 All notable user-visible changes to [Nautavo](https://nautavo.com/) are documented in this file, by the date of their merge and by kind, as in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Internal changes (CI, dependencies, tests and repository documentation) are not listed.
 
-The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
+The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page and those of the months before it (`src/articles/changelog/` and its neighbors) show the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
 ## 2026-12-26
 
@@ -14,6 +14,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 - Import backup, in Settings, has an icon of its own: a page with an arrow going into it, no longer nearly the one of Save backup.
 - Changing a favorite place no longer shows a notice over the screen, as its row already shows the change; screen readers still say it was saved.
+- What's new shows the latest month and loads less; each earlier month has a page of its own, linked above and below it.
 
 ### Fixed
 

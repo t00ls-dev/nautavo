@@ -265,6 +265,27 @@ for (const language of ['en', 'pt'] as const)
     await expect(page.locator(`#help-${language} h1`)).toBeInViewport();
   });
 
+test("without JavaScript, What's new leads to its earlier months and back, all of it readable", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await closeNetwork(page);
+  await page.goto(`${previewBase}changelog`);
+  await page
+    .locator('#changelog-en a[href="./changelog-2026-11"]')
+    .last()
+    .click();
+  await expect(page).toHaveURL(`${previewBase}changelog-2026-11`);
+  const first = page.locator(
+    '#changelog-2026-11-en [data-release="2026-11-11"] li',
+  );
+  await expect(first.last()).toBeVisible();
+  await page.locator('#changelog-2026-11-en a[href="./changelog"]').click();
+  await expect(page).toHaveURL(`${previewBase}changelog`);
+  await context.close();
+});
+
 test('every public page reads without JavaScript, in English whatever its ?lang=', async ({
   browser,
 }) => {

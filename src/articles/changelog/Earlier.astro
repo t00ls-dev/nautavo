@@ -1,0 +1,24 @@
+---
+// The months before the one What's new shows, each a page of its own, newest
+// first (docs/INTERFACE.md): above and below the latest changes.
+const MONTHS = [
+  { page: 'changelog-2026-11', en: 'November 2026', pt: 'novembro de 2026' },
+];
+const words = { en: 'Earlier changes:', pt: 'Mudanças anteriores:' };
+interface Props {
+  language: keyof typeof words;
+}
+const { language } = Astro.props;
+---
+
+<p>
+  {words[language]}
+  {MONTHS.map((month, i) => (
+    <>
+      {i > 0 && ' · '}
+      <a href={`./${month.page}`} data-page-link>
+        {month[language]}
+      </a>
+    </>
+  ))}
+</p>

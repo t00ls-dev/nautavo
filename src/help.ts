@@ -19,6 +19,7 @@ import './style.css';
 const PAGES = [
   'help',
   'changelog',
+  'changelog-2026-11',
   'komoot',
   'compare',
   'gpx',

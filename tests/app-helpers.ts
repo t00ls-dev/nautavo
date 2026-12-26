@@ -150,7 +150,12 @@ export const contentPages = [
   'terms',
 ] as const;
 /** The pages beside the app, at their public paths (the sitemap's pages). */
-export const separatePages = ['help', 'changelog', ...contentPages] as const;
+export const separatePages = [
+  'help',
+  'changelog',
+  'changelog-2026-11',
+  ...contentPages,
+] as const;
 /** Every page's public path, the app first. */
 export const pagePaths = ['', ...separatePages] as const;
 
