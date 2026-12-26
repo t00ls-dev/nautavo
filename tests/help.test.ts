@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readPage } from './repo-files';
+import { builtPages, readPage } from './repo-files';
 
 const LANGUAGES = ['en', 'pt'] as const;
 
@@ -20,7 +20,9 @@ describe('help page', () => {
       [...article.querySelectorAll('h2, h3, p, a, img')].map((part) => {
         const link = part.getAttribute('href');
         // The privacy policy and other sites are the same address in both.
-        return `${part.localName} ${nameOf(part.id)} ${link ? nameOf(link) : ''}`;
+        // A link to another page may name its Portuguese text.
+        const to = link?.replace(/^(\.\/[^#]+)#.*/, '$1') ?? '';
+        return `${part.localName} ${nameOf(part.id)} ${nameOf(to)}`;
       }),
     );
     expect(en.length).toBeGreaterThan(100);
@@ -69,6 +71,42 @@ describe('help page', () => {
       expect(links, language).toEqual(
         expect.arrayContaining(['import', 'create']),
       );
+    }
+  });
+});
+
+describe("Help, What's new and its months without JavaScript", () => {
+  const names = builtPages()
+    .map((file) => file.replace(/\.html$/, ''))
+    .filter((name) => /^(help|changelog.*)$/.test(name));
+
+  it('have a link to each language, and the Portuguese text links to the Portuguese of the others', () => {
+    expect(names.length).toBeGreaterThan(2);
+    for (const name of names) {
+      const page = new DOMParser().parseFromString(
+        readPage(`${name}.html`),
+        'text/html',
+      );
+      const links = (selector: string) =>
+        [...page.querySelectorAll(selector)].map((link) =>
+          link.getAttribute('href')!,
+        );
+      expect(links('main > .language-links a'), name).toEqual([
+        `#${name}-pt`,
+        `#${name}-en`,
+      ]);
+      for (const language of LANGUAGES) {
+        const between = links(`#${name}-${language} a[data-page-link]`).filter(
+          (href) => names.includes(href.replace(/^\.\/|#.*$/g, '')),
+        );
+        expect(between.length, `${name} ${language}`).toBeGreaterThan(0);
+        for (const href of between) {
+          const to = href.replace(/^\.\/|#.*$/g, '');
+          expect(href, name).toBe(
+            language === 'pt' ? `./${to}#${to}-pt` : `./${to}`,
+          );
+        }
+      }
     }
   });
 });

@@ -114,7 +114,7 @@ describe("changelog and What's new pages", () => {
       )!;
       const links = (part: Element) =>
         [...part.querySelectorAll('a[href^="./changelog-"]')].map((link) =>
-          link.getAttribute('href'),
+          link.getAttribute('href')!.replace(/#.*/, ''),
         );
       const parts = [...article.children];
       const releases = parts.filter((part) => part.matches('[data-release]'));
@@ -125,7 +125,7 @@ describe("changelog and What's new pages", () => {
       for (const { name, document } of others)
         expect(
           document.querySelector(
-            `#${name}-${language} > p a[href="./changelog"]`,
+            `#${name}-${language} > p a[href^="./changelog"]`,
           ),
           `${name} ${language}`,
         ).not.toBeNull();

@@ -16,6 +16,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - Changing a favorite place no longer shows a notice over the screen, as its row already shows the change; screen readers still say it was saved.
 - What's new shows the latest month and loads less; each earlier month has a page of its own, linked at the top and the bottom of What's new.
 - Help starts with what most people look for: creating, saving, exporting and importing a route, and the account. Its index has five groups, long paragraphs are now shorter ones, and importing a file has a section of its own.
+- Help and What's new can also be read in Portuguese with JavaScript off.
 
 ### Fixed
 

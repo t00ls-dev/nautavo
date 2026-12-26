@@ -4397,9 +4397,45 @@ dialog.nav-notice.account-delete-sheet::after {
   z-index: 1;
   top: 0;
 }
-/* An address that names the whole text (`#help-en`) shows its title. */
+/* An address that names the whole text (`#help-en`) shows the page's top. */
 .help-page article {
-  scroll-margin-top: 80px;
+  scroll-margin-top: 160px;
+}
+/* Without JavaScript, the pages with these links (LanguageLinks.astro) show
+   the article the address names, or a part of it, and English otherwise. */
+.language-links {
+  display: none;
+}
+@media (scripting: none) {
+  @supports selector(:has(a)) {
+    .language-links {
+      display: block;
+      margin: 0;
+    }
+    .language-links a {
+      display: inline-flex;
+      align-items: center;
+      min-width: 44px;
+      min-height: 44px;
+    }
+    .language-links a[lang='en'],
+    main:has(> [hidden]:target, > [hidden] :target)
+      > .language-links
+      a[lang='pt-BR'],
+    main:has(> [hidden]:target, > [hidden] :target)
+      > .language-links
+      ~ article:not([hidden]) {
+      display: none;
+    }
+    main:has(> [hidden]:target, > [hidden] :target)
+      > .language-links
+      a[lang='en'] {
+      display: inline-flex;
+    }
+    .language-links ~ article[hidden]:is(:target, :has(:target)) {
+      display: block !important;
+    }
+  }
 }
 /* Narrow phones keep the logo and drop the brand text on the page not found,
    the only one with a language menu in its header. */

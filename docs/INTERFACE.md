@@ -18,7 +18,7 @@ When changing English UI text, update its exact key or dynamic pattern in `src/i
 
 What's new (`/changelog`) has only the newest month with an entry; each month before it has a page of its own (`/changelog-2026-11`), which stays at that address. The first entry of a new month moves the month before out, in the same change (`tests/changelog.test.ts` and `tests/seo.test.ts` fail until it is done, by the dates of `CHANGELOG.md`, never by today's):
 
-1. Move its `<section data-release>` blocks, as they are, from `src/articles/changelog/` to `src/articles/changelog-<year>-<month>/`, in both languages, with the title and the line of the months already there.
+1. Move its `<section data-release>` blocks, as they are, from `src/articles/changelog/` to `src/articles/changelog-<year>-<month>/`, in both languages, with the title and the line of the months already there. In Portuguese, a link to Help or to What's new names that text (`./changelog#changelog-pt`), so its reader without JavaScript stays in Portuguese (`tests/help.test.ts`); the link to the other language comes with the layout.
 2. Add its page (`src/pages/`), its name in `src/help.ts`, its texts and path in `src/seo.ts`, its two entries in `public/sitemap.xml`, its lines in `public/llms.txt` and its rule in `public/_headers`.
 3. Put it first in `MONTHS` (`src/articles/changelog/Earlier.astro`), and in `separatePages` (`tests/app-helpers.ts`) and `pages` (`tests/seo.test.ts`).
 
