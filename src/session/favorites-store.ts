@@ -70,22 +70,29 @@ export class FavoritesStore extends KeptStore<FavoritesView> {
     await saveFavorite(name, coord, kind, place).catch(refusal);
     await this.read();
   }
-  /** Changes a favorite, unless it is gone meanwhile, which it says. */
+  /** Changes a favorite from what it was when its edit opened, unless it is
+   * gone meanwhile, which it says. */
   async change(
-    id: string,
+    { id, changedAt }: Pick<Favorite, 'id' | 'changedAt'>,
     name: string,
     kind: FavoriteKind,
     coord: Coord,
     place?: string,
   ): Promise<void> {
-    const saved = await editFavorite(id, name, kind, coord, place).catch(
-      refusal,
-    );
+    const saved = await editFavorite(
+      id,
+      name,
+      kind,
+      coord,
+      place,
+      changedAt,
+    ).catch(refusal);
     await this.read();
     if (!saved) throw new Error('This favorite was deleted in another tab.');
   }
   remove(id: string): Promise<void> {
-    return this.take(deleteFavorite(id), restoreFavorite, {
+    const shown = this.snapshot().all.find((favorite) => favorite.id === id);
+    return this.take(deleteFavorite(id, shown?.changedAt), restoreFavorite, {
       deleted: 'Favorite deleted.',
       restored: 'Favorite restored.',
       taken: 'A favorite with this name already exists.',

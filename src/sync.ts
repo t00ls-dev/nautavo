@@ -440,7 +440,7 @@ async function push(read: string): Promise<'sent' | 'stale' | 'moved'> {
           ]
         : [];
     });
-    await confirmSent(kept);
+    await confirmSent(kept, known?.account);
     await keep();
     // The account's space once this request's writes were done.
     if (known?.account) await keepSpace(known.account, space);

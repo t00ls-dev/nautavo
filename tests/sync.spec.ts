@@ -54,6 +54,8 @@ import {
   pauseClock,
   replaceInApp,
   routeBeforeTurns,
+  routeReady,
+  saveRoute,
   openArea,
 } from './app-helpers';
 import { bodyOf, favorite, record, uuid } from './library-fixture';
@@ -1162,10 +1164,7 @@ const hasTurns = async (page: Page) =>
   JSON.stringify(await routeHere(page, X)).includes('"modifier":"left"');
 /** Opens the saved route `name` and its Itinerary, which adds its directions. */
 async function addDirections(page: Page, name: string) {
-  await openSavedRoutes(page);
-  await page
-    .getByRole('button', { name: `Open saved route: ${name}`, exact: true })
-    .click();
+  await openRoute(page, name);
   await openTab(page, 'itinerary');
   await expect(page.locator('#itinerary li').nth(1)).toContainText('Turn left');
   await expect.poll(() => hasTurns(page)).toBe(true);
@@ -1271,6 +1270,512 @@ test('directions added on their own never overwrite a later edit made on another
   });
   expect(await stored()).toEqual(before);
   await page.context().close();
+});
+
+// The version of the account each waiting change was made on (#559): its
+// `syncedAt`, there only when that is certain.
+
+const PLACE = [-22.93, -43.24] as const;
+/** What the device keeps of `X` in `store`, a deletion as `deleted`. */
+async function keptOf(page: Page, store: 'routes' | 'favorites', id = X) {
+  const row = ((await libraryEntry(page, store)) as LibraryRow[]).find(
+    (row) => row.id === id,
+  )!;
+  return {
+    name: 'deleted' in row ? 'deleted' : row.name,
+    syncedAt: row.syncedAt,
+    changedAt: row.changedAt,
+    waits: row.syncedAt !== row.changedAt,
+  };
+}
+/** The route and the favorite `X` as the account and a device have them. */
+const COAST = { ...localCopy(X, 'Coast ride', T1), syncedAt: T1 };
+const HOME = {
+  ...favorite('Home', X),
+  changedAt: T1,
+  updatedAt: T1,
+  syncedAt: T1,
+};
+/** A device that has `rows`, all from the account; its sends fail, so what
+ * is changed stays waiting. */
+async function notSending(
+  browser: Browser,
+  cookie: string,
+  rows: { routes?: LibraryRow[]; favorites?: LibraryRow[] },
+) {
+  const bound = await boundDevice(browser, cookie, rows);
+  bound.sends.fail = true;
+  return bound;
+}
+/** Opens the saved route `name` from the list. */
+async function openRoute(page: Page, name: string) {
+  await openSavedRoutes(page);
+  await page
+    .getByRole('button', { name: `Open saved route: ${name}`, exact: true })
+    .click();
+  await routeReady(page);
+}
+/** Saves the route on screen over its entry, and waits for it. */
+async function saveOver(page: Page, name: string) {
+  const before = (await keptOf(page, 'routes')).changedAt;
+  await saveRoute(page, name);
+  await expect
+    .poll(async () => (await keptOf(page, 'routes')).changedAt)
+    .not.toBe(before);
+}
+const undo = (page: Page) =>
+  page.locator('#library-status').getByRole('button', { name: 'Undo' }).click();
+
+test('a route saved from the one opened names the version it was opened at, and none after another arrived or a reload', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  await fromAnotherDevice(cookie, [sent('route', COAST)]);
+  const { page } = await notSending(browser, cookie, { routes: [COAST] });
+  await openRoute(page, 'Coast ride');
+  // Each save is made on the one before it, and all on the account's.
+  for (const name of ['Coast ride one', 'Coast ride two']) {
+    await saveOver(page, name);
+    expect(await keptOf(page, 'routes')).toMatchObject({
+      name,
+      syncedAt: T1,
+      waits: true,
+    });
+  }
+  // The page opened again only knows the name, and asks for its route.
+  await mockTurnDirections(page);
+  await page.reload();
+  await routeReady(page);
+  await saveOver(page, 'Coast ride two');
+  expect(await keptOf(page, 'routes')).toMatchObject({
+    name: 'Coast ride two',
+    syncedAt: undefined,
+    waits: true,
+  });
+  await page.context().close();
+
+  // Another device's edit arrives with the route open: saved over, as ever,
+  // with no claim that it was known.
+  const { page: other } = await notSending(browser, cookie, {
+    routes: [COAST],
+  });
+  await openRoute(other, 'Coast ride');
+  await editedElsewhere(cookie);
+  await saveHere(other, 'Anything');
+  await expect
+    .poll(async () => (await keptOf(other, 'routes')).syncedAt)
+    .toBe(T2);
+  await saveOver(other, 'Coast ride mine');
+  expect(await keptOf(other, 'routes')).toMatchObject({
+    name: 'Coast ride mine',
+    syncedAt: undefined,
+    waits: true,
+  });
+});
+
+test('a favorite edited names the version its sheet opened at, and none when another arrived meanwhile or it was saved by name', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  await fromAnotherDevice(cookie, [sent('favorite', HOME)]);
+  const { page } = await notSending(browser, cookie, { favorites: [HOME] });
+  const openSheet = async (name: string) => {
+    await openFavorites(page);
+    await page.getByRole('button', { name: `Edit favorite: ${name}` }).click();
+  };
+  const save = async (name: string) => {
+    await page.locator('#favorite-name').fill(name);
+    await page.locator('#favorite-save').click();
+    await expect(page.locator('#favorite-dialog')).toBeHidden();
+  };
+  await openSheet('Home');
+  await save('My home');
+  expect(await keptOf(page, 'favorites')).toMatchObject({
+    name: 'My home',
+    syncedAt: T1,
+    waits: true,
+  });
+  // As the account has it again, then a later one under the open sheet.
+  await putRows(page, { favorites: [HOME] });
+  await page.reload();
+  await openSheet('Home');
+  await fromAnotherDevice(cookie, [
+    sent('favorite', { ...HOME, name: 'Home there', changedAt: T2 }),
+  ]);
+  await saveHere(page, 'Anything');
+  await expect
+    .poll(async () => (await keptOf(page, 'favorites')).syncedAt)
+    .toBe(T2);
+  await save('Home here');
+  expect(await keptOf(page, 'favorites')).toMatchObject({
+    name: 'Home here',
+    syncedAt: undefined,
+    waits: true,
+  });
+  // Added under a name the list has: written over, seen or not.
+  await putRows(page, { favorites: [HOME] });
+  await saveHere(page, 'Home');
+  expect(await keptOf(page, 'favorites')).toMatchObject({
+    name: 'Home',
+    syncedAt: undefined,
+    waits: true,
+  });
+});
+
+test('a deletion and its Undo name the version they were made on, also with a sync between them', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  await fromAnotherDevice(cookie, [sent('route', COAST)]);
+  const { page, sends } = await notSending(browser, cookie, {
+    routes: [COAST],
+  });
+  const remove = async () => {
+    await openSavedRoutes(page);
+    await page
+      .getByRole('button', { name: 'Delete saved route: Coast ride' })
+      .click();
+    await expect
+      .poll(async () => (await keptOf(page, 'routes')).name)
+      .toBe('deleted');
+  };
+  const back = { name: 'Coast ride', syncedAt: T1, waits: true };
+  await remove();
+  expect(await keptOf(page, 'routes')).toMatchObject({
+    name: 'deleted',
+    syncedAt: T1,
+    waits: true,
+  });
+  await undo(page);
+  await expect.poll(() => keptOf(page, 'routes')).toMatchObject(back);
+  // The account takes the deletion before the Undo: the route was still made
+  // on T1, a version the account no longer has, and is sent all the same.
+  await remove();
+  sends.fail = false;
+  await saveHere(page, 'Anything');
+  await expect.poll(async () => (await onAccount())?.deleted).toBe(1);
+  await expect.poll(() => routeHere(page, X)).toBeUndefined();
+  sends.fail = true;
+  await undo(page);
+  await expect.poll(() => routeHere(page, X)).toBeTruthy();
+  expect(await keptOf(page, 'routes')).toMatchObject(back);
+  sends.fail = false;
+  await expect.poll(async () => (await onAccount())?.deleted).toBe(0);
+  await expect
+    .poll(async () => (await keptOf(page, 'routes')).waits)
+    .toBe(false);
+});
+
+test('a deletion of a version other than the one shown names none', async ({
+  browser,
+}) => {
+  const page = await device(browser, { rows: { favorites: [HOME] } });
+  await (
+    await libraryOf(page)
+  ).evaluate((library, [id, seen]) => library.deleteFavorite(id, seen), [
+    X,
+    T0,
+  ] as const);
+  expect(await libraryEntry(page, 'favorites')).toEqual([
+    { id: X, deleted: true, changedAt: expect.any(String) as unknown },
+  ]);
+});
+
+test('directions the app adds to a route since it was opened keep its version, and an edit of another tab does not', async ({
+  browser,
+}) => {
+  const page = await device(browser, { rows: { routes: [COAST] } });
+  const saveOpened = async (name: string) => {
+    await (
+      await libraryOf(page)
+    ).evaluate(
+      (library, [route, seen, name]) =>
+        library.saveNamedRoute(
+          { ...route.state, name },
+          route.route,
+          route.id,
+          seen,
+        ),
+      [COAST, T1, name] as const,
+    );
+    return keptOf(page, 'routes');
+  };
+  const directions = async (tab: Page) =>
+    (await libraryOf(tab)).evaluate(
+      (library, id) => library.markDirectionsChecked(id),
+      X,
+    );
+  await directions(page);
+  expect(await saveOpened('Mine')).toMatchObject({
+    name: 'Mine',
+    syncedAt: T1,
+  });
+  // Another tab's writes are not known here, whatever they were.
+  await putRows(page, { routes: [COAST] });
+  await page.reload();
+  await directions(await anotherTab(page, new CookieJar()));
+  expect(await saveOpened('Over it')).toMatchObject({
+    name: 'Over it',
+    syncedAt: undefined,
+  });
+});
+
+for (const change of ['an edit', 'a deletion', 'an Undo'] as const)
+  test(`${change} made while a send is on its way names the version that send left on the account`, async ({
+    browser,
+  }) => {
+    const cookie = await signedIn();
+    await fromAnotherDevice(cookie, [sent('favorite', HOME)]);
+    const { page } = await boundDevice(browser, cookie, { favorites: [HOME] });
+    await openSynced(page);
+    const library = await libraryOf(page);
+    const edit = (name: string, seen: string) =>
+      library.evaluate(
+        (library, [id, name, seen, [lat, lon]]) =>
+          library.editFavorite(id, name, 'home', [lat, lon], undefined, seen),
+        [X, name, seen, PLACE] as const,
+      );
+    const remove = (seen: string) =>
+      library.evaluateHandle(
+        (library, [id, seen]) => library.deleteFavorite(id, seen),
+        [X, seen] as const,
+      );
+    const send = await hold(page, (request) => request.method() === 'POST');
+    const taken = change === 'an Undo' ? await remove(T1) : undefined;
+    if (!taken) await edit('Sent', T1);
+    await send.reached;
+    const { changedAt: sentAt } = await keptOf(page, 'favorites');
+    if (taken)
+      await page.evaluate(
+        ([library, taken]) => library.restoreFavorite(taken!),
+        [library, taken] as const,
+      );
+    else if (change === 'an edit') await edit('Later', sentAt);
+    else await remove(sentAt);
+    const made = await keptOf(page, 'favorites');
+    expect(made.syncedAt).toBe(T1);
+    // The change's own sync, held as it begins: the first one is over.
+    const next = await hold(page, (request) => request.method() === 'GET');
+    send.release();
+    await next.reached;
+    expect(await keptOf(page, 'favorites')).toEqual({
+      ...made,
+      syncedAt: sentAt,
+      waits: true,
+    });
+    next.release();
+    await expect
+      .poll(async () => (await onAccount())?.changedAt)
+      .toBe(made.changedAt);
+    await expect.poll(() => waiting(page)).toEqual([]);
+  });
+
+test("another tab's change made while a send is on its way keeps the version it had, as this page cannot tell", async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  const { page } = await boundDevice(browser, cookie);
+  await openSynced(page);
+  const tab = await anotherTab(page, new CookieJar(cookie));
+  await openSynced(tab);
+  const send = await hold(page, (request) => request.method() === 'POST');
+  await saveHere(page, 'Home');
+  await send.reached;
+  await saveHere(tab, 'Home');
+  const [made] = (await libraryEntry(page, 'favorites')) as LibraryRow[];
+  send.release();
+  // This page's sync is over once it leaves the lock the tabs share.
+  await expect
+    .poll(() =>
+      page.evaluate(async () => (await navigator.locks.query()).held!.length),
+    )
+    .toBe(0);
+  expect((await onAccountOf(made.id))?.changedAt).toBeTruthy();
+  expect(await libraryEntry(page, 'favorites')).toEqual([made]);
+  expect(made).not.toHaveProperty('syncedAt');
+  await saveHere(page, 'Anything');
+  await expect.poll(() => waiting(page)).toEqual([]);
+});
+
+test('every change waits to be sent, whatever the clock says', async ({
+  browser,
+}) => {
+  const LATE = '2026-12-05T00:00:00.001Z';
+  // The clock stands at the very time the account confirmed, and the
+  // directions' own time falls on it.
+  const page = await device(browser, {
+    rows: {
+      routes: [COAST, { ...localCopy(uuid(6), 'Hills', T1), syncedAt: LATE }],
+      favorites: [HOME],
+    },
+    now: new Date(T1),
+  });
+  const library = await libraryOf(page);
+  const all = async () => [
+    await keptOf(page, 'routes'),
+    await keptOf(page, 'favorites'),
+  ];
+  const at = (name: string, ms: number) => ({
+    name,
+    syncedAt: T1,
+    changedAt: new Date(Date.parse(T1) + ms).toISOString(),
+    waits: true,
+  });
+  await library.evaluate(
+    async (library, [id, route, seen, [lat, lon]]) => {
+      await library.saveNamedRoute(
+        { ...route.state, name: 'Coast ride edited' },
+        route.route,
+        id,
+        seen,
+      );
+      await library.editFavorite(
+        id,
+        'My home',
+        'home',
+        [lat, lon],
+        undefined,
+        seen,
+      );
+    },
+    [X, COAST, T1, PLACE] as const,
+  );
+  expect(await all()).toEqual([at('Coast ride edited', 1), at('My home', 1)]);
+  const deleted = await library.evaluateHandle(
+    async (library, [id, seen]) =>
+      [
+        (await library.deleteSavedRoute(id, seen))!,
+        (await library.deleteFavorite(id, seen))!,
+      ] as const,
+    [X, LATE] as const,
+  );
+  expect(await all()).toEqual([at('deleted', 1), at('deleted', 1)]);
+  await page.evaluate(
+    async ([library, [route, place]]) => {
+      await library.restoreSavedRoute(route);
+      await library.restoreFavorite(place);
+    },
+    [library, deleted] as const,
+  );
+  expect(await all()).toEqual([at('Coast ride edited', 1), at('My home', 1)]);
+  await library.evaluate(
+    (library, id) => library.markDirectionsChecked(id),
+    uuid(6),
+  );
+  expect(await keptOf(page, 'routes', uuid(6))).toEqual({
+    name: 'Hills',
+    syncedAt: LATE,
+    changedAt: '2026-12-05T00:00:00.002Z',
+    waits: true,
+  });
+});
+
+test('a version of the account that loses to a waiting change is not taken for the one it was made on', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  await fromAnotherDevice(cookie, [
+    sent('favorite', { ...HOME, name: 'Home there', changedAt: T2 }),
+  ]);
+  const mine = { ...HOME, name: 'Home here', changedAt: T3 };
+  const { page } = await boundDevice(browser, cookie);
+  await openSynced(page);
+  const send = await hold(page, (request) => request.method() === 'POST');
+  await putRows(page, { favorites: [mine] });
+  await patchSyncState(page, { cursor: '' });
+  await page.reload();
+  await send.reached;
+  expect((await syncState(page))?.cursor).toBeTruthy();
+  expect(await libraryEntry(page, 'favorites')).toEqual([mine]);
+  send.release();
+  await expect.poll(async () => (await onAccount())?.changedAt).toBe(T3);
+});
+
+test('an entry renamed as it arrives names the version that arrived, and waits whatever the clock says', async ({
+  browser,
+}) => {
+  const page = await device(browser, {
+    rows: { favorites: [{ ...favorite('Home', uuid(5)), changedAt: T0 }] },
+    sync: { account: 'one' },
+    now: new Date(T1),
+  });
+  await (
+    await libraryOf(page)
+  ).evaluate(
+    (library, entry) =>
+      library.applySynced(
+        [
+          {
+            kind: 'favorite',
+            id: entry.id,
+            changedAt: entry.changedAt,
+            entry,
+            deleted: false,
+          },
+        ],
+        '',
+        'next',
+      ),
+    { ...favorite('Home', X), changedAt: T1 },
+  );
+  expect(await keptOf(page, 'favorites')).toEqual({
+    name: 'Home (2)',
+    syncedAt: T1,
+    changedAt: '2026-12-05T00:00:00.001Z',
+    waits: true,
+  });
+});
+
+test('another account clears the version of every change, deletions and a late answer included', async ({
+  browser,
+}) => {
+  const page = await device(browser, {
+    rows: { routes: [COAST], favorites: [HOME] },
+    sync: { account: 'one' },
+  });
+  const library = await libraryOf(page);
+  const deleted = await library.evaluateHandle(
+    async (library, [id, seen]) => (await library.deleteSavedRoute(id, seen))!,
+    [X, T1] as const,
+  );
+  await library.evaluate(
+    async (library, [id, seen, [lat, lon]]) => {
+      await library.editFavorite(
+        id,
+        'Home',
+        'home',
+        [lat, lon],
+        undefined,
+        seen,
+      );
+    },
+    [X, T1, PLACE] as const,
+  );
+  expect((await keptOf(page, 'routes')).syncedAt).toBe(T1);
+  expect((await keptOf(page, 'favorites')).syncedAt).toBe(T1);
+  await library.evaluate(
+    async (library, [id, sent, changedAt]) => {
+      await library.bindSyncAccount('two');
+      await library.confirmSent(
+        [{ kind: 'favorite', id, sent, changedAt }],
+        'one',
+      );
+    },
+    [X, T1, T1] as const,
+  );
+  for (const store of ['routes', 'favorites'] as const)
+    expect(
+      ((await libraryEntry(page, store)) as LibraryRow[])[0],
+    ).not.toHaveProperty('syncedAt');
+  // Nor does the Undo bring the first account's back.
+  await page.evaluate(([library, route]) => library.restoreSavedRoute(route), [
+    library,
+    deleted,
+  ] as const);
+  expect(await keptOf(page, 'routes')).toMatchObject({
+    name: 'Coast ride',
+    syncedAt: undefined,
+  });
 });
 
 // "Synced at" is a promise that all of this device is on the account (#543).
