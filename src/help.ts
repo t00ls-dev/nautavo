@@ -112,7 +112,10 @@ const opened =
 const showOpened = () =>
   optionalById(`${opened}-${language}`)?.scrollIntoView();
 if (opened) showOpened();
-// After a tap before this script ran, the browser goes back to the top as the
-// page finishes loading.
-if (named && document.readyState !== 'complete')
-  addEventListener('load', showOpened, { once: true });
+// After a tap before this script ran, the browser goes back to the top at the
+// end of the document, before its next frame. It is put right in that frame,
+// not once the page has loaded, when the reader may be elsewhere.
+if (named)
+  requestAnimationFrame(() => {
+    if (scrollY === 0) showOpened();
+  });

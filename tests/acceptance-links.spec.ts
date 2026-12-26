@@ -293,7 +293,17 @@ test("without JavaScript, What's new leads to its earlier months and back, all o
   await context.close();
 });
 
-/** Whether `id` shows at the top, below the header. */
+/** Holds the `files` the page asks for back until the function it gives runs. */
+async function hold(page: Page, files: RegExp) {
+  let release!: () => void;
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(files, async (route) => {
+    await held;
+    await route.continue();
+  });
+  return release;
+}
+/** Waits for `id` to show at the top, below the header. */
 async function opensBelowHeader(page: Page, id: string) {
   const part = page.locator(`#${id}`);
   await expect(part).toBeInViewport();
@@ -354,12 +364,7 @@ for (const language of ['en', 'pt'] as const) {
     page,
   }) => {
     await closeNetwork(page);
-    let run!: () => void;
-    const held = new Promise<void>((done) => (run = done));
-    await page.route(/\.js(\?|$)/, async (route) => {
-      await held;
-      await route.continue();
-    });
+    const run = await hold(page, /\.js(\?|$)/);
     const address = `${previewBase}help?lang=${language}`;
     await page.goto(address + LINKS.v2, { waitUntil: 'commit' });
     await page.locator('#help-en .help-index [data-section=import]').click();
@@ -375,6 +380,53 @@ for (const language of ['en', 'pt'] as const) {
     expect(new URL(page.url()).hash).toBe(LINKS.v2);
   });
 }
+
+for (const { move, how } of [
+  { move: 'stayed', how: 'who stayed at the section' },
+  { move: 'scrolled', how: 'who scrolled on' },
+  { move: 'tapped', how: 'who tapped another section' },
+  { move: 'top', how: 'who went back to the top' },
+] as const)
+  test(`Help that finishes loading late, after an early tap, does not move a reader ${how}`, async ({
+    page,
+  }) => {
+    await closeNetwork(page);
+    const run = await hold(page, /\.js(\?|$)/);
+    const finish = await hold(page, /\/navi[\w-]*\.webp$/);
+    await page.goto(`${previewBase}help`, { waitUntil: 'commit' });
+    const index = page.locator('#help-en .help-index');
+    await index.locator('[data-section=import]').click();
+    await expect(page).toHaveURL(`${previewBase}help#import-en`);
+    run();
+    await expect(page).toHaveURL(`${previewBase}help`);
+    await opensBelowHeader(page, 'import-en');
+    const place = () => page.evaluate(() => scrollY);
+    const opened = await place();
+    if (move === 'scrolled') {
+      await page.mouse.move(400, 300);
+      await page.mouse.wheel(0, 3000);
+      await expect.poll(place).toBe(opened + 3000);
+    } else if (move !== 'stayed') {
+      await page.keyboard.press('Home');
+      await expect.poll(place).toBe(0);
+    }
+    if (move === 'tapped') {
+      await index.locator('[data-section=print]').click();
+      await opensBelowHeader(page, 'print-en');
+    }
+    const before = await place();
+    expect(await page.evaluate(() => document.readyState)).toBe('interactive');
+    finish();
+    await page.waitForLoadState('load');
+    // Two frames on, whatever loading moved has moved.
+    await page.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        ),
+    );
+    expect(await place()).toBe(before);
+  });
 
 test('without JavaScript, the index of Help opens each section', async ({
   browser,
