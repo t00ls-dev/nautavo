@@ -142,10 +142,6 @@ const pt: Record<string, string> = {
   'View weather': 'Ver clima',
   'Show on map': 'Mostrar no mapa',
   Weather: 'Clima',
-  'Light wind': 'Vento fraco',
-  'Moderate wind': 'Vento moderado',
-  'Strong wind': 'Vento forte',
-  'Very strong wind': 'Vento muito forte',
   'Wind toward': 'Vento em direção a',
   'Zoom in to see them': 'Aproxime para ver',
   North: 'Norte',
@@ -156,12 +152,8 @@ const pt: Record<string, string> = {
   'South-west': 'Sudoeste',
   West: 'Oeste',
   'North-west': 'Noroeste',
-  Headwind: 'Vento contra',
-  Tailwind: 'Vento a favor',
-  Crosswind: 'Vento lateral',
   'Calm wind': 'Vento calmo',
   'Wind unavailable': 'Vento indisponível',
-  'Wind direction unavailable': 'Direção do vento indisponível',
   'Departure must be within the last 90 days.':
     'A partida deve estar nos últimos 90 dias.',
   'No alert': 'Sem alerta',
@@ -949,7 +941,8 @@ const pt: Record<string, string> = {
   'Both sides, folded in half.': 'Frente e verso, dobrado ao meio.',
   'Front only: fold, cut the middle, fold into a book.':
     'Só a frente: dobre, corte o meio e monte o livrinho.',
-  'Arrows: where the wind blows.': 'Setas: para onde o vento sopra.',
+  'Arrows: where the wind blows, thicker when stronger.':
+    'Setas: para onde o vento sopra, mais grossas quanto mais forte.',
   'The PDF could not be made.': 'Não foi possível gerar o PDF.',
   'PDF download started.': 'Download do PDF iniciado.',
   'more cards: print as Booklet': 'cartões a mais: imprima em Livreto',
@@ -991,6 +984,25 @@ const patterns: Words['patterns'] = [
   [
     /^rain possible around (.+)$/,
     (time) => `chuva possível por volta das ${time}`,
+  ],
+  // The wind's strength and relation to the route (`windText`).
+  [
+    /^(Light|Moderate|Strong|Very strong)(?: to (moderate|strong|very strong))? (headwind|tailwind|crosswind|wind)(, direction unavailable)?$/,
+    (low, high, wind, unavailable) => {
+      const strength: Record<string, string> = {
+        light: 'fraco',
+        moderate: 'moderado',
+        strong: 'forte',
+        'very strong': 'muito forte',
+      };
+      const kind: Record<string, string> = {
+        headwind: 'Vento contra',
+        tailwind: 'Vento a favor',
+        crosswind: 'Vento lateral',
+        wind: 'Vento',
+      };
+      return `${kind[wind]} ${strength[low.toLowerCase()]}${high ? ` a ${strength[high]}` : ''}${unavailable ? ', direção indisponível' : ''}`;
+    },
   ],
   [/^headwind around (.+)$/, (time) => `vento contra por volta das ${time}`],
   // The sign at a maneuver (#135): its first destination and exit number.

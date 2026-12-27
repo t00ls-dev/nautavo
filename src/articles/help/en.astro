@@ -612,16 +612,26 @@ import navi from '../../brand/navi.webp?url';
     or mph. Bends use the outgoing edge; the destination uses the incoming edge.
     This is model wind at 10 m, not apparent wind or resistance experienced by a
     vehicle. Terrain and shelter can change local wind. Missing direction or
-    speed is reported explicitly. Map arrows point toward where wind blows and
-    show speed. Colors indicate headwind (red), tailwind (green), crosswind
-    (amber), or calm/unavailable (gray), also identified by text. Accessible
-    labels classify mean wind as calm &lt;1 km/h, light 1–&lt;20, moderate
-    20–&lt;39, strong 39–&lt;62 and very strong ≥62: simplified Beaufort bands,
-    separate from gust alerts. Direction follows the
+    speed is reported explicitly. Direction follows the
     <a
       href="https://confluence.ecmwf.int/pages/viewpage.action?pageId=133262398"
       >meteorological convention</a
     >.
+  </p>
+  <p>
+    On the map, the arrow points toward where the wind blows, beside its speed,
+    and the color shows how strong the mean wind is, whatever its direction:
+    gray for calm (under 1 km/h) and light wind (1 to under 20 km/h, about 12
+    mph), amber for moderate (20 to under 39 km/h, about 24 mph) and red for
+    strong (39 to under 62 km/h, about 39 mph) and very strong (62 km/h and
+    above). The card says the same in words, such as Light headwind or Very
+    strong crosswind, and a card whose speeds span two strengths names both,
+    such as Light to moderate headwind. Calm shows two circles instead of the
+    arrow; a dashed border means that the forecast has no direction (a question
+    mark) or no speed (a hyphen). These are simplified Beaufort bands and
+    describe the wind, not its danger or your effort. Gusts are apart: a light
+    wind with strong gusts stays gray on the map, and its card has the gust
+    alert.
   </p>
   <h3 id="elevation-en">Elevation</h3>
   <p>
@@ -932,9 +942,10 @@ import navi from '../../brand/navi.webp?url';
     roads. Attention lists its stretches in route order, where each starts, its
     length and passage time. Turn by turn lists the instructions with their
     distance and time, and Weather on the way repeats the Weather cards with
-    where the wind comes from and a map whose arrows show where it blows. Space
-    left on a page becomes lines for notes, and the back cover has a QR code of
-    the route's link.
+    where the wind comes from and a map whose arrows show where it blows,
+    thicker when the wind is stronger and, on the color map, in the same colors
+    as on the weather map. Space left on a page becomes lines for notes, and the
+    back cover has a QR code of the route's link.
   </p>
   <p>
     The map can be Gray (streets in light gray and the route in black, for any

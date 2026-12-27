@@ -415,6 +415,62 @@ test('marks on an out-and-back do not overlap on the printed maps (#25)', async 
     expect(map.least).toBeGreaterThanOrEqual(map.weather ? 103.9 : 53.9);
 });
 
+test('the printed wind arrows show the strength, by color and by thickness', async ({
+  page,
+}) => {
+  await setup(page);
+  // A headwind on the way south that is stronger at each card.
+  const speeds = [12, 25, 42, 70];
+  await page.route('**/v1/forecast?**', (r) => {
+    const rows = weatherResponse(new URL(r.request().url()));
+    rows.forEach(({ hourly }, i) => {
+      hourly.wind_speed_10m.fill(speeds[i % speeds.length]);
+      hourly.wind_direction_10m.fill(200);
+    });
+    return r.fulfill({ json: rows });
+  });
+  await openRoute(page, 'en');
+  await loadAnalyses(page);
+  await exportAs(page, 'print-route');
+  await ready(page);
+  const arrows = () =>
+    page.locator('#print-document .print-wind').evaluateAll((all) =>
+      all.slice(0, 4).map((arrow) => {
+        const { stroke, strokeWidth, strokeDasharray } =
+          getComputedStyle(arrow);
+        return [stroke, strokeWidth, strokeDasharray];
+      }),
+    );
+  await choose(page, 'map', 'color');
+  await ready(page);
+  expect(await arrows()).toEqual([
+    ['rgb(83, 97, 112)', '4px', 'none'],
+    ['rgb(133, 96, 19)', '8px', 'none'],
+    ['rgb(154, 34, 39)', '12px', 'none'],
+    ['rgb(154, 34, 39)', '12px', 'none'],
+  ]);
+  await choose(page, 'map', 'gray');
+  await ready(page);
+  expect(await arrows()).toEqual([
+    ['rgb(17, 17, 17)', '4px', 'none'],
+    ['rgb(17, 17, 17)', '8px', 'none'],
+    ['rgb(17, 17, 17)', '12px', 'none'],
+    ['rgb(17, 17, 17)', '12px', 'none'],
+  ]);
+  // The rows say it in words, with or without color.
+  const document = page.locator('#print-document');
+  for (const wind of [
+    'Light headwind · 12 km/h, from South',
+    'Moderate headwind · 25 km/h, from South',
+    'Strong headwind · 42 km/h, from South',
+    'Very strong headwind · 70 km/h, from South',
+  ])
+    await expect(document).toContainText(wind);
+  await expect(document).toContainText(
+    'Arrows: where the wind blows, thicker when stronger.',
+  );
+});
+
 for (const lang of ['en', 'pt'] as const)
   test(`printed pages keep their content inside the page: ${lang} (#25)`, async ({
     page,

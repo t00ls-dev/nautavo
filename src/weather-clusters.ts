@@ -1,3 +1,5 @@
+import { compareStrength } from './weather-wind';
+
 /**
  * Weather marker clusters: markers that would overlap on screen show as one,
  * the worst alert, else a route point, else the worst condition, with a count
@@ -97,12 +99,13 @@ export interface Cluster {
   hiddenAlerts: number;
 }
 
-/** Positive when `a` is worse than `b`: alert, then condition, headwind, wind. */
+/** Positive when `a` is worse than `b`: alert, condition, wind's band, headwind, speed. */
 export function compareSeverity(a: ClusterItem, b: ClusterItem): number {
   return (
     a.severity - b.severity ||
     CONDITION_ORDER.indexOf(a.condition as never) -
       CONDITION_ORDER.indexOf(b.condition as never) ||
+    compareStrength(a.wind, b.wind) ||
     Number(a.headwind) - Number(b.headwind) ||
     (a.wind ?? -1) - (b.wind ?? -1)
   );

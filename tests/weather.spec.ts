@@ -96,6 +96,24 @@ async function date(page: Page, value = '2026-11-08T10:00') {
 async function fetchWeather(page: Page) {
   await expect(page.locator('#weather-result')).toBeVisible();
 }
+/** The forecast with one mean wind everywhere. */
+const steadyWind = (
+  page: Page,
+  speed: number | null,
+  direction: number | null,
+) =>
+  page.route('**/v1/forecast?**', (r) =>
+    r.fulfill({
+      json: weatherResponse(new URL(r.request().url())).map((row) => ({
+        ...row,
+        hourly: {
+          ...row.hourly,
+          wind_speed_10m: row.hourly.time.map(() => speed),
+          wind_direction_10m: row.hourly.time.map(() => direction),
+        },
+      })),
+    }),
+  );
 for (const mobile of [false, true])
   test(`automatic weather, keyboard and translations: ${mobile ? 'mobile' : 'desktop'}`, async ({
     page,
@@ -1705,12 +1723,14 @@ test('a sharp bend gets its own weather sample with the wind relation of the new
   await fetchWeather(page);
   const wind = page.locator('.weather-card-wind');
   // Heading east the north wind is a crosswind; past the corner, a headwind.
-  await expect(wind.first()).toContainText('Crosswind');
+  await expect(wind.first()).toContainText('Moderate crosswind');
   const corner = page.locator('.weather-card').filter({
     has: page.locator('.weather-card-place', { hasText: '8.1 km' }),
   });
   await expect(corner).toHaveCount(1);
-  await expect(corner.locator('.weather-card-wind')).toContainText('Headwind');
+  await expect(corner.locator('.weather-card-wind')).toContainText(
+    'Moderate headwind',
+  );
   expect(calls).toBe(1);
 });
 
@@ -1995,8 +2015,12 @@ test('a road used both ways labels outbound and return, with both markers visibl
   );
   await expect(last.locator('.weather-card-place')).toContainText('Return');
   // Wind from the east: against the outbound pass, behind the return.
-  await expect(first.locator('.weather-card-wind')).toContainText('Headwind');
-  await expect(last.locator('.weather-card-wind')).toContainText('Tailwind');
+  await expect(first.locator('.weather-card-wind')).toContainText(
+    'Moderate headwind',
+  );
+  await expect(last.locator('.weather-card-wind')).toContainText(
+    'Moderate tailwind',
+  );
   await expect(last).toHaveAttribute('aria-label', /Return/);
   // Start and destination share a place; their markers sit side by side.
   const markers = page.locator('.weather-marker');
@@ -2366,56 +2390,44 @@ test('wind follows bends, translates and switches units without another weather 
   ).toHaveAttribute('aria-hidden', 'true');
   // Wind from the east: against the first leg, across the second one.
   await expect(page.locator('.weather-card-wind').nth(1)).toHaveText(
-    'Crosswind · 20 km/h',
+    'Moderate crosswind · 20 km/h',
   );
   await expect(page.locator('.weather-card-wind').first()).toHaveText(
-    'Headwind · 20 km/h',
+    'Moderate headwind · 20 km/h',
   );
   await expect(page.locator('.weather-card-wind').last()).toHaveText(
-    'Crosswind · 20 km/h',
+    'Moderate crosswind · 20 km/h',
   );
   expect(requests[0].searchParams.get('hourly')).toContain(
     'wind_direction_10m',
   );
   await setLanguage(page, 'pt');
   await expect(page.locator('.weather-card-wind').first()).toHaveText(
-    'Vento contra · 20 km/h',
+    'Vento contra moderado · 20 km/h',
   );
   await expect(page.locator('.weather-card-wind').last()).toHaveText(
-    'Vento lateral · 20 km/h',
+    'Vento lateral moderado · 20 km/h',
   );
   await chooseUnits(page, { distance: 'imperial' });
   await expect(page.locator('.weather-card-wind').first()).toHaveText(
-    'Vento contra · 12,4 mph',
+    'Vento contra moderado · 12,4 mph',
   );
   await setLanguage(page, 'en');
   await expect(page.locator('.weather-card-wind').first()).toHaveText(
-    'Headwind · 12.4 mph',
+    'Moderate headwind · 12.4 mph',
   );
   expect(requests).toHaveLength(1);
 });
 
 for (const [speed, direction, label] of [
-  [20, 270, 'Tailwind'],
+  [20, 270, 'Moderate tailwind'],
   [0.5, null, 'Calm wind'],
-  [20, null, 'Wind direction unavailable'],
+  [20, null, 'Moderate wind, direction unavailable'],
   [null, 90, 'Wind unavailable'],
 ] as const)
   test(`wind handles ${label} without blocking the route`, async ({ page }) => {
     await setup(page);
-    await page.route('**/v1/forecast?**', (r) => {
-      const rows = weatherResponse(new URL(r.request().url()));
-      return r.fulfill({
-        json: rows.map((row) => ({
-          ...row,
-          hourly: {
-            ...row.hourly,
-            wind_speed_10m: row.hourly.time.map(() => speed),
-            wind_direction_10m: row.hourly.time.map(() => direction),
-          },
-        })),
-      });
-    });
+    await steadyWind(page, speed, direction);
     await date(page);
     await fetchWeather(page);
     await expect(page.locator('.weather-card-wind').first()).toContainText(
@@ -2452,11 +2464,11 @@ test('changing passage speed selects the wind at the new hour without another re
   await date(page);
   await fetchWeather(page);
   await expect(page.locator('.weather-card-wind').nth(3)).toContainText(
-    'Tailwind',
+    'Moderate tailwind',
   );
   await setSpeed(page, 120);
   await expect(page.locator('.weather-card-wind').nth(3)).toContainText(
-    'Headwind',
+    'Moderate headwind',
   );
   expect(calls).toBe(1);
 });
@@ -2553,81 +2565,201 @@ for (const [code, name, description] of [
     );
   });
 
-for (const [speed, direction, strength, angle] of [
-  [10, 0, 'light', 180],
-  [20, 90, 'moderate', 270],
-  [39, 180, 'strong', 0],
-  [62, 270, 'very-strong', 90],
-  [0.5, null, 'calm', null],
-  [20, null, 'moderate', null],
-  [null, 90, 'unknown', null],
+/** The badge's colors by strength: the text and arrow, and the background. */
+const NEUTRAL = ['rgb(83, 97, 112)', 'rgb(243, 245, 247)'],
+  AMBER = ['rgb(133, 96, 19)', 'rgb(255, 245, 217)'],
+  RED = ['rgb(154, 34, 39)', 'rgb(255, 240, 240)'];
+for (const [speed, direction, words, [color, background], sign] of [
+  // The same direction at each strength, then each direction at one.
+  [1, 90, 'Light headwind', NEUTRAL, 270],
+  [20, 90, 'Moderate headwind', AMBER, 270],
+  [39, 90, 'Strong headwind', RED, 270],
+  [62, 90, 'Very strong headwind', RED, 270],
+  [42, 90, 'Strong headwind', RED, 270],
+  [42, 270, 'Strong tailwind', RED, 90],
+  [42, 0, 'Strong crosswind', RED, 180],
+  [12, 180, 'Light crosswind', NEUTRAL, 0],
+  // What has no arrow has a sign of its own.
+  [0.5, 90, 'Calm wind', NEUTRAL, 'wind-calm'],
+  [12, null, 'Light wind, direction unavailable', NEUTRAL, 'help'],
+  [42, null, 'Strong wind, direction unavailable', RED, 'help'],
+  [null, 90, 'Wind unavailable', NEUTRAL, 'wind'],
 ] as const)
-  test(`map wind speed, strength and flow: ${speed}/${direction}`, async ({
+  test(`map wind color and words: ${speed} km/h from ${direction}`, async ({
     page,
   }) => {
     await setup(page);
-    await page.route('**/v1/forecast?**', (r) =>
-      r.fulfill({
-        json: weatherResponse(new URL(r.request().url())).map((row) => ({
-          ...row,
-          hourly: {
-            ...row.hourly,
-            wind_speed_10m: row.hourly.time.map(() => speed),
-            wind_direction_10m: row.hourly.time.map(() => direction),
-          },
-        })),
-      }),
-    );
+    await steadyWind(page, speed, direction);
     await date(page);
     await fetchWeather(page);
     const marker = page.locator('.weather-marker').first(),
-      badge = marker.locator('.weather-marker-wind');
-    await expect(badge).toHaveAttribute('data-strength', strength);
-    const expectedRelation =
-      speed === null
-        ? 'Wind unavailable'
-        : speed < 1
-          ? 'Calm wind'
-          : direction === null
-            ? 'Wind direction unavailable'
-            : direction === 90
-              ? 'Headwind'
-              : direction === 270
-                ? 'Tailwind'
-                : 'Crosswind';
-    await expect(badge).toHaveAttribute('data-relation', expectedRelation);
-    if (expectedRelation === 'Headwind')
-      await expect(badge).toHaveCSS('color', 'rgb(154, 34, 39)');
-    if (expectedRelation === 'Tailwind')
-      await expect(badge).toHaveCSS('color', 'rgb(32, 111, 85)');
-    if (expectedRelation === 'Crosswind')
-      await expect(badge).toHaveCSS('color', 'rgb(133, 96, 19)');
-    await expect(page.locator('.weather-card').first()).toContainText(
-      expectedRelation,
-    );
+      badge = marker.locator('.weather-marker-wind'),
+      arrow = badge.locator('.weather-wind-arrow');
+    const sameInAnyUnit = async () => {
+      await expect(badge).toHaveCSS('color', color);
+      await expect(badge).toHaveCSS('border-top-color', color);
+      await expect(badge).toHaveCSS('background-color', background);
+      // The words are in the card and in the marker's name.
+      await expect(page.locator('.weather-card-wind').first()).toHaveText(
+        new RegExp(`^${words}`),
+      );
+      await expect(marker).toHaveAttribute(
+        'aria-label',
+        new RegExp(` · ${words}( · Wind toward [A-Z][a-z-]+)?$`),
+      );
+    };
+    await sameInAnyUnit();
     await expect(badge.locator('.weather-marker-wind-unit')).toHaveText('km/h');
     await expect(badge.locator('.weather-marker-wind-value')).toHaveText(
       speed === null ? '-' : String(speed),
     );
-    if (angle === null)
-      await expect(badge.locator('.weather-wind-arrow')).toHaveCount(0);
-    else
-      await expect(badge.locator('.weather-wind-arrow')).toHaveAttribute(
-        'data-direction',
-        String(angle),
-      );
+    if (typeof sign === 'number')
+      await expect(arrow).toHaveAttribute('data-direction', String(sign));
+    else {
+      await expect(arrow).toHaveCount(0);
+      await expect(badge.locator(`.icon-${sign}`)).toHaveCount(1);
+    }
+    // Missing data has a dashed border; calm does not.
+    await expect(badge).toHaveCSS(
+      'border-top-style',
+      speed === null || direction === null ? 'dashed' : 'solid',
+    );
+    // The gusts of the forecast, 65 km/h, keep their alert at any mean wind.
+    await expect(page.locator('.weather-card').first()).toContainText(
+      'Strong wind gusts',
+    );
     await chooseUnits(page, { distance: 'imperial' });
-    await expect(page.locator('.weather-marker-wind').first()).toHaveAttribute(
-      'data-strength',
-      strength,
-    );
-    await expect(page.locator('.weather-marker-wind-unit').first()).toHaveText(
-      'mph',
-    );
+    await expect(badge.locator('.weather-marker-wind-unit')).toHaveText('mph');
+    await sameInAnyUnit();
     await openTab(page, 'weather-section');
     await page.locator('#panel-toggle').click();
-    await page.locator('.weather-marker-wind').first().click();
+    await badge.click();
     await expect(page.locator('.weather-card').first()).toBeFocused();
+  });
+
+test('a light wind with strong gusts keeps a neutral badge beside the gust alert', async ({
+  page,
+}) => {
+  await setup(page);
+  await page.route('**/v1/forecast?**', (r) => {
+    const rows = weatherResponse(new URL(r.request().url()));
+    for (const { hourly } of rows) {
+      hourly.weather_code.fill(0);
+      hourly.precipitation.fill(0);
+      hourly.precipitation_probability.fill(0);
+      hourly.wind_speed_10m.fill(12);
+      hourly.wind_direction_10m.fill(0);
+    }
+    return r.fulfill({ json: rows });
+  });
+  await date(page);
+  await fetchWeather(page);
+  const card = page.locator('.weather-card').first();
+  await expect(card.locator('.weather-card-severity')).toHaveText(
+    'Strong wind gusts',
+  );
+  await expect(card).toHaveAttribute('data-severity', '2');
+  await expect(card.locator('.weather-card-wind')).toHaveText(
+    'Light crosswind · 12 km/h',
+  );
+  await expect(page.locator('.weather-marker-wind').first()).toHaveCSS(
+    'color',
+    NEUTRAL[0],
+  );
+});
+
+for (const width of [320, 360, 390, 430, 1280])
+  test(`the words of the wind fit the card at ${width}px, in both languages and units`, async ({
+    page,
+  }) => {
+    test.setTimeout(60000);
+    await page.setViewportSize({ width, height: 800 });
+    // 111 km at 5 km/h: the start, two stretches of samples that share a card
+    // each, the second with no wind direction, and the destination.
+    await setup(page, true, 5);
+    let calls = 0;
+    await page.route('**/v1/forecast?**', (r) => {
+      calls++;
+      const rows = weatherResponse(new URL(r.request().url()));
+      rows.forEach(({ hourly }, i) => {
+        const [speeds, direction] =
+          i === 0
+            ? [[160.7], 0]
+            : i < 7
+              ? [[52.1, 61.1, 62.1], 270]
+              : [[30.1, 39.9, 40.1], null];
+        hourly.temperature_2m.fill(22);
+        hourly.wind_speed_10m.fill(speeds[(i - 1 + 3) % speeds.length]);
+        (hourly.wind_direction_10m as (number | null)[]).fill(direction);
+      });
+      return r.fulfill({ json: rows });
+    });
+    await date(page);
+    await fetchWeather(page);
+    await expect(page.locator('.weather-card')).toHaveCount(4);
+    for (const [language, words] of [
+      [
+        'en',
+        [
+          'Very strong crosswind · 160.7 km/h',
+          'Strong to very strong tailwind · 52.1–62.1 km/h',
+          'Moderate to strong wind, direction unavailable · 30.1–40.1 km/h',
+        ],
+      ],
+      [
+        'pt',
+        [
+          'Vento lateral muito forte · 160,7 km/h',
+          'Vento a favor forte a muito forte · 52,1–62,1 km/h',
+          'Vento moderado a forte, direção indisponível · 30,1–40,1 km/h',
+        ],
+      ],
+    ] as const) {
+      await setLanguage(page, language);
+      for (const distance of ['metric', 'imperial'] as const) {
+        await chooseUnits(page, { distance });
+        await openTab(page, 'weather-section');
+        for (const [i, text] of words.entries()) {
+          const wind = page.locator('.weather-card-wind').nth(i);
+          // The same words in both units; only the speeds change.
+          if (distance === 'metric') await expect(wind).toHaveText(text);
+          else await expect(wind).toContainText(text.split(' · ')[0]);
+          await expect(wind).toContainText(
+            distance === 'metric' ? 'km/h' : 'mph',
+          );
+          const box = await wind.evaluate((el) => {
+            const card = el.closest('.weather-card')!;
+            const words = el.querySelector(':scope > span')!;
+            const tops = (e: Element) => {
+              const text = document.createRange();
+              text.selectNodeContents(e);
+              return new Set(
+                [...text.getClientRects()].map((r) => Math.round(r.top)),
+              ).size;
+            };
+            return {
+              right: words.getBoundingClientRect().right,
+              inner:
+                card.getBoundingClientRect().right -
+                parseFloat(getComputedStyle(card).paddingRight),
+              lines: tops(words),
+              speedLines: tops(el.querySelector('.weather-card-speed')!),
+              page: document.documentElement.scrollWidth - innerWidth,
+            };
+          });
+          expect(box.right, text).toBeLessThanOrEqual(box.inner + 0.5);
+          expect(box.page, text).toBeLessThanOrEqual(0);
+          // One strength stays on a line from 360 px, even this speed; a range
+          // of them, and 320 px, may take two. The speed is never cut.
+          expect(box.lines, text).toBeLessThanOrEqual(
+            i === 0 && width >= 360 ? 1 : 2,
+          );
+          expect(box.speedLines, text).toBe(1);
+        }
+      }
+    }
+    // Languages and units asked for nothing more.
+    expect(calls).toBe(1);
   });
 
 // The longest badge texts: 99.9 km/h (62.1 mph) and, without decimals from
@@ -2637,18 +2769,7 @@ for (const speed of [99.9, 160.7])
     page,
   }) => {
     await setup(page);
-    await page.route('**/v1/forecast?**', (r) =>
-      r.fulfill({
-        json: weatherResponse(new URL(r.request().url())).map((row) => ({
-          ...row,
-          hourly: {
-            ...row.hourly,
-            wind_speed_10m: row.hourly.time.map(() => speed),
-            wind_direction_10m: row.hourly.time.map(() => 90),
-          },
-        })),
-      }),
-    );
+    await steadyWind(page, speed, 90);
     await date(page);
     await fetchWeather(page);
     const badge = page.locator('.weather-marker-wind').first();

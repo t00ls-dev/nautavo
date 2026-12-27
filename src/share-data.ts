@@ -2,6 +2,7 @@ import type { Climb } from './climbs';
 import { meters, type Coord } from './core';
 import type { IconName } from './icons';
 import { extent } from './arrays';
+import type { WindLevel } from './weather-wind';
 
 /**
  * What the share image (#45) says about a route, from data the page already
@@ -38,12 +39,12 @@ export interface PrintedWeather {
   icon: IconName;
   temperature: string;
   rain: string;
-  /** The wind's relation to the route and its speed. */
+  /** The wind's strength, relation to the route and speed. */
   wind: string;
   /** Where the wind comes from, "from North-east", untranslated, or ''. */
   from: string;
-  /** `windRelation`'s text, untranslated. */
-  relation: string;
+  /** The strength of the wind that `flow` draws. */
+  strength: WindLevel;
   uv: string;
   alerts: string[];
   /** Where the card's marker sits. */

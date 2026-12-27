@@ -12,6 +12,8 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - Help starts with what most people look for: creating, saving, exporting and importing a route, and the account. Its index has five groups, long paragraphs are now shorter ones, and importing a file has a section of its own.
 - Help and What's new can also be read in Portuguese with JavaScript off.
 - The language is chosen only in Settings. The page not found follows that choice, unless its address names a language, and has no language menu of its own. With JavaScript off, Help and What's new no longer show links to the other language; the address of a text in Portuguese, such as /help#help-pt, still opens it.
+- The color of the wind on the map shows how strong it is, no longer its direction: gray for calm and light, amber for moderate and red for strong and very strong wind. The arrow and the words tell the direction, and the cards say both, such as Light headwind. Wind with no direction or no speed in the forecast has a dashed border.
+- Printed route: the wind arrows on the map are thicker the stronger the wind and, in color, use the same colors.
 
 ### Fixed
 

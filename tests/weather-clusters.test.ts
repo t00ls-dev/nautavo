@@ -49,16 +49,25 @@ describe('overlaps', () => {
 });
 
 describe('compareSeverity', () => {
-  it('ranks alerts, then condition, then headwind, then wind', () => {
+  it('ranks alerts, condition, the band of the wind, headwind, then speed', () => {
     const sun = item(0),
       storm = item(0, { condition: 'weather-thunderstorm' }),
       alert = item(0, { severity: 1 }),
       head = item(0, { headwind: true, wind: 5 }),
-      strong = item(0, { wind: 60 });
+      strong = item(0, { wind: 39 }),
+      moderate = item(0, { headwind: true, wind: 38.9 }),
+      light = item(0, { wind: 19.9 }),
+      calm = item(0, { wind: 0.9 }),
+      unknown = item(0, { wind: null });
     expect(compareSeverity(alert, storm)).toBeGreaterThan(0);
-    expect(compareSeverity(storm, head)).toBeGreaterThan(0);
-    expect(compareSeverity(head, strong)).toBeGreaterThan(0);
-    expect(compareSeverity(strong, sun)).toBeGreaterThan(0);
+    expect(compareSeverity(storm, strong)).toBeGreaterThan(0);
+    // A stronger band wins over a headwind; in one band the headwind does.
+    expect(compareSeverity(strong, moderate)).toBeGreaterThan(0);
+    expect(compareSeverity(moderate, light)).toBeGreaterThan(0);
+    expect(compareSeverity(head, light)).toBeGreaterThan(0);
+    expect(compareSeverity(light, sun)).toBeGreaterThan(0);
+    expect(compareSeverity(sun, calm)).toBeGreaterThan(0);
+    expect(compareSeverity(calm, unknown)).toBeGreaterThan(0);
     expect(compareSeverity(sun, sun)).toBe(0);
   });
 });
