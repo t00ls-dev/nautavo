@@ -13,7 +13,12 @@ import {
   DELETION_PATH,
   TURNSTILE_HEADER,
 } from '../src/account-format';
-import { RESEND_URL } from '../src/account-email';
+import {
+  RESEND_URL,
+  sendCode,
+  type CodeFor,
+  type EmailLanguage,
+} from '../src/account-email';
 import worker from '../src/worker';
 import { onPreview } from './preview-env';
 
@@ -197,6 +202,20 @@ export const passCodeWait = () =>
   env.DB.prepare('UPDATE rate_limit SET started = started - 60000').run();
 /** The code of the last email sent. */
 export const lastCode = () => /\b(\d{6})\b/.exec(sent.at(-1)!.text)![1];
+/** The email of the code 012345, as Resend is asked to send it. */
+export async function emailOf(why: CodeFor, language: EmailLanguage) {
+  const { EMAIL_FROM, RESEND_API_KEY } = env;
+  await sendCode(
+    RESEND_API_KEY,
+    EMAIL_FROM,
+    'ana@example.com',
+    '012345',
+    language,
+    SITE,
+    why,
+  );
+  return sent.at(-1)!;
+}
 /** Asks for a code to delete the account signed in with `cookie`. */
 export const askDeletionCode = (
   cookie: string,
