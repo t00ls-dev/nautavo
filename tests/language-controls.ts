@@ -18,8 +18,8 @@ export function languageControls(
   /** A language, or the word itself, in a name, as "Read in Portuguese". */
   const LANGUAGE =
     /(^|[^\p{L}])(english|ingl[eê]s|portuguese|portugu[eê]s|languages?|idiomas?)(?!\p{L})/iu;
-  /** Its code, only as the whole name: "en" is also a word. */
-  const CODE = /^(en|pt|pt-br)$/i;
+  /** Its code, only as the whole name, alone or as "PT / EN". */
+  const CODE = /^(en|pt|pt-br)(\s*[/|·-]\s*(en|pt|pt-br))*$/i;
   const text = (e: Element) => (e.textContent ?? '').trim();
   const speaks = (e: Element) =>
     (e.closest('[lang]')?.getAttribute('lang') ?? 'en').slice(0, 2);

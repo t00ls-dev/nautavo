@@ -29,6 +29,7 @@ describe('the control of the language', () => {
     '<label>Portuguese <input type="radio"></label>',
     '<button>Read in Portuguese</button>',
     '<button>Mudar idioma</button>',
+    '<button>PT / EN</button>',
     '<button>Change language</button>',
     '<a href="./help">Ver em português</a>',
     '<select aria-label="Language"><option>Auto</option></select>',
