@@ -2011,6 +2011,32 @@ div.step-item {
   border-color: transparent;
   background: none;
 }
+/* The line of a saved route (src/app/RouteSketch.tsx), on a plain grid that
+   stands for a map; its place is there before it is drawn. */
+.route-sketch {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius);
+  background:
+    linear-gradient(var(--color-surface) 1px, transparent 1px) 0 11px / 100%
+      12px,
+    linear-gradient(90deg, var(--color-surface) 1px, transparent 1px) 11px 0 /
+      12px 100%,
+    var(--color-soft);
+}
+.route-sketch path {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#saved-list .library-row {
+  padding-left: 8px;
+}
 /* Saved routes: every card has one height, room for two lines of name and
    the distance below it, whatever the name or a sync warning (#464); the
    name and the distance sit centered in it. */
@@ -7230,6 +7256,9 @@ body.route-shown #itinerary ul {
 }
 /* High contrast drops the colors above: on is filled, off is not. */
 @media (forced-colors: active) {
+  .route-sketch path {
+    stroke: CanvasText;
+  }
   .switch-row input::before {
     background: ButtonText;
   }

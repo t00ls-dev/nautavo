@@ -19,6 +19,9 @@ interface RouteRow {
   id: string;
   name: string;
   distance: number;
+  /** Another one for each content the entry has had: its last change, with the
+   * date shown, which tells apart entries restored with no date. */
+  version: string;
 }
 export interface LibraryView extends KeptView {
   /** The saved routes, or null until they are first read. A component draws
@@ -132,10 +135,11 @@ export class LibraryStore extends KeptStore<LibraryView> {
       reading,
       refusalsOf(reading),
     ]);
-    const rows = routes.map(({ id, name, route }) => ({
+    const rows = routes.map(({ id, name, route, changedAt, updatedAt }) => ({
       id,
       name,
       distance: route.distance,
+      version: `${changedAt} ${updatedAt}`,
     }));
     return { routes, rows, refusals };
   }

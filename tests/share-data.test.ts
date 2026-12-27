@@ -15,7 +15,7 @@ import {
   weatherSummary,
   type ShareWeather,
 } from '../src/share-data';
-import { frameView } from '../src/share-map';
+import { frameView } from '../src/track-frame';
 
 const HOUR = 3_600_000;
 const sample = (
