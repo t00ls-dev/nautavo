@@ -11,6 +11,9 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - Screen readers now say what they missed: Plan's status while the route panel is closed, how Grade, Surface, Crossings, Shoulder and Attention load or fail on the map, the points of a route that are off the road, and each answer of Elevation here. The wait for the weather's usage limit is no longer read again every second.
 - Grade says on the map that its elevation is loading, or that it failed, with Try again, instead of showing its scale with no colors on the route. Elevation here has Try again too.
 - The notice of an imported route says how many points of the file were left out. Plan no longer says that something needs a connection when nobody asked for it.
+- A file, an image or a PDF now says when something is missing: a TCX or FIT asked for while its route changes says that there is no file, and an image or a PDF says that its map is missing or incomplete.
+- The sheet of a favorite says that it searches or finds your location, and an import of a backup keeps its result when a list cannot be read right after it.
+- Download my account data says that the download started. Signing out without a connection says that the account's session still has to end, with the page open.
 
 ## 2026-12-27
 
@@ -36,9 +39,6 @@ The site is deployed from `main` after every merge, so there are no versions: an
 ### Fixed
 
 - If you sign in to another account while the earlier one is still syncing, your saved routes and favorites are no longer taken as already synced with the new account, and those of the earlier account no longer show up in the new one.
-- A file, an image or a PDF now says when something is missing: a TCX or FIT asked for while its route changes says that there is no file, and an image or a PDF says that its map is missing or incomplete.
-- The sheet of a favorite says that it searches or finds your location, and an import of a backup keeps its result when a list cannot be read right after it.
-- Download my account data says that the download started. Signing out without a connection says that the account's session still has to end, with the page open.
 - The share image and the PDF of Print route are made as soon as they are drawn. In Chrome and similar browsers, a change such as from Feed to Stories could wait almost 7 seconds with nothing left to do.
 
 ## 2026-12-26
