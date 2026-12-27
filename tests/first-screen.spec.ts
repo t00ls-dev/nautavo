@@ -12,6 +12,7 @@ import { activityGpx, ride } from './activity-fixture';
 import {
   closeNetwork,
   COMPUTER,
+  errorsOf,
   exportAs,
   heard,
   hearSnackbar,
@@ -24,6 +25,7 @@ import {
   ROUTERS,
   taken,
   travelRoute,
+  withoutReact,
 } from './app-helpers';
 import { axeFindings } from './axe-check';
 import { EDITED, fields, NAME, putSaved } from './kept-route';
@@ -51,28 +53,6 @@ type Language = keyof typeof WORDS;
 const OFFLINE = 'This needs a connection. Try again when you are back online.';
 const TITLE = { plan: '#plan-title', saved: '#saved-title' };
 
-/** What the page's own errors, React's and the security policy's say. */
-function errorsOf(page: Page) {
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(String(error)));
-  page.on('console', (message) => {
-    const text = message.text();
-    // The answers of the closed network.
-    if (message.type() === 'error' && !text.startsWith('Failed to load'))
-      errors.push(text);
-  });
-  return errors;
-}
-/** Keeps React's file from the page until the function it returns is called. */
-async function withoutReact(page: Page) {
-  let come = () => {};
-  const wait = new Promise<void>((resolve) => (come = resolve));
-  await page.route('**/assets/app-main-*.js', async (route) => {
-    await wait;
-    await route.continue();
-  });
-  return come;
-}
 /**
  * Lets the page wait for the words and the other areas for as long as they
  * take: how soon they come is this computer's matter, not the app's.

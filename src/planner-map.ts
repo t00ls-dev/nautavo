@@ -627,10 +627,10 @@ export class PlannerMap {
     this.pendingFit = { coords, options: { padding, maxZoom } };
   }
   zoomIn() {
-    this.map?.zoomIn();
+    this.ready((map) => map.zoomIn());
   }
   zoomOut() {
-    this.map?.zoomOut();
+    this.ready((map) => map.zoomOut());
   }
   resize() {
     this.map?.resize();

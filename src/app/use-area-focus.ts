@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
-import { FIELD, focusQuietly, watchInput } from '../focus-ring';
+import { FIELD, focusQuietly } from '../focus-ring';
 import { areaAt } from '../app-nav';
 import type { AppArea, AreaEntry } from './areas';
 
@@ -30,7 +30,6 @@ export function useAreaFocus(
   const last = useRef(new Map<AppArea, HTMLElement>());
   const shown = useRef(area);
   useEffect(() => {
-    watchInput();
     const remember = ({ target }: FocusEvent) => {
       if (!(target instanceof HTMLElement)) return;
       const of = areaWith(target);

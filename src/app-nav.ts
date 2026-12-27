@@ -60,6 +60,22 @@ export function onControl(control: Element, x: number, y: number): boolean {
 }
 
 /**
+ * A press on the blank of the bar is a tap outside any control, as any other
+ * outside a menu or a list. Whether `event`, on `control`, was one.
+ */
+export function pressesBlank(event: MouseEvent, control: Element): boolean {
+  // A keyboard's or a screen reader's press has no point.
+  if (!event.detail || onControl(control, event.clientX, event.clientY))
+    return false;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  control.parentElement!.dispatchEvent(
+    new MouseEvent('click', { bubbles: true }),
+  );
+  return true;
+}
+
+/**
  * Gives the control the name its word shows, and keeps the word itself from a
  * screen reader. On an iPhone a link counts as one element only with nothing
  * readable inside: with the word readable, just the word answers a finger
@@ -91,21 +107,9 @@ export function navControl(
   // The word shows under the icon: no tooltip repeats it.
   control.removeAttribute('title');
   nameOnControl(control);
-  control.addEventListener(
-    'click',
-    (event) => {
-      // A keyboard's or a screen reader's press has no point.
-      if (!event.detail || onControl(control, event.clientX, event.clientY))
-        return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      // A tap on the bar's blank, as any other outside a menu or a list.
-      control.parentElement!.dispatchEvent(
-        new MouseEvent('click', { bubbles: true }),
-      );
-    },
-    { capture: true },
-  );
+  control.addEventListener('click', (event) => pressesBlank(event, control), {
+    capture: true,
+  });
 }
 
 /**

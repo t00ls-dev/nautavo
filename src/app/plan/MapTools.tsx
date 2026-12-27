@@ -272,6 +272,7 @@ export function MapTools() {
       <div className="map-zoom map-control">
         <button
           type="button"
+          id="zoom-in"
           className="map-zoom-in"
           aria-label={t('Zoom in')}
           title={t('Zoom in')}
@@ -281,6 +282,7 @@ export function MapTools() {
         </button>
         <button
           type="button"
+          id="zoom-out"
           className="map-zoom-out"
           aria-label={t('Zoom out')}
           title={t('Zoom out')}

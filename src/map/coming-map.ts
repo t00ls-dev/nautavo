@@ -2,13 +2,15 @@ import type { Activity } from '../activity';
 import type { Coord, Route } from '../core';
 import { localView } from '../default-view';
 import { byId } from '../dom';
+import { lastPress } from '../last-press';
 import { onlineAttempt } from '../offline';
 import { keepBrowserMenuOff } from '../tap-hold';
 import type { WeatherMark } from '../weather-cards';
 import type { MapPoints, MapPort } from './port';
 
 /** The map's tools that its own code wires, and not React (MapTools): one
- * pressed before that is there does its work then. */
+ * pressed before that is there does its work then, unless something else was
+ * done since. */
 const WIRED = '#locate, #layers-toggle';
 
 /**
@@ -52,15 +54,11 @@ export class ComingMap implements MapPort {
   }
   attach(host: HTMLElement): void {
     keepBrowserMenuOff(host);
-    let pressed: HTMLElement | null | undefined;
-    const keep = ({ target }: Event) => {
-      pressed = (target as Element).closest<HTMLElement>(WIRED) ?? pressed;
-    };
-    host.addEventListener('click', keep);
+    const pressed = lastPress((target) => target.closest<HTMLElement>(WIRED));
     this.ask((map) => {
-      host.removeEventListener('click', keep);
+      const tool = pressed();
       map.attach(host);
-      pressed?.click();
+      tool?.click();
     });
   }
   showRoute(route: Route | null): void {

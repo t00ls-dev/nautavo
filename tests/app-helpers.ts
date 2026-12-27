@@ -735,6 +735,29 @@ export async function mapLibrary(request: APIRequestContext, url: string) {
 export const taken = (page: Page) =>
   expect(page.locator('html')).not.toHaveAttribute('data-first');
 
+/** What the page's own errors, React's and the security policy's say. */
+export function errorsOf(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  page.on('console', (message) => {
+    const text = message.text();
+    // The answers of the closed network.
+    if (message.type() === 'error' && !text.startsWith('Failed to load'))
+      errors.push(text);
+  });
+  return errors;
+}
+/** Keeps React's file from the page until the function it returns is called. */
+export async function withoutReact(page: Page) {
+  let come = () => {};
+  const wait = new Promise<void>((resolve) => (come = resolve));
+  await page.route('**/assets/app-main-*.js', async (route) => {
+    await wait;
+    await route.continue();
+  });
+  return come;
+}
+
 /**
  * The planner with a track imported from a file, `height` giving each
  * point's elevation from its longitude.

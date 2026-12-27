@@ -130,6 +130,7 @@ async function start() {
 
   // At once, effects too: React would leave them for after the page is painted
   // and may be pressed, with a menu's button not wired yet (popupMenu).
+  window.early?.leave();
   flushSync(() => {
     if (page.lang === shown && whole) hydrateRoot(root, app);
     else {
@@ -138,6 +139,7 @@ async function start() {
       createRoot(root).render(app);
     }
   });
+  window.early?.press();
   await taken;
 
   // 2. The map.
