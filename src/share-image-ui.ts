@@ -39,6 +39,7 @@ import {
   type InviteImage,
   type ShareFormat,
 } from './share-image';
+import { canvasBlob } from './canvas-blob';
 import { mapShot, type MapShot } from './share-map';
 import { calendarDays, travelTimeSeconds } from './travel-time';
 import { distanceUnits, temperatureUnits } from './unit-preferences';
@@ -514,7 +515,7 @@ export function setupShareImage(deps: {
     return found;
   }
 
-  async function draw(o: Options): Promise<Blob | null> {
+  async function draw(o: Options): Promise<HTMLCanvasElement | null> {
     brand ??= Promise.all([loadImage(markUrl), loadImage(wordmarkUrl)]).then(
       ([mark, wordmark]) => ({ mark, wordmark }),
     );
@@ -549,7 +550,7 @@ export function setupShareImage(deps: {
         await brand,
       );
     }
-    return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    return canvas;
   }
 
   /** Draws the image again for the current options; the latest one wins. */
@@ -559,7 +560,11 @@ export function setupShareImage(deps: {
     blob = null;
     shareButton.disabled = downloadButton.disabled = true;
     busy.textContent = t('Making the image…');
-    const made = await draw(options()).catch(() => null);
+    const made = await draw(options())
+      .then((canvas) =>
+        canvas && mine === version ? canvasBlob(canvas, 'image/png') : null,
+      )
+      .catch(() => null);
     if (mine !== version) return;
     blob = made;
     const route = mode === 'route' ? deps.route() : null;

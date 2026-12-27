@@ -50,6 +50,7 @@ import { imagePdf, type PdfImage } from './pdf';
 import { iconImage, paintPage } from './print-paint';
 import { exportFile, PDF_DOWNLOAD, PDF_TYPES } from './share-file';
 import { track } from './analytics';
+import { canvasBlob } from './canvas-blob';
 import { mapShot, trackProjection, type MapShot } from './share-map';
 import { qrCode } from './qr';
 import { daylightOf, sunTimes } from './daylight';
@@ -627,9 +628,7 @@ export function setupPrint(deps: {
           ctx.putImageData(pixels, 0, 0);
           canvas = copy;
         }
-        const blob = await new Promise<Blob | null>((resolve) =>
-          canvas.toBlob(resolve, 'image/png'),
-        );
+        const blob = canvasBlob(canvas, 'image/png');
         if (!blob) return image.remove();
         const url = URL.createObjectURL(blob);
         urls.push(url);
@@ -1356,9 +1355,7 @@ export function setupPrint(deps: {
         if (scissors)
           ctx.drawImage(scissors, px(pw - 7), px(ph - 3), px(6), px(6));
       }
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY),
-      );
+      const blob = canvasBlob(canvas, 'image/jpeg', JPEG_QUALITY);
       if (!blob || mine !== version) return null;
       images.push({
         jpeg: new Uint8Array(await blob.arrayBuffer()),
