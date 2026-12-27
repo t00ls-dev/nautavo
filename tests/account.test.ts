@@ -140,7 +140,9 @@ describe('account routes', () => {
     expect(response.headers.get('X-Robots-Tag')).toBe('noindex');
     expect(sent).toHaveLength(1);
     expect(sent[0].to).toEqual(['ana@example.com']);
-    expect(sent[0].subject).toBe(`${lastCode()} is your Nautavo code`);
+    expect(sent[0].subject).toBe(
+      `${lastCode()} is your Nautavo verification code`,
+    );
     // The code is never stored as sent.
     const stored = await env.DB.prepare(
       'SELECT value FROM verification',
@@ -183,7 +185,9 @@ describe('account routes', () => {
         'Accept-Language': 'pt-BR,pt;q=0.9',
       },
     });
-    expect(sent[0].subject).toBe(`${lastCode()} é o seu código do Nautavo`);
+    expect(sent[0].subject).toBe(
+      `${lastCode()} é o seu código de verificação do Nautavo`,
+    );
     expect(sent[0].html).toContain('lang="pt"');
   });
 
@@ -232,8 +236,8 @@ describe('account routes', () => {
     {
       why: 'sign-in',
       language: 'en',
-      subject: '012345 is your Nautavo code',
-      purpose: 'Your code to sign in to Nautavo:',
+      subject: '012345 is your Nautavo verification code',
+      purpose: 'Your verification code to sign in to Nautavo:',
       lead: "Enter this code on Nautavo's sign-in screen.",
       expiry: 'It expires in 10 minutes and works once.',
       share: 'Do not share this code.',
@@ -242,8 +246,8 @@ describe('account routes', () => {
     {
       why: 'sign-in',
       language: 'pt',
-      subject: '012345 é o seu código do Nautavo',
-      purpose: 'Seu código para entrar no Nautavo:',
+      subject: '012345 é o seu código de verificação do Nautavo',
+      purpose: 'Seu código de verificação para entrar no Nautavo:',
       lead: 'Digite este código na tela de entrada do Nautavo.',
       expiry: 'Ele vale por 10 minutos e funciona uma vez.',
       share: 'Não compartilhe este código.',
@@ -252,8 +256,9 @@ describe('account routes', () => {
     {
       why: 'deletion',
       language: 'en',
-      subject: '012345 is your code to delete your Nautavo account',
-      purpose: 'Your code to delete your Nautavo account:',
+      subject:
+        '012345 is your verification code to delete your Nautavo account',
+      purpose: 'Your verification code to delete your Nautavo account:',
       lead: 'Enter this code on Nautavo. The account is deleted only in the last step.',
       expiry: 'It expires in 10 minutes and works once.',
       share: 'Do not share this code.',
@@ -263,8 +268,9 @@ describe('account routes', () => {
     {
       why: 'deletion',
       language: 'pt',
-      subject: '012345 é o código para excluir sua conta do Nautavo',
-      purpose: 'Seu código para excluir sua conta do Nautavo:',
+      subject:
+        '012345 é o código de verificação para excluir sua conta do Nautavo',
+      purpose: 'Seu código de verificação para excluir sua conta do Nautavo:',
       lead: 'Digite este código no Nautavo. A conta só é excluída na última etapa.',
       expiry: 'Ele vale por 10 minutos e funciona uma vez.',
       share: 'Não compartilhe este código.',
@@ -859,14 +865,14 @@ describe('the deletion', () => {
     const cookie = await signedIn();
     await askDeletionCode(cookie);
     expect(sent.at(-1)!.subject).toBe(
-      `${lastCode()} is your code to delete your Nautavo account`,
+      `${lastCode()} is your verification code to delete your Nautavo account`,
     );
     expect(sent.at(-1)!.text).toContain('your account stays as it is');
     expect(sent.at(-1)!.html).not.toContain('sign-in');
     await passCodeWait();
     await askDeletionCode(cookie, { language: 'pt-BR' });
     expect(sent.at(-1)!.subject).toBe(
-      `${lastCode()} é o código para excluir sua conta do Nautavo`,
+      `${lastCode()} é o código de verificação para excluir sua conta do Nautavo`,
     );
     expect(sent.at(-1)!.html).toContain('A conta só é excluída na última');
   });

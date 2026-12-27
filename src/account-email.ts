@@ -17,25 +17,31 @@ export function emailLanguage(acceptLanguage: string | null): EmailLanguage {
 /** What a code is for: the email says so, and never one for the other. */
 export type CodeFor = 'sign-in' | 'deletion';
 
+/**
+ * The subject, the plain text and the title of the HTML each say "verification
+ * code" right beside the digits, the common name for it in both languages. That
+ * it helps an email app offer the code is inferred, as none documents what it
+ * looks for, so this promises nothing (#547, docs/ACCOUNTS.md).
+ */
 const TEXTS = {
   en: {
     expiry: 'It expires in 10 minutes and works once.',
     share: 'Do not share this code.',
     'sign-in': {
-      subject: (code: string) => `${code} is your Nautavo code`,
-      intro: 'Your code to sign in to Nautavo:',
+      subject: (code: string) => `${code} is your Nautavo verification code`,
+      intro: 'Your verification code to sign in to Nautavo:',
       ignore: 'If you did not ask for it, ignore this email.',
-      title: 'Your sign-in code',
+      title: 'Your verification code',
       lead: "Enter this code on Nautavo's sign-in screen.",
       why: 'Sent because a sign-in code was asked for this address.',
     },
     deletion: {
       subject: (code: string) =>
-        `${code} is your code to delete your Nautavo account`,
-      intro: 'Your code to delete your Nautavo account:',
+        `${code} is your verification code to delete your Nautavo account`,
+      intro: 'Your verification code to delete your Nautavo account:',
       ignore:
         'If you did not ask for it, ignore this email: your account stays as it is.',
-      title: 'Your code to delete the account',
+      title: 'Your verification code to delete the account',
       lead: 'Enter this code on Nautavo. The account is deleted only in the last step.',
       why: "Sent because the account's deletion was asked for from a signed-in browser.",
     },
@@ -44,20 +50,21 @@ const TEXTS = {
     expiry: 'Ele vale por 10 minutos e funciona uma vez.',
     share: 'Não compartilhe este código.',
     'sign-in': {
-      subject: (code: string) => `${code} é o seu código do Nautavo`,
-      intro: 'Seu código para entrar no Nautavo:',
+      subject: (code: string) =>
+        `${code} é o seu código de verificação do Nautavo`,
+      intro: 'Seu código de verificação para entrar no Nautavo:',
       ignore: 'Se você não pediu, ignore este e-mail.',
-      title: 'Seu código de entrada',
+      title: 'Seu código de verificação',
       lead: 'Digite este código na tela de entrada do Nautavo.',
       why: 'Enviado porque um código de entrada foi pedido para este endereço.',
     },
     deletion: {
       subject: (code: string) =>
-        `${code} é o código para excluir sua conta do Nautavo`,
-      intro: 'Seu código para excluir sua conta do Nautavo:',
+        `${code} é o código de verificação para excluir sua conta do Nautavo`,
+      intro: 'Seu código de verificação para excluir sua conta do Nautavo:',
       ignore:
         'Se você não pediu, ignore este e-mail: sua conta continua como está.',
-      title: 'Seu código para excluir a conta',
+      title: 'Seu código de verificação para excluir a conta',
       lead: 'Digite este código no Nautavo. A conta só é excluída na última etapa.',
       why: 'Enviado porque a exclusão da conta foi pedida em um navegador conectado a ela.',
     },
@@ -135,7 +142,7 @@ function codeEmail(
 <tr><td class="n-pad" style="padding:16px 16px 0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${MINT};border-radius:16px"><tr>
 <td class="n-hero-text" valign="middle" style="padding:20px 0 20px 16px">
-<h1 class="n-title" style="margin:0;font-size:24px;line-height:30px;font-weight:700;color:${INK}">${text.title}</h1>
+<h1 class="n-title" style="margin:0;font-size:20px;line-height:26px;font-weight:700;color:${INK}">${text.title}</h1>
 </td>
 <td valign="bottom" align="right" width="72" style="padding:16px 20px 0 12px"><img class="n-navi" src="${navi}" width="72" height="99" alt="" style="display:block;width:72px;height:99px;border:0"></td>
 </tr></table>
