@@ -9,6 +9,7 @@ const PAGES = [
   'dev-mode',
   'help',
   'i18n',
+  'languages',
   'security-headers',
   'seo',
 ].map((name) => `tests/${name}.test.ts`);

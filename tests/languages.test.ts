@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import { languageControls } from './language-controls';
+import { builtPages, readPage } from './repo-files';
+
+const controls = (html: string) =>
+  languageControls(false, new DOMParser().parseFromString(html, 'text/html'));
+
+describe('the control of the language', () => {
+  it('is in no page as it is built but in Settings, what does not show included', () => {
+    const pages = builtPages();
+    expect(pages).toContain('404.html');
+    for (const page of [...pages, 'areas/saved.html', 'areas/account.html'])
+      expect(
+        controls(readPage(page)).filter(({ inSettings }) => !inSettings),
+        page,
+      ).toEqual([]);
+    expect(controls(readPage('areas/settings.html'))).toEqual([
+      { what: 'select language', inSettings: true },
+    ]);
+  });
+
+  it.each([
+    // The two there were, and other ways to offer the same.
+    '<select><option>EN</option><option>PT</option></select>',
+    '<a href="#help-pt" lang="pt-BR" hreflang="pt-BR">Português</a>',
+    '<a href="./help?lang=pt">Read this page</a>',
+    '<article lang="pt-BR"><a href="./help#help-en">Ajuda</a></article>',
+    '<button aria-label="Idioma">A</button>',
+    '<label>Portuguese <input type="radio"></label>',
+  ])('is found in %s', (html) => {
+    expect(controls(html)).toHaveLength(1);
+  });
+
+  it.each([
+    '<a href="./help">Help</a>',
+    '<a href="#import-en">Import a file</a>',
+    '<article lang="pt-BR"><a href="./help#help-pt">Ajuda</a></article>',
+    '<select><option>Kilometers</option><option>Miles</option></select>',
+  ])('is not taken for %s', (html) => {
+    expect(controls(html)).toEqual([]);
+  });
+});
