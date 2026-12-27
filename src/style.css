@@ -2434,6 +2434,7 @@ body.plan-empty .import-button .button-label {
   border-color: var(--color-border);
 }
 .settings-card > .settings-row:focus-visible,
+.account-who > button:focus-visible,
 .settings-card > .file-button:focus-within,
 .settings-row select:focus-visible,
 .service-group > summary:focus-visible {
@@ -2539,11 +2540,30 @@ body.plan-empty .import-button .button-label {
 .account-section {
   padding-top: 12px;
 }
-/* As tall with one line of the sync's state as with two, so Sync now, under
-   it, stays where it is pressed. */
+/* The address and the sync status share one control and keep their place
+   as the status changes. */
 .settings-card > .account-who {
-  min-height: 80px;
+  position: relative;
+  min-height: 84px;
   padding-block: 10px;
+}
+.account-who > button {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+@media (max-width: 479px) {
+  .settings-card > .account-who {
+    min-height: 100px;
+  }
+}
+@media (hover: hover) {
+  .account-who:has(> button:not([aria-disabled='true']):hover)
+    .account-address {
+    color: var(--color-primary-strong);
+  }
 }
 .account-row-text {
   display: flex;
@@ -2587,32 +2607,13 @@ body.plan-empty .import-button .button-label {
 .account-synced.account-not-synced > svg {
   color: var(--color-warning);
 }
-/* Sync now: its note is not in the button, so its name stays, but over the
-   room the button keeps for it, where a press goes through to it. */
-.settings-card:has(> #account-sync) {
-  --sync-note: calc(13px * 1.35);
-}
-#account-sync {
-  padding-block: 8px;
-}
-#account-sync .account-row-text {
-  padding-bottom: calc(2px + var(--sync-note));
-}
-.settings-card > #account-sync-note {
-  position: relative;
-  margin-top: calc(-8px - var(--sync-note));
-  padding: 0 12px 8px 44px;
-  border-top: 0;
-  pointer-events: none;
-}
-/* While it takes no press it keeps the focus and its note, which says why,
-   or its icon turns while a sync runs. */
-#account-sync[aria-disabled='true'] {
-  background: none;
+.account-who:has(> button[aria-disabled='true']) {
   color: var(--color-text-disabled);
+}
+.account-who > button[aria-disabled='true'] {
   cursor: not-allowed;
 }
-#account-sync.working > svg {
+.account-synced > .icon-refresh-cw {
   animation: account-work 0.8s linear infinite;
 }
 /* The account's space under the address: its words over a thin bar whose
@@ -2955,7 +2956,7 @@ input[aria-invalid='true'] ~ .code-box.current {
 }
 @media (prefers-reduced-motion: reduce) {
   .account-action.working::before,
-  #account-sync.working > svg,
+  .account-synced > .icon-refresh-cw,
   .code-caret {
     animation: none;
   }
@@ -7238,7 +7239,7 @@ body.route-shown #itinerary ul {
   .switch-row input:checked::before {
     background: HighlightText;
   }
-  #account-sync[aria-disabled='true'] {
+  .account-who:has(> button[aria-disabled='true']) {
     color: GrayText;
   }
 }

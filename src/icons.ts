@@ -112,6 +112,9 @@ const paths = {
   roundtrip:
     '<path d="M4 12a8 8 0 0 1 14-5l2 2m0-4v4h-4m4 3a8 8 0 0 1-14 5l-2-2m0 4v-4h4"/>',
   refresh: '<path d="M20 12a8 8 0 1 1-3-6.2M20 4v4h-4"/>',
+  // Lucide refresh-cw (ISC), credited in public/THIRD_PARTY_NOTICES.txt.
+  'refresh-cw':
+    '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
   download: '<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/>',
   // Import backup (#542): a page an arrow enters.
   import:

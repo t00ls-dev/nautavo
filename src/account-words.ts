@@ -67,8 +67,7 @@ export function syncedLine(
   };
 }
 
-/** Why the last sync left something here unconfirmed, as source text, short
- * enough for one line of Sync now on the narrowest phone. */
+/** Why the last sync left something here unconfirmed, as source text. */
 const UNCONFIRMED: Record<SyncReason, string> = {
   failed: 'Did not finish. Try again.',
   limited: 'Too many requests. Try later.',
@@ -76,7 +75,7 @@ const UNCONFIRMED: Record<SyncReason, string> = {
   changes: 'Some changes not synced',
 };
 /**
- * What Sync now says besides its name, as source text: that it needs a
+ * What the sync control says besides the time, as source text: that it needs a
  * connection, or how the last sync, asked for or not, left something here
  * unconfirmed; null when there is nothing to say. A complete sync kept since
  * then, as another tab's, takes the reason away.

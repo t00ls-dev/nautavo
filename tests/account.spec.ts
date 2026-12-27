@@ -54,6 +54,7 @@ import {
   openArea,
   openSavedRoutes,
   pauseClock,
+  setLanguage,
   snackbarSpeech,
   taken,
 } from './app-helpers';
@@ -171,13 +172,13 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
     'Sincronizado às',
   );
   // The profile icon of My account in the navigation, never an initial,
-  // in the column of the icons of Sync now, Sign out and the Privacy rows:
+  // in the column of the icons of Sign out and the Privacy rows:
   // the same size, color and stroke, centered on the same line; only Delete
   // account's is red.
   await expect(page.locator('.account-who > svg.icon-person')).toBeVisible();
   const icons = await page
     .locator(
-      '.account-who > svg, #account-sync > svg, .account-space > svg, #account-sign-out > svg, #account-export > svg, #account-delete > svg',
+      '.account-who > svg, .account-space > svg, #account-sign-out > svg, #account-export > svg, #account-delete > svg',
     )
     .evaluateAll((svgs) =>
       svgs.map((svg) => {
@@ -191,11 +192,11 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
         };
       }),
     );
-  expect(icons).toHaveLength(6);
+  expect(icons).toHaveLength(5);
   const red = 'rgb(163, 38, 43)';
   expect(icons[0].color).not.toBe(red);
-  for (const each of icons.slice(1, 5)) expect(each).toEqual(icons[0]);
-  expect(icons[5]).toEqual({ ...icons[0], color: red });
+  for (const each of icons.slice(1, 4)) expect(each).toEqual(icons[0]);
+  expect(icons[4]).toEqual({ ...icons[0], color: red });
   expect(await count('sync_entry')).toBe(1);
   expect(await syncState(page)).toMatchObject({
     active: true,
@@ -1816,9 +1817,16 @@ test('export the account as a readable backup', async ({ browser }) => {
       '.account-section [aria-labelledby="account-privacy-title"] button',
     ),
   ).toHaveText(['Download my account data', 'Delete account']);
-  await expect(
-    page.locator('.account-section .settings-card:has(.account-who) button'),
-  ).toHaveText([/^Sync now/, /^Sign out/]);
+  const accountButtons = page.locator(
+    '.settings-card:has(.account-who) button',
+  );
+  await expect(accountButtons).toHaveCount(2);
+  await expect(accountButtons.first()).toHaveAccessibleName(
+    `${ADDRESS}: Sync now`,
+  );
+  await expect(accountButtons.last()).toHaveAccessibleName(
+    'Sign out Routes stay on this device',
+  );
   // Settings keeps no account action, only this browser's backup.
   await expect(page.locator('#settings-area #account-export')).toHaveCount(0);
   const download = page.waitForEvent('download');
@@ -3698,8 +3706,6 @@ const layoutProblems = (page: Page) =>
       'account-send',
       'account-sign-in',
       'account-resend',
-      'account-sync',
-      'account-sync-note',
       'account-export',
       'account-delete',
       'account-sign-in-title',
@@ -3907,8 +3913,7 @@ for (const width of [320, 360, 390, 430])
     }
   });
 
-/** Each state of Sync now and of the line above it, with its longest words:
- * the line's time with its date, or its hour alone. */
+/** The sync status and reasons at their longest, in each language. */
 const SYNC_WORDS = {
   en: {
     lines: [
@@ -3920,7 +3925,7 @@ const SYNC_WORDS = {
       'Not everything synced',
     ],
     notes: [
-      'Saved routes and favorites',
+      '',
       'Needs a connection',
       'Did not finish. Try again.',
       'Too many requests. Try later.',
@@ -3938,7 +3943,7 @@ const SYNC_WORDS = {
       'Nem tudo foi sincronizado',
     ],
     notes: [
-      'Rotas salvas e favoritos',
+      '',
       'Precisa de conexão',
       'Não terminou. Tente de novo.',
       'Muitos pedidos. Tente depois.',
@@ -3948,13 +3953,14 @@ const SYNC_WORDS = {
   },
 };
 for (const width of [320, 360, 390, 430, 1280])
-  test(`Sync now stays in its place between the address and the space, in one size, whatever it says, at ${width}px in both languages`, async ({
+  test(`The email and sync row has one size whatever it says at ${width}px in both languages`, async ({
     browser,
   }) => {
     for (const language of ['en', 'pt'] as const) {
       const { page } = await signedInDevice(browser, {
         email: LONG_ADDRESS,
         language,
+        touch: width === 320,
         viewport: { width, height: width === 320 ? 568 : 800 },
       });
       const button = page.locator('#account-sync');
@@ -3966,7 +3972,7 @@ for (const width of [320, 360, 390, 430, 1280])
        * the next, nor over it. */
       const rows = () =>
         page
-          .locator('.settings-card:has(> #account-sync) > *')
+          .locator('.settings-card:has(> .account-who) > *')
           .evaluateAll((rows: Element[]) =>
             rows.map((row) => {
               const { top, height } = row.getBoundingClientRect();
@@ -3980,25 +3986,37 @@ for (const width of [320, 360, 390, 430, 1280])
       const settled = await rows();
       expect(settled.map(({ row }) => row)).toEqual([
         'account-who',
-        'account-sync',
-        'account-sync-note',
         'account-space',
         'account-sign-out',
       ]);
-      expect(settled[1].height).toBeGreaterThanOrEqual(44);
-      // The note lies on the button, which takes a tap there too.
-      const bottom = settled[1].top + settled[1].height;
-      expect(settled[2].top).toBeGreaterThan(settled[1].top);
-      expect(settled[2].top + settled[2].height).toBeCloseTo(bottom, 0);
-      expect(settled[3].top).toBeCloseTo(bottom, 0);
+      expect(settled[0].height).toBeGreaterThanOrEqual(44);
+      expect(settled[1].top).toBeCloseTo(settled[0].top + settled[0].height, 0);
+      const action = language === 'en' ? 'Sync now' : 'Sincronizar agora';
+      await expect(button).toHaveAccessibleName(`${LONG_ADDRESS}: ${action}`);
+      const email = page.locator('#account-in-email');
+      await expect(email).toHaveText(LONG_ADDRESS);
+      if (width === 320) {
+        expect(
+          await email.evaluate((el) => el.scrollWidth > el.clientWidth),
+        ).toBe(true);
+        await expect(email).toHaveCSS('text-overflow', 'ellipsis');
+      }
       expect(
-        await note.evaluate((note) => {
-          const { left, top, height } = note.getBoundingClientRect();
-          return document
-            .elementFromPoint(left + 60, top + height / 4)
-            ?.closest('button')?.id;
+        await button.evaluate((control) => {
+          const { left, right, top, bottom } =
+            control.parentElement!.getBoundingClientRect();
+          const middle = (top + bottom) / 2;
+          return [
+            [left + 2, middle],
+            [right - 2, middle],
+            [(left + right) / 2, top + 2],
+            [(left + right) / 2, bottom - 2],
+          ].every(
+            ([x, y]) =>
+              document.elementFromPoint(x, y)?.closest('button') === control,
+          );
         }),
-      ).toBe('account-sync');
+      ).toBe(true);
       // As it runs, offline and after a failure, as the page draws them.
       let release = () => undefined as void;
       const gate = new Promise<void>((resolve) => (release = resolve));
@@ -4009,7 +4027,9 @@ for (const width of [320, 360, 390, 430, 1280])
           await route.fulfill({ status: 503 });
         },
       );
-      await button.click();
+      if (width === 320)
+        await page.locator('#account-synced').tap({ force: true });
+      else await button.click();
       await expect(button).toHaveAttribute('aria-disabled', 'true');
       expect(await rows(), `${language} syncing`).toEqual(settled);
       expect(await layoutProblems(page)).toEqual([]);
@@ -4032,33 +4052,36 @@ for (const width of [320, 360, 390, 430, 1280])
           await page.evaluate(
             ([line, note]) => {
               document.getElementById('account-synced')!.textContent = line;
-              document.getElementById('account-sync-note')!.textContent = note;
+              const reason = document.getElementById('account-sync-note')!;
+              reason.textContent = note;
+              reason.hidden = !note;
             },
             [line, notes[i]],
           );
           const what = `${language} ${font} ${line} ${notes[i]}`;
           expect(await layoutProblems(page), what).toEqual([]);
-          const now = await rows();
-          expect(now[1].top, what).toBe(settled[1].top);
-          expect(now[1].height, what).toBe(settled[1].height);
-          expect(now[3].top, what).toBe(settled[3].top);
+          expect(await rows(), what).toEqual(settled);
         }
       }
       await page.context().close();
     }
   });
 
-test('Sync now shows that it is held without its color, in forced colors too, and goes with the sign-in', async ({
+test('The email row keeps keyboard focus during sync and shows a motion-aware status icon', async ({
   browser,
 }) => {
   const { page } = await signedInDevice(browser);
   const button = page.locator('#account-sync');
+  const statusIcon = page.locator('.account-synced > svg');
+  const email = page.locator('#account-in-email');
+  await expect(
+    page.locator('#account-in [role="status"], #account-in [aria-live]'),
+  ).toHaveCount(1);
   const look = () =>
-    button.evaluate((row) => {
-      const { color, cursor } = getComputedStyle(row);
-      const icon = getComputedStyle(row.querySelector('svg')!);
-      return { color, cursor, turning: icon.animationName !== 'none' };
-    });
+    button.evaluate((control) => ({
+      color: getComputedStyle(control.parentElement!).color,
+      cursor: getComputedStyle(control).cursor,
+    }));
   /** A system color as the page draws it. */
   const system = (name: string) =>
     page.evaluate((name) => {
@@ -4069,27 +4092,50 @@ test('Sync now shows that it is held without its color, in forced colors too, an
       return color;
     }, name);
   await expect(page.locator('#account-synced')).toHaveText(/^Synced at /);
-  await expect(button).toHaveAccessibleName('Sync now');
-  await expect(button).toHaveAccessibleDescription(
-    'Saved routes and favorites',
-  );
+  await expect(button).toHaveAccessibleName(`${ADDRESS}: Sync now`);
+  await setLanguage(page, 'pt');
+  await expect(button).toHaveAccessibleName(`${ADDRESS}: Sincronizar agora`);
+  await expect(button).toHaveAccessibleDescription(/^Sincronizado às /);
+  await setLanguage(page, 'en');
+  await expect(button).toHaveAccessibleName(`${ADDRESS}: Sync now`);
+  await expect(button).toHaveAccessibleDescription(/^Synced at /);
+  const idleColor = await email.evaluate((el) => getComputedStyle(el).color);
+  await button.hover();
+  await expect(email).not.toHaveCSS('color', idleColor);
+  await expect(button).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(statusIcon).toHaveClass(/icon-check/);
+  await expect(statusIcon).toHaveCSS('animation-name', 'none');
   const free = await look();
-  expect(free.turning).toBe(false);
   await page.route(
     (url) => url.pathname === SYNC_PATH,
     () => new Promise<void>(() => {}),
   );
-  await button.click();
+  await page.locator('#account-title').focus();
+  await page.keyboard.press('Tab');
+  await expect(button).toBeFocused();
+  await expect(button).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Space');
   await expect(button).toHaveAttribute('aria-disabled', 'true');
+  await expect(button).toBeFocused();
   await expect(page.locator('#account-synced')).toHaveText('Syncing…');
+  await expect(button).toHaveAccessibleName(`${ADDRESS}: Sync now`);
+  await expect(button).toHaveAccessibleDescription('Syncing…');
+  await expect(statusIcon).toHaveClass(/icon-refresh-cw/);
+  await expect(statusIcon).toHaveCSS('animation-name', 'account-work');
+  await expect(statusIcon).toHaveCSS(
+    'color',
+    await page
+      .locator('.account-synced')
+      .evaluate((el) => getComputedStyle(el).color),
+  );
   const held = await look();
-  expect(held).toMatchObject({ cursor: 'not-allowed', turning: true });
+  expect(held.cursor).toBe('not-allowed');
   expect(held.color).not.toBe(free.color);
   await page.emulateMedia({ forcedColors: 'active' });
   expect((await look()).color).toBe(await system('GrayText'));
-  // Still when asked for less motion, with "Syncing…" above it.
   await page.emulateMedia({ forcedColors: 'none', reducedMotion: 'reduce' });
-  expect((await look()).turning).toBe(false);
+  await expect(statusIcon).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('#account-synced')).toHaveText('Syncing…');
   await page.locator('#account-sign-out').click();
   await expect(page.locator('#account-out')).toBeVisible();
   await expect(button).toBeHidden();

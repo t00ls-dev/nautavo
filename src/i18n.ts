@@ -350,7 +350,6 @@ const pt: Record<string, string> = {
   'Sign out': 'Sair',
   'Routes stay on this device': 'As rotas continuam neste aparelho',
   'Sync now': 'Sincronizar agora',
-  'Saved routes and favorites': 'Rotas salvas e favoritos',
   'Needs a connection': 'Precisa de conexão',
   'Did not finish. Try again.': 'Não terminou. Tente de novo.',
   'Too many requests. Try later.': 'Muitos pedidos. Tente depois.',

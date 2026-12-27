@@ -2046,8 +2046,6 @@ const accountHas = async (page: Page) => {
 const syncLine = (page: Page) => page.locator('#account-synced');
 const syncButton = (page: Page) => page.locator('#account-sync');
 const syncNote = (page: Page) => page.locator('#account-sync-note');
-/** What Sync now says when there is nothing else to say. */
-const NEUTRAL = 'Saved routes and favorites';
 /** Longer than a press counts as the last one repeated. */
 const NOT_REPEATED = 1_100;
 /** Counts from now on the exchanges `page` begins with the account, each
@@ -2300,7 +2298,7 @@ test('an entry renamed by what a stale answer brought is not said to be synced u
   requests.length = 0;
   await syncButton(page).click();
   await expect(syncLine(page)).toHaveText(/^Synced at /);
-  await expect(syncNote(page)).toHaveText(NEUTRAL);
+  await expect(syncNote(page)).toBeHidden();
   expect(kinds(requests)).toEqual(['read', 'send']);
   expect(await waiting(page)).toEqual([]);
   expect(await accountHas(page)).toContain('Office (2)');
@@ -2390,7 +2388,7 @@ for (const [what, unsent] of [
     // One press sends it.
     await syncButton(page).click();
     await expect(syncLine(page)).toHaveText(/^Synced at /);
-    await expect(syncNote(page)).toHaveText(NEUTRAL);
+    await expect(syncNote(page)).toBeHidden();
     expect(kinds(requests)).toEqual(['read', 'send']);
     expect(await accountHas(page)).toEqual(['One', 'Two']);
   });
@@ -2463,9 +2461,12 @@ test('Sync now makes one sync a press, and none while one runs or as the same pr
     await expect(button).not.toHaveAttribute('aria-disabled');
     return [(await exchanges()) - before, ...kinds(requests)];
   };
-  await expect(button).toHaveAccessibleName('Sync now');
-  await expect(button).toHaveAccessibleDescription(NEUTRAL);
-  expect(await asked(() => button.click()), 'idle').toEqual([1, 'read']);
+  await expect(button).toHaveAccessibleName(/.+@.+: Sync now$/);
+  await expect(button).toHaveAccessibleDescription(/^Synced at /);
+  expect(
+    await asked(() => syncLine(page).click({ force: true })),
+    'idle',
+  ).toEqual([1, 'read']);
   expect((await syncState(page))!.lastSync! > since).toBe(true);
   await expect(syncLine(page)).toHaveText(/^Synced at /);
 
@@ -2481,6 +2482,7 @@ test('Sync now makes one sync a press, and none while one runs or as the same pr
 
   const pressedThroughout = async (begin: () => Promise<unknown>) => {
     const read = await hold(page, (request) => request.method() === 'GET');
+    const icon = page.locator('.account-synced > svg');
     await button.focus();
     await begin();
     await read.reached;
@@ -2488,6 +2490,8 @@ test('Sync now makes one sync a press, and none while one runs or as the same pr
       await page.waitForTimeout(NOT_REPEATED);
       await expect(button).toHaveAttribute('aria-disabled', 'true');
       await expect(syncLine(page)).toHaveText('Syncing…');
+      await expect(icon).toHaveClass(/icon-refresh-cw/);
+      await expect(icon).toHaveCSS('animation-name', 'account-work');
       await expect(button).toBeFocused();
       await page.keyboard.press('Enter');
     }
@@ -2555,7 +2559,7 @@ test('Sync now takes the place of the sync a change waits for, and a later chang
   sends.fail = false;
   await syncButton(page).click();
   await expect(syncLine(page)).toHaveText(/^Synced at /);
-  await expect(syncNote(page)).toHaveText(NEUTRAL);
+  await expect(syncNote(page)).toBeHidden();
   expect(await waiting(page)).toEqual([]);
 
   // A change made while it runs is said once with it, by its own sync.
@@ -2589,7 +2593,9 @@ test('offline, Sync now is held and says why, leaves nothing for later, and foll
   requests.length = 0;
   await online(false);
   await expect(button).toHaveAttribute('aria-disabled', 'true');
-  await expect(button).toHaveAccessibleDescription('Needs a connection');
+  await expect(button).toHaveAccessibleDescription(
+    /^Synced at .+ Needs a connection$/,
+  );
   expect(await heard()).toEqual([]);
   // Said at each press, the same words too.
   await button.focus();
@@ -2603,7 +2609,7 @@ test('offline, Sync now is held and says why, leaves nothing for later, and foll
   await expect(button).toBeFocused();
   await online(true);
   await expect(button).not.toHaveAttribute('aria-disabled');
-  await expect(syncNote(page)).toHaveText(NEUTRAL);
+  await expect(syncNote(page)).toBeHidden();
   await page.waitForTimeout(PAST_TIMERS);
   expect(requests).toEqual([]);
 
@@ -2868,7 +2874,7 @@ test('Sync now says when the account did not take everything, and when its time 
   await page.waitForTimeout(NOT_REPEATED);
   await syncButton(page).click();
   await expect(syncLine(page)).toHaveText('Not everything synced');
-  await expect(syncNote(page)).toHaveText(NEUTRAL);
+  await expect(syncNote(page)).toBeHidden();
   await expect(page.locator('#account-only-here')).toBeVisible();
   await expect
     .poll(heard)
@@ -3007,7 +3013,7 @@ test("Sync now beside another tab's sync asks nothing, claims nothing, and learn
   await expect(syncLine(first)).toHaveText(/^Synced at /);
   await expect(syncNote(second)).toHaveText('Another tab was syncing');
   await lookedAt(second);
-  await expect(syncNote(second)).toHaveText(NEUTRAL);
+  await expect(syncNote(second)).toBeHidden();
   await expect(syncLine(second)).toHaveText(/^Last synced at /);
   // Proving that no request follows takes time on purpose.
   await second.waitForTimeout(PAST_TIMERS);
@@ -3058,7 +3064,7 @@ test("Sync now beside another tab's sync asks nothing, claims nothing, and learn
   await expect(syncLine(second)).toHaveText(/^Synced at /);
   expect(kinds(asked)).toEqual(['read', 'send']);
   await lookedAt(third);
-  await expect(syncNote(third)).toHaveText(NEUTRAL);
+  await expect(syncNote(third)).toBeHidden();
   await expect(syncLine(third)).toHaveText(/^Last synced at /);
   expect(await waiting(third)).toEqual([]);
 });

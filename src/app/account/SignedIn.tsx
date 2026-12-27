@@ -30,42 +30,6 @@ function RowButton({
 }
 
 /**
- * Asks for a sync now: its name stays, and what stands in its way or how the
- * last one ended is its description, drawn over the room the button keeps
- * under its name. Held it is marked, not disabled, so it keeps the focus.
- */
-function SyncNow({
-  note,
-  syncing,
-  held,
-  onPress,
-}: {
-  /** In English; none, what it syncs. */
-  note: string | null;
-  syncing: boolean;
-  held: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <>
-      <RowButton
-        id="account-sync"
-        icon="refresh"
-        className={syncing ? 'working' : ''}
-        aria-describedby="account-sync-note"
-        aria-disabled={held || undefined}
-        onClick={onPress}
-      >
-        <span className="account-row-text">{t('Sync now')}</span>
-      </RowButton>
-      <div id="account-sync-note" className="account-sub">
-        {t(note ?? 'Saved routes and favorites')}
-      </div>
-    </>
-  );
-}
-
-/**
  * The account's space as the server last answered it, kept while a sync runs
  * or the page is offline: a meter of its bytes, read once as its words; none
  * known yet, a dash with no bar and no meter.
@@ -164,8 +128,7 @@ function OnlyOnThisDevice({ entries }: { entries: readonly OnlyHere[] }) {
   );
 }
 
-/** The account signed in to: its address, its last sync, another one now and
- * its space, then its data and its deletion. */
+/** The signed-in account's address and sync control, space and privacy. */
 export function SignedIn({
   account,
   onDelete,
@@ -181,13 +144,14 @@ export function SignedIn({
   const offline = useOffline();
   const address = known?.email ?? '';
   const synced = known && syncedLine(known, outcome, syncing);
+  const note = known && !syncing ? syncNote(known, outcome, offline) : null;
   const unread = known?.unread ?? [];
   return (
     <div id="account-in" hidden={!known}>
       <div className="settings-card">
         <div className="settings-row account-who">
           <Icon name="person" />
-          <span className="account-row-text">
+          <span className="account-row-text" aria-hidden="true">
             <span
               id="account-in-email"
               className="account-address"
@@ -202,17 +166,26 @@ export function SignedIn({
                 synced?.icon === 'check' ? 'account-synced-ok' : '',
               ].join(' ')}
             >
-              <Icon name={synced?.icon ?? 'clock'} />
-              <span id="account-synced">{t(synced?.text ?? '')}</span>
+              <Icon name={syncing ? 'refresh-cw' : (synced?.icon ?? 'clock')} />
+              <span id="account-sync-status" className="account-row-text">
+                <span id="account-synced">{t(synced?.text ?? '')}</span>
+                <span id="account-sync-note" hidden={!note}>
+                  {note && t(note)}
+                </span>
+              </span>
             </span>
           </span>
+          {/* Keep the action's name stable and describe it with the status. */}
+          <button
+            id="account-sync"
+            type="button"
+            title={address}
+            aria-label={`${address}: ${t('Sync now')}`}
+            aria-describedby="account-sync-status"
+            aria-disabled={syncing || offline || undefined}
+            onClick={() => void account.sync()}
+          />
         </div>
-        <SyncNow
-          note={known && !syncing ? syncNote(known, outcome, offline) : null}
-          syncing={syncing}
-          held={syncing || offline}
-          onPress={() => void account.sync()}
-        />
         <Space space={known?.space} />
         <RowButton
           id="account-sign-out"
