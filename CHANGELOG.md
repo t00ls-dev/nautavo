@@ -14,6 +14,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - A file, an image or a PDF now says when something is missing: a TCX or FIT asked for while its route changes says that there is no file, and an image or a PDF says that its map is missing or incomplete.
 - The sheet of a favorite says that it searches or finds your location, and an import of a backup keeps its result when a list cannot be read right after it.
 - Download my account data says that the download started. Signing out without a connection says that the account's session still has to end, with the page open.
+- On a slow phone or connection, a button pressed while the page is still starting is no longer ignored. More and Import open at once, and the others do their work as soon as the page can.
 
 ## 2026-12-27
 
