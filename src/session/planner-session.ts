@@ -44,6 +44,7 @@ import {
 import { RoutingCache } from '../routing-cache';
 import type { SavedRoute } from '../saved-routes';
 import { placeName } from '../search';
+import { pointsOffRoad } from '../summary-words';
 import type { TrackCheck } from '../track-check';
 import {
   isImportedRoute,
@@ -134,6 +135,10 @@ const STILL_WAITING = 8000;
 const DETOUR_REST = 2000;
 /** The empty planner's prompt, which the stylesheet looks for. */
 export const EMPTY_PROMPT = 'Set your start and destination.';
+const READY = 'Route ready.';
+/** Whether a status only says that the route is ready, which the route on
+ * screen shows: it is heard and takes no room. */
+export const saysReady = (text: string): boolean => text.startsWith(READY);
 const KEPT_OFFLINE =
   'No connection. The route on screen is kept; calculate it again when you are back online.';
 /** Names the app gives points: the field shows the point, not the name. */
@@ -759,7 +764,7 @@ export class PlannerSession extends Store<PlannerView> {
   /** Takes back a failure of the route on screen that is past, unsaid. */
   takeBack(text: string): void {
     if (this.status.text === text)
-      this.publish({ ...said('Route ready.'), unsaid: true });
+      this.publish({ ...said(READY), unsaid: true });
   }
   /** The line of the route on screen or, without one, its points. */
   get whole(): Coord[] {
@@ -945,7 +950,11 @@ export class PlannerSession extends Store<PlannerView> {
         ? { route, points: points.map(({ coord }) => coord!) }
         : null;
     this.history.attach(route);
-    this.publish(said('Route ready.'));
+    // The summary shows them, with how far each is.
+    const off = pointsOffRoad(route, points)
+      .map(({ number }) => `point ${number}`)
+      .join(', ');
+    this.publish(said(off ? `${READY} Off the road: ${off}.` : READY));
   }
   /** The first point still to set, as the status asks for it. */
   private missingPoint(): string | null {

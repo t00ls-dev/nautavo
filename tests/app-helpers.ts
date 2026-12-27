@@ -1049,6 +1049,8 @@ export async function snackbarSpeech(
   region: string,
   dismiss: string,
 ) {
+  // The first words of a page come once its region is known.
+  await expect(page.locator(`${region} [role="status"]`)).not.toBeEmpty();
   return {
     words: await liveness(page, `${region} [role="status"]`),
     said: await page.locator(`${region} [role="status"]`).textContent(),
@@ -1061,4 +1063,85 @@ export async function snackbarSpeech(
       .getByRole('button', { name: dismiss, exact: true })
       .count(),
   };
+}
+
+/** Words a live region of the page was given (`hearPage`). */
+interface Said {
+  text: string;
+  /** The region was there, and could be heard, before its words came: a
+   * screen reader may miss those of one that comes with them. */
+  known: boolean;
+}
+/**
+ * Keeps, from now on, what the page's live regions are given while a screen
+ * reader can reach them: rendered, neither inert nor hidden from it, not
+ * `off`, and not busy, which holds the words back until it ends (`said`).
+ */
+export const hearPage = (page: Page) =>
+  page.evaluate(() => {
+    const said: Said[] = [];
+    Object.assign(window, { said });
+    let regions = new Map<Element, string>();
+    const listen = (first: boolean) => {
+      const now = new Map<Element, string>();
+      for (const region of document.querySelectorAll(
+        '[role="status"], [role="alert"], [aria-live]',
+      )) {
+        if (
+          region.closest('[inert], [aria-hidden="true"]') ||
+          !region.checkVisibility({ visibilityProperty: true })
+        )
+          continue;
+        const before = regions.get(region);
+        // Spaces as `toHaveText` takes them, those that do not break included.
+        const text = region.textContent.replace(/\s+/g, ' ').trim();
+        if (region.getAttribute('aria-busy') === 'true') {
+          now.set(region, before ?? '');
+          continue;
+        }
+        now.set(region, text);
+        if (
+          !first &&
+          text &&
+          text !== before &&
+          region.getAttribute('aria-live') !== 'off'
+        )
+          said.push({ text, known: before !== undefined });
+      }
+      regions = now;
+    };
+    listen(true);
+    // Once the changes of a moment are all made, their translation included,
+    // and also while the page's clock is paused.
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => listen(false);
+    new MutationObserver(() => port2.postMessage(null)).observe(document, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+    });
+  });
+/** What `hearPage` kept so far, in order. */
+export const said = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as { said: Said[] }).said.map(({ text }) => text),
+  );
+/** Expects `words` to be heard once, in a region that was there before them,
+ * and not again in the next moment. */
+export async function heardOnce(page: Page, words: string) {
+  const times = () =>
+    page.evaluate(
+      (words) =>
+        (window as unknown as { said: Said[] }).said.filter(
+          ({ text }) => text === words,
+        ),
+      words,
+    );
+  await expect
+    .poll(times, { timeout: 15000 })
+    .toEqual([{ text: words, known: true }]);
+  // Real time, for a second telling to come.
+  await page.waitForTimeout(300);
+  expect(await times()).toHaveLength(1);
 }

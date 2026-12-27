@@ -125,6 +125,8 @@ export function WeatherSection() {
         className={`hint ${status.error ? 'error' : ''}`}
         role="status"
         aria-live="polite"
+        // Its wait is said as it starts, not every second.
+        aria-busy={status.counting}
       >
         {wantsDeparture ? (
           <>

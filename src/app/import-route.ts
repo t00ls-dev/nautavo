@@ -26,12 +26,19 @@ async function read(file: File): Promise<ParsedTrack> {
 }
 /** The file's track becomes the route, just as it is in the file. */
 function adopt(parsed: ParsedTrack): void {
-  if (!planner.openTrack(importParsed(parsed))) return;
+  const imported = importParsed(parsed);
+  if (!planner.openTrack(imported)) return;
   library.forget();
   outcome();
+  // Why each was left out is in the route's summary.
+  const { far, overLimit } = imported.leftWaypoints;
+  const left = far + overLimit;
+  const without = left
+    ? `, without ${left} ${left === 1 ? 'point' : 'points'} of the file`
+    : '';
   outcome = notify({
     kind: 'info',
-    message: 'Route imported. Edits recalculate only the changed sections.',
+    message: `Route imported${without}. Edits recalculate only the changed sections.`,
   });
 }
 

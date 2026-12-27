@@ -19,6 +19,10 @@ import {
   PLANNER_OVERLAYS,
   openArea,
   taken,
+  hearPage,
+  heardOnce,
+  said,
+  routeReady,
 } from './app-helpers';
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (route) => route.fulfill({ status: 204 }));
@@ -2483,4 +2487,68 @@ for (const language of ['en', 'pt'] as const)
         ),
       ]),
     ).toEqual([true, true, true, true, true]);
+  });
+
+for (const language of ['en', 'pt'] as const)
+  test(`the closed panel's status is heard once, and not again as it opens, in ${language} (#563)`, async ({
+    page,
+  }) => {
+    const say =
+      language === 'pt'
+        ? {
+            locked:
+              'Rota bloqueada. Mapa, exportação e compartilhamento continuam funcionando.',
+            unlocked: 'Edição desbloqueada.',
+            invalid: 'Este arquivo não é um GPX, TCX ou FIT válido.',
+            ready: 'Rota pronta.',
+            undone: 'Alteração desfeita.',
+          }
+        : {
+            locked: 'Route locked. Map, export and sharing still work.',
+            unlocked: 'Editing unlocked.',
+            invalid: 'This file is not a valid GPX, TCX or FIT file.',
+            ready: 'Route ready.',
+            undone: 'Change undone.',
+          };
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockRouting(page);
+    await page.goto(twoPointLink(language));
+    await routeReady(page);
+    const panel = page.locator('#route-panel');
+    await page.locator('#panel-toggle').click();
+    await expect(panel).toBeHidden();
+    await hearPage(page);
+    // A result, and a failure, both shown on the handle.
+    await pressMapTool(page, 'lock');
+    await expect(page.locator('#peek-status')).toHaveText(say.locked);
+    await heardOnce(page, say.locked);
+    await pressMapTool(page, 'lock');
+    await heardOnce(page, say.unlocked);
+    await page.locator('#import').setInputFiles({
+      name: 'notes.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('not a track'),
+    });
+    await expect(page.locator('#peek-status')).toHaveText(say.invalid);
+    await heardOnce(page, say.invalid);
+    // Nor again as the panel opens over it, or closes.
+    const before = await said(page);
+    await page.locator('#panel-toggle').click();
+    await expect(panel).toBeVisible();
+    await expect(page.locator('#status')).toHaveText(say.invalid);
+    await page.waitForTimeout(300);
+    expect(await said(page)).toEqual(before);
+    // Open, the status is heard once, as it always was.
+    await page.locator('#reverse').click();
+    await heardOnce(page, say.ready);
+    await page.locator('#undo').click();
+    await heardOnce(page, say.undone);
+    // What was said with it open is not said again as it closes and opens.
+    const open = await said(page);
+    await page.locator('#panel-toggle').click();
+    await expect(panel).toBeHidden();
+    await page.locator('#panel-toggle').click();
+    await expect(panel).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await said(page)).toEqual(open);
   });

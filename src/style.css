@@ -6154,8 +6154,12 @@ input[type='range'].range-input:disabled {
 .route-marker.over-trash {
   opacity: 0.6;
 }
+/* Empty, it takes no room and stays rendered, for its next words to be heard. */
 #elevation-status:empty {
-  display: none;
+  position: absolute;
+}
+.elevation-point-retry {
+  margin-top: 8px;
 }
 
 /* Adjustments to the feature rules above for the current layout. */

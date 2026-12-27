@@ -1,9 +1,31 @@
-import { avoidsUnpaved, type Route, type State } from './core';
+import {
+  avoidsUnpaved,
+  meters,
+  type Coord,
+  type Route,
+  type State,
+} from './core';
 import { distanceLabel, durationLabel, withUnit } from './units';
 import { distanceUnits } from './unit-preferences';
 import { calendarDays, speedFromKmh, travelTimeSeconds } from './travel-time';
 
 // The route summary and the closed Trip options, in words.
+
+/** Meters from a point to its road, above which it is off the road. */
+const OFF_ROAD = 100;
+/** The points a road does not reach, by their number, and how far each is from
+ * its own, in meters. */
+export function pointsOffRoad(
+  route: Route | null,
+  points: readonly { coord: Coord | null }[],
+): { number: number; away: number }[] {
+  return (route?.snapped ?? [])
+    .map((on, i) => {
+      const coord = points[i]?.coord;
+      return { number: i + 1, away: coord ? meters(on, coord) : 0 };
+    })
+    .filter(({ away }) => away > OFF_ROAD);
+}
 
 /** The summary's numbers, in words: `day` only when it is another one. */
 export function summaryFigures(

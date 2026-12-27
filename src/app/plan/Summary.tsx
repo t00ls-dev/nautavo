@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { meters, type Coord } from '../../core';
+import type { Coord } from '../../core';
 import { fitLines } from '../../field-place';
 import { t } from '../../i18n';
 import { compactLayout, fitRouteActions } from '../../panel';
-import { summaryFigures } from '../../summary-words';
+import { pointsOffRoad, summaryFigures } from '../../summary-words';
 import {
   distanceLabel,
   elevationLabel,
@@ -17,9 +17,8 @@ import { titleName } from '../route-words';
 import { analyses, clearMap, device, map, planner } from '../sessions';
 import { useStore } from '../use-store';
 
-/** Meters from a point to its road, above which the summary says so. */
-const OFF_ROAD = 100;
-/** Meters above which that is a warning, and not only information. */
+/** Meters from a point to its road above which that is a warning, and not only
+ * information. */
 const FAR_FROM_ROAD = 500;
 
 /** The route's name, or its ends when it has none. */
@@ -206,12 +205,7 @@ function OffTheRoad() {
   const route = useStore(planner, (view) => view.route);
   const points = useStore(planner, (view) => view.points);
   const units = useStore(device, (view) => view.distance);
-  const far = (route?.snapped ?? [])
-    .map((on, i) => {
-      const coord: Coord | null | undefined = points[i]?.coord;
-      return { number: i + 1, away: coord ? meters(on, coord) : 0 };
-    })
-    .filter(({ away }) => away > OFF_ROAD);
+  const far = pointsOffRoad(route, points);
   if (!far.length) return null;
   const places = far.map(({ number, away }) => {
     const distance =

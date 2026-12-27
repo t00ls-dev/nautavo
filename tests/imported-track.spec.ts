@@ -7,6 +7,9 @@ import {
   exportAs,
   compareTrack,
   setLanguage,
+  hearPage,
+  heardOnce,
+  SNACKBAR_SIZES,
 } from './app-helpers';
 import { at, north, road } from './local-frame';
 import { mapReady, mockBasemap, overlayCount } from './map-helpers';
@@ -315,3 +318,68 @@ test('the named ends of a file survive the check, the export and a new import', 
   await expect(page.locator('#download')).toBeEnabled();
   await expect.poll(fields).toEqual(['Praia', 'Lagoa']);
 });
+
+for (const language of ['en', 'pt'] as const)
+  test(`the notice of an import counts what it left out, whole on every screen, in ${language} (#563)`, async ({
+    page,
+  }) => {
+    await setup(page);
+    if (language === 'pt') await setLanguage(page, 'pt');
+    const places = (count: number, away: number) =>
+      Array.from({ length: count }, (_, n) => {
+        const [lat, lon] = at(100 + n * 40, away);
+        return `<wpt lat="${lat}" lon="${lon}"><name>P${n}</name></wpt>`;
+      }).join('');
+    const file = (near: number, far: number) => ({
+      name: 'ride.gpx',
+      mimeType: 'application/gpx+xml',
+      buffer: Buffer.from(
+        gpx(road(0, 3000)).replace(
+          '<gpx>',
+          `<gpx>${places(near, 0)}${places(far, 5000)}`,
+        ),
+      ),
+    });
+    const words =
+      language === 'pt'
+        ? {
+            many: 'Rota importada, sem 13 pontos do arquivo. Alterações recalculam só os trechos alterados.',
+            one: 'Rota importada, sem 1 ponto do arquivo. Alterações recalculam só os trechos alterados.',
+            all: 'Rota importada. Alterações recalculam só os trechos alterados.',
+          }
+        : {
+            many: 'Route imported, without 13 points of the file. Edits recalculate only the changed sections.',
+            one: 'Route imported, without 1 point of the file. Edits recalculate only the changed sections.',
+            all: 'Route imported. Edits recalculate only the changed sections.',
+          };
+    const message = page.locator('#snackbar .snackbar-message');
+    await hearPage(page);
+    // 12 of the 60 near ones are past the limit, and one is far away.
+    for (const [chosen, notice] of [
+      [file(60, 1), words.many],
+      [file(2, 1), words.one],
+      [file(2, 0), words.all],
+    ] as const) {
+      await page.locator('#import').setInputFiles(chosen);
+      await expect(message).toHaveText(notice);
+      await heardOnce(page, notice);
+    }
+    for (const { width, height } of SNACKBAR_SIZES) {
+      await page.setViewportSize({ width, height });
+      await page.locator('#import').setInputFiles(file(60, 1));
+      await expect(message).toHaveText(words.many);
+      const fit = await page
+        .locator('#snackbar .snackbar-bar')
+        .evaluate((e) => {
+          const box = e.getBoundingClientRect();
+          const text = e.querySelector('.snackbar-message')!;
+          return {
+            inside: box.left >= 0 && box.right <= innerWidth,
+            whole:
+              text.scrollWidth <= text.clientWidth + 1 &&
+              e.scrollHeight <= e.clientHeight + 1,
+          };
+        });
+      expect(fit).toEqual({ inside: true, whole: true });
+    }
+  });

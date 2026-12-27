@@ -62,6 +62,11 @@ import {
   SNACKBAR_GONE,
   openArea,
   expectSaved,
+  hearPage,
+  COAST_LOOP,
+  heardOnce,
+  routeReady,
+  said,
 } from './app-helpers';
 import { OSRM_PATH } from '../src/routing-proxy-format';
 const start = '-22.930929, -43.238286',
@@ -3337,3 +3342,79 @@ test('the chosen language survives the logo link, reloads and shared links', asy
   await page.goto(base + 'help');
   await expect(page.locator('#help-pt')).toBeVisible();
 });
+
+for (const language of ['en', 'pt'] as const) {
+  test(`the first notice of a page comes to a region already there, in ${language} (#563)`, async ({
+    page,
+  }) => {
+    await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
+    await mockRouting(page);
+    await page.goto(twoPointLink(language));
+    await routeReady(page);
+    await expect(page.locator('#snackbar')).toHaveCount(0);
+    await hearPage(page);
+    await exportAs(page, 'download');
+    const words =
+      language === 'pt'
+        ? 'Download iniciado, sem elevação.'
+        : 'Download started, without elevation.';
+    await expect(page.locator('#snackbar .snackbar-message')).toHaveText(words);
+    await heardOnce(page, words);
+  });
+
+  for (const width of [320, 1280])
+    test(`Route ready names the points away from any road at ${width}px in ${language} (#563)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
+      // The router puts the start on a road some 550 m north of it.
+      let away = 0.005;
+      const answer = (url: string) => {
+        const json = osrmAnswer(url);
+        json.waypoints[0].location = [
+          json.waypoints[0].location[0],
+          json.waypoints[0].location[1] + away,
+        ];
+        return json;
+      };
+      await page.route('**/route/v1/driving/**', (r) =>
+        r.fulfill({ json: answer(r.request().url()) }),
+      );
+      const state = osrmFirstState();
+      state.points = COAST_LOOP.points.slice(0, 2);
+      await page.goto(
+        `${base}${language === 'pt' ? '?lang=pt' : ''}${encodeState(state)}`,
+      );
+      await routeReady(page);
+      await hearPage(page);
+      const words =
+        language === 'pt'
+          ? {
+              off: 'Rota pronta. Fora da via: ponto 1.',
+              ready: 'Rota pronta.',
+              line: 'Fora da via: ponto 1 (',
+            }
+          : {
+              off: 'Route ready. Off the road: point 1.',
+              ready: 'Route ready.',
+              line: 'Off the road: point 1 (',
+            };
+      await page.locator('#avoid-unpaved').evaluate((e: HTMLElement) => {
+        e.click();
+      });
+      await expect(page.locator('#status')).toHaveText(words.off);
+      await heardOnce(page, words.off);
+      expect(await said(page)).not.toContain(words.ready);
+      // The summary shows it, so the status takes no more room than before.
+      await expect(page.locator('#summary-notes')).toContainText(words.line);
+      await expect(page.locator('#status')).toHaveAttribute('data-quiet', '');
+      await expect(page.locator('#panel-toggle')).not.toHaveClass(/saying/);
+      // On the road, nothing is added.
+      away = 0;
+      await page.locator('#location-1').fill('-22.96, -43.21');
+      await page.locator('#location-1').press('Tab');
+      await expect(page.locator('#status')).toHaveText(words.ready);
+      await heardOnce(page, words.ready);
+    });
+}

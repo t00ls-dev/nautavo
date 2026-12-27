@@ -11,6 +11,9 @@ import {
   openTab,
   setLanguage,
   serverFailure,
+  hearPage,
+  heardOnce,
+  said,
 } from './app-helpers';
 
 /**
@@ -685,3 +688,112 @@ test('Attention gathers steep grades and unpaved roads from the requests their c
   await expect.poll(center).toBeGreaterThan(0.3);
   expect(await center()).toBeLessThan(0.5);
 });
+
+for (const language of ['en', 'pt'] as const) {
+  const words =
+    language === 'pt'
+      ? {
+          loading: 'Buscando pavimento…',
+          failed: 'Pavimento indisponível.',
+          loaded: 'Pavimento carregado.',
+          offline:
+            'Sem conexão. O pavimento será carregado quando a conexão voltar.',
+          crossings: 'Buscando travessias…',
+          none: 'Nenhuma travessia mapeada nesta rota.',
+          grades: 'Inclinações não verificadas: elevação indisponível.',
+        }
+      : {
+          loading: 'Loading surface…',
+          failed: 'Surface unavailable.',
+          loaded: 'Surface loaded.',
+          offline:
+            'No connection. The surface will load when the connection returns.',
+          crossings: 'Loading crossings…',
+          none: 'No crossing mapped on this route.',
+          grades: 'Grades not checked: elevation unavailable.',
+        };
+  test(`the legend's loading, failure and end are heard once each, in ${language} (#563)`, async ({
+    page,
+  }) => {
+    // A phone with its panel open, which hides the legend.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setup(page, 0.15);
+    if (language === 'pt') await setLanguage(page, 'pt');
+    let answer: (r: Route) => Promise<void> = (r) => r.fulfill(serverFailure);
+    const held: (() => void)[] = [];
+    await mockTrace(page, async (r) => {
+      await new Promise<void>((resolve) => held.push(resolve));
+      return answer(r);
+    });
+    const release = async () => {
+      await expect.poll(() => held.length).toBe(1);
+      held.pop()!();
+    };
+    await hearPage(page);
+    await chooseColoring(page, 'surface');
+    await heardOnce(page, words.loading);
+    await release();
+    await heardOnce(page, words.failed);
+    answer = (r) => r.fulfill({ json: traceAnswer(r.request().postData()!) });
+    await page.locator('#panel-toggle').click();
+    await legend(page).locator('.route-legend-retry').click();
+    await release();
+    await expect(items(page)).toHaveCount(2);
+    await heardOnce(page, words.loaded);
+    // Drawn again as it is, it says nothing more.
+    const before = await said(page);
+    await page.setViewportSize({ width: 430, height: 932 });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(400);
+    expect(await said(page)).toEqual(before);
+    // Nothing to show is a result too, with no request this time.
+    await chooseColoring(page, 'crossings');
+    await heardOnce(page, words.none);
+    expect(await said(page)).not.toContain(words.crossings);
+  });
+
+  test(`a legend that waits for the connection is heard once, in ${language} (#563)`, async ({
+    page,
+    context,
+  }) => {
+    await setup(page);
+    if (language === 'pt') await setLanguage(page, 'pt');
+    let offline = true;
+    await mockTrace(page, (r) =>
+      offline
+        ? r.abort('internetdisconnected')
+        : r.fulfill({ json: traceAnswer(r.request().postData()!) }),
+    );
+    await hearPage(page);
+    await context.setOffline(true);
+    await chooseColoring(page, 'surface');
+    await heardOnce(page, words.offline);
+    offline = false;
+    await context.setOffline(false);
+    await heardOnce(page, words.loaded);
+  });
+
+  test(`Attention tells that the grades failed once the surface came, in ${language} (#563)`, async ({
+    page,
+  }) => {
+    await setup(page);
+    if (language === 'pt') await setLanguage(page, 'pt');
+    await mockTrace(page);
+    let fail = () => {};
+    const held = new Promise<void>((resolve) => (fail = resolve));
+    await page.route('**/v1/elevation?**', async (r) => {
+      await held;
+      await r.fulfill({ status: 500 });
+    });
+    await hearPage(page);
+    await chooseColoring(page, 'attention');
+    const loading =
+      language === 'pt' ? 'Buscando elevação…' : 'Loading elevation…';
+    await expect(legend(page)).toHaveText(loading);
+    await page.waitForTimeout(300);
+    fail();
+    await expect(legend(page)).toHaveText(words.grades);
+    await heardOnce(page, loading);
+    await heardOnce(page, words.grades);
+  });
+}
