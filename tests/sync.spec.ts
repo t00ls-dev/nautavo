@@ -257,13 +257,13 @@ const stored = async () =>
  */
 async function boundDevice(
   browser: Browser,
-  cookie: string,
+  cookie: string | CookieJar,
   rows: { routes?: LibraryRow[]; favorites?: LibraryRow[] } = {},
   language = 'en',
 ) {
   const requests: string[] = [];
   const page = await device(browser, {
-    jar: new CookieJar(cookie),
+    jar: typeof cookie === 'string' ? new CookieJar(cookie) : cookie,
     rows,
     language,
     sync: { active: true, account: await userId(), email: 'ana@example.com' },
@@ -1448,8 +1448,8 @@ test('a deletion and its Undo name the version they were made on, also with a sy
   });
   await undo(page);
   await expect.poll(() => keptOf(page, 'routes')).toMatchObject(back);
-  // The account takes the deletion before the Undo: the route was still made
-  // on T1, a version the account no longer has, and is sent all the same.
+  // The account takes the deletion before the Undo: nothing here says any
+  // more which version it was made on, and it is sent all the same.
   await remove();
   sends.fail = false;
   await saveHere(page, 'Anything');
@@ -1458,7 +1458,10 @@ test('a deletion and its Undo name the version they were made on, also with a sy
   sends.fail = true;
   await undo(page);
   await expect.poll(() => routeHere(page, X)).toBeTruthy();
-  expect(await keptOf(page, 'routes')).toMatchObject(back);
+  expect(await keptOf(page, 'routes')).toMatchObject({
+    ...back,
+    syncedAt: undefined,
+  });
   sends.fail = false;
   await expect.poll(async () => (await onAccount())?.deleted).toBe(0);
   await expect
@@ -1570,6 +1573,14 @@ for (const change of ['an edit', 'a deletion', 'an Undo'] as const)
     await expect.poll(() => waiting(page)).toEqual([]);
   });
 
+/** This page's sync is over once it leaves the lock the tabs share. */
+const syncOver = (page: Page) =>
+  expect
+    .poll(() =>
+      page.evaluate(async () => (await navigator.locks.query()).held!.length),
+    )
+    .toBe(0);
+
 test("another tab's change made while a send is on its way keeps the version it had, as this page cannot tell", async ({
   browser,
 }) => {
@@ -1584,12 +1595,7 @@ test("another tab's change made while a send is on its way keeps the version it 
   await saveHere(tab, 'Home');
   const [made] = (await libraryEntry(page, 'favorites')) as LibraryRow[];
   send.release();
-  // This page's sync is over once it leaves the lock the tabs share.
-  await expect
-    .poll(() =>
-      page.evaluate(async () => (await navigator.locks.query()).held!.length),
-    )
-    .toBe(0);
+  await syncOver(page);
   expect((await onAccountOf(made.id))?.changedAt).toBeTruthy();
   expect(await libraryEntry(page, 'favorites')).toEqual([made]);
   expect(made).not.toHaveProperty('syncedAt');
@@ -1775,6 +1781,124 @@ test('another account clears the version of every change, deletions and a late a
   expect(await keptOf(page, 'routes')).toMatchObject({
     name: 'Coast ride',
     syncedAt: undefined,
+  });
+});
+
+// A device that changes account: an Undo names nothing of the first one's
+// (#559).
+
+/** Ana's account, a device signed in to it with `rows`, and Bob's account,
+ * to change to. */
+async function twoAccounts(
+  browser: Browser,
+  rows: { favorites?: LibraryRow[] } = {},
+) {
+  const ana = await signedIn();
+  const jar = new CookieJar(ana);
+  const bound = await boundDevice(browser, jar, rows);
+  const anaId = await userId();
+  const cookie = await signedIn('bob@example.com');
+  const bobId = await userId();
+  expect(bobId).not.toBe(anaId);
+  return {
+    ...bound,
+    ana: { cookie: ana, id: anaId },
+    bob: { cookie, id: bobId },
+    /** The browser's session becomes `cookie`'s, as a sign-in leaves it. */
+    session: (cookie: string) =>
+      jar.take(new Response(null, { headers: { 'Set-Cookie': cookie } })),
+    jar,
+  };
+}
+const bind = async (page: Page, account: string) =>
+  (await libraryOf(page)).evaluate(
+    (library, account) => library.bindSyncAccount(account, { active: true }),
+    account,
+  );
+/** Whether `account` has the entry `id`, and not as a deletion. */
+const hasEntry = async (account: string, id = X) =>
+  !!(await env.DB.prepare(
+    'SELECT 1 FROM "sync_entry" WHERE "userId" = ?1 AND "id" = ?2 AND "deleted" = 0',
+  )
+    .bind(account, id)
+    .first());
+for (const change of [
+  'a sign-in in this tab',
+  'a sign-in in another tab',
+  "a sync's answer before it",
+  "a sync's answer after it",
+  'the same account signed out and in again',
+] as const)
+  test(`an Undo once the account took the deletion names no version of it, with ${change}`, async ({
+    browser,
+  }) => {
+    const { page, sends, ana, bob, session, jar } = await twoAccounts(browser, {
+      favorites: [HOME],
+    });
+    await fromAnotherDevice(ana.cookie, [sent('favorite', HOME)]);
+    await openSynced(page);
+    const library = await libraryOf(page);
+    const deleted = await library.evaluateHandle(
+      async (library, [id, seen]) => (await library.deleteFavorite(id, seen))!,
+      [X, T1] as const,
+    );
+    await expect.poll(() => libraryEntry(page, 'favorites')).toEqual([]);
+    await syncOver(page);
+    sends.fail = true;
+    const same = change.startsWith('the same');
+    if (same) {
+      await library.evaluate((library) => library.stopSync());
+      await bind(page, ana.id);
+    } else session(bob.cookie);
+    if (change === 'a sign-in in this tab') await bind(page, bob.id);
+    else if (change === 'a sign-in in another tab') {
+      const tab = await anotherTab(page, jar);
+      await bind(tab, bob.id);
+      await tab.close();
+    }
+    const answered = () =>
+      expect.poll(async () => (await syncState(page))?.account).toBe(bob.id);
+    if (change === "a sync's answer before it") {
+      await saveHere(page, 'Anything');
+      await answered();
+    }
+    await page.evaluate(([library, place]) => library.restoreFavorite(place), [
+      library,
+      deleted,
+    ] as const);
+    const back = { name: 'Home', syncedAt: undefined, waits: true };
+    expect(await keptOf(page, 'favorites')).toMatchObject(back);
+    if (!same) {
+      await answered();
+      await syncOver(page);
+      expect(await keptOf(page, 'favorites')).toMatchObject(back);
+    }
+    sends.fail = false;
+    await saveHere(page, 'Something');
+    await expect.poll(() => hasEntry((same ? ana : bob).id)).toBe(true);
+  });
+
+test('an Undo of a deletion made from an outdated list names no version, nor one of an earlier account', async ({
+  browser,
+}) => {
+  const page = await device(browser, {
+    rows: { favorites: [HOME] },
+    sync: { account: 'one' },
+  });
+  const library = await libraryOf(page);
+  const deleted = await library.evaluateHandle(
+    async (library, [id, seen]) => (await library.deleteFavorite(id, seen))!,
+    [X, T0] as const,
+  );
+  await library.evaluate((library) => library.bindSyncAccount('two'));
+  await page.evaluate(([library, place]) => library.restoreFavorite(place), [
+    library,
+    deleted,
+  ] as const);
+  expect(await keptOf(page, 'favorites')).toMatchObject({
+    name: 'Home',
+    syncedAt: undefined,
+    waits: true,
   });
 });
 

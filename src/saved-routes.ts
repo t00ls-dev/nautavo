@@ -389,8 +389,8 @@ export const canRestore = (holder: unknown): boolean => holder === undefined;
 /**
  * Puts a deleted entry back as it was (undo), with its id, unless its name
  * was taken meanwhile; says whether it did. It is made on the version of the
- * account the mark of its deletion names, while that mark is there (a sync
- * or another account may have changed it since), or on the record's.
+ * account the mark of its deletion names, while that mark is there; else on
+ * none, as the record may be of an account signed out since.
  */
 function putBack(name: Store, record: SavedRoute | Favorite): Promise<boolean> {
   return readWrite(name, (tx) => {
@@ -410,7 +410,7 @@ function putBack(name: Store, record: SavedRoute | Favorite): Promise<boolean> {
     const holder = store.index(BY_KEY).getKey(record.key);
     holder.onsuccess = () => {
       if (!canRestore(holder.result)) return;
-      const { syncedAt } = mark ?? record;
+      const syncedAt = mark?.syncedAt;
       restored = {
         ...record,
         changedAt: apartFrom(new Date().toISOString(), syncedAt),
