@@ -27,6 +27,11 @@ describe('the control of the language', () => {
     '<article lang="pt-BR"><a href="./help#help-en">Ajuda</a></article>',
     '<button aria-label="Idioma">A</button>',
     '<label>Portuguese <input type="radio"></label>',
+    '<button>Read in Portuguese</button>',
+    '<button>Mudar idioma</button>',
+    '<button>Change language</button>',
+    '<a href="./help">Ver em português</a>',
+    '<select aria-label="Language"><option>Auto</option></select>',
   ])('is found in %s', (html) => {
     expect(controls(html)).toHaveLength(1);
   });
@@ -34,6 +39,7 @@ describe('the control of the language', () => {
   it.each([
     '<a href="./help">Help</a>',
     '<a href="#import-en">Import a file</a>',
+    '<button>Center on Portugal</button>',
     '<article lang="pt-BR"><a href="./help#help-pt">Ajuda</a></article>',
     '<select><option>Kilometers</option><option>Miles</option></select>',
   ])('is not taken for %s', (html) => {

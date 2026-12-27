@@ -160,13 +160,13 @@ for (const language of ['en', 'pt'] as const)
     page,
   }) => {
     // 160 and 195 px: phones of 320 and 390 px with the page zoomed to 200%.
-    for (const width of [160, 195, 320, 360, 390, 430, 1280]) {
+    for (const width of [160, 190, 195, 320, 360, 390, 430, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(`${previewBase}missing?lang=${language}`);
       const text = page.locator(`#not-found-${language}`);
       await expect(text).toBeVisible();
       await expect(page.locator('header .brand-name')).toBeVisible({
-        visible: width > 160,
+        visible: width >= 190,
       });
       expect(
         await overlapping(page, [

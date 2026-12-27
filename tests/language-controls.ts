@@ -15,29 +15,33 @@ export function languageControls(
   shown: boolean,
   root: Document = document,
 ): LanguageControl[] {
+  /** A language, or the word itself, in a name, as "Read in Portuguese". */
   const LANGUAGE =
-    /^(en|pt|pt-br|english|ingl[eê]s|portugu[eê]s|portuguese|language|idioma)\b/i;
-  const ALONE =
-    /^(en|pt|pt-br|english|ingl[eê]s|portugu[eê]s|portuguese)( ?\(.*\))?$/i;
+    /(^|[^\p{L}])(english|ingl[eê]s|portuguese|portugu[eê]s|languages?|idiomas?)(?!\p{L})/iu;
+  /** Its code, only as the whole name: "en" is also a word. */
+  const CODE = /^(en|pt|pt-br)$/i;
   const text = (e: Element) => (e.textContent ?? '').trim();
   const speaks = (e: Element) =>
     (e.closest('[lang]')?.getAttribute('lang') ?? 'en').slice(0, 2);
+  /** A short name, not a sentence that happens to speak of a language. */
+  const names = (name: string) =>
+    CODE.test(name) || (name.length < 40 && LANGUAGE.test(name));
   const changes = (e: Element) => {
-    if (e.matches('select, [role="listbox"], [role="radiogroup"]'))
-      return [...e.querySelectorAll('option, [role="option"], [role="radio"]')]
-        .map(text)
-        .some((choice) => ALONE.test(choice));
     const id = e.getAttribute('id');
     const label = id && root.querySelector(`label[for="${CSS.escape(id)}"]`);
-    const names = [
-      e.getAttribute('aria-label') ?? '',
-      e.getAttribute('title') ?? '',
-      text(e),
-      label ? text(label) : '',
-      e.closest('label') ? text(e.closest('label')!) : '',
-    ].map((name) => name.trim());
-    // A short name, not a sentence that begins with one of these words.
-    if (names.some((name) => name.length < 24 && LANGUAGE.test(name)))
+    const list = e.matches('select, [role="listbox"], [role="radiogroup"]');
+    if (
+      [
+        e.getAttribute('aria-label') ?? '',
+        e.getAttribute('title') ?? '',
+        label ? text(label) : '',
+        ...(list
+          ? [
+              ...e.querySelectorAll('option, [role="option"], [role="radio"]'),
+            ].map(text)
+          : [text(e), text(e.closest('label') ?? e)]),
+      ].some((name) => names(name.trim()))
+    )
       return true;
     const href = e.getAttribute('href');
     if (href === null) return false;
