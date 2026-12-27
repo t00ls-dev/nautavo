@@ -125,3 +125,19 @@ export const codeOf = (value: string) =>
   value.match(/\d+/g)?.find((run) => run.length === CODE_LENGTH) ??
   value.replace(/\D+/g, '').slice(0, CODE_LENGTH);
 export const isCode = (code: string) => /^\d{6}$/.test(code);
+/** Whether a text pasted or suggested can have no other code than `codeOf`'s:
+ * its one run of six digits, with a word between it and any other digit and
+ * fewer than another six of these, or six digits in all, by threes or one by
+ * one with only spaces and dashes between them. Not two codes, a longer
+ * number, in groups or not, nor a date or a time. */
+export function isClearCode(text: string): boolean {
+  const runs = text.match(/\d+/g) ?? [];
+  if (runs.some((run) => run.length === CODE_LENGTH))
+    return (
+      runs.join('').length < 2 * CODE_LENGTH &&
+      !/\d[^\p{L}\d]+\d{6}|\d{6}[^\p{L}\d]+\d/u.test(text)
+    );
+  return /^\D*(?:\d{3}[\s\p{Cf}\p{Pd}]+\d{3}|\d(?:[\s\p{Cf}\p{Pd}]+\d){5})\D*$/u.test(
+    text,
+  );
+}

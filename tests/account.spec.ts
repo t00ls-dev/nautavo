@@ -26,6 +26,7 @@ import {
   type SavedRoute,
   type SyncAnswer,
 } from '../src/saved-routes';
+import { REPEAT_MS } from '../src/dom';
 import {
   ACCOUNT_BYTES,
   SYNC_PATH,
@@ -52,6 +53,7 @@ import {
   libraryOf,
   openArea,
   openSavedRoutes,
+  pauseClock,
   snackbarSpeech,
   taken,
 } from './app-helpers';
@@ -123,7 +125,6 @@ async function signIn(page: Page, address = ADDRESS) {
   await page.locator('#account-send').click();
   await expect(page.locator('#account-code-step')).toBeVisible();
   await page.locator('#account-otp').fill(lastCode());
-  await page.locator('#account-sign-in').click();
   await expect(page.locator('#account-in')).toBeVisible();
 }
 /** Six digits that are not the code just sent. */
@@ -157,7 +158,6 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
   // The email speaks the page's language.
   expect(sent[0].subject).toMatch(/código/i);
   await page.locator('#account-otp').fill(lastCode());
-  await page.locator('#account-sign-in').click();
   // Signed in, the same area shows the address and the first sync, from
   // its title, with no sheet; Turnstile went with the sign-in.
   await expect(page.locator('#account-out')).toBeHidden();
@@ -367,7 +367,6 @@ test('say why a code or a sign-in was refused', async ({ browser }) => {
   await passing.locator('#account-email').fill(ADDRESS);
   await passing.locator('#account-send').click();
   await passing.locator('#account-otp').fill('000000');
-  await passing.locator('#account-sign-in').click();
   await expect(noticeOf(passing)).toHaveText(
     'Wrong code. Check it and try again.',
   );
@@ -418,7 +417,7 @@ async function simulatedSignIn(
     code: (): Reply | 'lost' | Promise<Reply | 'lost'> => ({
       json: { success: true },
     }),
-    signIn: (): Reply | Promise<Reply> => ({
+    signIn: (): Reply | 'lost' | Promise<Reply | 'lost'> => ({
       status: 400,
       json: { code: 'INVALID_OTP' },
     }),
@@ -433,7 +432,9 @@ async function simulatedSignIn(
   });
   await page.route(SIGN_IN_PATH, async (route) => {
     signIns.push((route.request().postDataJSON() as { otp: string }).otp);
-    await route.fulfill(await replies.signIn());
+    const reply = await replies.signIn();
+    if (reply === 'lost') await route.abort();
+    else await route.fulfill(reply);
   });
   await openSignIn(page);
   await page.locator('#account-email').fill(ADDRESS);
@@ -456,6 +457,16 @@ function held<T>(value: T) {
   let give = () => {};
   const answer = new Promise<T>((resolve) => (give = () => resolve(value)));
   return { answer, give: () => give() };
+}
+
+/** A sign-in whose code, sent by itself, is checked for as long as the test:
+ * the field alone changes. */
+async function unansweredSignIn(
+  ...args: Parameters<typeof simulatedSignIn>
+): ReturnType<typeof simulatedSignIn> {
+  const form = await simulatedSignIn(...args);
+  form.replies.signIn = () => new Promise<never>(() => undefined);
+  return form;
 }
 
 for (const { language, width, words } of [
@@ -535,7 +546,6 @@ for (const { language, width, words } of [
     const resend = page.locator('#account-resend');
     const place = await resend.boundingBox();
     await otp.fill('123456');
-    await confirm.tap();
     await expect(notice).toHaveText(words.wrong);
     expect(await resend.boundingBox()).toEqual(place);
     expect(await layoutProblems(page)).toEqual([]);
@@ -617,7 +627,6 @@ for (const width of [320, 390, 402, 430])
     await expect(notice).toHaveText('Code sent.');
     expect(codes).toHaveLength(2);
     await otp.fill('123456');
-    await confirm.tap();
     await expect(notice).toHaveText('Wrong code. Check it and try again.');
     expect(signIns).toEqual(['123456']);
   });
@@ -662,7 +671,7 @@ for (const { language, name, start } of [
     });
     await expect(edit).toHaveAttribute('id', 'account-edit-email');
     await expect(otp).toHaveAccessibleDescription(
-      new RegExp(`${LONG_ADDRESS}$`),
+      new RegExp(`${LONG_ADDRESS} .+\\.$`),
     );
     expect(await layoutProblems(page)).toEqual([]);
     // The whole line takes the tap, its ends included.
@@ -725,7 +734,6 @@ for (const { language, name, start } of [
     const checking = held({ status: 400, json: { code: 'INVALID_OTP' } });
     replies.signIn = () => checking.answer;
     await otp.fill('123456');
-    await confirm.tap();
     await expect(address).toHaveAttribute('aria-disabled', 'true');
     await address.tap({ force: true });
     await expect(page.locator('#account-code-step')).toBeVisible();
@@ -794,6 +802,7 @@ test('a limit says when to try again only when the answer does, and names the co
 }) => {
   const { page, replies, send, otp, confirm, notice } =
     await simulatedSignIn(browser);
+  await page.clock.install();
   const limit = (headers: Record<string, string>) => ({
     status: 429,
     headers,
@@ -818,15 +827,19 @@ test('a limit says when to try again only when the answer does, and names the co
   }
   replies.code = () => ({ json: { success: true } });
   await send.click();
-  await otp.fill('123456');
+  // By itself, then with its button.
   for (const [headers, when] of [
     [{}, 'Try again later.'],
     [{ 'X-Retry-After': '90' }, 'Try again in 90s.'],
   ] as const) {
     replies.signIn = () => limit(headers);
-    await confirm.click();
+    if (when === 'Try again later.') await otp.fill('123456');
+    else {
+      await page.clock.runFor(REPEAT_MS);
+      await confirm.click();
+    }
     await expect(notice).toHaveText(`Too many attempts. ${when}`);
-    await expect(confirm).toBeFocused();
+    await expect(when === 'Try again later.' ? otp : confirm).toBeFocused();
     await expect(otp).toHaveValue('123456');
   }
   replies.code = () => limit({});
@@ -1024,9 +1037,10 @@ test('each button of the sign-in looks and is off while its request runs, for do
   await expect(otp).toBeFocused();
   expect(codes).toHaveLength(1);
 
-  await otp.fill('123456');
+  // The whole code goes by itself; Enter, held down, sends nothing more.
   const checked = held({ status: 400, json: { code: 'INVALID_OTP' } });
   replies.signIn = () => checked.answer;
+  await otp.fill('123456');
   await enters();
   await expect(confirm).toHaveText('Signing in…');
   // New code would end the code being checked.
@@ -1113,9 +1127,9 @@ test('a wrong code is selected to type over, one spent or a failure leaves the f
 }) => {
   const { page, replies, signIns, send, otp, confirm, notice } =
     await simulatedSignIn(browser);
+  await page.clock.install();
   await send.click();
   await otp.fill('123456');
-  await confirm.click();
   await expect(notice).toHaveText('Wrong code. Check it and try again.');
   await expect(otp).toBeFocused();
   await expect(otp).toHaveAttribute('aria-invalid', 'true');
@@ -1137,6 +1151,7 @@ test('a wrong code is selected to type over, one spent or a failure leaves the f
     ['TOO_MANY_ATTEMPTS', 'Too many tries. Ask for a new code.'],
   ]) {
     replies.signIn = () => ({ status: 403, json: { code } });
+    await page.clock.runFor(REPEAT_MS);
     await confirm.click();
     await expect(notice).toHaveText(says);
     await expect(confirm).toBeFocused();
@@ -1145,6 +1160,17 @@ test('a wrong code is selected to type over, one spent or a failure leaves the f
   expect(signIns).toEqual(['123456', '654321', '654321']);
 });
 
+/** Sets the focused field at once, as a browser's or the system's own
+ * suggestion does. */
+const fillIn = (page: Page, code = '012345') =>
+  page.locator(':focus').evaluate((input: HTMLInputElement, value) => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      'value',
+    )!.set!.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }, code);
 /** A code as an email may give it to a copy, with what comes around it: the
  * spaces and line breaks of a selection, no-break, thin and zero-width ones
  * included. */
@@ -1179,25 +1205,354 @@ async function pasteCodes(page: Page, otp: Locator) {
   }
 }
 
-test('a code pasted with spaces keeps its six digits and waits for Confirm code', async ({
+test('a code pasted with spaces keeps its six digits and signs in once', async ({
   browser,
 }) => {
-  const { page, signIns, send, otp, confirm, notice } =
+  const { page, replies, signIns, send, otp, confirm, notice } =
     await simulatedSignIn(browser);
+  const checked = held({ status: 400, json: { code: 'INVALID_OTP' } });
+  replies.signIn = () => checked.answer;
   await send.click();
   await pasteCodes(page, otp);
   // As typed, no more than six.
   await page.keyboard.type('9');
   await expect(otp).toHaveValue('012345');
-  expect(signIns).toEqual([]);
-  await confirm.click();
+  checked.give();
   await expect(notice).toBeVisible();
-  expect(signIns).toEqual(['012345']);
   // Five digits are still no code.
   await otp.fill('01a 345');
   await confirm.click();
   await expect(notice).toHaveText('Enter the 6-digit code.');
-  expect(signIns).toHaveLength(1);
+  expect(signIns).toEqual(['012345']);
+});
+
+for (const { how, enter } of [
+  {
+    how: 'typed',
+    enter: (page: Page) => page.keyboard.type('012345'),
+  },
+  {
+    how: 'pasted',
+    enter: async (page: Page) => {
+      await page
+        .context()
+        .grantPermissions(['clipboard-read', 'clipboard-write']);
+      await page.evaluate(() => navigator.clipboard.writeText('012 345'));
+      await page.keyboard.press('ControlOrMeta+V');
+    },
+  },
+  { how: 'suggested by the system', enter: (page: Page) => fillIn(page) },
+])
+  test(`a code ${how} signs in by itself, once for each code sent`, async ({
+    browser,
+  }) => {
+    const { page, replies, codes, signIns, send, otp, confirm, notice } =
+      await simulatedSignIn(browser);
+    await page.clock.install();
+    const hint = page.locator('#account-code-hint');
+    await send.click();
+    await expect(otp).toBeFocused();
+    await expect(hint).toHaveText('The sixth digit signs you in.');
+    await enter(page);
+    await expect(notice).toHaveText('Wrong code. Check it and try again.');
+    expect(signIns).toEqual(['012345']);
+    await expect(hint).toHaveText('Confirm code signs you in.');
+    // Enter, out of habit, sends no code already refused.
+    await page.keyboard.press('Enter');
+    await expect(otp).toHaveAttribute('aria-invalid', 'true');
+    // Corrected a digit at a time, retyped or entered again: only when asked.
+    await page.keyboard.press('Home');
+    await page.keyboard.type('98');
+    await expect(otp).toHaveValue('982345');
+    await otp.fill('');
+    await enter(page);
+    await expect(otp).toHaveValue('012345');
+    expect(signIns).toHaveLength(1);
+    // A failure keeps the code, for its button to try again.
+    replies.signIn = () => ({ status: 500, json: {} });
+    for (const tries of [2, 3]) {
+      await page.clock.runFor(REPEAT_MS);
+      await confirm.click();
+      await expect(notice).toHaveText('Something went wrong. Try again.');
+      await expect(confirm).not.toHaveAttribute('aria-disabled');
+      await expect(otp).toHaveValue('012345');
+      expect(signIns).toHaveLength(tries);
+    }
+    // The next code sent has its own first try.
+    await page.clock.fastForward(61_000);
+    await page.locator('#account-resend').click();
+    await expect(notice).toHaveText('Code sent.');
+    await expect(hint).toHaveText('The sixth digit signs you in.');
+    await otp.focus();
+    await enter(page);
+    await expect.poll(() => signIns.length).toBe(4);
+    await expect(confirm).not.toHaveAttribute('aria-disabled');
+    expect(codes).toHaveLength(2);
+    expect(signIns).toHaveLength(4);
+  });
+
+test('a code corrected while it is checked stays as typed, and one entered while New code is asked for is not sent', async ({
+  browser,
+}) => {
+  const { page, replies, signIns, send, otp, confirm, notice } =
+    await simulatedSignIn(browser);
+  await page.clock.install();
+  const checked = held({ status: 400, json: { code: 'INVALID_OTP' } });
+  replies.signIn = () => checked.answer;
+  await send.click();
+  await expect(otp).toBeFocused();
+  await page.keyboard.type('012344');
+  await expect(confirm).toHaveText('Signing in…');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('5');
+  // Pressed while the first one is checked, it sends nothing, so the press
+  // after the answer is no repeat of it, however soon.
+  await pauseClock(page);
+  await page.keyboard.press('Enter');
+  checked.give();
+  await expect(notice).toHaveText('Wrong code. Check it and try again.');
+  await expect(otp).toHaveValue('012345');
+  await expect(otp).not.toHaveAttribute('aria-invalid');
+  expect(signIns).toEqual(['012344']);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => signIns).toEqual(['012344', '012345']);
+  await page.clock.resume();
+  await expect(confirm).not.toHaveAttribute('aria-disabled');
+
+  await page.clock.fastForward(61_000);
+  const again = held({ status: 503, json: {} });
+  replies.code = () => again.answer;
+  await otp.fill('');
+  await page.locator('#account-resend').click();
+  await otp.fill('012345');
+  await expect(confirm).toHaveAttribute('aria-disabled', 'true');
+  again.give();
+  await expect(confirm).not.toHaveAttribute('aria-disabled');
+  await expect(page.locator('#account-code-hint')).toHaveText(
+    'Confirm code signs you in.',
+  );
+  await page.keyboard.press('Home');
+  await page.keyboard.type('9');
+  await expect(otp).toHaveValue('912345');
+  expect(signIns).toHaveLength(2);
+});
+
+test('a limit on signing in is said at the sixth digit, which sends nothing', async ({
+  browser,
+}) => {
+  const { page, replies, signIns, send, otp, confirm, notice } =
+    await simulatedSignIn(browser);
+  await page.clock.install();
+  const hint = page.locator('#account-code-hint');
+  replies.signIn = () => ({
+    status: 429,
+    headers: { 'X-Retry-After': '900' },
+    json: {},
+  });
+  await send.click();
+  await otp.fill('012345');
+  await expect(notice).toHaveText('Too many attempts. Try again in 15 min.');
+  await page.clock.fastForward(61_000);
+  await page.locator('#account-resend').click();
+  await expect(notice).toHaveText('Code sent.');
+  await expect(hint).toHaveText('Confirm code signs you in.');
+  await otp.fill('543210');
+  await expect(notice).toHaveText(
+    /^Too many attempts\. Try again in \d+ min\.$/,
+  );
+  // Once over, the button takes the code, and nothing went by itself.
+  await page.clock.fastForward(900_000);
+  await expect(confirm).not.toHaveAttribute('aria-disabled');
+  await expect(hint).toHaveText('Confirm code signs you in.');
+  // Nor once left and back within the minute, nor as a digit is corrected.
+  replies.code = () => tooSoon(50);
+  await page.locator('#account-edit-email').click();
+  await send.click();
+  await expect(otp).toBeFocused();
+  await expect(hint).toHaveText('Confirm code signs you in.');
+  await otp.fill('543210');
+  await expect(otp).toHaveValue('543210');
+  expect(signIns).toEqual(['012345']);
+  await confirm.click();
+  await expect.poll(() => signIns).toEqual(['012345', '543210']);
+});
+
+test('the code of an address goes by itself once, also after another address was tried', async ({
+  browser,
+}) => {
+  const { page, replies, signIns, send, otp, confirm, notice } =
+    await simulatedSignIn(browser);
+  await page.clock.install();
+  const email = page.locator('#account-email');
+  const hint = page.locator('#account-code-hint');
+  const to = async (address: string) => {
+    await page.locator('#account-edit-email').click();
+    await email.fill(address);
+    await send.click();
+    await expect(otp).toBeFocused();
+  };
+  await send.click();
+  await otp.fill('111111');
+  await expect(notice).toHaveText('Wrong code. Check it and try again.');
+  // Another address's code, sent from elsewhere, has its own try.
+  replies.code = () => tooSoon(50);
+  await to(`other-${ADDRESS}`);
+  await expect(hint).toHaveText('The sixth digit signs you in.');
+  await otp.fill('222222');
+  await expect.poll(() => signIns).toEqual(['111111', '222222']);
+  await expect(confirm).not.toHaveAttribute('aria-disabled');
+  await to(ADDRESS);
+  await expect(hint).toHaveText('Confirm code signs you in.');
+  await otp.fill('111111');
+  await expect(otp).toHaveValue('111111');
+  expect(signIns).toHaveLength(2);
+  // A code really sent to it has its own, by Sign in or by New code, also
+  // once left and back to.
+  replies.code = () => ({ json: { success: true } });
+  await page.clock.fastForward(61_000);
+  await to(ADDRESS);
+  await expect(hint).toHaveText('The sixth digit signs you in.');
+  await otp.fill('333333');
+  await expect(hint).toHaveText('Confirm code signs you in.');
+  await page.locator('#account-resend').click();
+  await expect(notice).toHaveText('Code sent.');
+  replies.code = () => tooSoon(50);
+  await to(ADDRESS);
+  await expect(hint).toHaveText('The sixth digit signs you in.');
+  expect(signIns).toEqual(['111111', '222222', '333333']);
+});
+
+const paste = async (page: Page, text: string) => {
+  await page.evaluate((copied) => navigator.clipboard.writeText(copied), text);
+  await page.keyboard.press('ControlOrMeta+V');
+};
+test('a text with more than one code, or a longer number, fills the field and sends nothing by itself', async ({
+  browser,
+}) => {
+  const { page, signIns, send, otp, confirm, notice } =
+    await simulatedSignIn(browser);
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const hint = page.locator('#account-code-hint');
+  const resend = page.locator('#account-resend');
+  await send.click();
+  for (const [how, enter] of [
+    ['two codes', () => paste(page, '012345 987654')],
+    ['two codes in groups', () => paste(page, '012 345 / 987 654')],
+    ['seven digits', () => paste(page, '0123456')],
+    ['a phone number', () => paste(page, '01234567890')],
+    ['a phone number in groups', () => paste(page, '01234 012345')],
+    ['a code and a phone number', () => paste(page, '012345, 5551234567')],
+    [
+      'a suggestion typed as one text',
+      () => page.keyboard.insertText('0123456'),
+    ],
+    ['a suggestion set at once', () => fillIn(page, '0123456')],
+    ['a time set at once', () => fillIn(page, '01:23:45')],
+    [
+      'a paste after digits typed',
+      async () => {
+        await page.keyboard.type('0123');
+        await paste(page, '4567');
+      },
+    ],
+    [
+      'a paste after digits typed that ends a run of six',
+      async () => {
+        await page.keyboard.type('0123');
+        await paste(page, '45 67');
+      },
+    ],
+  ] as const) {
+    await expect(hint, how).toHaveText('The sixth digit signs you in.');
+    await otp.focus();
+    await enter();
+    await expect(otp, how).toHaveValue('012345');
+    await expect(hint, how).toHaveText('Confirm code signs you in.');
+    // Nor as one of its digits is corrected.
+    await page.keyboard.press('Home');
+    await page.keyboard.type('9');
+    await expect(otp, how).toHaveValue('912345');
+    expect(signIns, how).toEqual([]);
+    await expect(confirm).not.toHaveAttribute('aria-disabled');
+    await resend.click();
+    await expect(otp).toHaveValue('');
+  }
+  await otp.focus();
+  await paste(page, '012345 987654');
+  await expect(otp).toHaveValue('012345');
+  await confirm.click();
+  await expect(notice).toHaveText('Wrong code. Check it and try again.');
+  expect(signIns).toEqual(['012345']);
+});
+
+test('a connection lost or a failing server keeps the code, which only Confirm code sends again', async ({
+  browser,
+}) => {
+  const { page, replies, signIns, send, otp, confirm, notice } =
+    await simulatedSignIn(browser);
+  await page.clock.install();
+  await send.click();
+  const FAILED = 'Something went wrong. Try again.';
+  for (const [how, reply] of [
+    ['lost', 'lost'],
+    ['500', { status: 500, json: {} }],
+    ['502', { status: 502, contentType: 'text/html', body: '<h1>Bad</h1>' }],
+    ['503', { status: 503, json: {}, headers: { 'Retry-After': '120' } }],
+  ] as const) {
+    signIns.length = 0;
+    replies.signIn = () => reply;
+    // Still, so no press is late for the machine's own slowness.
+    await pauseClock(page);
+    await otp.fill('012345');
+    for (const tries of [1, 2, 3]) {
+      // Pressed again just after: Enter past the sixth digit, a double tap
+      // and Enter held down, all still the press before them.
+      if (tries > 1) await page.clock.runFor(REPEAT_MS);
+      if (tries === 2) await confirm.click();
+      if (tries === 3) await otp.press('Enter');
+      for (let again = 0; again < 4; again++) {
+        await expect(confirm, how).toHaveText('Confirm code');
+        await page.clock.runFor(REPEAT_MS - 1);
+        if (tries === 2) await confirm.click();
+        else await otp.press('Enter');
+      }
+      await expect(confirm, how).toHaveText('Confirm code');
+      await expect(notice, how).toHaveText(
+        how === '503' ? 'The code could not be sent. Try again later.' : FAILED,
+      );
+      await expect(confirm, how).not.toHaveAttribute('aria-disabled');
+      await expect(otp, how).toHaveValue('012345');
+      await expect(otp, how).not.toHaveAttribute('aria-invalid');
+      expect(signIns, how).toEqual(Array(tries).fill('012345'));
+      await page.getByRole('button', { name: 'Dismiss notification' }).click();
+    }
+    // Nothing goes by itself later, nor as the connection comes back.
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await page.clock.runFor(180_000);
+    expect(signIns, how).toHaveLength(3);
+    await page.clock.resume();
+    await page.locator('#account-resend').click();
+    await expect(otp).toHaveValue('');
+  }
+});
+
+test('after a wrong code, the right one signs in with Confirm code', async ({
+  browser,
+}) => {
+  const page = await device(browser);
+  await mockTurnstile(page);
+  await page.reload();
+  await openSignIn(page);
+  await page.locator('#account-email').fill(ADDRESS);
+  await page.locator('#account-send').click();
+  const otp = page.locator('#account-otp');
+  await expect(otp).toBeFocused();
+  await otp.fill(otherCode());
+  await expect(otp).toHaveAttribute('aria-invalid', 'true');
+  await otp.fill(lastCode());
+  await expect(page.locator('#account-code-hint')).toBeVisible();
+  await page.locator('#account-sign-in').click();
+  await expect(page.locator('#account-in')).toBeVisible();
 });
 
 test('the deletion takes a pasted code the same way, and also waits for Confirm code', async ({
@@ -1368,7 +1723,6 @@ for (const { language, width, words } of [
     // The code received is taken all along.
     await expect(confirm).not.toHaveAttribute('aria-disabled');
     await otp.fill('123456');
-    await confirm.click();
     await expect.poll(() => signIns).toEqual(['123456']);
     await expect(otp).toHaveAttribute('aria-invalid', 'true');
     await expect(resend).toHaveText(words.left(45));
@@ -3213,14 +3567,12 @@ test('the email field offers the last address that signed in here, and only that
   // A code asked for, or a wrong one, signs nobody in: nothing is kept.
   await enter('typo@example.com');
   await otp.fill(otherCode());
-  await page.locator('#account-sign-in').click();
   await expect(otp).toHaveAttribute('aria-invalid', 'true');
   expect(await kept()).toEqual([]);
   await again();
   await expect(email).toHaveValue('');
   await enter(LONG_ADDRESS.toUpperCase());
   await otp.fill(lastCode());
-  await page.locator('#account-sign-in').click();
   await expect(page.locator('#account-in-email')).toHaveText(LONG_ADDRESS);
   // The address alone, never the code.
   expect(await kept()).toEqual([LONG_ADDRESS]);
@@ -3234,7 +3586,6 @@ test('the email field offers the last address that signed in here, and only that
   await expect(email).toHaveValue(LONG_ADDRESS);
   await enter(ADDRESS);
   await otp.fill(lastCode());
-  await page.locator('#account-sign-in').click();
   await expect(page.locator('#account-in-email')).toHaveText(ADDRESS);
   expect(await kept()).toEqual([ADDRESS]);
   // It goes with its account.
@@ -3454,7 +3805,6 @@ for (const width of [320, 360, 390, 430])
       await expect(page.locator('#account-code-step')).toBeVisible();
       expect(await layoutProblems(page), `${language} code`).toEqual([]);
       await page.locator('#account-otp').fill(lastCode());
-      await page.locator('#account-sign-in').click();
       await expect(page.locator('#account-in')).toBeVisible();
       expect(await layoutProblems(page), `${language} signed in`).toEqual([]);
       // Once the sign-in's sync is done, so it redraws nothing after.
@@ -4138,7 +4488,7 @@ for (const { width, deleting } of [320, 360, 390, 430, 1280].flatMap((width) =>
     };
     const { page } = deleting
       ? await signedInDevice(browser, options)
-      : await simulatedSignIn(browser, options);
+      : await unansweredSignIn(browser, options);
     if (deleting) await askForDeletion(page);
     else await page.locator('#account-send').click();
     const form = page.locator(
@@ -4229,7 +4579,7 @@ for (const deleting of [false, true])
     const viewport = { width: 390, height: 700 };
     const { page } = deleting
       ? await signedInDevice(browser, { viewport })
-      : await simulatedSignIn(browser, { viewport });
+      : await unansweredSignIn(browser, { viewport });
     if (deleting) await askForDeletion(page);
     else await page.locator('#account-send').click();
     const otp = page.locator(deleting ? '#account-delete-otp' : '#account-otp');
@@ -4308,14 +4658,7 @@ for (const deleting of [false, true])
     await page.keyboard.insertText('048291');
     await shows('048291', [5], 'after 5');
     // A browser's or the system's own suggestion sets the field at once.
-    await otp.evaluate((input: HTMLInputElement) => {
-      Object.getOwnPropertyDescriptor(
-        HTMLInputElement.prototype,
-        'value',
-      )!.set!.call(input, '001234');
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    await fillIn(page, '001234');
     await expect(otp).toHaveValue('001234');
     expect((await boxesOf(otp)).digits).toEqual(drawn('001234'));
     await page.keyboard.press('ControlOrMeta+a');
@@ -4383,3 +4726,38 @@ test('an email address is text, never a link to an email app', async ({
         ]),
     ).toEqual([null, 'none']);
 });
+
+for (const how of ['a failing server', 'no connection'])
+  test(`the code that met ${how} still signs in, with one more request`, async ({
+    browser,
+  }) => {
+    const page = await device(browser);
+    await page.clock.install();
+    await mockTurnstile(page);
+    await page.reload();
+    const asked: string[] = [];
+    await page.route(SIGN_IN_PATH, async (route) => {
+      asked.push(route.request().method());
+      if (how === 'a failing server' && asked.length === 1)
+        await route.fulfill({ status: 503, json: {} });
+      else await route.fallback();
+    });
+    await openSignIn(page);
+    await page.locator('#account-email').fill(ADDRESS);
+    await page.locator('#account-send').click();
+    const otp = page.locator('#account-otp');
+    await expect(otp).toBeFocused();
+    if (how === 'no connection') await page.context().setOffline(true);
+    await otp.fill(lastCode());
+    await expect(page.locator('#account-code-hint')).toHaveText(
+      'Confirm code signs you in.',
+    );
+    await page.context().setOffline(false);
+    await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(true);
+    const failed = how === 'no connection' ? 0 : 1;
+    expect(asked).toHaveLength(failed);
+    await page.clock.runFor(REPEAT_MS);
+    await page.locator('#account-sign-in').dblclick();
+    await expect(page.locator('#account-in')).toBeVisible();
+    expect(asked).toHaveLength(failed + 1);
+  });

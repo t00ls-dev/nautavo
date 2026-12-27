@@ -62,6 +62,9 @@ export interface AccountView {
   code: string;
   /** The code typed was refused, until it is changed. */
   wrongCode: boolean;
+  /** The code sent signs in by itself once whole: only its first try does, as
+   * it has few and correcting one digit makes it whole again. */
+  byItself: boolean;
   /** What each button whose request is under way is doing, in English. */
   working: Partial<Record<SignInButton, string>>;
   /** The limits reached by asking for a code and by signing in. */
@@ -111,6 +114,8 @@ const addressOf = (typed: string) => typed.trim().toLowerCase();
 const rememberedEmail = (known: SyncAccount | undefined) =>
   readPreference(PREFERENCE.signInEmail) ?? known?.email ?? '';
 const TITLE = 'account-title';
+/** Better Auth's error for a code that is not the one sent. */
+const WRONG_CODE = 'INVALID_OTP';
 /** How long what is said of a sync stays empty at each press, so the same
  * words are heard again. */
 const SAID_AGAIN_MS = 100;
@@ -129,6 +134,10 @@ export class AccountStore extends Store<AccountView> {
   /** The first code's request under way, and New code's. */
   private request: { sending: boolean } | null = null;
   private resending: object | null = null;
+  /** The addresses whose last code had its one try by itself, or lost it. */
+  private readonly tried = new Set<string>();
+  /** The code last sent, by itself or not, and when last pressed. */
+  private pressed: { code: string; at: number } | null = null;
   /** Takes the sign-in's last notice away, if it still shows. */
   private dropNotice: () => void = () => undefined;
   /** What that notice is about and when it was last to be said. */
@@ -151,6 +160,7 @@ export class AccountStore extends Store<AccountView> {
       codeEmail: null,
       code: '',
       wrongCode: false,
+      byItself: true,
       working: {},
       codeLimit: null,
       signInLimit: null,
@@ -352,7 +362,12 @@ export class AccountStore extends Store<AccountView> {
   }
   /** Shows the code step for `address`. */
   private codeSent(address: string, wait: number | null): void {
-    this.show({ codeEmail: address, code: '', wrongCode: false });
+    this.show({
+      codeEmail: address,
+      code: '',
+      wrongCode: false,
+      byItself: !this.tried.has(address),
+    });
     this.spaceCodes(address, wait);
     this.followLimits();
     if (this.signingIn) focusOn('account-otp');
@@ -371,8 +386,21 @@ export class AccountStore extends Store<AccountView> {
     if (this.told && !limitOf(this.snapshot(), 'account-send'))
       this.clearNotice();
   }
-  typeCode(code: string): void {
+  /** Types the code, and signs in with the first one that gets whole, if it is
+   * `clear` that what was entered is that code. */
+  typeCode(code: string, clear: boolean): void {
     this.show({ code, wrongCode: false });
+    const { byItself, codeEmail } = this.snapshot();
+    if (!byItself || !isCode(code)) return;
+    // In doubt, or held back, as while New code is asked for: never sent later
+    // by itself.
+    if (!clear || this.held('account-sign-in')) this.triedCode(codeEmail);
+    else this.confirm();
+  }
+  /** The code sent to `address` had its one try by itself, or lost it. */
+  private triedCode(address: string | null): void {
+    if (address) this.tried.add(address);
+    this.show({ byItself: false });
   }
   /** Back to the code, selected, so typing replaces it. */
   private correctCode(): void {
@@ -430,6 +458,7 @@ export class AccountStore extends Store<AccountView> {
     }).then(
       (wait) =>
         settled(() => {
+          this.tried.delete(address);
           this.codeSent(address, wait);
           this.tell('success', 'Code sent.', 'account-otp');
         }),
@@ -466,7 +495,8 @@ export class AccountStore extends Store<AccountView> {
     ).then(
       (wait) =>
         settled(() => {
-          this.show({ code: '', wrongCode: false });
+          this.tried.delete(address);
+          this.show({ code: '', wrongCode: false, byItself: true });
           this.spaceCodes(address, wait);
           this.tell('success', 'Code sent.', 'account-resend');
         }),
@@ -498,13 +528,28 @@ export class AccountStore extends Store<AccountView> {
   }
   /** Signs in with the code typed. */
   confirm(): void {
+    const { code, codeEmail: address, wrongCode } = this.snapshot();
+    // A double tap, Enter held down or pressed right after the sixth digit:
+    // one press with it, even when the first request failed in between.
+    const at = Date.now();
+    const repeated =
+      this.pressed?.code === code && at - this.pressed.at < REPEAT_MS;
+    if (this.pressed?.code === code) this.pressed.at = at;
     if (this.held('account-sign-in')) return;
-    const { code, codeEmail: address } = this.snapshot();
     if (!isCode(code) || !address) {
       this.correctCode();
       this.tell('error', 'Enter the 6-digit code.', 'account-otp');
       return;
     }
+    // Refused already, as when Enter comes after the code went by itself:
+    // the same one again would only take another of its tries.
+    if (wrongCode) {
+      this.correctCode();
+      this.tell('error', refusal(400, WRONG_CODE, null), 'account-otp');
+      return;
+    }
+    if (repeated) return;
+    this.pressed = { code, at };
     this.clearNotice();
     this.progress('account-sign-in', 'Signing in…');
     void signIn(address, code).then(
@@ -527,10 +572,12 @@ export class AccountStore extends Store<AccountView> {
       },
       (error: unknown) => {
         this.progress('account-sign-in');
+        this.triedCode(address);
         // The field first: what is said after the focus moves is not cut.
+        // One changed meanwhile was not refused, and stays as it is.
         const wrong =
-          error instanceof AccountError && error.code === 'INVALID_OTP';
-        if (wrong) this.correctCode();
+          error instanceof AccountError && error.code === WRONG_CODE;
+        if (wrong && this.snapshot().code === code) this.correctCode();
         this.refused(
           'account-sign-in',
           error,

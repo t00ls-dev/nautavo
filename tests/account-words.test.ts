@@ -1,5 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { codeOf, syncedLine, syncNote } from '../src/account-words';
+import {
+  codeOf,
+  isClearCode,
+  syncedLine,
+  syncNote,
+} from '../src/account-words';
 import { translate } from '../src/i18n';
 import type { SyncAccount } from '../src/saved-routes';
 import type { SyncOutcome, SyncReason } from '../src/sync';
@@ -100,5 +105,51 @@ describe("A code's field keeps", () => {
     ['1234567 012345', '012345'],
   ])('the digits of %j', (typed, code) => {
     expect(codeOf(typed)).toBe(code);
+  });
+});
+
+describe('whether the text entered can be only one code', () => {
+  it.each([
+    '012345',
+    ' 012 345\n',
+    '0 1 2 3 4 5',
+    '012\u202f345',
+    '\ufeff\u200b012345\u200b',
+    '012-345',
+    '012\u2013345',
+    '012345 is your Nautavo verification code',
+    'It expires in 10 minutes: 012345.',
+    'Your code is 012 345.',
+  ])('yes: %j', (text) => {
+    expect(isClearCode(text)).toBe(true);
+  });
+  it.each([
+    '',
+    '01234',
+    '0123456',
+    '1234567890',
+    '012345678901',
+    '012345 987654',
+    '012345\n012345',
+    'Codes: 012345, 987654 and 555555',
+    '012 345 678',
+    '012 345 987 654',
+    '012345, or 987 654',
+    '012345, call 5551234567',
+    '10 min, 2026',
+    '12.345,6',
+    '01632 960123',
+    '0171-123456',
+    '+49 (30) 123456',
+    '012345-67',
+    '012345\u200b67',
+    'R$ 123456,78',
+    '10:30 012345',
+    '27-12-26',
+    '2026-12',
+    'Dec 10 2026',
+    '10:30:45',
+  ])('no: %j', (text) => {
+    expect(isClearCode(text)).toBe(false);
   });
 });

@@ -125,11 +125,18 @@ export function SignIn({ account }: { account: AccountStore }) {
         <CodeField
           id="account-otp"
           label="Enter the code we sent to your email"
-          aria-describedby="account-sent account-code-email"
+          aria-describedby="account-sent account-code-email account-code-hint"
           value={view.code}
           wrong={view.wrongCode}
-          onType={(typed) => account.typeCode(typed)}
+          onType={(typed, clear) => account.typeCode(typed, clear)}
         />
+        <p id="account-code-hint" className="hint account-code-hint">
+          {t(
+            view.byItself && !limitOf(view, 'account-sign-in')
+              ? 'The sixth digit signs you in.'
+              : 'Confirm code signs you in.',
+          )}
+        </p>
         <Check id="account-code-check" />
         <WaitingButton
           {...button('account-sign-in')}

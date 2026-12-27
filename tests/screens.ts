@@ -286,7 +286,6 @@ export async function* accountWalk(
   await expect(page.locator('#account-code-step')).toBeVisible();
   yield [page, 'My account, its code'];
   await page.locator('#account-otp').fill(lastCode());
-  await page.locator('#account-sign-in').click();
   await expect(page.locator('#account-in')).toBeVisible();
   yield [page, 'My account, signed in'];
   await page.locator('#account-delete').click();
