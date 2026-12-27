@@ -11,6 +11,8 @@ import {
   osrmFirstState,
   setLanguage,
   serverFailure,
+  hearSnackbar,
+  heard,
 } from './app-helpers';
 import { road, segmentsGpx } from './local-frame';
 import { mapReady, mockBasemap } from './map-helpers';
@@ -691,3 +693,30 @@ for (const [lang, separate] of [
     expect(highlights[0][0].points).toEqual(line[0].points);
     await expect(printedAscent(page, lang)).toContainText('100 m');
   });
+
+for (const language of ['en', 'pt'] as const)
+  for (const missing of ['style', 'tiles'] as const)
+    test(`the printed route says that its map is missing or incomplete without its ${missing}, in ${language} (#563)`, async ({
+      page,
+    }) => {
+      await setup(page);
+      await openRoute(page, language);
+      // The connection drops with the planner's map on screen.
+      await page.route('https://tiles.openfreemap.org/**', (route) =>
+        missing === 'tiles' && route.request().url().includes('/styles/')
+          ? route.fallback()
+          : route.abort(),
+      );
+      await hearSnackbar(page);
+      await exportAs(page, 'print-route');
+      await ready(page);
+      await downloadPdf(page);
+      const words =
+        language === 'pt'
+          ? 'Download do PDF iniciado. Um mapa dele falta ou está incompleto.'
+          : 'PDF download started. A map in it is missing or incomplete.';
+      await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+        words,
+      );
+      await expect.poll(async () => (await heard(page, words)).length).toBe(1);
+    });

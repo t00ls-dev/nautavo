@@ -1381,6 +1381,15 @@ test('a v1 route link still opens and is rewritten as a short v2 link', async ({
   expect(new URL(page.url()).hash.length).toBeLessThan(legacy.length);
 });
 
+/** `selector` stays within the screen's width, its text unclipped. */
+const fitsWidth = (page: Page, selector: string) =>
+  page.locator(selector).evaluate((e) => ({
+    inside: e.getBoundingClientRect().right <= innerWidth + 0.5,
+    whole:
+      e.scrollWidth <= e.clientWidth + 1 &&
+      e.scrollHeight <= e.clientHeight + 1,
+    page: document.documentElement.scrollWidth <= innerWidth,
+  }));
 test.describe('a route with the longest names the editor allows (#445)', () => {
   const letters = 'aZ09áçãõéÉñüß -.,ªºÀÕ';
   const words = (next: () => number, length: number) =>
@@ -1419,15 +1428,6 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
       route.points.at(-1)!.name,
     );
   }
-  /** `selector` stays within the screen's width, its text unclipped. */
-  const fitsWidth = (page: Page, selector: string) =>
-    page.locator(selector).evaluate((e) => ({
-      inside: e.getBoundingClientRect().right <= innerWidth + 0.5,
-      whole:
-        e.scrollWidth <= e.clientWidth + 1 &&
-        e.scrollHeight <= e.clientHeight + 1,
-      page: document.documentElement.scrollWidth <= innerWidth,
-    }));
   const widths = [320, 360, 390, 430];
 
   test("reopens after a reload, a language change, Help and What's new", async ({
@@ -3051,6 +3051,49 @@ test('a course waits for directions the Itinerary is already asking for (#452)',
   await expect(page.locator('#status')).not.toContainText('without turns');
   expect(matches).toHaveLength(3);
 });
+for (const language of ['en', 'pt'] as const)
+  test(`a course whose route changed while its directions came says that there is no file, in ${language} (#563)`, async ({
+    page,
+  }) => {
+    await setup(page);
+    await mockMatch(page);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let asked = 0;
+    await page.route('**/match/v1/driving/**', async (r) => {
+      asked++;
+      await held;
+      await r.fallback();
+    });
+    const files: string[] = [];
+    page.on('download', (file) => files.push(file.suggestedFilename()));
+    await page.goto(base);
+    await importRide(page);
+    if (language === 'pt') await setLanguage(page, 'pt');
+    await exportAs(page, 'download-tcx');
+    await expect.poll(() => asked).toBeGreaterThan(0);
+    await page.keyboard.press('Escape');
+    await hearSnackbar(page);
+    await page.locator('#reverse').click();
+    release();
+    const words =
+      language === 'pt'
+        ? 'Não exportada: a rota mudou enquanto isso. Exporte de novo.'
+        : 'Not exported: the route changed meanwhile. Export it again.';
+    const bar = page.locator('#snackbar .snackbar-bar');
+    await expect(bar.locator('.snackbar-message')).toHaveText(words);
+    await expect(bar).toHaveAttribute('data-kind', 'warning');
+    await expect.poll(async () => (await heard(page, words)).length).toBe(1);
+    expect(files).toEqual([]);
+    for (const { width, height } of SNACKBAR_SIZES) {
+      await page.setViewportSize({ width, height });
+      expect(await fitsWidth(page, '#snackbar .snackbar-bar')).toEqual({
+        inside: true,
+        whole: true,
+        page: true,
+      });
+    }
+  });
 test('failed directions are asked again on the next explicit use, never on their own (#452)', async ({
   page,
 }) => {

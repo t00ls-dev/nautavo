@@ -26,6 +26,7 @@ import {
   type SavedRoute,
   type SyncAnswer,
 } from '../src/saved-routes';
+import { EXPORT_PATH } from '../src/account-format';
 import { REPEAT_MS } from '../src/dom';
 import {
   ACCOUNT_BYTES,
@@ -57,6 +58,8 @@ import {
   setLanguage,
   snackbarSpeech,
   taken,
+  hearSnackbar,
+  heard,
 } from './app-helpers';
 import { bodyOf, favorite, record, uuid } from './library-fixture';
 
@@ -4807,3 +4810,84 @@ for (const how of ['a failing server', 'no connection'])
     await expect(page.locator('#account-in')).toBeVisible();
     expect(asked).toHaveLength(failed + 1);
   });
+
+for (const { language, width } of [
+  { language: 'pt', width: 320 },
+  { language: 'en', width: 1280 },
+] as const) {
+  const pt = language === 'pt';
+  test(`the account's data says that its download started, from My account and from the deletion (${language}, ${width} px) (#563)`, async ({
+    browser,
+  }) => {
+    const page = await device(browser, {
+      jar: new CookieJar(await signedIn(ADDRESS)),
+      sync: { active: true, email: ADDRESS },
+      language,
+      viewport: { width, height: 640 },
+    });
+    await openAccount(page);
+    const words = pt
+      ? 'Download dos dados da conta iniciado.'
+      : 'Account data download started.';
+    const bar = page.locator('#snackbar .snackbar-bar');
+    for (const [button, line] of [
+      ['#account-export', '#account-status'],
+      ['#account-delete-download', '#account-delete-error-1'],
+    ]) {
+      if (button !== '#account-export')
+        await page.locator('#account-delete').click();
+      await hearSnackbar(page);
+      await Promise.all([
+        page.waitForEvent('download'),
+        page.locator(button).click(),
+      ]);
+      await expect(bar.locator('.snackbar-message')).toHaveText(words);
+      await expect(bar).toHaveAttribute('data-kind', 'success');
+      await expect.poll(async () => (await heard(page, words)).length).toBe(1);
+      await expect(page.locator(line)).toHaveText('');
+      expect(await layoutProblems(page)).toEqual([]);
+      // Told again only once the first is past.
+      await bar.locator('.snackbar-dismiss').click();
+      await expect(bar).toHaveCount(0);
+      await page.waitForTimeout(REPEAT_MS);
+    }
+    // One that fails says why, and never that it started.
+    await page.route(`**${EXPORT_PATH}`, (route) =>
+      route.fulfill({ status: 500, json: {} }),
+    );
+    await page.locator('#account-delete-download').click();
+    await expect(page.locator('#account-delete-error-1')).not.toHaveText('');
+    await expect(bar).toHaveCount(0);
+  });
+
+  test(`signing out offline says that the account's session is still to end (${language}, ${width} px) (#563)`, async ({
+    browser,
+  }) => {
+    const page = await device(browser, {
+      jar: new CookieJar(await signedIn(ADDRESS)),
+      sync: { active: true, email: ADDRESS },
+      language,
+      viewport: { width, height: 640 },
+    });
+    await openAccount(page);
+    let ends = 0;
+    await page.route('**/api/auth/sign-out', (route) => {
+      ends++;
+      return route.fulfill({ json: { success: true } });
+    });
+    await hearSnackbar(page);
+    await page.context().setOffline(true);
+    await page.locator('#account-sign-out').click();
+    const words = pt
+      ? 'Você saiu neste aparelho. Mantenha esta página aberta: a conta encerra a sessão quando você estiver online.'
+      : 'Signed out on this device. Keep this page open: the account ends the session once you are online.';
+    await expect(page.locator('#snackbar .snackbar-message')).toHaveText(words);
+    await expect(page.locator('#account-out')).toBeVisible();
+    await expect.poll(async () => (await heard(page, words)).length).toBe(1);
+    expect(await layoutProblems(page)).toEqual([]);
+    expect(ends).toBe(0);
+    // What it says comes true.
+    await page.context().setOffline(false);
+    await expect.poll(() => ends).toBe(1);
+  });
+}

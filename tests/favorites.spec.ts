@@ -33,6 +33,9 @@ import {
   exportAs,
   geocodeRoute,
   pauseClock,
+  hearPage,
+  heardOnce,
+  said,
 } from './app-helpers';
 import { closeDevices, device } from './account-browser';
 import { failReads, type Failing, type Store } from './failing-reads';
@@ -782,8 +785,12 @@ test('a read that fails after one that worked keeps the last lists on screen and
       }),
     ),
   });
-  await expect(page.locator('#backup-status')).toHaveText(READ_FAILED);
+  // The import tells its own result, and Save backup what it cannot do.
+  await expect(page.locator('#backup-status')).toHaveText(
+    'Imported 1 route. Existing names were kept.',
+  );
   await notSaved(page);
+  await expect(page.locator('#backup-status')).toHaveText(READ_FAILED);
   await page.waitForTimeout(1000);
   expect(seen).toEqual([]);
   // Settings closed, the notice stays on the planner until its ×.
@@ -1923,3 +1930,188 @@ for (const ends of ['well', 'badly'] as const)
       saved ? ['Work', 'Zoo'] : ['Home', 'Work'],
     );
   });
+
+for (const language of LANGUAGES) {
+  const pt = language === 'pt';
+  test(`the favorite sheet says that it searches or finds the location, until it ends (${language}) (#563)`, async ({
+    browser,
+  }) => {
+    const page = await keeping(browser, {
+      language,
+      beforeReload: (page) => void holdLocation(page),
+    });
+    const say = pt
+      ? {
+          searching: 'Buscando…',
+          choose: 'Escolha um lugar.',
+          failed: 'A busca está indisponível agora.',
+          locating: 'Buscando sua localização…',
+          refused: 'Sua localização não está disponível.',
+          place: 'Minha localização',
+        }
+      : {
+          searching: 'Searching…',
+          choose: 'Choose a place.',
+          failed: 'Search is unavailable right now.',
+          locating: 'Finding your location…',
+          refused: 'Your location is not available.',
+          place: 'My location',
+        };
+    const asked: ((found: boolean) => void)[] = [];
+    await page.route(geocodeRoute('search'), async (route) => {
+      const found = await new Promise<boolean>((resolve) =>
+        asked.push(resolve),
+      );
+      if (found)
+        await route.fulfill({
+          json: [{ lat: '-22.9', lon: '-43.1', display_name: 'Rua do Porto' }],
+        });
+      else await route.fulfill({ status: 502, json: { error: 'upstream' } });
+    });
+    await openFavorites(page);
+    await editOf(page, 'Home', language).click();
+    const sheet = page.locator('#favorite-dialog'),
+      where = sheet.locator('#favorite-where'),
+      progress = sheet.locator('#favorite-progress'),
+      error = sheet.locator('#favorite-error');
+    const resting = (await sheet.boundingBox())!.height;
+    const search = async (text: string) => {
+      await where.fill(text);
+      await where.press('Enter');
+      await expect(progress).toHaveText(say.searching);
+      await expect.poll(() => asked.length).toBe(1);
+    };
+    await hearPage(page);
+    await search('Porto velho');
+    await heardOnce(page, say.searching);
+    for (const { width, height } of SNACKBAR_SIZES) {
+      await page.setViewportSize({ width, height });
+      expect(
+        await progress.evaluate((e) => {
+          const { left, right } = e.getBoundingClientRect();
+          return (
+            left >= 0 &&
+            right <= innerWidth &&
+            e.scrollWidth <= e.clientWidth + 1
+          );
+        }),
+      ).toBe(true);
+    }
+    asked.pop()!(false);
+    await expect(error).toHaveText(say.failed);
+    await expect(progress).toBeEmpty();
+    // The failure goes as another search starts, and its places are told.
+    await hearPage(page);
+    await search('Rua do Porto');
+    await expect(error).toBeHidden();
+    asked.pop()!(true);
+    await expect(progress).toHaveText(say.choose);
+    await heardOnce(page, say.choose);
+    await sheet.getByRole('button', { name: /Rua do Porto/ }).click();
+    await expect(progress).toBeEmpty();
+    // Typing on leaves a search behind, and what it says with it.
+    await search('Rua do Mar');
+    await where.fill('Rua do Mar 2');
+    await expect(progress).toBeEmpty();
+    asked.pop()!(true);
+    // The same for the location, refused and then found.
+    for (const coord of [null, [10, 20] as [number, number]]) {
+      await where.fill('');
+      // Its menu opens as the field takes the focus.
+      await sheet.locator('#favorite-name').focus();
+      await where.focus();
+      await hearPage(page);
+      await sheet.getByRole('option', { name: say.place }).click();
+      await expect(progress).toHaveText(say.locating);
+      await heardOnce(page, say.locating);
+      await answerLocation(page, coord);
+      if (!coord) await expect(error).toHaveText(say.refused);
+      await expect(progress).toBeEmpty();
+    }
+    await expect(where).toHaveValue('10.00000, 20.00000');
+    // At rest, the sheet is as tall as before.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    expect((await sheet.boundingBox())!.height).toBeCloseTo(resting, 0);
+  });
+
+  test(`a favorite an old tab keeps from being saved says so in the page's language (${language}) (#563)`, async ({
+    browser,
+  }) => {
+    // The storage answers as one that a tab with an older version holds.
+    const page = await keeping(browser, {
+      language,
+      beforeReload: (page) =>
+        void page.addInitScript(() => {
+          const open = Object.getOwnPropertyDescriptor(
+            IDBFactory.prototype,
+            'open',
+          )!.value as IDBFactory['open'];
+          IDBFactory.prototype.open = function (...args) {
+            const request = Reflect.apply(open, this, args);
+            Object.defineProperties(request, {
+              onsuccess: { set: () => undefined },
+              onblocked: {
+                set: (told: () => void) => setTimeout(told),
+              },
+            });
+            return request;
+          };
+        }),
+    });
+    await openFavorites(page);
+    await page.locator('#add-favorite').click();
+    const sheet = page.locator('#favorite-dialog');
+    await sheet.locator('#favorite-where').fill('-22.9, -43.1');
+    await sheet.locator('#favorite-name').fill('Porto');
+    await sheet.locator('#favorite-save').click();
+    await expect(sheet.locator('#favorite-error')).toHaveText(
+      pt
+        ? 'O armazenamento local de rotas está bloqueado por outra aba.'
+        : 'Local route storage is blocked by another tab.',
+    );
+    await expect(sheet).toBeVisible();
+  });
+
+  test(`an import says its result though a list can no longer be read (${language}) (#563)`, async ({
+    browser,
+  }) => {
+    const page = await failing(browser, [], { language });
+    await openArea(page, 'settings');
+    const status = page.locator('#backup-status');
+    await expect(page.locator('#backup-routes')).toBeEnabled();
+    const file = {
+      name: 'backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(
+        JSON.stringify({
+          format: 'nautavo-library',
+          version: 1,
+          routes: [],
+          favorites: [{ name: 'Porto', coord: [-22.9, -43.1] }],
+        }),
+      ),
+    };
+    // Its reads fail from here on, and its writes work.
+    await page.evaluate(() =>
+      (window as unknown as { failing: Failing }).failing.add('favorites'),
+    );
+    await hearPage(page);
+    await page.locator('#restore-routes').setInputFiles(file);
+    const result = pt
+      ? '0 rotas importadas e 1 favorito. Os nomes existentes foram mantidos.'
+      : 'Imported 0 routes and 1 favorite. Existing names were kept.';
+    await expect(status).toHaveText(result);
+    await page.waitForTimeout(500);
+    await expect(status).toHaveText(result);
+    // Save backup still tells what it cannot do, as it is tapped.
+    const refused = pt
+      ? 'Não foi possível ler todos os dados. Nenhum backup foi salvo.'
+      : READ_FAILED;
+    expect(await said(page)).not.toContain(refused);
+    await page.locator('#backup-routes').click();
+    await expect(status).toHaveText(refused);
+    // And the import did what it said.
+    await readsWork(page);
+    expect(await libraryEntry(page, 'favorites', 'porto')).toBeTruthy();
+  });
+}

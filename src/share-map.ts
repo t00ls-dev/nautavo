@@ -18,6 +18,8 @@ import { trackProjection } from './track-frame';
 export interface MapShot {
   /** The base map, `width` × `height` pixels, or null when it did not load. */
   image: HTMLCanvasElement | null;
+  /** The map was drawn with all it asked for. */
+  whole: boolean;
   /** Image pixel of a coordinate. */
   project: (coord: Coord) => [number, number];
 }
@@ -44,7 +46,8 @@ export async function mapShot(
     loadMapLibre().catch(() => null),
     fetchStyle(STYLE_URL),
   ]);
-  if (!ml || !base) return { image: null, project };
+  const none: MapShot = { image: null, whole: false, project };
+  if (!ml || !base) return none;
   const box = document.createElement('div');
   box.setAttribute('aria-hidden', 'true');
   box.style.cssText = `position:fixed;left:-${cssW + 100}px;top:0;width:${cssW}px;height:${cssH}px;pointer-events:none`;
@@ -65,6 +68,8 @@ export async function mapShot(
       transformRequest: countMapRequest,
     });
     const drawn = map;
+    // As its tiles do without a connection: the map comes without them.
+    let failed = false;
     reportMapResults(drawn);
     const loaded = await new Promise<boolean>((resolve) => {
       const timer = setTimeout(() => resolve(false), LOAD_TIMEOUT);
@@ -72,16 +77,16 @@ export async function mapShot(
         clearTimeout(timer);
         resolve(true);
       });
-      drawn.on('error', () => undefined);
+      drawn.on('error', () => (failed = true));
     });
-    if (!loaded && !drawn.isStyleLoaded()) return { image: null, project };
+    if (!loaded && !drawn.isStyleLoaded()) return none;
     const image = document.createElement('canvas');
     image.width = width;
     image.height = height;
     image.getContext('2d')!.drawImage(drawn.getCanvas(), 0, 0, width, height);
-    return { image, project };
+    return { image, whole: loaded && !failed, project };
   } catch {
-    return { image: null, project };
+    return none;
   } finally {
     map?.remove();
     box.remove();

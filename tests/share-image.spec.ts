@@ -8,6 +8,8 @@ import {
   mockRouting,
   openTab,
   setLanguage,
+  hearSnackbar,
+  heard,
 } from './app-helpers';
 import { road, segmentsGpx } from './local-frame';
 import { indexTrack } from '../src/track-position';
@@ -496,3 +498,34 @@ for (const lang of ['en', 'pt'] as const)
     expect(new Set(fit.buttons).size).toBe(1);
     for (const height of fit.formats) expect(height).toBeLessThan(30);
   });
+
+for (const language of ['en', 'pt'] as const)
+  for (const missing of ['style', 'tiles'] as const)
+    test(`the share image says that its map is missing or incomplete without its ${missing}, in ${language} (#563)`, async ({
+      page,
+    }) => {
+      await setup(page);
+      await openRoute(page, language);
+      // The connection drops with the planner's map on screen.
+      await page.route('https://tiles.openfreemap.org/**', (route) =>
+        missing === 'tiles' && route.request().url().includes('/styles/')
+          ? route.fallback()
+          : route.abort(),
+      );
+      await hearSnackbar(page);
+      await exportAs(page, 'share-image');
+      await expect(page.locator('#share-image-dialog')).toBeVisible();
+      await imageDrawn(page);
+      await Promise.all([
+        page.waitForEvent('download'),
+        page.locator('#share-image-download').click(),
+      ]);
+      const words =
+        language === 'pt'
+          ? 'Download da imagem iniciado. O mapa dela falta ou está incompleto.'
+          : 'Image download started. Its map is missing or incomplete.';
+      await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+        words,
+      );
+      await expect.poll(async () => (await heard(page, words)).length).toBe(1);
+    });

@@ -616,18 +616,26 @@ export class AccountStore extends Store<AccountView> {
     // Offline, the session ends on the Worker once the connection returns;
     // syncing stops here at once either way.
     const end = () => void signOut().catch(() => undefined);
-    if (!this.waitOnline(end)) end();
+    const waits = this.waitOnline(end);
+    if (!waits) end();
     track('account_used', { action: 'signed_out' });
     void stopSync().then(async () => {
       this.show({ message: '' });
       await this.read();
       // The button pressed is gone.
       this.focusTitle();
-      this.tell(
-        'success',
-        'Signed out. Your routes stay on this device.',
-        TITLE,
-      );
+      if (waits)
+        this.tell(
+          'info',
+          'Signed out on this device. Keep this page open: the account ends the session once you are online.',
+          TITLE,
+        );
+      else
+        this.tell(
+          'success',
+          'Signed out. Your routes stay on this device.',
+          TITLE,
+        );
     });
   }
   /** The Worker refused the session: it is over here too. Told in any area,
@@ -638,13 +646,18 @@ export class AccountStore extends Store<AccountView> {
     if (this.shown) this.focusTitle();
     this.tell('error', 'Your session ended. Sign in again.', TITLE);
   }
-  /** Hands the account's data over, telling `say` what is to be said. */
-  download(say = (message: string) => this.show({ message })): void {
+  /** Hands the account's data over from the button `from`, telling `say` what
+   * is to be said beside it. */
+  download(
+    from = 'account-export',
+    say = (message: string) => this.show({ message }),
+  ): void {
     say('');
     this.show({ exporting: true });
     void downloadAccountData(() => this.show({ exporting: false })).then(
-      (message) => {
-        if (message) say(message);
+      ({ message, started }) => {
+        if (started) this.tell('success', message, from);
+        else if (message) say(message);
       },
     );
   }

@@ -27,6 +27,8 @@ const count = (n: number, one: string, many: string) =>
  */
 export class BackupStore extends Store<BackupView> {
   private failed = false;
+  /** An import is under way, and its result is what is said. */
+  private importing = false;
   constructor(
     private library: LibraryStore,
     private favorites: FavoritesStore,
@@ -57,8 +59,8 @@ export class BackupStore extends Store<BackupView> {
         lists.routes.length + lists.favorites.length > 0);
     if (available !== this.snapshot().available) this.show({ available });
     // As it begins, with no tap, and gone once both are read: what an import
-    // says meanwhile stays.
-    if (failed && !this.failed) this.say(READ_FAILED, true);
+    // says meanwhile stays, and Save backup says it as it is tapped.
+    if (failed && !this.failed && !this.importing) this.say(READ_FAILED, true);
     else if (!failed && this.snapshot().message.text === READ_FAILED)
       this.say('');
     this.failed = failed;
@@ -96,6 +98,7 @@ export class BackupStore extends Store<BackupView> {
       this.say('Choose a backup smaller than 50 MB.', true);
       return;
     }
+    this.importing = true;
     try {
       const { routes, favorites } = await importLibraryBackup(
         parseLibraryBackup(await file.text()),
@@ -117,6 +120,8 @@ export class BackupStore extends Store<BackupView> {
       await Promise.all([this.library.read(), this.favorites.read()]);
     } catch {
       this.say('Could not import this route backup.', true);
+    } finally {
+      this.importing = false;
     }
   }
 }

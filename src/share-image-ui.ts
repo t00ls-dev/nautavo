@@ -64,7 +64,11 @@ import {
 
 const CREDIT = '© OpenStreetMap © OpenMapTiles';
 /** The map of an image with no line to frame: a plain background. */
-const NO_MAP: MapShot = { image: null, project: () => [0, 0] };
+const NO_MAP: MapShot = {
+  image: null,
+  whole: true,
+  project: () => [0, 0],
+};
 const SITE_HOST = new URL(import.meta.env.SITE_URL).host;
 
 type Mode = 'route' | 'activity';
@@ -115,6 +119,8 @@ export function setupShareImage(deps: {
   let mode: Mode = 'route',
     version = 0,
     blob: Blob | null = null,
+    /** Whether the map of the image made came whole. */
+    whole = true,
     previewUrl = '',
     brand: Promise<Brand> | null = null;
   /** Map pictures of this opening, by view: toggles do not redraw tiles. */
@@ -515,7 +521,10 @@ export function setupShareImage(deps: {
     return found;
   }
 
-  async function draw(o: Options): Promise<HTMLCanvasElement | null> {
+  async function draw(
+    o: Options,
+    drawn: (map: MapShot) => MapShot,
+  ): Promise<HTMLCanvasElement | null> {
     brand ??= Promise.all([loadImage(markUrl), loadImage(wordmarkUrl)]).then(
       ([mark, wordmark]) => ({ mark, wordmark }),
     );
@@ -534,7 +543,8 @@ export function setupShareImage(deps: {
         ctx,
         data,
         o.format,
-        (w, h) => shot(coords, w, h, { top: side, side, bottom: side }),
+        (w, h) =>
+          shot(coords, w, h, { top: side, side, bottom: side }).then(drawn),
         await brand,
       );
     } else {
@@ -546,7 +556,7 @@ export function setupShareImage(deps: {
         ctx,
         data,
         o.format,
-        (w, h, pad) => shot(coords, w, h, pad),
+        (w, h, pad) => shot(coords, w, h, pad).then(drawn),
         await brand,
       );
     }
@@ -560,13 +570,18 @@ export function setupShareImage(deps: {
     blob = null;
     shareButton.disabled = downloadButton.disabled = true;
     busy.textContent = t('Making the image…');
-    const made = await draw(options())
+    let complete = true;
+    const made = await draw(options(), (map) => {
+      complete &&= map.whole;
+      return map;
+    })
       .then((canvas) =>
         canvas && mine === version ? canvasBlob(canvas, 'image/png') : null,
       )
       .catch(() => null);
     if (mine !== version) return;
     blob = made;
+    whole = complete;
     const route = mode === 'route' ? deps.route() : null;
     busy.textContent = !made
       ? t('The image could not be made.')
@@ -635,12 +650,18 @@ export function setupShareImage(deps: {
     });
     if (result === 'cancelled') return;
     sheet.close();
-    if (result === 'downloaded')
+    const from = $('export');
+    if (!whole)
       notify({
-        kind: 'success',
-        message: 'Image download started.',
-        from: $('export'),
+        kind: 'warning',
+        message:
+          result === 'shared'
+            ? 'Image shared. Its map is missing or incomplete.'
+            : 'Image download started. Its map is missing or incomplete.',
+        from,
       });
+    else if (result === 'downloaded')
+      notify({ kind: 'success', message: 'Image download started.', from });
   }
 
   sheet.addEventListener('change', (event) => {
