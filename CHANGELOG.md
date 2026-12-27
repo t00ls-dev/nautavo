@@ -12,6 +12,10 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - Help starts with what most people look for: creating, saving, exporting and importing a route, and the account. Its index has five groups, long paragraphs are now shorter ones, and importing a file has a section of its own.
 - Help and What's new can also be read in Portuguese with JavaScript off.
 
+### Fixed
+
+- If you sign in to another account while the earlier one is still syncing, your saved routes and favorites are no longer taken as already synced with the new account, and those of the earlier account no longer show up in the new one.
+
 ## 2026-12-26
 
 ### Added
