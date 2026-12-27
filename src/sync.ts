@@ -167,7 +167,9 @@ async function call<T>(url: string, body?: string): Promise<T> {
  * Reads and applies the account's changes since the device's cursor, and
  * gives the cursor it ended at. A page is applied only while the cursor is
  * where it started; a backup restored meanwhile sets it back to the start
- * (#441), and reading goes on from there.
+ * (#441), and reading goes on from there, as it does from the start of
+ * another account signed in to meanwhile, whose device a late page of the
+ * earlier one never changes.
  */
 async function pull(): Promise<string> {
   let account = await syncAccount();
@@ -177,6 +179,12 @@ async function pull(): Promise<string> {
       `${SYNC_PATH}?after=${encodeURIComponent(cursor)}`,
     );
     if (page.account !== account?.account) {
+      const now = await syncAccount();
+      if (now?.account !== account?.account && now?.account !== page.account) {
+        account = now;
+        cursor = now?.cursor ?? '';
+        continue;
+      }
       account = await bindSyncAccount(page.account);
       // Another account than before: read it from the start.
       if (cursor !== account.cursor) {
@@ -184,9 +192,15 @@ async function pull(): Promise<string> {
         continue;
       }
     }
-    await applySynced(page.entries.map(readSynced), cursor, page.cursor);
-    const kept = (await syncAccount())?.cursor ?? '';
-    if (kept !== page.cursor) {
+    await applySynced(
+      page.entries.map(readSynced),
+      cursor,
+      page.cursor,
+      page.account,
+    );
+    account = await syncAccount();
+    const kept = account?.cursor ?? '';
+    if (account?.account !== page.account || kept !== page.cursor) {
       cursor = kept;
       continue;
     }
@@ -440,7 +454,7 @@ async function push(read: string): Promise<'sent' | 'stale' | 'moved'> {
           ]
         : [];
     });
-    await confirmSent(kept);
+    await confirmSent(kept, known?.account);
     await keep();
     // The account's space once this request's writes were done.
     if (known?.account) await keepSpace(known.account, space);

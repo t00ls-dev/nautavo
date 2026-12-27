@@ -2391,6 +2391,57 @@ test("drop the account's space on a sign-in to another account, and never keep a
   });
 });
 
+test('an Undo pressed after a sign-in to another account brings the route back as new to it', async ({
+  browser,
+}) => {
+  const cookie = await signedIn(ADDRESS);
+  const route = { ...record(), syncedAt: record().changedAt };
+  const page = await device(browser, {
+    jar: new CookieJar(cookie),
+    sync: { active: true, account: await userId(), email: ADDRESS },
+    rows: { routes: [route] },
+  });
+  await mockTurnstile(page);
+  await page.reload();
+  await openAccount(page);
+  await expect(page.locator('#account-synced')).toHaveText(/^Synced at /);
+  await openSavedRoutes(page);
+  await page
+    .getByRole('button', { name: `Delete saved route: ${route.name}` })
+    .click();
+  // Ana's account takes the deletion, and Bob signs in, before Undo leaves.
+  await openAccount(page);
+  await page.locator('#account-sync').click();
+  await expect.poll(() => libraryEntry(page, 'routes')).toEqual([]);
+  await page.locator('#account-sign-out').click();
+  await page.locator('#nav-plan').click();
+  await signIn(page, 'bob@example.com');
+  await openSavedRoutes(page);
+  await page
+    .locator('#library-status')
+    .getByRole('button', { name: 'Undo' })
+    .click();
+  await expect
+    .poll(async () => (await libraryEntry(page, 'routes')) as SavedRoute[])
+    .toHaveLength(1);
+  const [back] = (await libraryEntry(page, 'routes')) as SavedRoute[];
+  expect(back.name).toBe(route.name);
+  expect(back.syncedAt).toBeUndefined();
+  const bob = await userId();
+  await expect
+    .poll(
+      async () =>
+        (
+          await env.DB.prepare(
+            'SELECT "deleted" FROM "sync_entry" WHERE "userId" = ?1 AND "id" = ?2',
+          )
+            .bind(bob, route.id)
+            .first<{ deleted: number }>()
+        )?.deleted,
+    )
+    .toBe(0);
+});
+
 test("show the account's space on a device already up to date that kept none, without reading the account again or sending anything", async ({
   browser,
 }) => {

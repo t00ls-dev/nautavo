@@ -30,6 +30,13 @@ export interface LibraryView extends KeptView {
   refusals: ReadonlyMap<string, Refusal>;
   saving: boolean;
 }
+/** A saved route on screen: the version of it (its `changedAt`) that was
+ * opened or last saved, and the undo step it was on. */
+interface Opened {
+  id: string;
+  version: string;
+  mark: object;
+}
 const SAVE_FAILED = 'Could not save locally. Download the GPX to keep it.';
 
 /** A route's state as a link holds it, without the language. */
@@ -73,8 +80,8 @@ export class LibraryStore extends KeptStore<LibraryView> {
   /** The route on screen as the entry it was opened from has it. */
   private origin: Route | null = null;
   /** The saved route last opened or saved, with the undo step it was on. */
-  private opened: { id: string; mark: object } | null = null;
-  private undone = new WeakMap<object, { id: string; mark: object }>();
+  private opened: Opened | null = null;
+  private undone = new WeakMap<object, Opened>();
   constructor(private planner: PlannerSession) {
     super({
       routes: null,
@@ -166,7 +173,11 @@ export class LibraryStore extends KeptStore<LibraryView> {
   /** Shows a saved route as it was stored. False: editing is locked. */
   open(record: SavedRoute): boolean {
     if (!this.planner.openSaved(record)) return false;
-    this.opened = { id: record.id, mark: this.planner.mark };
+    this.opened = {
+      id: record.id,
+      version: record.changedAt,
+      mark: this.planner.mark,
+    };
     this.origin = this.planner.current.route;
     return true;
   }
@@ -179,14 +190,16 @@ export class LibraryStore extends KeptStore<LibraryView> {
     const { state, route } = this.planner.current;
     if (!route) return false;
     const { mark } = this.planner;
+    const { opened } = this;
     this.show({ saving: true });
     try {
       const record = await saveNamedRoute(
         structuredClone(state),
         structuredClone(route),
         replaces,
+        opened?.id === replaces ? opened?.version : undefined,
       );
-      this.opened = { id: record.id, mark };
+      this.opened = { id: record.id, version: record.changedAt, mark };
       for (const past of [ROUTE_NAME_TAKEN, SAVE_FAILED])
         this.planner.takeBack(past);
       await this.read();
@@ -204,7 +217,8 @@ export class LibraryStore extends KeptStore<LibraryView> {
     }
   }
   remove(id: string): Promise<void> {
-    return this.take(deleteSavedRoute(id), restoreSavedRoute, {
+    const shown = this.saved(id)?.changedAt;
+    return this.take(deleteSavedRoute(id, shown), restoreSavedRoute, {
       deleted: 'Saved route deleted.',
       restored: 'Saved route restored.',
       taken: ROUTE_NAME_TAKEN,
