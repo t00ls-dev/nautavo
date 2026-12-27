@@ -26,7 +26,7 @@ const TEXTS = {
       intro: 'Your code to sign in to Nautavo:',
       ignore: 'If you did not ask for it, ignore this email.',
       title: 'Your sign-in code',
-      lead: "Enter the code below on Nautavo's sign-in screen.",
+      lead: "Enter this code on Nautavo's sign-in screen.",
       why: 'Sent because a sign-in code was asked for this address.',
     },
     deletion: {
@@ -36,7 +36,7 @@ const TEXTS = {
       ignore:
         'If you did not ask for it, ignore this email: your account stays as it is.',
       title: 'Your code to delete the account',
-      lead: 'Enter the code below on Nautavo. The account is deleted only in the last step.',
+      lead: 'Enter this code on Nautavo. The account is deleted only in the last step.',
       why: "Sent because the account's deletion was asked for from a signed-in browser.",
     },
   },
@@ -48,7 +48,7 @@ const TEXTS = {
       intro: 'Seu código para entrar no Nautavo:',
       ignore: 'Se você não pediu, ignore este e-mail.',
       title: 'Seu código de entrada',
-      lead: 'Digite o código abaixo na tela de entrada do Nautavo.',
+      lead: 'Digite este código na tela de entrada do Nautavo.',
       why: 'Enviado porque um código de entrada foi pedido para este endereço.',
     },
     deletion: {
@@ -58,7 +58,7 @@ const TEXTS = {
       ignore:
         'Se você não pediu, ignore este e-mail: sua conta continua como está.',
       title: 'Seu código para excluir a conta',
-      lead: 'Digite o código abaixo no Nautavo. A conta só é excluída na última etapa.',
+      lead: 'Digite este código no Nautavo. A conta só é excluída na última etapa.',
       why: 'Enviado porque a exclusão da conta foi pedida em um navegador conectado a ela.',
     },
   },
@@ -85,9 +85,17 @@ const FONT = "system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
  * The email for `code` in `language`, for what `why` says: subject, text and HTML. The
  * HTML reads whole with images blocked, styles inline and no script, link
  * or tracking; its pictures come from `site`: the logo, named Nautavo by its
- * alt, and Navi, decoration with an empty alt. The six
- * digits stay one word, spaced by letter-spacing only, so a copy has no
- * spaces.
+ * alt, and Navi, decoration with an empty alt. The inline sizes are a
+ * phone's, for the clients that drop the style blocks; a wide screen gets
+ * larger ones. The code comes right after the title, but not sooner in the
+ * preview text, which starts with the hidden line. Its six digits are one
+ * word, spaced by letter-spacing only and alone in their element, so a double
+ * click takes them and nothing else, and `speak-as` asks a screen reader for
+ * one digit at a time. With a mouse, `user-select` lets a click take
+ * them too, and keeps the line break out of WebKit's triple click; Firefox
+ * keeps its own selection, already exact, since a double click there would
+ * take nothing. That rule has a style block of its own: a client that refuses
+ * it keeps the other.
  */
 function codeEmail(
   code: string,
@@ -111,38 +119,43 @@ function codeEmail(
 <meta name="supported-color-schemes" content="light">
 <title>${text.title}</title>
 <style>
-@media (max-width:480px){.n-pad{padding-left:16px!important;padding-right:16px!important}.n-hero-text{padding:20px 0 20px 16px!important}.n-title{font-size:24px!important;line-height:30px!important}.n-navi{width:72px!important;height:auto!important}.n-code{font-size:32px!important;letter-spacing:6px!important;padding-left:6px!important}}
+@media (min-width:481px){.n-pad{padding-left:28px!important;padding-right:28px!important}.n-hero-text{padding:24px 0 24px 24px!important}.n-title{font-size:28px!important;line-height:34px!important}.n-navi{width:96px!important;height:132px!important}.n-code{font-size:40px!important;letter-spacing:10px!important;padding-left:10px!important}}
+</style>
+<style>
+@media (hover:hover) and (pointer:fine){.n-code{-webkit-user-select:all;user-select:all;-moz-user-select:text}}
 </style>
 </head>
 <body style="margin:0;padding:0;background:${PAGE};font-family:${FONT}">
-<div style="display:none;max-height:0;overflow:hidden">${text.expiry}</div>
+<div style="display:none;max-height:0;overflow:hidden">${text.expiry} ${text.lead}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAGE}"><tr><td align="center" style="padding:24px 8px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;font-family:${FONT};background:#ffffff;border:1px solid ${LINE};border-radius:20px">
-<tr><td class="n-pad" style="padding:24px 28px 8px">
+<tr><td class="n-pad" style="padding:24px 16px 8px">
 <div style="font-size:24px;line-height:32px;font-weight:700;color:${INK}"><img src="${logo}" width="166" height="32" alt="Nautavo" style="display:block;width:166px;height:32px;border:0;font-size:24px;line-height:32px;font-weight:700;color:${INK}"></div>
 </td></tr>
-<tr><td class="n-pad" style="padding:16px 28px 0">
+<tr><td class="n-pad" style="padding:16px 16px 0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${MINT};border-radius:16px"><tr>
-<td class="n-hero-text" valign="middle" style="padding:24px 0 24px 24px">
-<h1 class="n-title" style="margin:0;font-size:28px;line-height:34px;font-weight:700;color:${INK}">${text.title}</h1>
-<p style="margin:10px 0 0;font-size:16px;line-height:24px;color:${MUTED}">${text.lead}</p>
+<td class="n-hero-text" valign="middle" style="padding:20px 0 20px 16px">
+<h1 class="n-title" style="margin:0;font-size:24px;line-height:30px;font-weight:700;color:${INK}">${text.title}</h1>
 </td>
-<td valign="bottom" align="right" width="96" style="padding:16px 20px 0 12px"><img class="n-navi" src="${navi}" width="96" height="132" alt="" style="display:block;width:96px;height:132px;border:0"></td>
+<td valign="bottom" align="right" width="72" style="padding:16px 20px 0 12px"><img class="n-navi" src="${navi}" width="72" height="99" alt="" style="display:block;width:72px;height:99px;border:0"></td>
 </tr></table>
 </td></tr>
-<tr><td class="n-pad" style="padding:20px 28px 0">
+<tr><td class="n-pad" style="padding:20px 16px 0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6faf9;border:2px solid #bfd9d2;border-radius:16px"><tr><td align="center" style="padding:20px 12px">
-<p class="n-code" style="margin:0;padding-left:10px;font-size:40px;font-variant-numeric:tabular-nums;line-height:48px;font-weight:700;letter-spacing:10px;color:${INK}">${code}</p>
+<p class="n-code" style="margin:0;padding-left:6px;font-size:32px;font-variant-numeric:tabular-nums;line-height:48px;font-weight:700;letter-spacing:6px;speak-as:digits;color:${INK}">${code}</p>
 <p style="margin:12px 0 0;font-size:15px;line-height:22px;color:${MUTED}">${text.expiry}</p>
 </td></tr></table>
 </td></tr>
-<tr><td class="n-pad" style="padding:20px 28px 0">
+<tr><td class="n-pad" style="padding:16px 16px 0">
+<p style="margin:0;font-size:16px;line-height:24px;color:${INK}">${text.lead}</p>
+</td></tr>
+<tr><td class="n-pad" style="padding:16px 16px 0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${LINE};border-bottom:1px solid ${LINE}"><tr><td style="padding:16px 0">
 <p style="margin:0;font-size:16px;line-height:24px;font-weight:700;color:${INK}">${text.share}</p>
 <p style="margin:4px 0 0;font-size:15px;line-height:22px;color:${MUTED}">${text.ignore}</p>
 </td></tr></table>
 </td></tr>
-<tr><td class="n-pad" style="padding:16px 28px 24px">
+<tr><td class="n-pad" style="padding:16px 16px 24px">
 <p style="margin:0;font-size:13px;line-height:20px;color:${MUTED}">${text.why}</p>
 </td></tr>
 </table>

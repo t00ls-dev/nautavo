@@ -58,6 +58,7 @@ import {
   count,
   ctx,
   deleteWith,
+  emailOf,
   env,
   lastCode,
   mocks,
@@ -226,6 +227,69 @@ describe('account routes', () => {
       );
     }
   });
+
+  it.each([
+    {
+      why: 'sign-in',
+      language: 'en',
+      subject: '012345 is your Nautavo code',
+      purpose: 'Your code to sign in to Nautavo:',
+      lead: "Enter this code on Nautavo's sign-in screen.",
+      expiry: 'It expires in 10 minutes and works once.',
+      share: 'Do not share this code.',
+      ignore: 'If you did not ask for it, ignore this email.',
+    },
+    {
+      why: 'sign-in',
+      language: 'pt',
+      subject: '012345 é o seu código do Nautavo',
+      purpose: 'Seu código para entrar no Nautavo:',
+      lead: 'Digite este código na tela de entrada do Nautavo.',
+      expiry: 'Ele vale por 10 minutos e funciona uma vez.',
+      share: 'Não compartilhe este código.',
+      ignore: 'Se você não pediu, ignore este e-mail.',
+    },
+    {
+      why: 'deletion',
+      language: 'en',
+      subject: '012345 is your code to delete your Nautavo account',
+      purpose: 'Your code to delete your Nautavo account:',
+      lead: 'Enter this code on Nautavo. The account is deleted only in the last step.',
+      expiry: 'It expires in 10 minutes and works once.',
+      share: 'Do not share this code.',
+      ignore:
+        'If you did not ask for it, ignore this email: your account stays as it is.',
+    },
+    {
+      why: 'deletion',
+      language: 'pt',
+      subject: '012345 é o código para excluir sua conta do Nautavo',
+      purpose: 'Seu código para excluir sua conta do Nautavo:',
+      lead: 'Digite este código no Nautavo. A conta só é excluída na última etapa.',
+      expiry: 'Ele vale por 10 minutos e funciona uma vez.',
+      share: 'Não compartilhe este código.',
+      ignore:
+        'Se você não pediu, ignore este e-mail: sua conta continua como está.',
+    },
+  ] as const)(
+    'give the six digits alone in both parts of the $why email, in $language',
+    async ({ why, language, subject, purpose, ...says }) => {
+      const { subject: line, text, html } = await emailOf(why, language);
+      expect(line).toBe(subject);
+      // The plain text: what the code is for, then the code on its own line.
+      expect(text).toBe(
+        `${purpose}\n\n012345\n\n${says.expiry}\n${says.share} ${says.ignore}\n`,
+      );
+      // The HTML: once, whole and alone in its element.
+      expect(html.split('012345')).toHaveLength(2);
+      expect(html).toMatch(/<p class="n-code"[^>]*>012345<\/p>/);
+      for (const words of Object.values(says)) expect(html).toContain(words);
+      // The preview text starts with the hidden line, which has no code.
+      const hidden = `overflow:hidden">${says.expiry} ${says.lead}</div>`;
+      expect(html).toContain(hidden);
+      expect(html.indexOf(hidden)).toBeLessThan(html.indexOf('012345'));
+    },
+  );
 
   it('take a code once, within 3 tries and 10 minutes, and only the latest', async () => {
     await askCode('ana@example.com');

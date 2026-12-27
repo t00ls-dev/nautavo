@@ -35,6 +35,7 @@ import {
 import {
   ask,
   count,
+  emailOf,
   env,
   lastCode,
   mocks,
@@ -1142,25 +1143,39 @@ test('a wrong code is selected to type over, one spent or a failure leaves the f
   expect(signIns).toEqual(['123456', '654321', '654321']);
 });
 
-test('a code pasted with spaces keeps its six digits and waits for Confirm code', async ({
-  browser,
-}) => {
-  const { page, signIns, send, otp, confirm, notice } =
-    await simulatedSignIn(browser);
+/** A code as an email may give it to a copy, with what comes around it: the
+ * spaces and line breaks of a selection, no-break, thin and zero-width ones
+ * included. */
+const PASTED = [
+  '012345',
+  '012 345',
+  '012\u00a0345',
+  ' 0 1 2 3 4 5 ',
+  '012\u202f345\n',
+  '012 345 678',
+  '\n\n012345\n\n',
+  '\r\n 012345\r\n',
+  '\u00a0012345\u00a0',
+  '\ufeff\u200b012345\u200b',
+];
+/** Pastes each of them in `otp`, which keeps the six digits. */
+async function pasteCodes(page: Page, otp: Locator) {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-  await send.click();
-  for (const pasted of [
-    '012 345',
-    '012\u00a0345',
-    ' 0 1 2 3 4 5 ',
-    '012\u202f345\n',
-    '012 345 678',
-  ]) {
+  for (const pasted of PASTED) {
     await otp.fill('');
     await page.evaluate((text) => navigator.clipboard.writeText(text), pasted);
     await otp.press('ControlOrMeta+V');
     await expect(otp, JSON.stringify(pasted)).toHaveValue('012345');
   }
+}
+
+test('a code pasted with spaces keeps its six digits and waits for Confirm code', async ({
+  browser,
+}) => {
+  const { page, signIns, send, otp, confirm, notice } =
+    await simulatedSignIn(browser);
+  await send.click();
+  await pasteCodes(page, otp);
   // As typed, no more than six.
   await page.keyboard.type('9');
   await expect(otp).toHaveValue('012345');
@@ -1174,6 +1189,57 @@ test('a code pasted with spaces keeps its six digits and waits for Confirm code'
   await expect(notice).toHaveText('Enter the 6-digit code.');
   expect(signIns).toHaveLength(1);
 });
+
+test('the deletion takes a pasted code the same way, and also waits for Confirm code', async ({
+  browser,
+}) => {
+  const { page, asked } = await signedInDevice(browser);
+  await askForDeletion(page);
+  await pasteCodes(page, page.locator('#account-delete-otp'));
+  await deletionStepIs(page, 3);
+  expect(asked.count('/deletion/confirm')).toBe(0);
+});
+
+for (const why of ['sign-in', 'deletion'] as const)
+  for (const language of ['en', 'pt'] as const)
+    test(`the ${why} email in ${language} fits a phone and gives the six digits alone to a click`, async ({
+      browser,
+    }) => {
+      const { html } = await emailOf(why, language);
+      const page = await browser.newPage();
+      // Images blocked, as an email app may do.
+      await page.route('**', (route) => route.abort());
+      const selected = () => page.evaluate(() => getSelection()!.toString());
+      // As sent, and by an app that keeps only the inline styles.
+      for (const styled of [true, false]) {
+        await page.setContent(
+          styled ? html : html.replace(/<style>[^]*?<\/style>/g, ''),
+        );
+        const code = page.getByText('012345', { exact: true });
+        for (const width of [320, 360, 390, 430, 1280]) {
+          await page.setViewportSize({ width, height: 700 });
+          expect(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth - innerWidth,
+            ),
+            `${width} px, ${styled ? 'styled' : 'inline styles only'}`,
+          ).toBeLessThanOrEqual(0);
+          // One line, seen without scrolling.
+          await expect(code).toHaveCSS('line-height', '48px');
+          const box = (await code.boundingBox())!;
+          expect(box.height).toBe(48);
+          expect(box.y + box.height).toBeLessThan(700);
+          for (const clickCount of [2, 3]) {
+            await code.click({ clickCount });
+            expect(await selected()).toBe('012345');
+          }
+        }
+        await page.locator('h1').click();
+        await code.click();
+        expect(await selected()).toBe(styled ? '012345' : '');
+      }
+      await page.close();
+    });
 
 test('leaving My account while the check is awaited asks for no code, and the sign-in starts again on return', async ({
   browser,
