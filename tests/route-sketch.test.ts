@@ -15,7 +15,21 @@ const spiral = (points: number, laps: number, wide = 0.05): Coord[] =>
       -22.9 + wide * (0.4 + 0.6 * t) * Math.sin(turn),
       -43.2 + 1.7 * wide * (0.4 + 0.6 * t) * Math.cos(turn),
     ];
-  });
+  }); /** A road with two corners. */
+const CORNERS: Coord[] = [
+  [0, 0],
+  [0, 1],
+  [1, 1],
+  [1, 2],
+];
+/** A straight road of the points `at` gives, each with a way out and back. */
+const spurs = (at: (i: number) => Coord, [north, east]: Coord): Coord[] =>
+  Array.from({ length: 31 }, (_, i) => at(i)).flatMap(([lat, lon]) => [
+    [lat, lon],
+    [lat + north, lon + east],
+    [lat, lon],
+  ]);
+
 describe('the drawing of a saved route', () => {
   for (const [what, track] of [
     ['a spiral', [spiral(4000, 3)]],
@@ -29,6 +43,27 @@ describe('the drawing of a saved route', () => {
       'a road of sharp bends',
       [Array.from({ length: 90 }, (_, i): Coord => [(i % 2) * 0.04, i / 90])],
     ],
+    // What is left out, as drawn already, ends far from where it began.
+    [
+      'a road taken out, back and then left',
+      [[...CORNERS, ...[...CORNERS].reverse(), [-1, 0], [-1, 2]]],
+    ],
+    [
+      'laps and a way out from the far side',
+      [
+        [
+          ...Array.from({ length: 1050 }, (_, i): Coord => [
+            Math.sin((Math.PI * i) / 150),
+            2 * Math.cos((Math.PI * i) / 150),
+          ]),
+          [-2, -2],
+          [-2, 2],
+        ],
+      ],
+    ],
+    // Straight out and back, a little over a pixel, by the same way.
+    ['spurs to the east', [spurs((i) => [i / 30, 0], [0, 0.033])]],
+    ['spurs to the north', [spurs((i) => [80, i / 30], [0.0056, 0])]],
     ['100,000 points', [spiral(100_000, 5)]],
   ] as [string, Coord[][]][])
     it(`keeps the shape of ${what}, to a pixel`, () => {

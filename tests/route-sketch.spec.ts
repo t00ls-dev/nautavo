@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Coord } from '../src/core';
 import { LIBRARY_FORMAT, LIBRARY_VERSION } from '../src/library-format';
-import { libraryKey, type SavedRoute } from '../src/saved-routes';
+import { libraryKey, UNDATED, type SavedRoute } from '../src/saved-routes';
 import {
   anotherTab,
   closeDevices,
@@ -132,6 +132,26 @@ test('each saved route shows the shape of its own line, its segments apart, and 
   await expect(row(page, 6).locator('.library-open')).toBeEnabled();
 });
 
+/** How many rows are in view, and how many of them have their line. */
+const rowsInView = (page: Page) =>
+  page.evaluate(() => {
+    const list = document
+      .querySelector('#saved-list')!
+      .closest('.area-body')!
+      .getBoundingClientRect();
+    const rows = [
+      ...document.querySelectorAll<HTMLElement>('#saved-list [data-entry]'),
+    ].filter((row) => {
+      const box = row.querySelector('.route-sketch')!.getBoundingClientRect();
+      return box.bottom > list.top && box.top < list.bottom;
+    });
+    return {
+      rows: rows.length,
+      drawn: rows.filter((row) => row.querySelector('.route-sketch path'))
+        .length,
+    };
+  });
+
 test('of 50 saved routes only those in view are drawn, each once, offline, asking and keeping nothing', async ({
   browser,
 }) => {
@@ -167,37 +187,38 @@ test('of 50 saved routes only those in view are drawn, each once, offline, askin
     ]);
   const before = await preferences();
 
+  // Each area draws the brand anew in its head, and some browsers ask for its
+  // two pictures again: Saved opens on its other tab, chosen before it is
+  // shown, until they are there, so whatever is asked from then on is the
+  // list's or its drawings'.
+  await page.locator('#saved-tab-places').dispatchEvent('click');
+  await openArea(page, 'saved');
+  await expect
+    .poll(() =>
+      page
+        .locator('#saved-area .area-head img')
+        .evaluateAll((all) =>
+          (all as HTMLImageElement[]).map(
+            (image) => image.complete && image.naturalWidth > 0,
+          ),
+        ),
+    )
+    .toEqual([true, true]);
+  await page.waitForTimeout(500);
+  expect(await sketched()).toEqual([]);
+
   await page.context().setOffline(true);
   const asked: string[] = [];
   page.on('request', (request) => asked.push(request.url()));
-  await openSavedRoutes(page);
-  /** The rows in view, by their id, and those of them with a line. */
-  const inView = () =>
-    page.evaluate(() => {
-      const list = document
-        .querySelector('#saved-list')!
-        .closest('.area-body')!
-        .getBoundingClientRect();
-      const rows = [
-        ...document.querySelectorAll<HTMLElement>('#saved-list [data-entry]'),
-      ].filter((row) => {
-        const box = row.querySelector('.route-sketch')!.getBoundingClientRect();
-        return box.bottom > list.top && box.top < list.bottom;
-      });
-      return {
-        rows: rows.length,
-        drawn: rows.filter((row) => row.querySelector('.route-sketch path'))
-          .length,
-      };
-    });
+  await page.locator('#saved-tab-routes').click();
   const allDrawn = async () => {
-    const { rows, drawn } = await inView();
+    const { rows, drawn } = await rowsInView(page);
     return rows > 3 && rows === drawn;
   };
   await expect.poll(allDrawn).toBe(true);
   // The rows in view and no other.
   await page.waitForTimeout(500);
-  const first = (await inView()).rows;
+  const first = (await rowsInView(page)).rows;
   expect(first).toBeLessThan(20);
   await expect(lines(page)).toHaveCount(first);
 
@@ -214,6 +235,45 @@ test('of 50 saved routes only those in view are drawn, each once, offline, askin
   expect(asked).toEqual([]);
   expect(await preferences()).toEqual(before);
   expect(await libraryEntry(page, 'routes')).toEqual(kept);
+});
+
+test('a row out of view or gone before its turn takes its drawing back', async ({
+  browser,
+}) => {
+  const page = await device(browser, {
+    viewport: PHONE,
+    rows: { routes: Array.from({ length: 50 }, (_, i) => saved(i + 1)) },
+  });
+  // The drawings wait for the test to begin.
+  const swap = await replaceInApp(
+    page,
+    'if (!working) setTimeout(work);',
+    'Object.assign(window, { waiting, drawNow: work });',
+  );
+  await page.reload();
+  await openSavedRoutes(page);
+  expect(swap.done).toBe(true);
+  const asked = () =>
+    page.evaluate(
+      () => (window as unknown as { waiting?: Set<unknown> }).waiting?.size,
+    );
+  const askedInView = async () => {
+    const [waiting, rows] = [await asked(), (await rowsInView(page)).rows];
+    return rows > 3 && waiting === rows;
+  };
+  await expect.poll(askedInView).toBe(true);
+  // Scrolled past: only those in view now wait.
+  await row(page, 50).scrollIntoViewIfNeeded();
+  await expect.poll(askedInView).toBe(true);
+  // Every entry goes, and what waited goes with its row.
+  const library = await libraryOf(page);
+  await library.evaluate(async (library) => {
+    for (const { id } of await library.listSavedRoutes())
+      await library.deleteSavedRoute(id);
+    library.libraryChanges.dispatchEvent(new Event('synced'));
+  });
+  await expectSaved(page, { routes: 0 });
+  expect(await asked()).toBe(0);
 });
 
 test('a change of the list redraws only the route that changed', async ({
@@ -271,8 +331,8 @@ test('a route saved again, renamed, restored, imported, synced or changed in ano
   await expectSaved(page, { routes: 3 });
   await expectOwnLines(page);
 
-  // An entry with no date imported, deleted, and another geometry imported
-  // under its id: nothing but the drawing's own version tells them apart.
+  // Imported with no date, deleted, and imported under its id with another
+  // geometry.
   const restore = async (n: number, turns: number) => {
     const { id, name, state, route } = saved(n, [wave(turns)]);
     await openArea(page, 'settings');
@@ -297,9 +357,28 @@ test('a route saved again, renamed, restored, imported, synced or changed in ano
   await expectSaved(page, { routes: 3 });
   await restore(4, 6);
 
+  // The same done in another tab: this list sees both at once in its next
+  // read, and only the date shown tells the two undated entries apart.
+  const undated = (turns: number, updatedAt: string) => ({
+    ...saved(5, [wave(turns)]),
+    changedAt: UNDATED,
+    updatedAt,
+  });
+  const library = await libraryOf(page);
+  const readAgain = () =>
+    library.evaluate(({ libraryChanges }) =>
+      libraryChanges.dispatchEvent(new Event('synced')),
+    );
+  await putRows(page, { routes: [undated(5, '2026-12-01T00:00:00.000Z')] });
+  await readAgain();
+  await expectSaved(page, { routes: 5 });
+  await expectOwnLines(page);
+  await putRows(page, { routes: [undated(7, '2026-12-01T00:01:00.000Z')] });
+  await readAgain();
+  await expectOwnLines(page);
+
   // A version that arrives from the account.
   await putRows(page, {}, { account: 'account' });
-  const library = await libraryOf(page);
   const arrives = {
     ...saved(3, [wave(8)]),
     changedAt: '2026-12-01T00:00:00.000Z',
@@ -331,7 +410,7 @@ test('a route saved again, renamed, restored, imported, synced or changed in ano
     routes: [{ ...saved(2, [wave(9)]), changedAt: '2026-12-02T00:00:00.000Z' }],
   });
   await row(page, 4).getByRole('button').last().click();
-  await expectSaved(page, { routes: 3 });
+  await expectSaved(page, { routes: 4 });
   await expectOwnLines(page);
 });
 

@@ -1949,8 +1949,9 @@ div.step-item {
   text-wrap: balance;
   margin: 4px 0 0;
 }
-/* Saved routes and favorite places share one row (#213): an icon, the name
-   with a detail line (the row's main action) and icon actions. */
+/* Saved routes and favorite places share one row (#213): the drawing of the
+   route's line or the place's icon, the name with a detail line (the row's
+   main action) and icon actions. */
 .library-row {
   display: flex;
   align-items: center;

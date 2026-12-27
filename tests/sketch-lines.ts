@@ -40,12 +40,12 @@ export function distance([x, y]: Place, lines: Place[][]): number {
       const [ax, ay] = line[Math.max(0, i - 1)];
       const [dx, dy] = [bx - ax, by - ay];
       const length = dx * dx + dy * dy;
-      const along = length
+      const part = length
         ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / length))
         : 0;
       nearest = Math.min(
         nearest,
-        Math.hypot(x - ax - along * dx, y - ay - along * dy),
+        Math.hypot(x - ax - part * dx, y - ay - part * dy),
       );
     });
   return nearest;
@@ -84,15 +84,31 @@ function placed(track: Coord[][]): Place[][] {
     ]),
   );
 }
-/** How far the points of `track` are from the drawing `path` at most, and the
- * drawing's from the track, in pixels. */
+/** Places all along `lines`, at most half a pixel from one to the next. */
+const along = (lines: Place[][]): Place[] =>
+  lines.flatMap((line) =>
+    line.flatMap(([x, y], i): Place[] => {
+      const [fromX, fromY] = line[Math.max(0, i - 1)];
+      const parts = Math.max(
+        1,
+        Math.ceil(2 * Math.hypot(x - fromX, y - fromY)),
+      );
+      return Array.from({ length: parts }, (_, n) => {
+        const part = (n + 1) / parts;
+        return [fromX + (x - fromX) * part, fromY + (y - fromY) * part];
+      });
+    }),
+  );
+/** How far the lines of `track` are from the drawing `path` at most, and the
+ * drawing's lines from the track, in pixels: all along both, not only at the
+ * points they turn at. */
 export function apart(path: string, track: Coord[][]) {
   const drawing = lineOf(path);
   const lines = placed(track);
   const far = (points: Place[], of: Place[][]) =>
     points.reduce((most, p) => Math.max(most, distance(p, of)), 0);
   return {
-    missing: far(lines.flat(), drawing),
-    added: far(drawing.flat(), lines),
+    missing: far(along(lines), drawing),
+    added: far(along(drawing), lines),
   };
 }
