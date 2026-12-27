@@ -126,6 +126,8 @@ async function signIn(page: Page, address = ADDRESS) {
   await page.locator('#account-sign-in').click();
   await expect(page.locator('#account-in')).toBeVisible();
 }
+/** Six digits that are not the code just sent. */
+const otherCode = () => (lastCode() === '000000' ? '111111' : '000000');
 
 test('sign in with a code, sync the routes here, then sign out keeping them', async ({
   browser,
@@ -3013,7 +3015,7 @@ test('the deletion says why a code was not sent, taken or replaced, and stays wh
   // Wrong: selected to type over, and said.
   const otp = page.locator('#account-delete-otp');
   const first = lastCode();
-  await otp.fill(first === '000000' ? '111111' : '000000');
+  await otp.fill(otherCode());
   await page.locator('#account-delete-check-code').click();
   await expect(said(3)).toHaveText('Wrong code. Check it and try again.');
   await expect(otp).toBeFocused();
@@ -3171,6 +3173,70 @@ test("a phone's keyboard leaves the deletion's field and buttons in view", async
     expect(box.y, control).toBeGreaterThanOrEqual(0);
     expect(box.y + box.height, control).toBeLessThanOrEqual(508);
   }
+});
+
+test('the email field offers the last address that signed in here, and only that one', async ({
+  browser,
+}) => {
+  const page = await device(browser);
+  await mockTurnstile(page);
+  await page.reload();
+  const email = page.locator('#account-email');
+  const otp = page.locator('#account-otp');
+  /** The addresses in the page's own storage. */
+  const kept = () =>
+    page.evaluate(() =>
+      Object.values(localStorage).filter((value) => value.includes('@')),
+    );
+  /** Loads the page again, still on My account, signed out. */
+  const again = async () => {
+    await page.reload();
+    await expect(page.locator('#account-out')).toBeVisible();
+  };
+  const enter = async (address: string) => {
+    await email.fill(address);
+    await page.locator('#account-send').click();
+    await expect(otp).toBeFocused();
+  };
+  await openSignIn(page);
+  await expect(email).toHaveValue('');
+  // A code asked for, or a wrong one, signs nobody in: nothing is kept.
+  await enter('typo@example.com');
+  await otp.fill(otherCode());
+  await page.locator('#account-sign-in').click();
+  await expect(otp).toHaveAttribute('aria-invalid', 'true');
+  expect(await kept()).toEqual([]);
+  await again();
+  await expect(email).toHaveValue('');
+  await enter(LONG_ADDRESS.toUpperCase());
+  await otp.fill(lastCode());
+  await page.locator('#account-sign-in').click();
+  await expect(page.locator('#account-in-email')).toHaveText(LONG_ADDRESS);
+  // The address alone, never the code.
+  expect(await kept()).toEqual([LONG_ADDRESS]);
+  await page.locator('#account-sign-out').click();
+  await expect(email).toHaveValue(LONG_ADDRESS.toUpperCase());
+  await again();
+  await expect(email).toHaveValue(LONG_ADDRESS);
+  // It can be changed, and one that did not sign in does not take its place.
+  await email.fill('typo@example.com');
+  await again();
+  await expect(email).toHaveValue(LONG_ADDRESS);
+  await enter(ADDRESS);
+  await otp.fill(lastCode());
+  await page.locator('#account-sign-in').click();
+  await expect(page.locator('#account-in-email')).toHaveText(ADDRESS);
+  expect(await kept()).toEqual([ADDRESS]);
+  // It goes with its account.
+  await confirmDeletion(page);
+  await page.locator('#account-delete-confirm').click();
+  await expect(page.locator('#account-delete-done-title')).toBeFocused();
+  expect(await kept()).toEqual([]);
+  await page.locator('#account-delete-saved').click();
+  await page.locator('#nav-account').click();
+  await expect(email).toHaveValue('');
+  await again();
+  await expect(email).toHaveValue('');
 });
 
 test('an ended session asks to sign in again, with its address, and stops syncing', async ({

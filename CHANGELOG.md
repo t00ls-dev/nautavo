@@ -15,6 +15,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - The color of the wind on the map shows how strong it is, no longer its direction: gray for calm and light, amber for moderate and red for strong and very strong wind. The arrow and the words tell the direction, and the cards say both, such as Light headwind. Wind with no direction or no speed in the forecast has a dashed border.
 - Printed route: the wind arrows on the map are thicker the stronger the wind and, in color, use the same colors.
 - The email with the code to sign in or to delete the account shows the code sooner, right after its title, and fits small phones in email apps that drop part of its styles. With a mouse, where the email app allows it, one click selects the six digits.
+- My account fills in the email you last signed in with in this browser, until you delete that account here; you can type another one.
 
 ### Fixed
 

@@ -30,6 +30,12 @@ export const PREFERENCE = {
   /** Development in Settings, only in a development build: 'on' to show
    * Turnstile while it checks, or absent for off (src/dev-settings.ts). */
   showTurnstile: 'show-turnstile',
+  /**
+   * The address of the last sign-in by email code that succeeded in this
+   * browser, offered again by the email field (src/app/account/sign-in.ts).
+   * Only that way of signing in writes it; deleting its account removes it.
+   */
+  signInEmail: 'sign-in-email',
   /** The planner map's center and zoom when the page was last left. */
   lastView: 'last-view',
   /**

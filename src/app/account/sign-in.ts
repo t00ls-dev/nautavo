@@ -21,6 +21,7 @@ import { track } from '../../analytics';
 import { byId, REPEAT_MS } from '../../dom';
 import { pause } from '../../http';
 import { onlineAttempt } from '../../offline';
+import { PREFERENCE, readPreference, writePreference } from '../../preferences';
 import {
   bindSyncAccount,
   libraryChanges,
@@ -104,6 +105,11 @@ export function heldBack(view: AccountView, button: SignInButton): boolean {
   return busy !== undefined || limitOf(view, button) !== null;
 }
 const addressOf = (typed: string) => typed.trim().toLowerCase();
+/** The address the email field starts with: the last one that signed in with a
+ * code in this browser. Browsers that signed in before it was kept have only
+ * the account's, which a code was then the only way to sign in to. */
+const rememberedEmail = (known: SyncAccount | undefined) =>
+  readPreference(PREFERENCE.signInEmail) ?? known?.email ?? '';
 const TITLE = 'account-title';
 /** How long what is said of a sync stays empty at each press, so the same
  * words are heard again. */
@@ -230,7 +236,7 @@ export class AccountStore extends Store<AccountView> {
       return;
     }
     const { codeEmail, email, known } = this.snapshot();
-    if (!codeEmail && !email && known?.email) this.show({ email: known.email });
+    if (!codeEmail && !email) this.show({ email: rememberedEmail(known) });
     this.checkAhead();
   }
   private checkAhead(): ReadyCheck {
@@ -352,6 +358,13 @@ export class AccountStore extends Store<AccountView> {
     if (this.signingIn) focusOn('account-otp');
   }
 
+  /** The account of `address` was deleted: the field forgets it too. */
+  forgetEmail(address: string): void {
+    if (readPreference(PREFERENCE.signInEmail) === addressOf(address))
+      writePreference(PREFERENCE.signInEmail, null);
+    if (addressOf(this.snapshot().email) === addressOf(address))
+      this.show({ email: '' });
+  }
   typeEmail(email: string): void {
     this.show({ email });
     // Another address: a limit the last one reached does not hold it.
@@ -496,6 +509,7 @@ export class AccountStore extends Store<AccountView> {
     this.progress('account-sign-in', 'Signing in…');
     void signIn(address, code).then(
       async (user) => {
+        writePreference(PREFERENCE.signInEmail, address);
         track('account_used', { action: 'signed_in' });
         await bindSyncAccount(user.id, {
           active: true,
