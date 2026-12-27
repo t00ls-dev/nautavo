@@ -16,7 +16,8 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - Printed route: the wind arrows on the map are thicker the stronger the wind and, in color, use the same colors.
 - The email with the code to sign in or to delete the account shows the code sooner, right after its title, and fits small phones in email apps that drop part of its styles. With a mouse, where the email app allows it, one click selects the six digits.
 - My account fills in the email you last signed in with in this browser, until you delete that account here; you can type another one.
-- The code to sign in or to delete the account has a box for each of its six digits. Pasting the code fills them all, also when it comes with the words around it, and tapping a box corrects its digit alone. Confirm code still sends it.
+- The code to sign in or to delete the account has a box for each of its six digits. Pasting the code fills them all, also when it comes with the words around it, and tapping a box corrects its digit alone.
+- When signing in, the last digit of the code signs you in, with no other tap. If the code is refused, correct it and tap Confirm code. Deleting the account still asks for Confirm code.
 - The email with that code calls it a verification code beside the digits, in its subject and its text, the usual name for such codes, which may help email apps and phones offer to copy or fill it in. Whether they do is up to each app.
 
 ### Fixed

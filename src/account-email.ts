@@ -20,8 +20,8 @@ export type CodeFor = 'sign-in' | 'deletion';
 /**
  * The subject, the plain text and the title of the HTML each say "verification
  * code" right beside the digits, the common name for it in both languages. That
- * it helps an email app offer the code is inferred, as none documents what it
- * looks for, so this promises nothing (#547, docs/ACCOUNTS.md).
+ * it helps an email app offer the code was inferred, as none documents what it
+ * looks for, and it was not enough for Gmail (#547, docs/ACCOUNTS.md).
  */
 const TEXTS = {
   en: {

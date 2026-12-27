@@ -351,19 +351,18 @@ for (const { name, site, chosen } of [
         await page.clock.fastForward(61_000);
       }
       await expect(resend).not.toHaveAttribute('aria-disabled');
-      // The first code, typed, goes as the new one comes.
+      // What was typed of the first code goes as the new one comes.
       const otp = page.locator('#account-otp');
-      await otp.fill(lastCode());
+      await otp.fill(lastCode().slice(0, 5));
       await resend.click();
       await passes(
         '#account-code-check',
-        '#account-code-step .code-field',
+        '#account-code-hint',
         '#account-sign-in',
         12,
       );
       await expect(otp).toHaveValue('');
       await otp.fill(lastCode());
-      await page.locator('#account-sign-in').click();
       await expect(page.locator('#account-in')).toBeVisible();
 
       // The deletion's code, then a new one, from this address's fourth code

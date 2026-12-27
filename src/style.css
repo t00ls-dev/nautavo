@@ -2976,6 +2976,10 @@ input[aria-invalid='true'] ~ .code-box.current {
   font-size: 13px;
   text-align: center;
 }
+.account-flow .account-code-hint {
+  font-size: 13px;
+  text-align: center;
+}
 /* The address a code went to, all of it the way back to correct it. */
 .account-flow .account-edit-label {
   margin: 0 4px 6px;

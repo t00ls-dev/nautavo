@@ -6,7 +6,7 @@ import {
   previousBox,
   type Chosen,
 } from '../../account-fields';
-import { CODE_LENGTH, codeOf, isCode } from '../../account-words';
+import { CODE_LENGTH, codeOf, isClearCode, isCode } from '../../account-words';
 import { t } from '../../i18n';
 
 /**
@@ -27,7 +27,8 @@ export function CodeField({
   value: string;
   /** The code was refused. */
   wrong: boolean;
-  onType: (code: string) => void;
+  /** `clear` when what was entered can be no other code (`isClearCode`). */
+  onType: (code: string, clear: boolean) => void;
 } & React.ComponentProps<'input'>) {
   const input = useRef<HTMLInputElement>(null);
   const follow = useRef<() => void>(null);
@@ -40,10 +41,10 @@ export function CodeField({
   useLayoutEffect(() => follow.current?.(), [value]);
   /** Writes `code` with the caret at `at`: here, as the same code changes no
    * value for React to draw. */
-  const write = (code: string, at: number) => {
+  const write = (code: string, at: number, clear: boolean) => {
     input.current!.value = code;
     input.current!.setSelectionRange(at, at);
-    onType(code);
+    onType(code, clear);
     follow.current?.();
   };
   const at = chosen && Math.min(chosen.start, CODE_LENGTH - 1);
@@ -75,19 +76,26 @@ export function CodeField({
           onChange={({ target, nativeEvent }) => {
             // A keyboard's suggestion is typed as one text, wherever the
             // caret is: a whole code takes the place of what was there.
-            const typed = codeOf((nativeEvent as InputEvent).data ?? '');
+            const text = (nativeEvent as InputEvent).data ?? '';
+            const typed = codeOf(text);
             const code = isCode(typed) ? typed : codeOf(target.value);
-            if (target.value === code) onType(code);
+            const clear = isClearCode(isCode(typed) ? text : target.value);
+            if (target.value === code) onType(code, clear);
             else {
               const before = target.value.slice(0, target.selectionStart ?? 0);
-              write(code, isCode(typed) ? CODE_LENGTH : codeOf(before).length);
+              write(
+                code,
+                isCode(typed) ? CODE_LENGTH : codeOf(before).length,
+                clear,
+              );
             }
           }}
           onPaste={(event) => {
-            const code = codeOf(event.clipboardData.getData('text'));
+            const text = event.clipboardData.getData('text');
+            const code = codeOf(text);
             if (!isCode(code) || event.currentTarget.readOnly) return;
             event.preventDefault();
-            write(code, CODE_LENGTH);
+            write(code, CODE_LENGTH, isClearCode(text));
           }}
           onClick={(event) => {
             boxAt(event.currentTarget, event);
