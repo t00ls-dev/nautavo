@@ -17,9 +17,10 @@ import { distanceLabel } from '../units';
 import type { KeptStore, KeptView } from '../session/kept-store';
 import { useArea } from './areas';
 import { addFavorite, changeFavorite } from './favorite-sheet';
-import { IconButton } from './Icon';
+import { Icon, IconButton } from './Icon';
 import { LibraryRow } from './LibraryRow';
 import { locale } from './locale';
+import { RouteSketch } from './RouteSketch';
 import {
   activity,
   clearMap,
@@ -187,13 +188,13 @@ function Routes() {
       <Loading id="saved-loading" list={library} />
       <div ref={list} id="saved-list">
         {rows?.length === 0 ? <Empty /> : null}
-        {rows?.map(({ id, name, distance }) => {
+        {rows?.map(({ id, name, distance, version }) => {
           const refusal = refusals.get(id);
           return (
             <LibraryRow
               key={id}
               id={id}
-              icon="route"
+              mark={<RouteSketch key={version} id={id} />}
               name={name}
               detail={distanceLabel(distance, units, locale())}
               label={t(`Open saved route: ${name}`)}
@@ -249,7 +250,12 @@ function Places() {
             <LibraryRow
               key={id}
               id={id}
-              icon={FAVORITE_ICONS[kind ?? 'place']}
+              mark={
+                <Icon
+                  name={FAVORITE_ICONS[kind ?? 'place']}
+                  className="library-icon"
+                />
+              }
               name={name}
               detail={place ?? coordText(coord)}
               label={`${t('Show on map')}: ${name}`}

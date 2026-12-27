@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { IconName } from '../icons';
-import { Icon, IconButton } from './Icon';
+import { IconButton } from './Icon';
 
 interface Action {
   icon: IconName;
@@ -15,7 +15,7 @@ interface Action {
  */
 export function LibraryRow({
   id,
-  icon,
+  mark,
   name,
   detail,
   label,
@@ -25,7 +25,8 @@ export function LibraryRow({
   actions,
 }: {
   id: string;
-  icon: IconName;
+  /** What stands before the name, a decoration. */
+  mark: ReactNode;
   name: string;
   detail: string;
   /** What pressing the name does, in the interface's language. */
@@ -44,7 +45,7 @@ export function LibraryRow({
         className={`library-row ${warning ? 'library-warned' : ''}`}
         data-entry={id}
       >
-        <Icon name={icon} className="library-icon" />
+        {mark}
         <button
           type="button"
           className="library-open"

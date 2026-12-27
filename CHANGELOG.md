@@ -6,6 +6,10 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ## 2026-12-27
 
+### Added
+
+- Each route in Saved shows a small drawing of its own line, to find it at a glance. It is made on your device from the saved route, with no map and no request, so it works offline and without an account.
+
 ### Changed
 
 - In My account, tap the email row to sync saved routes and favorites now.
