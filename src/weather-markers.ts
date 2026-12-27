@@ -138,9 +138,19 @@ export function setupWeatherMarkers(
     const wind = document.createElement('span');
     wind.className = 'weather-marker-wind';
     wind.dataset.strength = mark.strength;
-    wind.dataset.relation = mark.relation;
     wind.setAttribute('aria-hidden', 'true');
-    const arrow = icon(flow === null ? 'wind' : 'up');
+    // Calm and missing data have a sign of their own in the arrow's place.
+    const calm = mark.strength === 'calm';
+    const arrow = icon(
+      flow !== null
+        ? 'up'
+        : calm
+          ? 'wind-calm'
+          : mark.strength === 'unknown'
+            ? 'wind'
+            : 'help',
+    );
+    if (flow === null && !calm) wind.dataset.missing = '';
     if (flow !== null) {
       arrow.classList.add('weather-wind-arrow');
       arrow.dataset.direction = String(flow);

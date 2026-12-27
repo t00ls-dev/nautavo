@@ -222,17 +222,18 @@
 .print-weather-mark text {
   fill: #111;
 }
-/* Without color, the arrow's line tells the wind apart: solid with the
-   wind, dashed across it, thick against it. */
+/* The arrow's line is thicker the stronger the wind, so its strength shows
+   without color too. */
 .print-wind {
   stroke: #111;
-  stroke-width: 6;
+  stroke-width: 4;
 }
-.print-wind-cross {
-  stroke-dasharray: 9 7;
+.print-wind-moderate {
+  stroke-width: 8;
 }
-.print-wind-head {
-  stroke-width: 11;
+.print-wind-strong,
+.print-wind-very-strong {
+  stroke-width: 12;
 }
 .print-color .print-track,
 .print-color .print-point circle {
@@ -242,14 +243,15 @@
   fill: var(--color-primary);
   stroke: #fff;
 }
-.print-color .print-wind-tail {
-  stroke: var(--color-tailwind);
+.print-color .print-wind {
+  stroke: var(--color-wind);
 }
-.print-color .print-wind-cross {
-  stroke: var(--color-crosswind);
+.print-color .print-wind-moderate {
+  stroke: var(--color-wind-moderate);
 }
-.print-color .print-wind-head {
-  stroke: var(--color-headwind);
+.print-color .print-wind-strong,
+.print-color .print-wind-very-strong {
+  stroke: var(--color-wind-strong);
 }
 .print-credit {
   position: absolute;

@@ -38,7 +38,7 @@ const Value = ({
 /** A card, which shows its marker on the map. */
 function Card({ card }: { card: WeatherCard }) {
   const pointed = useStore(weather, (view) => view.pointed === card.id);
-  const { uv, risks } = card;
+  const { uv, risks, wind } = card;
   return (
     <button
       type="button"
@@ -72,9 +72,18 @@ function Card({ card }: { card: WeatherCard }) {
         </Value>
       </span>
       <span className="weather-card-line">
-        <Value of="wind" icon="wind">
-          {t(card.wind)}
-        </Value>
+        <span className="weather-card-wind">
+          <Icon name="wind" />
+          <span>
+            {wind.words}
+            {wind.speed ? (
+              <>
+                {' · '}
+                <span className="weather-card-speed">{wind.speed}</span>
+              </>
+            ) : null}
+          </span>
+        </span>
         {uv ? (
           <span
             className="weather-card-uv"

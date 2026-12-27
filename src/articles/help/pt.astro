@@ -646,17 +646,26 @@ import navi from '../../brand/navi.webp?url';
     saída; no destino, o de chegada. É vento do modelo a 10 m, não vento
     aparente nem resistência sentida por um veículo. Relevo e abrigo podem
     alterar o vento local. A falta de direção ou velocidade é indicada
-    explicitamente. As setas no mapa apontam para onde o vento sopra e mostram a
-    velocidade. As cores indicam vento contra (vermelho), a favor (verde),
-    lateral (âmbar) ou calmo/indisponível (cinza), também identificados por
-    texto. Os rótulos acessíveis classificam o vento médio em calmo &lt;1 km/h,
-    fraco 1–&lt;20, moderado 20–&lt;39, forte 39–&lt;62 e muito forte ≥62:
-    faixas simplificadas de Beaufort, separadas dos alertas de rajadas. A
-    direção segue a
+    explicitamente. A direção segue a
     <a
       href="https://confluence.ecmwf.int/pages/viewpage.action?pageId=133262398"
       >convenção meteorológica</a
     >.
+  </p>
+  <p>
+    No mapa, a seta aponta para onde o vento sopra, ao lado da velocidade, e a
+    cor mostra a força do vento médio, seja qual for a direção: cinza para vento
+    calmo (menos de 1 km/h) e fraco (de 1 a menos de 20 km/h, cerca de 12 mph),
+    âmbar para moderado (de 20 a menos de 39 km/h, cerca de 24 mph) e vermelho
+    para forte (de 39 a menos de 62 km/h, cerca de 39 mph) e muito forte (62
+    km/h ou mais). O card diz o mesmo em palavras, como Vento contra fraco ou
+    Vento lateral muito forte, e um card com velocidades de duas forças traz as
+    duas, como Vento contra fraco a moderado. O vento calmo mostra dois círculos
+    no lugar da seta; a borda tracejada indica que a previsão não tem a direção
+    (um ponto de interrogação) ou a velocidade (um hífen). São faixas
+    simplificadas de Beaufort e descrevem o vento, não o perigo nem o seu
+    esforço. As rajadas ficam à parte: um vento fraco com rajadas fortes
+    continua cinza no mapa, e o card traz o alerta de rajadas.
   </p>
   <h3 id="elevation-pt">Elevação</h3>
   <p>
@@ -978,8 +987,9 @@ import navi from '../../brand/navi.webp?url';
     onde cada um começa, a extensão e o horário de passagem. O passo a passo
     lista as instruções com distância e horário, e Clima no caminho repete os
     cartões do Clima com a direção de onde vem o vento e um mapa com setas para
-    onde ele sopra. O espaço que sobra numa página vira pauta para anotações, e
-    a contracapa tem um QR code com o link da rota.
+    onde ele sopra, mais grossas quanto mais forte o vento e, no mapa colorido,
+    com as mesmas cores do mapa do clima. O espaço que sobra numa página vira
+    pauta para anotações, e a contracapa tem um QR code com o link da rota.
   </p>
   <p>
     O mapa pode ser Cinza (ruas em cinza claro e a rota em preto, para qualquer

@@ -25,6 +25,8 @@ import {
   windFlowDirection,
   windRelation,
   windStrength,
+  windText,
+  type WindLevel,
 } from './weather-wind';
 
 /** Open-Meteo WMO interpretation codes; text keys use the normal DOM translator. */
@@ -83,9 +85,8 @@ export interface WeatherMark {
   coord: Coord;
   pass: 'outbound' | 'return' | null;
   icon: IconName;
-  /** The wind's strength and relation to the road, as the stylesheet has them. */
-  strength: string;
-  relation: string;
+  /** The wind's strength, which the stylesheet colors. */
+  strength: WindLevel;
   /** Degrees the wind blows toward, or null. */
   flow: number | null;
   speed: string;
@@ -106,7 +107,8 @@ export interface WeatherCard {
   sky: string;
   temperature: string;
   rain: string;
-  wind: string;
+  /** Its strength and relation to the route, and its speed when known. */
+  wind: { words: string; speed: string | null };
   /** Only while the sun counts (rounded index 1 or more). */
   uv: { text: string; category: string; alert: boolean } | null;
   /** Other risks than the badge's, the sky's and UV's. */
@@ -268,11 +270,13 @@ export function weatherCards(
       (v) => precipitationLabel(v, temperatureUnits(), locale),
     )}`;
     const winds = values((v) => v.hour.wind);
-    const wind = `${t(relation)}${
-      winds.every((v) => v === null)
-        ? ''
-        : ` · ${range(winds, (v) => speedLabel(v) ?? MISSING)}`
-    }`;
+    const wind = {
+      words: t(windText(winds, relation)),
+      speed: winds.some((v) => v !== null)
+        ? range(winds, (v) => speedLabel(v) ?? MISSING)
+        : null,
+    };
+    const windLine = [wind.words, wind.speed].filter(Boolean).join(' · ');
     // With a UV alert the line carries it, from the nearest hour up to the
     // worst one.
     const tops = values((v) => v.topUv).filter((v): v is number => v !== null);
@@ -306,7 +310,6 @@ export function weatherCards(
         ? windFlowDirection(h.windDirection)
         : null;
     const flow = flowOf(hour);
-    const strength = windStrength(hour.wind);
     const when =
       first === last
         ? time(passage[first])
@@ -326,7 +329,7 @@ export function weatherCards(
       uv,
       risks: extra,
       // What the card shows first comes first, so voice control finds it.
-      label: `${main ? `${t(main)} ` : ''}${heading} ${place} · ${t('Show on map')}${date ? '' : `, ${day(passage[first])}`} · ${sky} · ${temperature} · ${t('Rain')} ${rain} · ${wind}${uv ? ` · ${uv.text}` : ''}${
+      label: `${main ? `${t(main)} ` : ''}${heading} ${place} · ${t('Show on map')}${date ? '' : `, ${day(passage[first])}`} · ${sky} · ${temperature} · ${t('Rain')} ${rain} · ${windLine}${uv ? ` · ${uv.text}` : ''}${
         main
           ? risks
               .slice(1)
@@ -339,8 +342,7 @@ export function weatherCards(
         coord: m.point.coord,
         pass: pass ?? null,
         icon: weather.icon,
-        strength: strength.level,
-        relation,
+        strength: windStrength(hour.wind),
         flow: flow?.degrees ?? null,
         speed:
           hour.wind === null
@@ -348,7 +350,7 @@ export function weatherCards(
             : speedNumber(hour.wind, hour.wind < 100 ? 1 : 0),
         unit: speedUnit,
         // The speed drawn on it first, so voice control finds it.
-        label: `${markSpeed === null ? '' : `${markSpeed} · `}${t('View weather')}: ${when} · ${place} · ${sky} · ${t(strength.text)}${relation === strength.text ? '' : ` · ${t(relation)}`}${flow ? ` · ${t('Wind toward')} ${t(flow.compass)}` : ''}`,
+        label: `${markSpeed === null ? '' : `${markSpeed} · `}${t('View weather')}: ${when} · ${place} · ${sky} · ${t(windText([hour.wind], relation))}${flow ? ` · ${t('Wind toward')} ${t(flow.compass)}` : ''}`,
         item: {
           severity,
           condition: weather.icon,
@@ -365,14 +367,14 @@ export function weatherCards(
         icon: weather.icon,
         temperature,
         rain,
-        wind,
+        wind: windLine,
         from:
           f.hour.wind !== null &&
           f.hour.wind >= 1 &&
           f.hour.windDirection !== null
             ? `from ${compassPoint(f.hour.windDirection)}`
             : '',
-        relation,
+        strength: windStrength(hour.wind),
         uv: uv?.text ?? '',
         alerts: [...(main ? [t(main)] : []), ...extra],
         coord: m.point.coord,

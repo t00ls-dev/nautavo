@@ -1,8 +1,10 @@
-import { expect, it } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
+import { setLanguage, t } from '../src/i18n';
 import { bearingBetween } from '../src/track-position';
 import {
   windRelation,
   windStrength,
+  windText,
   windFlowDirection,
 } from '../src/weather-wind';
 import { meters, type Route } from '../src/core';
@@ -126,6 +128,7 @@ it('never derives heading from the gap between GPX segments or from duplicate po
 
 it.each([
   [0, 'calm'],
+  [0.9, 'calm'],
   [0.99, 'calm'],
   [1, 'light'],
   [19.9, 'light'],
@@ -136,11 +139,59 @@ it.each([
   [62, 'very-strong'],
   [120, 'very-strong'],
 ] as const)('classifies wind strength at %s km/h', (speed, level) =>
-  expect(windStrength(speed).level).toBe(level),
+  expect(windStrength(speed)).toBe(level),
 );
 it('does not classify unavailable or invalid wind speed', () => {
   for (const speed of [null, NaN, -1])
-    expect(windStrength(speed).level).toBe('unknown');
+    expect(windStrength(speed)).toBe('unknown');
+});
+afterEach(() => setLanguage('en'));
+it.each([
+  [[1], 'Headwind', 'Light headwind', 'Vento contra fraco'],
+  [[42], 'Headwind', 'Strong headwind', 'Vento contra forte'],
+  [[42], 'Tailwind', 'Strong tailwind', 'Vento a favor forte'],
+  [[42], 'Crosswind', 'Strong crosswind', 'Vento lateral forte'],
+  [[12], 'Crosswind', 'Light crosswind', 'Vento lateral fraco'],
+  [[20], 'Tailwind', 'Moderate tailwind', 'Vento a favor moderado'],
+  [[62], 'Headwind', 'Very strong headwind', 'Vento contra muito forte'],
+  // A card whose samples are in more than one band, in any order.
+  [
+    [22, 19.9, 24],
+    'Headwind',
+    'Light to moderate headwind',
+    'Vento contra fraco a moderado',
+  ],
+  [
+    [29.5, 19.6, 39.4],
+    'Crosswind',
+    'Light to strong crosswind',
+    'Vento lateral fraco a forte',
+  ],
+  [
+    [61.9, 62],
+    'Tailwind',
+    'Strong to very strong tailwind',
+    'Vento a favor forte a muito forte',
+  ],
+  [
+    [12],
+    'Wind direction unavailable',
+    'Light wind, direction unavailable',
+    'Vento fraco, direção indisponível',
+  ],
+  [
+    [38, 40],
+    'Wind direction unavailable',
+    'Moderate to strong wind, direction unavailable',
+    'Vento moderado a forte, direção indisponível',
+  ],
+  [[0.9], 'Calm wind', 'Calm wind', 'Vento calmo'],
+  [[null], 'Wind unavailable', 'Wind unavailable', 'Vento indisponível'],
+] as const)('says the wind of %j, %s, in words', (speeds, relation, en, pt) => {
+  const text = windText([...speeds], relation);
+  expect(text).toBe(en);
+  setLanguage('pt');
+  expect(t(text)).toBe(pt);
 });
 it.each([
   [0, 180, 'South'],

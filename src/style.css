@@ -36,10 +36,11 @@
   --color-hr: #b71c1c;
   --color-cadence: #9a5000;
   --color-power: #6b4bb8;
-  /* The wind's relation to the route, on weather marks (map and print). */
-  --color-tailwind: #206f55;
-  --color-crosswind: #856013;
-  --color-headwind: #9a2227;
+  /* The strength of the mean wind, on weather marks (map and print): the
+     first while calm, light or unknown. */
+  --color-wind: #536170;
+  --color-wind-moderate: #856013;
+  --color-wind-strong: #9a2227;
   --radius: 8px;
   --radius-large: 12px;
   --shadow-control: 0 1px 4px #1b29344d;
@@ -5126,28 +5127,27 @@ input[type='range'].range-input:disabled {
   flex: 0 0 18px;
   margin-top: -2px;
   padding: 1px 3px;
-  border: 1px solid #95a4b2;
+  border: 1px solid;
   border-radius: 9px;
   background: #f3f5f7;
-  color: #536170;
+  color: var(--color-wind);
   box-shadow: 0 1px 3px #0004;
   pointer-events: auto;
 }
-/* Color describes wind relative to this route, not whether its speed is safe. */
-.weather-marker-wind[data-relation='Tailwind'] {
-  background: #eaf6f1;
-  color: var(--color-tailwind);
-  border-color: #8bb6a5;
-}
-.weather-marker-wind[data-relation='Crosswind'] {
+/* Color describes how strong the mean wind is, not its direction or whether
+   it is safe. */
+.weather-marker-wind[data-strength='moderate'] {
   background: #fff5d9;
-  color: var(--color-crosswind);
-  border-color: #d0b46b;
+  color: var(--color-wind-moderate);
 }
-.weather-marker-wind[data-relation='Headwind'] {
+.weather-marker-wind[data-strength='strong'],
+.weather-marker-wind[data-strength='very-strong'] {
   background: #fff0f0;
-  color: var(--color-headwind);
-  border-color: #d49a9d;
+  color: var(--color-wind-strong);
+}
+/* The speed or the direction is unknown. */
+.weather-marker-wind[data-missing] {
+  border-style: dashed;
 }
 /* Clustered: another marker stands for this stretch at the current zoom (#119). */
 .maplibregl-marker.weather-marker-clustered {
@@ -5321,6 +5321,14 @@ input[type='range'].range-input:disabled {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  white-space: nowrap;
+}
+/* The one topic whose words can be longer than a phone's card, as the wind of
+   more than one strength: it breaks between words, never inside its speed. */
+.weather-card-line > .weather-card-wind {
+  white-space: normal;
+}
+.weather-card-speed {
   white-space: nowrap;
 }
 .weather-card-risks {

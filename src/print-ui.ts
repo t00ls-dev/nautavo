@@ -597,7 +597,7 @@ export function setupPrint(deps: {
       // Drawn pointing up, then turned toward where the wind blows.
       arrow.setAttribute('d', 'M0 -26V-50M-10 -40L0 -50L10 -40');
       arrow.setAttribute('transform', `rotate(${card.flow})`);
-      arrow.setAttribute('class', `print-wind ${relationClass(card.relation)}`);
+      arrow.setAttribute('class', `print-wind print-wind-${card.strength}`);
       g.append(arrow);
     });
     if (o.map !== 'line') {
@@ -1092,7 +1092,7 @@ export function setupPrint(deps: {
             mapBox(o, w - 2 * MARGIN[size], 50, 80, 'weather'),
             text(
               'p',
-              'Arrows: where the wind blows.',
+              'Arrows: where the wind blows, thicker when stronger.',
               'print-muted print-legend',
             ),
           );
@@ -1529,14 +1529,6 @@ const CROSSING_WORDS: Record<CrossingKind, [string, string]> = {
 /** A, B, C... for the weather cards and their marks. */
 const letter = (i: number) =>
   i < 26 ? String.fromCharCode(65 + i) : String(i + 1);
-
-/** The wind mark's class for a relation to the route. */
-const relationClass = (relation: string) =>
-  relation === 'Headwind'
-    ? 'print-wind-head'
-    : relation === 'Tailwind'
-      ? 'print-wind-tail'
-      : 'print-wind-cross';
 
 /** 1, 2 or 5 times a power of ten, at most `meters`. */
 function niceDistance(meters: number): number {
