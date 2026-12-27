@@ -1187,12 +1187,13 @@ export async function pendingEntries(): Promise<{
   };
 }
 /**
- * Records what the account kept of what was sent: an entry not changed
- * since takes the time the account kept as both its times; a deletion mark
- * is no longer needed. One this page changed from what was sent, while that
- * was on its way, still waits, now made on what `from`, the account asked,
- * kept, if the device still syncs with it. An entry this version could not
- * read is settled once the account keeps a later change of it from here.
+ * Records what `from`, the account asked, kept of what was sent: an entry not
+ * changed since takes the time the account kept as both its times; a deletion
+ * mark is no longer needed. One this page changed from what was sent, while
+ * that was on its way, still waits, now made on what the account kept. An
+ * entry this version could not read is settled once the account keeps a later
+ * change of it from here. Nothing is written when the device now syncs with
+ * another account, which has none of it.
  */
 export function confirmSent(
   kept: { kind: SyncKind; id: string; sent: string; changedAt: string }[],
@@ -1203,45 +1204,44 @@ export function confirmSent(
     (tx) => {
       const sync = tx.objectStore(SYNC_STORE);
       const account = sync.get('account');
-      let same = false;
+      const confirmed: [id: string, version: string, sent: string][] = [];
       account.onsuccess = () => {
         const old = account.result as SyncAccount | undefined;
-        same = from !== undefined && old?.account === from;
-        if (!old?.unread?.length) return;
-        const unread = old.unread.filter(
-          (entry) =>
-            !kept.some(
-              (change) =>
-                unreadKey(change) === unreadKey(entry) &&
-                change.changedAt > entry.changedAt,
-            ),
-        );
-        if (unread.length !== old.unread.length)
-          sync.put(withUnread(old, unread));
+        if (old?.account !== from) return;
+        if (old?.unread?.length) {
+          const unread = old.unread.filter(
+            (entry) =>
+              !kept.some(
+                (change) =>
+                  unreadKey(change) === unreadKey(entry) &&
+                  change.changedAt > entry.changedAt,
+              ),
+          );
+          if (unread.length !== old.unread.length)
+            sync.put(withUnread(old, unread));
+        }
+        for (const { kind, id, sent, changedAt } of kept) {
+          const store = tx.objectStore(STORE_OF[kind]);
+          const read = store.get(id);
+          read.onsuccess = () => {
+            const row = read.result as LibraryRow | undefined;
+            if (!row) return;
+            if (row.changedAt !== sent) {
+              if (
+                row.changedAt !== changedAt &&
+                comesFrom(id, row.changedAt, sent)
+              )
+                store.put({ ...row, syncedAt: changedAt });
+              return;
+            }
+            if ('deleted' in row) store.delete(id);
+            else {
+              store.put({ ...row, changedAt, syncedAt: changedAt });
+              confirmed.push([id, changedAt, sent]);
+            }
+          };
+        }
       };
-      const confirmed: [id: string, version: string, sent: string][] = [];
-      for (const { kind, id, sent, changedAt } of kept) {
-        const store = tx.objectStore(STORE_OF[kind]);
-        const read = store.get(id);
-        read.onsuccess = () => {
-          const row = read.result as LibraryRow | undefined;
-          if (!row) return;
-          if (row.changedAt !== sent) {
-            if (
-              same &&
-              row.changedAt !== changedAt &&
-              comesFrom(id, row.changedAt, sent)
-            )
-              store.put({ ...row, syncedAt: changedAt });
-            return;
-          }
-          if ('deleted' in row) store.delete(id);
-          else {
-            store.put({ ...row, changedAt, syncedAt: changedAt });
-            confirmed.push([id, changedAt, sent]);
-          }
-        };
-      }
       return () => {
         for (const [id, version, sent] of confirmed)
           noteMade(id, version, sent, true);
@@ -1319,23 +1319,27 @@ function withUnread(account: SyncAccount, unread: UnreadEntry[]): SyncAccount {
   return next;
 }
 /**
- * Applies a page of the account's changes that started at `from` and keeps
+ * Applies a page of `account`'s changes that started at `from` and keeps
  * its cursor, in one transaction: each change the device takes
  * (`takesSynced`) replaces its copy, or deletes it; an entry arriving under
  * a name another entry here has gets a free one (`freeName`) and is sent
  * back with it, made on the one that arrived. One that does not read keeps
  * the device's copy and is kept as unread in the same transaction. Nothing
  * is written when the device's cursor is no longer `from` (a backup restored
- * meanwhile set it back to the start, #441): the caller reads again from
- * where it is. Says whether anything changed.
+ * meanwhile set it back to the start, #441) or it now syncs with another
+ * account: the caller reads again from where it is. Says whether anything
+ * changed.
  */
 export const applySynced = (
   changes: SyncedChange[],
   from: string,
   cursor: string,
+  account: string,
 ): Promise<boolean> =>
-  applyChanges(changes, from, (account) =>
-    account.cursor === from ? { ...account, cursor } : null,
+  applyChanges(changes, from, (known) =>
+    known.account === account && known.cursor === from
+      ? { ...known, cursor }
+      : null,
   );
 /**
  * Applies what a page read again from `from` gives of the entries kept as

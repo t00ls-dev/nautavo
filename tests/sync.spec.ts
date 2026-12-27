@@ -1721,6 +1721,7 @@ test('an entry renamed as it arrives names the version that arrived, and waits w
         ],
         '',
         'next',
+        'one',
       ),
     { ...favorite('Home', X), changedAt: T1 },
   );
@@ -1784,8 +1785,8 @@ test('another account clears the version of every change, deletions and a late a
   });
 });
 
-// A device that changes account: an Undo names nothing of the first one's
-// (#559).
+// A device that changes account: nothing of the first one's reaches or
+// describes what the second one has (#559).
 
 /** Ana's account, a device signed in to it with `rows`, and Bob's account,
  * to change to. */
@@ -1822,6 +1823,39 @@ const hasEntry = async (account: string, id = X) =>
   )
     .bind(account, id)
     .first());
+/** The first request of `page` that `method` names is answered at once, for
+ * `cookie`, and its answer held until `release`. */
+async function holdAnswer(page: Page, cookie: string, method: 'GET' | 'POST') {
+  let release = () => undefined as void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let reach = () => undefined as void;
+  const reached = new Promise<void>((resolve) => (reach = resolve));
+  let held = false;
+  await page.route(
+    (url) => url.pathname === SYNC_PATH,
+    async (route) => {
+      const request = route.request();
+      if (held || request.method() !== method) return route.fallback();
+      held = true;
+      const { pathname, search } = new URL(request.url());
+      const body = request.postData();
+      const answer = await ask(pathname + search, {
+        cookie,
+        ...(body !== null ? { body } : {}),
+      });
+      const text = await answer.text();
+      reach();
+      await gate;
+      return route.fulfill({
+        status: answer.status,
+        contentType: 'application/json',
+        body: text,
+      });
+    },
+  );
+  return { reached, release: () => release() };
+}
+
 for (const change of [
   'a sign-in in this tab',
   'a sign-in in another tab',
@@ -1901,6 +1935,79 @@ test('an Undo of a deletion made from an outdated list names no version, nor one
     waits: true,
   });
 });
+
+for (const edited of [false, true])
+  test(`a late answer to a send of an earlier account settles nothing${edited ? ', nor an edit made after it' : ''}, and the account signed in to gets the entry`, async ({
+    browser,
+  }) => {
+    const { page, ana, bob, session } = await twoAccounts(browser);
+    await openSynced(page);
+    const send = await holdAnswer(page, ana.cookie, 'POST');
+    await putRows(page, {
+      favorites: [{ ...favorite('Home', X), changedAt: T1 }],
+    });
+    await saveHere(page, 'Anything');
+    await send.reached;
+    expect(await hasEntry(ana.id)).toBe(true);
+    session(bob.cookie);
+    await bind(page, bob.id);
+    send.release();
+    await syncOver(page);
+    const left = { name: 'Home', syncedAt: undefined, waits: true };
+    expect(await keptOf(page, 'favorites')).toMatchObject(left);
+    if (edited) {
+      await (
+        await libraryOf(page)
+      ).evaluate(
+        (library, [id, seen, [lat, lon]]) =>
+          library.editFavorite(id, 'Mine', 'home', [lat, lon], undefined, seen),
+        [X, T1, PLACE] as const,
+      );
+      expect(await keptOf(page, 'favorites')).toMatchObject({
+        ...left,
+        name: 'Mine',
+      });
+    }
+    await saveHere(page, 'Something');
+    await expect.poll(() => hasEntry(bob.id)).toBe(true);
+    await expect.poll(() => waiting(page)).toEqual([]);
+  });
+
+for (const [what, had, known] of [
+  ['of an earlier account', true, true],
+  ['of an earlier account that is empty', false, true],
+  ['of the first account of a device', true, false],
+] as const)
+  test(`a late read ${what} changes nothing, and the account signed in to is read whole, once`, async ({
+    browser,
+  }) => {
+    const { page, requests, ana, bob, session } = await twoAccounts(browser);
+    await openSynced(page);
+    if (had)
+      await fromAnotherDevice(ana.cookie, [
+        sent('favorite', { ...favorite('Of Ana', uuid(8)), changedAt: T1 }),
+      ]);
+    await fromAnotherDevice(bob.cookie, [sent('favorite', HOME)]);
+    await patchSyncState(page, {
+      cursor: '',
+      ...(known ? {} : { account: undefined }),
+    });
+    const read = await holdAnswer(page, ana.cookie, 'GET');
+    await page.reload();
+    await read.reached;
+    session(bob.cookie);
+    await bind(page, bob.id);
+    requests.length = 0;
+    read.release();
+    await syncOver(page);
+    expect(await names(page, 'favorites')).toEqual(['Home']);
+    expect(await keptOf(page, 'favorites')).toMatchObject({ syncedAt: T1 });
+    expect((await syncState(page))?.account).toBe(bob.id);
+    expect(requests).toEqual([after('')]);
+    await page.waitForTimeout(PAST_TIMERS);
+    expect(requests).toEqual([after('')]);
+    expect(await hasEntry(bob.id, uuid(8))).toBe(false);
+  });
 
 // "Synced at" is a promise that all of this device is on the account (#543).
 
