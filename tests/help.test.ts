@@ -80,7 +80,7 @@ describe("Help, What's new and its months without JavaScript", () => {
     .map((file) => file.replace(/\.html$/, ''))
     .filter((name) => /^(help|changelog.*)$/.test(name));
 
-  it('have a link to each language, and the Portuguese text links to the Portuguese of the others', () => {
+  it('link from the Portuguese text to the Portuguese of the others', () => {
     expect(names.length).toBeGreaterThan(2);
     for (const name of names) {
       const page = new DOMParser().parseFromString(
@@ -91,10 +91,6 @@ describe("Help, What's new and its months without JavaScript", () => {
         [...page.querySelectorAll(selector)].map((link) =>
           link.getAttribute('href')!,
         );
-      expect(links('main > .language-links a'), name).toEqual([
-        `#${name}-pt`,
-        `#${name}-en`,
-      ]);
       for (const language of LANGUAGES) {
         const between = links(`#${name}-${language} a[data-page-link]`).filter(
           (href) => names.includes(href.replace(/^\.\/|#.*$/g, '')),

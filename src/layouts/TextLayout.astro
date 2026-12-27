@@ -1,7 +1,6 @@
 ---
 import Brand from '../components/Brand.astro';
 import Head from '../components/Head.astro';
-import LanguageLinks from '../components/LanguageLinks.astro';
 import PageNav from '../components/PageNav.astro';
 import { articleSchema, type ArticlePage } from '../components/schema';
 import type { SeoPage } from '../seo';
@@ -15,8 +14,6 @@ interface Props {
   article?: ArticlePage;
 }
 const { page, class: name, article } = Astro.props;
-// Help, What's new and its months read in both languages without JavaScript.
-const bothLanguages = page === 'help' || page.startsWith('changelog');
 ---
 
 <!doctype html>
@@ -38,7 +35,6 @@ const bothLanguages = page === 'help' || page.startsWith('changelog');
       <Brand href="./plan" />
     </header>
     <main>
-      {bothLanguages && <LanguageLinks page={page} />}
       <slot />
     </main>
     <PageNav page={page} />

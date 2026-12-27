@@ -447,38 +447,28 @@ test('without JavaScript, the index of Help opens each section', async ({
 
 /** The pages that read in both languages without JavaScript. */
 const BOTH = separatePages.filter((path) => /^(help|changelog.*)$/.test(path));
-const linkTo = { en: 'English', pt: 'Português' };
 /** Waits for the article of `id` to be the only one shown. */
 async function showsAlone(page: Page, id: string) {
   await expect(page.locator('article:visible')).toHaveCount(1);
   await expect(page.locator('article:visible')).toHaveAttribute('id', id);
 }
 for (const path of BOTH)
-  test(`without JavaScript, ${path} reads whole in Portuguese and in English, one at a time`, async ({
+  test(`without JavaScript, ${path} reads whole in Portuguese and in English by its address, one at a time`, async ({
     browser,
   }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     await closeNetwork(page);
-    // A static page cannot read ?lang=: English, with the way to Portuguese.
+    // A static page cannot read ?lang=: English.
     await page.goto(`${previewBase}${path}?lang=pt`);
     await showsAlone(page, `${path}-en`);
-    const links = page.locator('.language-links a:visible');
-    for (const [language, other] of [
-      ['pt', 'en'],
-      ['en', 'pt'],
-    ] as const) {
-      await expect(links).toHaveText([linkTo[language]]);
-      await links.click();
+    for (const language of ['pt', 'en'] as const) {
+      await page.goto(`${previewBase}${path}?lang=pt#${path}-${language}`);
       await showsAlone(page, `${path}-${language}`);
       const article = page.locator(`#${path}-${language}`);
       await expect(article.locator('h1')).toBeInViewport();
-      await expect(links).toHaveText([linkTo[other]]);
-      await expect(links).toBeInViewport();
-      // On paper, only the text: the link would be its first line.
       await page.emulateMedia({ media: 'print' });
       await showsAlone(page, `${path}-${language}`);
-      await expect(links).toHaveCount(0);
       await page.emulateMedia({ media: null });
       const parts = article.locator('h1, h2, h3, p, li');
       expect(await parts.count()).toBe(
@@ -495,12 +485,13 @@ for (const path of BOTH)
         await page.goto('about:blank');
         await page.goto(`${previewBase}${path}#${path}-${language}`);
         await showsAlone(page, `${path}-${language}`);
-        const box = (await links.boundingBox())!;
-        const header = (await page.locator('header').boundingBox())!;
         const at = `${language} at ${width} px`;
-        expect(Math.min(box.width, box.height), at).toBeGreaterThanOrEqual(44);
-        expect(box.x + box.width, at).toBeLessThanOrEqual(width);
-        expect(box.y, at).toBeGreaterThanOrEqual(header.y + header.height - 1);
+        const title = page.locator(`#${path}-${language} h1`);
+        await expect(title, at).toBeInViewport({ ratio: 1 });
+        const header = (await page.locator('header').boundingBox())!;
+        expect((await title.boundingBox())!.y, at).toBeGreaterThanOrEqual(
+          header.y + header.height - 1,
+        );
         // Nothing is wider than the screen.
         const text = (await page
           .locator(`#${path}-${language}`)
@@ -564,34 +555,23 @@ test("without JavaScript, What's new, its months and Help lead to one another in
   await context.close();
 });
 
-test('with JavaScript, the links for who has it off are nowhere, before the script runs too', async ({
+test('with JavaScript, the Portuguese an address names waits for the script, and its hash gives way to the route', async ({
   page,
 }) => {
   await closeNetwork(page);
   const run = await hold(page, /\.js(\?|$)/);
-  const nowhere = async (path: string) => {
-    const links = page.locator('.language-links a');
-    await expect(links, path).toHaveCount(2);
-    await expect(links.and(page.locator(':visible')), path).toHaveCount(0);
-    for (const name of Object.values(linkTo))
-      await expect(
-        page.getByRole('main').getByRole('link', { name, exact: true }),
-        path,
-      ).toHaveCount(0);
-  };
   for (const path of BOTH) {
     await page.goto(`${previewBase}${path}?lang=pt#${path}-pt`, {
       waitUntil: 'commit',
     });
     await expect(page.locator(`#${path}-en h1`)).toBeVisible();
-    await nowhere(path);
+    await showsAlone(page, `${path}-en`);
   }
   run();
   for (const path of BOTH) {
     await page.goto(`${previewBase}${path}?lang=pt${LINKS.v2}`);
     await showsAlone(page, `${path}-pt`);
-    await nowhere(path);
-    // The first stop of the keyboard is as before, the logo.
+    // The first stop of the keyboard is the logo.
     await page.keyboard.press('Tab');
     expect(
       await page.evaluate(() => !!document.activeElement?.closest('header')),
@@ -610,8 +590,8 @@ test('with JavaScript, the links for who has it off are nowhere, before the scri
 test('every public page reads without JavaScript, in English whatever its ?lang=', async ({
   browser,
 }) => {
-  // Help and What's new also have a link to Portuguese (2026-12-26); the other
-  // pages stay in English alone (2026-12-22).
+  // The address of the Portuguese text opens it in Help and What's new; the
+  // other pages stay in English alone (2026-12-22).
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await closeNetwork(page);

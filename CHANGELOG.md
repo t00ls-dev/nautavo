@@ -11,6 +11,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - What's new shows the latest month and loads less; each earlier month has a page of its own, linked at the top and the bottom of What's new.
 - Help starts with what most people look for: creating, saving, exporting and importing a route, and the account. Its index has five groups, long paragraphs are now shorter ones, and importing a file has a section of its own.
 - Help and What's new can also be read in Portuguese with JavaScript off.
+- The language is chosen only in Settings. The page not found follows that choice, unless its address names a language, and has no language menu of its own. With JavaScript off, Help and What's new no longer show links to the other language; the address of a text in Portuguese, such as /help#help-pt, still opens it.
 
 ### Fixed
 
