@@ -13,6 +13,10 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - Help and What's new can also be read in Portuguese with JavaScript off.
 - The language is chosen only in Settings. The page not found follows that choice, unless its address names a language, and has no language menu of its own. With JavaScript off, Help and What's new no longer show links to the other language; the address of a text in Portuguese, such as /help#help-pt, still opens it.
 
+### Fixed
+
+- If you sign in to another account while the earlier one is still syncing, your saved routes and favorites are no longer taken as already synced with the new account, and those of the earlier account no longer show up in the new one.
+
 ## 2026-12-26
 
 ### Added

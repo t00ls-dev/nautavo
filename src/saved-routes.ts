@@ -23,8 +23,9 @@ import {
  * that stays through renames, its normalized name `key`, unique among the
  * entries that exist, and `changedAt`, the time of its last write on this
  * device of any kind (`updatedAt` is the date shown). `syncedAt` is the
- * `changedAt` the account last confirmed: an entry whose two times differ
- * waits to be sent (src/sync.ts).
+ * `changedAt` the account confirmed: an entry whose two times differ waits
+ * to be sent (src/sync.ts), and `syncedAt` then names the account's version
+ * the change was made on, absent when that is not known (`changedOver`).
  */
 interface LibraryEntry {
   id: string;
@@ -41,6 +42,7 @@ interface Deleted {
   id: string;
   deleted: true;
   changedAt: string;
+  syncedAt?: string;
 }
 /** An entry of a store as it is kept, deleted or not. */
 export type LibraryRow = SavedRoute | Favorite | Deleted;
@@ -230,6 +232,74 @@ const afterOwn = (changedAt: string) => {
   return new Date(Number.isFinite(time) ? time + 1 : Date.now()).toISOString();
 };
 /**
+ * `changedAt`, or 1 ms later when it is the version `syncedAt` of the
+ * account: an entry with both times equal is one the account has, never sent.
+ */
+const apartFrom = (changedAt: string, syncedAt: string | undefined) =>
+  changedAt === syncedAt ? afterOwn(changedAt) : changedAt;
+/**
+ * What this page made each version of an entry from, in page memory: the
+ * version before it, and whether what the person sees stayed the `same`
+ * (directions added, a time the account cut). Another tab's writes are not
+ * here, so what is made from them is not known.
+ */
+const madeFrom = new Map<string, { version: string; same: boolean }>();
+const versionKey = (id: string, version: string) => `${id} ${version}`;
+function noteMade(id: string, version: string, from: string, same = false) {
+  if (version !== from)
+    madeFrom.set(versionKey(id, version), { version: from, same });
+}
+/** Whether this page made `version` of an entry from its version `from`, in
+ * any number of steps, or is that one; `same`: with nothing edited since. */
+function comesFrom(
+  id: string,
+  version: string,
+  from: string,
+  same = false,
+): boolean {
+  const passed = new Set<string>();
+  for (let at = version; !passed.has(at);) {
+    if (at === from) return true;
+    passed.add(at);
+    const before = madeFrom.get(versionKey(id, at));
+    if (!before || (same && !before.same)) return false;
+    at = before.version;
+  }
+  return false;
+}
+/** Whether `old` is still what the person had before them as they changed it:
+ * the version `seen`, given when it is known. */
+const isSeen = (old: LibraryRow | undefined, seen: string | undefined) =>
+  old !== undefined &&
+  seen !== undefined &&
+  comesFrom(old.id, old.changedAt, seen, true);
+/**
+ * The times of a change made here at `now` over `old`. It keeps the version
+ * of the account it was made on (`syncedAt`) only when that is certain, as
+ * `old` is the version `seen`: a wrong one would say that the person knew a
+ * version they never saw (#559).
+ */
+function changedOver(
+  old: LibraryRow | undefined,
+  seen: string | undefined,
+  now: string,
+): { changedAt: string; syncedAt?: string } {
+  const syncedAt = isSeen(old, seen) ? old!.syncedAt : undefined;
+  return {
+    changedAt: apartFrom(now, syncedAt),
+    ...(syncedAt !== undefined ? { syncedAt } : {}),
+  };
+}
+/** Notes that `written` was made from `old`, when the person saw it. */
+function noteChange(
+  written: LibraryRow | undefined,
+  old: LibraryRow | undefined,
+  seen: string | undefined,
+): void {
+  if (written && isSeen(old, seen))
+    noteMade(written.id, written.changedAt, old!.changedAt);
+}
+/**
  * Reads an entry and writes what `change` makes of it, in one transaction;
  * `change` returns undefined to write nothing, and is never given a deleted
  * entry. Resolves with what was written. A write the app makes on its own
@@ -244,18 +314,21 @@ function update<T extends LibraryEntry>(
   return readWrite(name, (tx, fail) => {
     const store = tx.objectStore(name);
     let written: T | undefined;
+    let old: T | undefined;
     const read = store.get(id);
     read.onsuccess = () => {
       try {
-        const old = live(read.result as T | Deleted | undefined);
+        old = live(read.result as T | Deleted | undefined);
         const next = change(old);
         if (next) {
           written = {
             ...next,
-            changedAt:
+            changedAt: apartFrom(
               automatic && old
                 ? afterOwn(old.changedAt)
                 : new Date().toISOString(),
+              next.syncedAt,
+            ),
           };
           store.put(written);
         }
@@ -263,7 +336,11 @@ function update<T extends LibraryEntry>(
         fail(error);
       }
     };
-    return () => written;
+    return () => {
+      if (written && old)
+        noteMade(id, written.changedAt, old.changedAt, automatic);
+      return written;
+    };
   });
 }
 /** Saved routes and favorites have unique normalized names. */
@@ -274,27 +351,33 @@ export function libraryKey(name: string): string {
 const byKey = (store: IDBObjectStore, key: string) =>
   store.index(BY_KEY).get(key);
 /**
- * Deletes an entry and returns it as it was, in one transaction; only the
- * mark of its deletion stays (`Deleted`).
+ * Deletes an entry, shown at the version `seen`, and returns it as it was, in
+ * one transaction; only the mark of its deletion stays (`Deleted`).
  */
-function take<T extends LibraryEntry>(
+function take<T extends SavedRoute | Favorite>(
   name: Store,
   id: string,
+  seen: string | undefined,
 ): Promise<T | undefined> {
   return readWrite(name, (tx) => {
     const store = tx.objectStore(name);
     let taken: T | undefined;
+    let mark: Deleted | undefined;
     const read = store.get(id);
     read.onsuccess = () => {
       taken = live(read.result as T | Deleted | undefined);
-      if (taken)
-        store.put({
-          id,
-          deleted: true,
-          changedAt: new Date().toISOString(),
-        } satisfies Deleted);
+      if (!taken) return;
+      mark = {
+        id,
+        deleted: true,
+        ...changedOver(taken, seen, new Date().toISOString()),
+      };
+      store.put(mark);
     };
-    return () => taken;
+    return () => {
+      noteChange(mark, taken, seen);
+      return taken;
+    };
   });
 }
 /**
@@ -305,19 +388,41 @@ function take<T extends LibraryEntry>(
 export const canRestore = (holder: unknown): boolean => holder === undefined;
 /**
  * Puts a deleted entry back as it was (undo), with its id, unless its name
- * was taken meanwhile; says whether it did.
+ * was taken meanwhile; says whether it did. It is made on the version of the
+ * account the mark of its deletion names, while that mark is there; else on
+ * none, as the record may be of an account signed out since.
  */
-function putBack(name: Store, record: LibraryEntry): Promise<boolean> {
+function putBack(name: Store, record: SavedRoute | Favorite): Promise<boolean> {
   return readWrite(name, (tx) => {
     const store = tx.objectStore(name);
-    let restored = false;
+    let restored: SavedRoute | Favorite | undefined;
+    let mark: Deleted | undefined;
+    const read = store.get(record.id);
+    read.onsuccess = () => {
+      const row = read.result as LibraryRow | undefined;
+      if (
+        row &&
+        'deleted' in row &&
+        comesFrom(row.id, row.changedAt, record.changedAt)
+      )
+        mark = row;
+    };
     const holder = store.index(BY_KEY).getKey(record.key);
     holder.onsuccess = () => {
-      restored = canRestore(holder.result);
-      if (restored)
-        store.put({ ...record, changedAt: new Date().toISOString() });
+      if (!canRestore(holder.result)) return;
+      const syncedAt = mark?.syncedAt;
+      restored = {
+        ...record,
+        changedAt: apartFrom(new Date().toISOString(), syncedAt),
+      };
+      if (syncedAt === undefined) delete restored.syncedAt;
+      else restored.syncedAt = syncedAt;
+      store.put(restored);
     };
-    return () => restored;
+    return () => {
+      noteChange(restored, mark, mark?.changedAt);
+      return restored !== undefined;
+    };
   });
 }
 export async function listSavedRoutes(): Promise<SavedRoute[]> {
@@ -331,12 +436,14 @@ export const ROUTE_NAME_TAKEN = 'A saved route with this name already exists.';
  * with the id `replaces`, renamed when the name changed and keeping its id
  * and creation date, or without it over the entry with that name (or as a
  * new one). A rename to the name of another entry writes nothing and throws
- * `ROUTE_NAME_TAKEN`.
+ * `ROUTE_NAME_TAKEN`. `seen` is the version of `replaces` the route was
+ * opened from or last saved as, when that is known.
  */
 export async function saveNamedRoute(
   state: State,
   route: Route,
   replaces?: string,
+  seen?: string,
 ): Promise<SavedRoute> {
   const name = state.name.trim();
   if (!validName(name)) throw new Error('Name your route before saving.');
@@ -345,7 +452,9 @@ export async function saveNamedRoute(
   return readWrite('routes', (tx, fail) => {
     const store = tx.objectStore('routes');
     let written: SavedRoute | undefined;
+    let before: SavedRoute | undefined;
     const write = (old: SavedRoute | undefined) => {
+      before = old;
       written = {
         id: old?.id ?? newId(),
         key,
@@ -354,7 +463,7 @@ export async function saveNamedRoute(
         route: structuredClone(route),
         createdAt: old?.createdAt ?? now,
         updatedAt: now,
-        changedAt: now,
+        ...changedOver(old, seen, now),
       };
       store.put(written);
     };
@@ -367,7 +476,10 @@ export async function saveNamedRoute(
       old.onsuccess = () =>
         write(live(old.result as SavedRoute | Deleted | undefined));
     };
-    return () => written!;
+    return () => {
+      noteChange(written, before, seen);
+      return written!;
+    };
   });
 }
 /**
@@ -408,7 +520,8 @@ export async function markDirectionsChecked(id: string): Promise<void> {
 }
 
 /** Deletes a saved route and returns it, so it can be restored. */
-export const deleteSavedRoute = (id: string) => take<SavedRoute>('routes', id);
+export const deleteSavedRoute = (id: string, seen?: string) =>
+  take<SavedRoute>('routes', id, seen);
 export const restoreSavedRoute = (record: SavedRoute) =>
   putBack('routes', record);
 export async function listFavorites(): Promise<Favorite[]> {
@@ -457,7 +570,7 @@ class FavoriteGone extends Error {}
  * name is taken by another one. Resolves false, with nothing written and no
  * `libraryChanges` event, when the favorite no longer exists or only the
  * mark of its deletion is left (deleted in another tab, #499): it is never
- * recreated.
+ * recreated. `seen` is the version the edit was opened from.
  */
 export async function editFavorite(
   id: string,
@@ -465,6 +578,7 @@ export async function editFavorite(
   kind: FavoriteKind,
   coord: Coord,
   place?: string,
+  seen?: string,
 ): Promise<boolean> {
   const clean = name.trim();
   if (!validName(clean)) throw new Error('Name the favorite before saving.');
@@ -472,9 +586,11 @@ export async function editFavorite(
   const key = libraryKey(clean);
   const edited = readWrite('favorites', (tx, fail) => {
     const store = tx.objectStore('favorites');
+    let old: Favorite | undefined;
+    let written: Favorite | undefined;
     const read = store.get(id);
     read.onsuccess = () => {
-      const old = live(read.result as Favorite | Deleted | undefined);
+      old = live(read.result as Favorite | Deleted | undefined);
       if (!old) {
         fail(new FavoriteGone());
         return;
@@ -486,20 +602,24 @@ export async function editFavorite(
           return;
         }
         const now = new Date().toISOString();
-        store.put({
+        written = {
           id,
           key,
           name: clean,
           coord: [coord[0], coord[1]],
           kind,
           ...placeOf(place),
-          createdAt: old.createdAt,
+          createdAt: old!.createdAt,
           updatedAt: now,
-          changedAt: now,
-        } satisfies Favorite);
+          ...changedOver(old, seen, now),
+        };
+        store.put(written);
       };
     };
-    return () => true;
+    return () => {
+      noteChange(written, old, seen);
+      return true;
+    };
   });
   return edited.catch((error: unknown) => {
     if (error instanceof FavoriteGone) return false;
@@ -507,7 +627,8 @@ export async function editFavorite(
   });
 }
 /** Deletes a favorite and returns it, so it can be restored. */
-export const deleteFavorite = (id: string) => take<Favorite>('favorites', id);
+export const deleteFavorite = (id: string, seen?: string) =>
+  take<Favorite>('favorites', id, seen);
 export const restoreFavorite = (record: Favorite) =>
   putBack('favorites', record);
 
@@ -1066,44 +1187,65 @@ export async function pendingEntries(): Promise<{
   };
 }
 /**
- * Records what the account kept of what was sent: an entry not changed
- * since takes the time the account kept as both its times; a deletion mark
- * is no longer needed. An entry this version could not read is settled
- * once the account keeps a later change of it from here.
+ * Records what `from`, the account asked, kept of what was sent: an entry not
+ * changed since takes the time the account kept as both its times; a deletion
+ * mark is no longer needed. One this page changed from what was sent, while
+ * that was on its way, still waits, now made on what the account kept. An
+ * entry this version could not read is settled once the account keeps a later
+ * change of it from here. Nothing is written when the device now syncs with
+ * another account, which has none of it.
  */
 export function confirmSent(
   kept: { kind: SyncKind; id: string; sent: string; changedAt: string }[],
+  from: string | undefined,
 ): Promise<void> {
   return readWrite(
     [...STORES, SYNC_STORE],
     (tx) => {
       const sync = tx.objectStore(SYNC_STORE);
       const account = sync.get('account');
+      const confirmed: [id: string, version: string, sent: string][] = [];
       account.onsuccess = () => {
         const old = account.result as SyncAccount | undefined;
-        if (!old?.unread?.length) return;
-        const unread = old.unread.filter(
-          (entry) =>
-            !kept.some(
-              (change) =>
-                unreadKey(change) === unreadKey(entry) &&
-                change.changedAt > entry.changedAt,
-            ),
-        );
-        if (unread.length !== old.unread.length)
-          sync.put(withUnread(old, unread));
+        if (old?.account !== from) return;
+        if (old?.unread?.length) {
+          const unread = old.unread.filter(
+            (entry) =>
+              !kept.some(
+                (change) =>
+                  unreadKey(change) === unreadKey(entry) &&
+                  change.changedAt > entry.changedAt,
+              ),
+          );
+          if (unread.length !== old.unread.length)
+            sync.put(withUnread(old, unread));
+        }
+        for (const { kind, id, sent, changedAt } of kept) {
+          const store = tx.objectStore(STORE_OF[kind]);
+          const read = store.get(id);
+          read.onsuccess = () => {
+            const row = read.result as LibraryRow | undefined;
+            if (!row) return;
+            if (row.changedAt !== sent) {
+              if (
+                row.changedAt !== changedAt &&
+                comesFrom(id, row.changedAt, sent)
+              )
+                store.put({ ...row, syncedAt: changedAt });
+              return;
+            }
+            if ('deleted' in row) store.delete(id);
+            else {
+              store.put({ ...row, changedAt, syncedAt: changedAt });
+              confirmed.push([id, changedAt, sent]);
+            }
+          };
+        }
       };
-      for (const { kind, id, sent, changedAt } of kept) {
-        const store = tx.objectStore(STORE_OF[kind]);
-        const read = store.get(id);
-        read.onsuccess = () => {
-          const row = read.result as LibraryRow | undefined;
-          if (row?.changedAt !== sent) return;
-          if ('deleted' in row) store.delete(id);
-          else store.put({ ...row, changedAt, syncedAt: changedAt });
-        };
-      }
-      return () => undefined;
+      return () => {
+        for (const [id, version, sent] of confirmed)
+          noteMade(id, version, sent, true);
+      };
     },
     'synced',
   );
@@ -1177,23 +1319,27 @@ function withUnread(account: SyncAccount, unread: UnreadEntry[]): SyncAccount {
   return next;
 }
 /**
- * Applies a page of the account's changes that started at `from` and keeps
+ * Applies a page of `account`'s changes that started at `from` and keeps
  * its cursor, in one transaction: each change the device takes
  * (`takesSynced`) replaces its copy, or deletes it; an entry arriving under
  * a name another entry here has gets a free one (`freeName`) and is sent
- * back with it. One that does not read keeps the device's copy and is kept
- * as unread in the same transaction. Nothing is written when the device's
- * cursor is no longer `from` (a backup restored meanwhile set it back to
- * the start, #441): the caller reads again from where it is. Says whether
- * anything changed.
+ * back with it, made on the one that arrived. One that does not read keeps
+ * the device's copy and is kept as unread in the same transaction. Nothing
+ * is written when the device's cursor is no longer `from` (a backup restored
+ * meanwhile set it back to the start, #441) or it now syncs with another
+ * account: the caller reads again from where it is. Says whether anything
+ * changed.
  */
 export const applySynced = (
   changes: SyncedChange[],
   from: string,
   cursor: string,
+  account: string,
 ): Promise<boolean> =>
-  applyChanges(changes, from, (account) =>
-    account.cursor === from ? { ...account, cursor } : null,
+  applyChanges(changes, from, (known) =>
+    known.account === account && known.cursor === from
+      ? { ...known, cursor }
+      : null,
   );
 /**
  * Applies what a page read again from `from` gives of the entries kept as
@@ -1309,7 +1455,11 @@ function applyChanges(
                   ...('state' in change.entry
                     ? { state: { ...change.entry.state, name } }
                     : {}),
-                  changedAt: new Date().toISOString(),
+                  changedAt: apartFrom(
+                    new Date().toISOString(),
+                    change.changedAt,
+                  ),
+                  syncedAt: change.changedAt,
                 };
           store.put(entry);
           here.set(change.id, entry);

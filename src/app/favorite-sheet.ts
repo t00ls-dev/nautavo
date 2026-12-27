@@ -32,20 +32,15 @@ export function addFavorite(): void {
       }),
   });
 }
-export function changeFavorite({
-  id,
-  name,
-  kind,
-  coord,
-  place,
-}: Favorite): void {
+export function changeFavorite(favorite: Favorite): void {
+  const { name, kind, coord, place } = favorite;
   open({
     title: 'Edit favorite',
     name,
     kind: kind ?? 'place',
     coord,
     place,
-    save: (...changed) => favorites.change(id, ...changed),
+    save: (...changed) => favorites.change(favorite, ...changed),
     // Its row shows the change, with a notice showing left as it is.
     saved: () => say(SAVED),
   });
