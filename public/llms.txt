@@ -8,7 +8,8 @@ Along a route, Nautavo shows the weather at the time you pass each place, the el
 
 - [Nautavo](https://nautavo.com/plan): the route planner
 - [Help](https://nautavo.com/help): how to plan, edit, import, export, print, navigate and share routes
-- [What's new](https://nautavo.com/changelog): changes to Nautavo, newest first
+- [What's new](https://nautavo.com/changelog): the latest changes to Nautavo, newest first
+- [What's new in November 2026](https://nautavo.com/changelog-2026-11): the changes of that month
 - [Privacy](https://nautavo.com/privacy): what stays on the device, what the optional account keeps, what the app sends to its services and how visits are counted without cookies
 - [Terms of use](https://nautavo.com/terms): open source under the MIT license, offered as it is, with an optional account for adults
 
@@ -27,6 +28,7 @@ Along a route, Nautavo shows the weather at the time you pass each place, the el
 - [Nautavo](https://nautavo.com/plan?lang=pt): o planejador de rotas
 - [Ajuda](https://nautavo.com/help?lang=pt)
 - [Novidades](https://nautavo.com/changelog?lang=pt)
+- [Novidades de novembro de 2026](https://nautavo.com/changelog-2026-11?lang=pt)
 - [Nautavo e Komoot](https://nautavo.com/komoot-alternative?lang=pt)
 - [Comparativo de planejadores de rotas](https://nautavo.com/compare-route-planners?lang=pt)
 - [Como criar um arquivo GPX](https://nautavo.com/create-a-gpx-file?lang=pt)

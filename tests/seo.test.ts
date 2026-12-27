@@ -6,6 +6,7 @@ const pages = [
   ['app', 'plan.html'],
   ['help', 'help.html'],
   ['changelog', 'changelog.html'],
+  ['changelog-2026-11', 'changelog-2026-11.html'],
   ['komoot', 'komoot-alternative.html'],
   ['compare', 'compare-route-planners.html'],
   ['gpx', 'create-a-gpx-file.html'],
@@ -132,7 +133,10 @@ describe('SEO metadata', () => {
   });
 
   it.each(
-    pages.filter(([page]) => !['app', 'help', 'changelog'].includes(page)),
+    pages.filter(
+      ([page]) =>
+        page !== 'app' && page !== 'help' && !page.startsWith('changelog'),
+    ),
   )(
     '%s JSON-LD has an Article and any visible FAQ in each language',
     (page, file) => {

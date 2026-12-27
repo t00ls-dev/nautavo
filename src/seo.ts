@@ -34,11 +34,21 @@ export const texts = {
   changelog: {
     en: [
       "Nautavo: What's New",
-      'See what changed in Nautavo: new features, changes and fixes in the route planner and GPX export, newest first.',
+      'See what changed lately in Nautavo: new features, changes and fixes in the route planner and GPX export, newest first, with the earlier months.',
     ],
     pt: [
       'Nautavo: Novidades',
-      'Veja o que mudou no Nautavo: novos recursos, mudanças e correções no planejador de rotas e na exportação GPX, das mais recentes às mais antigas.',
+      'Veja o que mudou há pouco no Nautavo: novos recursos, mudanças e correções no planejador de rotas e na exportação GPX, com os meses anteriores.',
+    ],
+  },
+  'changelog-2026-11': {
+    en: [
+      "Nautavo: What's New in November 2026",
+      'What changed in Nautavo in November 2026: the first version, navigation, favorite places, recorded activities, the printed route, crossings and more.',
+    ],
+    pt: [
+      'Nautavo: Novidades de novembro de 2026',
+      'O que mudou no Nautavo em novembro de 2026: a primeira versão, navegação, lugares favoritos, atividades gravadas, rota impressa, travessias e mais.',
     ],
   },
   komoot: {
@@ -119,6 +129,7 @@ const PATHS = {
   settings: 'plan',
   help: 'help',
   changelog: 'changelog',
+  'changelog-2026-11': 'changelog-2026-11',
   komoot: 'komoot-alternative',
   compare: 'compare-route-planners',
   gpx: 'create-a-gpx-file',

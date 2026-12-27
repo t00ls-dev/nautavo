@@ -25,6 +25,8 @@
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /changelog
   Cache-Control: public, max-age=0, must-revalidate, no-transform
+/changelog-2026-11
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 /komoot-alternative
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /compare-route-planners

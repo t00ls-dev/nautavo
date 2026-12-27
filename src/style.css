@@ -825,7 +825,8 @@ header button.icon-control {
   }
 }
 @media print {
-  .help-page > .app-nav {
+  .help-page > .app-nav,
+  .help-page .language-links {
     display: none;
   }
 }
@@ -879,7 +880,7 @@ body:not([data-area='plan']) .sheet > header {
 }
 /* Help and What's new: their pages' text, with the area's own title and no
    header over it to clear. */
-.page-content h2 {
+.page-content :is(h2, h3) {
   scroll-margin-top: 0;
 }
 .page-content > article > :first-child {
@@ -4397,6 +4398,46 @@ dialog.nav-notice.account-delete-sheet::after {
   z-index: 1;
   top: 0;
 }
+/* An address that names the whole text (`#help-en`) shows the page's top. */
+.help-page article {
+  scroll-margin-top: 160px;
+}
+/* Without JavaScript, the pages with these links (LanguageLinks.astro) show
+   the article the address names, or a part of it, and English otherwise. */
+.language-links {
+  display: none;
+}
+@media (scripting: none) {
+  @supports selector(:has(a)) {
+    .language-links {
+      display: block;
+      margin: 0;
+    }
+    .language-links a {
+      display: inline-flex;
+      align-items: center;
+      min-width: 44px;
+      min-height: 44px;
+    }
+    .language-links a[lang='en'],
+    main:has(> [hidden]:target, > [hidden] :target)
+      > .language-links
+      a[lang='pt-BR'],
+    main:has(> [hidden]:target, > [hidden] :target)
+      > .language-links
+      ~ article:not([hidden]) {
+      display: none;
+    }
+    main:has(> [hidden]:target, > [hidden] :target)
+      > .language-links
+      a[lang='en'] {
+      display: inline-flex;
+    }
+    .language-links ~ article[hidden]:is(:target, :has(:target)) {
+      display: block !important;
+    }
+  }
+}
 /* Narrow phones keep the logo and drop the brand text on the page not found,
    the only one with a language menu in its header. */
 @media (max-width: 379px) {
@@ -4414,6 +4455,12 @@ dialog.nav-notice.account-delete-sheet::after {
   border-top: 1px solid var(--color-border);
   font-size: 20px;
   /* A section opened from the index shows below the sticky header. */
+  scroll-margin-top: 72px;
+}
+/* The help's sections, inside the groups its h2 name. */
+.help-article h3 {
+  margin: 24px 0 6px;
+  font-size: 17px;
   scroll-margin-top: 72px;
 }
 /* The pages on their own (reloaded, or by their address) look as the planner's
@@ -4452,16 +4499,14 @@ dialog.nav-notice.account-delete-sheet::after {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  margin: 32px 0 16px;
+  margin: 16px 0;
   padding: 20px 16px 20px 24px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-large);
   background: var(--color-soft);
 }
-:is(.help-page, .page-content) .help-navi h2 {
+.help-article .help-navi h3 {
   margin: 4px 0 6px;
-  padding-top: 0;
-  border-top: 0;
   font-size: 24px;
   line-height: 1.2;
   /* Opened from the index, the greeting above the title stays in view. */
@@ -4487,7 +4532,7 @@ dialog.nav-notice.account-delete-sheet::after {
   .help-navi {
     padding: 16px 12px 16px 16px;
   }
-  :is(.help-page, .page-content) .help-navi h2 {
+  .help-article .help-navi h3 {
     font-size: 21px;
   }
   :is(.help-page, .page-content) .help-navi-hello {
@@ -4654,23 +4699,26 @@ dialog.nav-notice.account-delete-sheet::after {
     overflow-wrap: anywhere;
   }
 }
-/* The help's index: every section in two short columns, one in the
-   narrowest phones. */
+/* The help's index: each group, and its sections side by side below it. */
 .help-index ul {
-  columns: 2;
-  column-gap: 24px;
   margin: 0;
-  padding-left: 20px;
+  padding: 0;
+  list-style: none;
+}
+.help-index ul ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+.help-index > ul > li {
+  margin-bottom: 10px;
+}
+.help-index > ul > li > a {
+  font-weight: 700;
 }
 :is(.help-page, .page-content) .help-index li {
-  break-inside: avoid;
   line-height: 1.5;
   padding: 3px 0;
-}
-@media (max-width: 379px) {
-  .help-index ul {
-    columns: 1;
-  }
 }
 :is(.help-page, .page-content) :is(p, li) {
   /* Long URLs and terms such as one-request/second break at 320 px. */

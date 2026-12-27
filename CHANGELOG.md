@@ -2,7 +2,15 @@
 
 All notable user-visible changes to [Nautavo](https://nautavo.com/) are documented in this file, by the date of their merge and by kind, as in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Internal changes (CI, dependencies, tests and repository documentation) are not listed.
 
-The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page (`changelog.html`) shows the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
+The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page and those of the months before it (`src/articles/changelog/` and its neighbors) show the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
+
+## 2026-12-27
+
+### Changed
+
+- What's new shows the latest month and loads less; each earlier month has a page of its own, linked at the top and the bottom of What's new.
+- Help starts with what most people look for: creating, saving, exporting and importing a route, and the account. Its index has five groups, long paragraphs are now shorter ones, and importing a file has a section of its own.
+- Help and What's new can also be read in Portuguese with JavaScript off.
 
 ## 2026-12-26
 
@@ -63,7 +71,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
-- On an iPhone, going from one area to another by touch no longer draws a blue outline round the area's title or a button of the navigation; it shows only for who uses a keyboard.
+- Going from one area to another by touch no longer draws a blue outline round the area's title or a button of the navigation; it shows only for who uses a keyboard.
 - On phones, dragging the route panel down stops at its closed height; before, it went on over the navigation at the bottom and cut off Save route, Export and Import until it was let go.
 - Reloading the page in Settings in Portuguese no longer shows Move points and the units in English.
 
@@ -188,7 +196,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
-- Fixed an alert that disabled Bitwarden suggestions when filling the email field in Sign in on Chromium with a mouse or trackpad.
+- On a computer, filling the email field in Sign in with a mouse or trackpad no longer raises an alert that disabled the suggestions of a password manager such as Bitwarden.
 
 ## 2026-12-09
 
@@ -546,7 +554,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - The status names the point still to set (Set your destination., Set point 2.) instead of always asking for the start and destination.
 - On the navigation screen, the speed badge no longer covers Recalculate route, the upcoming list opens above the map's buttons and badges instead of under them, the whole bottom bar opens it, and on small phones Start navigation shows at once in the shorter start notice.
 - Favorite messages show in Favorite places instead of Saved routes, saving a route says so once, and deleting the saved route on screen no longer leaves its status saying it is saved.
-- Accessibility on touch screens: the language selector of Help and What's new no longer zooms the page on iPhone, disabled buttons keep enough contrast, the point number and remove buttons answer across 44 px, and Navigate is announced by the name it shows.
+- Accessibility on touch screens: the language selector of Help and What's new no longer zooms the page, disabled buttons keep enough contrast, the point number and remove buttons answer across 44 px, and Navigate is announced by the name it shows.
 - A fitted route (a new, opened or imported route, and Fit route) now stays clear of the map tools, the header and the route panel with its markers and weather icons whole, and is fitted again when the panel opens, closes or changes height, unless you have moved the map since.
 - Navigation on a route that ends where it starts no longer says you have arrived as it begins: the first position counts from the start of the route.
 - On iPhones with a notch or Dynamic Island, the route panel at full height stops below the header instead of covering the logo, language and Settings when the page is drawn under the status bar, as in a home-screen web app or an app's web view.
