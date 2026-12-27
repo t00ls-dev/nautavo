@@ -117,11 +117,11 @@ export function onlyHereWords(entries: readonly OnlyHere[]): {
   };
 }
 
-const CODE = /^\d{6}$/;
-/** What a code pasted from an email may hold between its digits: spaces,
- * no-break and thin ones included, and the zero-width characters. */
-const SPACES = /[\s\u200b-\u200d\u2060]+/g;
-/** The code in a field's `value`, pasted or filled in as the email shows it:
- * its spaces go before its six digits are counted. */
-export const codeOf = (value: string) => value.replace(SPACES, '').slice(0, 6);
-export const isCode = (code: string) => CODE.test(code);
+export const CODE_LENGTH = 6;
+/** The code in a field's `value`, typed, pasted or filled in with whatever the
+ * email has around it: its one run of six digits, or else its digits in
+ * order, with no space, line break, dash or word between them. */
+export const codeOf = (value: string) =>
+  value.match(/\d+/g)?.find((run) => run.length === CODE_LENGTH) ??
+  value.replace(/\D+/g, '').slice(0, CODE_LENGTH);
+export const isCode = (code: string) => /^\d{6}$/.test(code);

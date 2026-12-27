@@ -126,6 +126,8 @@ async function signIn(page: Page, address = ADDRESS) {
   await page.locator('#account-sign-in').click();
   await expect(page.locator('#account-in')).toBeVisible();
 }
+/** Six digits that are not the code just sent. */
+const otherCode = () => (lastCode() === '000000' ? '111111' : '000000');
 
 test('sign in with a code, sync the routes here, then sign out keeping them', async ({
   browser,
@@ -1157,15 +1159,23 @@ const PASTED = [
   '\r\n 012345\r\n',
   '\u00a0012345\u00a0',
   '\ufeff\u200b012345\u200b',
+  '012-345',
+  '012345 is your Nautavo verification code',
+  'It expires in 10 minutes: 012345.',
 ];
-/** Pastes each of them in `otp`, which keeps the six digits. */
+/** Pastes each of them in `otp`, which keeps the six digits, in an empty field
+ * and over the first digit of a whole code. */
 async function pasteCodes(page: Page, otp: Locator) {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   for (const pasted of PASTED) {
-    await otp.fill('');
     await page.evaluate((text) => navigator.clipboard.writeText(text), pasted);
-    await otp.press('ControlOrMeta+V');
-    await expect(otp, JSON.stringify(pasted)).toHaveValue('012345');
+    for (const before of ['', '987654']) {
+      await otp.fill(before);
+      await otp.press('Home');
+      await otp.press('ControlOrMeta+V');
+      await expect(otp, JSON.stringify(pasted)).toHaveValue('012345');
+      expect((await boxesOf(otp)).digits).toEqual(drawn('012345'));
+    }
   }
 }
 
@@ -1183,7 +1193,7 @@ test('a code pasted with spaces keeps its six digits and waits for Confirm code'
   await confirm.click();
   await expect(notice).toBeVisible();
   expect(signIns).toEqual(['012345']);
-  // Letters are still no code.
+  // Five digits are still no code.
   await otp.fill('01a 345');
   await confirm.click();
   await expect(notice).toHaveText('Enter the 6-digit code.');
@@ -3013,7 +3023,7 @@ test('the deletion says why a code was not sent, taken or replaced, and stays wh
   // Wrong: selected to type over, and said.
   const otp = page.locator('#account-delete-otp');
   const first = lastCode();
-  await otp.fill(first === '000000' ? '111111' : '000000');
+  await otp.fill(otherCode());
   await page.locator('#account-delete-check-code').click();
   await expect(said(3)).toHaveText('Wrong code. Check it and try again.');
   await expect(otp).toBeFocused();
@@ -3171,6 +3181,72 @@ test("a phone's keyboard leaves the deletion's field and buttons in view", async
     expect(box.y, control).toBeGreaterThanOrEqual(0);
     expect(box.y + box.height, control).toBeLessThanOrEqual(508);
   }
+});
+
+test('the email field offers the last address that signed in here, and only that one', async ({
+  browser,
+}) => {
+  const page = await device(browser);
+  await mockTurnstile(page);
+  await page.reload();
+  const email = page.locator('#account-email');
+  const otp = page.locator('#account-otp');
+  /** The addresses in the page's own storage. */
+  const kept = () =>
+    page.evaluate(() =>
+      (Object.values(localStorage) as string[]).filter((value) =>
+        value.includes('@'),
+      ),
+    );
+  /** Loads the page again, still on My account, signed out. */
+  const again = async () => {
+    await page.reload();
+    await expect(page.locator('#account-out')).toBeVisible();
+  };
+  const enter = async (address: string) => {
+    await email.fill(address);
+    await page.locator('#account-send').click();
+    await expect(otp).toBeFocused();
+  };
+  await openSignIn(page);
+  await expect(email).toHaveValue('');
+  // A code asked for, or a wrong one, signs nobody in: nothing is kept.
+  await enter('typo@example.com');
+  await otp.fill(otherCode());
+  await page.locator('#account-sign-in').click();
+  await expect(otp).toHaveAttribute('aria-invalid', 'true');
+  expect(await kept()).toEqual([]);
+  await again();
+  await expect(email).toHaveValue('');
+  await enter(LONG_ADDRESS.toUpperCase());
+  await otp.fill(lastCode());
+  await page.locator('#account-sign-in').click();
+  await expect(page.locator('#account-in-email')).toHaveText(LONG_ADDRESS);
+  // The address alone, never the code.
+  expect(await kept()).toEqual([LONG_ADDRESS]);
+  await page.locator('#account-sign-out').click();
+  await expect(email).toHaveValue(LONG_ADDRESS.toUpperCase());
+  await again();
+  await expect(email).toHaveValue(LONG_ADDRESS);
+  // It can be changed, and one that did not sign in does not take its place.
+  await email.fill('typo@example.com');
+  await again();
+  await expect(email).toHaveValue(LONG_ADDRESS);
+  await enter(ADDRESS);
+  await otp.fill(lastCode());
+  await page.locator('#account-sign-in').click();
+  await expect(page.locator('#account-in-email')).toHaveText(ADDRESS);
+  expect(await kept()).toEqual([ADDRESS]);
+  // It goes with its account.
+  await confirmDeletion(page);
+  await page.locator('#account-delete-confirm').click();
+  await expect(page.locator('#account-delete-done-title')).toBeFocused();
+  expect(await kept()).toEqual([]);
+  await page.locator('#account-delete-saved').click();
+  await page.locator('#nav-account').click();
+  await expect(email).toHaveValue('');
+  await again();
+  await expect(email).toHaveValue('');
 });
 
 test('an ended session asks to sign in again, with its address, and stops syncing', async ({
@@ -3955,7 +4031,7 @@ test("the deletion's Turnstile is as wide as the sign-in's, only while it checks
       'rgb(255, 255, 255)',
     );
     const at = async (id: string) => (await page.locator(id).boundingBox())!;
-    const field = await at('#account-delete-3 .settings-card');
+    const field = await at('#account-delete-3 .code-field');
     expect((await at('#account-delete-resend')).y).toBeGreaterThan(
       field.y + field.height,
     );
@@ -3967,7 +4043,7 @@ test("the deletion's Turnstile is as wide as the sign-in's, only while it checks
     await resend.click();
     await expect(resend).toHaveText('Wait for the check…');
     expect((await look('#account-delete-resend'))[1]).toBe('none');
-    await filled('#account-delete-3 .settings-card');
+    await filled('#account-delete-3 .code-field');
     await verify.click();
     await expect(noticeOf(page)).toHaveText('Code sent.');
     await expect(widgets).toHaveCount(0);
@@ -4026,75 +4102,252 @@ test("where the deletion's sheet has no room, only its content scrolls", async (
   expect(await still()).toEqual(tall);
 });
 
-// The digits centered, the space only between them and the caret right after
-// the last one, the same in the sign-in and the deletion; what the browser
-// does with the field stays its own.
-for (const { width, deleting } of [320, 390, 1280].flatMap((width) =>
+/** What a code's boxes draw: each one's digit, the ones highlighted and where
+ * the caret is, before or after its box's digit. */
+const boxesOf = (otp: Locator) =>
+  otp.evaluate((input) => {
+    const boxes = [...input.parentElement!.querySelectorAll('.code-box')];
+    const at = (name: string) =>
+      boxes.flatMap((box, i) => (box.classList.contains(name) ? [i] : []));
+    const caret = boxes.findIndex((box) => box.querySelector('.code-caret'));
+    return {
+      digits: boxes.map((box) => box.textContent),
+      current: at('current'),
+      selected: at('selected'),
+      caret:
+        caret < 0
+          ? null
+          : `${boxes[caret].firstElementChild!.previousSibling ? 'after' : 'before'} ${caret}`,
+    };
+  });
+const drawn = (code: string) =>
+  Array.from({ length: 6 }, (_, i) => code[i] ?? '');
+
+// One field under six boxes, the same in the sign-in and the deletion.
+for (const { width, deleting } of [320, 360, 390, 430, 1280].flatMap((width) =>
   [false, true].map((deleting) => ({ width, deleting })),
 ))
-  test(`a code's digits are centered, with the caret right after the last (the ${deleting ? 'deletion' : 'sign-in'}, ${width} px)`, async ({
+  test(`a code has six boxes over one field (the ${deleting ? 'deletion' : 'sign-in'}, ${width} px)`, async ({
     browser,
   }) => {
-    const viewport = { width, height: 700 };
+    const options = {
+      viewport: { width, height: 700 },
+      // Both languages, the longer labels at the narrowest width.
+      language: width === 1280 ? 'en' : 'pt',
+      touch: width < 1280,
+    };
+    const { page } = deleting
+      ? await signedInDevice(browser, options)
+      : await simulatedSignIn(browser, options);
+    if (deleting) await askForDeletion(page);
+    else await page.locator('#account-send').click();
+    const form = page.locator(
+      deleting ? '#account-delete-3' : '#account-code-step',
+    );
+    const otp = page.locator(deleting ? '#account-delete-otp' : '#account-otp');
+    // One field for a screen reader, a keyboard and the system's suggestion.
+    await expect(form.locator('input')).toHaveCount(1);
+    await expect(otp).toHaveAttribute('inputmode', 'numeric');
+    await expect(otp).toHaveAttribute('autocomplete', 'one-time-code');
+    await expect(otp).not.toHaveAttribute('maxlength');
+    await expect(otp).toHaveAccessibleName(
+      width < 1280
+        ? deleting
+          ? 'Código de 6 dígitos'
+          : 'Digite o código que enviamos para seu e-mail'
+        : deleting
+          ? '6-digit code'
+          : 'Enter the code we sent to your email',
+    );
+    await expect(form.locator('.code-box')).toHaveCount(6);
+    for (const box of await form.locator('.code-box').all())
+      await expect(box).toHaveAttribute('aria-hidden', 'true');
+    await otp.focus();
+    await page.keyboard.type('0');
+    expect(await boxesOf(otp)).toEqual({
+      digits: drawn('0'),
+      current: [1],
+      selected: [],
+      caret: 'before 1',
+    });
+    await page.keyboard.type('88888');
+    expect(await boxesOf(otp)).toEqual({
+      digits: drawn('088888'),
+      current: [5],
+      selected: [],
+      caret: 'after 5',
+    });
+    const measured = await form.locator('.code-boxes').evaluate((boxes) => {
+      const box = (element: Element) => element.getBoundingClientRect();
+      const input = boxes.querySelector('input')!;
+      const all = [...boxes.querySelectorAll<HTMLElement>('.code-box')];
+      const styles = getComputedStyle(input);
+      return {
+        field: box(boxes),
+        boxes: all.map((each) => box(each).toJSON() as DOMRect),
+        cut: all.some((each) => each.scrollWidth > each.clientWidth),
+        input: box(input),
+        scrolled: input.scrollLeft,
+        size: parseFloat(styles.fontSize),
+        opacity: styles.opacity,
+        rings: all.map((each) => getComputedStyle(each).outlineStyle),
+        page: document.documentElement.scrollWidth,
+      };
+    });
+    // Alike, in one line, each wide enough to tap, with the field under all.
+    expect(measured.cut).toBe(false);
+    expect(measured.page).toBeLessThanOrEqual(width);
+    expect(measured.boxes[0].left).toBeCloseTo(measured.field.left, 0);
+    expect(measured.boxes[5].right).toBeCloseTo(measured.field.right, 0);
+    for (const box of measured.boxes) {
+      expect(box.width).toBeGreaterThanOrEqual(36);
+      expect(box.width).toBeCloseTo(measured.boxes[0].width, 0);
+      expect(box.y).toBe(measured.boxes[0].y);
+    }
+    expect(measured.input.left).toBeLessThanOrEqual(measured.field.left);
+    expect(measured.input.right).toBeGreaterThanOrEqual(measured.field.right);
+    expect(measured.input.height).toBe(measured.field.height);
+    expect(measured.scrolled).toBe(0);
+    // As large as the boxes draw them, and an iPhone gives no menu to an
+    // unseen field.
+    expect(measured.size).toBe(24);
+    expect(measured.opacity).toBe('1');
+    // The box the caret is in shows the focus, in the field's place.
+    expect(measured.rings).toEqual(
+      [...'01234'].map(() => 'none').concat('solid'),
+    );
+    expect(await layoutProblems(page)).toEqual([]);
+    await otp.blur();
+    await expect(otp).toHaveCSS('font-size', '24px');
+    await expect(otp).toHaveCSS('outline-style', 'none');
+  });
+
+for (const deleting of [false, true])
+  test(`a code's digits are typed, corrected and deleted box by box (the ${deleting ? 'deletion' : 'sign-in'})`, async ({
+    browser,
+  }) => {
+    const viewport = { width: 390, height: 700 };
     const { page } = deleting
       ? await signedInDevice(browser, { viewport })
       : await simulatedSignIn(browser, { viewport });
     if (deleting) await askForDeletion(page);
     else await page.locator('#account-send').click();
     const otp = page.locator(deleting ? '#account-delete-otp' : '#account-otp');
-    await expect(otp).toHaveAttribute('inputmode', 'numeric');
-    await expect(otp).toHaveAttribute('autocomplete', 'one-time-code');
-    await expect(otp).toHaveAccessibleName(
-      deleting ? '6-digit code' : 'Enter the code we sent to your email',
-    );
-    const measured = () =>
-      otp.evaluate((input: HTMLInputElement) => {
-        const caret = input.nextElementSibling as HTMLElement;
-        const style = getComputedStyle(input);
-        const gap = parseFloat(style.letterSpacing);
-        const field = input.getBoundingClientRect();
-        const ghost = caret.getBoundingClientRect();
-        return {
-          drawn: caret.textContent,
-          native: style.caretColor,
-          alike:
-            style.font === getComputedStyle(caret).font &&
-            style.letterSpacing === getComputedStyle(caret).letterSpacing,
-          gap,
-          // The digits end one gap before their box.
-          off:
-            (ghost.left + ghost.right - gap) / 2 -
-            (field.left + field.right) / 2,
-        };
-      });
-    const shown = async () => {
-      const now = await measured();
-      expect(now.drawn).toBe('482913');
-      expect(now.native).toBe('rgba(0, 0, 0, 0)');
-      expect(now.alike).toBe(true);
-      expect(now.gap).toBeGreaterThan(5);
-      expect(Math.abs(now.off)).toBeLessThanOrEqual(1);
+    const tap = async (i: number) => {
+      const box = (await otp.locator(`~ .code-box`).nth(i).boundingBox())!;
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     };
-    // Typed, then pasted as an email shows it.
-    await otp.click();
-    await page.keyboard.type('482913');
-    await shown();
-    await otp.press('ControlOrMeta+a');
-    await page.evaluate(() => {
-      document.execCommand('insertText', false, ' 482 913 ');
+    const shows = async (
+      code: string,
+      current: number[],
+      caret: string | null,
+    ) => {
+      await expect(otp).toHaveValue(code);
+      await expect
+        .poll(() => boxesOf(otp))
+        .toEqual({
+          digits: drawn(code),
+          current,
+          selected: caret === null ? current : [],
+          caret,
+        });
+    };
+    // Any box of an empty field starts from the first.
+    await tap(4);
+    await shows('', [0], 'before 0');
+    await page.keyboard.type('012345');
+    await shows('012345', [5], 'after 5');
+    // One more digit, or anything else, changes nothing.
+    await page.keyboard.type('9a ');
+    await shows('012345', [5], 'after 5');
+    // A box's digit is replaced, and the next one follows.
+    await tap(2);
+    await shows('012345', [2], null);
+    await page.keyboard.type('9');
+    await shows('019345', [3], null);
+    // Deleted instead, the digit typed next takes its place.
+    await tap(2);
+    await page.keyboard.press('Backspace');
+    await shows('01345', [2], 'before 2');
+    await page.keyboard.type('2');
+    await shows('012345', [3], null);
+    // The arrows go box by box, both ways, and stop at the ends.
+    await page.keyboard.press('ArrowLeft');
+    await shows('012345', [2], null);
+    await page.keyboard.press('ArrowRight');
+    await shows('012345', [3], null);
+    await page.keyboard.press('Home');
+    await shows('012345', [0], null);
+    await page.keyboard.press('ArrowLeft');
+    await shows('012345', [0], null);
+    await page.keyboard.press('End');
+    await shows('012345', [5], 'after 5');
+    await page.keyboard.press('ArrowLeft');
+    await shows('012345', [5], null);
+    await page.keyboard.press('End');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Backspace');
+    await shows('0123', [4], 'before 4');
+    await tap(5);
+    await shows('0123', [4], 'before 4');
+    // A click on no box, the label's or a screen reader's, picks no digit.
+    for (const click of [
+      async () => {
+        await otp.focus();
+        await otp.evaluate((input: HTMLInputElement) => input.click());
+      },
+      () => otp.locator('xpath=../../label').click(),
+    ]) {
+      await otp.blur();
+      await click();
+      await shows('0123', [4], 'before 4');
+    }
+    // A keyboard's suggestion comes as one text, wherever the caret is.
+    await tap(1);
+    await shows('0123', [1], null);
+    await page.keyboard.insertText('048291');
+    await shows('048291', [5], 'after 5');
+    // A browser's or the system's own suggestion sets the field at once.
+    await otp.evaluate((input: HTMLInputElement) => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      )!.set!.call(input, '001234');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await expect(otp).toHaveValue('482913');
-    await shown();
-    // Elsewhere, the browser's own caret; deleting at the end moves it back.
-    await otp.press('ArrowLeft');
-    expect((await measured()).drawn).toBe('');
-    expect((await measured()).native).not.toBe('rgba(0, 0, 0, 0)');
-    await otp.press('End');
-    await shown();
-    await otp.press('Backspace');
-    expect((await measured()).drawn).toBe('48291');
+    await expect(otp).toHaveValue('001234');
+    expect((await boxesOf(otp)).digits).toEqual(drawn('001234'));
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.insertText('048291');
+    // All of it, selected, as a refused code is; between the boxes nothing of
+    // the field's own selection shows.
+    const [first, second] = await otp
+      .locator('~ .code-box')
+      .evaluateAll((boxes) =>
+        boxes
+          .slice(0, 2)
+          .map((box) => box.getBoundingClientRect().toJSON() as DOMRect),
+      );
+    const between = () =>
+      page.screenshot({
+        clip: {
+          x: Math.ceil(first.right) + 1,
+          y: first.y,
+          width: Math.floor(second.left - first.right) - 2,
+          height: first.height,
+        },
+      });
+    const clear = await between();
+    await page.keyboard.press('ControlOrMeta+a');
+    await shows('048291', [0, 1, 2, 3, 4, 5], null);
+    expect((await between()).equals(clear)).toBe(true);
+    await page.keyboard.press('Delete');
+    await shows('', [0], 'before 0');
     await otp.blur();
-    expect((await measured()).drawn).toBe('');
+    await expect
+      .poll(() => boxesOf(otp))
+      .toMatchObject({ current: [], caret: null });
   });
 
 test('an email address is text, never a link to an email app', async ({

@@ -314,6 +314,7 @@ export class DeletionStore extends Store<DeletionView> {
       async () => {
         this.authorization = '';
         track('account_used', { action: 'deleted' });
+        this.account.forgetEmail(view.address);
         await stopSync(true);
         this.go('done');
         await this.account.read();
