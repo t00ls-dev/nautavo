@@ -2813,44 +2813,96 @@ body.plan-empty .import-button .button-label {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
+/* A code's field (src/app/account/CodeField.tsx): six boxes drawn over one
+   text field, which is as large as they are and takes every tap. */
 .code-field {
-  --code-gap: 0.4em;
+  display: grid;
+  gap: 6px;
+}
+.code-field label {
+  margin: 0 4px;
+  color: var(--color-text-muted);
+  font-size: 15px;
+  font-weight: 400;
+}
+.code-boxes {
+  --box-gap: 8px;
   position: relative;
-  display: block;
-  font-size: 26px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--box-gap);
+  width: 100%;
+  max-width: 376px;
+  margin-inline: auto;
+  isolation: isolate;
+  container-type: inline-size;
 }
-/* The browser spaces the last digit too: as much before the first one
-   centers the digits. */
-.settings-field .code-input {
-  padding-left: var(--code-gap);
-  caret-color: var(--color-primary);
-}
-.settings-field .code-input,
-.code-caret {
-  font-size: inherit;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: var(--code-gap);
-  text-align: center;
-}
-.code-input.caret-drawn {
-  caret-color: transparent;
-}
-/* The caret after the last digit (`drawCaret` in src/account-fields.ts), at the
-   end of the same digits, unseen, over the field's. */
-.code-caret {
+/* The field stays unseen under a cover, whatever a browser draws in it: its
+   digits, its selection, the color of one it filled in. The digits stand right
+   where the boxes draw them, as large, for a phone's own menu, handles and
+   highlight: [inputmode] puts that size over the one of every field there. */
+.code-field .code-boxes > input[inputmode='numeric'] {
+  --box-pitch: calc((100cqw + var(--box-gap)) / 6);
   position: absolute;
-  top: 50%;
-  left: calc(50% + var(--code-gap) / 2);
-  color: transparent;
-  line-height: 1.2;
-  white-space: pre;
+  z-index: -1;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 0 0 calc((var(--box-pitch) - var(--box-gap) - 1ch) / 2);
+  border: 0;
+  outline: none;
+  caret-color: transparent;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: calc(var(--box-pitch) - 1ch);
+}
+.code-boxes::before {
+  position: absolute;
+  inset: 0;
+  background: var(--color-subtle);
+  content: '';
+  pointer-events: none;
+}
+.account-delete-sheet .code-boxes::before {
+  background: var(--color-surface);
+}
+.code-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  height: 56px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1;
   pointer-events: none;
   user-select: none;
-  transform: translate(-50%, -50%);
 }
-.code-caret:not(:empty) {
-  background: linear-gradient(var(--color-primary), var(--color-primary)) right
-    calc(var(--code-gap) - 3px) center / 2px 100% no-repeat;
+.code-box.selected {
+  background: var(--color-soft);
+}
+input[aria-invalid='true'] ~ .code-box {
+  border-color: var(--color-danger);
+}
+.code-box.current {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+input[aria-invalid='true'] ~ .code-box.current {
+  outline-color: var(--color-danger);
+}
+/* Where the next digit goes. */
+.code-caret {
+  flex: none;
+  height: 26px;
+  border-left: 2px solid var(--color-primary);
   animation: caret-blink 1.1s step-end infinite;
 }
 @keyframes caret-blink {
@@ -2904,7 +2956,7 @@ body.plan-empty .import-button .button-label {
 @media (prefers-reduced-motion: reduce) {
   .account-action.working::before,
   #account-sync.working > svg,
-  .code-caret:not(:empty) {
+  .code-caret {
     animation: none;
   }
 }
@@ -3202,7 +3254,7 @@ dialog.nav-notice.account-delete-sheet::after {
   border-color: var(--color-border);
   font-weight: 650;
 }
-.delete-body .settings-card {
+.delete-body .code-field {
   margin-top: 28px;
 }
 .delete-body .account-secondary {
@@ -5405,8 +5457,7 @@ input[type='range'].range-input:disabled {
     input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
   .planner textarea,
   .planner select,
-  .planner .point-fields .point-location-form input,
-  .code-field {
+  .planner .point-fields .point-location-form input {
     font-size: 16px;
   }
 }

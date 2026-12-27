@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { syncedLine, syncNote } from '../src/account-words';
+import { codeOf, syncedLine, syncNote } from '../src/account-words';
 import { translate } from '../src/i18n';
 import type { SyncAccount } from '../src/saved-routes';
 import type { SyncOutcome, SyncReason } from '../src/sync';
@@ -85,5 +85,20 @@ describe("Sync now's note", () => {
     expect(syncNote(account(), ended('failed'), true)).toBe(
       'Needs a connection',
     );
+  });
+});
+
+describe("A code's field keeps", () => {
+  it.each([
+    ['', ''],
+    ['012', '012'],
+    ['0123456', '012345'],
+    ['012 345', '012345'],
+    ['01a 345', '01345'],
+    ['no digits', ''],
+    ['Expires in 10 minutes.\n012345\n', '012345'],
+    ['1234567 012345', '012345'],
+  ])('the digits of %j', (typed, code) => {
+    expect(codeOf(typed)).toBe(code);
   });
 });

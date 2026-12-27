@@ -357,7 +357,7 @@ for (const { name, site, chosen } of [
       await resend.click();
       await passes(
         '#account-code-check',
-        '#account-code-step .settings-card',
+        '#account-code-step .code-field',
         '#account-sign-in',
         12,
       );
@@ -376,7 +376,7 @@ for (const { name, site, chosen } of [
         ['#account-delete-check', '.delete-address', '#account-delete-send'],
         [
           '#account-delete-resend-check',
-          '#account-delete-3 .settings-card',
+          '#account-delete-3 .code-field',
           '#account-delete-resend',
         ],
       ]) {
