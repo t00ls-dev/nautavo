@@ -4,6 +4,7 @@ import { activityGpx, ride } from './activity-fixture';
 import {
   base,
   exportAs,
+  holdRequests,
   mockRouting,
   openTab,
   setLanguage,
@@ -52,13 +53,13 @@ async function openRoute(
   await expect(page.locator('#share-image')).toBeEnabled({ timeout: 15000 });
   await mapReady(page);
 }
+const imageDrawn = (page: Page) =>
+  expect(page.locator('#share-image-share')).toBeEnabled({ timeout: 20000 });
 /** The size of the image the sheet shows, once it is drawn. */
 async function previewSize(page: Page) {
   // The sheet is loaded on its first use: open before its image is ready.
   await expect(page.locator('#share-image-dialog')).toBeVisible();
-  await expect(page.locator('#share-image-share')).toBeEnabled({
-    timeout: 20000,
-  });
+  await imageDrawn(page);
   return page
     .locator('#share-image-preview')
     .evaluate(async (img: HTMLImageElement) => {
@@ -66,6 +67,10 @@ async function previewSize(page: Page) {
       return [img.naturalWidth, img.naturalHeight];
     });
 }
+const previewHeight = (page: Page) =>
+  page
+    .locator('#share-image-preview')
+    .evaluate((img: HTMLImageElement) => img.naturalHeight);
 const format = (page: Page, value: 'feed' | 'story') =>
   page.locator(`.segmented input[value="${value}"]`).check({
     force: true,
@@ -81,13 +86,7 @@ test('Route image draws the route as a pass and saves it as a PNG (#45)', async 
   await expect(sheet).toBeVisible();
   expect(await previewSize(page)).toEqual([1080, 1350]);
   await format(page, 'story');
-  await expect
-    .poll(() =>
-      page
-        .locator('#share-image-preview')
-        .evaluate((img: HTMLImageElement) => img.naturalHeight),
-    )
-    .toBe(1920);
+  await expect.poll(() => previewHeight(page)).toBe(1920);
   // Weather and climbs need data the page does not have: off, with a hint.
   await expect(page.locator('#share-image-weather')).toBeDisabled();
   await expect(page.locator('#share-image-weather')).not.toBeChecked();
@@ -106,6 +105,94 @@ test('Route image draws the route as a pass and saves it as a PNG (#45)', async 
   expect(
     requests.filter((url) => /open-meteo/.test(url) && /elevation/.test(url)),
   ).toEqual([]);
+});
+
+/**
+ * Chooses a format in a page that is never idle from then on, as its work
+ * fills every frame, and says how long the image takes, in milliseconds of
+ * the page's own clock.
+ */
+async function formatWithoutIdle(page: Page, value: 'feed' | 'story') {
+  await page
+    .locator('#share-image-share')
+    .evaluate((share: HTMLButtonElement) => {
+      const frame = () => {
+        const end = performance.now() + 32;
+        while (performance.now() < end);
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+      const timed = window as unknown as { made: Promise<number> };
+      timed.made = new Promise((resolve) =>
+        document.addEventListener(
+          'change',
+          () => {
+            const start = performance.now();
+            // Off while the image is made.
+            new MutationObserver(() => {
+              if (!share.disabled) resolve(performance.now() - start);
+            }).observe(share, { attributeFilter: ['disabled'] });
+          },
+          { capture: true, once: true },
+        ),
+      );
+    });
+  await format(page, value);
+  return page.evaluate(
+    () => (window as unknown as { made: Promise<number> }).made,
+  );
+}
+
+for (const [from, to, height] of [
+  ['feed', 'story', 1920],
+  ['story', 'feed', 1350],
+] as const)
+  test(`from ${from} to ${to}, the image does not wait for an idle page (#567)`, async ({
+    page,
+  }) => {
+    await setup(page);
+    await openRoute(page);
+    await exportAs(page, 'share-image');
+    await previewSize(page);
+    await format(page, from);
+    await imageDrawn(page);
+    // Chromium would start what waits for an idle page, as `toBlob` does,
+    // after 1 s.
+    expect(await formatWithoutIdle(page, to)).toBeLessThan(1000);
+    await expect.poll(() => previewHeight(page)).toBe(height);
+  });
+
+test('a format changed while the image is made shows the last one alone (#567)', async ({
+  page,
+}) => {
+  await setup(page);
+  await openRoute(page);
+  // The image's own view of the map, held until the format has changed.
+  const tiles = await holdRequests(
+    page,
+    (url) => url.includes('tiles.openfreemap.org/planet/'),
+    (r) => r.fulfill({ status: 204 }),
+  );
+  await exportAs(page, 'share-image');
+  await expect(page.locator('#share-image-dialog')).toBeVisible();
+  await expect.poll(() => tiles.held.length).toBeGreaterThan(0);
+  await page.locator('#share-image-preview').evaluate((img) => {
+    const shown: number[] = [];
+    (window as unknown as { shown: number[] }).shown = shown;
+    img.addEventListener('load', () =>
+      shown.push((img as HTMLImageElement).naturalHeight),
+    );
+  });
+  for (const value of ['story', 'feed', 'story'] as const)
+    await format(page, value);
+  await expect(page.locator('#share-image-share')).toBeDisabled();
+  tiles.hold = false;
+  for (const tile of tiles.held) await tile.fulfill({ status: 204 });
+  await imageDrawn(page);
+  await expect.poll(() => previewHeight(page)).toBe(1920);
+  expect(
+    await page.evaluate(() => (window as unknown as { shown: number[] }).shown),
+  ).toEqual([1920]);
 });
 
 test('Share image of an activity offers each recorded value on its own (#45)', async ({
@@ -251,7 +338,7 @@ for (const [lang, width] of [
 
 /**
  * Text the page draws on canvases from now on, such as the image's title;
- * each finished image (`toBlob`) adds a mark after its text.
+ * each finished image (`toDataURL`) adds a mark after its text.
  */
 const recordText = (page: Page) =>
   page.addInitScript(() => {
@@ -267,16 +354,16 @@ const recordText = (page: Page) =>
       drawn.push(String(text));
       fillText.call(this, text, ...rest);
     };
-    const toBlob = Object.getOwnPropertyDescriptor(
+    const toDataURL = Object.getOwnPropertyDescriptor(
       HTMLCanvasElement.prototype,
-      'toBlob',
+      'toDataURL',
     )!.value as (
       this: HTMLCanvasElement,
-      ...args: Parameters<HTMLCanvasElement['toBlob']>
-    ) => void;
-    HTMLCanvasElement.prototype.toBlob = function (...args) {
+      ...args: Parameters<HTMLCanvasElement['toDataURL']>
+    ) => string;
+    HTMLCanvasElement.prototype.toDataURL = function (...args) {
       drawn.push('<image>');
-      toBlob.apply(this, args);
+      return toDataURL.apply(this, args);
     };
   });
 /** The text of the last image made. */
@@ -286,8 +373,6 @@ const imageText = (page: Page) =>
     const end = drawn.lastIndexOf('<image>');
     return drawn.slice(drawn.lastIndexOf('<image>', end - 1) + 1, end);
   });
-const imageDrawn = (page: Page) =>
-  expect(page.locator('#share-image-share')).toBeEnabled({ timeout: 20000 });
 
 test('hidden ends leave their names, the link and the whole line out (#438)', async ({
   page,
