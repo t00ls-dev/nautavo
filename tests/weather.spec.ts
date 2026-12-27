@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { defaults, decodeState, encodeState } from '../src/core';
 import { weatherResponse } from './weather-fixture';
@@ -2961,13 +2961,13 @@ for (const language of ['en', 'pt'] as const) {
       const words = pt
         ? {
             loading: 'Buscando elevação…',
-            failed: 'Elevação indisponível. Tente novamente.',
+            failed: 'Elevação indisponível.',
             again: 'Tentar novamente',
             loaded: 'Inclinação carregada.',
           }
         : {
             loading: 'Loading elevation…',
-            failed: 'Elevation unavailable. Try again.',
+            failed: 'Elevation unavailable.',
             again: 'Try again',
             loaded: 'Grade loaded.',
           };
@@ -2985,6 +2985,10 @@ for (const language of ['en', 'pt'] as const) {
       );
       await heardOnce(page, words.failed);
       expect(await whole(page, '.route-legend')).toBe(true);
+      // Try again on one line, as tall as its least height.
+      const again = legend.locator('.route-legend-retry');
+      await expect(again).toHaveText(words.again);
+      expect((await again.boundingBox())!.height).toBe(32);
       const credits = (await page.locator('.map-credits').boundingBox())!;
       const box = (await legend.boundingBox())!;
       expect(box.x + box.width).toBeLessThanOrEqual(credits.x);
@@ -2992,19 +2996,69 @@ for (const language of ['en', 'pt'] as const) {
       const asked = requests;
       await page.waitForTimeout(500);
       expect(requests).toBe(asked);
-      // Refused again before the wait is worth a word, it says so again.
+      // Refused again, it says so again.
       await hearPage(page);
-      await legend.locator('.route-legend-retry').click();
+      await again.click();
       await heardOnce(page, words.failed);
       fail = false;
       holding = true;
-      await legend.locator('.route-legend-retry').click();
+      await again.click();
       await expect(legend).toHaveText(words.loading);
       await page.waitForTimeout(300);
       await release();
       await expect(scale).toBeVisible();
       await heardOnce(page, words.loaded);
     });
+
+  test(`Grade's usage limit is heard as its wait starts, and a quick refusal of Try again too, in ${language} (#563)`, async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await setup(page, true);
+    if (pt) await setLanguage(page, 'pt');
+    let answer: Parameters<Route['fulfill']>[0] = limited(3);
+    let requests = 0;
+    await page.route('**/v1/elevation?**', async (r) => {
+      if (++requests === 1) await pauseClock(page);
+      return r.fulfill(answer);
+    });
+    const wait = (seconds: number) =>
+      pt
+        ? `Limite de uso da elevação atingido. Tente em ${seconds}s.`
+        : `Elevation usage limit reached. Try again in ${seconds}s.`;
+    const legend = page.locator('.route-legend-status');
+    await hearPage(page);
+    await chooseColoring(page, 'grade');
+    await expect(legend).toHaveText(wait(3), { timeout: 15000 });
+    await page.clock.runFor(200);
+    await heardOnce(page, wait(3));
+    await page.clock.runFor(1000);
+    await expect(legend).toHaveText(wait(2));
+    await page.waitForTimeout(300);
+    expect(await said(page)).not.toContain(wait(2));
+    // The one retry of its own fails: heard, with Try again.
+    answer = { status: 500 };
+    await expect
+      .poll(async () => {
+        await page.clock.runFor(1000);
+        return requests;
+      })
+      .toBe(2);
+    const failed = pt ? 'Elevação indisponível.' : 'Elevation unavailable.';
+    await expect(legend).toHaveText(failed);
+    await page.clock.runFor(200);
+    await heardOnce(page, failed);
+    // Refused again at once, with no time for the word that it loads: a minute
+    // on, past the spacing between requests, the next one leaves right away.
+    await page.clock.setFixedTime(new Date('2026-11-07T10:01:00Z'));
+    await hearPage(page);
+    await page.locator('.route-legend-retry').click();
+    await page.clock.runFor(20);
+    await expect.poll(() => requests).toBe(3);
+    await expect(legend).toHaveText(failed);
+    await page.clock.runFor(200);
+    await heardOnce(page, failed);
+  });
 
   test(`Grade tells once what Elevation tells too, in ${language} (#563)`, async ({
     page,
@@ -3098,6 +3152,28 @@ for (const language of ['en', 'pt'] as const) {
       if (width > 320) expect(requests).toBe(3);
     });
 
+  test(`Elevation here is heard for each place, the same words included, in ${language} (#563)`, async ({
+    page,
+  }) => {
+    await setup(page, true);
+    if (pt) await setLanguage(page, 'pt');
+    let requests = 0;
+    await page.route('**/v1/elevation?**', (r) => {
+      requests++;
+      return r.fulfill({ json: { elevation: [2] } });
+    });
+    // The popup stays open from one to the next; the last is kept from before.
+    for (const y of [250, 650, 250]) {
+      await hearPage(page);
+      await page
+        .locator('#map')
+        .click({ button: 'right', position: { x: 450, y } });
+      await page.locator('#point-menu [role=menuitem]').click();
+      await heardOnce(page, pt ? 'Cerca de 2 m' : 'About 2 m');
+    }
+    expect(requests).toBe(2);
+  });
+
   test(`the limit of Elevation here counts down once in words, and only then has Try again, in ${language} (#563)`, async ({
     page,
   }) => {
@@ -3130,6 +3206,8 @@ for (const language of ['en', 'pt'] as const) {
     await expect(value).toHaveText(wait(1));
     await expect(popup.locator('.elevation-point-close')).toBeFocused();
     await expect(again).toBeHidden();
+    // Past the moment its words would take to be said.
+    await page.clock.runFor(200);
     await page.waitForTimeout(300);
     expect(await said(page)).not.toContain(wait(1));
     await page.clock.resume();
@@ -3145,5 +3223,12 @@ for (const language of ['en', 'pt'] as const) {
         : 'Elevation usage limit reached.',
     );
     expect(requests).toBe(2);
+    // A press asks once: refused, it counts down and asks no more by itself.
+    await again.click();
+    await expect.poll(() => requests).toBe(3);
+    await expect(again).toBeHidden();
+    for (let i = 0; i < 4; i++) await page.clock.runFor(1000);
+    await expect(again).toBeVisible();
+    expect(requests).toBe(3);
   });
 }

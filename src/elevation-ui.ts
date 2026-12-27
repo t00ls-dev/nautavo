@@ -759,6 +759,8 @@ export function setupElevation(
     /** Elevation of one map point, from the point menu. */
     queryPoint(coord: Coord) {
       cancelPointWait();
+      // Another place is another answer, the same words included.
+      pointLive.clear();
       popup.show(coord);
       void askPoint(coord, true);
     },
@@ -783,7 +785,8 @@ export function setupElevation(
       if (!route || !line.text) return null;
       const { text, error, counting } = line;
       return {
-        text,
+        // Its button says the rest.
+        text: error ? text.replace(/ Try again\.$/, '') : text,
         counting,
         // Elevation's own line says it, while it shows.
         saidElsewhere: status.checkVisibility(),

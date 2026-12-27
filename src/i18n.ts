@@ -694,6 +694,7 @@ const pt: Record<string, string> = {
   'Crossings loaded.': 'Travessias carregadas.',
   'Shoulder loaded.': 'Acostamento carregado.',
   'Attention loaded.': 'Atenção carregada.',
+  'Elevation unavailable.': 'Elevação indisponível.',
   'Elevation unavailable. Try again.':
     'Elevação indisponível. Tente novamente.',
   'Elevation service returned an invalid response.':

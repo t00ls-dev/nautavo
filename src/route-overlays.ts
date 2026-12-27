@@ -259,6 +259,9 @@ export function setupRouteOverlays(
   let spoken: { id?: string; status?: string; words: string } = { words: '' };
   function speakLegend() {
     live.say(() => {
+      // An activity has nothing to wait for: the route's legend goes on from
+      // where it was once the activity closes.
+      if (activity()) return spoken;
       if (!legendOf) return (spoken = { words: '' });
       const { id, label } = legendOf;
       const status = legendOf.legendStatus?.() ?? null;

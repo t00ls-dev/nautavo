@@ -3,11 +3,17 @@ import {
   base,
   boxSettled,
   coveredControls,
+  hearPage,
+  mockRouting,
+  routeReady,
+  said,
+  serverFailure,
+  twoPointLink,
   openArea,
   overlapping,
   setLanguage,
 } from './app-helpers';
-import { mapReady, mockBasemap, turnMap } from './map-helpers';
+import { chooseColoring, mapReady, mockBasemap, turnMap } from './map-helpers';
 import {
   activityGpx,
   clusteredPeaksRide,
@@ -1092,3 +1098,42 @@ test.describe('activity replay notices', () => {
     await expect(notices).toHaveCount(0);
   });
 });
+
+for (const language of ['en', 'pt'] as const)
+  for (const altitude of [true, false])
+    test(`an activity ${altitude ? 'with' : 'without'} altitude opened over a Grade that failed says nothing of it, in ${language} (#563)`, async ({
+      page,
+    }) => {
+      await setup(page, language);
+      await mockRouting(page);
+      await page.route('**/v1/elevation?**', (r) => r.fulfill(serverFailure));
+      await page.goto(twoPointLink(language));
+      await routeReady(page);
+      await chooseColoring(page, 'grade');
+      const retry = page.locator('.route-legend-retry');
+      await expect(retry).toBeVisible();
+      await page.waitForTimeout(300);
+      await hearPage(page);
+      const gpx = activityGpx(ride());
+      await page.locator('#import').setInputFiles({
+        name: 'ride.gpx',
+        mimeType: 'application/gpx+xml',
+        buffer: Buffer.from(
+          altitude ? gpx : gpx.replace(/<ele>[^<]*<\/ele>/g, ''),
+        ),
+      });
+      await expect(page.locator('#activity')).toBeVisible();
+      await page.waitForTimeout(500);
+      const loaded =
+        language === 'pt' ? 'Inclinação carregada.' : 'Grade loaded.';
+      const failed =
+        language === 'pt' ? 'Elevação indisponível.' : 'Elevation unavailable.';
+      expect(await said(page)).not.toContain(loaded);
+      // Closed, the legend is as it was, which was said.
+      await page.locator('#activity-close').click();
+      await expect(retry).toBeVisible();
+      await page.waitForTimeout(500);
+      const heard = await said(page);
+      expect(heard).not.toContain(loaded);
+      expect(heard).not.toContain(failed);
+    });
