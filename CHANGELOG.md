@@ -4,6 +4,14 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page and those of the months before it (`src/articles/changelog/` and its neighbors) show the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
+## 2026-12-27
+
+### Changed
+
+- What's new shows the latest month and loads less; each earlier month has a page of its own, linked at the top and the bottom of What's new.
+- Help starts with what most people look for: creating, saving, exporting and importing a route, and the account. Its index has five groups, long paragraphs are now shorter ones, and importing a file has a section of its own.
+- Help and What's new can also be read in Portuguese with JavaScript off.
+
 ## 2026-12-26
 
 ### Added
@@ -14,9 +22,6 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 - Import backup, in Settings, has an icon of its own: a page with an arrow going into it, no longer nearly the one of Save backup.
 - Changing a favorite place no longer shows a notice over the screen, as its row already shows the change; screen readers still say it was saved.
-- What's new shows the latest month and loads less; each earlier month has a page of its own, linked at the top and the bottom of What's new.
-- Help starts with what most people look for: creating, saving, exporting and importing a route, and the account. Its index has five groups, long paragraphs are now shorter ones, and importing a file has a section of its own.
-- Help and What's new can also be read in Portuguese with JavaScript off.
 
 ### Fixed
 
