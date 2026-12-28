@@ -126,6 +126,12 @@ async function madeIn(page: Page, sheet: string, download: string) {
   await expect(page.locator(sheet)).toBeVisible();
   await expect(page.locator(download)).toBeEnabled({ timeout: 30_000 });
 }
+/** Takes the notice away, unless its time has: it would end as a later screen
+ * is read. */
+const dismissNotice = (page: Page) =>
+  page.evaluate(() =>
+    document.querySelector<HTMLElement>('#snackbar .snackbar-dismiss')?.click(),
+  );
 async function closeSheet(page: Page, sheet: string) {
   await page.keyboard.press('Escape');
   await expect(page.locator(sheet)).toBeHidden();
@@ -209,6 +215,7 @@ export const WALKS: Record<string, Walk> = {
     await openRoute(page, view);
     await saveRoute(page);
     await expectSaved(page, { routes: 1 });
+    await page.locator('#snackbar .snackbar-dismiss').click();
     // Work that opening the saved route would lose.
     await page.locator('#reverse').click();
     await routeReady(page);
@@ -227,6 +234,7 @@ export const WALKS: Record<string, Walk> = {
     await page.locator('#favorite-save').click();
     await expectSaved(page, { places: 1 });
     yield 'Favorite places';
+    await dismissNotice(page);
     await openArea(page, 'settings');
     yield 'Settings';
     await openArea(page, 'account');
