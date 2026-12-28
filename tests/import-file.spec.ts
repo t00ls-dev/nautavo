@@ -680,7 +680,7 @@ for (const [device, viewport] of [
       const { words, task } = (await reading(page)).documents[i];
       expect(words, chosen.name).toBe(READING.en);
       // In a task of its own: a frame's callback runs before its painting.
-      expect(task, chosen.name).not.toMatch(/requestAnimationFrame/i);
+      expect(task, chosen.name).toBe('TimerHandler:setTimeout');
       await expect(page.locator('#status')).not.toHaveText(READING.en);
     }
     await expect(page.locator('#activity-replay')).toBeVisible();
