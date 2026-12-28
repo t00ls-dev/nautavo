@@ -28,6 +28,10 @@ export class RequestQueue {
   private tail: Promise<unknown> = Promise.resolve();
   private last = 0;
   constructor(private interval = 1200) {}
+  /** A request starts now: the next task's comes at least `interval` later. */
+  started(): void {
+    this.last = Date.now();
+  }
   run<T>(
     fn: () => Promise<T>,
     isCurrent: () => boolean = () => true,
@@ -38,7 +42,7 @@ export class RequestQueue {
         if (!isCurrent()) throw new DOMException('Cancelled', 'AbortError');
         await pause(Math.max(0, this.interval - (Date.now() - this.last)));
         if (!isCurrent()) throw new DOMException('Cancelled', 'AbortError');
-        this.last = Date.now();
+        this.started();
         return fn();
       });
     this.tail = task;
