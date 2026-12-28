@@ -126,29 +126,26 @@ for (const view of [
     await page.goto(`${base}help?lang=${view.language}`);
     await expect(page.locator('article:visible')).toHaveCount(1);
     await startRound(page);
-    // The page as a person may have left it: a link in the window's last
-    // pixels, and the focus on the one before.
-    await page.evaluate(() => {
-      const links = [...document.querySelectorAll('article a')].filter((e) =>
-        e.checkVisibility(),
-      ) as HTMLElement[];
-      const next = links.findIndex(
-        (e) => e.getBoundingClientRect().top > innerHeight,
-      );
-      links[next - 1].focus({ preventScroll: true });
-      const { bottom } = links[next].getBoundingClientRect();
-      window.scrollTo(0, scrollY + bottom - innerHeight + 8);
-    });
-    await page.keyboard.press('Tab');
-    await settled(page);
-    const { known, others } = await sorted(
-      page,
-      await hidden(page, 'focus-hidden'),
-      knownOn('help', view, ROUND),
-    );
-    expect(others).toEqual([]);
-    // Always met here, where the round above meets it only at times.
-    expect(known).toHaveLength(isPhone(view) ? 1 : 0);
+    // The page as a person may have left it: the focus on a link, and the next
+    // one in the window's last pixels, or partly past them.
+    for (const above of [8, -8]) {
+      await page.evaluate((above) => {
+        const links = [...document.querySelectorAll('article a')].filter((e) =>
+          e.checkVisibility(),
+        ) as HTMLElement[];
+        const next = links.findIndex(
+          (e) => e.getBoundingClientRect().top > innerHeight,
+        );
+        links[next - 1].focus({ preventScroll: true });
+        const { bottom } = links[next].getBoundingClientRect();
+        window.scrollTo(0, scrollY + bottom - innerHeight + above);
+      }, above);
+      await page.keyboard.press('Tab');
+      await settled(page);
+      expect
+        .soft(await hidden(page, 'focus-hidden'), `${above} px above the foot`)
+        .toEqual([]);
+    }
   });
 
   test(`a point of the map takes the focus where the arrows left the map, ${where}`, async ({

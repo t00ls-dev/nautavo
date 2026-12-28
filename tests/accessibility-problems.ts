@@ -1,5 +1,4 @@
 import { expect, type Page } from '@playwright/test';
-import { separatePages } from './app-helpers';
 import { isPhone, type Screen, type View } from './screens';
 
 // The accessibility problems this version is known to have, with what each one
@@ -31,9 +30,6 @@ export interface KnownProblem extends Expected {
   /** Every screen that shows it, on phones alone with `phones`. */
   screens: readonly Screen[];
   phones?: true;
-  /** Where the text falls decides whether a screen shows it; a test of its
-   * own always meets it. */
-  sometimes?: true;
 }
 
 /** Found by axe-core (accessibility.spec.ts). */
@@ -161,18 +157,6 @@ export const KEYBOARD_PROBLEMS: readonly KnownProblem[] = [
     context:
       'Tab goes to every point and weather mark, also to the ones that the arrows, the zoom or a drag left under the panel or out of the window, and the map stays where it is. It should bring into sight the mark that takes the focus.',
   },
-  {
-    problem: 'a link of a page takes the focus under the bar of a phone',
-    rule: 'focus-hidden',
-    criterion: '2.4.11 Focus Not Obscured (Minimum) (AA)',
-    control: 'article a',
-    why: /^under app-nav$/,
-    screens: separatePages,
-    phones: true,
-    sometimes: true,
-    context:
-      'A browser scrolls to what takes the focus only when it is out of the window, and what is at its foot is not, though the main navigation covers it. Only on the pages of text opened on their own, which scroll behind the bar; the areas of the planner end above it. A `scroll-padding-bottom` of the height of the bar would bring the link into sight.',
-  },
 ];
 
 /** What axe-core leaves for a person to decide (docs/ACCESSIBILITY.md). */
@@ -219,7 +203,7 @@ export const FOR_A_PERSON: readonly Expected[] = [
   },
 ];
 
-/** The problems of `all` that `screen` has or, with `sometimes`, may have. */
+/** The problems of `all` that `screen` has. */
 export const knownOn = (
   screen: Screen,
   view: View,
@@ -290,7 +274,6 @@ export function expectOnly(
 ) {
   expect.soft(others, `new in ${where}`).toEqual([]);
   const solved = expected
-    .filter(({ sometimes }) => !sometimes)
     .map(({ problem }) => problem)
     .filter((problem) => !known.includes(problem));
   expect
