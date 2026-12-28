@@ -380,6 +380,7 @@ const pt: Record<string, string> = {
   'Needs a connection': 'Precisa de conexão',
   'Did not finish. Try again.': 'Não terminou. Tente de novo.',
   'Too many requests. Try later.': 'Muitos pedidos. Tente depois.',
+  'Sync active in another tab': 'Sincronização ativa em outra aba',
   'Another tab was syncing': 'Outra aba estava sincronizando',
   'Some changes not synced': 'Há alterações não sincronizadas',
   'Account space': 'Espaço na conta',

@@ -41,8 +41,10 @@ export function syncedLine(
   account: SyncAccount,
   outcome: SyncOutcome,
   syncing: boolean,
+  otherTab = false,
 ): { text: string; icon: IconName } {
   if (syncing) return { text: 'Syncing…', icon: 'clock' };
+  if (otherTab) return { text: 'Sync active in another tab', icon: 'alert' };
   if (
     outcome.state === 'done' &&
     (outcome.onlyHere.length || account.unread?.length)

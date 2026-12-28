@@ -2730,7 +2730,7 @@ test('a press before the sync of the page opening takes its place only once it g
       }),
   );
   await syncButton(page).click();
-  await expect(syncNote(page)).toHaveText('Another tab was syncing');
+  await expect(syncLine(page)).toHaveText('Sync active in another tab');
   await page.evaluate(() => (window as unknown as { free: () => void }).free());
   await begin();
   await page.waitForTimeout(PAST_TIMERS);
@@ -3024,14 +3024,12 @@ test("Sync now beside another tab's sync asks nothing, claims nothing, and learn
   await read.reached;
   const heard = await hears(second);
   await syncButton(second).click();
-  await expect(syncNote(second)).toHaveText('Another tab was syncing');
-  await expect(syncLine(second)).toHaveText(/^Last synced at /);
+  await expect(syncLine(second)).toHaveText('Sync active in another tab');
+  await expect(syncNote(second)).toBeHidden();
   await expect(syncButton(second)).not.toHaveAttribute('aria-disabled');
   await expect.poll(heard).toEqual(['Another tab was syncing']);
   read.release();
   await expect(syncLine(first)).toHaveText(/^Synced at /);
-  await expect(syncNote(second)).toHaveText('Another tab was syncing');
-  await lookedAt(second);
   await expect(syncNote(second)).toBeHidden();
   await expect(syncLine(second)).toHaveText(/^Last synced at /);
   // Proving that no request follows takes time on purpose.
@@ -3049,7 +3047,7 @@ test("Sync now beside another tab's sync asks nothing, claims nothing, and learn
   await saveHere(second, 'One');
   await syncButton(second).click();
   await second.clock.runFor(500);
-  await expect(syncNote(second)).toHaveText('Another tab was syncing');
+  await expect(syncLine(second)).toHaveText('Sync active in another tab');
   // The first tab closes in the middle of its sync.
   await first.close();
   expect(asked).toEqual([]);
@@ -3086,6 +3084,50 @@ test("Sync now beside another tab's sync asks nothing, claims nothing, and learn
   await expect(syncNote(third)).toBeHidden();
   await expect(syncLine(third)).toHaveText(/^Last synced at /);
   expect(await waiting(third)).toEqual([]);
+});
+
+test('the account row follows another tab holding the sync lock and clears when it closes', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  const { page: first } = await boundDevice(browser, cookie);
+  const last = await openSynced(first);
+  const read = await hold(first, (request) => request.method() === 'GET');
+  await syncButton(first).click();
+  await read.reached;
+  await expect(syncLine(first)).toHaveText('Syncing…');
+  const asked: string[] = [];
+  const observer = await anotherTab(first, new CookieJar(cookie), (path) => {
+    if (path.startsWith(SYNC_PATH)) asked.push(path);
+  });
+  await openAccount(observer);
+  for (const width of [320, 360, 390, 430, 1280]) {
+    await observer.setViewportSize({ width, height: 800 });
+    await expect(syncLine(observer)).toHaveText('Sync active in another tab');
+    await expect(syncNote(observer)).toBeHidden();
+    await expect(
+      observer.locator('.account-synced > .icon-alert'),
+    ).toBeVisible();
+    expect(
+      await syncLine(observer).evaluate((line) => {
+        const card = line.closest('.account-who')!.getBoundingClientRect();
+        return (
+          line.getBoundingClientRect().right < card.right &&
+          line.scrollWidth <= line.clientWidth
+        );
+      }),
+    ).toBe(true);
+  }
+  await first.close();
+  await expect(syncLine(observer)).toHaveText(/^Last synced at /);
+  await expect(observer.locator('.account-synced > .icon-clock')).toBeVisible();
+  expect((await syncState(observer))!.lastSync).toBe(last);
+  expect(asked).toEqual([]);
+
+  const reopened = await anotherTab(observer, new CookieJar(cookie));
+  await openSynced(reopened);
+  await expect(syncNote(reopened)).toBeHidden();
+  await expect(reopened.locator('.account-synced > .icon-alert')).toBeHidden();
 });
 
 /** Holds the next whole read of the favorites of `page` after the database

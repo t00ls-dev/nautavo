@@ -30,7 +30,7 @@ The app has four areas: **Plan**, **Saved** (Routes and Favorite places), **Sett
 
 Choose an approximate address result in **Plan** or **Favorite places** to adjust its location on the map before confirming.
 
-In **My account**, tap the email row to sync saved routes and favorite places now.
+In **My account**, tap the email row to sync saved routes and favorite places now. The row indicates when another tab is syncing.
 
 Gestures, shortcuts and every control are explained on the [Help page](https://nautavo.com/help). Recent changes are listed on [What's new](https://nautavo.com/changelog) and in the [changelog](CHANGELOG.md).
 
