@@ -1,16 +1,20 @@
 import { expect, test, type Page } from '@playwright/test';
 import { encodeState, type State } from '../src/core';
+import { localView } from '../src/default-view';
 import { AXE_PROBLEMS, knownOn } from './accessibility-problems';
 import {
   closeNetwork,
   COMPUTER,
   errorsOf,
   NO_INSETS,
+  parisRegion,
   PHONE,
   previewBase,
+  regionRoute,
   routeReady,
   safeArea,
   taken,
+  withoutFile,
   withoutReact,
 } from './app-helpers';
 import { axeFindings } from './axe-check';
@@ -48,6 +52,8 @@ async function openHeld(page: Page, path: string) {
   await expect(page.locator('html')).toHaveAttribute('data-first', '');
   return react;
 }
+const MAP_FILE = 'app-map-*.js';
+const MAPLIBRE_FILE = 'app-maplibre-gl-*.js';
 /** Chooses a file with the press that opens the browser's own chooser. */
 async function chooseBy(page: Page, pressing: () => Promise<void>) {
   const [chooser] = await Promise.all([
@@ -244,27 +250,133 @@ for (const [selector, path, size, does] of OTHERS)
     expect(errors).toEqual([]);
   });
 
-test('Zoom in pressed before React brings the map one level closer', async ({
-  page,
-}) => {
-  await page.setViewportSize(COMPUTER);
-  const zoom = async () => {
-    await mapReady(page);
-    await mapIdle(page);
-    return page.evaluate(() =>
-      (
-        window as unknown as { plannerMap: { getZoom(): number } }
-      ).plannerMap.getZoom(),
+/** The level of the map, once it is there and still. */
+async function zoomOf(page: Page) {
+  await mapReady(page);
+  await mapIdle(page);
+  return page.evaluate(() =>
+    (
+      window as unknown as { plannerMap: { getZoom(): number } }
+    ).plannerMap.getZoom(),
+  );
+}
+/** The one it opens at with no place to show, which the closed network is. */
+const usual = localView().zoom;
+const IN = '#zoom-in',
+  OUT = '#zoom-out';
+const pressAll = async (page: Page, buttons: readonly string[]) => {
+  for (const button of buttons) await page.locator(button).click();
+};
+for (const [presses, levels] of [
+  [[IN], 1],
+  [[IN, IN], 2],
+  [[IN, OUT], 0],
+  [[IN, IN, OUT], 1],
+] as const) {
+  const asked = `${presses.map((id) => (id === IN ? '+' : '-')).join(' ')} is ${levels} closer`;
+  test(`the zoom pressed before React: ${asked}`, async ({ page }) => {
+    await page.setViewportSize(COMPUTER);
+    const react = await openHeld(page, 'plan');
+    await pressAll(page, presses);
+    react();
+    await expect.poll(() => zoomOf(page)).toBeCloseTo(usual + levels, 3);
+  });
+  for (const [file, name] of [
+    [MAP_FILE, "the map's file"],
+    [MAPLIBRE_FILE, 'MapLibre'],
+  ] as const)
+    test(`the zoom pressed after React, before ${name}: ${asked}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(COMPUTER);
+      await closeNetwork(page);
+      const come = await withoutFile(page, file);
+      await page.goto(`${previewBase}plan`);
+      await taken(page);
+      await pressAll(page, presses);
+      come();
+      await expect.poll(() => zoomOf(page)).toBeCloseTo(usual + levels, 3);
+    });
+}
+for (const [what, act, zoom] of [
+  [
+    'text typed',
+    (page: Page) => page.locator('#location-0').fill('Farol'),
+    usual,
+  ],
+  [
+    'an imported file',
+    async (page: Page) => {
+      await page.locator('#import').setInputFiles(GPX);
+      await expect(page.locator('#download')).toBeEnabled();
+    },
+    undefined,
+  ],
+] as const)
+  for (const file of [MAP_FILE, MAPLIBRE_FILE])
+    test(`the zoom pressed before ${file} is left behind by ${what}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(COMPUTER);
+      const open = async (press: boolean) => {
+        await closeNetwork(page);
+        const come = await withoutFile(page, file);
+        await page.goto(`${previewBase}plan`);
+        await taken(page);
+        if (press) await page.locator(IN).click();
+        await act(page);
+        come();
+        const zoom = await zoomOf(page);
+        await page.unrouteAll({ behavior: 'ignoreErrors' });
+        return zoom;
+      };
+      // Where the map would be with no press at all.
+      const without = zoom ?? (await open(false));
+      expect(await open(true)).toBeCloseTo(without, 3);
+    });
+
+for (const late of ["the region's answer", 'the last view'] as const)
+  test(`the zoom pressed before React is not undone by ${late} coming after the map`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(COMPUTER);
+    const last = late === 'the last view';
+    await page.addInitScript((last) => {
+      if (last)
+        localStorage.setItem(
+          'last-view',
+          JSON.stringify({ center: [-22.912, -43.23], zoom: 14 }),
+        );
+      // Asked whether location is allowed, which the last view waits for.
+      const promise = new Promise((tell) => Object.assign(window, { tell }));
+      navigator.permissions.query = async () => {
+        if (last) await promise;
+        return { state: 'prompt' } as PermissionStatus;
+      };
+    }, last);
+    const react = await openHeld(page, 'plan');
+    let answer = () => {};
+    const wait = new Promise<void>((resolve) => (answer = resolve));
+    await page.route(regionRoute, async (route) => {
+      await wait;
+      await route.fulfill({ json: parisRegion });
+    });
+    const region = last ? null : page.waitForResponse(regionRoute);
+    await page.locator(IN).click();
+    react();
+    await expect.poll(() => zoomOf(page)).toBeCloseTo(usual + 1, 3);
+    answer();
+    await page.evaluate(() =>
+      (window as unknown as { tell: () => void }).tell(),
     );
-  };
-  (await openHeld(page, 'plan'))();
-  const usual = await zoom();
-  await page.unrouteAll({ behavior: 'ignoreErrors' });
-  const react = await openHeld(page, 'plan');
-  await page.locator('.map-zoom-in').click();
-  react();
-  await expect.poll(zoom).toBeCloseTo(usual + 1, 3);
-});
+    await (await region)?.finished();
+    // What the answer would do, it does in the turns that follow it.
+    await page.evaluate(async () => {
+      for (let frame = 0; frame < 10; frame++)
+        await new Promise(requestAnimationFrame);
+    });
+    expect(await zoomOf(page)).toBeCloseTo(usual + 1, 3);
+  });
 
 test('My location pressed before React shows where the device is', async ({
   page,
@@ -308,16 +420,65 @@ for (const [what, act] of [
     await expect(page.locator('#route-panel')).toBeVisible();
   });
 
+test('the handle pressed before React, then Tab to a field: the panel and the focus stay', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  const react = await openHeld(page, 'plan');
+  await press(page, '#panel-toggle', 'keyboard');
+  const field = page.locator('#location-0');
+  for (let tab = 0; tab < 12; tab++) {
+    if (await field.evaluate((input) => input === document.activeElement))
+      break;
+    await page.keyboard.press('Tab');
+  }
+  await expect(field).toBeFocused();
+  react();
+  await taken(page);
+  await expect(page.locator('#route-panel')).toBeVisible();
+  await expect(field).toBeFocused();
+});
+
+// Set by hand: none of the first HTML's buttons changes so on its own today.
+for (const [what, change] of [
+  [
+    'out of sight',
+    (button: HTMLElement) => {
+      button.style.display = 'none';
+    },
+  ],
+  ['out of reach', (button: HTMLElement) => button.setAttribute('inert', '')],
+  [
+    'already as the press asked',
+    (button: Element) => button.setAttribute('aria-expanded', 'false'),
+  ],
+] as const)
+  test(`a press before React is not done on a button now ${what}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    const react = await openHeld(page, 'plan');
+    await page.locator('#panel-toggle').click();
+    await page.locator('#panel-toggle').evaluate(change);
+    react();
+    await taken(page);
+    await expect(page.locator('#route-panel')).toBeVisible();
+  });
+
+test('a page with nothing focused stays so as React takes it', async ({
+  page,
+}) => {
+  (await openHeld(page, 'plan'))();
+  await taken(page);
+  await expect(page.locator('body')).not.toHaveAttribute('data-quiet-focus');
+  await expect(page.locator('body')).toBeFocused();
+});
+
 test('Layers pressed before the map is left behind by what is done after React', async ({
   page,
 }) => {
   await closeNetwork(page);
-  let come = () => {};
-  const wait = new Promise<void>((resolve) => (come = resolve));
-  await page.route(/\/app-map-[^/]+\.js/, async (route) => {
-    await wait;
-    await route.continue();
-  });
+  const come = await withoutFile(page, MAP_FILE);
   await page.goto(`${previewBase}plan`);
   await taken(page);
   await page.locator('#layers-toggle').click();

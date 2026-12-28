@@ -12,6 +12,7 @@ import type { MapPoints, MapPort } from './port';
  * pressed before that is there does its work then, unless something else was
  * done since. */
 const WIRED = '#locate, #layers-toggle';
+const ZOOM = '#zoom-in, #zoom-out';
 
 /**
  * The map while its own code is on the way, and the one the app knows from
@@ -55,10 +56,17 @@ export class ComingMap implements MapPort {
   attach(host: HTMLElement): void {
     keepBrowserMenuOff(host);
     const pressed = lastPress((target) => target.closest<HTMLElement>(WIRED));
+    // The zoom waits for more: for MapLibre, which comes later.
+    const zoomed = lastPress((target) => target.closest<HTMLElement>(ZOOM));
     this.ask((map) => {
-      const tool = pressed();
+      const tools = pressed();
       map.attach(host);
-      tool?.click();
+      for (const tool of tools) tool.click();
+      map.ready(() => {
+        const levels = zoomed().map(({ id }) => (id === 'zoom-in' ? 1 : -1));
+        const level = levels.reduce((sum, one) => sum + one, 0);
+        if (level) map.zoomBy(level);
+      });
     });
   }
   showRoute(route: Route | null): void {
@@ -100,11 +108,12 @@ export class ComingMap implements MapPort {
   panTo(coord: Coord): void {
     this.ask((map) => map.panTo(coord));
   }
-  zoomIn(): void {
-    this.ask((map) => map.zoomIn());
+  ready(done: () => void): void {
+    this.ask((map) => map.ready(done));
   }
-  zoomOut(): void {
-    this.ask((map) => map.zoomOut());
+  /** Before the map is there its buttons are heard in `attach`. */
+  zoomBy(levels: number): void {
+    this.map?.zoomBy(levels);
   }
   onTurned(turned: (degrees: number) => void): void {
     this.ask((map) => map.onTurned(turned));

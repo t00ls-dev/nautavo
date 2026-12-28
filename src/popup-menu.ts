@@ -88,7 +88,7 @@ function holdPage(
  * Escape returns focus to the button. With `modal`, the page behind is held
  * while it is open (`holdPage`) and closing it without a choice always
  * returns the focus to the button. Returns the function that shows or hides
- * the menu, for callers that close it from elsewhere. `signal` unwires both.
+ * the menu, for callers that close it from elsewhere. `signal` unwires them.
  */
 export function popupMenu(
   toggle: HTMLElement,
@@ -149,18 +149,28 @@ export function popupMenu(
     menu.addEventListener('click', leave, wired);
     return show;
   }
-  menu.addEventListener('click', (event) => {
-    if (chosen(event)) show(false);
-  });
-  document.addEventListener('click', (event) => {
-    const target = event.target as Node;
-    if (!menu.hidden && !menu.contains(target) && !toggle.contains(target))
-      show(false);
-  });
-  menu.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    show(false);
-    focusQuietly(toggle);
-  });
+  menu.addEventListener(
+    'click',
+    (event) => {
+      if (chosen(event)) show(false);
+    },
+    wired,
+  );
+  document.addEventListener(
+    'click',
+    (event) => {
+      const target = event.target as Node;
+      if (!menu.hidden && !menu.contains(target) && !toggle.contains(target))
+        show(false);
+    },
+    wired,
+  );
+  menu.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === 'Escape') dismiss();
+    },
+    wired,
+  );
   return show;
 }

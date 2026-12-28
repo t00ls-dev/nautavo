@@ -74,13 +74,16 @@ function answerPresses(): void {
     },
     true,
   );
+  /** What the button last pressed said of itself then. */
+  let state = '';
   const pressed = lastPress((target) => {
     const button = target.closest('button');
     if (!button || ['nav-more', 'start-import'].includes(button.id))
       return null;
     // The page shows no point of a link's route yet: another is there later.
     if ('route' in page.dataset && button.closest('#points')) return null;
-    return { button, state: stateOf(button) };
+    state = stateOf(button);
+    return button;
   });
   let focused: Element | null = null;
   const early: Early = {
@@ -90,23 +93,23 @@ function answerPresses(): void {
       leaveMore?.();
     },
     press: () => {
-      const last = pressed();
+      const kept = pressed();
       /** The same control, in a page that may have been drawn anew. */
       const now = (control: Element) =>
         control.isConnected
           ? (control as HTMLElement)
           : optionalById(control.id);
       const holder = focused && now(focused);
-      if (holder && document.activeElement === document.body)
+      const { body } = document;
+      if (holder && holder !== body && document.activeElement === body)
         focusQuietly(holder);
-      const button = last && now(last.button);
-      if (
-        last &&
-        button?.getClientRects().length &&
-        !button.closest('[inert]') &&
-        stateOf(button) === last.state
-      )
-        button.click();
+      for (const button of kept.map(now))
+        if (
+          button?.getClientRects().length &&
+          !button.closest('[inert]') &&
+          stateOf(button) === state
+        )
+          button.click();
     },
   };
   window.early = early;

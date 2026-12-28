@@ -72,7 +72,7 @@ Before reporting a task as finished, run this validation and report the real res
 
 - **`site`** (`previewBase` in `tests/app-helpers.ts`) has no accounts, as a copy of the project; **`accounts`** (`base`) has them, under Cloudflare's test widget, and its code as it was written, for the specs that change a line of it (`replaceInApp`); **`development`** (`devBase`) is in the preview's mode, for `dev-mode.spec.ts`.
 - All three are made with `TESTED` (`config/site.ts`), which lets the specs look into the map and reach what the page's own library and route say (`savedRoutes`, `planner`). Such a build is never published: it goes only to an ignored `*.local/` folder, `scripts/build-tested.mjs` refuses Deploy's variable, and `scripts/worker-config.mjs` makes no configuration for a build whose `_headers` names no Wrangler profile (`tests/build.test.ts`, `tests/account.test.ts`).
-- `first-screen.spec.ts` covers the page before React takes it over and its files, `area-changes.spec.ts` what stays between Plan and Saved, `import-file.spec.ts` an imported file and `plan-route.spec.ts` a route planned, edited and undone.
+- `first-screen.spec.ts` covers the page before React takes it over and its files, `early-presses.spec.ts` the buttons pressed right before that moment and right after it, `area-changes.spec.ts` what stays between Plan and Saved, `import-file.spec.ts` an imported file and `plan-route.spec.ts` a route planned, edited and undone.
 
 ## From one version to the next
 

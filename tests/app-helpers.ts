@@ -747,16 +747,18 @@ export function errorsOf(page: Page) {
   });
   return errors;
 }
-/** Keeps React's file from the page until the function it returns is called. */
-export async function withoutReact(page: Page) {
+/** Keeps a file of the app from the page until the function it returns is
+ * called. */
+export async function withoutFile(page: Page, file: string) {
   let come = () => {};
   const wait = new Promise<void>((resolve) => (come = resolve));
-  await page.route('**/assets/app-main-*.js', async (route) => {
+  await page.route(`**/assets/${file}`, async (route) => {
     await wait;
     await route.continue();
   });
   return come;
 }
+export const withoutReact = (page: Page) => withoutFile(page, 'app-main-*.js');
 
 /**
  * The planner with a track imported from a file, `height` giving each

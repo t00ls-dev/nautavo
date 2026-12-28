@@ -276,7 +276,7 @@ export function MapTools() {
           className="map-zoom-in"
           aria-label={t('Zoom in')}
           title={t('Zoom in')}
-          onClick={() => map.zoomIn()}
+          onClick={() => map.zoomBy(1)}
         >
           +
         </button>
@@ -286,7 +286,7 @@ export function MapTools() {
           className="map-zoom-out"
           aria-label={t('Zoom out')}
           title={t('Zoom out')}
-          onClick={() => map.zoomOut()}
+          onClick={() => map.zoomBy(-1)}
         >
           −
         </button>
