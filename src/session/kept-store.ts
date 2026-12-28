@@ -1,3 +1,4 @@
+import { afterShown } from '../shown-time';
 import { Store } from './store';
 
 /** What a list says of the last thing done to it. */
@@ -12,7 +13,7 @@ export interface KeptView {
   /** Whether the last read went well; undefined until the first one ends. */
   wasRead: boolean | undefined;
 }
-/** Milliseconds Undo stays after a deletion. */
+/** Milliseconds Undo stays after a deletion, those the page is shown for. */
 const UNDO_TIME = 8000;
 
 /**
@@ -23,7 +24,8 @@ export abstract class KeptStore<View extends KeptView> extends Store<View> {
   /** The read under way, and whether the list changed since it began. */
   private reading: Promise<void> | undefined;
   private changed = false;
-  private undoTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Ends the wait of the Undo showing. */
+  private endUndo: () => void = () => undefined;
   /** Reads what is kept now, as a change of the view. */
   protected abstract load(): Promise<Partial<View>>;
   /** What is said while the list cannot be read, and of what fails in it. */
@@ -62,7 +64,7 @@ export abstract class KeptStore<View extends KeptView> extends Store<View> {
     }
   }
   say(text: string, error = false, undo?: () => void): void {
-    clearTimeout(this.undoTimer);
+    this.endUndo();
     const message = { text, error, ...(undo ? { undo } : {}) };
     this.show({ message } as Partial<View>);
   }
@@ -85,10 +87,10 @@ export abstract class KeptStore<View extends KeptView> extends Store<View> {
           this.say('');
           undo().catch(() => this.say(this.refused, true));
         });
-        this.undoTimer = setTimeout(() => {
+        this.endUndo = afterShown(UNDO_TIME, () => {
           const unread = this.snapshot().wasRead === false;
           this.say(unread ? this.unreadable : '', unread);
-        }, UNDO_TIME);
+        });
       }
       await this.read();
     } catch {

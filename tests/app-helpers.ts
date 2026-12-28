@@ -430,6 +430,16 @@ export async function pauseClock(page: Page, ahead = 1000) {
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + ahead);
 }
 
+/** The page goes out of view, as behind another tab or app, or comes back. */
+export const setHidden = (page: Page, hidden: boolean) =>
+  page.evaluate((hidden) => {
+    Object.defineProperty(document, 'hidden', {
+      configurable: true,
+      get: () => hidden,
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+
 /**
  * Waits until an element's box stops moving or resizing, before positions
  * are measured or touches aimed at it: the phone's bottom sheet after a point

@@ -529,24 +529,48 @@ export async function listFavorites(): Promise<Favorite[]> {
   const rank = (f: Favorite) => FAVORITE_KINDS.indexOf(f.kind ?? 'place');
   return rows.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 }
-/** Saves a favorite; one with the same name is replaced, keeping its id. */
+/** Refused edit: the name belongs to another favorite. */
+export const FAVORITE_NAME_TAKEN = 'A favorite with this name already exists.';
+/** The version of a favorite that someone had before them. */
+export type SeenFavorite = Pick<Favorite, 'id' | 'changedAt'>;
+/** Refused save: the name belongs to `holder`, which was not to be replaced. */
+export class FavoriteNameTaken extends Error {
+  constructor(readonly holder: SeenFavorite) {
+    super(FAVORITE_NAME_TAKEN);
+  }
+}
+/**
+ * Saves a new favorite, in one transaction. A name in use writes nothing and
+ * throws `FavoriteNameTaken`, unless its favorite is still the version
+ * `replaces`, which the person chose to replace: it is written over, keeping
+ * its id and creation date. When that one left the name meanwhile, renamed or
+ * deleted, the favorite is a new one.
+ */
 export async function saveFavorite(
   name: string,
   coord: Coord,
   kind: FavoriteKind = 'place',
   place?: string,
+  replaces?: SeenFavorite,
 ): Promise<Favorite> {
   const clean = name.trim();
   if (!validName(clean)) throw new Error('Name the favorite before saving.');
   if (!validCoord(coord)) throw new Error('Invalid favorite place.');
   const key = libraryKey(clean);
   const now = new Date().toISOString();
-  return readWrite('favorites', (tx) => {
+  return readWrite('favorites', (tx, fail) => {
     const store = tx.objectStore('favorites');
     let written: Favorite | undefined;
     const named = byKey(store, key);
     named.onsuccess = () => {
       const old = named.result as Favorite | undefined;
+      if (
+        old &&
+        !(old.id === replaces?.id && isSeen(old, replaces.changedAt))
+      ) {
+        fail(new FavoriteNameTaken({ id: old.id, changedAt: old.changedAt }));
+        return;
+      }
       written = {
         id: old?.id ?? newId(),
         key,
@@ -598,7 +622,7 @@ export async function editFavorite(
       const holder = store.index(BY_KEY).getKey(key);
       holder.onsuccess = () => {
         if (holder.result !== undefined && holder.result !== id) {
-          fail(new Error('A favorite with this name already exists.'));
+          fail(new Error(FAVORITE_NAME_TAKEN));
           return;
         }
         const now = new Date().toISOString();
