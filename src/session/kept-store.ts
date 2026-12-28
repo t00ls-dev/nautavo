@@ -68,6 +68,20 @@ export abstract class KeptStore<View extends KeptView> extends Store<View> {
     const message = { text, error, ...(undo ? { undo } : {}) };
     this.show({ message } as Partial<View>);
   }
+  /** Says what was deleted, with an Undo for its time, pressed once. */
+  protected offerUndo(text: string, undo: () => void): void {
+    const press = () => {
+      // Once: the button goes with the message, which a second press may beat.
+      if (this.snapshot().message.undo !== press) return;
+      this.say('');
+      undo();
+    };
+    this.say(text, false, press);
+    this.endUndo = afterShown(UNDO_TIME, () => {
+      const unread = this.snapshot().wasRead === false;
+      this.say(unread ? this.unreadable : '', unread);
+    });
+  }
   /** Deletes an entry, and offers to put it back. */
   protected async take<Entry>(
     deletion: Promise<Entry | undefined>,
@@ -82,14 +96,8 @@ export abstract class KeptStore<View extends KeptView> extends Store<View> {
           this.say(restored ? words.restored : words.taken, !restored);
           await this.read();
         };
-        this.say(words.deleted, false, () => {
-          // Once: the button goes with the message.
-          this.say('');
+        this.offerUndo(words.deleted, () => {
           undo().catch(() => this.say(this.refused, true));
-        });
-        this.endUndo = afterShown(UNDO_TIME, () => {
-          const unread = this.snapshot().wasRead === false;
-          this.say(unread ? this.unreadable : '', unread);
         });
       }
       await this.read();
