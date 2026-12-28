@@ -6,6 +6,7 @@ import {
   readTrackFile,
   type ParsedTrack,
 } from '../core';
+import { painted } from '../dom';
 import { notify } from '../snackbar';
 import { activity, library, planner } from './sessions';
 
@@ -14,15 +15,30 @@ let latest: File | undefined;
 /** Takes away the last import's notice, once another import says otherwise. */
 let outcome: () => void = () => undefined;
 
-async function read(file: File): Promise<ParsedTrack> {
+const READING = 'Reading file…';
+/** Ends what the status says while a file is read. */
+let ended: () => void = () => undefined;
+function sayReading(): void {
+  ended();
+  ended = planner.sayWhile(READING);
+}
+
+/** What the file holds, or null: another one was chosen meanwhile. */
+async function read(file: File): Promise<ParsedTrack | null> {
   // Before it is in memory, which the reader's own limit is too late for.
   if (file.size > MAX_IMPORT_BYTES)
     throw new Error('Choose a file smaller than 10 MB.');
+  sayReading();
   const bytes = await file.arrayBuffer().catch((cause: unknown) => {
     // Moved, deleted or not downloaded: the browser's words are its own.
     throw new Error('Something went wrong. Try again.', { cause });
   });
-  return readTrackFile(new Uint8Array(bytes));
+  if (latest !== file) return null;
+  // An edit or a route that came meanwhile said something else.
+  if (planner.snapshot().status.text !== READING) sayReading();
+  // A long file holds the page still, with these words on it.
+  await painted();
+  return latest === file ? readTrackFile(new Uint8Array(bytes)) : null;
 }
 /** The file's track becomes the route, just as it is in the file. */
 function adopt(parsed: ParsedTrack): void {
@@ -51,7 +67,7 @@ export async function importFile(file: File): Promise<void> {
   latest = file;
   try {
     const parsed = await read(file);
-    if (latest !== file) return;
+    if (!parsed) return;
     const { format } = parsed;
     const name = file.name.replace(/\.(gpx|fit|tcx)(\.gz)?$/i, '');
     const recording = activityOf(parsed);
@@ -72,6 +88,8 @@ export async function importFile(file: File): Promise<void> {
     if (latest !== file) return;
     outcome();
     planner.say((error as Error).message, true);
+  } finally {
+    if (latest === file) ended();
   }
 }
 /** Use as route: the open activity's own file, without its times. */

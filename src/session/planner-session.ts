@@ -765,6 +765,18 @@ export class PlannerSession extends Store<PlannerView> {
     this.status = { text, error };
     this.show({ status: this.status });
   }
+  /**
+   * Says `text` while something lasts. Returns what ends it: what was said
+   * before comes back, unsaid, if nothing else was said since.
+   */
+  sayWhile(text: string): () => void {
+    const before = this.status;
+    this.say(text);
+    const { status } = this;
+    return () => {
+      if (this.status === status) this.publish({ ...before, unsaid: true });
+    };
+  }
   /** Takes back what was said of something now past, a failure of the route on
    * screen or a search left, unsaid: what Plan says of its points is back. */
   takeBack(text: string): void {
