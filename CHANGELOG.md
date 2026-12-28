@@ -12,6 +12,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - Long GPX and TCX files open sooner, and Plan says Reading file… while a file is read.
 - Add favorite no longer replaces a favorite that has the same name without asking: choose Replace favorite or Use another name. Cancel keeps everything as it was.
 - Undo, after deleting a saved route or a favorite place, waits while the page is hidden, such as when you switch apps, and its 8 seconds go on when you return.
+- Favorite places deleted one after another share one Undo, which brings them all back, for 8 seconds after the last one. If one cannot come back, such as when its name is in use again, the message says which.
 
 ### Fixed
 
@@ -22,6 +23,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - The sheet of a favorite says that it searches or finds your location, and an import of a backup keeps its result when a list cannot be read right after it.
 - Download my account data says that the download started. Signing out without a connection says that the account's session still has to end, with the page open.
 - On a slow phone or connection, a button pressed while the page is still starting is no longer ignored. More and Import open at once, and the others do their work as soon as the page can.
+- On a phone with a keyboard, a link reached with Tab in Help, What's new and the other pages of text no longer stays hidden behind the bar at the bottom.
 
 ## 2026-12-27
 
