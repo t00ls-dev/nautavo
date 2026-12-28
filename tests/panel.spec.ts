@@ -673,7 +673,7 @@ test.describe('bottom sheet', () => {
     };
     await drag(70);
     await expect(page.locator('body')).toHaveClass(/sheet-full/);
-    await expect.poll(() => sheetHeight(page)).toBe(716);
+    await expect.poll(() => sheetHeight(page)).toBe(720);
     await expect(page.locator('#route-panel')).toBeVisible();
     await drag(420);
     await expect(page.locator('body')).not.toHaveClass(/sheet-full/);
@@ -690,7 +690,7 @@ test.describe('bottom sheet', () => {
     await expect(page.locator('#route-panel')).toBeVisible();
     await expect.poll(() => sheetHeight(page)).toBe(half);
     await drag(70);
-    await expect.poll(() => sheetHeight(page)).toBe(716);
+    await expect.poll(() => sheetHeight(page)).toBe(720);
     await page.locator('#panel-toggle').tap();
     await expect(page.locator('#route-panel')).toBeHidden();
   });

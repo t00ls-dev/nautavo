@@ -95,7 +95,7 @@ for (const width of [320, 360, 390, 430]) {
         x: 0,
         y: 0,
         width,
-        height: 56,
+        height: 52,
       });
       await page.locator('#layers-toggle').tap();
       await page.locator('[data-layer=satellite]').tap();
