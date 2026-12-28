@@ -430,6 +430,8 @@ export async function calculate(
       if (!live()) throw e;
       await pause(1500, signal);
       if (!live()) throw e;
+      // Given up, it frees the queue at once: the next route is spaced from it.
+      routingQueue.started();
       try {
         const route = await second(
           state,

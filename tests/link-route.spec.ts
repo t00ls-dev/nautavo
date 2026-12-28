@@ -135,7 +135,9 @@ test('edits, Undo, Redo, Back and Forward wait 900 ms, or show the route they ha
   const waits = async (act: () => Promise<unknown>, requests: number) => {
     const before = asked.length;
     await act();
-    await expect(status(page)).toHaveText(/^(Updating…|Change undone\.)$/);
+    await expect(status(page)).toHaveText(
+      /^(Updating…|Change (undone|redone)\.)$/,
+    );
     await page.clock.runFor(850);
     await expect(page.locator('#download')).toBeDisabled();
     expect(asked).toHaveLength(before);
@@ -150,6 +152,11 @@ test('edits, Undo, Redo, Back and Forward wait 900 ms, or show the route they ha
     await page.locator('#location-0').fill('-22.925, -43.235');
     await page.locator('#location-0').press('Tab');
   }, 1);
+  // Redo to a step whose route never came: undone within its 900 ms.
+  await page.locator('#reverse').click();
+  await page.locator('#undo').click();
+  await expect(page.locator('#download')).toBeEnabled();
+  await waits(() => page.locator('#redo').click(), 1);
   // A step with its route shows it at once.
   for (const step of ['#undo', '#redo']) {
     await page.locator(step).click();
@@ -166,7 +173,7 @@ test('edits, Undo, Redo, Back and Forward wait 900 ms, or show the route they ha
   await page.clock.runFor(1000);
   await expect(status(page)).toHaveText('Route ready.');
   await page.clock.runFor(5000);
-  expect(asked).toHaveLength(3);
+  expect(asked).toHaveLength(4);
   // Both routes are known by then, so nothing is asked for them again.
   await waits(() => page.goBack(), 0);
   expect(await fields(page)).toEqual(edited);
@@ -206,27 +213,44 @@ for (const way of ['a saved route', 'an imported track'] as const)
     expect(router.held).toHaveLength(1);
   });
 
-test('a link opened without a connection is asked for once when it returns', async ({
+test('Try again, and the attempt when the connection returns, wait 900 ms and ask once', async ({
   page,
   context,
 }) => {
-  await closeNetwork(page, ANSWER);
-  await page.goto(LINK);
-  await routeReady(page);
-  const asked = requestsTo(page, ROUTERS);
+  const asked = await stopped(page);
   // What a test answers comes without a connection too.
   const lost = (r: Route) => r.abort('internetdisconnected');
+  /** Lets the page's time pass until its status is `text`. */
+  const says = (text: RegExp) =>
+    expect
+      .poll(async () => {
+        await page.clock.runFor(500);
+        return status(page).textContent();
+      })
+      .toMatch(text);
+  /** What `act` asks again waits 900 ms, and gives the route. */
+  const waits = async (act: () => Promise<unknown>) => {
+    await page.clock.runFor(5000);
+    await page.unroute(ROUTERS, lost);
+    const before = asked.length;
+    await act();
+    await expect(status(page)).toHaveText('Updating…');
+    await page.clock.runFor(850);
+    expect(asked).toHaveLength(before);
+    await page.clock.runFor(100);
+    await expect(status(page)).toHaveText('Route ready.');
+    await page.clock.runFor(5000);
+    expect(asked).toHaveLength(before + 1);
+  };
+  await page.route(ROUTERS, lost);
+  await follow(page, other('Failed', 0));
+  // Both routers, with the pause between them.
+  await says(/^Could not calculate the route right now/);
+  await waits(() => page.locator('#calculate').click());
+
   await page.route(ROUTERS, lost);
   await context.setOffline(true);
-  await follow(page, other('Next', 0));
-  await expect(status(page)).toHaveText(
-    'No connection. The route will be calculated when the connection returns.',
-    { timeout: 15_000 },
-  );
-  const before = asked.length;
-  await page.unroute(ROUTERS, lost);
-  await context.setOffline(false);
-  await routeReady(page);
-  await page.waitForTimeout(2000);
-  expect(asked).toHaveLength(before + 1);
+  await follow(page, other('Offline', 0.01));
+  await says(/^No connection\. The route will be calculated when/);
+  await waits(() => context.setOffline(false));
 });
