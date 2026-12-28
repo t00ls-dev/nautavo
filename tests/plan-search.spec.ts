@@ -220,7 +220,7 @@ test('the empty Plan is one box of two points with Reverse on their line, and th
   expect([last.x, last.width]).toEqual([first.x, first.width]);
   expect(last.y).toBe(first.y + first.height);
   expect(first.height).toBeGreaterThanOrEqual(44);
-  expect(last.height).toBe(first.height + 1);
+  expect(last.height).toBe(first.height);
   await expect(page.locator('#start-import')).toHaveCSS(
     'border-top-width',
     '1px',
