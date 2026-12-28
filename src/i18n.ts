@@ -118,6 +118,10 @@ const pt: Record<string, string> = {
     'Este favorito foi excluído em outra aba.',
   'A favorite with this name already exists.':
     'Já existe um favorito com este nome.',
+  'A favorite with this name already exists. Replace it or use another name?':
+    'Já existe um favorito com este nome. Quer substituí-lo ou usar outro nome?',
+  'Use another name': 'Usar outro nome',
+  'Replace favorite': 'Substituir favorito',
   'Favorite restored.': 'Favorito restaurado.',
   'A saved route with this name already exists.':
     'Já existe uma rota salva com este nome.',

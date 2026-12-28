@@ -11,6 +11,7 @@ import {
   osrmFirstState,
   overlapping,
   pauseClock,
+  ROUTERS,
   setLanguage,
   openTab,
   travelRoute,
@@ -2476,7 +2477,7 @@ test.describe('phone navigation', () => {
     await expect(page.locator('#nav-road')).toHaveText('Estrada das Furnas');
     const requests = { routing: 0 };
     page.on('request', (r) => {
-      if (r.url().includes('/route/v1/')) requests.routing++;
+      if (ROUTERS.test(r.url())) requests.routing++;
     });
     await page.reload();
     return requests;

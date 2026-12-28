@@ -11,6 +11,22 @@ import Earlier from './Earlier.astro';
   <Earlier language="en" />
   <section data-release="2026-12-28">
     <h2><time datetime="2026-12-28">December 28, 2026</time></h2>
+    <h3 data-kind="Changed">Changed</h3>
+    <ul>
+      <li>
+        A route opened by a link is calculated at once, almost a second sooner.
+      </li>
+      <li>
+        Add favorite no longer replaces a favorite that has the same name
+        without asking: choose Replace favorite or Use another name. Cancel
+        keeps everything as it was.
+      </li>
+      <li>
+        Undo, after deleting a saved route or a favorite place, waits while the
+        page is hidden, such as when you switch apps, and its 8 seconds go on
+        when you return.
+      </li>
+    </ul>
     <h3 data-kind="Fixed">Fixed</h3>
     <ul>
       <li>

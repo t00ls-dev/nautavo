@@ -117,8 +117,8 @@ async function start() {
   });
   address.follow(
     () => planner.snapshot().hash,
-    (followed) => {
-      if (!planner.openLink(followed, getLanguage())) return;
+    (followed, back) => {
+      if (!planner.openLink(followed, getLanguage(), back)) return;
       library.forget();
       speak(planner.linkLanguage ?? getLanguage(), false);
     },

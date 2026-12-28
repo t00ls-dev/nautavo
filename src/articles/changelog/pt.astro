@@ -12,6 +12,22 @@ import Earlier from './Earlier.astro';
   <Earlier language="pt" />
   <section data-release="2026-12-28">
     <h2><time datetime="2026-12-28">28 de dezembro de 2026</time></h2>
+    <h3 data-kind="Changed">Alterado</h3>
+    <ul>
+      <li>
+        Uma rota aberta por um link é calculada na hora, quase um segundo antes.
+      </li>
+      <li>
+        Adicionar favorito não substitui mais um favorito com o mesmo nome sem
+        perguntar: escolha Substituir favorito ou Usar outro nome. Cancelar
+        mantém tudo como estava.
+      </li>
+      <li>
+        O Desfazer, depois de excluir uma rota salva ou um lugar favorito,
+        espera enquanto a página está oculta, por exemplo quando você troca de
+        app, e os 8 segundos continuam quando você volta.
+      </li>
+    </ul>
     <h3 data-kind="Fixed">Corrigido</h3>
     <ul>
       <li>

@@ -6310,6 +6310,8 @@ dialog.nav-notice::backdrop {
 #nav-resume-continue,
 #nav-resume-dismiss,
 #favorite-save,
+#favorite-rename,
+#favorite-replace,
 #favorite-cancel,
 #save-confirm,
 #save-cancel {
@@ -6330,6 +6332,7 @@ dialog.nav-notice::backdrop {
   box-shadow: 0 0 0 12px var(--color-surface);
 }
 #nav-resume-dismiss,
+#favorite-replace,
 #favorite-cancel,
 #save-cancel {
   margin-top: 8px;
