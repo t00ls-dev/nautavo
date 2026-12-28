@@ -7,8 +7,8 @@ The December 2026 audit measured how quickly Nautavo responds and where GitHub A
 - A link's first route waited 0.9 s for nothing. It no longer does ([#583](https://github.com/t00ls-dev/nautavo/pull/583)).
 - On a simulated slow phone, importing 100,000 points went from 12.5 s to 9.5 s, with status visible during the read. [#590](https://github.com/t00ls-dev/nautavo/pull/590)
 - Switching to Saved took 69 ms with three routes and 245 ms with 500 routes on the simulated slow phone.
-- CI took 6.7 minutes, decided by its slowest browser shard. Dividing the specs by their measured time made it some 35 s shorter, but missed two of the limits set before measuring, so it was not merged ([#594](https://github.com/t00ls-dev/nautavo/pull/594)).
-- Nine of 105 CI attempts failed for causes independent of the change being checked. Fixes for reproduced timing failures shipped in [#588](https://github.com/t00ls-dev/nautavo/pull/588), [#591](https://github.com/t00ls-dev/nautavo/pull/591) and [#593](https://github.com/t00ls-dev/nautavo/pull/593).
+- CI took 6.7 minutes, decided by its slowest browser shard. With the tests of 2026-12-28 it took 8.2, and dividing the specs by their measured time made it some 35 s shorter, but missed two of the limits set before measuring, so it was not merged ([#594](https://github.com/t00ls-dev/nautavo/pull/594)).
+- Nine of 105 CI attempts failed for causes independent of the change being checked. The unstable tests whose cause was reproduced were corrected in [#588](https://github.com/t00ls-dev/nautavo/pull/588), [#591](https://github.com/t00ls-dev/nautavo/pull/591) and [#593](https://github.com/t00ls-dev/nautavo/pull/593), which also corrects a fault of the app.
 
 ## Method
 
@@ -65,7 +65,9 @@ The 900 ms that join several edits into one request also held the first route of
 | Computer, first (5 rounds) | 1,101 ms |   174 ms | -927 (-928 to -912) |
 | Computer, third (4 rounds) | 1,092 ms |   162 ms | -932 (-934 to -929) |
 
-What it costs: when the route arrives before the map's files, its work goes first and the map draws later, 354 ms on the phone's third visit and some 90 ms on the computer. The made-up router answers at once; with one that takes 300 ms or more, that delay was not seen.
+What it costs: when the route arrives before the map's files, its work goes first and the map draws later, 354 ms on the phone's third visit and some 90 ms on the computer. The made-up router answers at once; with one that takes 300 or 1,000 ms, the map came within -17 to +68 ms of before.
+
+It also let a link's route come before the device's units and speed were read, so it could show for a moment in km and at 20 km/h. A test failed for it on `main`, and [#593](https://github.com/t00ls-dev/nautavo/pull/593) corrected the app.
 
 ### Reading a long file
 
@@ -95,7 +97,7 @@ A browser shard was the last job to end in 91 of 91 attempts, some 3 minutes aft
 
 ### The specs divided by time
 
-[#594](https://github.com/t00ls-dev/nautavo/pull/594) gave each file whole to the shard with the least time so far, longest first, by the seconds CI had measured. The same 1,903 tests ran, each once, with the same configuration. Ten complete attempts of each division were made in turns on 2026-12-28, all green, on trees that differ only in the division. The limits were written before the first of them. Medians, with the middle half in parentheses:
+[#594](https://github.com/t00ls-dev/nautavo/pull/594) gave each file whole to the shard with the least time so far, longest first, by the seconds CI had measured. The same 1,903 tests ran, each once, with the same configuration. Ten complete attempts of each division were made in turns on 2026-12-28, all green, on trees that differ only in the division. The limits were written before the first of them. Medians, with the middle half in parentheses; the gains are the difference of the two medians (pair by pair, the median is 50 s for the run and 46 s for the slowest shard, and 2 of the 10 pairs were some 40 s slower):
 
 | Measure                            |      By number of tests |                 By time | Limit                         | Met          |
 | ---------------------------------- | ----------------------: | ----------------------: | ----------------------------- | ------------ |
@@ -109,7 +111,7 @@ The gain is real, half of what the simulation promised (75 to 80 s), and was not
 
 ### Tests that failed for no reason of the change
 
-9 of 105 attempts. Causes shown, each by forcing the one step that was late, or the hour of the run:
+9 of the study's 105 attempts, and more in the runs that followed. Causes shown in both, each by forcing the one step that was late, or the hour of the run:
 
 - a time read after the work it was to measure, or a result read once, before it was there;
 - a press before the page answers;
@@ -134,7 +136,7 @@ Four tests that failed once are not explained yet: a long press on the map (`mob
 
 - No real phone, Safari or Firefox for any time above. Memory is the JavaScript's alone.
 - Every service is made up and answers at once: a real one adds its own time.
-- Loading was measured in few rounds; differences under some 2% are noise.
+- Loading was measured in few rounds: on the phone's first visit, differences under some 2% are noise, and later visits vary more.
 - Runners differ from hour to hour: attempts of one commit had slowest shards 100 s apart. Compare only attempts made in turns, on the same tests.
 
 ## Recommendations
@@ -144,4 +146,4 @@ Four tests that failed once are not explained yet: a long press on the map (`mob
 3. Tests: wait for the result itself, never for an amount of time; fix the clock wherever a date or the sun shows; and look for the cause of a failure before running it again.
 4. If routes of 100,000 points turn out to matter, show the route first and place its arrows after: up to 2.1 s of the import, estimated and not tried.
 5. Sending the pages compressed would save 17 kB in Plan and 104 kB in Help, by estimate. It touches a protection of the publication (`no-transform`), so it needs a decision of its own.
-6. Three complete CI passes for each pull request were about half of all runner time. They also found several of the unstable tests: fewer passes would trade protection, which is the maintainer's to decide.
+6. Repeating the complete CI on pull requests, up to three passes on one commit, was about half of all runner time (47%). The repeats also found several of the unstable tests, so fewer would trade protection: the maintainer decided to keep the three passes.
