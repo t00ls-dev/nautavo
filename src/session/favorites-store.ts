@@ -2,6 +2,7 @@ import { meters, type Coord } from '../core';
 import {
   deleteFavorite,
   editFavorite,
+  FAVORITE_NAME_TAKEN,
   libraryChanges,
   libraryKey,
   listFavorites,
@@ -9,6 +10,7 @@ import {
   saveFavorite,
   type Favorite,
   type FavoriteKind,
+  type SeenFavorite,
 } from '../saved-routes';
 import { KeptStore, type KeptView } from './kept-store';
 
@@ -60,20 +62,26 @@ export class FavoritesStore extends KeptStore<FavoritesView> {
     const key = libraryKey(typed);
     return this.snapshot().all.filter((favorite) => favorite.key.includes(key));
   }
-  /** Keeps a place; a rejection says why it was not. */
+  /** Keeps a place, over `replaces` when it has the name; a rejection says why
+   * it was not. */
   async add(
     name: string,
     kind: FavoriteKind,
     coord: Coord,
     place?: string,
+    replaces?: SeenFavorite,
   ): Promise<void> {
-    await saveFavorite(name, coord, kind, place).catch(refusal);
-    await this.read();
+    try {
+      await saveFavorite(name, coord, kind, place, replaces).catch(refusal);
+    } finally {
+      // Refused, it may be for one that another tab saved: the list shows it.
+      await this.read();
+    }
   }
   /** Changes a favorite from what it was when its edit opened, unless it is
    * gone meanwhile, which it says. */
   async change(
-    { id, changedAt }: Pick<Favorite, 'id' | 'changedAt'>,
+    { id, changedAt }: SeenFavorite,
     name: string,
     kind: FavoriteKind,
     coord: Coord,
@@ -95,7 +103,7 @@ export class FavoritesStore extends KeptStore<FavoritesView> {
     return this.take(deleteFavorite(id, shown?.changedAt), restoreFavorite, {
       deleted: 'Favorite deleted.',
       restored: 'Favorite restored.',
-      taken: 'A favorite with this name already exists.',
+      taken: FAVORITE_NAME_TAKEN,
     });
   }
 }
