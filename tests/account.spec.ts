@@ -95,12 +95,13 @@ async function openSignIn(page: Page) {
 }
 
 /** Takes the deletion's sheet to the step that takes the code just sent. */
-async function askForDeletion(page: Page) {
+async function askForDeletion(page: Page, afterSend?: () => Promise<void>) {
   await page.locator('#account-delete').click();
   await deletionStep(page, 1);
   await page.locator('#account-delete-next').click();
   await deletionStep(page, 2);
   await page.locator('#account-delete-send').click();
+  await afterSend?.();
   await deletionStep(page, 3);
 }
 
@@ -4378,7 +4379,13 @@ for (const { language, width, words } of [
     await page.clock.install();
     const resend = page.locator('#account-delete-resend');
     await pauseClock(page);
-    await askForDeletion(page);
+    await askForDeletion(page, async () => {
+      // Let the Turnstile stub deliver its token with the page clock paused.
+      await expect(
+        page.locator('#account-delete-check .turnstile-stub'),
+      ).toBeAttached();
+      await page.clock.runFor(500);
+    });
     await expect(noticeOf(page)).toHaveText(words.sent);
     await expect(resend).toHaveText(words.left(60));
     await expect(resend).toHaveAttribute('aria-disabled', 'true');
