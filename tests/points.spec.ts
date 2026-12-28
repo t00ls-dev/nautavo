@@ -652,11 +652,15 @@ for (const [width, height, language] of [
         return (
           box.left >= 0 &&
           box.right <= innerWidth &&
-          // Its contents whole within it. A tool's `::before`, which widens
-          // the area it takes a press over, reaches outside.
-          [...e.children]
-            .filter((part) => part.getClientRects().length > 0)
-            .map((part) => part.getBoundingClientRect())
+          // Its contents whole within it, its own words too. A tool's
+          // `::before`, which widens the area it takes a press over, reaches
+          // outside.
+          [...e.childNodes]
+            .flatMap((part) => {
+              const range = document.createRange();
+              range.selectNode(part);
+              return [...range.getClientRects()];
+            })
             .every(
               (part) => part.left >= box.left && part.right <= box.right,
             ) &&

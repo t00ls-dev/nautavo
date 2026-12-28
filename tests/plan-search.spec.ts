@@ -26,7 +26,7 @@ import {
   twoPointLink,
 } from './app-helpers';
 import { favorite, uuid } from './library-fixture';
-import { mapReady } from './map-helpers';
+import { mapReady, turnMap } from './map-helpers';
 
 test.afterEach(closeDevices);
 
@@ -259,6 +259,84 @@ for (const [width, height] of [
     });
     await expect(page.locator('body')).toHaveClass(/activity-open/);
     expect(await drawn(), 'a recorded activity').toEqual(expected);
+  });
+
+/** Of `selector`, each control in view with a part that takes no press: under
+ * something else, or outside the page. */
+const badlyPressed = (page: Page, selector: string) =>
+  page.evaluate((selector) => {
+    const wrong: string[] = [];
+    for (const control of document.querySelectorAll<HTMLElement>(selector)) {
+      if (!control.getClientRects().length) continue;
+      const { left, top, width, height } = control.getBoundingClientRect();
+      for (const x of [0.1, 0.5, 0.9])
+        for (const y of [0.1, 0.5, 0.9]) {
+          const at = document.elementFromPoint(
+            left + x * width,
+            top + y * height,
+          );
+          if (!control.contains(at))
+            wrong.push(
+              `${control.id} at ${x}, ${y}: ${at?.id || at?.className}`,
+            );
+        }
+    }
+    return wrong;
+  }, selector);
+
+for (const [width, height] of [
+  [320, 480],
+  [360, 480],
+  [320, 501],
+  [360, 510],
+  [360, 535],
+  [360, 540],
+  [390, 560],
+  [320, 568],
+  [390, 844],
+] as const)
+  test(`every map tool is whole and pressable over the half sheet and beside the crosshair's bar at ${width}x${height}`, async ({
+    browser,
+  }) => {
+    const page = await plan(browser, {
+      size: { width, height },
+      language: 'pt',
+    });
+    await mockRouting(page);
+    await mapReady(page);
+    const TOOLS =
+      ':is(#layers-toggle, #locate, #map-more, #undo, #redo, #compass)';
+    const whole = async (state: string) => {
+      expect(await badlyPressed(page, TOOLS), state).toEqual([]);
+      await page.locator('#map-more').tap();
+      await expect(page.locator('#lock')).toBeVisible();
+      expect(await badlyPressed(page, '#map-more-menu button'), state).toEqual(
+        [],
+      );
+      await page.locator('#map-more').tap();
+      await expect(page.locator('#lock')).toBeHidden();
+    };
+    await whole('empty');
+    expect(await badlyPressed(page, '.brand')).toEqual([]);
+    // The crosshair's bar covers none of them either.
+    await turnMap(page, 40);
+    await page.locator('#start-map').tap();
+    await expect(page.locator('.placement-bar')).toBeVisible();
+    await expect(page.locator('#compass')).toBeVisible();
+    await whole('choosing on a turned map');
+    expect(await badlyPressed(page, '.placement-bar button')).toEqual([]);
+    await page.locator('.placement-bar').getByRole('button').first().tap();
+    // The sheet, which made way for the map, is opened again.
+    await page.locator('#panel-toggle').tap();
+    await expect(page.locator('#start-map')).toBeVisible();
+    await page.goto(twoPointLink());
+    await page.reload();
+    await expect(page.locator('#download')).toBeEnabled();
+    await page.locator('#reverse').tap();
+    await expect(page.locator('#undo')).toBeVisible();
+    await turnMap(page, 40);
+    await expect(page.locator('#compass')).toBeVisible();
+    await whole('a route, Undo and the compass');
   });
 
 test('Reverse trades the two points, and is a tile from the third on', async ({
@@ -541,6 +619,80 @@ for (const language of ['en', 'pt'] as const)
     await expect(message(page)).not.toHaveClass(/error/);
   });
 
+/** Both searches of `page`, whose answers wait until they are let go. */
+async function holdAnswers(page: Page) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(PHOTON, async (r) => {
+    await held;
+    await r.fulfill({ json: photonAnswer(r.request().url()) });
+  });
+  await page.route(geocodeRoute('search'), async (r) => {
+    await held;
+    await r.fulfill({ json: NOMINATIM });
+  });
+  return () => release();
+}
+const EMPTY = 'Set your start and destination.';
+
+for (const how of ['suggestions', 'Enter'] as const)
+  for (const way of ['Back', 'Escape'] as const)
+    test(`leaving by ${way} before the answer ends the search and what it said (${how})`, async ({
+      browser,
+    }) => {
+      const page = await plan(browser);
+      const status = page.locator('#status');
+      const release = await holdAnswers(page);
+      await field(page).tap();
+      await field(page).fill(TYPED);
+      if (how === 'Enter') await page.keyboard.press('Enter');
+      await expect(message(page)).toHaveText('Searching…');
+      await expect(status).toHaveText('Searching…');
+      if (way === 'Back')
+        await page.getByRole('button', { name: 'Back', exact: true }).tap();
+      else await page.keyboard.press('Escape');
+      await expect(screen(page)).toHaveCount(0);
+      await expect(status).toHaveText(EMPTY);
+      await expect(field(page)).toHaveValue(TYPED);
+      // The answer comes with another area open: nothing opens over it.
+      await page.locator('#nav-saved').tap();
+      release();
+      await page.waitForTimeout(500);
+      await expect(page.locator('body')).toHaveAttribute('data-area', 'saved');
+      await expect(options(page)).toHaveCount(0);
+      await page.locator('#nav-plan').tap();
+      await expect(status).toHaveText(EMPTY);
+      // Back in the field, nothing is under way.
+      await field(page).tap();
+      await expect(message(page)).toHaveText('');
+    });
+
+test('on a computer the places Enter finds show though the field was left, and go with its text', async ({
+  browser,
+}) => {
+  const page = await plan(browser, { size: COMPUTER });
+  const status = page.locator('#status');
+  const release = await holdAnswers(page);
+  await field(page).fill(TYPED);
+  await page.keyboard.press('Enter');
+  await expect(status).toHaveText('Searching…');
+  await page.locator('#route-panel').click({ position: { x: 5, y: 5 } });
+  await page.waitForTimeout(400);
+  await expect(status).toHaveText('Searching…');
+  release();
+  await expect(options(page).first()).toContainText('Rua das Acácias');
+  await expect(status).toHaveText('Choose a place.');
+  await options(page).first().click();
+  await expect(options(page)).toHaveCount(0);
+  await expect(field(page)).toHaveValue('Rua das Acácias, Centro');
+  // Suggestions close with the field, and so does what was said of them.
+  await field(page, 1).pressSequentially(TYPED);
+  await expect(status).toHaveText('Choose a place.');
+  await page.locator('#route-panel').click({ position: { x: 5, y: 5 } });
+  await expect(options(page, 1)).toHaveCount(0);
+  await expect(status).toHaveText('Set your destination.');
+});
+
 test('coordinates typed are offered, and taken by Enter', async ({
   browser,
 }) => {
@@ -628,6 +780,28 @@ for (const [width, height] of [
       expect(await badlyLaid(page, '#route-panel')).toEqual([]);
       await field(page).click();
       await expect(options(page)).toHaveCount(5);
+      // What the field takes is said whole at the narrowest, and the list,
+      // which the arrows go through, is no stop of the Tab key.
+      if (width === 320)
+        expect(
+          await field(page).evaluate((input: HTMLInputElement) => {
+            const { font, borderLeftWidth, paddingLeft, paddingRight } =
+              getComputedStyle(input);
+            const context = document.createElement('canvas').getContext('2d')!;
+            context.font = font;
+            return (
+              input.getBoundingClientRect().width -
+              2 * parseFloat(borderLeftWidth) -
+              parseFloat(paddingLeft) -
+              parseFloat(paddingRight) -
+              context.measureText(input.placeholder).width
+            );
+          }),
+        ).toBeGreaterThanOrEqual(0);
+      await expect(page.locator('.point-search').first()).toHaveAttribute(
+        'tabindex',
+        '-1',
+      );
       expect(await badlyLaid(page, '#points li')).toEqual([]);
       await field(page).fill(TYPED);
       await expect(options(page)).toHaveCount(5);
@@ -635,4 +809,54 @@ for (const [width, height] of [
       expect(await badlyLaid(page, '#points li')).toEqual([]);
       await options(page).last().scrollIntoViewIfNeeded();
       await expect(options(page).last()).toBeInViewport({ ratio: 1 });
+    });
+
+for (const [width, height] of [
+  [320, 568],
+  [390, 844],
+  [1280, 800],
+] as const)
+  for (const times of [1.5, 2])
+    test(`the search keeps its words whole with the text ${times} times larger at ${width}x${height}`, async ({
+      browser,
+    }) => {
+      const page = await plan(browser, {
+        size: { width, height },
+        language: 'pt',
+      });
+      /** As a device's text setting: every text larger, and nothing else. */
+      const enlarge = () =>
+        list(page).evaluate((list, times) => {
+          const all = [...list.querySelectorAll<HTMLElement>('*')];
+          const sizes = all.map((e) =>
+            parseFloat(getComputedStyle(e).fontSize),
+          );
+          all.forEach((e, i) => (e.style.fontSize = `${sizes[i] * times}px`));
+        }, times);
+      /** Rows whose words are cut, or pass their row. */
+      const cut = () =>
+        list(page).evaluate((list) =>
+          [...list.querySelectorAll<HTMLElement>('button')].flatMap((row) => {
+            const room = row.getBoundingClientRect();
+            return [...row.querySelectorAll<HTMLElement>('b, span, strong, em')]
+              .filter((part) => part.getClientRects().length > 0)
+              .filter((part) => {
+                const box = part.getBoundingClientRect();
+                return (
+                  part.scrollWidth > part.clientWidth + 1 ||
+                  box.right > room.right + 1 ||
+                  box.bottom > room.bottom + 1
+                );
+              })
+              .map((part) => part.textContent);
+          }),
+        );
+      await field(page).click();
+      await expect(options(page)).toHaveCount(5);
+      await enlarge();
+      expect(await cut()).toEqual([]);
+      await field(page).fill(TYPED);
+      await expect(options(page)).toHaveCount(5);
+      await enlarge();
+      expect(await cut()).toEqual([]);
     });

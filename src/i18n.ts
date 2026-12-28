@@ -237,6 +237,7 @@ const pt: Record<string, string> = {
   'Import a file': 'Importar arquivo',
   'Mark the exact spot': 'Marque o local exato',
   'Address, place or coordinates': 'Endereço, lugar ou coordenada',
+  'Address or place': 'Endereço ou lugar',
   'Results near the map': 'Resultados próximos ao mapa',
   'Other regions': 'Outras regiões',
   Results: 'Resultados',

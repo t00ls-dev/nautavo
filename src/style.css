@@ -1151,6 +1151,18 @@ body:not(.plan-empty) .point-box {
 .point-location-form input:focus-visible {
   outline-offset: -3px;
 }
+/* Beside Reverse, on the line of the two points, and not under it. */
+.two li:not(.searching) .point-location-form input:focus-visible {
+  outline: none;
+}
+.two li:not(.searching) .point-location-form:has(input:focus-visible)::after {
+  content: '';
+  position: absolute;
+  inset: 0 54px 0 0;
+  border: 3px solid var(--color-focus);
+  border-radius: var(--radius-large);
+  pointer-events: none;
+}
 /* The grip and the remove button leave a stop's field its words at 320 px. */
 #points li:has(.point-remove) .point-location-form input:placeholder-shown {
   padding-right: var(--aside);
@@ -1281,9 +1293,7 @@ body:not(.plan-empty) .point-box {
 .suggestion-action > span {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .suggestion-place .button-icon {
   color: #56636c;
@@ -1415,10 +1425,10 @@ body:not(.plan-empty) .point-box {
 /* A title and the lines below it, as the ways to start have them. */
 .point-search :is(.suggestion-place, .suggestion-action:has(small)) b {
   display: block;
-  line-height: 24px;
+  line-height: 1.5;
 }
 .point-search :is(.suggestion-place, .suggestion-action) small {
-  line-height: 22px;
+  line-height: calc(22 / 13);
 }
 .point-search .suggestion-place .button-icon {
   color: var(--color-text-muted);
@@ -1430,7 +1440,7 @@ body:not(.plan-empty) .point-box {
 }
 .point-search .suggestion-place strong {
   font-weight: 450;
-  line-height: 20px;
+  line-height: calc(20 / 12);
 }
 .point-search .suggestion-action small {
   display: block;
@@ -1453,7 +1463,7 @@ body:not(.plan-empty) .point-box {
   padding: 17px 0 0;
   border: 0;
   font-size: 13px;
-  line-height: 20px;
+  line-height: calc(20 / 13);
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -1461,7 +1471,7 @@ body:not(.plan-empty) .point-box {
   padding: 18px 0 0;
   color: var(--color-text);
   font-size: 18px;
-  line-height: 27px;
+  line-height: 1.5;
   letter-spacing: 0;
 }
 .point-search .suggestions > .suggestion-again {
@@ -4641,6 +4651,36 @@ dialog.nav-notice.account-delete-sheet::after {
     margin-top: 4px;
   }
 }
+/* Under 540 px not even three fit: More map tools stands beside the first
+   too. */
+@media (max-width: 759px) and (min-height: 501px) and (max-height: 539px) {
+  .map-corner > .map-action-control {
+    grid-template-columns: auto auto auto var(--tool);
+    grid-template-areas:
+      'compass history more tools'
+      '. . . tools';
+  }
+  .map-action-control > .map-more {
+    margin: 0 8px 0 0;
+  }
+  .planner:not(:has(.map-history > :enabled, #compass:not([hidden])))
+    :is(.map-note, .map-notice) {
+    max-width: calc(100% - 126px);
+  }
+}
+/* Held upright and still too short for the strip (320 by 480 px): the row of
+   tools ends before the brand, and its last one goes below. */
+@media (orientation: portrait) and (max-height: 500px) and (max-width: 359px) {
+  .planner .map-corner > .map-action-control {
+    max-width: calc(
+      100vw - 70px - env(safe-area-inset-left, 0px) -
+        env(safe-area-inset-right, 0px)
+    );
+  }
+  .map-action-control > #compass {
+    margin-left: auto;
+  }
+}
 /* Upright phones. */
 @media (max-width: 759px) and (min-height: 501px) {
   /* The area shown, in the bar. */
@@ -4725,6 +4765,60 @@ dialog.nav-notice.account-delete-sheet::after {
     margin: 0;
     padding: 8px;
     border-radius: var(--radius-large);
+  }
+}
+/* Upright and under 540 px, More map tools opens a row of icons, for a column
+   would go under the sheet. */
+@media (max-width: 759px) and (min-height: 501px) and (max-height: 539px),
+  (orientation: portrait) and (max-height: 500px) {
+  .map-more > .map-more-menu {
+    top: calc(var(--tool, var(--control)) + 4px);
+    display: flex;
+  }
+  .map-more-menu .button-label {
+    display: none;
+  }
+  .map-more-menu button {
+    justify-content: center;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .map-more > .map-more-menu > :first-child {
+    border-radius: 10px 0 0 10px;
+  }
+  .map-more > .map-more-menu > :last-child {
+    border-radius: 0 10px 10px 0;
+  }
+}
+/* While a point is placed with the crosshair, its bar takes the row of the
+   first tool and the sheet is closed: every tool stands in one column. */
+@media (max-width: 759px) and (min-height: 501px) {
+  .placing-point .map-corner > .map-action-control {
+    grid-template-columns: var(--tool);
+    grid-template-rows: auto;
+    grid-template-areas: 'tools' 'history' 'more' 'compass';
+  }
+  .placing-point .map-action-control > :is(.map-history, .map-more, #compass) {
+    margin: 8px 0 0;
+  }
+  .placing-point .map-action-control > .map-history:has(> :enabled) {
+    display: grid;
+  }
+  :where(.placing-point) .map-history > :first-child {
+    border-radius: 10px 10px 0 0;
+  }
+  :where(.placing-point) .map-history > :last-child {
+    border-radius: 0 0 10px 10px;
+  }
+  .placing-point .map-more > .map-more-menu {
+    top: calc(3 * var(--tool) + 24px);
+  }
+}
+@media (orientation: portrait) and (max-height: 500px) {
+  .placing-point .map-more > .map-more-menu {
+    top: 190px;
   }
 }
 /* Phones in landscape (#252): the sheet becomes a panel on the left, under

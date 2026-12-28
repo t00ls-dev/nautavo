@@ -220,6 +220,10 @@ function MoreTools() {
 const TOOL_STRIP =
   '(max-width: 759px) and (min-height: 501px) and (max-height: 633px)';
 
+/** The shortest of them, where More map tools stands beside it too. */
+const TOOL_ROW =
+  '(max-width: 759px) and (min-height: 501px) and (max-height: 539px)';
+
 /**
  * The map's tools, in the order the screen shows them, which the keyboard
  * follows; `Layers`, `locate` and the credits are wired by src/.
@@ -228,6 +232,7 @@ export function MapTools() {
   const phone = useMedia(COMPACT);
   const upright = useMedia(UPRIGHT);
   const strip = useMedia(TOOL_STRIP);
+  const lowest = useMedia(TOOL_ROW);
   const column = useRef<HTMLDivElement>(null);
   // Short screens stand the tools in one row, which wraps beside the open
   // panel where the map is too narrow; what is below makes room (style.css).
@@ -255,11 +260,13 @@ export function MapTools() {
     />
   );
   const history = <History key="history" />;
+  const more = <MoreTools key="more" />;
   return (
     <div id="map-corner-top-right" className="map-corner map-top-right">
       <div ref={column} className="map-action-control map-control">
         {upright ? compass : null}
         {strip ? history : null}
+        {lowest ? more : null}
         <div key="tools" className="map-tool-group">
           {upright ? null : locate}
           <div key="layers" className="layer-control">
@@ -276,7 +283,7 @@ export function MapTools() {
           {upright ? locate : null}
         </div>
         {strip ? null : history}
-        <MoreTools key="more" />
+        {lowest ? null : more}
         {phone && !upright ? compass : null}
       </div>
       {phone ? null : compass}

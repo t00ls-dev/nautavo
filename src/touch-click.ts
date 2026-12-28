@@ -3,8 +3,9 @@
  * release: browsers send that click after the finger lifts, aimed at whatever
  * is at that point by then, so once the action moved the page (a list closed,
  * the sheet opened or closed) it would press another control (#256), and the
- * mouse press before it would give the focus to a field there. The next press, or a second without any click, ends the wait, so a deliberate tap or
- * a later keyboard click is never lost.
+ * mouse press before it would give the focus to a field there. The next press,
+ * or a second without any click, ends the wait, so a deliberate tap or a later
+ * keyboard click is never lost.
  */
 export function swallowNextClick(): void {
   const keepFocus = (event: Event) => event.preventDefault();

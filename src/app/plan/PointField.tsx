@@ -22,11 +22,15 @@ import type { PointView } from '../../session/planner-session';
 import { IconButton } from '../Icon';
 import { locale } from '../locale';
 import { chooseOnMap, favorites, map, planner } from '../sessions';
+import { useMedia } from '../use-store';
 
+/** Where the search's field has no room for all it takes, in words. */
+const NARROW = '(max-width: 359px)';
 /** Milliseconds typed coordinates rest before they become the point. */
 const COORDINATES_REST = 600;
 /** What the search says once it has places, which show: it is only heard. */
 const FOUND = 'Choose a place.';
+const SEARCHING = 'Searching…';
 const NOTHING_SAID = { text: '', error: false };
 /** Why a search came to nothing, `otherwise` when the reason is not known. */
 const failure = (error: unknown, otherwise: string): string =>
@@ -120,18 +124,34 @@ export function PointField({
   const [message, setMessage] = useState(NOTHING_SAID);
   /** The last address search: a later one, or leaving, makes it past. */
   const asking = useRef(0);
+  /** Whether its answer is awaited: its places show though the field was left
+   * meanwhile, as on a computer a click elsewhere does. */
+  const awaited = useRef(false);
+  /** What the search last said in Plan's own status. */
+  const told = useRef('');
   /** Whether the places listed are those of the rest of the world. */
   const elsewhere = useRef(false);
   /** Whether they came from an address search, not as suggestions. */
   const entered = useRef(false);
   /** The text Enter could not take, marked while the field shows it. */
   const [refused, setRefused] = useState<string | null>(null);
+  const narrow = useMedia(NARROW);
   const resting = useRef<ReturnType<typeof setTimeout>>(undefined);
   const { key } = point;
 
   const tell = (text: string, error = false) => {
     planner.say(text, error);
+    told.current = text;
     setMessage({ text, error });
+  };
+  /** The search is over: its answer is dropped, and nothing says it goes on. */
+  const past = () => {
+    asking.current++;
+    awaited.current = false;
+    setMessage(NOTHING_SAID);
+    if ([SEARCHING, FOUND].includes(told.current))
+      planner.takeBack(told.current);
+    told.current = '';
   };
   const search = () => {
     if (!locked && compactLayout()) setSearching(true);
@@ -139,7 +159,6 @@ export function PointField({
   /** Closes the search, leaving the focus on its point. */
   const leave = () => {
     if (!searching) return;
-    asking.current++;
     flushSync(() => setSearching(false));
     close.current?.();
     focusQuietly(row.current!.querySelector<HTMLElement>('.point-number')!);
@@ -162,6 +181,8 @@ export function PointField({
     search();
     elsewhere.current = false;
     asking.current++;
+    awaited.current = false;
+    told.current = '';
     setMessage(NOTHING_SAID);
     planner.type(index, text);
     clearTimeout(resting.current);
@@ -172,7 +193,17 @@ export function PointField({
       );
   };
   // What the field's place in the route changes in what follows.
-  const now = { index, choose, type, locate, tell, leave, find, searching };
+  const now = {
+    index,
+    choose,
+    type,
+    locate,
+    tell,
+    past,
+    leave,
+    find,
+    searching,
+  };
   const latest = useRef(now);
   useLayoutEffect(() => {
     latest.current = now;
@@ -223,7 +254,7 @@ export function PointField({
       },
       pending: () => {
         entered.current = false;
-        latest.current.tell('Searching…');
+        latest.current.tell(SEARCHING);
       },
       completed: (count) =>
         latest.current.tell(
@@ -238,8 +269,8 @@ export function PointField({
             'Suggestions unavailable. Press Enter to search addresses.',
           ),
         ),
-      closed: () => setMessage(NOTHING_SAID),
-      kept: () => latest.current.searching,
+      closed: () => latest.current.past(),
+      kept: () => latest.current.searching || awaited.current,
       actions: () => {
         const typed = parseCoordinates(field.value);
         // React hears of what was typed after this menu does.
@@ -320,10 +351,22 @@ export function PointField({
       field.dispatchEvent(new Event(field.value ? 'input' : 'focus'));
   }, []);
 
+  // Places that came with the field left stay until it is typed in again, or
+  // its point is set some other way.
+  useLayoutEffect(() => {
+    if (
+      !point.typed &&
+      list.current!.children.length &&
+      document.activeElement !== input.current
+    )
+      close.current?.();
+  }, [point.typed]);
+
   /** Asks for the addresses the field names, near the map or elsewhere. */
   async function find(everywhere: boolean) {
     const text = input.current!.value.trim();
     const request = ++asking.current;
+    awaited.current = true;
     /** Whether the field still asks for it: not typed in, set or gone. */
     const asked = () =>
       request === asking.current &&
@@ -332,8 +375,12 @@ export function PointField({
         .points.some(
           (now) => now.key === key && now.typed && now.value.trim() === text,
         );
+    /** The point was set, or is gone, meanwhile: the list goes with it. */
+    const answered = () => {
+      if (request === asking.current) close.current?.();
+    };
     close.current?.show();
-    tell('Searching…');
+    tell(SEARCHING);
     try {
       const places = await searchAddress(
         text,
@@ -341,7 +388,7 @@ export function PointField({
         map.center(),
         everywhere,
       );
-      if (!asked()) return;
+      if (!asked()) return answered();
       elsewhere.current = everywhere;
       entered.current = true;
       close.current?.show(places);
@@ -352,7 +399,7 @@ export function PointField({
           true,
         );
     } catch (error) {
-      if (!asked()) return;
+      if (!asked()) return answered();
       close.current?.show([]);
       latest.current.tell(
         failure(
@@ -362,6 +409,7 @@ export function PointField({
         true,
       );
     }
+    awaited.current = false;
   }
   const refuse = (message: string) => {
     setRefused(point.value);
@@ -450,7 +498,11 @@ export function PointField({
             id={`location-${index}`}
             value={point.value}
             placeholder={t(
-              searching ? 'Address, place or coordinates' : placeholder,
+              !searching
+                ? placeholder
+                : narrow
+                  ? 'Address or place'
+                  : 'Address, place or coordinates',
             )}
             autoComplete="off"
             aria-label={t(`Location of point ${index + 1}`)}
@@ -495,7 +547,9 @@ export function PointField({
             />
           ) : null}
         </form>
-        <div className="point-search">
+        {/* It scrolls with the arrows, which go through its choices: no stop of
+            the Tab key. */}
+        <div className="point-search" tabIndex={-1}>
           {/* The panel's own status, out of reach behind the search screen, is
               what says it elsewhere. */}
           <p

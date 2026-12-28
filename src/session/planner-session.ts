@@ -765,10 +765,11 @@ export class PlannerSession extends Store<PlannerView> {
     this.status = { text, error };
     this.show({ status: this.status });
   }
-  /** Takes back a failure of the route on screen that is past, unsaid. */
+  /** Takes back what was said of something now past, a failure of the route on
+   * screen or a search left, unsaid: what Plan says of its points is back. */
   takeBack(text: string): void {
     if (this.status.text === text)
-      this.publish({ ...said(READY), unsaid: true });
+      this.publish({ ...said(this.missingPoint() ?? READY), unsaid: true });
   }
   /** The line of the route on screen or, without one, its points. */
   get whole(): Coord[] {
