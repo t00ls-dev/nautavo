@@ -734,6 +734,59 @@ test('Portuguese chosen before its words came is written once they have', async 
   await expect(page.locator('#nav-saved')).toContainText('Salvos');
 });
 
+// A browser may tell the page of React's file before it runs the app, or after.
+for (const told of ['before', 'after'] as const)
+  test(`the navigation is asked for before the app's work, with its last file told ${told} it runs`, async ({
+    page,
+  }) => {
+    await page.addInitScript((late) => {
+      const order: string[] = ((
+        window as unknown as { order: string[] }
+      ).order = []);
+      const append: (this: Element, ...nodes: (Node | string)[]) => void =
+        Reflect.get(Element.prototype, 'append');
+      Element.prototype.append = function (...nodes) {
+        for (const node of nodes)
+          if (
+            node instanceof HTMLLinkElement &&
+            node.href.includes('/app-navigation-') &&
+            // The app asks for it again as it uses it.
+            !order.includes('navigation')
+          )
+            order.push('navigation');
+        append.apply(this, nodes);
+      };
+      // React looks for it as its module runs.
+      Object.defineProperty(window, '__REACT_DEVTOOLS_GLOBAL_HOOK__', {
+        get: () => void (order.includes('app') || order.push('app')),
+      });
+      if (late)
+        document.addEventListener(
+          'load',
+          (event) => {
+            const { href } = event.target as HTMLLinkElement;
+            if (href?.includes('/app-library-'))
+              event.stopImmediatePropagation();
+          },
+          true,
+        );
+    }, told === 'after');
+    await page.route('**/assets/app-library-*.js', async (route) => {
+      // As on a slow connection: the last, once the words are asked for.
+      await page.waitForFunction(() =>
+        document.querySelector('link[href*="/i18n-"]'),
+      );
+      await route.continue();
+    });
+    await page.goto(`${previewBase}plan?lang=en`);
+    await taken(page);
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { order: string[] }).order,
+      ),
+    ).toEqual(['navigation', 'app']);
+  });
+
 /** Gives the page a file by Import. */
 // What the app does without a connection from its first instant on.
 for (const [what, works] of [

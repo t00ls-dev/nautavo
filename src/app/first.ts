@@ -226,17 +226,34 @@ if (!words && !import.meta.env.DEV) {
       });
     },
   );
-  const runs = new Promise((resolve) =>
-    document.addEventListener(APP_RUNS, resolve, { once: true }),
+  let guided: Promise<void> | undefined;
+  /** Asks for the navigation, once; done as its stylesheet, small, came, as
+   * its own file begins to. */
+  const guide = () => {
+    if (!guided) {
+      bring(navigation!);
+      guided = come(navigation!.split(' ').at(-1)!);
+    }
+    return guided;
+  };
+  // As the app's last file ends, or as the app runs: a browser says either one
+  // first. Then at once, before the app's work, which holds what waits for a
+  // promise: what it takes ends right after the words.
+  let wordsAsked = false;
+  void asked.then(() => (wordsAsked = true));
+  const runs = new Promise<void>((resolve) =>
+    document.addEventListener(
+      APP_RUNS,
+      () => {
+        if (wordsAsked) void guide();
+        resolve();
+      },
+      { once: true },
+    ),
   );
-  // The navigation as the app's last file ends, or as the app runs, which may
-  // be before the page hears of it: what it takes ends right after the words.
-  const guided = Promise.race([come(library), runs]).then(async () => {
-    await asked;
-    bring(navigation!);
-    // Its stylesheet, small, comes as its own file begins to.
-    await come(navigation!.split(' ').at(-1)!);
-  });
+  const followed = Promise.race([come(library), runs])
+    .then(() => asked)
+    .then(guide);
   // MapLibre, only where there will be a map. Asking takes a moment, which on
   // a slow connection there is while the app comes; elsewhere the app first.
   const drawable = new Promise<boolean>((resolve) => {
@@ -245,7 +262,7 @@ if (!words && !import.meta.env.DEV) {
     else setTimeout(ask, 200);
   });
   void drawable.then(async (can) => {
-    await guided;
+    await followed;
     bring(soon!);
     if (can) {
       bring(map!);

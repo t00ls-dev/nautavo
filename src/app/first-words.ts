@@ -1,6 +1,6 @@
 /** Said by src/app/first.ts once the page's HTML is in its language. */
 export const FIRST_WORDS = 'first-words';
-/** Said by the app (src/app/main.tsx) as it starts to run: its first work
+/** Said by the app (src/app/runs.ts) as it starts to run: its first work
  * then holds the page, and with it whatever else would ask for a file. */
 export const APP_RUNS = 'app-runs';
 

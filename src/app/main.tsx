@@ -1,4 +1,5 @@
 import '../style.css';
+import './runs';
 import { StrictMode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot, hydrateRoot } from 'react-dom/client';
@@ -18,7 +19,7 @@ import { stopTapHoldLoupe } from '../tap-hold';
 import { address } from './address';
 import { App } from './App';
 import { areaOf } from './areas';
-import { APP_RUNS, firstWords, kept } from './first-words';
+import { firstWords, kept } from './first-words';
 import { behind } from './Later';
 import { speak } from './language';
 import { prepareParts, resume } from './on-demand';
@@ -56,7 +57,6 @@ const sync = (): void =>
  * its own as the page opens begins here.
  */
 async function start() {
-  document.dispatchEvent(new Event(APP_RUNS));
   // The specs write to the library and to the status line as the app itself
   // would: what they wrote in the page, React would not know of.
   if (import.meta.env.TESTED) Object.assign(window, { savedRoutes, planner });
