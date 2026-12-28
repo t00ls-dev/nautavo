@@ -74,6 +74,8 @@ export function chooseOnMap(index: number): void {
   const { points, locked } = planner.snapshot();
   if (locked) return;
   const { key } = points[index];
+  // A place still being adjusted gives the panel its height back first.
+  map.cancelPlacing();
   clearMap();
   map.choose(index, (chosen) => {
     // The point may have moved in the route, or left it, meanwhile.
@@ -94,6 +96,7 @@ export function adjustOnMap(
   done: (chosen: Coord | null) => void,
 ): void {
   if (!canAdjust()) return done(coord);
+  map.cancelPlacing();
   const before = panel.size;
   const covered = compactLayout() && before !== 'closed';
   if (covered) flushSync(() => panel.set('closed', false));

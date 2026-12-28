@@ -571,6 +571,32 @@ test('leaving Plan ends Choose on map and gives the page back', async ({
   await expect(screen(page)).toBeVisible();
 });
 
+test('a second place looked for on the map leaves the panel closed over it', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  await mapReady(page);
+  const picker = page.locator('.placement-bar');
+  const panel = page.locator('#panel-toggle');
+  for (const next of ['Choose on map', 'Number not found']) {
+    await field(page).tap();
+    await field(page).fill(TYPED);
+    await options(page).filter({ hasText: 'Number not found' }).tap();
+    await expect(picker).toBeVisible();
+    await panel.tap();
+    await expect(panel).toHaveAttribute('aria-expanded', 'true');
+    await field(page, 1).tap();
+    if (next === 'Number not found') await field(page, 1).fill(TYPED);
+    await options(page, 1).filter({ hasText: next }).tap();
+    await expect(picker).toBeVisible();
+    await expect(panel).toHaveAttribute('aria-expanded', 'false');
+    await picker.getByRole('button', { name: 'Cancel' }).tap();
+    await expect(picker).toBeHidden();
+    if ((await panel.getAttribute('aria-expanded')) === 'false')
+      await panel.tap();
+  }
+});
+
 for (const size of [PHONE, COMPUTER])
   test(`adjusting a street gives the focus back to its point, at ${size.width} px`, async ({
     browser,

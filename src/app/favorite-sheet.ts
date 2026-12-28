@@ -8,10 +8,9 @@ import { areaOf, type ShowArea } from './areas';
 
 /** What opens the sheet again after its place was adjusted on the map. */
 let awaited: (() => void) | undefined;
-/** Saved shows again, by whatever way: the favorite left for the map too. */
+/** Saved shows again, by whatever way: so does the favorite left for the map. */
 export function returnToFavorite(): void {
   requestAnimationFrame(() => {
-    if (areaOf(location.pathname) !== 'saved') return;
     awaited?.();
     awaited = undefined;
   });
@@ -37,8 +36,7 @@ function open(edit: FavoriteEdit, show: ShowArea): void {
       adjustOnMap(coord, (chosen) => {
         removeEventListener('popstate', move, { capture: true });
         awaited = () => done(chosen);
-        if (areaOf(location.pathname) === 'saved') returnToFavorite();
-        else if (areaOf(location.pathname) === 'plan' && !moved) history.back();
+        if (areaOf(location.pathname) === 'plan' && !moved) history.back();
       });
     },
   });

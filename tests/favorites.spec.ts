@@ -162,7 +162,7 @@ test('a favorite left for the map comes back by way of another area, its draft k
   page,
 }) => {
   const { sheet, where, picker } = await adjustFavorite(page);
-  await openArea(page, 'settings');
+  await openArea(page, 'help');
   await expect(picker).toBeHidden();
   await openArea(page, 'saved');
   await expect(sheet).toBeVisible();
