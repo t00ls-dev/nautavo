@@ -44,6 +44,7 @@ for (const width of [390, 1280])
   }) => {
     await setup(page, width);
     await page.locator('#location-0').fill('-22.93, -43.24');
+    await page.locator('#location-0').press('Enter');
     await page.locator('#location-1').fill('-22.95, -43.30');
     await page.locator('#location-1').press('Tab');
     await ready(page);

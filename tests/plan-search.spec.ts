@@ -1,0 +1,638 @@
+import {
+  test,
+  expect,
+  type Browser,
+  type Locator,
+  type Page,
+} from '@playwright/test';
+import { closeDevices, device } from './account-browser';
+import { activityGpx, ride } from './activity-fixture';
+import {
+  COMPUTER,
+  coveredControls,
+  geocodeRoute,
+  hearPage,
+  heardOnce,
+  limited,
+  mockRouting,
+  NO_INSETS,
+  onScreenKeyboard,
+  openArea,
+  PHONE,
+  pressMapTool,
+  requestsTo,
+  safeArea,
+  serverFailure,
+  twoPointLink,
+} from './app-helpers';
+import { favorite, uuid } from './library-fixture';
+import { mapReady } from './map-helpers';
+
+test.afterEach(closeDevices);
+
+const PHOTON = 'https://photon.komoot.io/**';
+const SERVICES = /photon\.komoot\.io|\/api\/geocode\//;
+/** A street typed whole, whose number only one of its parts has. */
+const TYPED = 'Rua das Acácias, 134';
+const FAR = 'Rua das Acácias, 134, Campinas';
+
+/** Photon's answers, round the map wherever it is: the address asked for, the
+ * street alone, and the same address a long way off. */
+const photonAnswer = (url: string) => {
+  const asked = new URL(url).searchParams;
+  const [lat, lon] = ['lat', 'lon'].map((name) => Number(asked.get(name)));
+  const feature = (north: number, properties: object) => ({
+    geometry: { type: 'Point', coordinates: [lon, lat + north] },
+    properties: {
+      state: 'Rio de Janeiro',
+      country: 'Brasil',
+      countrycode: 'BR',
+      ...properties,
+    },
+  });
+  return {
+    features: [
+      feature(5, {
+        type: 'house',
+        street: 'Rua das Acácias',
+        housenumber: '134',
+        city: 'Campinas',
+        state: 'São Paulo',
+      }),
+      feature(0.02, {
+        type: 'street',
+        name: 'Rua das Acácias',
+        district: 'Vila Verde',
+        city: 'Rio de Janeiro',
+      }),
+      feature(0.01, {
+        type: 'house',
+        street: 'Rua das Acácias',
+        housenumber: '134',
+        district: 'Jardim do Vale',
+        city: 'Rio de Janeiro',
+      }),
+    ],
+  };
+};
+/** Nominatim's, of a street far away and none of its numbers. */
+const NOMINATIM = [
+  {
+    display_name: 'Rua das Acácias, Centro, Belém, Pará, Brazil',
+    name: 'Rua das Acácias',
+    lat: '-1.45',
+    lon: '-48.5',
+    category: 'highway',
+    place_rank: 26,
+    address: {
+      road: 'Rua das Acácias',
+      suburb: 'Centro',
+      city: 'Belém',
+      state: 'Pará',
+      country: 'Brazil',
+      country_code: 'br',
+    },
+  },
+];
+const places = [
+  { name: 'Casa', kind: 'home', place: 'Rua das Acácias, Jardim do Vale' },
+  { name: 'Trabalho', kind: 'work', place: 'Avenida Central, 500' },
+  { name: 'Parque do Vale', kind: 'place', place: 'Jardim das Acácias' },
+] as const;
+
+/** The empty Plan of a device with favorites, both searches answering. */
+async function plan(
+  browser: Browser,
+  {
+    size = PHONE,
+    language = 'en',
+    touch = size.width < 760 || size.height <= 500,
+  }: {
+    size?: { width: number; height: number };
+    language?: 'en' | 'pt';
+    touch?: boolean;
+  } = {},
+): Promise<Page> {
+  const page = await device(browser, {
+    viewport: size,
+    language,
+    touch,
+    rows: {
+      favorites: places.map(({ name, kind, place }, i) => ({
+        ...favorite(name, uuid(i + 1)),
+        kind,
+        place,
+      })),
+    },
+  });
+  await page.route(PHOTON, (r) =>
+    r.fulfill({ json: photonAnswer(r.request().url()) }),
+  );
+  await page.route(geocodeRoute('search'), (r) =>
+    r.fulfill({ json: NOMINATIM }),
+  );
+  return page;
+}
+const field = (page: Page, i = 0) => page.locator(`#location-${i}`);
+const list = (page: Page, i = 0) => page.locator(`#suggestions-${i}`);
+const options = (page: Page, i = 0) => list(page, i).getByRole('option');
+const screen = (page: Page) => page.locator('li.searching');
+const message = (page: Page, i = 0) => page.locator('.point-message').nth(i);
+const box = async (locator: Locator) => (await locator.boundingBox())!;
+
+/** What of `scope` is cut, wider than the page or, of `targets`, too small to
+ * press. */
+const badlyLaid = (page: Page, scope: string) =>
+  page.evaluate((scope) => {
+    const root = document.querySelector(scope)!;
+    const wrong: string[] = [];
+    for (const element of root.querySelectorAll<HTMLElement>(
+      'button, input, b, strong, small, h2, span',
+    )) {
+      if (element.closest('.sr-only, .button-label') || !element.offsetParent)
+        continue;
+      const { left, right, width, height } = element.getBoundingClientRect();
+      const name = `${element.tagName}.${element.className} ${element.textContent}`;
+      if (left < -0.5 || right > innerWidth + 0.5) wrong.push(`wide: ${name}`);
+      // The address below a name may end in an ellipsis; nothing else.
+      if (
+        !element.matches('input, small, .icon-only') &&
+        element.scrollWidth > element.clientWidth + 1 &&
+        getComputedStyle(element).display !== 'inline' &&
+        getComputedStyle(element).display !== 'contents'
+      )
+        wrong.push(`cut: ${name}`);
+      if (!element.matches('button, input')) continue;
+      const after = getComputedStyle(element, '::after');
+      const more = after.content === 'none' ? 0 : -2 * parseFloat(after.top);
+      if (height + more < 43.9 || width + more < 43.9)
+        wrong.push(`small (${width}x${height}): ${name}`);
+    }
+    if (document.documentElement.scrollWidth > innerWidth)
+      wrong.push('the page scrolls sideways');
+    return wrong;
+  }, scope);
+
+test('the empty Plan is one box of two points with Reverse on their line, and the ways to start', async ({
+  browser,
+}) => {
+  const page = await plan(browser, { language: 'pt' });
+  const points = await box(page.locator('.point-box'));
+  // The drawing's measures at 390 px (docs/INTERFACE.md).
+  expect(points.x).toBe(16);
+  expect(points.width).toBe(358);
+  expect(points.height).toBeGreaterThanOrEqual(113);
+  expect(points.height).toBeLessThanOrEqual(115);
+  const second = await box(page.locator('#points li').nth(1));
+  const reverse = await box(page.locator('#reverse'));
+  expect(reverse.width).toBe(40);
+  expect(Math.abs(reverse.y + 20 - second.y)).toBeLessThanOrEqual(1);
+  await expect(page.locator('#reverse')).toHaveCount(1);
+  await expect(page.locator('.point-grip, .point-remove')).toHaveCount(0);
+  await expect(page.locator('#start-map')).toHaveText(
+    'Escolher no mapaMarque o início com a mira',
+  );
+  await expect(page.locator('#start-import')).toHaveText(
+    'Importar arquivoGPX, FIT ou TCX',
+  );
+  // Whole over the bar, with no second Import and no favorite.
+  const last = await box(page.locator('#start-import'));
+  expect(last.y + last.height).toBeLessThanOrEqual(
+    (await box(page.locator('#app-nav'))).y + 1,
+  );
+  await expect(page.locator('#action-bar')).toBeHidden();
+  await expect(page.locator('#sheet')).not.toContainText('Casa');
+  // Closed, the sheet keeps Import.
+  await page.locator('#panel-toggle').click();
+  await expect(page.locator('.import-button')).toBeVisible();
+});
+
+for (const [width, height] of [
+  [320, 568],
+  [390, 844],
+] as const)
+  test(`the header is a strip and the map tools stay in place in every state of Plan at ${width}x${height}`, async ({
+    browser,
+  }) => {
+    const page = await device(browser, {
+      viewport: { width, height },
+      touch: true,
+    });
+    await mockRouting(page);
+    /** The strip, the brand in it and the three tools, as drawn. */
+    const drawn = async () => {
+      const boxes: Record<string, unknown> = {};
+      for (const selector of [
+        '#sheet > header',
+        '#sheet > header .brand-icon',
+        '#layers-toggle',
+        '#locate',
+        '#map-more',
+      ])
+        boxes[selector] = await page.locator(selector).boundingBox();
+      return boxes;
+    };
+    const right = width - 12 - 42;
+    const expected = {
+      '#sheet > header': { x: 0, y: 0, width, height: 56 },
+      '#sheet > header .brand-icon': { x: 16, y: 13.5, width: 28, height: 28 },
+      '#layers-toggle': { x: right, y: 71, width: 42, height: 42 },
+      '#locate': { x: right, y: 121, width: 42, height: 42 },
+      '#map-more': { x: right, y: 171, width: 42, height: 42 },
+    };
+    await mapReady(page);
+    expect(await drawn(), 'empty').toEqual(expected);
+    await expect(
+      page.locator('#app-nav [aria-current] .button-label'),
+    ).toHaveCSS('font-weight', '700');
+    await page.locator('#start-map').tap();
+    await expect(page.locator('.placement-bar')).toBeVisible();
+    expect(await drawn(), 'choosing on the map').toEqual(expected);
+    await page.goto(twoPointLink());
+    await page.reload();
+    await expect(page.locator('#download')).toBeEnabled();
+    expect(await drawn(), 'a route').toEqual(expected);
+    await page.locator('#import').setInputFiles({
+      name: 'ride.gpx',
+      mimeType: 'application/gpx+xml',
+      buffer: Buffer.from(activityGpx(ride())),
+    });
+    await expect(page.locator('body')).toHaveClass(/activity-open/);
+    expect(await drawn(), 'a recorded activity').toEqual(expected);
+  });
+
+test('Reverse trades the two points, and is a tile from the third on', async ({
+  browser,
+}) => {
+  const page = await plan(browser, { size: COMPUTER });
+  await field(page).fill('-22.900000, -43.100000');
+  await field(page).press('Enter');
+  await page.locator('.point-box > #reverse').click();
+  await expect(field(page, 1)).toHaveValue('-22.900000, -43.100000');
+  await expect(field(page)).toHaveValue('');
+  await page.locator('#add').click();
+  await expect(page.locator('.point-grip')).toHaveCount(3);
+  await expect(page.locator('.point-remove')).toHaveCount(3);
+  await expect(page.locator('.inline-actions > #reverse')).toBeVisible();
+  await expect(page.locator('#reverse')).toHaveCount(1);
+  // The lock holds what moves and removes them.
+  await pressMapTool(page, 'lock');
+  for (const name of ['Move point 2', 'Remove point 2'])
+    await expect(
+      page.getByRole('button', { name, exact: true }),
+    ).toBeDisabled();
+  await page.locator('#unlock').click();
+  await page.locator('.point-remove').nth(1).click();
+  await expect(page.locator('.point-box > #reverse')).toBeVisible();
+});
+
+test('a tap on a field is the search over the whole page, with the focus in that field', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  await field(page).tap();
+  await expect(screen(page)).toBeVisible();
+  await expect(field(page)).toBeFocused();
+  await expect(field(page)).toHaveAttribute(
+    'placeholder',
+    'Address, place or coordinates',
+  );
+  expect(await box(screen(page))).toEqual({ x: 0, y: 0, ...PHONE });
+  await expect(options(page)).toHaveText([
+    'My location',
+    'Choose on map',
+    ...places.map(({ name, place }) => `${name} ${place}`),
+  ]);
+  await expect(list(page).locator('.suggestion-heading')).toHaveText(
+    'Favorites',
+  );
+  // It is over everything, and all else is out of reach.
+  expect(await coveredControls(page, 'li.searching')).toEqual([]);
+  const reached = await page.evaluate(
+    () =>
+      [...document.querySelectorAll('button, a, input')].filter(
+        (e) =>
+          !e.closest('[inert], li.searching, dialog, #snackbar') &&
+          e.getClientRects().length,
+      ).length,
+  );
+  expect(reached).toBe(0);
+  // The arrow puts it all back, with the focus on the point.
+  await page.getByRole('button', { name: 'Back', exact: true }).tap();
+  await expect(screen(page)).toHaveCount(0);
+  await expect(page.locator('.point-number').first()).toBeFocused();
+  await expect(page.locator('#sheet [inert], #sheet[inert]')).toHaveCount(0);
+  await page.locator('#nav-saved').tap();
+  await expect(page.locator('body')).toHaveAttribute('data-area', 'saved');
+});
+
+test('the search ends by Escape, a choice, the browser going back and a wider window', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  const open = async (i: number) => {
+    await field(page, i).tap();
+    await expect(screen(page)).toBeVisible();
+  };
+  const closed = () => expect(screen(page)).toHaveCount(0);
+  await open(0);
+  await page.keyboard.press('Escape');
+  await closed();
+  await expect(page.locator('.point-number').first()).toBeFocused();
+  await open(1);
+  await options(page, 1).filter({ hasText: 'Trabalho' }).tap();
+  await closed();
+  await expect(field(page, 1)).toHaveValue('Trabalho');
+  await open(0);
+  await options(page).filter({ hasText: 'Choose on map' }).tap();
+  await closed();
+  await expect(page.locator('.placement-bar')).toBeVisible();
+  await page.locator('.placement-bar').getByRole('button').first().tap();
+  await openArea(page, 'settings');
+  await openArea(page, 'plan');
+  if (!(await field(page).isVisible()))
+    await page.locator('#panel-toggle').click();
+  await open(0);
+  await page.goBack();
+  await closed();
+  await expect(page.locator('body')).toHaveAttribute('data-area', 'settings');
+  await expect(page.locator('#sheet')).toHaveAttribute('inert');
+  await page.goForward();
+  await open(0);
+  await page.setViewportSize(COMPUTER);
+  await closed();
+  await expect(options(page).first()).toBeVisible();
+  await expect(page.locator('#app-nav')).not.toHaveAttribute('inert');
+});
+
+test('Tab goes by a field and changes nothing; typing or an arrow opens its search', async ({
+  browser,
+}) => {
+  const page = await plan(browser, { touch: false });
+  await page.keyboard.press('Tab');
+  await field(page).focus();
+  await expect(screen(page)).toHaveCount(0);
+  await page.keyboard.press('ArrowDown');
+  await expect(screen(page)).toBeVisible();
+  await expect(field(page)).toHaveAttribute(
+    'aria-activedescendant',
+    'suggestions-0-action-0',
+  );
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.point-number').first()).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(field(page)).toBeFocused();
+  await page.keyboard.type('Trab');
+  await expect(screen(page)).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(field(page)).toHaveValue('Trabalho');
+  await expect(screen(page)).toHaveCount(0);
+});
+
+for (const [size, language] of [
+  [PHONE, 'pt'],
+  [COMPUTER, 'en'],
+] as const)
+  test(`the address asked for comes first, the street without it says so, at ${size.width} px (${language})`, async ({
+    browser,
+  }) => {
+    const page = await plan(browser, { size, language });
+    const pt = language === 'pt';
+    await field(page).click();
+    await field(page).pressSequentially(TYPED);
+    const mark = pt ? 'Número não localizado' : 'Number not found';
+    await expect(list(page).locator('> *')).toHaveText([
+      pt ? 'Resultados próximos ao mapa' : 'Results near the map',
+      'Rua das Acácias, 134Jardim do Vale · Rio de Janeiro, RJ',
+      `Rua das AcáciasVila Verde · Rio de Janeiro, RJ${mark}`,
+      pt ? 'Outras regiões' : 'Other regions',
+      'Rua das Acácias, 134Campinas, SP · Brasil',
+      pt
+        ? 'Escolher no mapa Marque o local exato'
+        : 'Choose on map Mark the exact spot',
+      pt ? 'Buscar em outra região' : 'Search in another region',
+    ]);
+    await expect(options(page).filter({ hasText: mark })).toHaveAccessibleName(
+      `Rua das Acácias, Vila Verde, Rio de Janeiro, RJ, ${mark}`,
+    );
+    // Chosen, it keeps to what was found.
+    await options(page).filter({ hasText: mark }).click();
+    await expect(field(page)).toHaveValue(
+      'Rua das Acácias, Vila Verde, Rio de Janeiro, Brasil',
+    );
+  });
+
+test('another region is asked for only as it is pressed, and once', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  const asked = requestsTo(page, SERVICES);
+  const counts = () => [
+    asked.filter((url) => url.includes('photon')).length,
+    asked.filter((url) => url.includes('geocode')).length,
+  ];
+  await field(page).tap();
+  await field(page).pressSequentially(TYPED);
+  await expect(options(page).first()).toContainText('134');
+  expect(counts()).toEqual([1, 0]);
+  // Leaving and coming back asks nothing.
+  await page.keyboard.press('Escape');
+  await field(page).tap();
+  await expect(options(page).first()).toContainText('134');
+  expect(counts()).toEqual([1, 0]);
+  await options(page).filter({ hasText: 'Search in another region' }).tap();
+  await expect(options(page)).toHaveText([
+    'Rua das AcáciasCentro · Belém, PA · BrazilNumber not found',
+    'Choose on map Mark the exact spot',
+  ]);
+  await expect(list(page).locator('.suggestion-heading')).toHaveText('Results');
+  await expect(field(page)).toBeFocused();
+  expect(counts()).toEqual([1, 1]);
+  expect(new URL(asked[1]).searchParams.has('viewbox')).toBe(false);
+  // Enter asks for the region of the map, in whole degrees.
+  await page.keyboard.press('Enter');
+  await expect.poll(counts).toEqual([1, 2]);
+  expect(new URL(asked[2]).searchParams.get('viewbox')).toMatch(
+    /^-?\d+(,-?\d+){3}$/,
+  );
+  await expect(
+    options(page).filter({ hasText: 'Search in another region' }),
+  ).toBeVisible();
+  // Clear goes back to what an empty field offers, and choosing asks nothing.
+  await page.getByRole('button', { name: 'Clear location of point 1' }).tap();
+  await expect(field(page)).toBeFocused();
+  await expect(options(page).first()).toHaveText('My location');
+  await options(page).filter({ hasText: 'Casa' }).tap();
+  await expect(field(page)).toHaveValue('Casa');
+  expect(counts()).toEqual([1, 2]);
+});
+
+test('a city in the text is never passed over for what is near', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  await field(page).tap();
+  await field(page).fill(FAR);
+  await expect(options(page).first()).toContainText('Campinas');
+});
+
+for (const language of ['en', 'pt'] as const)
+  test(`waiting, nothing found, failures, a limit and no connection say so in the search (${language})`, async ({
+    browser,
+  }) => {
+    const page = await plan(browser, { language });
+    const say = (en: string, pt: string) =>
+      expect(message(page)).toHaveText(language === 'pt' ? pt : en);
+    const after = () => expect(options(page)).toHaveCount(2);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(PHOTON, async (r) => {
+      await held;
+      await r.fulfill({ json: { features: [] } });
+    });
+    await hearPage(page);
+    await field(page).tap();
+    await field(page).pressSequentially('Nowhere');
+    await say('Searching…', 'Buscando…');
+    release();
+    const none = [
+      'No suggestions found. Press Enter to search addresses.',
+      'Nenhuma sugestão encontrada. Pressione Enter para buscar endereços.',
+    ] as const;
+    await say(...none);
+    await after();
+    await heardOnce(page, none[language === 'pt' ? 1 : 0]);
+    await page.route(geocodeRoute('search'), (r) => r.fulfill({ json: [] }));
+    await page.keyboard.press('Enter');
+    await say(
+      'No address found. Try a nearby street, city, or coordinates.',
+      'Nenhum endereço encontrado. Tente uma rua próxima, cidade ou coordenadas.',
+    );
+    await after();
+    await page.route(geocodeRoute('search'), (r) =>
+      r.fulfill({ ...limited(5), json: { message: 'Search is busy.' } }),
+    );
+    await field(page).fill('Nowhere, limit');
+    await page.keyboard.press('Enter');
+    await say(
+      'The search is busy. Wait a moment and try again.',
+      'A busca está ocupada. Aguarde um momento e tente de novo.',
+    );
+    await after();
+    await page.route(geocodeRoute('search'), (r) => r.fulfill(serverFailure));
+    await field(page).fill('Nowhere, failing');
+    await page.keyboard.press('Enter');
+    await say(
+      'Address search unavailable. Try again later or paste coordinates.',
+      'Busca de endereços indisponível. Tente mais tarde ou cole coordenadas.',
+    );
+    await after();
+    await page.context().setOffline(true);
+    await field(page).fill('Nowhere, offline');
+    await page.keyboard.press('Enter');
+    await say(
+      'You are offline. The search needs a connection.',
+      'Você está sem conexão. A busca precisa de internet.',
+    );
+    await after();
+    // The next thing typed takes it back.
+    await field(page).pressSequentially('x');
+    await expect(message(page)).not.toHaveClass(/error/);
+  });
+
+test('coordinates typed are offered, and taken by Enter', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  await field(page).tap();
+  await field(page).fill('-22.95, -43.2');
+  await expect(options(page)).toHaveText(['-22.95, -43.2 Coordinates']);
+  await page.keyboard.press('Enter');
+  await expect(screen(page)).toHaveCount(0);
+  await expect(field(page)).toHaveValue('-22.950000, -43.200000');
+  // Wrong ones are refused in the search itself.
+  await field(page, 1).tap();
+  await field(page, 1).fill('-122.95, -43.2');
+  await page.keyboard.press('Enter');
+  await expect(message(page, 1)).toContainText('Invalid coordinates');
+  await expect(field(page, 1)).toHaveAttribute('aria-invalid', 'true');
+});
+
+test('the last row of the search comes above the keyboard, and the safe areas stay clear', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  await (await safeArea(page)).set({ ...NO_INSETS, top: 47, bottom: 34 });
+  const keyboard = await onScreenKeyboard(page);
+  await field(page).tap();
+  await keyboard(300);
+  expect((await box(field(page))).y).toBeGreaterThanOrEqual(47 + 14);
+  await field(page).fill(TYPED);
+  await expect(options(page)).toHaveCount(5);
+  await options(page).last().scrollIntoViewIfNeeded();
+  const last = await box(options(page).last());
+  expect(last.y + last.height).toBeLessThanOrEqual(PHONE.height - 300);
+  await keyboard(0);
+  await expect(screen(page)).toBeVisible();
+});
+
+test('on a computer the search opens in the box of the points, under its row and over nothing', async ({
+  browser,
+}) => {
+  const page = await plan(browser, { size: COMPUTER });
+  await field(page).click();
+  await expect(screen(page)).toHaveCount(0);
+  const found = page.locator('.point-search').first();
+  const points = await box(page.locator('.point-box'));
+  const at = await box(found);
+  expect(Math.abs(at.width - points.width)).toBeLessThanOrEqual(2);
+  const first = await box(field(page));
+  expect(at.y).toBeGreaterThanOrEqual(first.y + first.height);
+  const second = await box(field(page, 1));
+  expect(second.y).toBeGreaterThanOrEqual(at.y + at.height);
+  // Reverse stays on the line above the second point.
+  const reverse = await box(page.locator('#reverse'));
+  expect(Math.abs(reverse.y + 20 - second.y)).toBeLessThanOrEqual(1);
+  expect(await coveredControls(page, '#points')).toEqual([]);
+  await hearPage(page);
+  await field(page).pressSequentially(TYPED);
+  await expect(options(page)).toHaveCount(5);
+  await heardOnce(page, 'Choose a place.');
+  await page.keyboard.press('Escape');
+  await expect(found).toBeHidden();
+});
+
+for (const [width, height] of [
+  [320, 568],
+  [360, 640],
+  [390, 844],
+  [430, 932],
+  [844, 390],
+  [768, 1024],
+  [1024, 768],
+  [1280, 800],
+  [1440, 900],
+])
+  for (const language of ['en', 'pt'] as const)
+    test(`Plan and its search fit at ${width}x${height} (${language})`, async ({
+      browser,
+    }) => {
+      const page = await plan(browser, { size: { width, height }, language });
+      // The widest font of the machines this runs on (docs/TESTING.md).
+      await page.evaluate(() => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync('* { font-family: "DejaVu Sans" !important; }');
+        document.adoptedStyleSheets.push(sheet);
+      });
+      expect(await badlyLaid(page, '#route-panel')).toEqual([]);
+      await field(page).click();
+      await expect(options(page)).toHaveCount(5);
+      expect(await badlyLaid(page, '#points li')).toEqual([]);
+      await field(page).fill(TYPED);
+      await expect(options(page)).toHaveCount(5);
+      await expect(options(page).nth(1).locator('strong')).toBeVisible();
+      expect(await badlyLaid(page, '#points li')).toEqual([]);
+      await options(page).last().scrollIntoViewIfNeeded();
+      await expect(options(page).last()).toBeInViewport({ ratio: 1 });
+    });

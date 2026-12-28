@@ -97,6 +97,16 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
       'A false alarm to a person, as the mark shows "20 km/h" and its name starts with it. The number and the unit are two elements with no space between them in the text, which the rule reads as "20km/h". A space there would end it.',
   },
   {
+    problem: 'a place found has no space between its lines',
+    rule: 'label-content-name-mismatch',
+    criterion: '2.5.3 Label in Name (A)',
+    control: '.suggestion-place',
+    name: /^Coast road, Rio de Janeiro, Brazil, (Number not found|Número não localizado)$/,
+    screens: ['Places found for a point'],
+    context:
+      'A false alarm to a person, as each line shown is in the name, in order. The lines are elements of a grid with no space between them in the text, which the rule reads as "Coast roadRio de Janeiro".',
+  },
+  {
     problem: 'a button that counts down to another code is named without it',
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
@@ -105,17 +115,6 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     screens: ['My account, its code', 'Delete account, step 3'],
     context:
       'A choice of the code (waitWords in src/app/account/): the button shows "New code in 58s" and keeps the plain name, so a screen reader is not told each second. A voice command finds it by "New code". The time left could describe the button instead.',
-  },
-  {
-    problem: 'the open sheet leaves a strip of Layers and analyses',
-    rule: 'target-size',
-    criterion: '2.5.8 Target Size (Minimum) (AA)',
-    control: '#layers-toggle',
-    why: /it is partially obscured/,
-    screens: ['A point in use'],
-    phones: true,
-    context:
-      'With a point field in use the sheet takes the height from 60 px down and covers the button but for its first 5 px, too thin a target. The button should be out of reach while the sheet covers it.',
   },
 ];
 
@@ -140,17 +139,6 @@ export const KEYBOARD_PROBLEMS: readonly KnownProblem[] = [
     screens: ['Export'],
     context:
       'The menu closes with the focus on the action chosen, which goes with it, so the focus falls to the page: after a download, after Close and once the sheets of Share image and Print route close. The next Tab starts far from Export. The focus should go back to the Export button, as it does with Escape.',
-  },
-  {
-    problem: "a phone's sheet lowers over the button that clears a point",
-    rule: 'focus-hidden',
-    criterion: '2.4.11 Focus Not Obscured (Minimum) (AA)',
-    control: '.point-clear',
-    why: /^under (action-bar|app-nav|action-bar, app-nav)$/,
-    screens: ['Plan with a route', 'Trip options', 'A point of the map'],
-    phones: true,
-    context:
-      "The sheet is whole while a point field has the focus. Tab goes from it to the field's Clear, which brings the sheet back to half its height at once (lower in src/panel.ts) and leaves the button below it, under the actions and the navigation: point 3 at 390 px, points 2 and 3 at 430 px. The next Tab brings the panel along. The panel should scroll to what has the focus once the sheet has lowered.",
   },
   {
     problem: "a point's menu covers the marks under it",

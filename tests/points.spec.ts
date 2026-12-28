@@ -100,6 +100,7 @@ async function setup(page: Page) {
 }
 async function fillPair(page: Page) {
   await page.locator('#location-0').fill(start);
+  await page.locator('#location-0').press('Enter');
   await page.locator('#location-1').fill(end);
   await page.locator('#location-1').press('Tab');
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
@@ -204,12 +205,6 @@ for (const mobile of [false, true]) {
       );
       for (const id of ['add', 'reverse', 'roundtrip', 'undo', 'calculate'])
         await expect(page.locator(`#${id}`)).toBeDisabled();
-      await expect(
-        page.getByRole('button', { name: 'Remove point 2' }),
-      ).toBeDisabled();
-      await expect(
-        page.getByRole('button', { name: 'Move point 2', exact: true }),
-      ).toBeDisabled();
       await expect(page.locator('#import')).toBeDisabled();
       await expect(page.locator('.map-marker-draggable')).toHaveCount(0);
 
@@ -422,7 +417,7 @@ test('address searches belong to their own point and do not fire while typing', 
   await page.locator('#location-1').fill('Grumari');
   expect(searches).toBe(0);
   await page.locator('#location-0').press('Enter');
-  await page.locator('#point-results-0 button').click();
+  await page.locator('#suggestions-0 .suggestion-place').click();
   await expect(page.locator('#location-0')).toHaveValue(
     'Metrô Uruguai, Rio de Janeiro',
   );
@@ -430,7 +425,7 @@ test('address searches belong to their own point and do not fire while typing', 
   await page.locator('#location-1').press('Enter');
   // An Enter result reads like a suggestion (#214): pin, name, the rest of
   // the address and the distance from the start, in the same card.
-  const result = page.locator('#point-results-1 button');
+  const result = page.locator('#suggestions-1 .suggestion-place');
   await expect(result).toHaveClass(/suggestion-place/);
   await expect(result.locator('svg')).toHaveCount(1);
   await expect(result.locator('b')).toHaveText('Grumari');
@@ -468,7 +463,7 @@ test('a search asks Nominatim directly once only when the proxy itself fails', a
   await setup(page);
   await page.locator('#location-1').fill('Grumari');
   await page.locator('#location-1').press('Enter');
-  await expect(page.locator('#point-results-1 button')).toHaveCount(1);
+  await expect(page.locator('#suggestions-1 .suggestion-place')).toHaveCount(1);
   expect(asked).toEqual(['proxy', 'direct']);
   // The proxy's own limit is an answer: Nominatim is never asked around it.
   proxy = { status: 429, json: { message: 'Search is busy.' } };
@@ -496,8 +491,8 @@ test('a search shows its complete results past an incomplete one (#459)', async 
   await setup(page);
   await page.locator('#location-1').fill('Grumari');
   await page.locator('#location-1').press('Enter');
-  await expect(page.locator('#point-results-1 button')).toHaveCount(1);
-  await expect(page.locator('#point-results-1 button')).toContainText(
+  await expect(page.locator('#suggestions-1 .suggestion-place')).toHaveCount(1);
+  await expect(page.locator('#suggestions-1 .suggestion-place')).toContainText(
     'Grumari',
   );
   await expect(page.locator('#status')).not.toContainText('unavailable');
@@ -657,7 +652,14 @@ for (const [width, height, language] of [
         return (
           box.left >= 0 &&
           box.right <= innerWidth &&
-          e.scrollWidth <= e.clientWidth &&
+          // Its contents whole within it. A tool's `::before`, which widens
+          // the area it takes a press over, reaches outside.
+          [...e.children]
+            .filter((part) => part.getClientRects().length > 0)
+            .map((part) => part.getBoundingClientRect())
+            .every(
+              (part) => part.left >= box.left && part.right <= box.right,
+            ) &&
           e.contains(top)
         );
       });
@@ -962,6 +964,8 @@ for (const [map, older, sideways] of [
       first = page.locator('#location-0');
     // Typed text undone with no history: neither stays available.
     await page.locator('#location-1').fill('Rua sem nome');
+    // On a phone that is its search, which is left first.
+    await page.keyboard.press('Escape');
     await undo.focus();
     await page.keyboard.press('Enter');
     await expect(undo).toBeDisabled();

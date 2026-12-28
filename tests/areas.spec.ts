@@ -26,6 +26,7 @@ import {
   heardOnce,
   replaceInApp,
   said,
+  onScreenKeyboard,
 } from './app-helpers';
 import { closeDevices, device, mockTurnstile } from './account-browser';
 import { favorite } from './library-fixture';
@@ -106,30 +107,6 @@ const planner = (page: Page) =>
         .disabled,
     };
   });
-
-/**
- * An on-screen keyboard, as iOS and Chrome show it: the visual viewport gets
- * shorter by its height, the page itself does not. Chromium has none to show,
- * so the viewport's height is replaced.
- */
-async function onScreenKeyboard(page: Page) {
-  await page.evaluate(() => {
-    const viewport = window.visualViewport!;
-    const full = (): number =>
-      Reflect.get(VisualViewport.prototype, 'height', viewport);
-    const keyboard = { height: 0 };
-    Object.assign(window, { keyboard });
-    Object.defineProperty(viewport, 'height', {
-      get: () => full() - keyboard.height,
-    });
-  });
-  return (height: number) =>
-    page.evaluate((height) => {
-      (window as unknown as { keyboard: { height: number } }).keyboard.height =
-        height;
-      window.visualViewport!.dispatchEvent(new Event('resize'));
-    }, height);
-}
 
 for (const { width, height, language } of [
   { width: 390, height: 844, language: 'pt' },
@@ -665,7 +642,7 @@ for (const { width, height } of [
     const before = await planner(page);
     // Typing: upright, hidden in place, so nothing moves under the keyboard;
     // sideways, folded away, the panel taking its room. The field stays in
-    // view and reached, and so do the sheet's actions.
+    // view and reached, with the button that leaves its search.
     const field = page.locator('#location-1');
     const keyboard = await onScreenKeyboard(page);
     await field.focus();
@@ -676,13 +653,12 @@ for (const { width, height } of [
       height - (width < height ? bar : 0),
     );
     expect(await coveredControls(page, '#location-1')).toEqual([]);
-    expect(
-      await coveredControls(page, ':is(#action-bar, .sheet > header)'),
-    ).toEqual([]);
+    expect(await coveredControls(page, '.point-back')).toEqual([]);
     // Put down with the field still in use, as iOS leaves it: back at once.
     await keyboard(0);
     await expect(field).toBeFocused();
     await expect(nav).toBeVisible();
+    await page.locator('.point-back').click();
     // The crosshair: folded away, the map taking its room; the route stays.
     await openArea(page, 'settings');
     await page.locator('#point-placement').selectOption('crosshair');
@@ -1134,7 +1110,7 @@ test.describe('by touch', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
   for (const keyboard of [false, true])
-    test(`one tap on Saved closes a point's open menu and shows Saved, the route untouched (${keyboard ? 'after a keyboard was put down' : 'no keyboard'})`, async ({
+    test(`one tap on Back closes a point's search, and one on Saved then shows it, the route untouched (${keyboard ? 'after a keyboard was put down' : 'no keyboard'})`, async ({
       page,
     }) => {
       const own = ownRequests(page);
@@ -1150,6 +1126,9 @@ test.describe('by touch', () => {
         await press(0);
       }
       const requests = requestsTo(page, LOOKUPS);
+      if (keyboard) await touchesOnly(page, '.point-back');
+      else await page.locator('.point-back').tap();
+      await expect(menu).toHaveCount(0);
       await expect(page.locator('#app-nav')).toBeVisible();
       const saved = (await page.locator('#nav-saved').boundingBox())!;
       // Where a finger falls, whatever is there.
@@ -1167,9 +1146,12 @@ test.describe('by touch', () => {
           .evaluate((e) => getComputedStyle(e).backgroundColor);
       expect(await mark('nav-saved')).toBe('rgb(231, 243, 241)');
       expect(await mark('nav-plan')).toBe('rgba(0, 0, 0, 0)');
-      // Back in Plan: no field in use, no menu and no search by themselves.
+      // Back in Plan: the focus in it, no field in use, no menu and no search
+      // by themselves.
       await page.locator('#nav-plan').tap();
-      await expect(page.locator('#route-panel > h1')).toBeFocused();
+      await expect(
+        page.locator('#route-panel :focus:not(input, textarea)'),
+      ).toHaveCount(1);
       await page.waitForTimeout(400);
       await expect(menu).toHaveCount(0);
       const after = await planner(page);
@@ -1256,22 +1238,27 @@ test.describe('by touch', () => {
       () => (window as unknown as { seen: { clicks: number } }).seen.clicks,
     );
 
-  /** A draft typed in the start, its keyboard put down, the field in focus. */
+  /** My account's email, a field with the navigation below it: a point's has
+   * its search over the whole screen. */
+  async function emailField(page: Page) {
+    await openArea(page, 'account');
+    return page.locator('#account-email');
+  }
+  /** An email being typed, its keyboard put down, the field in focus. */
   async function draftPutDown(page: Page) {
     const press = await onScreenKeyboard(page);
-    const start = page.locator('#location-0');
-    await start.tap();
+    const email = await emailField(page);
+    await email.tap();
     await press(300);
-    // Too short to search for.
-    await start.fill('Ru');
+    await email.fill('Ru');
     await press(0);
-    await expect(start).toBeFocused();
+    await expect(email).toBeFocused();
     await expect(page.locator('#app-nav')).toBeVisible();
     await countClicks(page);
   }
 
   for (const sent of ['touches and no click', 'a whole tap'] as const)
-    test(`the first tap after the start's keyboard is put down opens Saved once and keeps the draft (${sent})`, async ({
+    test(`the first tap after the email's keyboard is put down opens Saved once and keeps the draft (${sent})`, async ({
       page,
     }) => {
       const own = ownRequests(page);
@@ -1286,15 +1273,15 @@ test.describe('by touch', () => {
       await expect(page.locator('#saved-title')).toBeFocused();
       await page.waitForTimeout(400);
       expect(await clicks(page)).toBe(1);
-      await page.locator('#nav-plan').tap();
-      await expect(page.locator('#location-0')).toHaveValue('Ru');
+      await page.locator('#nav-account').tap();
+      await expect(page.locator('#account-email')).toHaveValue('Ru');
       const after = await planner(page);
       expect([after.hash, after.fields, after.download]).toEqual([
         before.hash,
         before.fields,
         before.download,
       ]);
-      // One step of the history to Saved, one back to Plan: no tap counted twice.
+      // One step of the history to Saved, one back to My account: no tap counted twice.
       expect(await page.evaluate(() => history.length)).toBe(entries + 2);
       expect(requests).toEqual([]);
     });
@@ -1339,10 +1326,11 @@ test.describe('by touch', () => {
     page,
   }) => {
     await routed(page, 'pt');
+    const email = await emailField(page);
     await countClicks(page);
     // No field in use, then one in focus that brought up no keyboard.
     await touchesOnly(page, '#nav-saved');
-    await page.locator('#location-0').focus();
+    await email.focus();
     await touchesOnly(page, '#nav-saved');
     expect(await clicks(page)).toBe(0);
     await expect(page.locator('#saved-area')).toBeHidden();
@@ -1363,12 +1351,13 @@ test.describe('by touch', () => {
       page,
     }) => {
       await routed(page, 'pt');
+      const email = await emailField(page);
       const press = await onScreenKeyboard(page);
       const saved = (await page.locator('#nav-saved').boundingBox())!;
-      await page.locator('#location-0').tap();
+      await email.tap();
       await press(300);
       await expect(page.locator('#app-nav')).toBeHidden();
-      await page.locator('#location-0').blur();
+      await email.blur();
       await page.waitForTimeout(delay);
       await page.touchscreen.tap(
         saved.x + saved.width / 2,
@@ -1376,7 +1365,7 @@ test.describe('by touch', () => {
       );
       await press(0);
       await expect(page.locator('#saved-area')).toBeVisible();
-      await expect(page.locator('#location-0')).not.toBeFocused();
+      await expect(email).not.toBeFocused();
     });
 
   test('leaving Settings from the language list keeps the language and does not go back into the list', async ({

@@ -112,6 +112,7 @@ const pt: Record<string, string> = {
   'No favorites. Add one here.': 'Nenhum favorito. Adicione aqui.',
   'Add favorite': 'Adicionar favorito',
   'Favorite places': 'Lugares favoritos',
+  Favorites: 'Favoritos',
   'Name the favorite before saving.': 'Dê um nome ao favorito antes de salvar.',
   'Invalid favorite place.': 'Lugar favorito inválido.',
   'This favorite was deleted in another tab.':
@@ -233,6 +234,20 @@ const pt: Record<string, string> = {
   Language: 'Idioma',
   Route: 'Rota',
   'Or start from': 'Ou comece por',
+  'Import a file': 'Importar arquivo',
+  'Mark the exact spot': 'Marque o local exato',
+  'Address, place or coordinates': 'Endereço, lugar ou coordenada',
+  'Results near the map': 'Resultados próximos ao mapa',
+  'Other regions': 'Outras regiões',
+  Results: 'Resultados',
+  Coordinates: 'Coordenadas',
+  'Search in another region': 'Buscar em outra região',
+  'Number not found': 'Número não localizado',
+  Back: 'Voltar',
+  'You are offline. The search needs a connection.':
+    'Você está sem conexão. A busca precisa de internet.',
+  'The search is busy. Wait a moment and try again.':
+    'A busca está ocupada. Aguarde um momento e tente de novo.',
   'Place the start with the crosshair': 'Marque o início com a mira',
   'Plan a route': 'Planeje uma rota',
   'GPX, FIT or TCX': 'GPX, FIT ou TCX',

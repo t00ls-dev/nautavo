@@ -50,27 +50,32 @@ export function createRouteFit(map: PlannerMap, coords: () => Coord[]) {
       credits = element.querySelector(':scope > .map-credits');
     const over = mapCovers().filter((e) => e.getClientRects().length > 0);
     const boxes = new Map(over.map((e) => [e, e.getBoundingClientRect()]));
-    // Avoid the aligned tools and credits from the same edge on an upright
-    // phone. Padding the top for the tools and the bottom for the credits
-    // can leave too little room above the sheet and put a marker behind it.
+    // Avoid the tools and the credits below or beside them (credits-aside,
+    // src/map-credits.ts) from the same edge on an upright phone. Padding the
+    // top for the tools and the bottom for the credits can leave too little
+    // room above the sheet and put a marker behind it.
     if (uprightPhone() && tools && credits) {
       const column = boxes.get(tools),
         info = boxes.get(credits);
       if (
         column &&
         info &&
-        info.left >= column.left &&
-        info.right <= column.right
+        ((info.left >= column.left && info.right <= column.right) ||
+          credits.classList.contains('credits-aside'))
       ) {
+        // Beside the tools they widen the column, still the right edge's.
+        const beside = info.left < column.left,
+          left = Math.min(column.left, info.left);
         boxes.set(
           tools,
           DOMRect.fromRect({
-            x: column.left,
-            y: Math.min(column.top, info.top),
-            width: column.width,
-            height:
-              Math.max(column.bottom, info.bottom) -
-              Math.min(column.top, info.top),
+            x: left,
+            y: beside ? box.top : Math.min(column.top, info.top),
+            width: column.right - left,
+            height: beside
+              ? box.bottom - box.top
+              : Math.max(column.bottom, info.bottom) -
+                Math.min(column.top, info.top),
           }),
         );
         boxes.delete(credits);

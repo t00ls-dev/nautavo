@@ -29,6 +29,9 @@ export function watchKeyboard(): void {
     tallest = Math.max(tallest, height);
     const open = tallest - height > KEYBOARD;
     document.body.classList.toggle('keyboard-open', open);
+    // What it covers of a page that did not shrink for it.
+    const covered = open ? Math.max(0, window.innerHeight - height) : 0;
+    document.body.style.setProperty('--keyboard', `${Math.round(covered)}px`);
     if (open === wasOpen) return;
     wasOpen = open;
     const field = document.activeElement;
@@ -39,8 +42,9 @@ export function watchKeyboard(): void {
 }
 
 /**
- * Finishes the first tap on the navigation after a keyboard was put down with
- * its field still in focus. An iPhone sends that tap's touches to the right
+ * Finishes the first tap on the navigation, or on the button that leaves the
+ * search of a point, after a keyboard was put down with its field still in
+ * focus. An iPhone sends that tap's touches to the right
  * control but no click after them, so the tap did nothing and a second was
  * needed. Only that tap is finished here, and only when it is one: a single
  * finger, short, in place and lifted on the control it pressed. Its touch is
@@ -48,7 +52,7 @@ export function watchKeyboard(): void {
  * too. Every other tap, and a screen reader's or a keyboard's press, stays
  * the browser's own click.
  */
-export function finishTapAfterKeyboard(nav: HTMLElement): void {
+export function finishTapAfterKeyboard(place: HTMLElement): void {
   let control: HTMLElement | null = null,
     down: TouchAt | null = null;
   const at = (event: TouchEvent): TouchAt => {
@@ -56,7 +60,7 @@ export function finishTapAfterKeyboard(nav: HTMLElement): void {
     return { x, y, time: event.timeStamp };
   };
   const drop = () => (control = down = null);
-  nav.addEventListener(
+  place.addEventListener(
     'touchstart',
     (event) => {
       drop();
@@ -70,15 +74,15 @@ export function finishTapAfterKeyboard(nav: HTMLElement): void {
     },
     { passive: true },
   );
-  nav.addEventListener(
+  place.addEventListener(
     'touchmove',
     (event) => {
       if (down && !isTap(down, at(event))) drop();
     },
     { passive: true },
   );
-  nav.addEventListener('touchcancel', drop, { passive: true });
-  nav.addEventListener('touchend', (event) => {
+  place.addEventListener('touchcancel', drop, { passive: true });
+  place.addEventListener('touchend', (event) => {
     const pressed = control,
       from = down;
     drop();

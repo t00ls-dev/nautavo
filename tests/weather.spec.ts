@@ -1633,7 +1633,7 @@ test.describe('phone page height', () => {
     );
     await page.waitForTimeout(600); // Smooth scrolling of the panel.
     expect(await page_()).toEqual({ scrollY: 0, height: 664, screen: 664 });
-    expect((await page.locator('header').boundingBox())!.y).toBeGreaterThan(0);
+    expect((await page.locator('header').boundingBox())!.y).toBe(0);
   });
 });
 

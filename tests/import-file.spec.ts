@@ -549,7 +549,7 @@ for (const [width, height] of [
       if (await page.locator('#route-panel').isHidden())
         await page.locator('#panel-toggle').click();
       await expect(page.locator('#start-import')).toBeVisible();
-      await expect(page.locator('.import-button')).toBeVisible();
+      await expect(page.locator('.import-button')).toBeHidden();
       expect(await wrong()).toEqual([]);
       const far = `<wpt lat="-22.5" lon="-43.2"><name>Far</name></wpt>`;
       const near = SAVED_ROAD.slice(2, -2)

@@ -62,6 +62,7 @@ async function routed(page: Page) {
   await page.goto(base);
   await setLanguage(page, 'en');
   await page.locator('#location-0').fill(start);
+  await page.locator('#location-0').press('Enter');
   await page.locator('#location-1').fill(end);
   await page.locator('#location-1').press('Tab');
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
@@ -345,9 +346,7 @@ test('Add favorite in Favorite places starts an empty sheet, and the menu lists 
   await openArea(page, 'plan');
   await page.locator('#location-1').focus();
   const list = page.locator('#suggestions-1');
-  await expect(list.locator('.suggestion-heading')).toHaveText(
-    'Favorite places',
-  );
+  await expect(list.locator('.suggestion-heading')).toHaveText('Favorites');
   const favorite = menu(page, 1).filter({ hasText: 'Bakery' });
   await expect(favorite.locator('small')).toHaveText('-22.95000, -43.20000');
   await expect(
@@ -421,6 +420,7 @@ for (const [width, language] of [
         }),
       );
     expect(await fits('#suggestions-1 [role=option]')).toEqual([]);
+    await page.keyboard.press('Escape');
     await openSavedRoutes(page);
     await openFavorites(page);
     expect(await fits('.library-row, .library-row button')).toEqual([]);

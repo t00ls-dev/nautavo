@@ -11,7 +11,8 @@ function open(edit: FavoriteEdit): void {
   sheet ??= favoriteDialog({
     base: () => defaultPhotonUrl,
     center: () => map.center(),
-    search: (query) => searchAddress(query, planner.current.state.nominatim),
+    search: (query) =>
+      searchAddress(query, planner.current.state.nominatim, map.center()),
     locate: async () => gpsPoint(positionView(await getPosition()).center),
   });
   sheet(edit);

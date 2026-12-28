@@ -465,7 +465,7 @@ async function plannedRoute(context: BrowserContext, site: string) {
   await page.locator('#location-0').press('Enter');
   await page.locator('#location-1').fill('Grumari');
   await page.locator('#location-1').press('Enter');
-  await page.locator('#point-results-1 button').click();
+  await page.locator('#suggestions-1 .suggestion-place').click();
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
   for (const [layer, tiles] of [
     ['Topographic', '/api/terrain/'],

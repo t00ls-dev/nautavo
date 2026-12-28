@@ -116,14 +116,17 @@ import navi from '../../brand/navi.webp?url';
   <p>
     Enter an address or latitude, longitude directly in Start and Destination.
     Coordinates are applied automatically; for addresses, choose a suggestion
-    while typing, or press Enter for an explicit search. A focused field also
-    offers My location and Choose on map (move the map under the fixed marker in
-    the center and choose Confirm), which give way to the suggestions once you
-    type; the × inside the field clears its text, while the × beside it removes
-    the point. Suggestions show the distance from the point before, or after, in
-    the route. On desktop, a click on the map also sets the next empty point, or
-    the point whose number you chose in the list; once every point is set, a
-    click elsewhere on the map changes nothing.
+    while typing, or press Enter for an explicit search. A field in use also
+    offers My location, Choose on map (move the map under the fixed marker in
+    the center and choose Confirm) and your favorite places; once you type, the
+    places found take their place. On phones the search takes the whole screen:
+    the arrow at the top goes back to Plan. The × inside the field clears its
+    text. The button between Start and Destination trades them; with three
+    points or more, each has a grip to move it and an × to remove it, and
+    Reverse is below the list. Suggestions show the distance from the point
+    before, or after, in the route. On desktop, a click on the map also sets the
+    next empty point, or the point whose number you chose in the list; once
+    every point is set, a click elsewhere on the map changes nothing.
   </p>
   <p>
     Drag markers to adjust: a point that had a place's name takes the name of
@@ -159,9 +162,9 @@ import navi from '../../brand/navi.webp?url';
     to restore a change, Redo to bring it back, or × to remove a point.
   </p>
   <p>
-    On small screens, the map tools are location, layers, Undo and Redo when
-    available, More map tools (…), and the compass when the map is turned. More
-    map tools contains Full screen, Fit route and Lock editing. Each tool has a
+    On small screens, the map tools are layers, location, Undo and Redo when
+    available and More map tools (…), with the compass on a turned map. More map
+    tools contains Full screen, Fit route and Lock editing. Each tool has a
     tooltip and accessible name.
   </p>
   <p>
@@ -206,14 +209,14 @@ import navi from '../../brand/navi.webp?url';
   <p>
     To keep a place you use often, use Add favorite in Favorite places and
     search the place; name it and pick its icon (Home, Work or Favorite). Your
-    favorites then appear in every point's menu, in their own section below My
-    location and Choose on map, with their address and distance, Home and Work
-    first (typing filters them by name), set the point with one tap and work
-    offline. Favorite places shows each one with its address; tap the name to
-    see it on the map in Plan, which changes no point, the pencil to change its
-    name, icon or place (search it, paste coordinates or use My location) and
-    the bin to delete it, with Undo for a few seconds. If a favorite already has
-    the name of the one you add, Nautavo asks before replacing it. Backups
+    favorites then appear in the search of every point, in their own section
+    below My location and Choose on map, with their address and distance, Home
+    and Work first (typing filters them by name), set the point with one tap and
+    work offline. Favorite places shows each one with its address; tap the name
+    to see it on the map in Plan, which changes no point, the pencil to change
+    its name, icon or place (search it, paste coordinates or use My location)
+    and the bin to delete it, with Undo for a few seconds. If a favorite already
+    has the name of the one you add, Nautavo asks before replacing it. Backups
     include favorites.
   </p>
   <p>
@@ -1133,18 +1136,17 @@ import navi from '../../brand/navi.webp?url';
     Save route and Export once there is a route. The route's name (on a phone,
     with Simulate and Navigate beside it), its distance, ascent and arrival,
     Trip options and the route's tabs come first, above the points, which are
-    the first tab; tapping a point's field raises the sheet to full height with
-    the field and its menu in view, then lowers it again when you leave the
-    field.
+    the first tab; tapping a point's field opens its search over the whole
+    screen, and the sheet is as you left it when you go back.
   </p>
   <p>
-    Import GPX, FIT or TCX is always the last button of the action bar, with or
-    without a route. With no point set, the panel shows Plan a route with the
-    ways to start: Choose on map (the crosshair places the start) and Import;
+    With no point set, the panel shows Plan a route with the ways to start:
+    Choose on map (the crosshair places the start) and Import a file. From the
+    first point on, Import GPX, FIT or TCX is the last button of the action bar;
     Save route and Export appear once the route is ready. Your saved routes and
-    favorite places are in Saved, and a favorite is also in every point's menu.
-    The panel state is remembered in this tab session. Full screen expands the
-    map; press it again or Escape to leave.
+    favorite places are in Saved, and a favorite is also in the search of every
+    point. The panel state is remembered in this tab session. Full screen
+    expands the map; press it again or Escape to leave.
   </p>
   <p>
     Use my location requests your position directly. The browser asks for
@@ -1196,11 +1198,17 @@ import navi from '../../brand/navi.webp?url';
     zoom settings of your browser and phone keep working.
   </p>
   <p>
-    After 3 address characters, Photon offers up to five suggestions. Numeric
-    coordinates, including incomplete input, stay local. Use arrows and Enter or
-    touch a suggestion; Escape closes the list. Typed text and an approximate
-    map-center bias go to the Photon service. If it fails, press Enter for an
-    explicit Nominatim search. Public services have limited capacity.
+    After 3 address characters, Photon offers up to five suggestions. Type the
+    street and the number in either order. The very address comes first, then
+    what is near the middle of the map; a city in the text looks there instead.
+    A place marked Number not found is the street, or another number of it: use
+    Choose on map, below the places, to mark the exact spot. Search in another
+    region, at the end, looks for the address with no preference for the map.
+    Numeric coordinates, including incomplete input, stay local. Use arrows and
+    Enter or touch a suggestion; Escape closes the list. Typed text and an
+    approximate map-center bias go to the Photon service. If it fails, press
+    Enter for an explicit Nominatim search, which also prefers the region of the
+    map. Public services have limited capacity.
   </p>
   <p>
     Sending a GPX from the phone is in
@@ -1246,17 +1254,17 @@ import navi from '../../brand/navi.webp?url';
   <p>
     The default servers are public and shared, with limited capacity. Photon
     suggests addresses while typing; Nominatim is only used by Enter without a
-    selected suggestion, including if suggestions fail, and to name the new
-    place of a point you moved. Those requests go through this site's server,
-    which asks Nominatim at most once every 1.1 seconds for all users together,
-    as its one-request-per-second limit requires, and answers a repeated search
-    from its cache; when it is busy, the search asks you to try again later. Use
-    your own service before scaling. Routing changes are debounced and
-    serialized; with Prefer main roads (the default) or Avoid unpaved roads
-    Valhalla routes and OSRM is the fallback, and without them the other way
-    round. Route requests also go through this site's server, which asks each
-    routing server at most once every 1.1 seconds for all users together and
-    answers a repeated route from its cache.
+    selected suggestion, including if suggestions fail, by Search in another
+    region and to name the new place of a point you moved. Those requests go
+    through this site's server, which asks Nominatim at most once every 1.1
+    seconds for all users together, as its one-request-per-second limit
+    requires, and answers a repeated search from its cache; when it is busy, the
+    search asks you to try again later. Use your own service before scaling.
+    Routing changes are debounced and serialized; with Prefer main roads (the
+    default) or Avoid unpaved roads Valhalla routes and OSRM is the fallback,
+    and without them the other way round. Route requests also go through this
+    site's server, which asks each routing server at most once every 1.1 seconds
+    for all users together and answers a repeated route from its cache.
   </p>
   <p>
     Without an account there are no cookies; the optional account uses one
@@ -1294,12 +1302,14 @@ import navi from '../../brand/navi.webp?url';
     spaces routing starts by at least 1.5 seconds. A separate Valhalla numeric
     quota was not verified; when the Surface coloring is chosen, the route's
     geometry goes to the Valhalla server in pieces of up to 190 km. Address text
-    goes to https://photon.komoot.io while typing or, on Enter, to this site's
-    server, which asks https://nominatim.openstreetmap.org without your IP
-    address, and a moved point's coordinates go the same way for the name of its
-    new place; that server keeps each search and its answer up to 7 days in
-    Cloudflare's cache, with nothing about who asked, and if it fails the page
-    asks Nominatim directly once. Both use OSM/ODbL data.
+    goes to https://photon.komoot.io while typing or, on Enter and by Search in
+    another region, to this site's server, which asks
+    https://nominatim.openstreetmap.org without your IP address (Enter adds the
+    region of the map, in whole degrees, about 100 km), and a moved point's
+    coordinates go the same way for the name of its new place; that server keeps
+    each search and its answer up to 7 days in Cloudflare's cache, with nothing
+    about who asked, and if it fails the page asks Nominatim directly once. Both
+    use OSM/ODbL data.
   </p>
   <p>
     The approximate region comes from the site's own server (Cloudflare), which

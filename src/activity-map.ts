@@ -54,10 +54,17 @@ interface PeakLabel {
   height: number;
   now: LabelPlace | null;
 }
-/** The interface over the map, each control of a corner by itself. */
+/** The interface over the map, each control of a corner by itself, and each
+ * of the map tools, which leave the map free between them (style.css). */
 const labelCovers = () =>
   mapCovers().flatMap((cover) =>
-    cover.matches('.map-corner') ? [...cover.children] : [cover],
+    cover.matches('.map-corner')
+      ? [...cover.children].flatMap((control) =>
+          control.matches('.map-action-control')
+            ? [...control.children]
+            : [control],
+        )
+      : [cover],
   );
 
 /**

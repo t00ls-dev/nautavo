@@ -15,6 +15,31 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Changed">Alterado</h3>
     <ul>
       <li>
+        Planejar abre com o início e o destino em uma só caixa, com o botão que
+        troca os dois entre eles, e dois jeitos de começar logo abaixo: Escolher
+        no mapa e Importar arquivo.
+      </li>
+      <li>
+        No celular, a busca de um ponto ocupa a tela inteira, com sua
+        localização, o mapa e os favoritos a um toque. Em telas maiores, ela
+        abre logo abaixo do campo.
+      </li>
+      <li>
+        No celular em pé, a marca fica no topo da tela em uma faixa da largura
+        da página, e as ferramentas do mapa são botões separados, com Camadas e
+        análises primeiro; a bússola do mapa girado fica ao lado deles.
+      </li>
+      <li>
+        A busca mostra primeiro o endereço que você digita, com o número; a rua
+        e o número podem vir em qualquer ordem. O que está perto do mapa vem
+        antes do resto, uma cidade no texto é buscada nela, e Buscar em outra
+        região procura em todo lugar.
+      </li>
+      <li>
+        Um lugar encontrado sem o número pedido diz Número não localizado, com
+        Escolher no mapa logo abaixo para marcar o local exato.
+      </li>
+      <li>
         Adicionar favorito não substitui mais um favorito com o mesmo nome sem
         perguntar: escolha Substituir favorito ou Usar outro nome. Cancelar
         mantém tudo como estava.
@@ -27,6 +52,10 @@ import Earlier from './Earlier.astro';
     </ul>
     <h3 data-kind="Fixed">Corrigido</h3>
     <ul>
+      <li>
+        Um endereço digitado com o número antes e uma vírgula, como 370, Rua
+        Principal, é buscado em vez de ser recusado como coordenadas erradas.
+      </li>
       <li>
         Leitores de tela agora dizem o que deixavam passar: a mensagem de
         Planejar com o painel da rota fechado, como Inclinação, Pavimento,

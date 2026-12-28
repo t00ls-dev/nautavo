@@ -48,6 +48,8 @@ async function slowRouter(page: Page) {
 }
 async function setPair(page: Page, end = END) {
   await page.locator('#location-0').fill(START);
+  // Out of the start's search, which has the whole screen on phones.
+  await page.locator('#location-0').press('Enter');
   await page.locator('#location-1').fill(end);
   await page.locator('#location-1').press('Tab');
 }

@@ -29,6 +29,17 @@ function coordinate(value: string | null, limit: number): string | null {
     : null;
 }
 
+/** `value` as an area to prefer (west, south, east, north), in whole degrees
+ * only: any finer would tell where the map is. Null when it is no such area. */
+function area(value: string): string | null {
+  if (!/^-?\d{1,3}(,-?\d{1,3}){3}$/.test(value)) return null;
+  const [west, south, east, north] = value.split(',').map(Number);
+  const valid = west >= -180 && east <= 180 && south >= -90 && north <= 90;
+  return valid && west < east && south < north
+    ? [west, south, east, north].join()
+    : null;
+}
+
 /** A search text as one cache entry holds it: trimmed, single-spaced and in
  * lower case, as the page's own cache compares searches. */
 export const searchText = (query: string): string =>
@@ -50,11 +61,17 @@ export function geocodeQuery(
     const q = searchText(params.get('q') ?? '');
     const limit = integer(params.get('limit') ?? '5', 1, 10);
     if (!q || q.length > QUERY_LENGTH || limit === null) return null;
+    const preferred = params.get('viewbox');
+    const viewbox = preferred === null ? '' : area(preferred);
+    if (viewbox === null) return null;
     return new URLSearchParams({
       q,
       format: 'jsonv2',
       limit: String(limit),
       'accept-language': language,
+      // The parts of each address, which its number is known by.
+      addressdetails: '1',
+      ...(viewbox && { viewbox }),
     });
   }
   const lat = coordinate(params.get('lat'), 90);

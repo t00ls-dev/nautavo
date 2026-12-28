@@ -480,8 +480,8 @@ test('mobile layers stay accessible without overlapping other map controls or th
     .evaluate((button) => (button as HTMLElement).click());
   await expect(page.locator('#undo')).toBeVisible();
   const box = (await page.locator('#layers-toggle').boundingBox())!;
-  expect(box.width).toBeGreaterThanOrEqual(44);
-  expect(box.height).toBeGreaterThanOrEqual(44);
+  // Drawn 42 px; the 44 px it takes a press over is in compact-ui.spec.ts.
+  expect([box.width, box.height]).toEqual([42, 42]);
   for (const selector of ['#locate', '#undo', '#panel-toggle', '#map-more']) {
     const other = (await page.locator(selector).boundingBox())!;
     expect(

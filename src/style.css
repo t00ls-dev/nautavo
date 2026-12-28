@@ -46,7 +46,7 @@
   --shadow-control: 0 1px 4px #1b29344d;
   --shadow-raised: 0 4px 20px #1b293433;
   --control: 44px;
-  --point-row: 48px;
+  --point-row: 55px;
   color: var(--color-text);
   background: var(--color-surface);
 }
@@ -942,7 +942,10 @@ body:not([data-area='plan']) .sheet > header {
       env(safe-area-inset-left, 0px);
     border: 0;
   }
-  .area-head {
+}
+@media (max-height: 500px) {
+  .area-head,
+  .help-page:has(> .app-nav) header {
     height: 52px;
   }
   /* The brand where Plan's floats over the map (`.planner header`): 8 px
@@ -1010,43 +1013,78 @@ body:not([data-area='plan']) .sheet > header {
   font-size: 13px;
   color: var(--color-text-muted);
 }
+/* The points in one box, a line between each and the next. */
+.point-box {
+  position: relative;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-large);
+}
+body:not(.plan-empty) .point-box {
+  margin-top: 6px;
+}
 #points {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 6px 0 4px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 /* Reserve the start and destination rows rendered by the script, so the panel
    below does not shift on load (tests/panel.spec.ts measures it). */
 #points:empty {
-  min-height: 104px;
+  min-height: calc(2 * var(--point-row) + 1px);
 }
-/* Number, field with its grip, remove: one row per point, joined by dots. */
+/* Number, field with its grip, remove: one row per point. */
 #points li {
   position: relative;
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 40px;
-  column-gap: 8px;
-  align-items: start;
+  display: flex;
+  padding-left: 8px;
+  background: var(--color-surface);
 }
-#points li:not(:last-child)::after {
+#points li:first-child {
+  border-radius: calc(var(--radius-large) - 1px) calc(var(--radius-large) - 1px)
+    0 0;
+}
+#points li:last-child {
+  border-radius: 0 0 calc(var(--radius-large) - 1px)
+    calc(var(--radius-large) - 1px);
+}
+#points li + li {
+  border-top: 1px solid var(--color-border);
+}
+/* On the line between two points, which trade places. */
+.point-box > #reverse {
+  position: absolute;
+  z-index: 1;
+  /* The first row's own list may open below it, before the line. */
+  bottom: calc(var(--point-row) - 20px);
+  right: 9px;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  border-color: var(--color-border);
+  background: var(--color-surface);
+}
+.point-box > #reverse::after {
   content: '';
   position: absolute;
-  top: 42px;
-  bottom: -14px;
-  left: 14px;
-  width: 4px;
-  background: radial-gradient(circle, #9aa6ae 1.5px, transparent 2px) center
-    top / 4px 6.5px repeat-y;
-  pointer-events: none;
+  inset: -3px;
+}
+.point-box > #reverse .button-icon {
+  flex-basis: 25px;
+  height: 25px;
+}
+.point-box:has(#points li:last-child .suggestions:not(:empty)) > #reverse {
+  top: calc(var(--point-row) - 20px);
+  bottom: auto;
+}
+.point-box > #reverse:hover:not(:disabled) {
+  background: var(--color-soft);
 }
 .point-number {
   position: relative;
   z-index: 0;
-  width: 32px;
-  min-width: 32px;
+  flex: none;
+  width: 44px;
   height: var(--point-row);
   padding: 0;
   border: 0;
@@ -1064,7 +1102,7 @@ body:not([data-area='plan']) .sheet > header {
   position: absolute;
   z-index: -1;
   top: calc(50% - 14px);
-  left: 2px;
+  left: calc(50% - 14px);
   width: 28px;
   height: 28px;
   box-sizing: border-box;
@@ -1075,18 +1113,11 @@ body:not([data-area='plan']) .sheet > header {
 .selected .point-number {
   color: #fff;
 }
-/* 44 px touch targets reaching into the column gap, without moving the
-   drawn circle or the field (#217). */
-.point-number::after,
-.point-remove::after {
-  content: '';
-  position: absolute;
-  inset: 0 -6px;
-}
 .selected .point-number::before {
   background: var(--color-primary);
 }
 .point-fields {
+  flex: 1 1 0;
   min-width: 0;
 }
 .point-location-form {
@@ -1095,9 +1126,35 @@ body:not([data-area='plan']) .sheet > header {
 }
 .point-location-form input {
   height: var(--point-row);
-  padding-right: 44px;
+  padding-left: 6px;
+  border: 0;
   border-radius: var(--radius-large);
+  background: none;
+  font-size: 17px;
   text-overflow: ellipsis;
+}
+.point-location-form input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+/* Clear of what each row has over its field: the button on the line between
+   two points, or the grip. */
+.point-location-form {
+  --aside: 44px;
+}
+.two .point-location-form {
+  --aside: 58px;
+}
+.point-location-form input:not([type='file']) {
+  padding-right: calc(var(--aside) + 4px);
+}
+.point-location-form input:focus-visible {
+  outline-offset: -3px;
+}
+/* The grip and the remove button leave a stop's field its words at 320 px. */
+#points li:has(.point-remove) .point-location-form input:placeholder-shown {
+  padding-right: var(--aside);
+  font-size: 16px;
 }
 .point-grip,
 .point-remove {
@@ -1116,11 +1173,11 @@ body:not([data-area='plan']) .sheet > header {
   cursor: grab;
   touch-action: none;
 }
-/* The field's clear button, before the grip, while it has text. */
+/* The field's clear button, before what else is there, while it has text. */
 .point-clear {
   position: absolute;
   top: 0;
-  right: 44px;
+  right: var(--aside);
   width: 44px;
   height: var(--point-row);
   padding: 0;
@@ -1132,8 +1189,8 @@ body:not([data-area='plan']) .sheet > header {
   background: none;
   color: var(--color-text);
 }
-.point-location-form input:not(:placeholder-shown, :read-only) {
-  padding-right: 88px;
+.point-location-form input:not([type='file'], :placeholder-shown, :read-only) {
+  padding-right: calc(var(--aside) + 44px);
 }
 .point-location-form input:is(:placeholder-shown, :read-only) ~ .point-clear {
   display: none;
@@ -1144,12 +1201,8 @@ body:not([data-area='plan']) .sheet > header {
   color: var(--color-text);
 }
 .point-remove {
-  position: relative;
-  width: 40px;
-  min-width: 40px;
-}
-.point-remove::after {
-  inset: 0 -3px;
+  flex: none;
+  width: 44px;
 }
 .point-grip:disabled,
 .point-remove:disabled {
@@ -1160,19 +1213,16 @@ body:not([data-area='plan']) .sheet > header {
 .point-grip:disabled {
   cursor: default;
 }
-/* While a row is dragged, the others make room and the dots hide. */
+/* While a row is dragged, the others make room. */
 #points.reordering li {
   transition: transform 150ms ease;
-}
-#points.reordering li::after {
-  visibility: hidden;
 }
 #points li.dragging {
   z-index: 2;
   transition: none;
 }
-#points li.dragging input {
-  border-color: var(--color-primary);
+#points li.dragging {
+  outline: 1px solid var(--color-primary);
   box-shadow: 0 10px 24px rgb(0 0 0 / 0.22);
 }
 #points li.dragging .point-grip {
@@ -1192,14 +1242,9 @@ body:not([data-area='plan']) .sheet > header {
   max-height: 320px;
   overflow-y: auto;
 }
-/* The field's menu: My location and Choose on map, then the places, each
-   with its name whole on the menu's width, wrapping, the rest of its
-   address below it and the distance from the route at the end of that
-   line. As wide as the field, right below it. */
-.point-fields > .suggestions {
-  position: relative;
-  z-index: 3;
-}
+/* A list of places, each with its name whole on the list's width, wrapping,
+   the rest of its address below it and the distance from the route at the end
+   of that line. */
 .suggestions:not(:empty) {
   margin-top: 4px;
   border: 1px solid var(--color-border);
@@ -1230,7 +1275,6 @@ body:not([data-area='plan']) .sheet > header {
   border-top: 1px solid var(--color-border);
 }
 .suggestions > .suggestion-action {
-  height: 48px;
   color: var(--color-primary);
   font-weight: 650;
 }
@@ -1280,8 +1324,18 @@ body:not([data-area='plan']) .sheet > header {
   font-size: 13px;
   font-style: normal;
 }
-/* Favorites in the field's menu: their own section below the commands,
-   read like places (name, address, distance) with the favorite's icon. */
+/* The street without the number asked for, or with another. */
+.suggestion-place strong {
+  grid-column: 2 / 4;
+  color: var(--color-warning);
+  font-size: 12px;
+  font-weight: 450;
+}
+.suggestion-place:has(strong) > .button-icon {
+  align-self: start;
+}
+/* Favorites in a field's list: their own section below the commands, read
+   like places (name, address, distance) with the favorite's icon. */
 .suggestion-heading {
   padding: 10px 12px 4px;
   border-top: 1px solid var(--color-border);
@@ -1300,12 +1354,133 @@ body:not([data-area='plan']) .sheet > header {
   outline-offset: -3px;
   background: var(--color-soft);
 }
+/* What a point's field finds: in the box of the points, right below its row and
+   as wide as it, so that it covers nothing. On phones, the search screen
+   (below). */
+.point-search {
+  display: none;
+  max-height: min(480px, 60vh);
+  margin-left: -52px;
+  padding: 0 16px;
+  overflow-y: auto;
+  border-top: 1px solid var(--color-border);
+}
+#points li:has(.point-remove) .point-search {
+  margin-right: -44px;
+}
+/* Clear of Reverse, on the line that follows. */
+.two #points li:first-child .point-search {
+  padding-bottom: 20px;
+}
+.point-search:has(.suggestions:not(:empty)) {
+  display: block;
+}
+.point-search > .suggestions {
+  max-height: none;
+  margin: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.point-message:empty {
+  display: none;
+}
+.point-message {
+  margin: 0;
+  padding: 16px 0 8px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+.point-search .suggestions > button {
+  min-height: 59px;
+  gap: 13px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: 16px;
+}
+.point-search .button-icon {
+  width: 25px;
+  height: 25px;
+  flex-basis: 25px;
+}
+.point-search .suggestions > .suggestion-place {
+  gap: 0 13px;
+  min-height: 66px;
+  padding: 11px 0 8px;
+}
+/* A title and the lines below it, as the ways to start have them. */
+.point-search :is(.suggestion-place, .suggestion-action:has(small)) b {
+  display: block;
+  line-height: 24px;
+}
+.point-search :is(.suggestion-place, .suggestion-action) small {
+  line-height: 22px;
+}
+.point-search .suggestion-place .button-icon {
+  color: var(--color-text-muted);
+}
+.point-search .suggestion-place b,
+.point-search .suggestion-action,
+.point-search .suggestion-action b {
+  font-weight: 700;
+}
+.point-search .suggestion-place strong {
+  font-weight: 450;
+  line-height: 20px;
+}
+.point-search .suggestion-action small {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 450;
+}
+.point-search .suggestion-action:has(small) {
+  min-height: 73px;
+}
+.point-search .button-icon:last-child:not(:first-child) {
+  width: 18px;
+  height: 18px;
+  flex-basis: 18px;
+  margin-left: auto;
+  color: var(--color-border-strong);
+  transform: rotate(90deg);
+}
+.point-search .suggestion-heading {
+  padding: 17px 0 0;
+  border: 0;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.point-search .suggestion-heading:has(+ .suggestion-saved) {
+  padding: 18px 0 0;
+  color: var(--color-text);
+  font-size: 18px;
+  line-height: 27px;
+  letter-spacing: 0;
+}
+.point-search .suggestions > .suggestion-again {
+  min-height: 44px;
+  margin: 15px 0;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-primary-strong);
+  font-size: 14px;
+  font-weight: 700;
+}
 /* Add stop, Reverse and Round trip: one row of equal tiles styled like the
    phone's Calculate route, on the list's edges: icon above the label, which
    may wrap, centered at the same height in every tile. */
 .inline-actions {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 8px;
   margin: 16px 0 0;
 }
@@ -3849,6 +4024,101 @@ dialog.nav-notice.account-delete-sheet::after {
       max(276px, calc(var(--app-h) - 310px))
     );
   }
+  /* As tall as the ways to start need, leaving the map the rest. */
+  .planner.plan-empty {
+    --sheet-half: min(344px, max(276px, calc(var(--app-h) - 310px)));
+  }
+  body.plan-empty #route-panel {
+    padding-bottom: 0;
+  }
+  /* The search: the row of the field in use as the whole screen, over all but
+     the notices, with its list ending above the keyboard. */
+  .sheet:has(li.searching) {
+    z-index: 900;
+  }
+  .planner #points li.searching {
+    position: fixed;
+    z-index: 700;
+    inset: 0;
+    padding: var(--safe-top) env(safe-area-inset-right, 0px)
+      max(var(--keyboard, 0px), env(safe-area-inset-bottom, 0px))
+      env(safe-area-inset-left, 0px);
+    border: 0;
+    border-radius: 0;
+  }
+  .searching .point-fields {
+    display: flex;
+    flex-direction: column;
+  }
+  .searching .point-location-form {
+    --aside: 14px;
+    flex: none;
+    padding: 14px 14px 14px 56px;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .searching .point-location-form input:not([type='file']) {
+    height: 46px;
+    padding-left: 44px;
+    border: 2px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    font-size: 16px;
+  }
+  .searching .point-location-form input:focus {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+  .searching .point-location-form input[aria-invalid='true'] {
+    border-color: var(--color-danger);
+    outline-color: var(--color-danger);
+  }
+  .searching .point-back,
+  .searching .point-number {
+    position: absolute;
+    z-index: 1;
+    top: calc(15px + var(--safe-top));
+    height: 44px;
+  }
+  .searching .point-back {
+    left: calc(9px + env(safe-area-inset-left, 0px));
+    border-color: transparent;
+    background: none;
+  }
+  .point-back .button-icon {
+    width: 25px;
+    height: 25px;
+  }
+  .searching .point-number {
+    left: calc(57px + env(safe-area-inset-left, 0px));
+  }
+  .searching .point-number::before {
+    top: calc(50% - 13px);
+    left: calc(50% - 13px);
+    width: 26px;
+    height: 26px;
+  }
+  .searching .point-clear {
+    top: 15px;
+    height: 44px;
+  }
+  #points li:not(.searching) .point-clear,
+  .searching :is(.point-grip, .point-remove) {
+    display: none;
+  }
+  #points li:not(.searching) .point-location-form input:not([type='file']) {
+    padding-right: var(--aside);
+  }
+  #points li.searching .point-search {
+    display: block;
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    overscroll-behavior: contain;
+  }
+  #points li:not(.searching) .point-search {
+    display: none;
+  }
   .planner main {
     display: block;
   }
@@ -3868,10 +4138,9 @@ dialog.nav-notice.account-delete-sheet::after {
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -4px 16px #1b29342e;
   }
-  /* Full height stops 8 px below the floating header, which sits below the
-     top safe area (status bar, notch or Dynamic Island). */
+  /* Full height stops 8 px below the header. */
   .planner.sheet-full .sheet {
-    height: calc(var(--app-h) - 60px - var(--safe-top));
+    height: calc(var(--app-h) - 64px - var(--safe-top));
   }
   .planner.panel-closed .sheet {
     height: auto;
@@ -3884,37 +4153,21 @@ dialog.nav-notice.account-delete-sheet::after {
   .planner.sheet-dragging.panel-closed #route-panel {
     padding-block: 0;
   }
-  /* A point field raises the sheet at once (#204): iOS brings the focused
-     field into view from where it is when focus lands, so a sheet still
-     growing left the field and its menu above the screen. */
-  .planner.sheet-raising .sheet {
-    transition: none;
-  }
+  /* Upright, a strip as wide as the screen, over the map and below the top
+     safe area (status bar, notch or Dynamic Island); sideways, a card in the
+     corner (below). */
   .planner header,
   .planner.panel-closed .sheet > header {
     position: fixed;
     z-index: 600;
-    top: calc(8px + var(--safe-top));
-    left: calc(8px + env(safe-area-inset-left, 0px));
+    top: var(--safe-top);
+    right: 0;
+    left: 0;
     display: flex;
     gap: 0;
-    width: max-content;
-    height: 44px;
-    padding: 0 8px;
-    border: 0;
-    border-radius: 10px;
-    box-shadow: var(--shadow-control);
+    padding: 0 16px;
   }
-  .planner .brand {
-    margin-right: 4px;
-  }
-  .planner .brand-name {
-    width: auto;
-    height: 19px;
-  }
-  .planner .brand-icon {
-    width: 26px;
-    height: 26px;
+  .brand-icon {
     margin-right: 6px;
   }
   #panel-toggle,
@@ -4129,10 +4382,41 @@ dialog.nav-notice.account-delete-sheet::after {
     bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   }
 }
-/* The mark alone where the name would crowd the map tools: the narrowest
-   phones upright, and the narrowest in landscape, where the tools stand in
-   one row beside the header (568 px). */
-@media (max-width: 339px), (max-width: 599px) and (max-height: 500px) {
+/* On a phone held sideways the brand is a card over the map, and as large in
+   the head of the other areas and on the pages of the same text. */
+@media (max-height: 500px) {
+  .planner header,
+  .planner.panel-closed .sheet > header {
+    position: fixed;
+    z-index: 600;
+    top: calc(8px + var(--safe-top));
+    right: auto;
+    left: calc(8px + env(safe-area-inset-left, 0px));
+    display: flex;
+    gap: 0;
+    width: max-content;
+    height: 44px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 10px;
+    box-shadow: var(--shadow-control);
+  }
+  .planner .brand {
+    margin-right: 4px;
+  }
+  :is(.planner, .help-page:has(> .app-nav)) .brand-name {
+    width: auto;
+    height: 19px;
+  }
+  :is(.planner, .help-page:has(> .app-nav)) .brand-icon {
+    width: 26px;
+    height: 26px;
+    margin-right: 6px;
+  }
+}
+/* The mark alone where the name would crowd the map tools, which stand in one
+   row beside the header (568 px). */
+@media (max-width: 599px) and (max-height: 500px) {
   .planner .sheet .brand-name {
     display: none;
   }
@@ -4214,32 +4498,118 @@ dialog.nav-notice.account-delete-sheet::after {
     border-radius: 10px;
   }
 }
-/* Short upright phones, under 634 px tall: the whole column of map tools
-   would reach the half sheet, which keeps its summary whole, so Compass,
-   Undo and Redo stand side by side in a strip at the top of the map,
-   between the brand and the column of Locate, Layers and More; they come
-   first in the page there too (TOOL_STRIP, src/app/plan/MapTools.tsx), so the
-   keyboard follows the strip, then the column. */
-@media (max-width: 759px) and (min-height: 501px) and (max-height: 633px) {
+/* Upright phones: the map's tools below the header, each a button of its own,
+   42 px drawn and 44 px to press, in the order Layers, Locate, Undo and Redo,
+   More; the compass stands beside the first, for the column would reach the
+   half sheet with it. They come in that order in the page too
+   (src/app/plan/MapTools.tsx), so the keyboard follows them. */
+@media (max-width: 759px) and (min-height: 501px) {
+  .map-top-right {
+    top: calc(71px + var(--safe-top));
+    right: calc(12px + env(safe-area-inset-right, 0px));
+  }
+  .planner.map-fullscreen .map-top-right {
+    top: calc(12px + var(--safe-top));
+  }
   .map-corner > .map-action-control {
-    grid-template-columns: auto auto var(--control);
-    grid-template-rows: var(--control) var(--control) auto;
+    --tool: 42px;
+    grid-template-columns: auto auto var(--tool);
+    grid-template-rows: var(--tool) auto;
     grid-template-areas:
-      'compass history tools'
+      'compass . tools'
       '. . tools'
+      '. . history'
       '. . more';
-    gap: 0 8px;
+    gap: 0;
     width: auto;
     pointer-events: none;
   }
   .map-corner > .map-action-control > * {
     pointer-events: auto;
   }
+  .map-action-control :is(#layers-toggle, #locate, #undo, #redo, #map-more),
+  .map-action-control > #compass {
+    position: relative;
+    width: var(--tool);
+    min-width: 0;
+    height: var(--tool);
+    min-height: 0;
+  }
+  .map-action-control
+    :is(#layers-toggle, #locate, #undo, #redo, #map-more)
+    .button-icon {
+    flex-basis: 25px;
+    height: 25px;
+  }
+  .map-action-control
+    :is(#layers-toggle, #locate, #undo, #redo, #map-more, #compass)::before {
+    position: absolute;
+    inset: -1px;
+    content: '';
+  }
+  .map-action-control :is(#layers-toggle, #locate, #map-more, #compass) {
+    border: 1px solid var(--color-border);
+  }
+  .map-action-control
+    :is(#layers-toggle, #locate, #map-more, #compass)::before {
+    inset: -2px;
+  }
   .map-action-control > .map-tool-group:not(.map-history) {
     grid-area: tools;
+    gap: 8px;
+    background: none;
+    box-shadow: none;
+  }
+  .map-tool-group > .layer-control {
+    order: -1;
+  }
+  .map-action-control :is(#layers-toggle, #locate) {
+    border-radius: 10px;
+    box-shadow: var(--shadow-control);
   }
   .map-action-control > .map-history {
     grid-area: history;
+    margin-top: 8px;
+  }
+  .map-action-control > .map-more {
+    grid-area: more;
+    margin-top: 8px;
+  }
+  .map-action-control > #compass {
+    grid-area: compass;
+    margin-right: 8px;
+  }
+  /* More map tools opens beside the column. */
+  .map-more > .map-more-menu {
+    right: calc(var(--tool) + 10px);
+  }
+  .map-note,
+  .planner.panel-closed .map-note {
+    top: calc(71px + var(--safe-top));
+  }
+  .map-notice,
+  .planner.panel-closed .map-notice {
+    top: calc(115px + var(--safe-top));
+  }
+  .planner:has(#compass:not([hidden])) :is(.map-note, .map-notice) {
+    max-width: calc(100% - 126px);
+  }
+}
+/* Under 634 px tall, Undo and Redo would reach the half sheet too: they stand
+   side by side after the compass, and the hint goes below them. */
+@media (max-width: 759px) and (min-height: 501px) and (max-height: 633px) {
+  .map-corner > .map-action-control {
+    grid-template-areas:
+      'compass history tools'
+      '. . tools'
+      '. . more';
+  }
+  .map-action-control > .map-history {
+    margin: 0 8px 0 0;
+  }
+  /* More map tools opens from the first tool down, or the sheet would cut it. */
+  .map-more > .map-more-menu {
+    top: 0;
   }
   .map-action-control > .map-history:has(> :enabled) {
     display: flex;
@@ -4250,20 +4620,33 @@ dialog.nav-notice.account-delete-sheet::after {
   .map-history > :last-child {
     border-radius: 0 10px 10px 0;
   }
+  .planner:has(.map-history > :enabled, #compass:not([hidden])) .map-note {
+    top: calc(121px + var(--safe-top));
+    max-width: calc(100% - 76px);
+  }
+  .planner:has(.map-history > :enabled, #compass:not([hidden])) .map-notice {
+    top: calc(165px + var(--safe-top));
+    max-width: calc(100% - 76px);
+  }
+}
+/* The shortest, so that the three stay clear of the sheet. */
+@media (max-width: 759px) and (min-height: 501px) and (max-height: 559px) {
+  .map-top-right {
+    top: calc(62px + var(--safe-top));
+  }
+  .map-action-control > .map-tool-group:not(.map-history) {
+    gap: 4px;
+  }
   .map-action-control > .map-more {
-    grid-area: more;
-    margin-top: 10px;
-  }
-  .map-action-control > #compass {
-    grid-area: compass;
-  }
-  /* More map tools opens beside the column, as elsewhere on phones. */
-  .map-more > .map-more-menu {
-    right: calc(var(--control) + 10px);
+    margin-top: 4px;
   }
 }
 /* Upright phones. */
 @media (max-width: 759px) and (min-height: 501px) {
+  /* The area shown, in the bar. */
+  .app-nav [aria-current] .button-label {
+    font-weight: 700;
+  }
   /* Opening the sheet, the credits rise with it in the same frame, before
      its measured height catches up. */
   .planner:not(.panel-closed):not(.sheet-dragging):not(.map-fullscreen)
@@ -4537,18 +4920,6 @@ dialog.nav-notice.account-delete-sheet::after {
   .help-page:has(> .app-nav) main {
     max-width: none;
     padding: 16px;
-  }
-  .help-page:has(> .app-nav) header {
-    height: 52px;
-  }
-  .help-page:has(> .app-nav) .brand-icon {
-    width: 26px;
-    height: 26px;
-    margin-right: 6px;
-  }
-  .help-page:has(> .app-nav) .brand-name {
-    width: auto;
-    height: 19px;
   }
 }
 /* Navi, the mascot, greets beside Create a route: a card with the section's
@@ -6953,43 +7324,55 @@ body.activity-open #fit {
 }
 body.plan-empty:not(.activity-open) .start-options {
   display: grid;
-  gap: 8px;
 }
-.start-options h2 {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 14px;
-}
-.start-grid {
+/* A row each, as those of the search: icon, name, a line below it. */
+.start-options button {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-.start-grid button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  min-height: 60px;
-  padding: 8px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-large);
-  background: var(--color-surface);
+  grid-template-columns: 25px minmax(0, 1fr) 18px;
+  align-content: center;
+  align-items: center;
+  gap: 0 13px;
+  min-height: 72px;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
   color: var(--color-text);
   text-align: left;
 }
-.start-grid button[hidden] {
-  display: none;
+.start-options button:hover {
+  background: var(--color-soft);
 }
-.start-grid strong {
-  font-size: 15px;
+.start-options button + button {
+  border-top: 1px solid var(--color-border);
 }
-.start-grid span {
+.start-options strong {
+  grid-area: 1 / 2;
+  font-size: 16px;
+  line-height: 24px;
+}
+.start-options span {
+  grid-area: 2 / 2;
   color: var(--color-text-muted);
   font-size: 13px;
   font-weight: 450;
+  line-height: 22px;
   overflow-wrap: anywhere;
 }
+.start-options .button-icon {
+  grid-area: 1 / 1 / 3;
+  width: 25px;
+  height: 25px;
+}
+.start-options .button-icon:last-child {
+  grid-column: 3;
+  width: 18px;
+  height: 18px;
+  color: var(--color-border-strong);
+  transform: rotate(90deg);
+}
+/* A file is one of its rows; the closed panel keeps the button. */
+body.plan-empty:not(.panel-closed, .activity-open) .action-bar,
 body.plan-empty .points-section .inline-actions,
 body.plan-empty .points-section .section-line,
 body.plan-empty:not(.panel-closed) #peek-status[data-empty-prompt],
@@ -7006,8 +7389,9 @@ body.plan-empty #export-menu {
    closed sheet keeps the prompt. The route's actions wait for a point. */
 .plan-title {
   display: none;
-  margin: 0;
-  font-size: 20px;
+  margin: 3px 0 1px;
+  font-size: 24px;
+  font-weight: 700;
 }
 /* The title heads the open sheet, right below its handle. */
 @media (max-width: 759px) and (min-height: 501px) {
@@ -7018,9 +7402,6 @@ body.plan-empty #export-menu {
 }
 body.plan-empty:not(.activity-open) .plan-title {
   display: block;
-}
-.start-options .hint {
-  margin: 0;
 }
 
 /* The route's tabs (#305): Points and the analyses, one shown at a time

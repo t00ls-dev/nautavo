@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { t } from '../../i18n';
-import { COMPACT } from '../../panel';
+import { COMPACT, UPRIGHT } from '../../panel';
 import { popupMenu } from '../../popup-menu';
 import { Icon, IconButton } from '../Icon';
 import { map, planner } from '../sessions';
@@ -215,8 +215,8 @@ function MoreTools() {
   );
 }
 
-/** Short upright phones, where the compass, Undo and Redo stand in a strip at
- * the top of the map; the same query is in style.css. */
+/** Short upright phones, where Undo and Redo stand beside the first tool, as
+ * the compass does on every upright phone; the same query is in style.css. */
 const TOOL_STRIP =
   '(max-width: 759px) and (min-height: 501px) and (max-height: 633px)';
 
@@ -226,6 +226,7 @@ const TOOL_STRIP =
  */
 export function MapTools() {
   const phone = useMedia(COMPACT);
+  const upright = useMedia(UPRIGHT);
   const strip = useMedia(TOOL_STRIP);
   const column = useRef<HTMLDivElement>(null);
   // Short screens stand the tools in one row, which wraps beside the open
@@ -245,14 +246,23 @@ export function MapTools() {
     return () => sizes.disconnect();
   }, []);
   const compass = <Compass key="compass" />;
+  const locate = (
+    <IconButton
+      key="locate"
+      id="locate"
+      icon="locate"
+      label="Use my location"
+    />
+  );
   const history = <History key="history" />;
   return (
     <div id="map-corner-top-right" className="map-corner map-top-right">
       <div ref={column} className="map-action-control map-control">
-        {strip ? [compass, history] : null}
+        {upright ? compass : null}
+        {strip ? history : null}
         <div key="tools" className="map-tool-group">
-          <IconButton id="locate" icon="locate" label="Use my location" />
-          <div className="layer-control">
+          {upright ? null : locate}
+          <div key="layers" className="layer-control">
             <IconButton
               id="layers-toggle"
               icon="layers"
@@ -263,12 +273,13 @@ export function MapTools() {
             />
             <LayersMenu />
           </div>
+          {upright ? locate : null}
         </div>
         {strip ? null : history}
         <MoreTools key="more" />
-        {phone && !strip ? compass : null}
+        {phone && !upright ? compass : null}
       </div>
-      {phone || strip ? null : compass}
+      {phone ? null : compass}
       <div className="map-zoom map-control">
         <button
           type="button"

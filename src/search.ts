@@ -1,3 +1,4 @@
+import { type FoundPlace, rankPlaces, type SearchResult } from './places';
 import type { View } from './default-view';
 import { REGION_PATH, regionView } from './region';
 import { type Coord, meters, serverUrl, validCoord } from './core';
@@ -10,13 +11,9 @@ import {
   writeSession,
 } from './preferences';
 import { geocodeQuery, searchText, type GeocodeKind } from './geocode-format';
-import { json, pause, RequestQueue, request } from './http';
+import { json, pause, RequestQueue, request, ServerError } from './http';
+export type { SearchResult };
 const searching = new RequestQueue(1100);
-export interface SearchResult {
-  display_name: string;
-  lat: string;
-  lon: string;
-}
 const cache = new Map<string, SearchResult[]>();
 const placeNames = new Map<string, string | null>();
 /** Keeps an answer in page memory, dropping the oldest of 100. */
@@ -59,11 +56,36 @@ function geocode(
   const query = geocodeQuery(kind, params) ?? params;
   return json(`${serverUrl(base)}/${kind}?${query}`, 'nominatim');
 }
+/** Half the side of the area an address search prefers, in degrees. */
+const AREA = 1;
+/**
+ * The area round `center` that Nominatim puts first, leaving nothing else out:
+ * whole degrees, which tell a region and not where the map is.
+ */
+function areaRound([lat, lon]: Coord): string {
+  const [y, x] = [Math.round(lat), Math.round(lon)];
+  const within = (degrees: number, limit: number) =>
+    Math.min(limit, Math.max(-limit, degrees));
+  return [
+    within(x - AREA, 180),
+    within(y - AREA, 90),
+    within(x + AREA, 180),
+    within(y + AREA, 90),
+  ].join();
+}
+/**
+ * The addresses Nominatim finds, asked for only by Enter or a button. What is
+ * near `center` comes first; with `elsewhere`, the area is not sent and the
+ * rest of the world comes first.
+ */
 export async function searchAddress(
   query: string,
   base: string,
+  center?: Coord,
+  elsewhere = false,
 ): Promise<SearchResult[]> {
-  const key = `${base}:${searchText(query)}`;
+  const viewbox = center ? areaRound(center) : '';
+  const key = JSON.stringify([base, searchText(query), viewbox, elsewhere]);
   if (cache.has(key)) return cache.get(key)!;
   return nominatim(async () => {
     if (cache.has(key)) return cache.get(key)!;
@@ -72,29 +94,66 @@ export async function searchAddress(
       format: 'jsonv2',
       limit: '5',
       'accept-language': 'en',
+      ...(viewbox && !elsewhere && { viewbox }),
     });
     const d = await geocode('search', params, base);
     if (!Array.isArray(d))
       throw new Error('The search server returned an invalid response.');
     // Each entry is untrusted, as Photon's are: an incomplete one is
     // dropped and the rest shown (#459).
-    const results = d.flatMap(nominatimResult);
+    const entries = d.flatMap(nominatimResult);
+    const places = entries.flatMap(({ place }) => (place ? [place] : []));
+    // An answer without the parts of its addresses is listed as it came.
+    const results =
+      places.length === entries.length
+        ? rankPlaces(query, places, center, elsewhere)
+        : entries.map(({ result }) => result);
     keep(cache, key, results);
     return results;
   });
 }
-/** A Nominatim search entry with a text name and a valid position, or none. */
-function nominatimResult(entry: unknown): SearchResult[] {
-  const e = entry as Partial<Record<keyof SearchResult, unknown>> | null;
+/** The text of `record` under the first of `keys` that has one. */
+function textOf(record: Record<string, unknown>, ...keys: string[]): string {
+  for (const key of keys) {
+    const value = record[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return '';
+}
+/** A Nominatim search entry with a text name and a valid position, or none,
+ * and its address when the answer has it. */
+function nominatimResult(
+  entry: unknown,
+): { result: SearchResult; place: FoundPlace | null }[] {
+  const e = (entry ?? {}) as Record<string, unknown>;
   // A blank text is no coordinate (Number('') is 0).
   const degrees = (value: unknown) =>
     typeof value === 'string' && value.trim() ? Number(value) : NaN;
-  const at: unknown = [degrees(e?.lat), degrees(e?.lon)];
-  return typeof e?.display_name === 'string' &&
-    e.display_name.trim() &&
-    validCoord(at)
-    ? [{ display_name: e.display_name, lat: String(e.lat), lon: String(e.lon) }]
-    : [];
+  const at: unknown = [degrees(e.lat), degrees(e.lon)];
+  const display_name = textOf(e, 'display_name');
+  if (!display_name || !validCoord(at)) return [];
+  const result = { display_name, lat: String(e.lat), lon: String(e.lon) };
+  if (!e.address || typeof e.address !== 'object')
+    return [{ result, place: null }];
+  const address = e.address as Record<string, unknown>;
+  const place: FoundPlace = {
+    coord: at,
+    name: textOf(e, 'name'),
+    street: textOf(address, 'road', 'pedestrian', 'footway'),
+    number: textOf(address, 'house_number'),
+    district: textOf(address, 'suburb', 'neighbourhood', 'quarter'),
+    city: textOf(address, 'city', 'town', 'village', 'municipality'),
+    state: textOf(address, 'state'),
+    country: textOf(address, 'country'),
+    countryCode: textOf(address, 'country_code'),
+    kind:
+      e.category === 'highway' && Number(e.place_rank) <= 27
+        ? 'street'
+        : Number(e.place_rank) <= 16
+          ? 'region'
+          : 'place',
+  };
+  return [{ result, place }];
 }
 /** A search result's name for a route point: its first two parts. */
 export const shortName = (displayName: string): string =>
@@ -172,6 +231,44 @@ interface PhotonResponse {
     properties?: Record<string, unknown>;
   } | null)[];
 }
+/** Enough to sort by the address asked for; at most five are shown. */
+const PHOTON_LIMIT = 10;
+/** What Photon calls a city and anything larger. */
+const REGIONS = ['city', 'county', 'state', 'country'];
+/** One of Photon's places, or none when it is incomplete. A plain address has
+ * no name of its own. */
+function photonPlace(
+  feature: NonNullable<PhotonResponse['features']>[number],
+): FoundPlace[] {
+  const coords: unknown = feature?.geometry?.coordinates;
+  const lonLat: unknown[] = Array.isArray(coords) ? coords : [];
+  const at: unknown = [lonLat[1], lonLat[0]];
+  const p = feature?.properties;
+  if (feature?.geometry?.type !== 'Point' || !validCoord(at) || !p) return [];
+  const name = textOf(p, 'name');
+  const street = textOf(p, 'street');
+  if (!name && !street) return [];
+  const type = textOf(p, 'type');
+  return [
+    {
+      coord: at,
+      name,
+      street,
+      number: textOf(p, 'housenumber'),
+      district: textOf(p, 'district', 'locality'),
+      city: textOf(p, 'city', 'county'),
+      state: textOf(p, 'state'),
+      country: textOf(p, 'country'),
+      countryCode: textOf(p, 'countrycode'),
+      kind:
+        type === 'street'
+          ? 'street'
+          : REGIONS.includes(type)
+            ? 'region'
+            : 'place',
+    },
+  ];
+}
 /** Serialized, cancellable search-as-you-type. Bias is deliberately city-scale. */
 export async function photonSearch(
   query: string,
@@ -189,41 +286,17 @@ export async function photonSearch(
     const url = new URL(`${serverUrl(base)}/api/`);
     url.search = new URLSearchParams({
       q: query.trim(),
-      limit: '5',
+      limit: String(PHOTON_LIMIT),
       lat: String(bias[0]),
       lon: String(bias[1]),
     }).toString();
     const response = await request(url, 8000, { signal, service: 'photon' });
-    if (!response.ok) throw new Error('Photon unavailable');
+    if (!response.ok) throw new ServerError(response.status);
     const data = (await response.json()) as PhotonResponse | null;
     if (!Array.isArray(data?.features))
       throw new Error('Invalid Photon response');
-    const results: SearchResult[] = [];
-    for (const feature of data.features.slice(0, 5)) {
-      const coords: unknown = feature?.geometry?.coordinates;
-      const lonLat: unknown[] = Array.isArray(coords) ? coords : [];
-      const at: unknown = [lonLat[1], lonLat[0]];
-      const p = feature?.properties;
-      if (
-        feature?.geometry?.type !== 'Point' ||
-        !validCoord(at) ||
-        !p ||
-        typeof p.name !== 'string'
-      )
-        continue;
-      const name = [
-        ...new Set(
-          [p.name, p.street, p.city, p.state, p.country].filter(
-            (v): v is string => typeof v === 'string' && v !== '',
-          ),
-        ),
-      ].join(', ');
-      results.push({
-        display_name: name,
-        lat: String(at[0]),
-        lon: String(at[1]),
-      });
-    }
+    const places = data.features.slice(0, PHOTON_LIMIT).flatMap(photonPlace);
+    const results = rankPlaces(query, places, center);
     signal.throwIfAborted();
     keep(photonCache, key, results);
     return results;

@@ -126,24 +126,15 @@ for (const way of WAYS)
         await expect(page.locator('#saved-title')).toBeVisible();
       });
 
-      for (const control of ['.import-button', '#start-import'])
-        test(`${control} imports a file once, ${when}`, async ({ page }) => {
-          const errors = errorsOf(page);
-          const react = await ready(page);
-          await chooseBy(page, () =>
-            press(
-              page,
-              way === 'keyboard' && control === '.import-button'
-                ? '#import'
-                : control,
-              way,
-            ),
-          );
-          react();
-          await taken(page);
-          await importedOnce(page);
-          expect(errors).toEqual([]);
-        });
+      test(`Import a file imports a file once, ${when}`, async ({ page }) => {
+        const errors = errorsOf(page);
+        const react = await ready(page);
+        await chooseBy(page, () => press(page, '#start-import', way));
+        react();
+        await taken(page);
+        await importedOnce(page);
+        expect(errors).toEqual([]);
+      });
 
       test(`a point's field takes the focus and the text, ${when}`, async ({
         page,

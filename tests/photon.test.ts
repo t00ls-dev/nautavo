@@ -55,3 +55,52 @@ it('caches suggestions by query and coarse bias and aborts obsolete queued searc
   await assertion;
   expect(fetch).toHaveBeenCalledTimes(1);
 });
+
+it('lists an address that has no name of its own, by its street and number', async () => {
+  vi.useFakeTimers();
+  const feature = (properties: object) => ({
+    properties: {
+      street: 'Rua das Laranjeiras',
+      district: 'Laranjeiras',
+      city: 'Rio de Janeiro',
+      state: 'Rio de Janeiro',
+      country: 'Brasil',
+      countrycode: 'BR',
+      type: 'house',
+      ...properties,
+    },
+    geometry: { type: 'Point', coordinates: [-43.19, -22.93] },
+  });
+  const fetch = vi.fn<(url: URL) => Promise<Response>>(async () =>
+    Response.json({
+      features: [
+        feature({ name: 'Bakery', housenumber: '370' }),
+        feature({ housenumber: '370' }),
+        feature({ name: '', street: '' }),
+      ],
+    }),
+  );
+  vi.stubGlobal('fetch', fetch);
+  const search = photonSearch(
+    '370, Rua das Laranjeiras',
+    defaultPhotonUrl,
+    [-22.9, -43.2],
+    new AbortController().signal,
+  );
+  await vi.runAllTimersAsync();
+  expect(await search).toEqual([
+    {
+      display_name:
+        'Rua das Laranjeiras, 370, Laranjeiras, Rio de Janeiro, Brasil',
+      title: 'Rua das Laranjeiras, 370',
+      detail: 'Laranjeiras · Rio de Janeiro, RJ',
+      lat: '-22.93',
+      lon: '-43.19',
+      approximate: false,
+      near: true,
+    },
+  ]);
+  // One request, with more places to sort than the five that show.
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(fetch.mock.calls[0][0].searchParams.get('limit')).toBe('10');
+});

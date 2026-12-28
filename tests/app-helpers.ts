@@ -1198,3 +1198,27 @@ export async function heardOnce(page: Page, words: string) {
   await page.waitForTimeout(300);
   expect(await times()).toHaveLength(1);
 }
+
+/**
+ * An on-screen keyboard, as iOS and Chrome show it: the visual viewport gets
+ * shorter by its height, the page itself does not. Chromium has none to show,
+ * so the viewport's height is replaced.
+ */
+export async function onScreenKeyboard(page: Page) {
+  await page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    const full = (): number =>
+      Reflect.get(VisualViewport.prototype, 'height', viewport);
+    const keyboard = { height: 0 };
+    Object.assign(window, { keyboard });
+    Object.defineProperty(viewport, 'height', {
+      get: () => full() - keyboard.height,
+    });
+  });
+  return (height: number) =>
+    page.evaluate((height) => {
+      (window as unknown as { keyboard: { height: number } }).keyboard.height =
+        height;
+      window.visualViewport!.dispatchEvent(new Event('resize'));
+    }, height);
+}

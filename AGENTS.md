@@ -95,7 +95,7 @@ These were decided by the maintainer; changing one needs a new decision, and the
 
 - Planning is Nautavo's purpose; guided navigation is experimental and never promoted over planning ([`docs/NAVIGATION.md`](docs/NAVIGATION.md)). Public introductions, SEO and sharing assets stay neutral about transport mode and languages ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)).
 - No service worker beyond the retired one, no offline page cache, no install prompt and no offline tile caching; the manifest keeps `display: browser`.
-- The app chooses its servers: Settings has no server fields; do not restore the route-description interpreter, the search buttons, the planned-stop field, the forecast button or map-wide weather overlays such as rain radar.
+- The app chooses its servers: Settings has no server fields; do not restore the route-description interpreter, the search buttons beside a field, the planned-stop field, the forecast button or map-wide weather overlays such as rain radar.
 - The account is optional and syncs only saved routes and favorites; no paid service and nothing that asks for a card ([`docs/ACCOUNTS.md`](docs/ACCOUNTS.md)).
 
 ## Changes, consistency and review

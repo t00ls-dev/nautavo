@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { MAX_POINTS } from '../../core';
+import { byId } from '../../dom';
+import { focusQuietly } from '../../focus-ring';
 import { t } from '../../i18n';
 import { setupPointOrder } from '../../point-order';
 import { EMPTY_PROMPT, saysReady } from '../../session/planner-session';
@@ -146,17 +148,21 @@ function StartOptions() {
       className="start-options"
       aria-labelledby="start-title"
     >
-      <h2 id="start-title">{t('Or start from')}</h2>
-      <div className="start-grid">
-        <button id="start-map" type="button" onClick={() => chooseOnMap(0)}>
-          <strong>{t('Choose on map')}</strong>
-          <span>{t('Place the start with the crosshair')}</span>
-        </button>
-        <button id="start-import" type="button" onClick={chooseFile}>
-          <strong>{t('Import')}</strong>
-          <span>{t('GPX, FIT or TCX')}</span>
-        </button>
-      </div>
+      <h2 id="start-title" className="sr-only">
+        {t('Or start from')}
+      </h2>
+      <button id="start-map" type="button" onClick={() => chooseOnMap(0)}>
+        <Icon name="map" />
+        <strong>{t('Choose on map')}</strong>
+        <span>{t('Place the start with the crosshair')}</span>
+        <Icon name="chevron" />
+      </button>
+      <button id="start-import" type="button" onClick={chooseFile}>
+        <Icon name="upload" />
+        <strong>{t('Import a file')}</strong>
+        <span>{t('GPX, FIT or TCX')}</span>
+        <Icon name="chevron" />
+      </button>
     </section>
   );
 }
@@ -175,6 +181,19 @@ function Points() {
       moved: (from, to) => flushSync(() => planner.move(from, to)),
     });
   }, []);
+  // Between the two points, or beside what else changes more of them.
+  const two = points.length === 2;
+  const reverse = (
+    <IconButton
+      id="reverse"
+      className={two ? '' : 'ghost'}
+      icon="swap"
+      label="Reverse"
+      only={two}
+      disabled={locked}
+      onClick={() => planner.reverse()}
+    />
+  );
   return (
     <section
       id="points-section"
@@ -186,18 +205,21 @@ function Points() {
         <h2 id="points-title">{t('Points')}</h2>
         <span id="point-count">{t(`${points.length} points`)}</span>
       </div>
-      <ol ref={list} id="points">
-        {points.map((point, index) => (
-          <PointField
-            key={point.key}
-            point={point}
-            index={index}
-            last={points.length - 1}
-            selected={index === selected}
-            locked={locked}
-          />
-        ))}
-      </ol>
+      <div className={`point-box ${two ? 'two' : ''}`}>
+        <ol ref={list} id="points">
+          {points.map((point, index) => (
+            <PointField
+              key={point.key}
+              point={point}
+              index={index}
+              last={points.length - 1}
+              selected={index === selected}
+              locked={locked}
+            />
+          ))}
+        </ol>
+        {two ? reverse : null}
+      </div>
       <div className="inline-actions">
         <IconButton
           id="add"
@@ -207,14 +229,7 @@ function Points() {
           disabled={locked || points.length >= MAX_POINTS}
           onClick={() => planner.add()}
         />
-        <IconButton
-          id="reverse"
-          className="ghost"
-          icon="swap"
-          label="Reverse"
-          disabled={locked}
-          onClick={() => planner.reverse()}
-        />
+        {two ? null : reverse}
         <IconButton
           id="roundtrip"
           className="ghost"
@@ -314,6 +329,9 @@ function usePageClasses() {
   const shown = useStore(planner, (view) => view.route !== null);
   useLayoutEffect(() => {
     document.body.classList.toggle('plan-empty', empty);
+    // The route of a file takes the place of the button pressed for it.
+    if (!empty && document.activeElement?.id === 'start-import')
+      focusQuietly(byId('import'));
     document.body.classList.toggle('route-shown', shown);
   }, [empty, shown]);
 }

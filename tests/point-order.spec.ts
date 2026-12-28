@@ -215,7 +215,7 @@ test.describe('phone', () => {
       .evaluateAll((items) =>
         items.map((li) => Math.round(li.getBoundingClientRect().height)),
       );
-    expect(rows).toEqual([48, 48, 48, 48]);
+    expect(rows).toEqual([55, 56, 56, 56]);
   });
   test('a touch drag up to the top of the panel scrolls the list', async ({
     page,

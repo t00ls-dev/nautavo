@@ -6,7 +6,7 @@ import {
 } from '../src/geocode-format';
 import { CACHE_SECONDS, geocodeApp, type GeocodeEnv } from '../src/geocode';
 import { PACE_MS, PACE_WAIT_MS, reserve } from '../src/service-pace';
-import { placeName, searchAddress } from '../src/search';
+import { placeName, searchAddress, type SearchResult } from '../src/search';
 import worker from '../src/worker';
 import { untilRequested } from './fetch-helpers';
 import {
@@ -40,6 +40,7 @@ describe('the proxy query', () => {
         format: 'jsonv2',
         limit: '5',
         'accept-language': 'pt-BR',
+        addressdetails: '1',
       }).toString(),
     );
     const reverse = geocodeQuery(
@@ -49,6 +50,21 @@ describe('the proxy query', () => {
     expect(reverse?.toString()).toBe(
       'lat=38.712346&lon=-9.100000&format=jsonv2&zoom=17&accept-language=en',
     );
+  });
+
+  it('passes on an area to prefer in whole degrees and nothing finer', () => {
+    const area = (viewbox: string) =>
+      geocodeQuery('search', new URLSearchParams({ q: 'Lisboa', viewbox }));
+    expect(area('-44,-24,-42,-22')?.get('viewbox')).toBe('-44,-24,-42,-22');
+    for (const wrong of [
+      '-44.21,-24,-42,-22',
+      '-44,-24,-42',
+      '-42,-24,-44,-22',
+      '-44,-91,-42,-22',
+      '-44,-24,-42,-22&bounded=1',
+      '',
+    ])
+      expect(area(wrong), wrong).toBeNull();
   });
 
   it('refuses a missing or malformed value', () => {
@@ -120,7 +136,7 @@ describe('the proxy', () => {
     expect(await response.json()).toEqual(PLACE);
     const [url, init] = nominatim.mock.calls[0];
     expect(url).toBe(
-      `${NOMINATIM_URL}/search?q=lisboa&format=jsonv2&limit=5&accept-language=en`,
+      `${NOMINATIM_URL}/search?q=lisboa&format=jsonv2&limit=5&accept-language=en&addressdetails=1`,
     );
     expect(init?.headers).toEqual({
       'User-Agent': `Nautavo (+${SITE})`,
@@ -405,7 +421,69 @@ describe('the page', () => {
     const { result, urls } = await search('Porto', answers.ok);
     expect(result).toEqual(PLACE);
     expect(urls).toEqual([
-      `${GEOCODE_PATH}/search?q=porto&format=jsonv2&limit=5&accept-language=en`,
+      `${GEOCODE_PATH}/search?q=porto&format=jsonv2&limit=5&accept-language=en&addressdetails=1`,
+    ]);
+  });
+
+  it('asks for the region of the map first, and for no region elsewhere', async () => {
+    vi.useFakeTimers();
+    const ask = vi.fn<(url: string) => Promise<Response>>(async () =>
+      Response.json([]),
+    );
+    vi.stubGlobal('fetch', ask);
+    const near = searchAddress('Braga', NOMINATIM_URL, [-22.94, -43.21]);
+    const far = searchAddress('Braga', NOMINATIM_URL, [-22.94, -43.21], true);
+    // Nearby maps share the answer: the area is the same.
+    const again = searchAddress('braga', NOMINATIM_URL, [-23.2, -43.4]);
+    await vi.runAllTimersAsync();
+    await Promise.all([near, far, again]);
+    expect(
+      ask.mock.calls.map(([url]) =>
+        new URL(url, 'https://nautavo.example').searchParams.get('viewbox'),
+      ),
+    ).toEqual(['-44,-24,-42,-22', null]);
+  });
+
+  it('lists an address by its street and number, and says it is not exact', async () => {
+    const entry = (number?: string) => ({
+      display_name: 'As the service writes it',
+      name: number ? '' : 'Rua Augusta',
+      lat: '38.71',
+      lon: '-9.13',
+      category: number ? 'place' : 'highway',
+      place_rank: number ? 30 : 26,
+      address: {
+        road: 'Rua Augusta',
+        ...(number && { house_number: number }),
+        suburb: 'Baixa',
+        city: 'Lisbon',
+        country: 'Portugal',
+        country_code: 'pt',
+      },
+    });
+    const found = async (query: string, ...entries: unknown[]) =>
+      (
+        (await search(query, () => Response.json(entries)))
+          .result as SearchResult[]
+      ).map(({ title, detail, approximate, display_name }) => [
+        title,
+        detail,
+        approximate,
+        display_name,
+      ]);
+    expect(await found('25 Rua Augusta', entry(), entry('25'))).toEqual([
+      [
+        'Rua Augusta, 25',
+        'Baixa · Lisbon · Portugal',
+        false,
+        'Rua Augusta, 25, Baixa, Lisbon, Portugal',
+      ],
+      [
+        'Rua Augusta',
+        'Baixa · Lisbon · Portugal',
+        true,
+        'Rua Augusta, Baixa, Lisbon, Portugal',
+      ],
     ]);
   });
 

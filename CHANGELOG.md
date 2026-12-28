@@ -8,11 +8,17 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Changed
 
+- Plan opens with the start and the destination in one box, with the button that trades them between the two, and two ways to start below it: Choose on map and Import a file.
+- On phones, the search for a point takes the whole screen, with your location, the map and your favorites one tap away. On wider screens it opens right below the field.
+- On phones held upright, the brand heads the screen in a strip as wide as the page, and the map tools are separate buttons, Layers and analyses first; the compass of a turned map stands beside them.
+- The search lists the address you type, with its number, first; the street and the number may come in either order. What is near the map comes before the rest, a city in the text is looked for there, and Search in another region looks everywhere.
+- A place found without the number you asked for says Number not found, with Choose on map right below to mark the exact spot.
 - Add favorite no longer replaces a favorite that has the same name without asking: choose Replace favorite or Use another name. Cancel keeps everything as it was.
 - Undo, after deleting a saved route or a favorite place, waits while the page is hidden, such as when you switch apps, and its 8 seconds go on when you return.
 
 ### Fixed
 
+- An address typed with the number first and a comma, such as 370, Main Street, is searched instead of being refused as wrong coordinates.
 - Screen readers now say what they missed: Plan's status while the route panel is closed, how Grade, Surface, Crossings, Shoulder and Attention load or fail on the map, the points of a route that are off the road, and each answer of Elevation here. The wait for the weather's usage limit is no longer read again every second.
 - Grade says on the map that its elevation is loading, or that it failed, with Try again, instead of showing its scale with no colors on the route. Elevation here has Try again too.
 - The notice of an imported route says how many points of the file were left out. Plan no longer says that something needs a connection when nobody asked for it.

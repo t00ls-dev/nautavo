@@ -21,6 +21,7 @@ async function setup(page: Page) {
 }
 async function route(page: Page) {
   await page.locator('#location-0').fill(start);
+  await page.locator('#location-0').press('Enter');
   await page.locator('#location-1').fill(end);
   await page.locator('#location-1').press('Tab');
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
@@ -220,7 +221,7 @@ test.describe('phone', () => {
     [320, 'pt'],
     [390, 'en'],
   ] as const)
-    test(`the compass fits the tool column at ${width}px (${language})`, async ({
+    test(`the compass fits beside the first tool at ${width}px (${language})`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 700 });
@@ -231,12 +232,11 @@ test.describe('phone', () => {
       const compass = page.locator('#compass');
       await expect(compass).toBeVisible();
       const box = (await compass.boundingBox())!;
-      const more = (await page.locator('#map-more').boundingBox())!;
-      expect(box.width).toBeGreaterThanOrEqual(44);
-      expect(box.height).toBeGreaterThanOrEqual(44);
-      expect(Math.abs(box.x - more.x)).toBeLessThan(1);
-      expect(box.y).toBeGreaterThanOrEqual(more.y + more.height + 8);
-      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      const layers = (await page.locator('#layers-toggle').boundingBox())!;
+      // Drawn 42 px; the 44 px it takes a press over is in compact-ui.spec.ts.
+      expect([box.width, box.height]).toEqual([42, 42]);
+      expect(box.y).toBe(layers.y);
+      expect(box.x + box.width).toBe(layers.x - 8);
       await expect(compass).toHaveAccessibleName(
         language === 'pt' ? 'Norte para cima' : 'North up',
       );
