@@ -4555,6 +4555,10 @@ dialog.nav-notice.account-delete-sheet::after {
     max-width: none;
     padding: 16px;
   }
+  /* The page scrolls behind the bar: what the keyboard reaches stops above. */
+  .help-page:has(> .app-nav) main :is(a, button, summary) {
+    scroll-margin-bottom: calc(var(--nav-bar) + 8px);
+  }
   .help-page:has(> .app-nav) header {
     height: 52px;
   }

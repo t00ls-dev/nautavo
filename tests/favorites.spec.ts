@@ -3150,7 +3150,8 @@ for (const language of LANGUAGES)
         await refuse(page, 'deleted');
         await lastDelete(page, '#favorite-list .library-row').click();
         await expect(line).toContainText(`${say.deleted(10)} ${say.another}`);
-        await expect(undo).toBeInViewport({ ratio: 1 });
+        for (const part of [line, undo])
+          await expect.poll(() => cut(part), at).toBeLessThan(ROUNDING);
         expect(await past(), at).toBeLessThanOrEqual(1);
         await upTheList();
         await page.reload();
