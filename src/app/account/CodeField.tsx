@@ -6,6 +6,7 @@ import {
   followSelection,
   previousBox,
   selectForKey,
+  selectRefused,
   type Chosen,
 } from '../../account-fields';
 import { CODE_LENGTH, codeOf, isClearCode, isCode } from '../../account-words';
@@ -97,6 +98,7 @@ export function CodeField({
               );
             }
           }}
+          onCompositionStart={(event) => selectRefused(event.currentTarget)}
           onPaste={(event) => {
             const text = event.clipboardData.getData('text');
             const code = codeOf(text);

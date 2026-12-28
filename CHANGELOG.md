@@ -28,6 +28,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - Download my account data says that the download started. Signing out without a connection says that the account's session still has to end, with the page open.
 - On a slow phone or connection, a button pressed while the page is still starting is no longer ignored. More and Import open at once, and the others do their work as soon as the page can.
 - On a phone with a keyboard, a link reached with Tab in Help, What's new and the other pages of text no longer stays hidden behind the bar at the bottom.
+- Beside Saved, My account, Settings and Help, the map's tools are gray, menus and hint included, since the map answers only in Plan. They come back as they were there.
 
 ## 2026-12-27
 
