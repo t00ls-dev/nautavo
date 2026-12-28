@@ -43,7 +43,7 @@ import { REPEAT_MS } from '../src/dom';
 import { anotherTab, closeDevices, CookieJar, device } from './account-browser';
 import { failReads, type Failing, type Store } from './failing-reads';
 import { favorite, record, uuid } from './library-fixture';
-import { mockBasemap } from './map-helpers';
+import { mapReady, mockBasemap } from './map-helpers';
 
 const start = '-22.930929, -43.238286',
   end = '-23.050160, -43.535240';
@@ -2277,6 +2277,8 @@ for (const language of LANGUAGES) {
 // A favorite added under a name in use (#563): the sheet asks, and only
 // Replace favorite writes over the one that has it.
 
+/** The id of Home, as `keeping` has it. */
+const HOME_ID = uuid(2);
 /** The parts of the favorite's sheet. */
 const sheetOf = (page: Page) => {
   const part = (name: string) => page.locator(`#favorite-${name}`);
@@ -2315,9 +2317,10 @@ async function asksNothing(page: Page) {
   await expect(save).toBeVisible();
   for (const part of [error, rename, replace]) await expect(part).toBeHidden();
 }
-/** Presses Replace favorite, long enough after the question to be an answer. */
+/** Waits until a press answers the question: it is not the one that asked. */
+const answerable = (page: Page) => page.waitForTimeout(REPEAT_MS + 100);
 async function replaceIt(page: Page) {
-  await page.waitForTimeout(REPEAT_MS + 100);
+  await answerable(page);
   await sheetOf(page).replace.click();
 }
 const kept = (page: Page) =>
@@ -2390,6 +2393,7 @@ test('another name saves beside the one in use, and the question goes with the n
   const before = await kept(page);
   const { sheet, name, where, save, rename, error } = await add(page, 'Home');
   await asks(page);
+  await answerable(page);
   await rename.click();
   await asksNothing(page);
   await expect(name).toBeFocused();
@@ -2425,6 +2429,77 @@ test('another name saves beside the one in use, and the question goes with the n
   expect(after).toEqual(expect.arrayContaining(before));
 });
 
+for (const [how, press] of [
+  [
+    'pressed twice',
+    async (page: Page) => {
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(150);
+      await page.keyboard.press('Enter');
+    },
+  ],
+  [
+    'held down',
+    async (page: Page) => {
+      // Longer than a press counts as the last one repeated.
+      for (const until = Date.now() + REPEAT_MS * 2; Date.now() < until;) {
+        await page.keyboard.down('Enter');
+        await page.waitForTimeout(33);
+      }
+      await page.keyboard.up('Enter');
+    },
+  ],
+] as const)
+  test(`Enter ${how} asks about a name in use once, and leaves the question to be answered (#563)`, async ({
+    browser,
+  }) => {
+    const page = await keeping(browser);
+    await openFavorites(page);
+    const before = await kept(page);
+    const { where, name } = sheetOf(page);
+    await page.locator('#add-favorite').click();
+    await where.fill('10, 20');
+    await name.fill('Home');
+    await hearPage(page);
+    await press(page);
+    await page.waitForTimeout(300);
+    await asks(page);
+    expect(
+      (await said(page)).filter((text) => text === SAID.en.question),
+    ).toHaveLength(1);
+    expect(await kept(page)).toEqual(before);
+  });
+
+for (const by of ['keyboard', 'mouse', 'touch'] as const)
+  test(`one press answers the question about a name in use, by ${by} (#563)`, async ({
+    browser,
+  }) => {
+    const page = await keeping(browser, { touch: by === 'touch' });
+    await openFavorites(page);
+    const { sheet, name, save, rename, replace } = await add(page, 'Home');
+    const press = async (button: Locator) => {
+      await answerable(page);
+      if (by === 'touch') await button.tap();
+      else if (by === 'mouse') await button.click();
+      else {
+        await button.focus();
+        await page.keyboard.press('Enter');
+      }
+    };
+    await asks(page);
+    await press(rename);
+    await asksNothing(page);
+    await expect(name).toBeFocused();
+    await save.click();
+    await asks(page);
+    await press(replace);
+    await expect(sheet).toBeHidden();
+    expect(await libraryEntry(page, 'favorites', 'home')).toMatchObject({
+      id: HOME_ID,
+      coord: [10, 20],
+    });
+  });
+
 test('Save pressed twice keeps one favorite and asks nothing (#563)', async ({
   browser,
 }) => {
@@ -2454,9 +2529,6 @@ async function inAnotherTab(
   await (await libraryOf(tab)).evaluate(act);
   await tab.close();
 }
-/** The id of Home, as `keeping` has it. */
-const HOME_ID = uuid(2);
-
 test('what another tab did to the name is seen as the favorite is saved, and never lost (#563)', async ({
   browser,
 }) => {
@@ -2554,9 +2626,15 @@ test('a replacement that storage refuses changes nothing and says why, and offli
   const page = await keeping(browser);
   await openFavorites(page);
   const before = await kept(page);
+  // The map has its style and tiles: what it asks for is over.
+  await mapReady(page);
   await page.context().setOffline(true);
+  // All but the site's own files, which a busy machine loads ahead late.
+  const files = new URL('/assets/', base).href;
   const requests: string[] = [];
-  page.on('request', (request) => requests.push(request.url()));
+  page.on('request', (request) => {
+    if (!request.url().startsWith(files)) requests.push(request.url());
+  });
   const { sheet, error, save, replace, cancel } = await add(page, 'Home');
   await asks(page);
   await replaceIt(page);

@@ -123,7 +123,7 @@ export function favoriteDialog(services: {
       'A favorite with this name already exists. Replace it or use another name?',
     );
     showQuestion({ holder, at: performance.now() });
-    // Save, which may have it, leaves; a key held down replaces nothing here.
+    // Save, which may have it, leaves.
     focusQuietly(rename);
     // The last of what it offers, with all the rest above it.
     cancel.scrollIntoView({ block: 'nearest' });
@@ -269,15 +269,21 @@ export function favoriteDialog(services: {
     event.preventDefault();
     store();
   };
-  rename.onclick = () => {
+  /** Does `act` for an answer to the question: the press that asked, repeated,
+   * is none. */
+  const answers = (act: (holder: SeenFavorite) => void) => () => {
+    if (asked && performance.now() - asked.at >= REPEAT_MS) act(asked.holder);
+  };
+  rename.onclick = answers(() => {
     clear();
     name.focus();
     name.select();
-  };
-  replace.onclick = () => {
-    // The press that asked, repeated, chose nothing.
-    if (asked && performance.now() - asked.at >= REPEAT_MS) store(asked.holder);
-  };
+  });
+  replace.onclick = answers(store);
+  // Nor is a key still held down, for however long.
+  dialog.addEventListener('keydown', (event) => {
+    if (asked && event.key === 'Enter' && event.repeat) event.preventDefault();
+  });
   return (edit: FavoriteEdit) => {
     current = edit;
     wait();

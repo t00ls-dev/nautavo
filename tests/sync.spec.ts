@@ -3299,8 +3299,8 @@ test('an Undo that waited while the page was hidden brings back a favorite whose
   await expect(line).toHaveText('Favorite restored.');
   await page.clock.runFor(PAST_TIMERS);
   await expect.poll(server).toEqual({ entries: 1, deleted: 0 });
-  expect(await keptOf(page, 'favorites')).toMatchObject({
-    name: 'Home',
-    waits: false,
-  });
+  // The device notes what the account took a moment after it did.
+  await expect
+    .poll(() => keptOf(page, 'favorites'))
+    .toMatchObject({ name: 'Home', waits: false });
 });
