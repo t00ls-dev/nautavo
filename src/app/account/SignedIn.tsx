@@ -130,9 +130,9 @@ function OnlyOnThisDevice({ entries }: { entries: readonly OnlyHere[] }) {
 
 /** Web Locks has no change event. Check only while the card is in view. */
 function useAnotherTab(account: AccountStore, shown: boolean) {
-  const [active, setActive] = useState(false);
+  const [observed, setObserved] = useState({ shown, active: false });
+  if (shown !== observed.shown) setObserved({ shown, active: false });
   useEffect(() => {
-    setActive(false);
     if (!shown || !navigator.locks) return;
     let live = true;
     let checking = false;
@@ -143,11 +143,11 @@ function useAnotherTab(account: AccountStore, shown: boolean) {
       checking = true;
       try {
         const held = await anotherTabSyncing().catch(() => false);
-        if (!live || document.hidden) return;
-        if (wasActive && !held) await account.read();
+        if (!live || document.hidden || wasActive === held) return;
+        if (!held) await account.read();
         if (!live || document.hidden) return;
         wasActive = held;
-        setActive(held);
+        setObserved({ shown, active: held });
       } finally {
         checking = false;
       }
@@ -168,7 +168,7 @@ function useAnotherTab(account: AccountStore, shown: boolean) {
       window.removeEventListener('focus', watch);
     };
   }, [account, shown]);
-  return shown && active;
+  return shown && observed.active;
 }
 
 /** The signed-in account's address and sync control, space and privacy. */
