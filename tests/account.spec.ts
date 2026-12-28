@@ -2968,6 +2968,9 @@ test('keep the space the account confirmed for a request taken when the next one
       ),
   });
   await openAccount(page);
+  // Before the sync starts the line is not "Syncing…" either: the second
+  // request first, then the sync's end.
+  await expect.poll(() => posts).toBe(2);
   await expect(page.locator('#account-synced')).not.toHaveText('Syncing…');
   expect(posts).toBe(2);
   // The account took the first request's route alone.
