@@ -14,6 +14,24 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Changed">Changed</h3>
     <ul>
       <li>
+        A route opened by a link is calculated at once, almost a second sooner.
+      </li>
+      <li>
+        Add favorite no longer replaces a favorite that has the same name
+        without asking: choose Replace favorite or Use another name. Cancel
+        keeps everything as it was.
+      </li>
+      <li>
+        Undo, after deleting a saved route or a favorite place, waits while the
+        page is hidden, such as when you switch apps, and its 8 seconds go on
+        when you return.
+      </li>
+      <li>
+        Favorite places deleted one after another share one Undo, which brings
+        them all back, for 8 seconds after the last one. If one cannot come
+        back, such as when its name is in use again, the message says which.
+      </li>
+      <li>
         Open another route? has its two buttons side by side, of the same width.
       </li>
       <li>
@@ -72,6 +90,11 @@ import Earlier from './Earlier.astro';
         On a slow phone or connection, a button pressed while the page is still
         starting is no longer ignored. More and Import open at once, and the
         others do their work as soon as the page can.
+      </li>
+      <li>
+        On a phone with a keyboard, a link reached with Tab in Help, What's new
+        and the other pages of text no longer stays hidden behind the bar at the
+        bottom.
       </li>
     </ul>
   </section>

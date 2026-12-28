@@ -1,3 +1,4 @@
+import { afterShown } from '../shown-time';
 import { Store } from './store';
 
 /** What a list says of the last thing done to it. */
@@ -12,7 +13,7 @@ export interface KeptView {
   /** Whether the last read went well; undefined until the first one ends. */
   wasRead: boolean | undefined;
 }
-/** Milliseconds Undo stays after a deletion. */
+/** Milliseconds Undo stays after a deletion, those the page is shown for. */
 const UNDO_TIME = 8000;
 
 /**
@@ -23,7 +24,8 @@ export abstract class KeptStore<View extends KeptView> extends Store<View> {
   /** The read under way, and whether the list changed since it began. */
   private reading: Promise<void> | undefined;
   private changed = false;
-  private undoTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Ends the wait of the Undo showing. */
+  private endUndo: () => void = () => undefined;
   /** Reads what is kept now, as a change of the view. */
   protected abstract load(): Promise<Partial<View>>;
   /** What is said while the list cannot be read, and of what fails in it. */
@@ -62,9 +64,23 @@ export abstract class KeptStore<View extends KeptView> extends Store<View> {
     }
   }
   say(text: string, error = false, undo?: () => void): void {
-    clearTimeout(this.undoTimer);
+    this.endUndo();
     const message = { text, error, ...(undo ? { undo } : {}) };
     this.show({ message } as Partial<View>);
+  }
+  /** Says what was deleted, with an Undo for its time, pressed once. */
+  protected offerUndo(text: string, undo: () => void): void {
+    const press = () => {
+      // Once: the button goes with the message, which a second press may beat.
+      if (this.snapshot().message.undo !== press) return;
+      this.say('');
+      undo();
+    };
+    this.say(text, false, press);
+    this.endUndo = afterShown(UNDO_TIME, () => {
+      const unread = this.snapshot().wasRead === false;
+      this.say(unread ? this.unreadable : '', unread);
+    });
   }
   /** Deletes an entry, and offers to put it back. */
   protected async take<Entry>(
@@ -80,15 +96,9 @@ export abstract class KeptStore<View extends KeptView> extends Store<View> {
           this.say(restored ? words.restored : words.taken, !restored);
           await this.read();
         };
-        this.say(words.deleted, false, () => {
-          // Once: the button goes with the message.
-          this.say('');
+        this.offerUndo(words.deleted, () => {
           undo().catch(() => this.say(this.refused, true));
         });
-        this.undoTimer = setTimeout(() => {
-          const unread = this.snapshot().wasRead === false;
-          this.say(unread ? this.unreadable : '', unread);
-        }, UNDO_TIME);
       }
       await this.read();
     } catch {

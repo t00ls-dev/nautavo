@@ -118,6 +118,10 @@ const pt: Record<string, string> = {
     'Este favorito foi excluído em outra aba.',
   'A favorite with this name already exists.':
     'Já existe um favorito com este nome.',
+  'A favorite with this name already exists. Replace it or use another name?':
+    'Já existe um favorito com este nome. Quer substituí-lo ou usar outro nome?',
+  'Use another name': 'Usar outro nome',
+  'Replace favorite': 'Substituir favorito',
   'Favorite restored.': 'Favorito restaurado.',
   'A saved route with this name already exists.':
     'Já existe uma rota salva com este nome.',
@@ -981,6 +985,25 @@ const pt: Record<string, string> = {
 const patterns: Words['patterns'] = [
   [/^Edit favorite: (.+)$/, (name) => `Editar favorito: ${name}`],
   [/^Delete favorite: (.+)$/, (name) => `Excluir favorito: ${name}`],
+  // The favorites an Undo brings back, and those it could not.
+  [
+    /^(?:Favorite|(\d+) favorites) deleted\.( Another could not be deleted\.)?$/,
+    (n, failed) =>
+      `${n ? `${n} favoritos excluídos` : 'Favorito excluído'}.${failed ? ' Não foi possível excluir outro.' : ''}`,
+  ],
+  [
+    /^(?=.)(?:(\d+) favorites? restored\.)?(?: ?Could not restore, name in use: (.+?)\.)?(?: ?Could not restore, storage failed: (.+)\.)?$/,
+    (n, taken, failed) =>
+      [
+        n &&
+          `${n} ${n === '1' ? 'favorito restaurado' : 'favoritos restaurados'}.`,
+        taken && `Não foi possível restaurar, nome em uso: ${taken}.`,
+        failed &&
+          `Não foi possível restaurar, falha no armazenamento: ${failed}.`,
+      ]
+        .filter(Boolean)
+        .join(' '),
+  ],
   [
     /^Imported (1 route|\d+ routes)(?: and (1 favorite|\d+ favorites))?\. Existing names were kept\.( Newer changes on your account, deletions included, prevail\.)?$/,
     (routes, favorites, account) => {

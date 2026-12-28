@@ -15,6 +15,25 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Changed">Alterado</h3>
     <ul>
       <li>
+        Uma rota aberta por um link é calculada na hora, quase um segundo antes.
+      </li>
+      <li>
+        Adicionar favorito não substitui mais um favorito com o mesmo nome sem
+        perguntar: escolha Substituir favorito ou Usar outro nome. Cancelar
+        mantém tudo como estava.
+      </li>
+      <li>
+        O Desfazer, depois de excluir uma rota salva ou um lugar favorito,
+        espera enquanto a página está oculta, por exemplo quando você troca de
+        app, e os 8 segundos continuam quando você volta.
+      </li>
+      <li>
+        Lugares favoritos excluídos um depois do outro têm um só Desfazer, que
+        traz todos de volta, por 8 segundos depois do último. Se um não puder
+        voltar, por exemplo porque o nome dele está em uso de novo, a mensagem
+        diz qual.
+      </li>
+      <li>
         Abrir outra rota? tem os dois botões lado a lado, com a mesma largura.
       </li>
       <li>
@@ -72,6 +91,11 @@ import Earlier from './Earlier.astro';
         Num celular ou numa conexão lenta, um botão tocado enquanto a página
         ainda está abrindo não é mais ignorado. Mais e Importar abrem na hora, e
         os outros fazem o que devem assim que a página pode.
+      </li>
+      <li>
+        Num celular com teclado, um link alcançado com Tab na Ajuda, em
+        Novidades e nas outras páginas de texto não fica mais escondido atrás da
+        barra de baixo.
       </li>
     </ul>
   </section>

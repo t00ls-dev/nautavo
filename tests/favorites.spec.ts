@@ -36,11 +36,14 @@ import {
   hearPage,
   heardOnce,
   said,
+  setHidden,
+  libraryOf,
 } from './app-helpers';
-import { closeDevices, device } from './account-browser';
+import { REPEAT_MS } from '../src/dom';
+import { anotherTab, closeDevices, CookieJar, device } from './account-browser';
 import { failReads, type Failing, type Store } from './failing-reads';
 import { favorite, record, uuid } from './library-fixture';
-import { mockBasemap } from './map-helpers';
+import { mapReady, mockBasemap } from './map-helpers';
 
 const start = '-22.930929, -43.238286',
   end = '-23.050160, -43.535240';
@@ -1194,6 +1197,10 @@ const SAID = {
     copied: 'Link copied.',
     edit: 'Edit favorite',
     taken: 'A favorite with this name already exists.',
+    question:
+      'A favorite with this name already exists. Replace it or use another name?',
+    rename: 'Use another name',
+    replace: 'Replace favorite',
     notStored: 'Could not save the favorite on this device.',
     backup: 'Backup download started.',
     notSaved: 'Backup not saved',
@@ -1206,6 +1213,10 @@ const SAID = {
     copied: 'Link copiado.',
     edit: 'Editar favorito',
     taken: 'Já existe um favorito com este nome.',
+    question:
+      'Já existe um favorito com este nome. Quer substituí-lo ou usar outro nome?',
+    rename: 'Usar outro nome',
+    replace: 'Substituir favorito',
     notStored: 'Não foi possível salvar o favorito neste dispositivo.',
     backup: 'Download do backup iniciado.',
     notSaved: 'Backup não salvo',
@@ -1339,6 +1350,7 @@ for (const language of LANGUAGES)
     await sheet.locator('#favorite-save').click();
     await expect(sheet.locator('#favorite-error')).toHaveText(say.taken);
     await expect(sheet.locator('#favorite-name')).toBeFocused();
+    await expect(sheet.locator('#favorite-replace')).toBeHidden();
     await page.waitForTimeout(300);
     await expect(sheet).toBeVisible();
     expect(await heard(page)).toEqual([]);
@@ -1717,6 +1729,17 @@ const cut = (part: Locator) =>
  */
 const ROUNDING = 0.75;
 
+/** Whether the focus is on a row, and that control clear of `message`. */
+const focusUnder = (page: Page, message: string) =>
+  page.evaluate((message) => {
+    const box = document.activeElement!.getBoundingClientRect();
+    const over = document.querySelector(message)!.getBoundingClientRect();
+    return {
+      row: !!document.activeElement!.closest('.library-row'),
+      clear: box.top >= over.bottom && box.bottom <= innerHeight,
+    };
+  }, message);
+
 for (const { list, open, rows, message, deleted } of LISTS)
   for (const language of LANGUAGES)
     test(`the last of many ${list} deleted leaves Undo in view, over no focused row (${language})`, async ({
@@ -1760,18 +1783,10 @@ for (const { list, open, rows, message, deleted } of LISTS)
         await page.locator(rows).last().getByRole('button').last().focus();
         for (let step = 0; step < 24; step++) {
           await page.keyboard.press('Shift+Tab');
-          expect(
-            await page.evaluate((message) => {
-              const box = document.activeElement!.getBoundingClientRect();
-              const over = document
-                .querySelector(message)!
-                .getBoundingClientRect();
-              return {
-                row: !!document.activeElement!.closest('.library-row'),
-                clear: box.top >= over.bottom && box.bottom <= innerHeight,
-              };
-            }, message),
-          ).toEqual({ row: true, clear: true });
+          expect(await focusUnder(page, message)).toEqual({
+            row: true,
+            clear: true,
+          });
         }
         // Back, the message stays at the top of its list.
         await undo.click();
@@ -2261,3 +2276,910 @@ for (const language of LANGUAGES) {
     expect(await libraryEntry(page, 'favorites', 'porto')).toBeTruthy();
   });
 }
+
+// A favorite added under a name in use (#563): the sheet asks, and only
+// Replace favorite writes over the one that has it.
+
+/** The id of Home, as `keeping` has it. */
+const HOME_ID = uuid(2);
+/** The parts of the favorite's sheet. */
+const sheetOf = (page: Page) => {
+  const part = (name: string) => page.locator(`#favorite-${name}`);
+  return {
+    sheet: part('dialog'),
+    where: part('where'),
+    name: part('name'),
+    error: part('error'),
+    save: part('save'),
+    rename: part('rename'),
+    replace: part('replace'),
+    cancel: part('cancel'),
+  };
+};
+/** Fills Add favorite with `name`, at 10, 20, and presses Save. */
+async function add(page: Page, name: string) {
+  const parts = sheetOf(page);
+  await page.locator('#add-favorite').click();
+  await parts.where.fill('10, 20');
+  await parts.name.fill(name);
+  await parts.save.click();
+  return parts;
+}
+/** The sheet asks: its question in place of Save. */
+async function asks(page: Page, language: Said = 'en') {
+  const { error, save, rename, replace } = sheetOf(page);
+  await expect(error).toHaveText(SAID[language].question);
+  await expect(rename).toHaveText(SAID[language].rename);
+  await expect(replace).toHaveText(SAID[language].replace);
+  await expect(rename).toBeFocused();
+  await expect(save).toBeHidden();
+}
+/** The sheet asks nothing: Save is back. */
+async function asksNothing(page: Page) {
+  const { error, save, rename, replace } = sheetOf(page);
+  await expect(save).toBeVisible();
+  for (const part of [error, rename, replace]) await expect(part).toBeHidden();
+}
+/** Waits until a press answers the question: it is not the one that asked. */
+const answerable = (page: Page) => page.waitForTimeout(REPEAT_MS + 100);
+async function replaceIt(page: Page) {
+  await answerable(page);
+  await sheetOf(page).replace.click();
+}
+const kept = (page: Page) =>
+  libraryEntry(page, 'favorites') as Promise<Record<string, unknown>[]>;
+
+for (const language of LANGUAGES)
+  test(`a favorite added under a name in use is asked about, and only Replace favorite replaces it (${language}) (#563)`, async ({
+    browser,
+  }) => {
+    const page = await keeping(browser, { language });
+    await openFavorites(page);
+    const before = await kept(page);
+    await hearPage(page);
+    // The same name as the storage compares it.
+    const { sheet, name, cancel, replace } = await add(page, '  ＨＯＭＥ ');
+    await asks(page, language);
+    expect(
+      (await said(page)).filter((text) => text === SAID[language].question),
+    ).toHaveLength(1);
+    expect(await kept(page)).toEqual(before);
+    // Left by Cancel or Escape, all is as it was, and nothing is asked next.
+    await cancel.click();
+    await expect(sheet).toBeHidden();
+    expect(await kept(page)).toEqual(before);
+    await page.locator('#add-favorite').click();
+    await asksNothing(page);
+    await cancel.click();
+    await add(page, 'home');
+    await asks(page, language);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    // Or by leaving the page.
+    await add(page, 'home');
+    await asks(page, language);
+    await page.reload();
+    await openFavorites(page);
+    expect(await kept(page)).toEqual(before);
+    // The press that asked, repeated on what took its place, replaces nothing,
+    // nor does Enter in the name again.
+    await add(page, 'home');
+    await asks(page, language);
+    await replace.evaluate((button: HTMLElement) => button.click());
+    await name.press('Enter');
+    await asks(page, language);
+    expect(await kept(page)).toEqual(before);
+    await hearSnackbar(page);
+    await replaceIt(page);
+    await expect(sheet).toBeHidden();
+    await expect
+      .poll(async () => (await heard(page, SAID[language].saved)).length)
+      .toBe(1);
+    const [home, work] = await kept(page);
+    expect(work).toEqual(before[1]);
+    expect(home).toEqual({
+      ...before[0],
+      name: 'home',
+      coord: [10, 20],
+      updatedAt: home.changedAt,
+      changedAt: expect.any(String) as unknown,
+    });
+    expect(home.changedAt).not.toBe(before[0].changedAt);
+    await expect(page.locator('#add-favorite')).toBeFocused();
+  });
+
+test('another name saves beside the one in use, and the question goes with the name it was asked about (#563)', async ({
+  browser,
+}) => {
+  const page = await keeping(browser);
+  await openFavorites(page);
+  const before = await kept(page);
+  const { sheet, name, where, save, rename, error } = await add(page, 'Home');
+  await asks(page);
+  await answerable(page);
+  await rename.click();
+  await asksNothing(page);
+  await expect(name).toBeFocused();
+  await expect(where).toHaveValue('10.00000, 20.00000');
+  // Selected, so what is typed takes its place.
+  await page.keyboard.type('Work');
+  await expect(name).toHaveValue('Work');
+  await save.click();
+  await asks(page);
+  // Typed over, or changed by the icon.
+  await name.fill('Works');
+  await asksNothing(page);
+  await name.fill('Work');
+  await save.click();
+  await asks(page);
+  await sheet.getByText('Home', { exact: true }).click();
+  await expect(name).toHaveValue('Home');
+  await asksNothing(page);
+  // Another message takes its place.
+  await save.click();
+  await asks(page);
+  await where.fill('ab');
+  await where.press('Enter');
+  await expect(error).toHaveText('Enter a place or valid coordinates.');
+  await expect(save).toBeVisible();
+  await expect(rename).toBeHidden();
+  await where.fill('10, 20');
+  await name.fill('Home by the sea');
+  await save.click();
+  await expect(sheet).toBeHidden();
+  const after = await kept(page);
+  expect(after).toHaveLength(3);
+  expect(after).toEqual(expect.arrayContaining(before));
+});
+
+for (const [how, press] of [
+  [
+    'pressed twice',
+    async (page: Page) => {
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(150);
+      await page.keyboard.press('Enter');
+    },
+  ],
+  [
+    'held down',
+    async (page: Page) => {
+      // Longer than a press counts as the last one repeated.
+      for (const until = Date.now() + REPEAT_MS * 2; Date.now() < until;) {
+        await page.keyboard.down('Enter');
+        await page.waitForTimeout(33);
+      }
+      await page.keyboard.up('Enter');
+    },
+  ],
+] as const)
+  test(`Enter ${how} asks about a name in use once, and leaves the question to be answered (#563)`, async ({
+    browser,
+  }) => {
+    const page = await keeping(browser);
+    await openFavorites(page);
+    const before = await kept(page);
+    const { where, name } = sheetOf(page);
+    await page.locator('#add-favorite').click();
+    await where.fill('10, 20');
+    await name.fill('Home');
+    await hearPage(page);
+    await press(page);
+    await page.waitForTimeout(300);
+    await asks(page);
+    expect(
+      (await said(page)).filter((text) => text === SAID.en.question),
+    ).toHaveLength(1);
+    expect(await kept(page)).toEqual(before);
+  });
+
+for (const by of ['keyboard', 'mouse', 'touch'] as const)
+  test(`one press answers the question about a name in use, by ${by} (#563)`, async ({
+    browser,
+  }) => {
+    const page = await keeping(browser, { touch: by === 'touch' });
+    await openFavorites(page);
+    const { sheet, name, save, rename, replace } = await add(page, 'Home');
+    const press = async (button: Locator) => {
+      await answerable(page);
+      if (by === 'touch') await button.tap();
+      else if (by === 'mouse') await button.click();
+      else {
+        await button.focus();
+        await page.keyboard.press('Enter');
+      }
+    };
+    await asks(page);
+    await press(rename);
+    await asksNothing(page);
+    await expect(name).toBeFocused();
+    await save.click();
+    await asks(page);
+    await press(replace);
+    await expect(sheet).toBeHidden();
+    expect(await libraryEntry(page, 'favorites', 'home')).toMatchObject({
+      id: HOME_ID,
+      coord: [10, 20],
+    });
+  });
+
+test('Save pressed twice keeps one favorite and asks nothing (#563)', async ({
+  browser,
+}) => {
+  const page = await keeping(browser);
+  await openFavorites(page);
+  await holdWrites(page);
+  await hearPage(page);
+  const { sheet, save } = await add(page, 'Bakery');
+  await save.click();
+  await endWrites(page, false);
+  await expect(sheet).toBeHidden();
+  await page.waitForTimeout(300);
+  expect((await kept(page)).map(({ name }) => name).sort()).toEqual([
+    'Bakery',
+    'Home',
+    'Work',
+  ]);
+  expect(await said(page)).not.toContain(SAID.en.question);
+});
+
+/** Does `act` with the library in another tab of `page`'s device. */
+async function inAnotherTab(
+  page: Page,
+  act: (library: typeof import('../src/saved-routes')) => Promise<unknown>,
+) {
+  const tab = await anotherTab(page, new CookieJar());
+  await (await libraryOf(tab)).evaluate(act);
+  await tab.close();
+}
+test('what another tab did to the name is seen as the favorite is saved, and never lost (#563)', async ({
+  browser,
+}) => {
+  const page = await keeping(browser);
+  await openFavorites(page);
+  const parts = sheetOf(page);
+  const places = async () =>
+    Object.fromEntries(
+      (await kept(page)).map(({ name, coord }) => [name ?? 'deleted', coord]),
+    ) as Record<string, unknown>;
+  const [was] = await kept(page);
+  const HOME = was.coord;
+  // Taken there while the sheet was open here, with a list that has it not.
+  await page.locator('#add-favorite').click();
+  await inAnotherTab(page, (library) => library.saveFavorite('Gym', [1, 2]));
+  await parts.where.fill('10, 20');
+  await parts.name.fill('Gym');
+  await parts.save.click();
+  await asks(page);
+  await parts.cancel.click();
+  await expect(page.locator('#favorite-list strong')).toHaveText([
+    'Gym',
+    'Home',
+    'Work',
+  ]);
+  expect(await places()).toEqual({ Home: HOME, Work: HOME, Gym: [1, 2] });
+  // Changed there after the question: asked again, and then replaced.
+  await add(page, 'Home');
+  await asks(page);
+  await inAnotherTab(page, async (library) => {
+    const home = (await library.listFavorites()).find((f) => f.key === 'home')!;
+    await library.editFavorite(home.id, 'Home', 'home', [3, 4]);
+  });
+  await replaceIt(page);
+  await asks(page);
+  expect(await places()).toMatchObject({ Home: [3, 4] });
+  await replaceIt(page);
+  await expect(parts.sheet).toBeHidden();
+  expect(await places()).toMatchObject({ Home: [10, 20] });
+  expect(await libraryEntry(page, 'favorites', 'home')).toMatchObject({
+    id: HOME_ID,
+  });
+  // Another one has the name by then: asked again too.
+  await add(page, 'Home');
+  await asks(page);
+  await inAnotherTab(page, async (library) => {
+    const home = (await library.listFavorites()).find((f) => f.key === 'home')!;
+    await library.editFavorite(home.id, 'Old home', 'home', [5, 6]);
+    await library.saveFavorite('Home', [7, 8]);
+  });
+  await replaceIt(page);
+  await asks(page);
+  await parts.cancel.click();
+  expect(await places()).toMatchObject({ Home: [7, 8], 'Old home': [5, 6] });
+  // Renamed there: it stays, and this one is new.
+  await add(page, 'Old home');
+  await asks(page);
+  await inAnotherTab(page, async (library) => {
+    const old = (await library.listFavorites()).find(
+      (f) => f.key === 'old home',
+    )!;
+    await library.editFavorite(old.id, 'First home', 'home', [5, 6]);
+  });
+  await replaceIt(page);
+  await expect(parts.sheet).toBeHidden();
+  expect(await places()).toMatchObject({
+    'First home': [5, 6],
+    'Old home': [10, 20],
+  });
+  // Deleted there: a new one again, and the mark of the deletion stays.
+  await add(page, 'First home');
+  await asks(page);
+  await inAnotherTab(page, async (library) => {
+    const first = (await library.listFavorites()).find(
+      (f) => f.key === 'first home',
+    )!;
+    await library.deleteFavorite(first.id);
+  });
+  await replaceIt(page);
+  await expect(parts.sheet).toBeHidden();
+  const rows = await kept(page);
+  expect(rows.find(({ id }) => id === HOME_ID)).toEqual({
+    id: HOME_ID,
+    deleted: true,
+    changedAt: expect.any(String) as unknown,
+  });
+  expect(rows.find(({ name }) => name === 'First home')).toMatchObject({
+    coord: [10, 20],
+  });
+});
+
+test('a replacement that storage refuses changes nothing and says why, and offline all is the same with no request (#563)', async ({
+  browser,
+}) => {
+  const page = await keeping(browser);
+  await openFavorites(page);
+  const before = await kept(page);
+  // The map has its style and tiles: what it asks for is over.
+  await mapReady(page);
+  await page.context().setOffline(true);
+  // All but the site's own files, which a busy machine loads ahead late.
+  const files = new URL('/assets/', base).href;
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (!request.url().startsWith(files)) requests.push(request.url());
+  });
+  const { sheet, error, save, replace, cancel } = await add(page, 'Home');
+  await asks(page);
+  await replaceIt(page);
+  await expect(sheet).toBeHidden();
+  const replaced = await kept(page);
+  expect(replaced[0]).toMatchObject({ id: before[0].id, coord: [10, 20] });
+  expect(requests).toEqual([]);
+  await add(page, 'Home');
+  await asks(page);
+  await failWrites(page, 'full');
+  await replaceIt(page);
+  await expect(error).toHaveText(SAID.en.notStored);
+  await expect(save).toBeVisible();
+  await expect(replace).toBeHidden();
+  await cancel.click();
+  expect(await kept(page)).toEqual(replaced);
+});
+
+/** Draws the whole page in `font`. */
+const inFont = (page: Page, font: string) =>
+  page.evaluate((font) => {
+    const style = new CSSStyleSheet();
+    style.replaceSync(`* { font-family: "${font}" !important; }`);
+    document.adoptedStyleSheets = [style];
+  }, font);
+
+for (const language of LANGUAGES)
+  test(`the question about a name in use fits every screen, its buttons within reach (${language}) (#563)`, async ({
+    browser,
+  }) => {
+    const page = await keeping(browser, { language });
+    for (const font of ['', 'DejaVu Sans'])
+      for (const [width, height] of [
+        [320, 568],
+        [360, 640],
+        [390, 844],
+        [430, 932],
+        [844, 390],
+        [1440, 900],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await openFavorites(page);
+        if (font) await inFont(page, font);
+        const { sheet, error, rename, replace, cancel } = await add(
+          page,
+          'Home',
+        );
+        await asks(page, language);
+        const at = `${width} px ${font}`;
+        for (const part of [error, rename, replace, cancel])
+          expect(
+            await part.evaluate((element) => ({
+              whole:
+                element.scrollWidth <= element.clientWidth + 1 &&
+                element.scrollHeight <= element.clientHeight + 1,
+              within:
+                element.getBoundingClientRect().left >= 0 &&
+                element.getBoundingClientRect().right <= innerWidth,
+            })),
+            at,
+          ).toEqual({ whole: true, within: true });
+        // What is asked and its two answers are in view as it is asked.
+        for (const part of [error, rename, replace])
+          await expect(part, at).toBeInViewport({ ratio: 1 });
+        for (const button of [rename, replace, cancel]) {
+          const { height } = (await button.boundingBox())!;
+          expect(height, at).toBeGreaterThanOrEqual(44);
+          // One line each.
+          expect(height, at).toBeLessThan(60);
+        }
+        await cancel.click();
+        await expect(sheet).toBeHidden();
+      }
+  });
+
+for (const { list, store, open, rows, message, deleted } of LISTS) {
+  test(`the time of Undo in ${list} stops while the page is hidden, and goes on as it returns (#563)`, async ({
+    browser,
+  }) => {
+    const page = await device(browser, { rows: many(2) });
+    await page.clock.install();
+    await pauseClock(page);
+    await open(page);
+    const line = page.locator(message);
+    const undo = line.getByRole('button', { name: 'Undo' });
+    await lastDelete(page, rows).click();
+    await expect(line).toContainText(SAID.en[deleted]);
+    await page.clock.runFor(3000);
+    await setHidden(page, true);
+    await page.clock.runFor(60_000);
+    await setHidden(page, false);
+    // What was left, not all of it again.
+    await page.clock.runFor(4900);
+    await expect(undo).toBeVisible();
+    await page.clock.runFor(200);
+    await expect(line).toBeEmpty();
+    await expect(page.locator(rows)).toHaveCount(1);
+  });
+
+  test(`an Undo in ${list} that waited while hidden restores the entry, never over one another tab saved under its name (#563)`, async ({
+    browser,
+  }) => {
+    const page = await device(browser, { rows: many(2) });
+    await page.clock.install();
+    await open(page);
+    const line = page.locator(message);
+    const undo = line.getByRole('button', { name: 'Undo' });
+    const all = () => libraryEntry(page, store) as Promise<{ id: string }[]>;
+    const before = await all();
+    const away = async (act?: Parameters<typeof inAnotherTab>[1]) => {
+      await lastDelete(page, rows).click();
+      await expect(undo).toBeVisible();
+      await setHidden(page, true);
+      await page.clock.runFor(60_000);
+      if (act) await inAnotherTab(page, act);
+      await setHidden(page, false);
+      await undo.click();
+    };
+    await away();
+    await expect(line).toHaveText(/restored\.$/);
+    expect((await all()).map(({ id }) => id)).toEqual(
+      before.map(({ id }) => id),
+    );
+    await away(
+      store === 'favorites'
+        ? (library) => library.saveFavorite('Place 02', [1, 2])
+        : async (library) => {
+            const [route] = await library.listSavedRoutes();
+            await library.saveNamedRoute(
+              { ...route.state, name: 'Route 02' },
+              route.route,
+            );
+          },
+    );
+    await expect(line).toHaveText(/ with this name already exists\.$/);
+    const after = await all();
+    expect(after).toHaveLength(3);
+    expect(after.find(({ id }) => id === before[1].id)).toHaveProperty(
+      'deleted',
+      true,
+    );
+  });
+}
+
+test('an Enter still held does nothing in the favorite sheet, whatever it shows (#563)', async ({
+  browser,
+}) => {
+  const page = await keeping(browser);
+  await openFavorites(page);
+  const { sheet, where, name, error } = sheetOf(page);
+  await page.locator('#add-favorite').click();
+  await where.fill('10, 20');
+  await name.fill('');
+  // The first of them saves, and is refused; a name typed since is not saved.
+  await page.keyboard.down('Enter');
+  await expect(error).toHaveText('Name the favorite before saving.');
+  await name.fill('Bakery');
+  for (let i = 0; i < 5; i++) await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await page.waitForTimeout(300);
+  await expect(sheet).toBeVisible();
+  expect(await kept(page)).toHaveLength(2);
+  await page.keyboard.press('Enter');
+  await expect(sheet).toBeHidden();
+  expect(await kept(page)).toHaveLength(3);
+});
+
+// Favorites deleted in a row share one Undo (#563); saved routes do not.
+
+/** What the line of the favorites says, in both languages. */
+const ROW = {
+  en: {
+    deleted: (n: number) => `${n} favorites deleted.`,
+    restored: (n: number) =>
+      n === 1 ? '1 favorite restored.' : `${n} favorites restored.`,
+    another: 'Another could not be deleted.',
+    taken: (names: string) => `Could not restore, name in use: ${names}.`,
+    failed: (names: string) => `Could not restore, storage failed: ${names}.`,
+  },
+  pt: {
+    deleted: (n: number) => `${n} favoritos excluídos.`,
+    restored: (n: number) =>
+      n === 1 ? '1 favorito restaurado.' : `${n} favoritos restaurados.`,
+    another: 'Não foi possível excluir outro.',
+    taken: (names: string) =>
+      `Não foi possível restaurar, nome em uso: ${names}.`,
+    failed: (names: string) =>
+      `Não foi possível restaurar, falha no armazenamento: ${names}.`,
+  },
+};
+/** The line of the favorites and its Undo. */
+const undoOf = (page: Page) => {
+  const line = page.locator('#favorite-status');
+  return { line, undo: line.getByRole('button') };
+};
+/** Deletes the favorites `names`, one after another. */
+async function deleteAll(page: Page, ...names: string[]) {
+  for (const name of names) {
+    const row = page
+      .locator('#favorite-list .library-row')
+      .filter({ has: page.getByText(name, { exact: true }) });
+    await row.getByRole('button').last().click();
+    await expect(row).toHaveCount(0);
+  }
+}
+/** The favorites kept, those deleted apart, without their last change. */
+const lasting = async (page: Page): Promise<Record<string, unknown>[]> =>
+  (await kept(page))
+    .filter(({ deleted }) => !deleted)
+    .map((row) => ({ ...row, changedAt: undefined }));
+const shownNames = (page: Page) =>
+  page.locator('#favorite-list strong').allTextContents();
+/** Keeping a favorite with one of `names` fails, as in a full storage. */
+const refuse = (page: Page, ...names: string[]) =>
+  page.evaluate((names) => {
+    const proto = IDBObjectStore.prototype;
+    const put = Object.getOwnPropertyDescriptor(proto, 'put')!
+      .value as IDBObjectStore['put'];
+    proto.put = function (this: IDBObjectStore, value: { name?: string }) {
+      if (names.includes(value.name ?? 'deleted')) {
+        this.transaction.abort();
+        return {} as IDBRequest<IDBValidKey>;
+      }
+      return Reflect.apply(put, this, [value]);
+    };
+  }, names);
+
+for (const language of LANGUAGES)
+  test(`favorites deleted in a row come back whole with one Undo, for 8 s after the last (${language}) (#563)`, async ({
+    browser,
+  }) => {
+    const say = ROW[language];
+    const { favorites } = many(4);
+    favorites[1] = { ...favorites[1], kind: 'home', place: 'Rua do Porto, 1' };
+    const page = await device(browser, { language, rows: { favorites } });
+    await page.clock.install();
+    await pauseClock(page);
+    await openFavorites(page);
+    const { line, undo } = undoOf(page);
+    const before = await lasting(page);
+    const order = await shownNames(page);
+    await hearPage(page);
+    await deleteAll(page, 'Place 03');
+    await expect(line).toContainText(SAID[language].deletedPlace);
+    await page.clock.runFor(5000);
+    await deleteAll(page, 'Place 02');
+    await expect(line).toContainText(say.deleted(2));
+    await page.clock.runFor(5000);
+    await deleteAll(page, 'Place 01');
+    await expect(line).toContainText(say.deleted(3));
+    // From the last one, and stopped while the page is hidden.
+    await page.clock.runFor(4000);
+    await setHidden(page, true);
+    await page.clock.runFor(60_000);
+    await setHidden(page, false);
+    await page.clock.runFor(3900);
+    await expect(undo).toHaveCount(1);
+    // Pressed twice, it restores once.
+    await undo.evaluate((button: HTMLElement) => {
+      button.click();
+      button.click();
+    });
+    await expect(line).toHaveText(say.restored(3));
+    await expect(undo).toHaveCount(0);
+    expect(await lasting(page)).toEqual(before);
+    expect(await kept(page)).toHaveLength(4);
+    await expect.poll(() => shownNames(page)).toEqual(order);
+    await expect
+      .poll(async () =>
+        (await said(page)).filter((words) => words === say.restored(3)),
+      )
+      .toHaveLength(1);
+    // Another begins with the next one, and its time takes it away.
+    await deleteAll(page, 'Place 04');
+    await expect(line).toContainText(SAID[language].deletedPlace);
+    await page.clock.runFor(8100);
+    await expect(line).toBeEmpty();
+    await deleteAll(page, 'Place 01');
+    await expect(line).toContainText(SAID[language].deletedPlace);
+    await undo.click();
+    await expect(line).toHaveText(
+      language === 'pt' ? 'Favorito restaurado.' : 'Favorite restored.',
+    );
+    await expect
+      .poll(() => shownNames(page))
+      .toEqual(order.filter((name) => name !== 'Place 04'));
+    // Left with an Undo showing, they stay deleted.
+    await deleteAll(page, 'Place 01', 'Place 02');
+    await page.reload();
+    await openFavorites(page);
+    await expect(line).toBeEmpty();
+    expect(await shownNames(page)).toEqual(['Place 03']);
+  });
+
+for (const language of LANGUAGES)
+  test(`an Undo of several favorites brings back those it can and names the others (${language}) (#563)`, async ({
+    browser,
+  }) => {
+    const say = ROW[language];
+    const page = await device(browser, {
+      language,
+      rows: { favorites: many(4).favorites },
+    });
+    await openFavorites(page);
+    const { line, undo } = undoOf(page);
+    const before = await lasting(page);
+    await deleteAll(page, 'Place 01', 'Place 02', 'Place 03', 'Place 04');
+    // One name is taken in another tab, and one favorite cannot be kept.
+    await inAnotherTab(page, (library) =>
+      library.saveFavorite('place 02', [1, 2]),
+    );
+    await refuse(page, 'Place 03');
+    await undo.click();
+    await expect(line).toHaveText(
+      [say.restored(2), say.taken('Place 02'), say.failed('Place 03')].join(
+        ' ',
+      ),
+    );
+    await expect(line).toHaveClass(/error/);
+    await expect(undo).toHaveCount(0);
+    const after = await lasting(page);
+    expect(after).toHaveLength(3);
+    expect(after).toEqual(expect.arrayContaining([before[0], before[3]]));
+    expect(after.find(({ name }) => name === 'place 02')).toMatchObject({
+      coord: [1, 2],
+    });
+    for (const { id } of before.slice(1, 3))
+      expect((await kept(page)).find((row) => row.id === id)).toEqual({
+        id,
+        deleted: true,
+        changedAt: expect.any(String) as unknown,
+      });
+    // None of them back: only why.
+    await refuse(page, 'Place 01', 'Place 04');
+    await deleteAll(page, 'Place 01', 'Place 04');
+    await undo.click();
+    await expect(line).toHaveText(say.failed('Place 04, Place 01'));
+    await expect.poll(() => shownNames(page)).toEqual(['place 02']);
+  });
+
+test('two favorites deleted under one name: the last comes back, and the other is named (#563)', async ({
+  browser,
+}) => {
+  const page = await keeping(browser);
+  await openFavorites(page);
+  await deleteAll(page, 'Home');
+  await add(page, 'Home');
+  await expect.poll(() => shownNames(page)).toEqual(['Home', 'Work']);
+  await deleteAll(page, 'Home');
+  const { line, undo } = undoOf(page);
+  await undo.click();
+  await expect(line).toHaveText(
+    [ROW.en.restored(1), ROW.en.taken('Home')].join(' '),
+  );
+  expect(await libraryEntry(page, 'favorites', 'home')).toMatchObject({
+    coord: [10, 20],
+  });
+});
+
+test('a deletion that fails leaves the Undo of those before, and one another tab made is not in it (#563)', async ({
+  browser,
+}) => {
+  const page = await device(browser, {
+    rows: { favorites: many(5).favorites },
+  });
+  await page.clock.install();
+  await pauseClock(page);
+  await openFavorites(page);
+  const { line, undo } = undoOf(page);
+  await deleteAll(page, 'Place 01', 'Place 02');
+  // Deleted there, while the list here still shows it.
+  await inAnotherTab(page, async (library) => {
+    const { id } = (await library.listFavorites()).at(-1)!;
+    await library.deleteFavorite(id);
+  });
+  await deleteAll(page, 'Place 05');
+  await expect(line).toContainText(ROW.en.deleted(2));
+  await page.clock.runFor(6000);
+  await refuse(page, 'deleted');
+  await page
+    .getByRole('button', { name: 'Delete favorite: Place 03', exact: true })
+    .click();
+  await expect(line).toContainText(`${ROW.en.deleted(2)} ${ROW.en.another}`);
+  // It began no time of its own.
+  await page.clock.runFor(1900);
+  await undo.click();
+  await expect(line).toHaveText(ROW.en.restored(2));
+  await expect
+    .poll(() => shownNames(page))
+    .toEqual(['Place 01', 'Place 02', 'Place 03', 'Place 04']);
+  // With no Undo showing, a failure is said as before.
+  await page
+    .getByRole('button', { name: 'Delete favorite: Place 03', exact: true })
+    .click();
+  await expect(line).toHaveText('Could not access favorites.');
+});
+
+test('a favorite deleted while an Undo restores the ones before has an Undo of its own after it (#563)', async ({
+  browser,
+}) => {
+  const page = await device(browser, {
+    rows: { favorites: many(4).favorites },
+  });
+  await openFavorites(page);
+  const { line, undo } = undoOf(page);
+  await deleteAll(page, 'Place 01', 'Place 02');
+  await holdWrites(page);
+  await undo.click();
+  await page
+    .getByRole('button', { name: 'Delete favorite: Place 04', exact: true })
+    .click();
+  await endWrites(page, false);
+  await expect(line).toContainText(SAID.en.deletedPlace);
+  await expect
+    .poll(() => shownNames(page))
+    .toEqual(['Place 01', 'Place 02', 'Place 03']);
+  await page.waitForTimeout(300);
+  await undo.click();
+  await expect(line).toHaveText('Favorite restored.');
+  await expect.poll(() => shownNames(page)).toHaveLength(4);
+});
+
+test('saved routes deleted in a row keep an Undo each, for the last one alone (#563)', async ({
+  browser,
+}) => {
+  const page = await device(browser, { rows: many(3) });
+  await openSavedRoutes(page);
+  const line = page.locator('#library-status');
+  const names = page.locator('#saved-list strong');
+  const last = async () => (await names.allTextContents()).at(-1)!;
+  await lastDelete(page, '#saved-list .library-row').click();
+  await expect(names).toHaveCount(2);
+  const second = await last();
+  await lastDelete(page, '#saved-list .library-row').click();
+  await expect(names).toHaveCount(1);
+  await expect(line).toContainText(SAID.en.deletedRoute);
+  await line.getByRole('button', { name: 'Undo' }).click();
+  await expect(line).toHaveText('Saved route restored.');
+  await expect(names).toHaveCount(2);
+  expect(await last()).toBe(second);
+  // Each list has its own: a favorite's leaves a route's as it is.
+  await lastDelete(page, '#saved-list .library-row').click();
+  await openFavorites(page);
+  await deleteAll(page, 'Place 01', 'Place 02');
+  await openSavedRoutes(page);
+  await expect(line).toContainText(SAID.en.deletedRoute);
+  await expect(line.getByRole('button')).toBeVisible();
+});
+
+for (const language of LANGUAGES)
+  for (const font of ['', 'DejaVu Sans'])
+    test(`what Undo says of several favorites fits every screen, with long names (${language}, ${font || 'the font here'}) (#563)`, async ({
+      browser,
+    }) => {
+      test.setTimeout(60_000);
+      const say = ROW[language];
+      const long = [
+        'Casa da avó na Estrada das Paineiras, depois do mirante',
+        'W'.repeat(160),
+      ];
+      for (const [width, height] of [
+        [320, 568],
+        [390, 844],
+        [844, 390],
+        [1440, 900],
+      ]) {
+        const page = await device(browser, {
+          language,
+          viewport: { width, height },
+          rows: {
+            favorites: [
+              ...many(30).favorites,
+              ...long.map((name, i) => favorite(name, uuid(300 + i))),
+            ],
+          },
+        });
+        await openFavorites(page);
+        if (font) await inFont(page, font);
+        const { line, undo } = undoOf(page);
+        const at = `${width} px ${font}`;
+        // Up the list by keyboard, no control stops under the message.
+        const upTheList = async () => {
+          const rows = page.locator('#favorite-list .library-row');
+          await rows.last().getByRole('button').last().focus();
+          for (let step = 0; step < 24; step++) {
+            await page.keyboard.press('Shift+Tab');
+            expect(await focusUnder(page, '#favorite-status'), at).toEqual({
+              row: true,
+              clear: true,
+            });
+          }
+        };
+        // How far it goes past its sides, or the screen's.
+        const past = () =>
+          line.evaluate((element) => {
+            const { left, right } = element.getBoundingClientRect();
+            return Math.max(
+              -left,
+              right - innerWidth,
+              element.scrollWidth - element.clientWidth,
+              0,
+            );
+          });
+        await deleteAll(
+          page,
+          ...many(12)
+            .favorites.slice(2)
+            .map(({ name }) => name),
+        );
+        await refuse(page, 'deleted');
+        await lastDelete(page, '#favorite-list .library-row').click();
+        await expect(line).toContainText(`${say.deleted(10)} ${say.another}`);
+        for (const part of [line, undo])
+          await expect.poll(() => cut(part), at).toBeLessThan(ROUNDING);
+        expect(await past(), at).toBeLessThanOrEqual(1);
+        await upTheList();
+        await page.reload();
+        await openFavorites(page);
+        if (font) await inFont(page, font);
+        await deleteAll(page, ...long, 'Place 01');
+        await expect(line).toContainText(say.deleted(3));
+        // On one line, beside its button.
+        expect(
+          await line.evaluate((element) => {
+            const text = document.createRange();
+            text.selectNodeContents(element.firstChild!);
+            return text.getClientRects().length;
+          }),
+          at,
+        ).toBe(1);
+        expect(await past(), at).toBeLessThanOrEqual(1);
+        await refuse(page, ...long);
+        await undo.click();
+        await expect(line).toHaveText(
+          `${say.restored(1)} ${say.failed([...long].reverse().join(', '))}`,
+        );
+        expect(await past(), at).toBeLessThanOrEqual(1);
+        // It leaves room for the list under it.
+        expect((await line.boundingBox())!.height, at).toBeLessThanOrEqual(
+          height * 0.4 + 1,
+        );
+        await upTheList();
+        await page.context().close();
+      }
+    });

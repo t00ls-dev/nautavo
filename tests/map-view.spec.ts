@@ -19,6 +19,7 @@ import {
   openArea,
   expectSaved,
   taken,
+  setHidden,
 } from './app-helpers';
 import { weatherResponse } from './weather-fixture';
 import { REGION_PATH } from '../src/region';
@@ -952,17 +953,9 @@ test('the location watch pauses while hidden and during navigation, and stops wh
   await expect.poll(() => watching(page)).toBe(true);
   await fixAt(page, 48.1234, 11.7654);
   await expect(page.locator('.location-dot')).toHaveCount(1);
-  const setHidden = (hidden: boolean) =>
-    page.evaluate((hidden) => {
-      Object.defineProperty(document, 'hidden', {
-        configurable: true,
-        get: () => hidden,
-      });
-      document.dispatchEvent(new Event('visibilitychange'));
-    }, hidden);
-  await setHidden(true);
+  await setHidden(page, true);
   await expect.poll(() => watching(page)).toBe(false);
-  await setHidden(false);
+  await setHidden(page, false);
   await expect.poll(() => watching(page)).toBe(true);
   // Guided navigation keeps its own watch.
   await page.evaluate(() => {
@@ -1113,13 +1106,7 @@ test('the map view is kept on the device when the page is left', async ({
     ).plannerMap.setView([-22.95, -43.2], 13),
   );
   await mapIdle(page);
-  await page.evaluate(() => {
-    Object.defineProperty(document, 'hidden', {
-      configurable: true,
-      get: () => true,
-    });
-    document.dispatchEvent(new Event('visibilitychange'));
-  });
+  await setHidden(page, true);
   const saved = await page.evaluate(() => localStorage.getItem('last-view'));
   const view = JSON.parse(saved!) as {
     zoom: number;

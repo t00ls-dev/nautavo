@@ -4,6 +4,7 @@ import {
   parseLibraryBackup,
   syncAccount,
 } from '../saved-routes';
+import { count } from './count';
 import type { FavoritesStore } from './favorites-store';
 import type { LibraryStore } from './library-store';
 import { Store } from './store';
@@ -17,8 +18,6 @@ const READ_FAILED = 'Could not read all data. No backup was saved.';
 const READ_AGAIN = 'All data was read. Tap Save backup again.';
 /** Bytes a backup may have to be read. */
 const MAX_BACKUP = 50_000_000;
-const count = (n: number, one: string, many: string) =>
-  n === 1 ? `1 ${one}` : `${n} ${many}`;
 
 /**
  * The backup of the saved routes and the favorites. It is made only from both

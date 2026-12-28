@@ -12,6 +12,7 @@ import {
   UNDATED,
   type LibraryRow,
   type SavedRoute,
+  type SeenFavorite,
 } from '../src/saved-routes';
 import {
   PAGE_BYTES,
@@ -49,6 +50,7 @@ import {
   libraryOf,
   mockTurnDirections,
   openFavorites,
+  setHidden,
   openSavedRoutes,
   openTab,
   pauseClock,
@@ -1412,9 +1414,9 @@ test('a favorite edited names the version its sheet opened at, and none when ano
     syncedAt: undefined,
     waits: true,
   });
-  // Added under a name the list has: written over, seen or not.
+  // Added under a name the list has, and chosen to be written over.
   await putRows(page, { favorites: [HOME] });
-  await saveHere(page, 'Home');
+  await saveHere(page, 'Home', HOME);
   expect(await keptOf(page, 'favorites')).toMatchObject({
     name: 'Home',
     syncedAt: undefined,
@@ -1592,7 +1594,8 @@ test("another tab's change made while a send is on its way keeps the version it 
   const send = await hold(page, (request) => request.method() === 'POST');
   await saveHere(page, 'Home');
   await send.reached;
-  await saveHere(tab, 'Home');
+  const [first] = (await libraryEntry(page, 'favorites')) as LibraryRow[];
+  await saveHere(tab, 'Home', first);
   const [made] = (await libraryEntry(page, 'favorites')) as LibraryRow[];
   send.release();
   await syncOver(page);
@@ -2011,12 +2014,14 @@ for (const [what, had, known] of [
 
 // "Synced at" is a promise that all of this device is on the account (#543).
 
-/** Saves a favorite `name` as the app does, at a place of its own. */
-async function saveHere(page: Page, name: string) {
+/** Saves a favorite `name` as the app does, at a place of its own, over
+ * `replaces` where the person chose to. */
+async function saveHere(page: Page, name: string, replaces?: SeenFavorite) {
   const library = await libraryOf(page);
   await library.evaluate(
-    (library, name) => library.saveFavorite(name, [-22.93, -43.24]),
-    name,
+    (library, [name, replaces]) =>
+      library.saveFavorite(name, [-22.93, -43.24], 'place', '', replaces),
+    [name, replaces] as const,
   );
 }
 /** The names of what waits here to be sent, a deletion as `deleted`. */
@@ -3181,4 +3186,221 @@ test("Sync now leaves a notice, an Undo and what an import said as they are, and
     { text: ENDED, where: 'page', settled: expect.any(Number) },
   ]);
   expect((await heard(page))[0].settled).toBeGreaterThanOrEqual(99);
+});
+
+// A favorite saved under a name in use, and an Undo that waited while the page
+// was hidden (#563).
+
+/** Asks to save a favorite `name` at `place` in the sheet of Add favorite. */
+async function askToAdd(page: Page, name: string, place: string) {
+  await openFavorites(page);
+  await page.locator('#add-favorite').click();
+  await page.locator('#favorite-where').fill(place);
+  await page.locator('#favorite-name').fill(name);
+  await page.locator('#favorite-save').click();
+  await expect(page.locator('#favorite-replace')).toBeVisible();
+}
+const placeOf = async (page: Page, id = X) =>
+  (
+    (await libraryEntry(page, 'favorites')) as {
+      id: string;
+      coord?: readonly number[];
+    }[]
+  ).find((row) => row.id === id)?.coord;
+
+test('a favorite not replaced sends nothing, one replaced reaches the other device under its id, and one the account changed meanwhile is asked about again', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  await fromAnotherDevice(cookie, [sent('favorite', HOME)]);
+  const { page, requests } = await boundDevice(browser, cookie, {
+    favorites: [HOME],
+  });
+  await openSynced(page);
+  const before = await stored();
+  requests.length = 0;
+  await askToAdd(page, 'home', '10, 20');
+  await page.locator('#favorite-cancel').click();
+  // Longer than a change waits to be sent, for what must not follow.
+  await page.waitForTimeout(PAST_TIMERS);
+  expect(requests).toEqual([]);
+  expect(await stored()).toEqual(before);
+  expect(await libraryEntry(page, 'favorites')).toEqual([HOME]);
+
+  // The account's later version arrives between the question and the answer.
+  await askToAdd(page, 'home', '10, 20');
+  await fromAnotherDevice(cookie, [
+    sent('favorite', { ...HOME, coord: [1, 2], changedAt: T2 }),
+  ]);
+  await (
+    await libraryOf(page)
+  ).evaluate((library) =>
+    library.libraryChanges.dispatchEvent(new Event('local')),
+  );
+  await expect.poll(() => placeOf(page)).toEqual([1, 2]);
+  const replace = page.locator('#favorite-replace');
+  // Longer than a press counts as the one that asked, repeated.
+  await page.waitForTimeout(NOT_REPEATED);
+  await replace.click();
+  await expect(page.locator('#favorite-rename')).toBeFocused();
+  await expect(replace).toBeVisible();
+  expect(await placeOf(page)).toEqual([1, 2]);
+  await page.waitForTimeout(NOT_REPEATED);
+  await replace.click();
+  await expect(page.locator('#favorite-dialog')).toBeHidden();
+  await expect.poll(() => waiting(page)).toEqual([]);
+
+  const second = await syncDevice(browser, cookie);
+  await expect.poll(() => placeOf(second)).toEqual([10, 20]);
+  expect(await names(second, 'favorites')).toEqual(['home']);
+  expect(await server()).toEqual({ entries: 1, deleted: 0 });
+});
+
+test('a favorite replaced after a change of account goes to the account signed in to, and stays as it was in the other', async ({
+  browser,
+}) => {
+  const { page, ana, bob, session } = await twoAccounts(browser, {
+    favorites: [HOME],
+  });
+  await fromAnotherDevice(ana.cookie, [sent('favorite', HOME)]);
+  await openSynced(page);
+  const ofAna = await stored();
+  await askToAdd(page, 'Home', '10, 20');
+  session(bob.cookie);
+  await bind(page, bob.id);
+  await page.waitForTimeout(NOT_REPEATED);
+  await page.locator('#favorite-replace').click();
+  await expect(page.locator('#favorite-dialog')).toBeHidden();
+  expect(await placeOf(page)).toEqual([10, 20]);
+  await expect.poll(() => waiting(page)).toEqual([]);
+  expect(await hasEntry(bob.id)).toBe(true);
+  expect(await stored()).toEqual(expect.arrayContaining(ofAna));
+  expect(await server()).toEqual({ entries: 2, deleted: 0 });
+});
+
+test('an Undo that waited while the page was hidden brings back a favorite whose deletion the account took meanwhile', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  await fromAnotherDevice(cookie, [sent('favorite', HOME)]);
+  const { page } = await boundDevice(browser, cookie, { favorites: [HOME] });
+  await openSynced(page);
+  await openFavorites(page);
+  await page.clock.install();
+  await page.locator('#favorite-list .library-row button').last().click();
+  const line = page.locator('#favorite-status');
+  await expect(line).toContainText('Favorite deleted.');
+  await setHidden(page, true);
+  await page.clock.runFor(60_000);
+  await expect.poll(server).toEqual({ entries: 1, deleted: 1 });
+  await expect.poll(() => libraryEntry(page, 'favorites')).toEqual([]);
+  await setHidden(page, false);
+  await line.getByRole('button', { name: 'Undo' }).click();
+  await expect(line).toHaveText('Favorite restored.');
+  await page.clock.runFor(PAST_TIMERS);
+  await expect.poll(server).toEqual({ entries: 1, deleted: 0 });
+  // The device notes what the account took a moment after it did.
+  await expect
+    .poll(() => keptOf(page, 'favorites'))
+    .toMatchObject({ name: 'Home', waits: false });
+});
+
+/** Deletes the favorite `name` from its list. */
+async function deleteFavoriteHere(page: Page, name: string) {
+  await page
+    .getByRole('button', { name: `Delete favorite: ${name}`, exact: true })
+    .click();
+  await expect(page.locator('#favorite-list')).not.toContainText(name);
+}
+/** Three favorites as the account and a device have them. */
+const THREE = ['Bakery', 'Gym', 'Park'].map((name, i) => ({
+  ...HOME,
+  id: uuid(31 + i),
+  name,
+  key: libraryKey(name),
+}));
+/** What the device keeps, each with its id. */
+const idsHere = async (page: Page) =>
+  ((await libraryEntry(page, 'favorites')) as { id: string; name?: string }[])
+    .map(({ id, name }) => `${id} ${name ?? 'deleted'}`)
+    .sort();
+
+test('favorites deleted in a row, with syncs before, between and after them, all come back here and on another device', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  const { page } = await boundDevice(browser, cookie);
+  await fromAnotherDevice(
+    cookie,
+    THREE.map((row) => sent('favorite', row)),
+  );
+  await page.reload();
+  await openSynced(page);
+  const before = await idsHere(page);
+  expect(before).toHaveLength(3);
+  await openFavorites(page);
+  await page.clock.install();
+  await deleteFavoriteHere(page, 'Bakery');
+  await page.clock.runFor(PAST_TIMERS);
+  // The account took the first, whose mark goes, before the others.
+  await expect.poll(server).toEqual({ entries: 3, deleted: 1 });
+  await expect.poll(() => waiting(page)).toEqual([]);
+  await deleteFavoriteHere(page, 'Gym');
+  await deleteFavoriteHere(page, 'Park');
+  await setHidden(page, true);
+  await page.clock.runFor(PAST_TIMERS);
+  await expect.poll(server).toEqual({ entries: 3, deleted: 3 });
+  await expect.poll(() => waiting(page)).toEqual([]);
+  await setHidden(page, false);
+  const line = page.locator('#favorite-status');
+  await expect(line).toContainText('3 favorites deleted.');
+  await line.getByRole('button', { name: 'Undo' }).click();
+  await expect(line).toHaveText('3 favorites restored.');
+  expect(await idsHere(page)).toEqual(before);
+  await page.clock.runFor(PAST_TIMERS);
+  await expect.poll(server).toEqual({ entries: 3, deleted: 0 });
+  await expect.poll(() => waiting(page)).toEqual([]);
+  const second = await syncDevice(browser, cookie);
+  await expect.poll(() => idsHere(second)).toEqual(before);
+});
+
+test('an Undo of several favorites before the account hears of them leaves each on the version it was made on, and after a change of account sends them to the one signed in to', async ({
+  browser,
+}) => {
+  const { page, sends, ana, bob, session } = await twoAccounts(browser, {
+    favorites: THREE,
+  });
+  await fromAnotherDevice(
+    ana.cookie,
+    THREE.map((row) => sent('favorite', row)),
+  );
+  await openSynced(page);
+  sends.fail = true;
+  await openFavorites(page);
+  const undoThem = async () => {
+    const line = page.locator('#favorite-status');
+    await expect(line).toContainText('2 favorites deleted.');
+    await line.getByRole('button', { name: 'Undo' }).click();
+    await expect(line).toHaveText('2 favorites restored.');
+  };
+  await deleteFavoriteHere(page, 'Bakery');
+  await deleteFavoriteHere(page, 'Gym');
+  await undoThem();
+  for (const { id, name } of THREE.slice(0, 2))
+    expect(await keptOf(page, 'favorites', id)).toMatchObject({
+      name,
+      syncedAt: T1,
+      waits: true,
+    });
+  const ofAna = await stored();
+  await deleteFavoriteHere(page, 'Bakery');
+  await deleteFavoriteHere(page, 'Gym');
+  session(bob.cookie);
+  await bind(page, bob.id);
+  await undoThem();
+  sends.fail = false;
+  await saveHere(page, 'Something');
+  for (const { id } of THREE)
+    await expect.poll(() => hasEntry(bob.id, id)).toBe(true);
+  expect(await stored()).toEqual(expect.arrayContaining(ofAna));
 });

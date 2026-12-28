@@ -9,7 +9,7 @@
  * `REPEAT_MS` tells one press repeated from another.
  */
 export const SVG_NS = 'http://www.w3.org/2000/svg';
-/** Enter held down repeats well within this. */
+/** Enter held down repeats well within this, as does a double tap. */
 export const REPEAT_MS = 1000;
 export const byId = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
