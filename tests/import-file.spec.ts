@@ -655,6 +655,11 @@ const holdFiles = (page: Page) =>
   });
 const come = (page: Page) =>
   page.evaluate(() => (window as unknown as { come: () => void }).come());
+/** As the browser does with a page that nobody sees: no frame comes. */
+const noFrames = (page: Page) =>
+  page.evaluate(() => {
+    window.requestAnimationFrame = () => 0;
+  });
 
 const RIDE = file('ride.gpx', activityGpx(ride()));
 for (const [device, viewport] of [
@@ -773,6 +778,62 @@ test('no ending of a file leaves the words that it is read', async ({
   await expect(page.locator('#route-name')).toHaveValue(NAME);
 });
 
+test('an edit while a file is held says its own, and the words come back before the reading', async ({
+  page,
+}) => {
+  await page.setViewportSize(COMPUTER);
+  await watchReading(page);
+  await holdFiles(page);
+  await plan(page, encodeState(EDITED));
+  await routeReady(page);
+  await choose(page, ARCH);
+  await expect(page.locator('#status')).toHaveText(READING.en);
+  await page.locator('#reverse').click();
+  await expect(page.locator('#status')).toHaveText(/^Route ready\./);
+  await come(page);
+  await expect
+    .poll(async () => (await reading(page)).documents.map((d) => d.words))
+    .toEqual([READING.en]);
+});
+
+test('a file replaced while its words wait for a frame leaves no step of Undo', async ({
+  page,
+}) => {
+  await page.setViewportSize(COMPUTER);
+  await holdFiles(page);
+  await plan(page);
+  await noFrames(page);
+  await choose(page, file('dip.gpx', gpx([NEW_ROAD], 'Dip')));
+  await come(page);
+  // Real time, for its bytes to come and the wait for the frame to begin.
+  await page.waitForTimeout(300);
+  await choose(page, ARCH);
+  await come(page);
+  await page.waitForTimeout(300);
+  // Both waits end at once, the first file's before.
+  await setHidden(page, true);
+  await expect(page.locator('#route-name')).toHaveValue(NAME);
+  await page.locator('#undo').click();
+  await expect.poll(() => fields(page)).toEqual(['', '']);
+  await expect(page.locator('#undo')).toBeDisabled();
+});
+
+test('a route file chosen as an activity opened leaves what was said before', async ({
+  page,
+}) => {
+  await page.setViewportSize(COMPUTER);
+  await watchReading(page);
+  await plan(page);
+  await choose(page, RIDE);
+  await expect(page.locator('#activity-replay')).toBeVisible();
+  // From a file list left open: the button itself is away by now.
+  await choose(page, ARCH);
+  await expect.poll(async () => (await reading(page)).documents.length).toBe(2);
+  await expect(page.locator('#status')).toHaveText(
+    'Activity opened. Its times and values stay on this device.',
+  );
+});
+
 for (const [when, hiddenFirst] of [
   ['hidden before the file is chosen', true],
   ['hidden while its words wait for a frame', false],
@@ -781,18 +842,13 @@ for (const [when, hiddenFirst] of [
     await page.setViewportSize(COMPUTER);
     await holdFiles(page);
     await plan(page);
-    // As the browser does with a page that nobody sees: no frame comes.
-    const noFrames = () =>
-      page.evaluate(() => {
-        window.requestAnimationFrame = () => 0;
-      });
     if (hiddenFirst) {
-      await noFrames();
+      await noFrames(page);
       await setHidden(page, true);
     }
     await choose(page, ARCH);
     await expect(page.locator('#status')).toHaveText(READING.en);
-    if (!hiddenFirst) await noFrames();
+    if (!hiddenFirst) await noFrames(page);
     await come(page);
     if (!hiddenFirst) {
       await page.waitForTimeout(300);

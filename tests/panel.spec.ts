@@ -314,6 +314,52 @@ for (const width of [320, 360, 390, 430])
       expect(line.x + line.width).toBeLessThanOrEqual(box.x + box.width);
     });
 
+test("a route that comes before the page is idle is written in this device's units and speed", async ({
+  page,
+}) => {
+  await mockRouting(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('distance-units', 'imperial');
+    // The page is never idle.
+    window.requestIdleCallback = () => 0;
+  });
+  await page.goto(roadOptionsLink({ prefer: true }));
+  await expect(page.locator('#download')).toBeEnabled();
+  await expect(page.locator('#trip-line')).toContainText('13\u00a0mph');
+  await expect(page.locator('#summary')).toContainText('26.1\u00a0mi');
+});
+
+test('a speed chosen before the first route stays where the browser keeps nothing', async ({
+  page,
+}) => {
+  await mockRouting(page);
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+    // The page is idle as soon as it asks, and says so.
+    window.requestIdleCallback = (task) => {
+      task({ didTimeout: false, timeRemaining: () => 10 });
+      document.documentElement.dataset.idle = 'yes';
+      return 0;
+    };
+  });
+  await page.goto(`${base}plan`);
+  await expect(page.locator('html')).toHaveAttribute('data-idle', 'yes');
+  await page.locator('#location-0').fill('-22.93, -43.24');
+  await page.locator('#location-0').press('Tab');
+  await openTripOptions(page);
+  const speed = page.locator('#average-speed');
+  await speed.focus();
+  for (let press = 0; press < 5; press++) await speed.press('ArrowRight');
+  const chosen = (await page.locator('#average-speed-value').textContent())!;
+  expect(chosen).toContain('25');
+  await page.locator('#location-1').fill('-22.93, -43.22');
+  await page.locator('#location-1').press('Tab');
+  await expect(page.locator('#download')).toBeEnabled();
+  await expect(page.locator('#average-speed-value')).toHaveText(chosen);
+});
+
 for (const width of [320, 390, 430])
   for (const language of ['en', 'pt'] as const)
     test(`the trip options' switches keep their names whole beside the switch at ${width}px in ${language}`, async ({
