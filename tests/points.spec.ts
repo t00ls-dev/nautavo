@@ -1491,6 +1491,9 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
         await page.setViewportSize(size);
         await safe.set(size.insets);
         if (await menu.isHidden()) await page.locator('#export').click();
+        // The route's analyses load with the map. Measure the menu once the
+        // warning for this route without elevation is in place.
+        await expect(menu.locator('#export-no-elevation')).toBeVisible();
         const before = await surfaceLayout(page, sheet);
         const said = await page.locator('#status').textContent();
         // A tap on Copy link: the warning snackbar, nothing copied, the
