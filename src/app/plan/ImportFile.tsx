@@ -1,4 +1,3 @@
-import { focusQuietly } from '../../focus-ring';
 import { t } from '../../i18n';
 import { FileField } from '../FileField';
 import { Icon } from '../Icon';
@@ -7,15 +6,6 @@ import { planner } from '../sessions';
 import { useStore } from '../use-store';
 
 const LABEL = 'Import GPX, FIT or TCX';
-
-/** The way to Import that shows before the first point, and goes with it. */
-export function chooseFile(): void {
-  const field = document.getElementById('import')!;
-  // Import stays: the focus is there when the route has taken the place of
-  // the button pressed.
-  focusQuietly(field);
-  field.click();
-}
 
 /** Import, last in the action bar. */
 export function ImportFile() {

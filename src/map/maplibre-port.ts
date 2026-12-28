@@ -382,11 +382,11 @@ export class MapLibrePort implements MapPort {
   panTo(coord: Coord): void {
     this.map?.panTo(coord);
   }
-  zoomIn(): void {
-    this.map?.zoomIn();
+  ready(done: () => void): void {
+    this.map?.ready(done);
   }
-  zoomOut(): void {
-    this.map?.zoomOut();
+  zoomBy(levels: number): void {
+    this.map?.zoomBy(levels);
   }
   onTurned(turned: (degrees: number) => void): void {
     this.turned = turned;

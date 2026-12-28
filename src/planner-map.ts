@@ -626,11 +626,14 @@ export class PlannerMap {
     this.setView([(south + north) / 2, (west + east) / 2], zoom);
     this.pendingFit = { coords, options: { padding, maxZoom } };
   }
-  zoomIn() {
-    this.map?.zoomIn();
-  }
-  zoomOut() {
-    this.map?.zoomOut();
+  /** A zoom asked for by a button, told as a gesture's is (`originalEvent`):
+   * a view that comes late gives way to it (src/start-view.ts). */
+  zoomBy(levels: number) {
+    this.map?.zoomTo(
+      this.map.getZoom() + levels,
+      {},
+      { originalEvent: new Event('click') },
+    );
   }
   resize() {
     this.map?.resize();

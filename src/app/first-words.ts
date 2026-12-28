@@ -1,16 +1,29 @@
 /** Said by src/app/first.ts once the page's HTML is in its language. */
 export const FIRST_WORDS = 'first-words';
-/** Said by the app (src/app/main.tsx) as it starts to run: its first work
+/** Said by the app (src/app/runs.ts) as it starts to run: its first work
  * then holds the page, and with it whatever else would ask for a file. */
 export const APP_RUNS = 'app-runs';
 
 /** What a field of the page's HTML holds: a list's value, a switch, a file. */
 export type Chosen = string | boolean | File;
+/** What a press in the page's HTML did before React, or left to it. */
+export interface Early {
+  /** Gives React the page's HTML as it was made: More's menu, opened from it,
+   * closes, for AppNav to open its own in the same instant. */
+  leave: () => void;
+  /** Whether that menu was open. */
+  more: boolean;
+  /** Gives the focus back, if the page was drawn anew, and presses the button
+   * last pressed. */
+  press: () => void;
+}
 declare global {
   interface Window {
     /** What was chosen in the page's HTML before React listens, by the id of
      * its field (src/app/first.ts), until that takes it (`takeChosen`). */
     chosen?: Map<string, Chosen>;
+    /** What was pressed there (src/app/first.ts). */
+    early?: Early;
   }
 }
 /** What was chosen in the field `id` before React, told once. */

@@ -1,6 +1,12 @@
+import { pressesBlank } from '../app-nav';
+import { byId, optionalById } from '../dom';
+import { focusQuietly, watchInput } from '../focus-ring';
 import { isLanguage, preferredLanguage } from '../language';
+import { lastPress } from '../last-press';
+import { popupMenu } from '../popup-menu';
 import { webglSupported } from '../webgl';
-import { APP_RUNS, FIRST_WORDS, KEPT } from './first-words';
+import { chooseFile } from './choose-file';
+import { APP_RUNS, FIRST_WORDS, KEPT, type Early } from './first-words';
 
 // The page's own script before React's, as a file the security policy allows.
 // The page loads it twice (config/pages.ts gives each its files).
@@ -26,6 +32,88 @@ import { APP_RUNS, FIRST_WORDS, KEPT } from './first-words';
 // files: the words are in the page, and the app asks for each part as it runs.
 
 const page = document.documentElement;
+
+/** What a button says of itself, which pressing it changes. */
+const stateOf = (button: Element) =>
+  ['expanded', 'pressed', 'selected']
+    .map((name) => button.getAttribute(`aria-${name}`))
+    .join();
+/**
+ * Answers the buttons of the page's HTML until React does, whose files are
+ * still to come. Two need none of them and answer at once: More, whose menu
+ * holds links, and Import in the empty Plan, whose file is kept as any other.
+ * Of the others the last one pressed is pressed again once React has the page,
+ * if it is still there for the same thing.
+ */
+function answerPresses(): void {
+  watchInput();
+  /** Closes More's menu and unwires it, once a press has wired it. */
+  let leaveMore: (() => void) | undefined;
+  const wireMore = (button: HTMLElement) => {
+    const menu = byId('more-menu');
+    const wired = new AbortController();
+    const { signal } = wired;
+    const show = popupMenu(button, menu, { modal: true, signal });
+    return () => {
+      early.more = !menu.hidden;
+      show(false);
+      wired.abort();
+    };
+  };
+  addEventListener(
+    'click',
+    (event) => {
+      if (!('first' in page.dataset) || !(event.target instanceof Element))
+        return;
+      const control = event.target.closest<HTMLElement>('a, button');
+      if (!control) return;
+      if (control.closest('#app-nav') && pressesBlank(event, control)) return;
+      if (control.id === 'start-import') chooseFile();
+      // Its own listener, put now, hears this press too.
+      else if (control.id === 'nav-more') leaveMore ??= wireMore(control);
+    },
+    true,
+  );
+  /** What the button last pressed said of itself then. */
+  let state = '';
+  const pressed = lastPress((target) => {
+    const button = target.closest('button');
+    if (!button || ['nav-more', 'start-import'].includes(button.id))
+      return null;
+    // The page shows no point of a link's route yet: another is there later.
+    if ('route' in page.dataset && button.closest('#points')) return null;
+    state = stateOf(button);
+    return button;
+  });
+  let focused: Element | null = null;
+  const early: Early = {
+    more: false,
+    leave: () => {
+      focused = document.activeElement;
+      leaveMore?.();
+    },
+    press: () => {
+      const kept = pressed();
+      /** The same control, in a page that may have been drawn anew. */
+      const now = (control: Element) =>
+        control.isConnected
+          ? (control as HTMLElement)
+          : optionalById(control.id);
+      const holder = focused && now(focused);
+      const { body } = document;
+      if (holder && holder !== body && document.activeElement === body)
+        focusQuietly(holder);
+      for (const button of kept.map(now))
+        if (
+          button?.getClientRects().length &&
+          !button.closest('[inert]') &&
+          stateOf(button) === state
+        )
+          button.click();
+    },
+  };
+  window.early = early;
+}
 const { words, dictionary, app, next, navigation, soon, map, later } =
   document.currentScript!.dataset;
 /** Asks for `files`, their addresses with a space between them, behind all
@@ -57,6 +145,7 @@ if (import.meta.env.DEV ? !document.body : words) {
   }
   // A link's route comes with React: nothing says meanwhile there is none.
   if (/^#v\d=/.test(location.hash)) page.dataset.route = '';
+  answerPresses();
   // What is chosen in a field before React listens, which draws it as it was
   // kept, or draws the page anew: the last choice of each, for that field to
   // take as its own (`takeChosen`). Heard as early as the browser says it, not
@@ -140,17 +229,34 @@ if (!words && !import.meta.env.DEV) {
       });
     },
   );
-  const runs = new Promise((resolve) =>
-    document.addEventListener(APP_RUNS, resolve, { once: true }),
+  let guided: Promise<void> | undefined;
+  /** Asks for the navigation, once; done as its stylesheet, small, came, as
+   * its own file begins to. */
+  const guide = () => {
+    if (!guided) {
+      bring(navigation!);
+      guided = come(navigation!.split(' ').at(-1)!);
+    }
+    return guided;
+  };
+  // As the app's last file ends, or as the app runs: a browser says either one
+  // first. Then at once, before the app's work, which holds what waits for a
+  // promise: what it takes ends right after the words.
+  let wordsAsked = false;
+  void asked.then(() => (wordsAsked = true));
+  const runs = new Promise<void>((resolve) =>
+    document.addEventListener(
+      APP_RUNS,
+      () => {
+        if (wordsAsked) void guide();
+        resolve();
+      },
+      { once: true },
+    ),
   );
-  // The navigation as the app's last file ends, or as the app runs, which may
-  // be before the page hears of it: what it takes ends right after the words.
-  const guided = Promise.race([come(library), runs]).then(async () => {
-    await asked;
-    bring(navigation!);
-    // Its stylesheet, small, comes as its own file begins to.
-    await come(navigation!.split(' ').at(-1)!);
-  });
+  const followed = Promise.race([come(library), runs])
+    .then(() => asked)
+    .then(guide);
   // MapLibre, only where there will be a map. Asking takes a moment, which on
   // a slow connection there is while the app comes; elsewhere the app first.
   const drawable = new Promise<boolean>((resolve) => {
@@ -159,7 +265,7 @@ if (!words && !import.meta.env.DEV) {
     else setTimeout(ask, 200);
   });
   void drawable.then(async (can) => {
-    await guided;
+    await followed;
     bring(soon!);
     if (can) {
       bring(map!);

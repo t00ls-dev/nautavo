@@ -2,14 +2,17 @@ import type { Activity } from '../activity';
 import type { Coord, Route } from '../core';
 import { localView } from '../default-view';
 import { byId } from '../dom';
+import { lastPress } from '../last-press';
 import { onlineAttempt } from '../offline';
 import { keepBrowserMenuOff } from '../tap-hold';
 import type { WeatherMark } from '../weather-cards';
 import type { MapPoints, MapPort } from './port';
 
 /** The map's tools that its own code wires, and not React (MapTools): one
- * pressed before that is there does its work then. */
+ * pressed before that is there does its work then, unless something else was
+ * done since. */
 const WIRED = '#locate, #layers-toggle';
+const ZOOM = '#zoom-in, #zoom-out';
 
 /**
  * The map while its own code is on the way, and the one the app knows from
@@ -52,15 +55,18 @@ export class ComingMap implements MapPort {
   }
   attach(host: HTMLElement): void {
     keepBrowserMenuOff(host);
-    let pressed: HTMLElement | null | undefined;
-    const keep = ({ target }: Event) => {
-      pressed = (target as Element).closest<HTMLElement>(WIRED) ?? pressed;
-    };
-    host.addEventListener('click', keep);
+    const pressed = lastPress((target) => target.closest<HTMLElement>(WIRED));
+    // The zoom waits for more: for MapLibre, which comes later.
+    const zoomed = lastPress((target) => target.closest<HTMLElement>(ZOOM));
     this.ask((map) => {
-      host.removeEventListener('click', keep);
+      const tools = pressed();
       map.attach(host);
-      pressed?.click();
+      for (const tool of tools) tool.click();
+      map.ready(() => {
+        const levels = zoomed().map(({ id }) => (id === 'zoom-in' ? 1 : -1));
+        const level = levels.reduce((sum, one) => sum + one, 0);
+        if (level) map.zoomBy(level);
+      });
     });
   }
   showRoute(route: Route | null): void {
@@ -102,11 +108,12 @@ export class ComingMap implements MapPort {
   panTo(coord: Coord): void {
     this.ask((map) => map.panTo(coord));
   }
-  zoomIn(): void {
-    this.ask((map) => map.zoomIn());
+  ready(done: () => void): void {
+    this.ask((map) => map.ready(done));
   }
-  zoomOut(): void {
-    this.ask((map) => map.zoomOut());
+  /** Before the map is there its buttons are heard in `attach`. */
+  zoomBy(levels: number): void {
+    this.map?.zoomBy(levels);
   }
   onTurned(turned: (degrees: number) => void): void {
     this.ask((map) => map.onTurned(turned));

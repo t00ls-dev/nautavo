@@ -97,6 +97,8 @@ export function AppNav() {
     // They have no undo, and StrictMode runs effects twice in development.
     if (showMore.current) return;
     showMore.current = popupMenu(more.current!, menu.current!, { modal: true });
+    // Opened in the page's HTML, before React.
+    if (window.early?.more) showMore.current(true);
     watchKeyboard();
     finishTapAfterKeyboard(bar.current!);
   }, []);

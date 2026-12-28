@@ -75,8 +75,10 @@ export interface MapPort {
   frame(unlessShown?: boolean): void;
   center(): Coord;
   panTo(coord: Coord): void;
-  zoomIn(): void;
-  zoomOut(): void;
+  /** Runs `done` now, or once there is a map to move. */
+  ready(done: () => void): void;
+  /** For the zoom's buttons: closer, or farther with a negative number. */
+  zoomBy(levels: number): void;
   /** Follows how far the map is turned from north, in degrees. */
   onTurned(turned: (degrees: number) => void): void;
   northUp(): void;

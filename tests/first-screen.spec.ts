@@ -12,6 +12,7 @@ import { activityGpx, ride } from './activity-fixture';
 import {
   closeNetwork,
   COMPUTER,
+  errorsOf,
   exportAs,
   heard,
   hearSnackbar,
@@ -24,6 +25,7 @@ import {
   ROUTERS,
   taken,
   travelRoute,
+  withoutReact,
 } from './app-helpers';
 import { axeFindings } from './axe-check';
 import { EDITED, fields, NAME, putSaved } from './kept-route';
@@ -51,28 +53,6 @@ type Language = keyof typeof WORDS;
 const OFFLINE = 'This needs a connection. Try again when you are back online.';
 const TITLE = { plan: '#plan-title', saved: '#saved-title' };
 
-/** What the page's own errors, React's and the security policy's say. */
-function errorsOf(page: Page) {
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(String(error)));
-  page.on('console', (message) => {
-    const text = message.text();
-    // The answers of the closed network.
-    if (message.type() === 'error' && !text.startsWith('Failed to load'))
-      errors.push(text);
-  });
-  return errors;
-}
-/** Keeps React's file from the page until the function it returns is called. */
-async function withoutReact(page: Page) {
-  let come = () => {};
-  const wait = new Promise<void>((resolve) => (come = resolve));
-  await page.route('**/assets/app-main-*.js', async (route) => {
-    await wait;
-    await route.continue();
-  });
-  return come;
-}
 /**
  * Lets the page wait for the words and the other areas for as long as they
  * take: how soon they come is this computer's matter, not the app's.
@@ -753,6 +733,59 @@ test('Portuguese chosen before its words came is written once they have', async 
   await expect(page.locator('#settings-title')).toHaveText('Ajustes');
   await expect(page.locator('#nav-saved')).toContainText('Salvos');
 });
+
+// A browser may tell the page of React's file before it runs the app, or after.
+for (const told of ['before', 'after'] as const)
+  test(`the navigation is asked for before the app's work, with its last file told ${told} it runs`, async ({
+    page,
+  }) => {
+    await page.addInitScript((late) => {
+      const order: string[] = ((
+        window as unknown as { order: string[] }
+      ).order = []);
+      const append: (this: Element, ...nodes: (Node | string)[]) => void =
+        Reflect.get(Element.prototype, 'append');
+      Element.prototype.append = function (...nodes) {
+        for (const node of nodes)
+          if (
+            node instanceof HTMLLinkElement &&
+            node.href.includes('/app-navigation-') &&
+            // The app asks for it again as it uses it.
+            !order.includes('navigation')
+          )
+            order.push('navigation');
+        append.apply(this, nodes);
+      };
+      // React looks for it as its module runs.
+      Object.defineProperty(window, '__REACT_DEVTOOLS_GLOBAL_HOOK__', {
+        get: () => void (order.includes('app') || order.push('app')),
+      });
+      if (late)
+        document.addEventListener(
+          'load',
+          (event) => {
+            const { href } = event.target as HTMLLinkElement;
+            if (href?.includes('/app-library-'))
+              event.stopImmediatePropagation();
+          },
+          true,
+        );
+    }, told === 'after');
+    await page.route('**/assets/app-library-*.js', async (route) => {
+      // As on a slow connection: the last, once the words are asked for.
+      await page.waitForFunction(() =>
+        document.querySelector('link[href*="/i18n-"]'),
+      );
+      await route.continue();
+    });
+    await page.goto(`${previewBase}plan?lang=en`);
+    await taken(page);
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { order: string[] }).order,
+      ),
+    ).toEqual(['navigation', 'app']);
+  });
 
 /** Gives the page a file by Import. */
 // What the app does without a connection from its first instant on.
