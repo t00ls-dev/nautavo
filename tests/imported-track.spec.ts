@@ -106,7 +106,7 @@ test('an import says so once, and a later failed import shows its error alone', 
     .poll(() =>
       page.evaluate(() => (window as unknown as { seen: string[] }).seen),
     )
-    .toEqual(['Route ready.']);
+    .toEqual(['Reading file…', 'Route ready.']);
   await expect(line).toHaveAttribute('aria-live', 'off');
   // A file that is not a track: its error alone, the earlier notice gone.
   await page.locator('#import').setInputFiles({

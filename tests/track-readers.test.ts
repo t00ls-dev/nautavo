@@ -134,7 +134,7 @@ for (const [format, made] of [
     const refused = new Set<string>();
     for (let seed = 0; seed < 400; seed++) {
       const result = agree(made(seed), `${format} of seed ${seed}`);
-      if ('refused' in result) refused.add(result.refused!);
+      if ('refused' in result) refused.add(result.refused);
       else tracks++;
     }
     // They are worth comparing: most can be read, and some cannot, each for
