@@ -12,9 +12,14 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - Add favorite no longer replaces a favorite that has the same name without asking: choose Replace favorite or Use another name. Cancel keeps everything as it was.
 - Undo, after deleting a saved route or a favorite place, waits while the page is hidden, such as when you switch apps, and its 8 seconds go on when you return.
 - Favorite places deleted one after another share one Undo, which brings them all back, for 8 seconds after the last one. If one cannot come back, such as when its name is in use again, the message says which.
+- Open another route? has its two buttons side by side, of the same width.
+- In My account, the email row is a little shorter and grows only when its message needs more room.
 
 ### Fixed
 
+- Before you go has a close button, which returns to planning without starting navigation. Closed that way or with Escape, it no longer keeps the options changed in it.
+- With the phone sideways, the legend of the route's colors shows beside the open route panel.
+- A wrong code is marked by the red border of its boxes alone, no longer by a dark band over the digits. Typing still replaces it.
 - Screen readers now say what they missed: Plan's status while the route panel is closed, how Grade, Surface, Crossings, Shoulder and Attention load or fail on the map, the points of a route that are off the road, and each answer of Elevation here. The wait for the weather's usage limit is no longer read again every second.
 - Grade says on the map that its elevation is loading, or that it failed, with Try again, instead of showing its scale with no colors on the route. Elevation here has Try again too.
 - The notice of an imported route says how many points of the file were left out. Plan no longer says that something needs a connection when nobody asked for it.

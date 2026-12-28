@@ -2584,11 +2584,11 @@ body.plan-empty .import-button .button-label {
 .account-section {
   padding-top: 12px;
 }
-/* The address and the sync status share one control and keep their place
-   as the status changes. */
+/* The address and the sync status share one control, which grows with a
+   longer status or larger text. */
 .settings-card > .account-who {
   position: relative;
-  min-height: 84px;
+  min-height: 80px;
   padding-block: 10px;
 }
 .account-who > button {
@@ -2597,11 +2597,6 @@ body.plan-empty .import-button .button-label {
   border: 0;
   border-radius: 0;
   background: transparent;
-}
-@media (max-width: 479px) {
-  .settings-card > .account-who {
-    min-height: 100px;
-  }
 }
 @media (hover: hover) {
   .account-who:has(> button:not([aria-disabled='true']):hover)
@@ -2940,8 +2935,9 @@ input[aria-invalid='true'] ~ .code-box {
   outline: 3px solid var(--color-focus);
   outline-offset: -3px;
 }
+/* The focus inside the red border, which says alone that the code is wrong. */
 input[aria-invalid='true'] ~ .code-box.current {
-  outline-color: var(--color-danger);
+  outline-offset: -4px;
 }
 /* Where the next digit goes. */
 .code-caret {
@@ -4361,6 +4357,13 @@ dialog.nav-notice.account-delete-sheet::after {
     border-radius: var(--radius-large);
   }
 }
+/* The open sheet covers the map's foot, where the route legend is; held
+   sideways, below, it is beside the map and the legend shows. */
+@media (max-width: 759px), (max-height: 500px) {
+  .planner:not(.panel-closed):not(.map-fullscreen) .route-legend {
+    visibility: hidden;
+  }
+}
 /* Phones in landscape (#252): the sheet becomes a panel on the left, under
    the floating header, with the map beside it; closed, only its handle and
    actions stay, at the bottom left. Its size follows the screen, not drags. */
@@ -4455,6 +4458,24 @@ dialog.nav-notice.account-delete-sheet::after {
     #layers-menu {
     max-height: calc(var(--app-h) - 126px);
   }
+  /* The legend's open list keeps under the tools too, and scrolls over its
+     summary, which stays in view to fold it. */
+  .planner:not(.panel-closed):not(.map-fullscreen) .route-legend-open {
+    max-height: calc(var(--app-h) - 76px);
+    overflow-y: auto;
+    scroll-padding-bottom: 40px;
+  }
+  .planner.map-tools-wrapped:not(.panel-closed):not(.map-fullscreen)
+    .route-legend-open {
+    max-height: calc(var(--app-h) - 126px);
+  }
+  .planner:not(.panel-closed):not(.map-fullscreen)
+    .route-legend-open
+    > .route-legend-toggle {
+    position: sticky;
+    bottom: -6px;
+    background: var(--color-surface);
+  }
 }
 /* The narrowest of them, under 620 px wide. */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 619px) {
@@ -4477,6 +4498,18 @@ dialog.nav-notice.account-delete-sheet::after {
     flex: none;
     width: 56px;
     height: 34px;
+  }
+  /* The legend's scale gives the room of its icons to its limits. */
+  .planner:not(.panel-closed):not(.map-fullscreen) .route-legend-scale-body {
+    grid-template-columns: minmax(0, 170px) auto;
+  }
+  .planner:not(.panel-closed):not(.map-fullscreen)
+    .route-legend-scale-body
+    > .button-icon {
+    display: none;
+  }
+  .planner:not(.panel-closed):not(.map-fullscreen) .route-legend-ticks {
+    grid-column: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -5770,8 +5803,20 @@ input[type='range'].range-input:disabled {
 .route-legend-open .route-legend-arrow {
   transform: rotate(180deg);
 }
+/* A kind's name and its value: on one line, but in the open list on a narrow
+   map, where the value goes whole under the name, which may wrap too. */
+.route-legend-words {
+  display: flex;
+  gap: 0 5px;
+}
+.route-legend-open .route-legend-words {
+  flex-wrap: wrap;
+  min-width: 0;
+  white-space: normal;
+}
 /* A kind's share of the route, after its label (surface). */
 .route-legend-value {
+  white-space: nowrap;
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -5799,7 +5844,8 @@ input[type='range'].range-input:disabled {
    centred on the tick itself. */
 .route-legend-scale-body {
   display: grid;
-  grid-template-columns: 18px 170px auto;
+  /* The bar gives way on the narrowest maps, beside the open panel. */
+  grid-template-columns: 18px minmax(0, 170px) auto;
   grid-template-rows: auto auto;
   align-items: center;
   column-gap: 6px;
@@ -5851,11 +5897,6 @@ input[type='range'].range-input:disabled {
   height: 4px;
   background: currentColor;
   content: '';
-}
-@media (max-width: 759px), (max-height: 500px) {
-  .planner:not(.panel-closed):not(.map-fullscreen) .route-legend {
-    visibility: hidden;
-  }
 }
 
 /* Profile charts (profile-chart.ts): the Elevation row and the activity
@@ -6283,10 +6324,18 @@ dialog.nav-notice::backdrop {
   margin: 0 0 12px;
   font-size: 22px;
 }
-/* Navigation is experimental: a quiet tag beside the notice's title. */
+/* Navigation is experimental: a quiet tag beside the notice's title, or
+   whole under it where the × leaves no room for both. */
+#nav-notice .sheet-head {
+  margin-bottom: 4px;
+}
+#nav-notice-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
 .experimental-tag {
-  display: inline-block;
-  margin-left: 6px;
   padding: 2px 8px;
   border: 1px solid var(--color-border);
   border-radius: 999px;
@@ -6294,7 +6343,6 @@ dialog.nav-notice::backdrop {
   color: var(--color-text-muted);
   font-size: 13px;
   font-weight: 600;
-  vertical-align: middle;
 }
 .nav-notice ul {
   display: grid;
@@ -6335,7 +6383,9 @@ dialog.nav-notice::backdrop {
 #favorite-replace,
 #favorite-cancel,
 #save-confirm,
-#save-cancel {
+#save-cancel,
+#replace-confirm,
+#replace-cancel {
   width: 100%;
   min-height: 52px;
   border-radius: var(--radius-large);
@@ -6357,6 +6407,17 @@ dialog.nav-notice::backdrop {
 #favorite-cancel,
 #save-cancel {
   margin-top: 8px;
+}
+/* Open another route?: its two choices side by side, of one width; one goes
+   under the other only where larger text leaves no room for both. */
+.replace-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.replace-actions > button {
+  flex: 1 1 0;
+  min-width: min-content;
 }
 /* Save route sheet (#301): the name the route is saved under. */
 .save-dialog h2 {

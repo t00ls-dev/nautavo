@@ -339,7 +339,6 @@ const pt: Record<string, string> = {
   'Enter the code we sent to your email':
     'Digite o código que enviamos para seu e-mail',
   'Confirm code': 'Confirmar código',
-  'The sixth digit signs you in.': 'O sexto dígito conclui a entrada.',
   'Confirm code signs you in.': 'Confirmar código conclui a entrada.',
   'Too many attempts. Try again later.':
     'Pedidos demais. Tente de novo mais tarde.',

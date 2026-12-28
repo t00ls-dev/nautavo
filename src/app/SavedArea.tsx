@@ -81,12 +81,14 @@ function ReplaceDialog({
             'The route you are editing is not saved. Opening this one replaces it; Undo brings it back.',
           )}
         </p>
-        <button id="replace-confirm" className="primary" value="open">
-          {t('Open route')}
-        </button>
-        <button id="replace-cancel" value="cancel">
-          {t('Cancel')}
-        </button>
+        <div className="replace-actions">
+          <button id="replace-confirm" className="primary" value="open">
+            {t('Open route')}
+          </button>
+          <button id="replace-cancel" value="cancel">
+            {t('Cancel')}
+          </button>
+        </div>
       </form>
     </dialog>
   );

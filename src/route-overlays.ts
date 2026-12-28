@@ -241,19 +241,27 @@ export function setupRouteOverlays(
   const legendBox = document.createElement('div');
   legendBox.className = 'route-legend map-control';
   legendBox.hidden = true;
-  mapCorner(map, 'bottom-left').append(legendBox);
+  const corner = mapCorner(map, 'bottom-left');
+  corner.append(legendBox);
   // The legend wraps its items before reaching the credits button at the
-  // bottom right: 10 px margins on both sides, the 44 px button and 10 px
-  // between them.
+  // bottom right: the 44 px button, 10 px between them, and what each corner
+  // keeps from the map's edges (10 px, a notch's safe areas and, held
+  // sideways, the open panel).
   const fitLegend = () => {
-    legendBox.style.maxWidth = `${Math.max(120, map.size().x - 74)}px`;
-  };
-  fitLegend();
-  new ResizeObserver(() => {
-    fitLegend();
+    const right = getComputedStyle(mapCorner(map, 'top-right')).right;
+    const room = map.size().x - corner.offsetLeft - parseFloat(right) - 54;
+    const width = `${Math.max(120, room)}px`;
+    if (legendBox.style.maxWidth === width) return;
+    legendBox.style.maxWidth = width;
     drawLegend();
-  }).observe(map.container);
-  /** Says what the legend does: an open panel hides the legend on phones. */
+  };
+  new ResizeObserver(fitLegend).observe(map.container);
+  // The panel opened or closed.
+  new MutationObserver(fitLegend).observe(document.body, {
+    attributes: true,
+    attributeFilter: ['class'],
+  });
+  /** Says what the legend does: an open panel hides it on upright phones. */
   const live = liveRegion(map.container);
   /** The coloring last spoken of, its status then, what was said of it and
    * whether that counts down. */
@@ -395,7 +403,8 @@ export function setupRouteOverlays(
    * The legend of the coloring shown: its status while loading or failed,
    * a scale (grade), or its kinds on one line. Kinds that do not fit on one
    * line fold into a one-line summary (the coloring's icon, name and
-   * total) that opens them as a list over the map: a legend never wraps.
+   * total) that opens them as a list over the map: only there may a kind's value
+   * go under its name, where both do not fit.
    */
   function drawLegend() {
     const coloring = legendOf;
@@ -473,12 +482,11 @@ export function setupRouteOverlays(
       coloring.legend.map(({ kind, label, icon: name }) => {
         const item = document.createElement(focus ? 'button' : 'span');
         item.className = 'route-legend-item';
-        item.append(
-          name ? kindIcon(kind, name) : swatch(kind),
-          text('span', label),
-        );
+        const words = text('span', '', 'route-legend-words');
+        words.append(text('span', label));
         const value = coloring.legendValue?.(kind);
-        if (value) item.append(text('span', value, 'route-legend-value'));
+        if (value) words.append(text('span', value, 'route-legend-value'));
+        item.append(name ? kindIcon(kind, name) : swatch(kind), words);
         if (focus) {
           (item as HTMLButtonElement).type = 'button';
           item.classList.add('route-legend-focus');
@@ -491,7 +499,10 @@ export function setupRouteOverlays(
     legendBox.hidden = false;
     // Measured in the interface language: translation would widen it later.
     translateDocument(legendBox);
-    if (legendBox.scrollWidth <= legendBox.clientWidth + 1) return;
+    // By the last kind's own edge: a scroll width is rounded to whole pixels.
+    const edge = (part: Element) => part.getBoundingClientRect().right;
+    const last = legendBox.lastElementChild;
+    if (!last || edge(last) <= edge(legendBox)) return;
     // Too wide for one line: the summary, and the list when open.
     const toggle = document.createElement('button');
     toggle.type = 'button';
