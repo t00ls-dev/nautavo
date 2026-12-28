@@ -414,8 +414,8 @@ export async function calculate(
   const [first, firstName] = ROUTERS[primary],
     [second, secondName] = ROUTERS[primary === 'osrm' ? 'valhalla' : 'osrm'];
   const live = () => isCurrent() && !signal?.aborted;
+  // One given up while it waits leaves its turn to the next.
   return routingQueue.run(async () => {
-    if (!live()) throw new Error('Superseded route');
     try {
       const route = await first(
         state,
@@ -452,7 +452,7 @@ export async function calculate(
         );
       }
     }
-  });
+  }, live);
 }
 
 /** How much longer a route is, in ratio and meters, to count as a detour. */

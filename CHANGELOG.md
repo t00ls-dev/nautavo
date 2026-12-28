@@ -6,6 +6,10 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ## 2026-12-28
 
+### Changed
+
+- A route opened by a link is calculated at once, almost a second sooner.
+
 ### Fixed
 
 - Screen readers now say what they missed: Plan's status while the route panel is closed, how Grade, Surface, Crossings, Shoulder and Attention load or fail on the map, the points of a route that are off the road, and each answer of Elevation here. The wait for the weather's usage limit is no longer read again every second.

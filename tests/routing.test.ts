@@ -447,6 +447,34 @@ describe('routing adapters', () => {
     await vi.runAllTimersAsync();
     expect(fetch).toHaveBeenCalledTimes(1);
   });
+  it('a route given up while it waits in the queue leaves its turn to the next', async () => {
+    vi.useFakeTimers();
+    const starts: number[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => {
+        starts.push(Date.now());
+        return Promise.resolve(response(osrm));
+      }),
+    );
+    await Promise.all([calculate(osrmFirst()), vi.runAllTimersAsync()]);
+    // Links opened in a row, each over the one before it.
+    let latest = 0;
+    const routes = [1, 2, 3, 4].map((link) => {
+      latest = link;
+      return calculate(osrmFirst(), () => latest === link);
+    });
+    const settled = Promise.allSettled(routes);
+    await vi.runAllTimersAsync();
+    expect((await settled).map(({ status }) => status)).toEqual([
+      'rejected',
+      'rejected',
+      'rejected',
+      'fulfilled',
+    ]);
+    expect(starts).toHaveLength(2);
+    expect(starts[1] - starts[0]).toBe(1500);
+  });
   it('awaits a slow answer: nothing cancels a route for taking long', async () => {
     vi.useFakeTimers();
     const fetch = vi.fn().mockImplementationOnce(slowServer(osrm));
