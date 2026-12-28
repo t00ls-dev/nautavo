@@ -2918,8 +2918,9 @@ input[aria-invalid='true'] ~ .code-box {
   outline: 3px solid var(--color-focus);
   outline-offset: -3px;
 }
+/* The focus inside the red border, which says alone that the code is wrong. */
 input[aria-invalid='true'] ~ .code-box.current {
-  outline-color: var(--color-danger);
+  outline-offset: -4px;
 }
 /* Where the next digit goes. */
 .code-caret {
