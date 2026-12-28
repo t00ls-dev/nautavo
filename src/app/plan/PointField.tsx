@@ -137,8 +137,8 @@ export function PointField({
   const [refused, setRefused] = useState<string | null>(null);
   const narrow = useMedia(NARROW);
   const resting = useRef<ReturnType<typeof setTimeout>>(undefined);
-  /** Whether what was typed rested and became the point, its field in use. */
-  const rested = useRef(false);
+  /** Whether the field has a text that the point is still to be set by. */
+  const unsettled = useRef(false);
   const { key } = point;
 
   const tell = (text: string, error = false) => {
@@ -191,14 +191,13 @@ export function PointField({
     told.current = '';
     setMessage(NOTHING_SAID);
     planner.type(index, text);
+    unsettled.current = planner.snapshot().points[index].typed;
     clearTimeout(resting.current);
-    rested.current = false;
     if (parseCoordinates(text))
-      resting.current = setTimeout(() => {
-        rested.current =
-          planner.typeCoordinates(latest.current.index) &&
-          document.activeElement === input.current;
-      }, COORDINATES_REST);
+      resting.current = setTimeout(
+        () => planner.typeCoordinates(latest.current.index),
+        COORDINATES_REST,
+      );
   };
   // What the field's place in the route changes in what follows.
   const now = {
@@ -215,6 +214,18 @@ export function PointField({
   const latest = useRef(now);
   useLayoutEffect(() => {
     latest.current = now;
+  });
+  // Whatever sets the point by what was typed (Enter, leaving the field, the
+  // text at rest, before React or after) ends the search, here alone: it is
+  // never open for a point already set by it. The session is asked, for as
+  // React takes the page over the properties are still those before the text.
+  useLayoutEffect(() => {
+    if (!unsettled.current) return;
+    const { typed, coord } = planner.snapshot().points[index];
+    if (typed) return;
+    unsettled.current = false;
+    // Once React is done, for the focus moves with it.
+    if (coord && searching) queueMicrotask(() => latest.current.leave());
   });
   // The rest of the page is out of reach meanwhile, and given back before an
   // area comes over it, which has its own say of that (src/app/plan/Beneath.tsx).
@@ -538,11 +549,15 @@ export function PointField({
               type(target.value);
             }}
             onBlur={() => {
-              // Coordinates need nothing more of the search, also those that
-              // rested and are the point already.
-              const done = planner.typeCoordinates(index) || rested.current;
-              rested.current = false;
-              if (done) leave();
+              // Opened again for coordinates already taken, the search ends
+              // with Tab as it does for those just typed. A phone's keyboard
+              // put down sends no Tab, and leaves its places to be read.
+              if (
+                !planner.typeCoordinates(index) &&
+                'keyboard' in document.body.dataset &&
+                parseCoordinates(point.value)
+              )
+                leave();
             }}
           />
           <IconButton

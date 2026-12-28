@@ -661,6 +661,27 @@ for (const viewport of [PHONE, { width: 852, height: 393 }])
             /^-22\.93\d*, -43\.22\d*$/,
           );
         });
+    // Enter does nothing before React listens: the text itself is the point.
+    for (const when of ['before React', 'as React comes', 'right after'])
+      test(`coordinates with Enter ${when} end their search`, async ({
+        page,
+      }) => {
+        const react = await openHeld(page, 'plan');
+        await page.locator('#location-0').fill('-22.93, -43.24');
+        if (when === 'before React') await page.keyboard.press('Enter');
+        react();
+        if (when === 'right after') await taken(page);
+        if (when !== 'before React') await page.keyboard.press('Enter');
+        await taken(page);
+        await expect(page.locator('#location-0')).toHaveValue(
+          '-22.930000, -43.240000',
+        );
+        await expect(page.locator('li.searching')).toHaveCount(0);
+        await expect(page.locator('[inert]')).toHaveCount(0);
+        await page.locator('#location-1').fill('-22.93, -43.22');
+        await page.locator('#location-1').press('Tab');
+        await expect(page.locator('#navigate')).toBeEnabled();
+      });
     test('both points typed before React make the route', async ({ page }) => {
       const react = await openHeld(page, 'plan');
       for (const [i, text] of ['-22.93, -43.24', '-22.93, -43.22'].entries()) {

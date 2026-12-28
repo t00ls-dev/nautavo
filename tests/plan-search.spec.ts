@@ -719,27 +719,19 @@ for (const size of [PHONE, { width: 852, height: 393 }])
   for (const key of ['Tab', 'Shift+Tab']) {
     const at = `${key} at ${size.width}x${size.height}`;
 
-    test(`coordinates end the search as they are left, at once or rested: ${at}`, async ({
+    test(`coordinates end the search as they are left: ${at}`, async ({
       browser,
     }) => {
       const page = await plan(browser, { size });
-      for (const rest of [0, 900]) {
-        await field(page).tap();
-        await field(page).fill('-22.93, -43.24');
-        await expect(screen(page)).toBeVisible();
-        // Rested, they are the point already, with the field still in use.
-        if (rest) {
-          await expect(field(page)).toHaveValue('-22.930000, -43.240000');
-          await expect(screen(page)).toBeVisible();
-        }
-        await page.keyboard.press(key);
-        await expect(screen(page)).toHaveCount(0);
-        await expect(page.locator('[inert]')).toHaveCount(0);
-        await expect(field(page)).toHaveValue('-22.930000, -43.240000');
-        await field(page, 1).tap();
-        await expect(field(page, 1)).toBeFocused();
-        await page.keyboard.press('Escape');
-      }
+      await field(page).tap();
+      await field(page).fill('-22.93, -43.24');
+      await expect(screen(page)).toBeVisible();
+      await page.keyboard.press(key);
+      await expect(screen(page)).toHaveCount(0);
+      await expect(page.locator('[inert]')).toHaveCount(0);
+      await expect(field(page)).toHaveValue('-22.930000, -43.240000');
+      await field(page, 1).tap();
+      await expect(field(page, 1)).toBeFocused();
     });
 
     for (const what of ['nothing typed', 'an address', 'a search on its way'])
@@ -781,6 +773,69 @@ for (const size of [PHONE, { width: 852, height: 393 }])
         );
       });
   }
+
+// Whatever makes the point of what was typed ends the search over the page.
+for (const size of [PHONE, { width: 852, height: 393 }])
+  for (const [how, settle] of [
+    ['at rest', async () => {}],
+    ['by Enter', (page: Page) => page.keyboard.press('Enter')],
+    [
+      'by Enter once at rest',
+      async (page: Page) => {
+        await expect(field(page)).toHaveValue('-22.930000, -43.240000');
+        await page.keyboard.press('Enter');
+      },
+    ],
+    ['by their choice', (page: Page) => options(page).first().tap()],
+  ] as const)
+    test(`coordinates taken ${how} end the search, which opens again to change them, at ${size.width}x${size.height}`, async ({
+      browser,
+    }) => {
+      const page = await plan(browser, { size });
+      await field(page).tap();
+      await field(page).fill('-22.93, -43.24');
+      await settle(page);
+      await expect(field(page)).toHaveValue('-22.930000, -43.240000');
+      await expect(screen(page)).toHaveCount(0);
+      await expect(page.locator('[inert]')).toHaveCount(0);
+      await expect(page.locator('.point-number').first()).toBeFocused();
+      // For the point it has, the search stays until something else is typed.
+      await field(page).tap();
+      await expect(screen(page)).toBeVisible();
+      await page.waitForTimeout(900);
+      await expect(screen(page)).toBeVisible();
+      // So it does as a phone's keyboard is put down; Tab passes it by.
+      await field(page).evaluate((input) => input.blur());
+      await page.waitForTimeout(400);
+      await expect(screen(page)).toBeVisible();
+      await field(page).tap();
+      await page.keyboard.press('Tab');
+      await expect(screen(page)).toHaveCount(0);
+      await expect(page.locator('[inert]')).toHaveCount(0);
+      await field(page).tap();
+      await field(page).fill('-22.95, -43.2');
+      await expect(field(page)).toHaveValue('-22.950000, -43.200000');
+      await expect(screen(page)).toHaveCount(0);
+    });
+
+test('a search left with a text opens again for the point set on the map since', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  await field(page).tap();
+  await field(page).fill(TYPED);
+  await page.keyboard.press('Escape');
+  await expect(screen(page)).toHaveCount(0);
+  await mapReady(page);
+  await field(page).tap();
+  await options(page).filter({ hasText: 'Choose on map' }).tap();
+  await page.getByRole('button', { name: 'Confirm' }).tap();
+  await expect(field(page)).not.toHaveValue(TYPED);
+  await page.locator('#panel-toggle').tap();
+  await field(page).tap();
+  await page.waitForTimeout(300);
+  await expect(screen(page)).toBeVisible();
+});
 
 test('coordinates typed are offered, and taken by Enter', async ({
   browser,
