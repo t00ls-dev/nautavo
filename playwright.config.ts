@@ -36,8 +36,16 @@ export default defineConfig({
   // each worker busy, so more workers than cores gain nothing. Tests must
   // stay independent.
   workers: Math.max(2, availableParallelism()),
-  // CI shards write blob reports that the merge-reports job combines.
-  reporter: process.env.CI ? 'blob' : 'list',
+  // CI shards write blob reports that the merge-reports job combines, in one
+  // folder: each has its shard's name, or it would take another's place.
+  reporter: process.env.CI
+    ? [
+        [
+          'blob',
+          shard ? { fileName: `report-${shard.replace('/', '-')}.zip` } : {},
+        ],
+      ]
+    : 'list',
   use: {
     browserName: 'chromium',
     launchOptions: { args: ['--no-sandbox'] },

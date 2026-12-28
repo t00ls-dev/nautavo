@@ -1,10 +1,12 @@
 // How long each browser spec takes in CI, for its shards to take about the
 // same (tests/browser-shards.ts). It writes tests/browser-seconds.json anew:
-//   node scripts/browser-seconds.mjs [CI run IDs]
-// Without IDs, the newest 10 green CI runs. Only a run of the last day counts,
-// as GitHub keeps the shards' reports that long. A file's seconds are its
-// tests' one after the other, the median of the runs that have it; a file no
-// longer in tests/ is left out. It downloads with `gh` into an ignored folder.
+//   node scripts/browser-seconds.mjs [branch, or CI run IDs]
+// It reads the newest 10 green CI runs of the branch (main, if none is named)
+// or the runs given. Only a run of the last day counts, as GitHub keeps the
+// shards' reports that long; one with only some of them stops it, as its files
+// would be missing from the list. A file's seconds are its tests' one after
+// the other, the median of the runs that have it; a file no longer in tests/
+// is left out. It downloads with `gh` into an ignored folder.
 import { execFileSync } from 'node:child_process';
 import {
   existsSync,
@@ -25,13 +27,20 @@ const run = (tool, args, env) =>
     env: { ...process.env, ...env },
   });
 
-const given = process.argv.slice(2);
-const ids = given.length
-  ? given
+/** The shards each run has, as the workflow says. */
+const SHARDS = Number(
+  /shardTotal: \[(\d+)\]/.exec(
+    readFileSync('.github/workflows/ci.yml', 'utf8'),
+  )?.[1],
+);
+
+const [first = 'main', ...others] = process.argv.slice(2);
+const ids = /^\d+$/.test(first)
+  ? [first, ...others]
   : JSON.parse(
       run('gh', [
-        ...['run', 'list', '--workflow', 'ci.yml', '--status', 'success'],
-        ...['--limit', '10', '--json', 'databaseId'],
+        ...['run', 'list', '--workflow', 'ci.yml', '--branch', first],
+        ...['--status', 'success', '--limit', '10', '--json', 'databaseId'],
       ]),
     ).map(({ databaseId }) => String(databaseId));
 
@@ -55,6 +64,9 @@ for (const id of ids) {
     // `gh` gives each artifact a folder; Playwright reads one with them all.
     for (const file of globSync(`${blobs}/*/*.zip`))
       renameSync(file, `${blobs}/${basename(file)}`);
+    const kept = globSync(`${blobs}/*.zip`).length;
+    if (kept !== SHARDS)
+      throw new Error(`${id}: ${kept} shard reports of ${SHARDS}.`);
     run('npx', ['playwright', 'merge-reports', '--reporter', 'json', blobs], {
       PLAYWRIGHT_JSON_OUTPUT_NAME: report,
     });

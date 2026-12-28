@@ -1,36 +1,78 @@
-import { globSync } from 'node:fs';
-import { expect, it } from 'vitest';
-import {
-  BROWSER_SECONDS,
-  browserShards,
-  shardFiles,
-  SHARDS,
-} from './browser-shards';
+// @vitest-environment node
+import type { PlaywrightTestConfig } from '@playwright/test';
+import { globSync, readdirSync } from 'node:fs';
+import { afterEach, expect, it, vi } from 'vitest';
+import { BROWSER_SECONDS, browserShards, SHARDS } from './browser-shards';
 import { readRepoFile, repoPath } from './repo-files';
+
+afterEach(() => vi.unstubAllEnvs());
 
 /** Every browser spec, as Playwright finds them without a shard. */
 const SPECS = globSync('**/*.spec.ts', { cwd: repoPath('tests') }).sort();
-const shards = Array.from({ length: SHARDS }, (_, i) =>
-  shardFiles(`${i + 1}/${SHARDS}`),
-);
+const EACH = Array.from({ length: SHARDS }, (_, i) => i + 1);
+/** What Playwright is given in CI, for a shard or, without one, for them all. */
+async function configOf(shard?: string): Promise<PlaywrightTestConfig> {
+  vi.stubEnv('CI', 'true');
+  vi.stubEnv('BROWSER_SHARD', shard);
+  vi.resetModules();
+  return (await import('../playwright.config')).default;
+}
+async function shardConfigs(): Promise<PlaywrightTestConfig[]> {
+  const configs: PlaywrightTestConfig[] = [];
+  // One after the other: each reads the shard as it loads.
+  for (const index of EACH) configs.push(await configOf(`${index}/${SHARDS}`));
+  return configs;
+}
 
-it('runs every browser spec in one shard of CI, and only one', () => {
+it('gives Playwright every browser spec in one shard, and only one', async () => {
   expect(SPECS.length).toBeGreaterThan(SHARDS);
-  expect(shards.flat().sort()).toEqual(SPECS);
+  const given = (await shardConfigs()).flatMap((config) => config.testMatch);
+  expect(given.sort()).toEqual(SPECS.map((file) => `**/tests/${file}`));
+});
+
+it('has only specs that Playwright reads by their plain name', () => {
+  // It takes each name as a pattern, whatever its case: brackets would match
+  // another file or none, and a capital the file of the same name without it.
+  const specs = readdirSync(repoPath('tests'), {
+    recursive: true,
+    encoding: 'utf8',
+  }).filter((file) => /\.spec\.[^.]+$/i.test(file));
+  expect(specs.filter((file) => !/^[a-z0-9-]+\.spec\.ts$/.test(file))).toEqual(
+    [],
+  );
+});
+
+it('changes nothing else for a shard but the name of its report', async () => {
+  const whole = await configOf();
+  const shards = await shardConfigs();
+  const { testMatch, reporter } = whole;
+  for (const shard of shards)
+    expect({ ...shard, testMatch, reporter }).toEqual(whole);
+  // One folder holds them all before they are merged.
+  expect(shards.map(({ reporter }) => reporter)).toEqual(
+    EACH.map((index) => [
+      ['blob', { fileName: `report-${index}-${SHARDS}.zip` }],
+    ]),
+  );
 });
 
 it('asks CI for the shards there are, each once', () => {
+  // The whole matrix: an `exclude` would leave a shard out.
   const ci = readRepoFile('.github/workflows/ci.yml');
-  const each = Array.from({ length: SHARDS }, (_, i) => i + 1).join(', ');
   expect(ci).toContain(
-    `shardIndex: [${each}]\n        shardTotal: [${SHARDS}]`,
+    [
+      '      matrix:',
+      `        shardIndex: [${EACH.join(', ')}]`,
+      `        shardTotal: [${SHARDS}]`,
+      '    steps:',
+    ].join('\n'),
   );
   expect(ci).toContain(
     'BROWSER_SHARD: ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}',
   );
 });
 
-it('refuses a shard that is not there', () => {
+it('refuses a shard that is not there', async () => {
   for (const shard of [
     '',
     '1',
@@ -38,7 +80,7 @@ it('refuses a shard that is not there', () => {
     `${SHARDS + 1}/${SHARDS}`,
     '1/4',
   ])
-    expect(() => shardFiles(shard)).toThrow('BROWSER_SHARD');
+    await expect(configOf(shard)).rejects.toThrow('BROWSER_SHARD');
 });
 
 it('keeps a time only for a spec that exists', () => {
@@ -55,6 +97,8 @@ it('gives a spec not measured yet a shard, whatever its name', () => {
 
 it('keeps the two longest users of the database of accounts apart', () => {
   // One waits while the other empties it.
-  const shard = shards.find((files) => files.includes('sync.spec.ts'));
+  const shard = browserShards(SPECS).find((files) =>
+    files.includes('sync.spec.ts'),
+  );
   expect(shard).not.toContain('account.spec.ts');
 });
