@@ -4377,8 +4377,8 @@ for (const { language, width, words } of [
     });
     await page.clock.install();
     const resend = page.locator('#account-delete-resend');
+    await pauseClock(page);
     await askForDeletion(page);
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500));
     await expect(noticeOf(page)).toHaveText(words.sent);
     await expect(resend).toHaveText(words.left(60));
     await expect(resend).toHaveAttribute('aria-disabled', 'true');
