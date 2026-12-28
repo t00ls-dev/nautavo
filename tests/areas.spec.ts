@@ -59,24 +59,30 @@ async function routed(page: Page, language: 'en' | 'pt' = 'en') {
  * The requests a route makes by itself once it is ready: the automatic
  * departure's weather and, 2 s later, the detour comparison of Avoid unpaved
  * roads (docs/NETWORK.md), the same route asked for without avoiding them.
- * Listen before the route is made, for a route through longitude `through`.
+ * Listen before the route is made; `to`, the longitude it ends at, tells it
+ * from the route before, whose weather may still be on its way.
  */
-const ownRequests = (page: Page, through = '') =>
-  Promise.all([
-    page.waitForRequest(
-      (request) =>
-        request.url().includes('api.open-meteo.com') &&
-        request.url().includes(through),
-    ),
+const ownRequests = (page: Page, to?: number) => {
+  const ends = (lon: unknown) => to === undefined || Number(lon) === to;
+  return Promise.all([
     page.waitForRequest((request) => {
-      const url = decodeURIComponent(request.url());
+      const { host, searchParams } = new URL(request.url());
       return (
-        url.includes('/route?json=') &&
-        url.includes(through) &&
-        !url.includes('exclude_unpaved')
+        host === 'api.open-meteo.com' &&
+        ends(searchParams.get('longitude')?.split(',').at(-1))
       );
     }),
+    page.waitForRequest((request) => {
+      const { pathname, searchParams } = new URL(request.url());
+      const asked = searchParams.get('json');
+      if (!pathname.endsWith('/route') || !asked) return false;
+      const { locations } = JSON.parse(asked) as {
+        locations: { lon: number }[];
+      };
+      return !asked.includes('exclude_unpaved') && ends(locations.at(-1)?.lon);
+    }),
   ]);
+};
 
 /** What the planner keeps: its route, link, map view, scroll and sheet. */
 const planner = (page: Page) =>
@@ -645,7 +651,7 @@ test('turning the phone and changing area keep the draft and route nothing again
   await page.setViewportSize({ width: 320, height: 568 });
   await routed(page, 'pt');
   // An unsaved change: the destination typed anew and routed.
-  const own = ownRequests(page, '-43.2');
+  const own = ownRequests(page, -43.2);
   await page.locator('#location-1').fill('-22.92, -43.20');
   await page.locator('#location-1').press('Tab');
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
