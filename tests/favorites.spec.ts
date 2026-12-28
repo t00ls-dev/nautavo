@@ -93,6 +93,49 @@ async function saveFavorite(
   await openArea(page, 'plan');
 }
 
+test('an approximate favorite can be adjusted on the map before it is saved', async ({
+  page,
+}) => {
+  await page.route(geocodeRoute('search'), (route) =>
+    route.fulfill({
+      json: [
+        {
+          lat: '-22.9',
+          lon: '-43.1',
+          category: 'highway',
+          name: 'Rua das Acácias',
+          display_name: 'Rua das Acácias, Rio de Janeiro, Brasil',
+          address: {
+            road: 'Rua das Acácias',
+            city: 'Rio de Janeiro',
+            country: 'Brasil',
+          },
+        },
+      ],
+    }),
+  );
+  await page.goto(base);
+  await mapReady(page);
+  const initial = await page.locator('#location-0').inputValue();
+  await openFavorites(page);
+  await page.locator('#add-favorite').click();
+  const sheet = page.locator('#favorite-dialog');
+  const where = sheet.locator('#favorite-where');
+  await sheet.locator('#favorite-name').fill('Test place');
+  await where.fill('134 Rua das Acácias');
+  await where.press('Enter');
+  await sheet.getByRole('button', { name: /Number not found/ }).click();
+  const picker = page.locator('.placement-bar');
+  await expect(picker).toBeVisible();
+  await picker.getByRole('button', { name: 'Confirm' }).click();
+  await expect(sheet).toBeVisible();
+  await expect(where).toHaveValue('-22.90000, -43.10000');
+  await expect(sheet.locator('#favorite-name')).toHaveValue('Test place');
+  await expect(page.locator('#location-0')).toHaveValue(initial);
+  await sheet.locator('#favorite-save').click();
+  await expect(page.locator('#favorite-list')).toContainText('Test place');
+});
+
 test('a favorite is reused, renamed and deleted, never in the link', async ({
   page,
 }) => {

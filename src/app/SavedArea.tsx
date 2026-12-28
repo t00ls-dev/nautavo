@@ -266,7 +266,7 @@ function Places() {
                 {
                   icon: 'edit',
                   label: `Edit favorite: ${name}`,
-                  run: () => changeFavorite(favorite),
+                  run: () => changeFavorite(favorite, show),
                 },
                 {
                   icon: 'trash',
@@ -282,7 +282,7 @@ function Places() {
         id="add-favorite"
         icon="plus"
         label="Add favorite"
-        onClick={addFavorite}
+        onClick={() => addFavorite(show)}
       />
     </>
   );

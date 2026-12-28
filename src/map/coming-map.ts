@@ -78,6 +78,12 @@ export class ComingMap implements MapPort {
   choose(index: number, done: (chosen: Coord) => void): void {
     this.ask((map) => map.choose(index, done));
   }
+  pick(coord: Coord, done: (chosen: Coord | null) => void): void {
+    void this.settled.then(() => {
+      if (this.map) this.map.pick(coord, done);
+      else done(null);
+    });
+  }
   showActivity(activity: Activity | null): void {
     this.ask((map) => map.showActivity(activity));
   }

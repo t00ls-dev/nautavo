@@ -129,6 +129,7 @@ export class MapLibrePort implements MapPort {
   private markers: MapMarker[] = [];
   private shown: MapPoints = { points: [], selected: 0, locked: false };
   /** The point the crosshair is placing, which it draws itself. */
+  private picking = false;
   private placing: number | null = null;
   /** A finger or the mouse is down on the map. */
   private pressing = false;
@@ -250,7 +251,7 @@ export class MapLibrePort implements MapPort {
     const { crosshair, inserting } = this.tools ?? {};
     const placed =
       this.placing === null
-        ? inserting
+        ? inserting || this.picking
         : shown.points.some(({ key }) => key === this.placing);
     if (crosshair?.active && (shown.locked || !placed)) crosshair.cancel();
     // A marker drawn again under a finger would lose its drag: after it.
@@ -275,6 +276,18 @@ export class MapLibrePort implements MapPort {
       this.placing = null;
       this.draw();
       if (chosen) done(chosen);
+    });
+  }
+  pick(coord: Coord, done: (chosen: Coord | null) => void): void {
+    if (!this.tools) return done(null);
+    const { crosshair } = this.tools;
+    crosshair.cancel();
+    this.picking = true;
+    addEventListener('popstate', crosshair.cancel);
+    crosshair.start(coord, null, (chosen) => {
+      removeEventListener('popstate', crosshair.cancel);
+      this.picking = false;
+      done(chosen);
     });
   }
   /** Whether a point can leave the route from the map. */

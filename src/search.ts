@@ -1,4 +1,9 @@
-import { type FoundPlace, rankPlaces, type SearchResult } from './places';
+import {
+  type FoundPlace,
+  houseNumbers,
+  rankPlaces,
+  type SearchResult,
+} from './places';
 import type { View } from './default-view';
 import { REGION_PATH, regionView } from './region';
 import { type Coord, meters, serverUrl, validCoord } from './core';
@@ -103,11 +108,20 @@ export async function searchAddress(
     // dropped and the rest shown (#459).
     const entries = d.flatMap(nominatimResult);
     const places = entries.flatMap(({ place }) => (place ? [place] : []));
-    // An answer without the parts of its addresses is listed as it came.
+    const bare = entries.flatMap(({ result, place }) =>
+      place ? [] : [result],
+    );
+    // A result without address parts cannot confirm a house number. Keep
+    // structured addresses ranked even when another entry lacks their parts.
     const results =
-      places.length === entries.length
+      bare.length === 0
         ? rankPlaces(query, places, center, elsewhere)
-        : entries.map(({ result }) => result);
+        : houseNumbers(query).length
+          ? [
+              ...rankPlaces(query, places, center, elsewhere),
+              ...bare.map((result) => ({ ...result, approximate: true })),
+            ]
+          : entries.map(({ result }) => result);
     keep(cache, key, results);
     return results;
   });

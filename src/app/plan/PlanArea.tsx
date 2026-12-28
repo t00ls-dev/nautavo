@@ -168,7 +168,9 @@ function StartOptions() {
 }
 
 /** The points and what changes them all. */
-function Points() {
+function Points({ open }: { open: boolean }) {
+  const { area } = useArea();
+  const canSearch = open && area === 'plan';
   const list = useRef<HTMLOListElement>(null);
   const points = useStore(planner, (view) => view.points);
   const selected = useStore(planner, (view) => view.selected);
@@ -215,6 +217,7 @@ function Points() {
               last={points.length - 1}
               selected={index === selected}
               locked={locked}
+              canSearch={canSearch}
             />
           ))}
         </ol>
@@ -403,7 +406,7 @@ export function PlanArea() {
             <TripCard />
             <RouteTabs />
           </Later>
-          <Points />
+          <Points open={open} />
           <StartOptions />
           <StatusRow past={past} />
           <Notices />

@@ -943,10 +943,7 @@ body:not([data-area='plan']) .sheet > header {
       env(safe-area-inset-left, 0px);
     border: 0;
   }
-}
-@media (max-height: 500px) {
-  .area-head,
-  .help-page:has(> .app-nav) header {
+  .area-head {
     height: 52px;
   }
   /* The brand where Plan's floats over the map (`.planner header`): 8 px
@@ -4462,11 +4459,11 @@ dialog.nav-notice.account-delete-sheet::after {
   .planner .brand {
     margin-right: 4px;
   }
-  :is(.planner, .help-page:has(> .app-nav)) .brand-name {
+  .planner .brand-name {
     width: auto;
     height: 19px;
   }
-  :is(.planner, .help-page:has(> .app-nav)) .brand-icon {
+  .planner .brand-icon {
     width: 26px;
     height: 26px;
     margin-right: 6px;
@@ -4733,10 +4730,6 @@ dialog.nav-notice.account-delete-sheet::after {
 }
 /* Upright phones. */
 @media (max-width: 759px) and (min-height: 501px) {
-  /* The area shown, in the bar. */
-  .app-nav [aria-current] .button-label {
-    font-weight: 700;
-  }
   /* Opening the sheet, the credits rise with it in the same frame, before
      its measured height catches up. */
   .planner:not(.panel-closed):not(.sheet-dragging):not(.map-fullscreen)
@@ -5105,6 +5098,18 @@ dialog.nav-notice.account-delete-sheet::after {
   /* The page scrolls behind the bar: what the keyboard reaches stops above. */
   .help-page:has(> .app-nav) main :is(a, button, summary) {
     scroll-margin-bottom: calc(var(--nav-bar) + 8px);
+  }
+  .help-page:has(> .app-nav) header {
+    height: 52px;
+  }
+  .help-page:has(> .app-nav) .brand-icon {
+    width: 26px;
+    height: 26px;
+    margin-right: 6px;
+  }
+  .help-page:has(> .app-nav) .brand-name {
+    width: auto;
+    height: 19px;
   }
 }
 /* Navi, the mascot, greets beside Create a route: a card with the section's

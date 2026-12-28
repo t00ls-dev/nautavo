@@ -425,6 +425,18 @@ describe('the text of an address, read by its order', () => {
       ]);
   });
 
+  it.each(['Rua das Acácias,134', '134 Rua das Acácias'])(
+    'distinguishes a confirmed number from a street-only result for %s',
+    (query) => {
+      const found = [road('Rua das Acácias'), at('Rua das Acácias', '134')];
+      expect(listed(query, found)).toEqual([
+        'Rua das Acácias, 134',
+        '~ Rua das Acácias',
+      ]);
+      expect(listed(query, found.slice(0, 1))).toEqual(['~ Rua das Acácias']);
+    },
+  );
+
   it('another street with the number is never the address', () => {
     for (const query of ['Rua das Acácias, 134', '134 Rua das Acácias'])
       expect(

@@ -487,6 +487,33 @@ describe('the page', () => {
     ]);
   });
 
+  it.each(['Rua dos Pinheiros,134', '134 Rua dos Pinheiros'])(
+    'keeps a confirmed number ahead of an unstructured result for %s',
+    async (query) => {
+      const bare = {
+        lat: '-23.56',
+        lon: '-46.68',
+        display_name: 'Rua dos Pinheiros, São Paulo',
+      };
+      const exact = {
+        ...bare,
+        lat: '-23.57',
+        address: {
+          road: 'Rua dos Pinheiros',
+          house_number: '134',
+          city: 'São Paulo',
+        },
+      };
+      const { result } = await search(query, () =>
+        Response.json([bare, exact]),
+      );
+      expect(result).toMatchObject([
+        { title: 'Rua dos Pinheiros, 134', approximate: false },
+        { display_name: bare.display_name, approximate: true },
+      ]);
+    },
+  );
+
   it('shows only complete entries, and none as no results (#459)', async () => {
     const incomplete = [
       { display_name: 'No position' },

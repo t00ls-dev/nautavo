@@ -64,6 +64,8 @@ export function favoriteDialog(services: {
   search: (query: string) => Promise<SearchResult[]>;
   /** The device's position, after the tap that asks for it. */
   locate: () => Promise<Coord>;
+  /** Lets the user refine an approximate result on the planner's map. */
+  pick: (coord: Coord, done: (chosen: Coord | null) => void) => void;
 }) {
   const dialog = $<HTMLDialogElement>('favorite-dialog'),
     form = $<HTMLFormElement>('favorite-form'),
@@ -143,14 +145,27 @@ export function favoriteDialog(services: {
     // A place found by search suggests a name when there is none yet.
     if (place && !name.value.trim()) name.value = splitPlace(place)[0];
   };
+  const chooseResult = (result: SearchResult) => {
+    const coord = parseCoordinates(`${result.lat},${result.lon}`);
+    if (!coord) return;
+    if (!result.approximate) {
+      choose(coord, result.display_name.slice(0, 240));
+      return;
+    }
+    const edit = current;
+    dialog.close();
+    services.pick(coord, (picked) => {
+      if (current !== edit || dialog.open) return;
+      dialog.showModal();
+      if (picked) choose(picked);
+      dialog.focus();
+    });
+  };
   const closeSuggestions = addressAutocomplete(where, results, {
     base: services.base,
     center: services.center,
     valid: () => dialog.open,
-    choose: (result) => {
-      const coord = parseCoordinates(`${result.lat},${result.lon}`);
-      if (coord) choose(coord, result.display_name.slice(0, 240));
-    },
+    choose: chooseResult,
     pending: () => undefined,
     completed: () => undefined,
     failed: () => undefined,
@@ -208,10 +223,7 @@ export function favoriteDialog(services: {
             const button = document.createElement('button');
             button.type = 'button';
             placeOption(button, r);
-            button.onclick = () => {
-              const c = parseCoordinates(`${r.lat},${r.lon}`);
-              if (c) choose(c, r.display_name.slice(0, 240));
-            };
+            button.onclick = () => chooseResult(r);
             return button;
           }),
         );

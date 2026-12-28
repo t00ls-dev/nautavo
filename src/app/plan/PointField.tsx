@@ -21,7 +21,7 @@ import { stepDistanceLabel } from '../../units';
 import type { PointView } from '../../session/planner-session';
 import { IconButton } from '../Icon';
 import { locale } from '../locale';
-import { chooseOnMap, favorites, map, planner } from '../sessions';
+import { chooseOnMap, clearMap, favorites, map, planner } from '../sessions';
 import { useMedia } from '../use-store';
 
 /** Where the search's field has no room for all it takes, in words. */
@@ -107,19 +107,23 @@ export function PointField({
   last,
   selected,
   locked,
+  canSearch,
 }: {
   point: PointView;
   index: number;
   last: number;
   selected: boolean;
   locked: boolean;
+  canSearch: boolean;
 }) {
   const row = useRef<HTMLLIElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const close = useRef<PlaceMenu | null>(null);
   /** Whether this row is the search screen of a phone. */
-  const [searching, setSearching] = useState(false);
+  const [searchOpen, setSearching] = useState(false);
+  if (searchOpen && !canSearch) setSearching(false);
+  const searching = searchOpen && canSearch;
   /** What the search says of itself, beside its places. */
   const [message, setMessage] = useState(NOTHING_SAID);
   /** The last address search: a later one, or leaving, makes it past. */
@@ -161,7 +165,7 @@ export function PointField({
     return !!form && !row.current!.contains(form);
   };
   const search = () => {
-    if (!locked && compactLayout()) setSearching(true);
+    if (canSearch && !locked && compactLayout()) setSearching(true);
   };
   /** Closes the search, leaving the focus on its point. */
   const leave = () => {
@@ -202,6 +206,8 @@ export function PointField({
   };
   // What the field's place in the route changes in what follows.
   const now = {
+    key,
+    canSearch,
     index,
     choose,
     type,
@@ -236,6 +242,9 @@ export function PointField({
       wide.removeEventListener('change', widened);
     };
   }, [searching]);
+  useLayoutEffect(() => {
+    if (!canSearch) close.current?.();
+  }, [canSearch]);
   // The menu is src/autocomplete.ts's, in a list React leaves empty. It listens
   // to the field for as long as that exists.
   useLayoutEffect(() => {
@@ -248,11 +257,20 @@ export function PointField({
       base: () => defaultPhotonUrl,
       center: () => map.center(),
       valid: () => field.isConnected,
-      choose: ({ lat, lon, display_name }) => {
+      choose: ({ lat, lon, display_name, approximate }) => {
         const coord = parseCoordinates(`${lat},${lon}`);
         latest.current.leave();
         if (!coord) planner.say('Search returned invalid coordinates.', true);
-        else
+        else if (approximate) {
+          clearMap();
+          const { key: pickedKey } = latest.current;
+          map.pick(coord, (chosen) => {
+            const at = planner
+              .snapshot()
+              .points.findIndex((p) => p.key === pickedKey);
+            if (chosen && at >= 0) planner.place(at, chosen);
+          });
+        } else
           latest.current.choose(
             coord,
             entered.current
@@ -351,7 +369,7 @@ export function PointField({
   // a field still in use: over one already left, nothing would end it.
   useLayoutEffect(() => {
     const field = input.current!;
-    const { index: at, type: typed } = latest.current;
+    const { index: at, type: typed, canSearch: visible } = latest.current;
     if (planner.snapshot().points[at]?.coord) return;
     const focused = document.activeElement === field;
     if (field.value) typed(field.value);
@@ -367,7 +385,7 @@ export function PointField({
         });
       return;
     }
-    if (focused && compactLayout()) setSearching(true);
+    if (focused && visible && compactLayout()) setSearching(true);
     if (focused)
       field.dispatchEvent(new Event(field.value ? 'input' : 'focus'));
   }, []);

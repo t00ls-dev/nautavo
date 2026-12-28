@@ -7,6 +7,7 @@
 //   the map center; the map pans under it until Confirm.
 // Both only change how a point is moved; the point is set as before.
 import type { PlannerMap } from './planner-map';
+import { t } from './i18n';
 import { isolate } from './map-features';
 import type { Coord } from './core';
 
@@ -189,11 +190,18 @@ export function createCrosshair(map: PlannerMap) {
       return done !== null;
     },
     /** Centers `coord` and waits for Confirm (the new spot) or Cancel. */
-    start(coord: Coord, label: number, callback: (c: Coord | null) => void) {
+    start(
+      coord: Coord,
+      label: number | null,
+      callback: (c: Coord | null) => void,
+    ) {
       finish(null);
       done = callback;
-      number.textContent = String(label);
-      text.textContent = `Move the map to place point ${label}`;
+      number.textContent = label === null ? '' : String(label);
+      text.textContent =
+        label === null
+          ? t('Move the map to mark the exact spot')
+          : `Move the map to place point ${label}`;
       map.stop();
       map.setView(coord, Math.max(map.getZoom(), 15));
       pin.hidden = bar.hidden = false;

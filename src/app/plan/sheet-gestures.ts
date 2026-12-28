@@ -6,7 +6,8 @@ import { SIZES, type PanelStore, type Size } from './panel-store';
 
 const DRAG_THRESHOLD = 8;
 /** Inside the panel, what keeps its own drag rather than moving the sheet. */
-const OWN_GESTURES = 'input, textarea, select, .point-grip, .switch-row';
+const OWN_GESTURES =
+  'input, textarea, select, .point-grip, .switch-row, li.searching';
 interface Drag {
   id: number;
   x: number;

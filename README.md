@@ -28,6 +28,8 @@ A static web tool that turns addresses, coordinates and map points into a GPX 1.
 
 The app has four areas: **Plan**, **Saved** (Routes and Favorite places), **Settings** and **My account** (where accounts are offered). Phones have a bar at the bottom with Plan, Saved, My account and **More**, whose menu holds Settings, Help and What's new; wide screens have a rail on the left with all of them. Help and What's new open over the planner, which keeps the route being edited, and every area has its own address (`/plan`, `/saved`, `/account`, `/settings`, `/help`, `/changelog`), which a reload, a bookmark or a new tab opens.
 
+Choose an approximate address result in **Plan** or **Favorite places** to adjust its location on the map before confirming.
+
 In **My account**, tap the email row to sync saved routes and favorite places now.
 
 Gestures, shortcuts and every control are explained on the [Help page](https://nautavo.com/help). Recent changes are listed on [What's new](https://nautavo.com/changelog) and in the [changelog](CHANGELOG.md).

@@ -495,12 +495,66 @@ for (const [size, language] of [
     await expect(options(page).filter({ hasText: mark })).toHaveAccessibleName(
       `Rua das Acácias, Vila Verde, Rio de Janeiro, RJ, ${mark}`,
     );
-    // Chosen, it keeps to what was found.
+    await mapReady(page);
     await options(page).filter({ hasText: mark }).click();
-    await expect(field(page)).toHaveValue(
-      'Rua das Acácias, Vila Verde, Rio de Janeiro, Brasil',
+    const picker = page.locator('.placement-bar');
+    await expect(picker).toBeVisible();
+    await expect(page.locator('#placement-text')).toHaveText(
+      pt
+        ? 'Mova o mapa para marcar o local exato'
+        : 'Move the map to mark the exact spot',
     );
+    await picker
+      .getByRole('button', { name: pt ? 'Confirmar' : 'Confirm' })
+      .click();
+    await expect(picker).toBeHidden();
+    await expect(field(page)).toHaveValue(/^-?\d+\.\d+, -?\d+\.\d+$/);
   });
+
+test('the current area keeps the original bottom bar typography and order', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  const nav = page.locator('.app-nav');
+  for (const area of ['plan', 'saved'] as const) {
+    if (area === 'saved') await openArea(page, 'saved');
+    await expect(nav.locator('[aria-current] .button-label')).toHaveCSS(
+      'font-weight',
+      '500',
+    );
+    await expect(
+      nav.locator(':is(a, button):visible > .button-label'),
+    ).toHaveText(['Plan', 'Saved', 'My account', 'More']);
+  }
+});
+
+test('dragging the phone search keeps Back reachable and releases the page', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  await field(page).tap();
+  await expect(screen(page)).toBeVisible();
+  const session = await page.context().newCDPSession(page);
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: 195, y: 295 }],
+  });
+  for (let y = 325; y <= 780; y += 30)
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: 195, y }],
+    });
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  });
+  await expect(page.locator('#route-panel')).toBeVisible();
+  await page.getByRole('button', { name: 'Back', exact: true }).tap();
+  await expect(screen(page)).toHaveCount(0);
+  await expect(page.locator('[inert]')).toHaveCount(0);
+  await field(page, 1).tap();
+  await expect(field(page, 1)).toBeFocused();
+});
 
 test('another region is asked for only as it is pressed, and once', async ({
   browser,
