@@ -1,9 +1,14 @@
 import { addressAutocomplete, placeOption, splitPlace } from './autocomplete';
 import { parseCoordinates, type Coord } from './core';
-import { byId as $ } from './dom';
+import { byId as $, REPEAT_MS } from './dom';
+import { focusQuietly } from './focus-ring';
 import { t } from './i18n';
 import { icon, type IconName } from './icons';
-import type { FavoriteKind } from './saved-routes';
+import {
+  FavoriteNameTaken,
+  type FavoriteKind,
+  type SeenFavorite,
+} from './saved-routes';
 import type { SearchResult } from './search';
 
 /** The icon of each kind of favorite place (#52). */
@@ -31,12 +36,15 @@ export interface FavoriteEdit {
   coord?: Coord;
   /** The place's address, if known. */
   place?: string | undefined;
-  /** Stores the choice; a rejection keeps the sheet open with its message. */
+  /** Stores the choice, over `replaces` when it has the name; a rejection
+   * keeps the sheet open with its message, and one for a name in use
+   * (`FavoriteNameTaken`) asks whether to replace it. */
   save: (
     name: string,
     kind: FavoriteKind,
     coord: Coord,
     place?: string,
+    replaces?: SeenFavorite,
   ) => Promise<unknown>;
   /** Says it was stored, once the sheet has closed. */
   saved: () => void;
@@ -63,7 +71,11 @@ export function favoriteDialog(services: {
     where = $<HTMLInputElement>('favorite-where'),
     results = $('favorite-where-results'),
     progress = $('favorite-progress'),
-    error = $('favorite-error');
+    error = $('favorite-error'),
+    save = $('favorite-save'),
+    rename = $('favorite-rename'),
+    replace = $('favorite-replace'),
+    cancel = $('favorite-cancel');
   for (const span of dialog.querySelectorAll<HTMLElement>('[data-icon]'))
     span.prepend(icon(span.dataset.icon as IconName));
   const kinds = [
@@ -76,21 +88,49 @@ export function favoriteDialog(services: {
     place?: string | undefined;
     shown: string;
   } | null = null;
+  /** The favorite that has the name, while the sheet asks whether to replace
+   * it, and when it asked. */
+  let asked: { holder: SeenFavorite; at: number } | null = null;
   /** Whether `edit` is still what the sheet is open for: an answer that comes
    * later than that is not for what it shows. */
   const asking = (edit: FavoriteEdit | null) => dialog.open && current === edit;
   const kind = () =>
     (kinds.find((k) => k.checked)?.value ?? 'place') as FavoriteKind;
+  const showQuestion = (question: typeof asked) => {
+    asked = question;
+    save.hidden = !!question;
+    rename.hidden = replace.hidden = !question;
+  };
+  /** Takes away what the sheet says, and what it asks with it. */
+  const clear = () => {
+    error.hidden = true;
+    showQuestion(null);
+  };
   /** What the place waits for; nothing once it came, failed or was left. */
   const wait = (message = '') => {
     progress.textContent = t(message);
-    if (message) error.hidden = true;
+    if (message) clear();
   };
   const locating = () => progress.textContent === t(LOCATING);
   const fail = (message: string) => {
     wait();
+    showQuestion(null);
     error.textContent = t(message);
     error.hidden = false;
+  };
+  const askToReplace = (holder: SeenFavorite) => {
+    fail(
+      'A favorite with this name already exists. Replace it or use another name?',
+    );
+    showQuestion({ holder, at: performance.now() });
+    // Save, which may have it, leaves; a key held down replaces nothing here.
+    focusQuietly(rename);
+    // The last of what it offers, with all the rest above it.
+    cancel.scrollIntoView({ block: 'nearest' });
+  };
+  /** Another name is not the one asked about. */
+  const renamed = () => {
+    if (asked) clear();
   };
   const choose = (coord: Coord, place?: string) => {
     wait();
@@ -99,7 +139,7 @@ export function favoriteDialog(services: {
     where.value = shown;
     where.removeAttribute('aria-invalid');
     results.replaceChildren();
-    error.hidden = true;
+    clear();
     // A place found by search suggests a name when there is none yet.
     if (place && !name.value.trim()) name.value = splitPlace(place)[0];
   };
@@ -186,13 +226,15 @@ export function favoriteDialog(services: {
     k.onchange = () => {
       const defaults = Object.values(KIND_NAMES).map((n) => t(n));
       const suggested = KIND_NAMES[kind()];
-      if (suggested && (!name.value.trim() || defaults.includes(name.value)))
+      if (suggested && (!name.value.trim() || defaults.includes(name.value))) {
         name.value = t(suggested);
+        renamed();
+      }
     };
-  $('favorite-cancel').onclick = () => dialog.close();
+  name.addEventListener('input', renamed);
+  cancel.onclick = () => dialog.close();
   dialog.addEventListener('close', () => closeSuggestions());
-  form.onsubmit = (event) => {
-    event.preventDefault();
+  const store = (replaces?: SeenFavorite) => {
     if (!current) return;
     // Text typed but not chosen is not a place yet.
     if (where.value.trim() !== chosen?.shown) {
@@ -207,8 +249,9 @@ export function favoriteDialog(services: {
     const edit = current,
       place = chosen;
     if (!place) return;
-    error.hidden = true;
-    void edit.save(name.value, kind(), place.coord, place.place).then(
+    clear();
+    const { coord, place: address } = place;
+    void edit.save(name.value, kind(), coord, address, replaces).then(
       () => {
         // Saved even if the sheet was left meanwhile, or is on another by now.
         if (asking(edit)) dialog.close();
@@ -216,17 +259,31 @@ export function favoriteDialog(services: {
       },
       (e: unknown) => {
         if (!asking(edit)) return;
+        if (e instanceof FavoriteNameTaken) return askToReplace(e.holder);
         fail((e as Error).message);
         name.focus();
       },
     );
+  };
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    store();
+  };
+  rename.onclick = () => {
+    clear();
+    name.focus();
+    name.select();
+  };
+  replace.onclick = () => {
+    // The press that asked, repeated, chose nothing.
+    if (asked && performance.now() - asked.at >= REPEAT_MS) store(asked.holder);
   };
   return (edit: FavoriteEdit) => {
     current = edit;
     wait();
     $('favorite-title').textContent = t(edit.title);
     name.value = edit.name;
-    error.hidden = true;
+    clear();
     for (const k of kinds) k.checked = k.value === edit.kind;
     dialog.showModal();
     // No field takes the focus on opening, so the phone's keyboard stays

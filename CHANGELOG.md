@@ -6,6 +6,11 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ## 2026-12-28
 
+### Changed
+
+- Add favorite no longer replaces a favorite that has the same name without asking: choose Replace favorite or Use another name. Cancel keeps everything as it was.
+- Undo, after deleting a saved route or a favorite place, waits while the page is hidden, such as when you switch apps, and its 8 seconds go on when you return.
+
 ### Fixed
 
 - Screen readers now say what they missed: Plan's status while the route panel is closed, how Grade, Surface, Crossings, Shoulder and Attention load or fail on the map, the points of a route that are off the road, and each answer of Elevation here. The wait for the weather's usage limit is no longer read again every second.

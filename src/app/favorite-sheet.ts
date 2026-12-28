@@ -40,7 +40,8 @@ export function changeFavorite(favorite: Favorite): void {
     kind: kind ?? 'place',
     coord,
     place,
-    save: (...changed) => favorites.change(favorite, ...changed),
+    save: (...[name, kind, coord, place]) =>
+      favorites.change(favorite, name, kind, coord, place),
     // Its row shows the change, with a notice showing left as it is.
     saved: () => say(SAVED),
   });
