@@ -431,9 +431,9 @@ describe('the text of an address, read by its order', () => {
         ]),
         query,
       ).toEqual(['~ Rua Seis, 134']);
-    // Part of the name is enough.
+    // Part of the name is enough to find it, but not to be sure of it.
     expect(listed('Rua Miguel 134', [at('Rua Miguel Lemos', '134')])).toEqual([
-      'Rua Miguel Lemos, 134',
+      '~ Rua Miguel Lemos, 134',
     ]);
   });
 });
@@ -539,6 +539,30 @@ describe('what is near, and the whole name of the street', () => {
   });
 
   it.each([
+    ['Rua Santa Clara', 'Rua Santa Clara Eugênia'],
+    ['Rua Mar', 'Rua Maranhão'],
+    ['Rua João', 'Rua João Marques'],
+    ['Rua Barata Rib', 'Rua Barata Ribeiro'],
+    ['Rua Barata R', 'Rua Barata Ribeiro'],
+    ['Rua Marechal D', 'Rua Marechal Deodoro'],
+  ])('a number after %s ends the name, so %s is marked', (typed, street) => {
+    const found = [at(street, '50', far), at(street, '50')];
+    for (const query of [`${typed}, 50`, `${typed} 50`])
+      // R 50 is a road's own number, as in Rodovia BR 101.
+      if (!query.includes('R 50'))
+        expect(first(query, found), query).toBe(`near ~ ${street}, 50`);
+    // Its number is still found before the street alone, and it before a
+    // street that lacks what was typed.
+    expect(first(`${typed}, 50`, [road(street), ...found]), typed).toBe(
+      `near ~ ${street}, 50`,
+    );
+    // Before it, or with none, the name may still go on.
+    for (const query of [`50 ${typed}`, `50, ${typed}`])
+      expect(first(query, found), query).toBe(`near ${street}, 50`);
+    expect(first(typed, [road(street)])).toBe(`near ${street}`);
+  });
+
+  it.each([
     ['Rua Maria Quitéria', 'Rua Maria'],
     ['Rua Santa Clara', 'Rua Santa'],
     ['Rua Marechal Deodoro', 'Rua General Deodoro'],
@@ -552,8 +576,6 @@ describe('what is near, and the whole name of the street', () => {
   });
 
   it.each([
-    ['Rua Barata Rib', 'Rua Barata Ribeiro'],
-    ['Rua Barata R', 'Rua Barata Ribeiro'],
     ['Barata Ribeiro', 'Rua Barata Ribeiro'],
     ['Rua Barata Ribero', 'Rua Barata Ribeiro'],
     ['Rua Barata Ribiero', 'Rua Barata Ribeiro'],
@@ -564,10 +586,15 @@ describe('what is near, and the whole name of the street', () => {
     ['R. Dr. Satamini', 'Rua Doutor Satamini'],
     ['Rua Doutor Satamini', 'R. Dr. Satamini'],
     ['Rua Satamini', 'Rua Doutor Satamini'],
+    ['Rua Pirajá', 'Rua Visconde de Pirajá'],
+    ['Rua Visconde Pirajá', 'Rua Visconde de Pirajá'],
+    ['Rua Mesquita', 'Rua Barão de Mesquita'],
+    ['Rua Abrantes', 'Rua Marquês de Abrantes'],
+    ['Avenida Barroso', 'Avenida Almirante Barroso'],
+    ['Berliner Str.', 'Berliner Straße'],
     ['Av. Pres. Vargas', 'Avenida Presidente Vargas'],
     ['Rua Mal. Deodoro', 'Rua Marechal Deodoro'],
     ['Rua Sta. Clara', 'Rua Santa Clara'],
-    ['Rua Marechal D', 'Rua Marechal Deodoro'],
     ['Rua da Torre', 'Rua da Torre'],
     ['Rua 7 de Setembro', 'Rua Sete de Setembro'],
     ['Rua Sete de Setembro', 'Rua 7 de Setembro'],
@@ -640,6 +667,15 @@ describe('what is near, and the whole name of the street', () => {
     const told = seen.indexOf('far');
     expect(told).toBe(text.indexOf('Maria Q') + 'Maria Q'.length - 3);
     expect(new Set(seen.slice(told))).toEqual(new Set(['far']));
+  });
+
+  it('a name half typed, though marked, keeps its place in the list', () => {
+    const found = [
+      at('Rua Maria Quitéria', '50', far),
+      at('Rua Maria', '50', near),
+    ];
+    for (const query of ['Rua Maria Quit, 50', 'Rua Maria Quit 50'])
+      expect(first(query, found), query).toBe('far ~ Rua Maria Quitéria, 50');
   });
 
   it('a place near stays before a street far away of the same name', () => {

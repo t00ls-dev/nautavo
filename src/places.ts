@@ -81,7 +81,7 @@ const STARTS = list(
     'rodovia rod beco viela calle via rue',
 );
 const ENDS = list(
-  'street st avenue ave road rd lane ln drive dr boulevard blvd',
+  'street st avenue ave road rd lane ln drive dr boulevard blvd str straße strasse',
 );
 const SIDES = list(
   'north south east west northwest northeast southwest southeast n s e w',
@@ -90,7 +90,9 @@ const SIDES = list(
 const TITLES = list(
   'nossa senhora sra nsa doutor dr doutora dra general gal gen presidente ' +
     'pres professor prof professora profa coronel cel marechal mal ' +
-    'brigadeiro brig',
+    'brigadeiro brig almirante alm capitao cap tenente ten major maj ' +
+    'comandante visconde viscondessa barao baronesa conde condessa duque ' +
+    'duquesa marques marquesa principe princesa',
 );
 const GENERIC = new Set([
   ...[...TIES, ...STARTS, ...ENDS, ...SIDES, ...TITLES],
@@ -123,6 +125,8 @@ interface Asked {
   streets: string[][];
   /** Whether a word tells a street, as Rua does. */
   told: boolean;
+  /** Whether a number after the street's name says that the name is whole. */
+  finished: boolean;
   /** The words of what is neither: a district, a city, a state, a country. */
   rest: string[];
   /** Every word, the numbers with them. */
@@ -240,6 +244,7 @@ function readAddress(query: string): Asked {
     numbers,
     streets,
     told: sure !== undefined && typed(pieces[sure]),
+    finished: home >= 0 && (own || maybe[0] < home),
     rest,
     words: parts.flat().flatMap(wordsOf),
   };
@@ -400,12 +405,15 @@ const FIT = {
   withArea: 1,
   /** Half typed, a word short, or a letter off. */
   alike: 2,
+  /** As alike, but the name typed is finished and this one goes on: found in
+   * its place in the list, and marked. */
+  longer: 3,
   /** A word typed is not in it: Rua Maria, for Rua Maria Quitéria. */
-  other: 3,
+  other: 4,
 };
 
 function fitOf(
-  { streets, numbers }: Asked,
+  { streets, numbers, finished }: Asked,
   road: string,
   area: string[],
 ): number {
@@ -435,13 +443,28 @@ function fitOf(
       )
     )
       return FIT.other;
-    const lacks = own.some(
-      (name) =>
+    // A title comes before a name: Rua João Marques has none.
+    const names = own.filter(
+      (name, i) =>
         !isPlain(name) &&
-        !TITLES.has(name) &&
         !SIDES.has(name) &&
-        !words.some((word) => same(word, name)),
+        !(TITLES.has(name) && i < own.length - 1),
     );
+    const lacks = names.some((name) => !words.some((word) => same(word, name)));
+    // The name of another street goes on: with a word more (Santa Clara
+    // Eugênia), or a longer one (Mar, Maranhão) that is no slip.
+    const goesOn = names.some(
+      (name) =>
+        !words.some(
+          (word) =>
+            same(word, name) ||
+            (word.length >= 3 && oneApart(word, name)) ||
+            (word.length === 1 &&
+              word !== words.at(-1) &&
+              name.startsWith(word)),
+        ),
+    );
+    if (finished && goesOn) return FIT.longer;
     if (lacks || !words.every((word) => whole(word) || missing.includes(word)))
       return FIT.alike;
     return missing.length ? FIT.withArea : FIT.whole;
@@ -569,7 +592,7 @@ export function rankPlaces(
   });
   // With the whole name found, one only alike is another street.
   const whole = Math.min(...roads.map(({ fit }) => fit));
-  const fitting = whole > FIT.withArea ? FIT.alike : whole;
+  const fitting = whole > FIT.withArea ? FIT.longer : whole;
 
   // Whether the text is a street's: Rua or a number tells it, or a street found
   // has all of its words, more than one (Copacabana alone may be anything).
@@ -586,6 +609,7 @@ export function rankPlaces(
     const isStreet = place.kind === 'street';
     const { road, inStreet, fit } = roads[order];
     const isAsked = inStreet && fit <= fitting;
+    const isSure = isAsked && fit < FIT.longer;
     const roadWords = wordsOf(road);
     // Rua Brasil for Avenida Brasil: people mix them up, so it is only later.
     const typedKind = kindOf(asked.streets[0] ?? []);
@@ -611,8 +635,8 @@ export function rankPlaces(
       known || (isAsked && (hasNumber || (wanted === undefined && !number)));
     const approximate =
       numbers.length > 0 &&
-      !complete &&
-      !(isAsked && wanted === undefined) &&
+      !(complete && (known || isSure)) &&
+      !(isSure && wanted === undefined) &&
       (inStreet || isStreet || hasNumber || (!name && number !== ''));
     const address = distinct([street, street && number]).join(', ');
     // An address asked for is listed as one, with the shop there below it.
