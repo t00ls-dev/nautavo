@@ -148,8 +148,9 @@ export function favoriteDialog(services: {
   const chooseResult = (result: SearchResult) => {
     const coord = parseCoordinates(`${result.lat},${result.lon}`);
     if (!coord) return;
+    const place = result.display_name.slice(0, 240);
     if (!result.approximate) {
-      choose(coord, result.display_name.slice(0, 240));
+      choose(coord, place);
       return;
     }
     const edit = current;
@@ -157,7 +158,7 @@ export function favoriteDialog(services: {
     services.pick(coord, (picked) => {
       if (current !== edit || dialog.open) return;
       dialog.showModal();
-      if (picked) choose(picked);
+      if (picked) choose(picked, picked === coord ? place : undefined);
       dialog.focus();
     });
   };

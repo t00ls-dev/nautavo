@@ -57,7 +57,10 @@ export interface MapPort {
    * place chosen. Removing the point or locking the route ends it.
    */
   choose(index: number, done: (chosen: Coord) => void): void;
-  /** Picks a location on the existing map without editing the route. */
+  /**
+   * Picks a location on the existing map without editing the route: null when
+   * canceled, and `coord` itself where there is no map to pick on.
+   */
   pick(coord: Coord, done: (chosen: Coord | null) => void): void;
   cancelPick(): void;
   /** The recorded track of an open activity, alone on the map, or none. */

@@ -133,7 +133,9 @@ for (const exit of ['Confirm', 'Cancel', 'Saved navigation'] as const)
     await expect(picker).toBeHidden();
     await expect(sheet).toBeVisible();
     await expect(where).toHaveValue(
-      exit === 'Confirm' ? '-22.90000, -43.10000' : '134 Rua das Acácias',
+      exit === 'Confirm'
+        ? 'Rua das Acácias, Rio de Janeiro, Brasil'
+        : '134 Rua das Acácias',
     );
     await expect(sheet.locator('#favorite-name')).toHaveValue('Test place');
     await expect(page.locator('#location-0')).toHaveValue(initial);

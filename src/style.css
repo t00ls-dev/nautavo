@@ -4195,7 +4195,7 @@ dialog.nav-notice.account-delete-sheet::after {
   }
   /* Full height stops 8 px below the header. */
   .planner.sheet-full .sheet {
-    height: calc(var(--app-h) - 64px - var(--safe-top));
+    height: calc(var(--app-h) - 60px - var(--safe-top));
   }
   .planner.panel-closed .sheet {
     height: auto;
@@ -4222,19 +4222,17 @@ dialog.nav-notice.account-delete-sheet::after {
     gap: 0;
     padding: 0 16px;
   }
-  .planner .area-head .brand {
+  .planner .brand {
     margin-right: 4px;
   }
-  .planner .area-head .brand-name {
+  .planner .brand-name {
     width: auto;
     height: 19px;
   }
-  .brand-icon {
-    margin-right: 6px;
-  }
-  .planner .area-head .brand-icon {
+  .planner .brand-icon {
     width: 26px;
     height: 26px;
+    margin-right: 6px;
   }
   #panel-toggle,
   .planner.panel-closed #panel-toggle {
@@ -4467,49 +4465,48 @@ dialog.nav-notice.account-delete-sheet::after {
     border-radius: 10px;
     box-shadow: var(--shadow-control);
   }
-  .planner .brand {
-    margin-right: 4px;
-  }
-  .planner .brand-name {
-    width: auto;
-    height: 19px;
-  }
-  .planner .brand-icon {
-    width: 26px;
-    height: 26px;
-    margin-right: 6px;
-  }
 }
-/* The mark alone where the name would crowd the map tools, which stand in one
-   row beside the header (568 px). */
-@media (max-width: 599px) and (max-height: 500px) {
-  .planner .sheet .brand-name {
-    display: none;
-  }
-  /* The mark alone, centered in a square as large as a map tool. */
+/* Upright the strip is as tall as the head of the other areas, with the brand
+   at the same place. */
+@media (max-width: 759px) and (min-height: 501px) {
   .planner .sheet > header,
   .planner.panel-closed .sheet > header {
-    justify-content: center;
-    width: var(--control);
-    padding: 0;
+    align-items: flex-start;
+    height: 52px;
+    padding: 0 8px;
   }
-  .planner .sheet .brand,
-  .planner .sheet .brand-icon {
-    margin-right: 0;
+  .planner .sheet .brand {
+    margin-top: 8px;
+    padding: 0 8px;
   }
-  /* The areas' brand as Plan's there: the mark alone, in the same square.
-     The pages on their own keep the name, as every public page does. */
+}
+/* The mark alone on the narrowest phones: upright, and in landscape, where
+   the map tools stand in one row beside the header (568 px). The pages on
+   their own keep the name, as every public page does. */
+@media (max-width: 339px), (max-width: 599px) and (max-height: 500px) {
+  .planner .sheet .brand-name,
   .area-head .brand-name {
     display: none;
   }
+  /* In a square as large as a map tool. */
+  .planner .sheet .brand,
   .area-head .brand {
     justify-content: center;
     width: var(--control);
     margin-right: 0;
     padding: 0;
   }
+  .planner .sheet .brand-icon,
   .area-head .brand-icon {
     margin-right: 0;
+  }
+}
+@media (max-width: 599px) and (max-height: 500px) {
+  .planner .sheet > header,
+  .planner.panel-closed .sheet > header {
+    justify-content: center;
+    width: var(--control);
+    padding: 0;
   }
 }
 /* Touch rows keep a 44px target. */

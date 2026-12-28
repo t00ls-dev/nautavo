@@ -235,8 +235,14 @@ for (const [width, height] of [
     };
     const right = width - 12 - 42;
     const expected = {
-      '#sheet > header': { x: 0, y: 0, width, height: 56 },
-      '#sheet > header .brand-icon': { x: 16, y: 13.5, width: 28, height: 28 },
+      '#sheet > header': { x: 0, y: 0, width, height: 52 },
+      // The narrowest shows the mark alone, in the middle of its square.
+      '#sheet > header .brand-icon': {
+        x: width < 340 ? 17 : 16,
+        y: 17,
+        width: 26,
+        height: 26,
+      },
       '#layers-toggle': { x: right, y: 71, width: 42, height: 42 },
       '#locate': { x: right, y: 121, width: 42, height: 42 },
       '#map-more': { x: right, y: 171, width: 42, height: 42 },
@@ -501,21 +507,62 @@ for (const [size, language] of [
     await field(page).click();
     await field(page).fill(TYPED);
     const reverse = requestsTo(page, /geocode\/reverse/);
-    await options(page).filter({ hasText: mark }).click();
+    const adjust = async () => {
+      await options(page).filter({ hasText: mark }).click();
+      await expect(picker).toBeVisible();
+    };
     const picker = page.locator('.placement-bar');
-    await expect(picker).toBeVisible();
+    const confirm = picker.getByRole('button', {
+      name: pt ? 'Confirmar' : 'Confirm',
+    });
+    await adjust();
     await expect(page.locator('#placement-text')).toHaveText(
       pt
         ? 'Mova o mapa para marcar o local exato'
         : 'Move the map to mark the exact spot',
     );
-    await picker
-      .getByRole('button', { name: pt ? 'Confirmar' : 'Confirm' })
-      .click();
+    // Confirmed where it was found, it is the street, by its name.
+    await confirm.click();
+    await expect(picker).toBeHidden();
+    await expect(field(page)).toHaveValue(
+      'Rua das Acácias, Vila Verde, Rio de Janeiro, Brasil',
+    );
+    // Moved, it is another spot, by its coordinates.
+    await field(page).click();
+    await field(page).fill(TYPED);
+    await adjust();
+    const canvas = (await page
+      .locator('#map canvas.maplibregl-canvas')
+      .boundingBox())!;
+    const [x, y] = [canvas.x + canvas.width / 2, canvas.y + 200];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 60, y + 40, { steps: 5 });
+    await page.mouse.up();
+    await confirm.click();
     await expect(picker).toBeHidden();
     await expect(field(page)).toHaveValue(/^-?\d+\.\d+, -?\d+\.\d+$/);
     expect(reverse).toEqual([]);
   });
+
+test('without WebGL a street without the number is chosen as it was found', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.reload();
+  await expect(page.locator('#map-no-gl')).toBeVisible();
+  await field(page).tap();
+  await field(page).pressSequentially(TYPED);
+  await options(page).filter({ hasText: 'Number not found' }).tap();
+  await expect(field(page)).toHaveValue(
+    'Rua das Acácias, Vila Verde, Rio de Janeiro, Brasil',
+  );
+  await expect(page.locator('.placement-bar')).toBeHidden();
+  await expect(page.locator('#route-panel')).toBeVisible();
+});
 
 test('the current area keeps the original bottom bar typography and order', async ({
   browser,
@@ -752,7 +799,7 @@ test('on a computer the places Enter finds show though the field was left, and g
   const picker = page.locator('.placement-bar');
   await expect(picker).toBeVisible();
   await picker.getByRole('button', { name: 'Confirm' }).click();
-  await expect(field(page)).toHaveValue('-1.450000, -48.500000');
+  await expect(field(page)).toHaveValue('Rua das Acácias, Centro');
   // Suggestions close with the field, and so does what was said of them.
   await field(page, 1).pressSequentially(TYPED);
   await expect(status).toHaveText('Choose a place.');

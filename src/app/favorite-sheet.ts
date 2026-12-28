@@ -5,6 +5,7 @@ import { defaultPhotonUrl, searchAddress } from '../search';
 import { notify, say } from '../snackbar';
 import { adjustOnMap, favorites, map, planner } from './sessions';
 import { areaOf, type ShowArea } from './areas';
+import { webglSupported } from '../webgl';
 
 /** The sheet of src/favorite-dialog.ts, wired the first time it opens. */
 let sheet: ReturnType<typeof favoriteDialog> | undefined;
@@ -16,6 +17,8 @@ function open(edit: FavoriteEdit, show: ShowArea): void {
       searchAddress(query, planner.current.state.nominatim, map.center()),
     locate: async () => gpsPoint(positionView(await getPosition()).center),
     pick: (coord, done) => {
+      // No map to go to: the place stays as it was found.
+      if (!webglSupported()) return done(coord);
       show('plan');
       adjustOnMap(coord, (chosen) => {
         const resume = () =>

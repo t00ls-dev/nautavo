@@ -282,7 +282,7 @@ export class MapLibrePort implements MapPort {
     });
   }
   pick(coord: Coord, done: (chosen: Coord | null) => void): void {
-    if (!this.tools) return done(null);
+    if (!this.tools) return done(coord);
     const { crosshair } = this.tools;
     crosshair.cancel();
     this.picking = true;

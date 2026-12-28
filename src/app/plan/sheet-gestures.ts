@@ -39,7 +39,7 @@ export function sheetGestures(sheet: HTMLElement, store: PanelStore) {
         classList.contains('plan-empty') ? 344 : 0.55 * view,
         Math.max(276, view - 310),
       ),
-      full: view - 64 - safeTop,
+      full: view - 60 - safeTop,
     };
   };
   const start = (id: number, x: number, y: number): Drag => ({

@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom';
-import type { Coord } from '../core';
+import { type Coord, meters } from '../core';
 import { compactLayout } from '../panel';
 import { STYLE_URL } from '../map-services';
 import { fetchStyle } from '../map-style';
@@ -82,17 +82,23 @@ export function chooseOnMap(index: number): void {
   });
 }
 
-/** Refines a search result without keeping a different panel height. */
+/**
+ * Refines a search result without keeping a different panel height. A place
+ * confirmed where it was found, or with no map to refine it on, comes back as
+ * the very `coord`, so it keeps its name.
+ */
 export function adjustOnMap(
   coord: Coord,
   done: (chosen: Coord | null) => void,
 ): void {
+  if (!webglSupported()) return done(coord);
   const before = panel.size;
   const covered = compactLayout() && before !== 'closed';
   if (covered) flushSync(() => panel.set('closed', false));
   map.pick(coord, (chosen) => {
     if (covered && panel.size === 'closed') panel.set(before, false);
-    done(chosen);
+    // The map's middle is some centimeters off what it was centered on.
+    done(chosen && meters(chosen, coord) < 1 ? coord : chosen);
   });
 }
 

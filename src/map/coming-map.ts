@@ -82,9 +82,9 @@ export class ComingMap implements MapPort {
   pick(coord: Coord, done: (chosen: Coord | null) => void): void {
     const revision = ++this.pickRevision;
     void this.settled.then(() => {
-      if (revision === this.pickRevision && this.map)
-        this.map.pick(coord, done);
-      else done(null);
+      if (revision !== this.pickRevision) done(null);
+      else if (this.map) this.map.pick(coord, done);
+      else done(coord);
     });
   }
   cancelPick(): void {

@@ -18,7 +18,7 @@ import { finishTapAfterKeyboard } from '../../screen-keyboard';
 import { notify } from '../../snackbar';
 import { distanceUnits } from '../../unit-preferences';
 import { stepDistanceLabel } from '../../units';
-import type { PointView } from '../../session/planner-session';
+import { type PointView, roleOf } from '../../session/planner-session';
 import { IconButton } from '../Icon';
 import { locale } from '../locale';
 import { adjustOnMap, chooseOnMap, favorites, map, planner } from '../sessions';
@@ -259,23 +259,25 @@ export function PointField({
       valid: () => field.isConnected,
       choose: ({ lat, lon, display_name, approximate }) => {
         const coord = parseCoordinates(`${lat},${lon}`);
+        const name = entered.current
+          ? shortName(display_name)
+          : display_name.slice(0, 240);
         latest.current.leave();
         if (!coord) planner.say('Search returned invalid coordinates.', true);
         else if (approximate) {
           const { key: pickedKey } = latest.current;
           adjustOnMap(coord, (chosen) => {
-            const at = planner
-              .snapshot()
-              .points.findIndex((p) => p.key === pickedKey);
-            if (chosen && at >= 0) planner.place(at, chosen, '');
+            const { points } = planner.snapshot();
+            const at = points.findIndex((p) => p.key === pickedKey);
+            // Moved, it is no longer the place found: its coordinates show.
+            if (chosen && at >= 0)
+              planner.place(
+                at,
+                chosen,
+                chosen === coord ? name : roleOf(at, points.length),
+              );
           });
-        } else
-          latest.current.choose(
-            coord,
-            entered.current
-              ? shortName(display_name)
-              : display_name.slice(0, 240),
-          );
+        } else latest.current.choose(coord, name);
       },
       pending: () => {
         entered.current = false;
