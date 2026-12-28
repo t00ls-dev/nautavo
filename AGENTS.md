@@ -87,7 +87,7 @@ Before changing anything, read the documents of every subject the task touches; 
 - Accessibility: the checks of every screen, the known problems and what only a person or a device can tell: [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md).
 - Deployment, Wrangler, security headers, workflows, Cloudflare and the preview: [`docs/HOSTING.md`](docs/HOSTING.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md) (Publication); self-hosted copies: [`docs/SELF-HOSTING.md`](docs/SELF-HOSTING.md).
 
-[`docs/HISTORY.md`](docs/HISTORY.md) says how the code came to its structure; nothing in it is a rule.
+[`docs/HISTORY.md`](docs/HISTORY.md) says how the code came to its structure, and [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) what the audit of December 2026 measured of speed and CI; nothing in them is a rule.
 
 ## Decisions that stay
 
