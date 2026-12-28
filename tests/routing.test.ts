@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaults } from '../src/core';
-import { ServerError, RequestQueue } from '../src/http';
+import { pause, ServerError, RequestQueue } from '../src/http';
 import { lastRouteSource } from '../src/service-status';
 import {
   serverFailed,
@@ -447,6 +447,67 @@ describe('routing adapters', () => {
     await vi.runAllTimersAsync();
     expect(fetch).toHaveBeenCalledTimes(1);
   });
+  it('a route given up while it waits in the queue leaves its turn to the next', async () => {
+    vi.useFakeTimers();
+    const starts: number[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => {
+        starts.push(Date.now());
+        return Promise.resolve(response(osrm));
+      }),
+    );
+    await Promise.all([calculate(osrmFirst()), vi.runAllTimersAsync()]);
+    // Links opened in a row, each over the one before it.
+    let latest = 0;
+    const routes = [1, 2, 3, 4].map((link) => {
+      latest = link;
+      return calculate(osrmFirst(), () => latest === link);
+    });
+    const settled = Promise.allSettled(routes);
+    await vi.runAllTimersAsync();
+    expect((await settled).map(({ status }) => status)).toEqual([
+      'rejected',
+      'rejected',
+      'rejected',
+      'fulfilled',
+    ]);
+    expect(starts).toHaveLength(2);
+    expect(starts[1] - starts[0]).toBe(1500);
+  });
+  it('a route that takes over from one whose fallback is being asked starts 1.5 s after that request', async () => {
+    vi.useFakeTimers();
+    const starts: { at: number; url: string }[] = [];
+    const answers = [serverFailed, silentServer, () => response(osrm)];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit) => {
+        starts.push({ at: Date.now(), url });
+        return answers[starts.length - 1](url, init);
+      }),
+    );
+    const controller = new AbortController();
+    const old = calculate(
+      state(),
+      () => true,
+      null,
+      undefined,
+      controller.signal,
+    );
+    const gaveUp = expect(old).rejects.toThrow();
+    // Valhalla fails, and OSRM is asked and does not answer.
+    while (starts.length < 2) await vi.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(200);
+    controller.abort();
+    await gaveUp;
+    const next = calculate(osrmFirst());
+    await vi.runAllTimersAsync();
+    expect((await next).provider).toBe('OSRM');
+    expect(starts).toHaveLength(3);
+    expect(starts[1].url).toContain('/route/v1/driving/');
+    expect(starts[2].url).toContain('/route/v1/driving/');
+    expect(starts[2].at - starts[1].at).toBe(1500);
+  });
   it('awaits a slow answer: nothing cancels a route for taking long', async () => {
     vi.useFakeTimers();
     const fetch = vi.fn().mockImplementationOnce(slowServer(osrm));
@@ -610,6 +671,29 @@ it('skips cancelled queue entries without spending request slots', async () => {
   await Promise.all([...rejected, next]);
   expect(starts).toHaveLength(2);
   expect(starts[1] - starts[0]).toBe(1100);
+});
+
+it('spaces the next task from a request that started inside the last one', async () => {
+  vi.useFakeTimers();
+  const queue = new RequestQueue(1100);
+  let second = 0;
+  await Promise.all([
+    queue.run(async () => {
+      await pause(5000);
+      queue.started();
+      second = Date.now();
+    }),
+    vi.runAllTimersAsync(),
+  ]);
+  const soon = queue.run(() => Promise.resolve(Date.now()));
+  await vi.runAllTimersAsync();
+  expect((await soon) - second).toBe(1100);
+  // Later than that, nothing is waited for.
+  await vi.advanceTimersByTimeAsync(3000);
+  const asked = Date.now();
+  const later = queue.run(() => Promise.resolve(Date.now()));
+  await vi.runAllTimersAsync();
+  expect(await later).toBe(asked);
 });
 
 it('does not start Valhalla when a route is superseded during the fallback delay', async () => {

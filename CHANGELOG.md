@@ -8,6 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Changed
 
+- A route opened by a link is calculated at once, almost a second sooner.
 - Add favorite no longer replaces a favorite that has the same name without asking: choose Replace favorite or Use another name. Cancel keeps everything as it was.
 - Undo, after deleting a saved route or a favorite place, waits while the page is hidden, such as when you switch apps, and its 8 seconds go on when you return.
 - Favorite places deleted one after another share one Undo, which brings them all back, for 8 seconds after the last one. If one cannot come back, such as when its name is in use again, the message says which.
