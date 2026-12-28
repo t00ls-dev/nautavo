@@ -85,8 +85,8 @@ const TITLE = written(
   'nossa:n,nsa senhora:s,sra doutor:dr doutora:dra general:gal,gen ' +
     'presidente:pres professor:prof professora:profa coronel:cel ' +
     'marechal:mal brigadeiro:brig almirante:alm capitao:cap tenente:ten ' +
-    'major:maj comandante:cmte,cte visconde:visc viscondessa barao:bar ' +
-    'baronesa conde condessa duque duquesa marques:mq,marq marquesa ' +
+    'major:maj comandante:cmte,cte visconde:visc,vde viscondessa barao:bar ' +
+    'baronesa conde:cde condessa duque:dq duquesa marques:mq,marq marquesa ' +
     'principe princesa',
 );
 /** Other words of names that are written shorter, or in two ways. */
@@ -95,7 +95,7 @@ const NAMED = written(
     'vereador:ver prefeito:pref embaixador:emb comendador:com ' +
     'sargento:sgto,sgt engenheiro:eng arquiteto:arq padre:pe monsenhor:mons ' +
     'senhor:sr dom:d dona:d sao:s santo:s,sto santa:s,sta saint:st vila:vl ' +
-    'jardim:jd parque:pq luiz:luis ruy:rui anna:ana mello:melo',
+    'jardim:jd parque:pq luiz:luis ruy:rui anna:ana mello:melo frei:fr francisco:fco',
 );
 const everyForm = (words: [string, string[]][]) =>
   new Set(words.flatMap(([whole, short]) => [whole, ...short]));
@@ -168,6 +168,8 @@ interface Asked {
   told: boolean;
   /** Whether a number after the street's name says that the name is whole. */
   finished: boolean;
+  /** The words typed with a period, as Rep. is: short forms. */
+  dotted: Set<string>;
   /** The words of what is neither: a district, a city, a state, a country. */
   rest: string[];
   /** Every word, the numbers with them. */
@@ -293,6 +295,7 @@ function readAddress(query: string): Asked {
     streets,
     told: sure !== undefined && typed(pieces[sure]),
     finished: home >= 0 && (own || maybe[0] < home),
+    dotted: new Set(text.match(/\p{L}{2,}(?=\.)/gu)),
     rest,
     words: parts.flat().flatMap(wordsOf),
   };
@@ -479,23 +482,26 @@ function readName(words: string[], sided = true) {
 
 /** How the name of a street fits the one the search names. */
 const FIT = {
-  /** The whole name, as typed; only its titles may lack: (Dr.) Satamini. */
+  /** The whole name, as typed. */
   whole: 0,
   /** As whole, with a word more, of the place's own area. */
   withArea: 1,
-  /** Half typed, a word short, or a letter off. */
-  alike: 2,
+  /** As either, but for a title: (Conde de) Bonfim. It is as good as whole,
+   * unless the name is found with none (`rankPlaces`). */
+  titled: 2,
+  /** Half typed, a word short or cut (Rep. do Chile), or a letter off. */
+  alike: 3,
   /** As alike, but the name typed is finished and this one goes on: found in
    * its place in the list, and marked. */
-  longer: 3,
+  longer: 4,
   /** The same name with another kind or side: Church Street, for Church Road. */
-  namesake: 4,
+  namesake: 5,
   /** A word typed is not in it: Rua Maria, for Rua Maria Quitéria. */
-  other: 5,
+  other: 6,
 };
 
 function fitOf(
-  { streets, numbers, finished }: Asked,
+  { streets, numbers, finished, dotted }: Asked,
   road: string,
   area: string[],
 ): number {
@@ -509,13 +515,18 @@ function fitOf(
     const telling = said.own.filter((word) => !TIES.has(word));
     // Rua E, or Largo, half typed or whole: all there is of the name.
     const words = telling.length ? telling : said.own.length ? said.own : all;
+    // Cons. Lafaiete, or Cons Lafaiete: a word cut short, not half typed as
+    // the last one may be. Ana, whole, is no Anastácio.
+    const isCut = (word: string) =>
+      dotted.has(word) ||
+      (word !== words.at(-1) && /^\p{L}{2,}[^\P{L}aeiou]$/u.test(word));
     const whole = (word: string) => own.some((name) => same(word, name));
     const alike = (word: string) =>
       own.some(
         (name) =>
           writes(word, name) ||
           // An initial, or the last word half typed.
-          ((word.length === 1 || word === words.at(-1)) &&
+          ((word.length === 1 || word === words.at(-1) || isCut(word)) &&
             !/\d/.test(word) &&
             name.startsWith(word)),
       );
@@ -531,9 +542,10 @@ function fitOf(
     )
       return FIT.other;
     // A title comes before a name: Rua João Marques has none.
+    const isTitle = (name: string, i: number) =>
+      TITLES.has(name) && i < its.own.length - 1;
     const names = its.own.filter(
-      (name, i) =>
-        !TIES.has(name) && !(TITLES.has(name) && i < its.own.length - 1),
+      (name, i) => !TIES.has(name) && !isTitle(name, i),
     );
     const lacks = names.some((name) => !words.some((word) => same(word, name)));
     // The name of another street goes on: with a word more (Santa Clara
@@ -544,8 +556,7 @@ function fitOf(
           (word) =>
             same(word, name) ||
             (word.length >= 3 && oneApart(word, name)) ||
-            (word.length === 1 &&
-              word !== words.at(-1) &&
+            (((word.length === 1 && word !== words.at(-1)) || isCut(word)) &&
               name.startsWith(word)),
         ),
     );
@@ -557,6 +568,12 @@ function fitOf(
     if (finished && goesOn) return FIT.longer;
     if (lacks || !words.every((word) => whole(word) || missing.includes(word)))
       return FIT.alike;
+    if (
+      its.own.some(
+        (name, i) => isTitle(name, i) && !all.some((word) => same(word, name)),
+      )
+    )
+      return FIT.titled;
     return missing.length ? FIT.withArea : FIT.whole;
   });
   return Math.min(FIT.other, ...fits);
@@ -667,6 +684,7 @@ export function rankPlaces(
   const isSaid = (word: string) => word !== 'para' || letters.has('pará');
 
   const roads = found.map((place) => {
+    const { coord, number } = place;
     const road = place.kind === 'street' ? place.name : place.street;
     const areaWords = [
       place.district,
@@ -682,9 +700,30 @@ export function rankPlaces(
     return {
       road,
       inStreet,
+      coord,
+      numbered: number !== '' && numbers.some((n) => sameNumber(number, n)),
+      /** How much of what comes with the street is of this place's area. */
+      told: asked.rest.filter((word) =>
+        areaWords.some((own) => same(word, own)),
+      ).length,
       fit: inStreet ? fitOf(asked, road, [...areaWords, ...own]) : FIT.other,
     };
   });
+  // Rua Bonfim is Rua Conde de Bonfim, unless there is a Rua Bonfim, in the
+  // area typed as much as the other: with the number asked for, or not far
+  // from it. Without either it says nothing of the other (Avenida Faria Lima,
+  // for a number of Avenida Brigadeiro Faria Lima in another state).
+  const plain = roads.filter(({ fit }) => fit < FIT.titled);
+  for (const place of roads)
+    if (
+      place.fit === FIT.titled &&
+      !plain.some(
+        ({ coord, numbered, told }) =>
+          told >= place.told &&
+          (numbered || meters(coord, place.coord) <= NEAR),
+      )
+    )
+      place.fit = FIT.whole;
   // Broadway, typed and found with no kind, is no Broadway Terrace.
   const hasKind = (words: string[]) => readName(words).kind !== undefined;
   if (

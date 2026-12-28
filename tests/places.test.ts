@@ -42,6 +42,12 @@ const titles = (query: string, found: FoundPlace[], elsewhere?: boolean) =>
     ({ title, detail, approximate }) =>
       `${title} | ${detail}${approximate ? ' | approximate' : ''}`,
   );
+/** The titles in their order, the marked ones with ~. */
+const listed = (query: string, found: FoundPlace[]) =>
+  rankPlaces(query, found, RIO).map(
+    ({ title, detail, approximate }) =>
+      `${approximate ? '~ ' : ''}${title}${/Lisboa|São Paulo/.exec(detail ?? '')?.[0].replace(/^/, ' in ') ?? ''}`,
+  );
 
 describe('the number asked for', () => {
   it.each([
@@ -210,12 +216,6 @@ describe('the text of an address, read by its order', () => {
   };
   const copacabana = { district: 'Copacabana' };
   const avenue = 'Avenida Nossa Senhora de Copacabana';
-  const listed = (query: string, found: FoundPlace[]) =>
-    rankPlaces(query, found, RIO).map(
-      ({ title, detail, approximate }) =>
-        `${approximate ? '~ ' : ''}${title}${/Lisboa|São Paulo/.exec(detail ?? '')?.[0].replace(/^/, ' in ') ?? ''}`,
-    );
-
   it.each([
     'Rua Barata Ribeiro, 370, Copacabana',
     '370, Rua Barata Ribeiro, Copacabana',
@@ -675,6 +675,112 @@ describe('what is near, and the whole name of the street', () => {
     const told = seen.indexOf('far');
     expect(told).toBe(text.indexOf('Maria Q') + 'Maria Q'.length - 3);
     expect(new Set(seen.slice(told))).toEqual(new Set(['far']));
+  });
+
+  it.each([
+    ['Rua do Bonfim', 'Rua Conde de Bonfim'],
+    ['Rua Deodoro', 'Rua Marechal Deodoro'],
+    ['Rua Osório', 'Rua General Osório'],
+    ['Rua da Penha', 'Rua Nossa Senhora da Penha'],
+    ['Rua Caxias', 'Rua Duque de Caxias'],
+    ['Rua Silva', 'Rua Doutor Silva'],
+    ['Rua Marechal Silva', 'Rua Marechal Doutor Silva'],
+    ['Bonfim', 'Rua Conde de Bonfim', 'Rua do Bonfim'],
+  ])(
+    '%s comes before %s, which has a title more',
+    (asked, titled, whole = asked) => {
+      // The titled one is nearer, and the service may list either first.
+      const own = at(whole, '10', { coord: [-22.93, -43.23] });
+      const other = at(titled, '10');
+      for (const query of orders(asked, '10')) {
+        for (const found of [
+          [own, other],
+          [other, own],
+        ])
+          expect(listed(query, found), query).toEqual([
+            `${whole}, 10`,
+            `~ ${titled}, 10`,
+          ]);
+        expect(
+          listed(query, [other, road(whole, { district: '' })]),
+          query,
+        ).toEqual([`~ ${whole}`, `~ ${titled}, 10`]);
+        // Alone, it is what was meant, as Rua Pirajá is Visconde de Pirajá.
+        expect(listed(query, [other]), query).toEqual([`${titled}, 10`]);
+        // So it is in the city typed, with the plain name in another one.
+        expect(
+          first(`${query}, Rio de Janeiro`, [at(whole, '10', far), other]),
+          query,
+        ).toBe(`near ${titled}, 10`);
+      }
+      // With no number, a word alone may be anything.
+      if (asked.includes(' '))
+        expect(listed(asked, [road(titled), road(whole)])).toEqual([
+          whole,
+          titled,
+        ]);
+    },
+  );
+
+  it('a street far away with no such number casts no doubt on a title', () => {
+    const avenue = at('Avenida Brigadeiro Faria Lima', '3477', inSaoPaulo);
+    const plain = road('Avenida Faria Lima');
+    for (const query of orders('Avenida Faria Lima', '3477'))
+      expect(listed(query, [avenue, plain]), query).toEqual([
+        'Avenida Brigadeiro Faria Lima, 3477 in São Paulo',
+        '~ Avenida Faria Lima',
+      ]);
+  });
+
+  // A word with a period, or cut before the last one, is a short form of the
+  // word it begins; the contractions that begin none are in src/places.ts.
+  it.each([
+    ['Av. Rep. do Chile', 'Avenida República do Chile'],
+    ['Av. Repúb. do Chile', 'Avenida República do Chile'],
+    ['R. Cons. Lafaiete', 'Rua Conselheiro Lafaiete'],
+    ['R. Cons Lafaiete', 'Rua Conselheiro Lafaiete'],
+    ['R. Vol. da Pátria', 'Rua Voluntários da Pátria'],
+    ['Rua Vol da Pátria', 'Rua Voluntários da Pátria'],
+    ['Av. Jorn. Roberto Marinho', 'Avenida Jornalista Roberto Marinho'],
+    ['R. Benj. Constant', 'Rua Benjamin Constant'],
+    ['R. Ant. Carlos', 'Rua Antônio Carlos'],
+    ['R. Vig. Silva', 'Rua Vigário Silva'],
+    ['Rua Barata Rib.', 'Rua Barata Ribeiro'],
+    ['10th Reg. Way', '10th Regiment Way'],
+    ['R. Cde. de Bonfim', 'Rua Conde de Bonfim'],
+    ['R. Vde. de Pirajá', 'Rua Visconde de Pirajá'],
+    ['Av. Dq. de Caxias', 'Avenida Duque de Caxias'],
+    ['R. Fr. Caneca', 'Rua Frei Caneca'],
+    ['Av. Cel. Fco. Alves', 'Avenida Coronel Francisco Alves'],
+  ])('%s is a short form of %s', (short, whole) => {
+    for (const query of orders(short, '12')) {
+      expect(first(query, [at(whole, '12')]), query).toBe(`near ${whole}, 12`);
+      expect(first(query, [road(whole)]), query).toBe(`near ~ ${whole}`);
+    }
+  });
+
+  it.each([
+    // The last word with no period is half typed.
+    ['Rua Barata Rib', 'Rua Barata Ribeiro'],
+    // One letter alone may be anything, and Ana is no Anastácio cut short.
+    ['Rua B.', 'Rua Barão'],
+    ['Rua Ana Costa', 'Rua Anastácio Costa'],
+    // A short form is still a word of the name.
+    ['R. Rep. do Peru', 'Rua República do Chile'],
+    ['R. Cons. Lafaiete', 'Rua Lafaiete'],
+    ['R. Cons. Lafaiete', 'Rua Conselheiro Lafaiete Coutinho'],
+  ])('%s does not end as %s', (asked, other) => {
+    expect(first(`${asked}, 12`, [at(other, '12')])).toBe(
+      `near ~ ${other}, 12`,
+    );
+  });
+
+  it('a short form is second choice to the word itself', () => {
+    const found = [at('Rua Marcos Azul', '12'), at('Rua Marc Azul', '12', far)];
+    for (const query of orders('Rua Marc Azul', '12')) {
+      expect(first(query, found), query).toBe('far Rua Marc Azul, 12');
+      expect(rankPlaces(query, found, RIO)[1]?.approximate, query).toBe(true);
+    }
   });
 
   // Each short form in use, with a street of its own: a pair that lacks in
