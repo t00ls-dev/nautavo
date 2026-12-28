@@ -570,9 +570,7 @@ test.describe('bottom sheet', () => {
     await expect(page.locator('#export')).toBeHidden();
     await expect(page.locator('.import-button')).toBeHidden();
     await page.locator('#panel-toggle').click();
-    await expect(page.locator('.import-button')).toHaveText(
-      'Import GPX, FIT or TCX',
-    );
+    await expect(page.locator('.import-button')).toHaveText('Import a file');
     await expect(page.locator('.import-button .button-label')).toBeVisible();
     await expect(page.locator('#peek-status')).toHaveText(
       'Set your start and destination.',

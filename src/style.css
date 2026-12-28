@@ -2561,16 +2561,18 @@ button:disabled .export-note {
   width: var(--control);
   padding: 0;
 }
-.import-button .button-label {
+.import-button :is(.button-label, .action-chevron) {
   display: none;
 }
 body.plan-empty .export-actions .import-button {
   flex: 1 1 auto;
   width: auto;
-  padding: 8px 14px;
+  min-height: var(--control);
+  border-radius: var(--radius-large);
+  white-space: normal;
 }
-body.plan-empty .import-button .button-label {
-  display: inline;
+body.plan-empty .import-button :is(.button-label, .action-chevron) {
+  display: block;
 }
 /* Guided navigation is offered in the phone layout only, in the summary
    (#301): planning comes first. */
@@ -7362,19 +7364,22 @@ body.plan-empty:not(.activity-open) .start-options {
   /* Add 4px to the panel's 12px gap. */
   margin-top: 4px;
 }
-.start-options button {
+.start-options button,
+body.plan-empty .export-actions .import-button {
   display: grid;
   grid-template-columns: 25px minmax(0, 1fr) 18px;
   align-content: center;
   align-items: center;
   gap: 0 12px;
-  min-height: 71px;
   padding: 8px 12px 8px 11px;
+  text-align: left;
+}
+.start-options button {
+  min-height: 71px;
   border: 0;
   border-radius: 0;
   background: none;
   color: var(--color-text);
-  text-align: left;
 }
 .start-options button:first-of-type {
   border-radius: calc(var(--radius-large) - 1px) calc(var(--radius-large) - 1px)
@@ -7390,9 +7395,11 @@ body.plan-empty:not(.activity-open) .start-options {
 .start-options button:focus-visible {
   outline-offset: -3px;
 }
-.start-options button strong {
+.start-options button strong,
+body.plan-empty .import-button .button-label {
   grid-area: 1 / 2;
   font-size: 16px;
+  font-weight: 700;
   line-height: 24px;
 }
 .start-options button span {
@@ -7403,12 +7410,12 @@ body.plan-empty:not(.activity-open) .start-options {
   line-height: 22px;
   overflow-wrap: anywhere;
 }
-.start-options button .button-icon {
+:is(.start-options button, body.plan-empty .import-button) .button-icon {
   grid-area: 1 / 1 / 3;
   width: 25px;
   height: 25px;
 }
-.start-options button .button-icon:last-child {
+:is(.start-options button, body.plan-empty .import-button) .action-chevron {
   grid-column: 3;
   width: 18px;
   height: 18px;

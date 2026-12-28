@@ -22,7 +22,7 @@ A static web tool that turns addresses, coordinates and map points into a GPX 1.
 ## Quick start
 
 1. Open [nautavo.com](https://nautavo.com/).
-2. Enter addresses or `latitude, longitude` in **Start** and **Destination**, or pick points on the map; the empty planner groups **Choose on map** and **Import a file** below the two fields. You can also start from a favorite place in a point's menu or a route in **Saved**.
+2. Enter addresses or `latitude, longitude` in **Start** and **Destination**, or pick points on the map; the empty planner groups **Choose on map** and **Import a file** below the two fields. On phones, the collapsed planner keeps **Import a file** below its prompt. You can also start from a favorite place in a point's menu or a route in **Saved**.
 3. Add stops, adjust the points and review the calculated route in its tabs: **Itinerary**, **Weather** and **Elevation** (under the map on a computer); Layers and analyses colors it by surface, crossings, shoulder, grade, daylight or the stretches that need attention.
 4. Press **Export**, then **Download GPX** (**Share GPX** on a phone or tablet that can share files, which keeps the file name in browsers such as Firefox on iPhone); TCX and FIT courses with the turns, the route link, **Route image** and **Print route** are in the same menu. **Save route** asks for the route's name and keeps it in this browser.
 

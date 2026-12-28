@@ -8,7 +8,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Changed
 
-- Plan opens with the start and the destination in one box, with the button that trades them between the two, and two ways to start in a box below it: Choose on map and Import a file.
+- Plan opens with the start and the destination in one box, with the button that trades them between the two, and two ways to start in a box below it: Choose on map and Import a file. The collapsed sheet keeps the prompt and a compact Import a file row.
 - On phones, the search for a point takes the whole screen, with your location, the map and your favorites one tap away. On wider screens it opens right below the field.
 - The search lists the address you type, with its number, first; the street and the number may come in either order. What is near you, where the browser allows location, or near the map comes before the rest, a city, state or country in the text goes before that, and Search in another region looks everywhere.
 - An address without a confirmed number is marked as approximate. Choose it to adjust the exact spot on the map in Plan or Favorite places.

@@ -160,13 +160,13 @@ function StartOptions() {
         <Icon name="map" />
         <strong>{t('Choose on map')}</strong>
         <span>{t('Place the start with the crosshair')}</span>
-        <Icon name="chevron" />
+        <Icon name="chevron" className="action-chevron" />
       </button>
       <button id="start-import" type="button" onClick={chooseFile}>
         <Icon name="upload" />
         <strong>{t('Import a file')}</strong>
         <span>{t('GPX, FIT or TCX')}</span>
-        <Icon name="chevron" />
+        <Icon name="chevron" className="action-chevron" />
       </button>
     </section>
   );

@@ -7,6 +7,7 @@ import { activityGpx, iso, ride } from './activity-fixture';
 import {
   closeNetwork,
   COMPUTER,
+  drawIn,
   exportAs,
   fitsWidth,
   gpxPoints,
@@ -557,6 +558,36 @@ for (const [width, height] of [
       await expect(page.locator('#start-import')).toBeVisible();
       await expect(page.locator('.import-button')).toBeHidden();
       expect(await wrong()).toEqual([]);
+      if (width < 760 && height > 500) {
+        await drawIn(page, 'DejaVu Sans');
+        const openImport = page.locator('#start-import');
+        const openBox = (await openImport.boundingBox())!;
+        await page.locator('#panel-toggle').click();
+        const action = page.locator('.import-button');
+        const label = language === 'pt' ? 'Importar arquivo' : 'Import a file';
+        await expect(action).toHaveText(label);
+        await expect(page.locator('#import')).toHaveAccessibleName(label);
+        await expect(page.locator('#peek-status')).toHaveText(
+          language === 'pt'
+            ? 'Defina o início e o destino.'
+            : 'Set your start and destination.',
+        );
+        await expect(action.locator('.action-chevron')).toBeVisible();
+        const closedBox = (await action.boundingBox())!;
+        expect([closedBox.x, closedBox.width]).toEqual([
+          openBox.x - 1,
+          openBox.width + 2,
+        ]);
+        expect(closedBox.height).toBeGreaterThanOrEqual(44);
+        expect(closedBox.height).toBeLessThan(openBox.height);
+        expect(await wrong()).toEqual([]);
+        const chooser = page.waitForEvent('filechooser');
+        await action.click();
+        await (await chooser).setFiles(ARCH);
+        await expect(page.locator('#route-name')).toHaveValue(NAME);
+        if (await page.locator('#route-panel').isHidden())
+          await page.locator('#panel-toggle').click();
+      }
       const far = `<wpt lat="-22.5" lon="-43.2"><name>Far</name></wpt>`;
       const near = SAVED_ROAD.slice(2, -2)
         .map(
