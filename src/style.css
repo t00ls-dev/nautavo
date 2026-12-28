@@ -1012,10 +1012,13 @@ body:not([data-area='plan']) .sheet > header {
   color: var(--color-text-muted);
 }
 /* The points in one box, a line between each and the next. */
-.point-box {
-  position: relative;
+.point-box,
+.start-options {
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-large);
+}
+.point-box {
+  position: relative;
 }
 body:not(.plan-empty) .point-box {
   margin-top: 6px;
@@ -4092,10 +4095,10 @@ dialog.nav-notice.account-delete-sheet::after {
   }
   /* As tall as the ways to start need, leaving the map the rest. */
   .planner.plan-empty {
-    --sheet-half: min(332px, max(276px, calc(var(--app-h) - 310px)));
+    --sheet-half: min(364px, max(276px, calc(var(--app-h) - 310px)));
   }
   body.plan-empty #route-panel {
-    padding-bottom: 0;
+    padding-bottom: 16px;
   }
   /* The search: the row of the field in use as the whole screen, over all but
      the notices, with its list ending above the keyboard. */
@@ -7353,40 +7356,46 @@ body.activity-open #fit {
 body.plan-empty:not(.activity-open) .start-options {
   display: grid;
 }
-/* A shortcut of the box of the points above it, no wider than its words. */
-#start-map {
-  justify-self: start;
-  gap: 8px;
-  margin: 10px 0 6px;
-  padding: 0 12px;
-  border-color: var(--color-border);
-  color: var(--color-primary-strong);
-  font-size: 14px;
-  font-weight: 700;
+/* The ways to start in one box, drawn as that of the points above it: rows as
+   those of the search (icon, name, a line below it), a line between them. */
+.start-options {
+  /* Add 4px to the panel's 12px gap. */
+  margin-top: 4px;
 }
-/* A row as those of the search: icon, name, a line below it. It takes the
-   panel's whole width, and its words keep the panel's edge. */
-.start-row {
+.start-options button {
   display: grid;
   grid-template-columns: 25px minmax(0, 1fr) 18px;
   align-content: center;
   align-items: center;
-  gap: 0 13px;
-  min-height: 72px;
-  margin: 0 -16px;
-  padding: 8px 16px;
+  gap: 0 12px;
+  min-height: 71px;
+  padding: 8px 12px 8px 11px;
   border: 0;
   border-radius: 0;
   background: none;
   color: var(--color-text);
   text-align: left;
 }
-.start-row strong {
+.start-options button:first-of-type {
+  border-radius: calc(var(--radius-large) - 1px) calc(var(--radius-large) - 1px)
+    0 0;
+}
+.start-options button:last-of-type {
+  border-radius: 0 0 calc(var(--radius-large) - 1px)
+    calc(var(--radius-large) - 1px);
+}
+.start-options button + button {
+  border-top: 1px solid var(--color-border);
+}
+.start-options button:focus-visible {
+  outline-offset: -3px;
+}
+.start-options button strong {
   grid-area: 1 / 2;
   font-size: 16px;
   line-height: 24px;
 }
-.start-row span {
+.start-options button span {
   grid-area: 2 / 2;
   color: var(--color-text-muted);
   font-size: 13px;
@@ -7394,12 +7403,12 @@ body.plan-empty:not(.activity-open) .start-options {
   line-height: 22px;
   overflow-wrap: anywhere;
 }
-.start-row .button-icon {
+.start-options button .button-icon {
   grid-area: 1 / 1 / 3;
   width: 25px;
   height: 25px;
 }
-.start-row .button-icon:last-child {
+.start-options button .button-icon:last-child {
   grid-column: 3;
   width: 18px;
   height: 18px;
@@ -7408,12 +7417,12 @@ body.plan-empty:not(.activity-open) .start-options {
 }
 /* Marked under a pointer that rests, or while pressed: a finger leaves no
    mark behind on the row it last touched. */
-.start-row:active,
+.start-options button:active,
 .suggestions > button:active {
   background: var(--color-soft);
 }
 @media (hover: hover) {
-  .start-row:hover,
+  .start-options button:hover,
   .suggestions > button:hover {
     background: var(--color-soft);
   }

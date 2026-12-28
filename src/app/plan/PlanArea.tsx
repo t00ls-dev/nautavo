@@ -156,21 +156,13 @@ function StartOptions() {
       <h2 id="start-title" className="sr-only">
         {t('Or start from')}
       </h2>
-      <button
-        id="start-map"
-        type="button"
-        title={t('Place the start with the crosshair')}
-        onClick={() => chooseOnMap(0)}
-      >
+      <button id="start-map" type="button" onClick={() => chooseOnMap(0)}>
         <Icon name="map" />
-        {t('Choose on map')}
+        <strong>{t('Choose on map')}</strong>
+        <span>{t('Place the start with the crosshair')}</span>
+        <Icon name="chevron" />
       </button>
-      <button
-        id="start-import"
-        className="start-row"
-        type="button"
-        onClick={chooseFile}
-      >
+      <button id="start-import" type="button" onClick={chooseFile}>
         <Icon name="upload" />
         <strong>{t('Import a file')}</strong>
         <span>{t('GPX, FIT or TCX')}</span>

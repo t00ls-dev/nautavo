@@ -194,23 +194,47 @@ test('the empty Plan is one box of two points with Reverse on their line, and th
   expect(Math.abs(reverse.y + 20 - second.y)).toBeLessThanOrEqual(1);
   await expect(page.locator('#reverse')).toHaveCount(1);
   await expect(page.locator('.point-grip, .point-remove')).toHaveCount(0);
-  // A shortcut no wider than its words, then a row as wide as the page.
-  const shortcut = page.locator('#start-map');
-  await expect(shortcut).toHaveText('Escolher no mapa');
-  await expect(shortcut).toHaveAccessibleDescription(
-    'Marque o início com a mira',
+  // The ways to start are one box too, drawn as the points' and as wide.
+  const ways = page.locator('#start-options');
+  const drawn = await box(ways);
+  expect([drawn.x, drawn.width]).toEqual([points.x, points.width]);
+  expect(drawn.y - (points.y + points.height)).toBe(16);
+  const frame = (locator: Locator) =>
+    locator.evaluate((e) => {
+      const { borderTopWidth, borderTopColor, borderRadius } =
+        getComputedStyle(e);
+      return [borderTopWidth, borderTopColor, borderRadius];
+    });
+  expect(await frame(ways)).toEqual(await frame(page.locator('.point-box')));
+  await expect(page.locator('#start-map')).toHaveText(
+    'Escolher no mapaMarque o início com a mira',
   );
-  const compact = await box(shortcut);
-  expect(compact.x).toBe(16);
-  expect(compact.y).toBeGreaterThanOrEqual(points.y + points.height);
-  expect(compact.height).toBeGreaterThanOrEqual(44);
-  expect(compact.width).toBeLessThan(PHONE.width * 0.6);
   await expect(page.locator('#start-import')).toHaveText(
     'Importar arquivoGPX, FIT ou TCX',
   );
   // Whole over the bar, with no second Import and no favorite.
   const last = await box(page.locator('#start-import'));
-  expect([last.x, last.width]).toEqual([0, PHONE.width]);
+  // Two rows alike, a line between them, each pressed over the box's width.
+  const first = await box(page.locator('#start-map'));
+  expect([first.x, first.width]).toEqual([drawn.x + 1, drawn.width - 2]);
+  expect([last.x, last.width]).toEqual([first.x, first.width]);
+  expect(last.y).toBe(first.y + first.height);
+  expect(first.height).toBeGreaterThanOrEqual(44);
+  expect(last.height).toBe(first.height + 1);
+  await expect(page.locator('#start-import')).toHaveCSS(
+    'border-top-width',
+    '1px',
+  );
+  const parts = (id: string) =>
+    page.locator(`${id} > *`).evaluateAll((all) =>
+      all.map((e) => {
+        const { x, width, height } = e.getBoundingClientRect();
+        const { fontSize, fontWeight, color } = getComputedStyle(e);
+        // Each text is as wide as its words' column.
+        return [e.tagName, x, width, height, fontSize, fontWeight, color];
+      }),
+    );
+  expect(await parts('#start-map')).toEqual(await parts('#start-import'));
   expect(last.y + last.height).toBeLessThanOrEqual(
     (await box(page.locator('#app-nav'))).y + 1,
   );
