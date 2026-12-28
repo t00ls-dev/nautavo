@@ -180,6 +180,15 @@ export const serverFailure = {
   status: 502,
   json: { message: 'The routing server did not answer correctly.' },
 };
+/** A refusal for `seconds`, exposed as a script of another origin reads it. */
+export const limited = (seconds: number) => ({
+  status: 429,
+  headers: {
+    'Retry-After': String(seconds),
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Expose-Headers': 'Retry-After',
+  },
+});
 export const parisRegion = { city: 'Paris', latitude: 48.85, longitude: 2.35 };
 /** Answers the region endpoint with `answer`, or as unavailable without one. */
 export async function mockRegion(page: Page, answer?: object) {
@@ -933,6 +942,15 @@ export const SNACKBAR_SIZES = [
   { width: 1440, height: 900, insets: NO_INSETS },
 ];
 
+/** `selector` stays within the screen's width, its text unclipped. */
+export const fitsWidth = (page: Page, selector: string) =>
+  page.locator(selector).evaluate((e) => ({
+    inside: e.getBoundingClientRect().right <= innerWidth + 0.5,
+    whole:
+      e.scrollWidth <= e.clientWidth + 1 &&
+      e.scrollHeight <= e.clientHeight + 1,
+    page: document.documentElement.scrollWidth <= innerWidth,
+  }));
 /** Sets the screen's safe area, as `env(safe-area-inset-*)` reads it. */
 export async function safeArea(page: Page) {
   const session = await page.context().newCDPSession(page);

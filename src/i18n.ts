@@ -100,6 +100,11 @@ const pt: Record<string, string> = {
   'Could not access favorites.': 'Não foi possível acessar os favoritos.',
   'Backup not saved': 'Backup não salvo',
   'Backup download started.': 'Download do backup iniciado.',
+  'Account data download started.': 'Download dos dados da conta iniciado.',
+  'Signed out on this device. Keep this page open: the account ends the session once you are online.':
+    'Você saiu neste aparelho. Mantenha esta página aberta: a conta encerra a sessão quando você estiver online.',
+  'Local route storage is blocked by another tab.':
+    'O armazenamento local de rotas está bloqueado por outra aba.',
   'All data was read. Tap Save backup again.':
     'Todos os dados foram lidos. Toque em Salvar backup novamente.',
   'Could not read all data. No backup was saved.':
@@ -536,6 +541,8 @@ const pt: Record<string, string> = {
   'Share FIT with turns': 'Compartilhar FIT com curvas',
   'FIT download started.': 'Download do FIT iniciado.',
   'Download started, without elevation.': 'Download iniciado, sem elevação.',
+  'Not exported: the route changed meanwhile. Export it again.':
+    'Não exportada: a rota mudou enquanto isso. Exporte de novo.',
   'Without elevation: open Elevation to include it.':
     'Sem elevação: abra Elevação para incluí-la.',
   'Course exported without turns: directions are not available now.':
@@ -814,6 +821,10 @@ const pt: Record<string, string> = {
   'Making the image…': 'Fazendo a imagem…',
   'The image could not be made.': 'Não foi possível fazer a imagem.',
   'Image download started.': 'Download da imagem iniciado.',
+  'Image download started. Its map is missing or incomplete.':
+    'Download da imagem iniciado. O mapa dela não aparece ou está incompleto.',
+  'Image shared. Its map is missing or incomplete.':
+    'Imagem compartilhada. O mapa dela não aparece ou está incompleto.',
   'Moving time': 'Em movimento',
   'Heart rate': 'Frequência cardíaca',
   Cadence: 'Cadência',
@@ -952,6 +963,10 @@ const pt: Record<string, string> = {
     'Setas: para onde o vento sopra, mais grossas quanto mais forte.',
   'The PDF could not be made.': 'Não foi possível gerar o PDF.',
   'PDF download started.': 'Download do PDF iniciado.',
+  'PDF download started. A map in it is missing or incomplete.':
+    'Download do PDF iniciado. Um mapa dele não aparece ou está incompleto.',
+  'PDF shared. A map in it is missing or incomplete.':
+    'PDF compartilhado. Um mapa dele não aparece ou está incompleto.',
   'more cards: print as Booklet': 'cartões a mais: imprima em Livreto',
   'more steps: print as Booklet': 'instruções a mais: imprima em Livreto',
   'more stretches: print as Booklet': 'trechos a mais: imprima em Livreto',

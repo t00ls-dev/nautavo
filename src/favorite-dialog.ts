@@ -21,6 +21,8 @@ const KIND_NAMES: Partial<Record<FavoriteKind, string>> = {
 export const coordText = (coord: Coord) =>
   coord.map((n) => n.toFixed(5)).join(', ');
 
+const LOCATING = 'Finding your location…';
+
 export interface FavoriteEdit {
   title: string;
   name: string;
@@ -60,6 +62,7 @@ export function favoriteDialog(services: {
     name = $<HTMLInputElement>('favorite-name'),
     where = $<HTMLInputElement>('favorite-where'),
     results = $('favorite-where-results'),
+    progress = $('favorite-progress'),
     error = $('favorite-error');
   for (const span of dialog.querySelectorAll<HTMLElement>('[data-icon]'))
     span.prepend(icon(span.dataset.icon as IconName));
@@ -78,11 +81,19 @@ export function favoriteDialog(services: {
   const asking = (edit: FavoriteEdit | null) => dialog.open && current === edit;
   const kind = () =>
     (kinds.find((k) => k.checked)?.value ?? 'place') as FavoriteKind;
+  /** What the place waits for; nothing once it came, failed or was left. */
+  const wait = (message = '') => {
+    progress.textContent = t(message);
+    if (message) error.hidden = true;
+  };
+  const locating = () => progress.textContent === t(LOCATING);
   const fail = (message: string) => {
+    wait();
     error.textContent = t(message);
     error.hidden = false;
   };
   const choose = (coord: Coord, place?: string) => {
+    wait();
     const shown = place ?? coordText(coord);
     chosen = { coord, place, shown };
     where.value = shown;
@@ -109,17 +120,24 @@ export function favoriteDialog(services: {
         icon: 'locate',
         run: () => {
           const edit = current;
+          wait(LOCATING);
           void services.locate().then(
             (coord) => {
               if (asking(edit)) choose(coord);
             },
             () => {
-              if (asking(edit)) fail('Your location is not available.');
+              // A search asked for since is what the sheet waits for.
+              if (asking(edit) && locating())
+                fail('Your location is not available.');
             },
           );
         },
       },
     ],
+  });
+  // A search is for what was in the field then; My location still comes.
+  where.addEventListener('input', () => {
+    if (!locating()) wait();
   });
   // Enter in the place field searches (or takes coordinates); it never
   // saves the sheet.
@@ -133,9 +151,14 @@ export function favoriteDialog(services: {
     if (coord) return choose(coord);
     if (query.length < 3) return fail('Enter a place or valid coordinates.');
     const edit = current;
+    // Its answer is for another text, or My location was chosen since.
+    const left = () =>
+      !asking(edit) || where.value.trim() !== query || locating();
+    wait('Searching…');
     void services.search(query).then(
       (found) => {
-        if (!asking(edit) || where.value.trim() !== query) return;
+        if (left()) return;
+        wait(found.length ? 'Choose a place.' : '');
         if (!found.length)
           return fail(
             'No address found. Try a nearby street, city, or coordinates.',
@@ -154,7 +177,7 @@ export function favoriteDialog(services: {
         );
       },
       () => {
-        if (asking(edit)) fail('Search is unavailable right now.');
+        if (!left()) fail('Search is unavailable right now.');
       },
     );
   });
@@ -200,6 +223,7 @@ export function favoriteDialog(services: {
   };
   return (edit: FavoriteEdit) => {
     current = edit;
+    wait();
     $('favorite-title').textContent = t(edit.title);
     name.value = edit.name;
     error.hidden = true;

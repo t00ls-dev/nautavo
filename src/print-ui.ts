@@ -211,6 +211,8 @@ export function setupPrint(deps: {
     )?.value;
   let version = 0,
     pdf: Blob | null = null,
+    /** Whether every map of the PDF came whole. */
+    whole = true,
     urls: string[] = [],
     shots = new Map<string, Promise<MapShot>>();
 
@@ -614,7 +616,12 @@ export function setupPrint(deps: {
         shots.set(key, shot);
       }
       box.append(svg, text('span', CREDIT, 'print-credit'));
+      const mine = version;
+      const incomplete = () => {
+        if (mine === version) whole = false;
+      };
       return shot.then(async (found) => {
+        if (!found.whole) incomplete();
         // Offline: the route alone, over the plain background.
         if (!found.image) return image.remove();
         let canvas = found.image;
@@ -630,7 +637,10 @@ export function setupPrint(deps: {
           canvas = copy;
         }
         const blob = canvasBlob(canvas, 'image/png');
-        if (!blob) return image.remove();
+        if (!blob) {
+          incomplete();
+          return image.remove();
+        }
         const url = URL.createObjectURL(blob);
         urls.push(url);
         await new Promise((resolve) => {
@@ -1376,6 +1386,7 @@ export function setupPrint(deps: {
     const route = deps.route();
     if (!route) return false;
     pdf = null;
+    whole = true;
     shareButton.disabled = downloadButton.disabled = true;
     for (const url of urls) URL.revokeObjectURL(url);
     urls = [];
@@ -1476,6 +1487,15 @@ export function setupPrint(deps: {
       notify({
         kind: 'error',
         message: 'PDF made without turns: directions are not available now.',
+        from,
+      });
+    else if (!whole)
+      notify({
+        kind: 'warning',
+        message:
+          result === 'shared'
+            ? 'PDF shared. A map in it is missing or incomplete.'
+            : 'PDF download started. A map in it is missing or incomplete.',
         from,
       });
     else if (result === 'downloaded')

@@ -187,7 +187,6 @@ describe('translation coverage', () => {
     'Invalid saved route name.',
     'Invalid saved route points.',
     'Invalid saved route geometry.',
-    'Local route storage is blocked by another tab.',
     // Ends a sync exchange, which says it did not finish (src/sync.ts).
     'Another account signed in.',
   ]);

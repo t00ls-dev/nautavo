@@ -221,7 +221,9 @@ export function DeleteSheet({
             type="button"
             disabled={exporting}
             onClick={() =>
-              account.download((message) => deletion.say(1, message))
+              account.download('account-delete-download', (message) =>
+                deletion.say(1, message),
+              )
             }
           >
             <Mark name="download" />

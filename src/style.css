@@ -6531,6 +6531,13 @@ dialog.nav-notice::backdrop {
 .favorite-where-results:not(:empty) {
   margin: -8px 0 12px;
 }
+#favorite-progress {
+  margin: -4px 0 12px;
+}
+/* Empty, it takes no room and stays rendered, for its words to be heard. */
+#favorite-progress:empty {
+  position: absolute;
+}
 .favorite-dialog label[for='favorite-where'] {
   display: block;
   margin: 0 0 6px;

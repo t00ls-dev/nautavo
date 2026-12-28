@@ -83,7 +83,14 @@ export async function exportRoute(
   // A track without its turns gets them, as in the itinerary: a course is
   // an explicit use of them.
   if (course) await planner.addDirections(route, true);
-  if (planner.current.route !== route) return;
+  if (planner.current.route !== route) {
+    notify({
+      kind: 'warning',
+      message: 'Not exported: the route changed meanwhile. Export it again.',
+      from,
+    });
+    return;
+  }
   const { downloaded, ...types } = FILES[format];
   const result = await exportFile(
     write(format, route, state),
