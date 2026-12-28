@@ -1045,7 +1045,7 @@ interface Heard {
   /** The dialog the region was in then, by its id, or `page`. */
   where: string;
   /** Milliseconds since a dialog last closed, or since the region was put
-   * there if that was later. */
+   * there if that was later, whatever the page did right after. */
   settled: number;
 }
 /**
@@ -1058,6 +1058,24 @@ export const hearSnackbar = (page: Page) =>
     Object.assign(window, { heard });
     let since = -Infinity;
     const LIVE = '#snackbar [role="status"]';
+    // When the page's own code closed a dialog or moved the region: the
+    // observer hears of it only once all that code has run.
+    let moved: number | undefined;
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with this
+    const { append } = Element.prototype;
+    Element.prototype.append = function (...nodes) {
+      append.apply(this, nodes);
+      const live = document.querySelector(LIVE);
+      if (nodes.some((node) => node instanceof Node && node.contains(live)))
+        moved = performance.now();
+    };
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with this
+    const { close } = HTMLDialogElement.prototype;
+    HTMLDialogElement.prototype.close = function (value) {
+      const { open } = this;
+      close.call(this, value);
+      if (open) moved = performance.now();
+    };
     new MutationObserver((records) => {
       const live = document.querySelector(LIVE);
       let given = false;
@@ -1066,9 +1084,10 @@ export const hearSnackbar = (page: Page) =>
           (type === 'attributes' && !(target as HTMLDialogElement).open) ||
           [...addedNodes].some((node) => node.contains(live))
         )
-          since = performance.now();
+          since = moved ?? performance.now();
         else given ||= !!live?.contains(target);
       }
+      moved = undefined;
       if (!given || !live?.textContent) return;
       heard.push({
         text: live.textContent,

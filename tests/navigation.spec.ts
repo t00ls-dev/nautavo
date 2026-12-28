@@ -582,7 +582,9 @@ test.describe('phone navigation', () => {
   test('a layout pass that keeps the padding never cuts a zoom by touch short', async ({
     page,
   }) => {
-    await page.clock.install();
+    // A morning far from sunrise and sunset: in the minutes before them their
+    // notice moves the one below it over the point tapped.
+    await page.clock.install({ time: t0 });
     await setup(page);
     await page.locator('#navigate').click();
     await page.locator('#nav-notice-start').click();
@@ -615,6 +617,8 @@ test.describe('phone navigation', () => {
   test('the map zooms and pans by touch, with Resume back to following', async ({
     page,
   }) => {
+    // On the same morning, for the same reason.
+    await page.clock.install({ time: t0 });
     await setup(page);
     await page.locator('#navigate').click();
     await page.locator('#nav-notice-start').click();

@@ -1612,7 +1612,8 @@ for (const language of LANGUAGES)
     await share('NotAllowedError');
     await save.click();
     await expect(bar).toHaveText(say.backup);
-    expect(seen).toHaveLength(2);
+    // The words come as the page asks for the download, which then starts.
+    await expect.poll(() => seen).toHaveLength(2);
     expect(await heard(page, say.backup)).toHaveLength(2);
   });
 

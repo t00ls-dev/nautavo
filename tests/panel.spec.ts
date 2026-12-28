@@ -516,6 +516,8 @@ test.describe('bottom sheet', () => {
   }) => {
     await mockRouting(page);
     await page.goto(base);
+    // Of two presses before the app answers, only the last one is kept.
+    await taken(page);
     // The empty planner has no route actions yet (#306): a file is one of its
     // ways to start, and its closed sheet keeps Import and the prompt.
     await expect(page.locator('#save-route')).toBeHidden();

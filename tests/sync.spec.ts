@@ -1911,8 +1911,15 @@ for (const change of [
       expect(await keptOf(page, 'favorites')).toMatchObject(back);
     }
     sends.fail = false;
+    const taken = page.waitForResponse(
+      (answer) =>
+        answer.ok() &&
+        answer.request().method() === 'POST' &&
+        new URL(answer.url()).pathname === SYNC_PATH,
+    );
     await saveHere(page, 'Something');
-    await expect.poll(() => hasEntry((same ? ana : bob).id)).toBe(true);
+    await taken;
+    expect(await hasEntry((same ? ana : bob).id)).toBe(true);
   });
 
 test('an Undo of a deletion made from an outdated list names no version, nor one of an earlier account', async ({
@@ -2763,6 +2770,9 @@ for (const [language, words] of [
       'var DEADLINE_MS = 3e4',
       'var DEADLINE_MS = { valueOf: () => window.deadline ?? 3e4 }',
     );
+    // The last time is told without its date, on its own day: it does not end
+    // during the test.
+    await page.clock.install({ time: '2026-12-10T12:00:00Z' });
     // Short only while nothing answers: a slow answer is still one in time.
     const deadline = (ms?: number) =>
       page.evaluate((deadline) => void Object.assign(window, { deadline }), ms);
