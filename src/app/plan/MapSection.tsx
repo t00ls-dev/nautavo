@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { t } from '../../i18n';
 import type { PlannerView } from '../../session/planner-session';
@@ -83,13 +83,25 @@ const LAYERS = [drawRoute, drawWeather, drawActivity, drawPreferences];
  * once, over what each one says of itself, so in Plan each is as it was. A
  * control on the map belongs in it, and reads `[disabled]` for its own state
  * alone, `:disabled` for both.
+ *
+ * A modal dialog of the map (its credits) would stay over the other area with
+ * its Close disabled, so it closes with Plan, before the new area takes the
+ * focus (useAreaFocus, whose effect is a parent's and runs after this one).
  */
 function MapControls({ children }: { children: ReactNode }) {
+  const held = useRef<HTMLFieldSetElement>(null);
+  const disabled = useArea().area !== 'plan';
+  useLayoutEffect(() => {
+    if (!disabled) return;
+    for (const dialog of held.current!.querySelectorAll('dialog'))
+      dialog.close();
+  }, [disabled]);
   return (
     <fieldset
+      ref={held}
       id="map-controls"
       role="presentation"
-      disabled={useArea().area !== 'plan'}
+      disabled={disabled}
     >
       {children}
     </fieldset>

@@ -16,8 +16,8 @@
   --color-soft: #e7f3f1;
   --color-text: #1b2934;
   --color-text-muted: #52616d;
-  /* Text of disabled controls: dimmed, still 5:1 on light surfaces. */
   --color-disabled: #e8edf1;
+  /* Text of disabled controls: dimmed, still 5:1 on light surfaces. */
   --color-text-disabled: #586673;
   --color-border: #cbd4dc;
   --color-border-strong: #8795a1;

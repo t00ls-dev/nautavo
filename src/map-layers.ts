@@ -145,7 +145,7 @@ export function setupMapLayers(
     if (!drawable) {
       $('map-no-gl').hidden = false;
       // Tools for a map that cannot be drawn go too (#216); Undo stays.
-      $('map').parentElement!.classList.add('no-map');
+      $('map').closest('.map-container')!.classList.add('no-map');
       return;
     }
     try {

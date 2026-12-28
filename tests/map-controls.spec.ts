@@ -110,7 +110,13 @@ for (const [width, height, language] of [
     const locate = language === 'pt' ? 'Usar minha localização' : undefined;
     await watchFrames(page);
 
-    for (const area of ['saved', 'settings', 'account'] as AppArea[]) {
+    for (const area of [
+      'saved',
+      'settings',
+      'account',
+      'help',
+      'changelog',
+    ] as AppArea[]) {
       await openArea(page, area);
       // As the colors settle.
       await expect
@@ -265,3 +271,35 @@ test('the focus comes back to the tool it was on', async ({ page }) => {
   await expect(page.locator('#fit')).toBeFocused();
   await expect(page.locator('#fit')).toBeEnabled();
 });
+
+for (const [width, height] of [
+  [390, 844],
+  [844, 390],
+  [1280, 800],
+])
+  test(`the map credits close as the area changes, at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(base);
+    await openArea(page, 'saved');
+    await openArea(page, 'plan');
+    const toggle = page.locator('.map-credits-toggle');
+    const credits = page.locator('#map-credits-dialog');
+    await toggle.click();
+    await expect(credits).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('body')).toHaveAttribute('data-area', 'saved');
+    await expect(credits).toBeHidden();
+    // Set by the dialog's own close event, the last to move the focus.
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#saved-title')).toBeFocused();
+    await page.locator('#saved-tab-places').click();
+    await page.goForward();
+    await expect(page.locator('body')).toHaveAttribute('data-area', 'plan');
+    await expect(credits).toBeHidden();
+    await toggle.click();
+    await credits.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(credits).toBeHidden();
+    await expect(toggle).toBeFocused();
+  });
