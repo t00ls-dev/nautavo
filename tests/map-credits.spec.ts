@@ -323,9 +323,9 @@ function expectClear(frames: Frames) {
 }
 // Short phones with the compass shown: both resting heights leave credits
 // below the compact tool column, even as they move with the sheet. Screens
-// whose map, above the main navigation's bar, is 568 and 600 px tall;
+// whose map, above the main navigation's bar, is 540 and 568 px tall;
 // shorter, the credits step aside from the tools, as the test below checks.
-for (const height of [632, 664])
+for (const height of [604, 632])
   test(`the credits stay clear of the sheet and the tool column as the sheet closes and opens at 320×${height}`, async ({
     page,
   }) => {
@@ -421,7 +421,6 @@ function creditsFrame() {
     legend: shown(legend) ? box(legend) : null,
     sheetTop: box(document.querySelector('#sheet')!)[1],
     full: document.body.classList.contains('sheet-full'),
-    header: box(document.querySelector('#sheet > header')!)[3],
     width: innerWidth,
   };
 }
@@ -440,9 +439,7 @@ const near = (a: Box, b: Box, room = CLEARANCE) =>
  * column's box.
  */
 function expectBeside(frame: CreditsFrame, at: string, settling = false) {
-  // Hidden over the full sheet, and from where they would pass under the
-  // header on the way there.
-  if (frame.full || frame.credits[1] < frame.header) {
+  if (frame.full) {
     expect(frame.shown, at).toBe(false);
     return;
   }

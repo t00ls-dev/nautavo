@@ -2,7 +2,12 @@ import { notify } from './snackbar';
 import { metersPerPixel, type MapMarker, type PlannerMap } from './planner-map';
 import type { Coord } from './core';
 import type { View } from './default-view';
-import { locationError, locationPermission, positionView } from './location';
+import {
+  locationError,
+  locationPermission,
+  positionView,
+  setDevicePosition,
+} from './location';
 import { byId as $ } from './dom';
 import { compactLayout } from './panel';
 
@@ -91,6 +96,7 @@ export function setupUserLocation(
     clearTimeout(staleTimer);
     active = following = quiet = false;
     last = null;
+    setDevicePosition(null);
     accuracy?.remove();
     dot?.remove();
     accuracy = dot = null;
@@ -113,6 +119,7 @@ export function setupUserLocation(
     }
     const first = !last;
     last = { ...view, time: Date.now() };
+    setDevicePosition(view.center);
     radius = position.coords.accuracy;
     if (!dot || !accuracy) {
       // The margin of error: a circle of the reported accuracy, in meters.

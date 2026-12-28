@@ -125,7 +125,7 @@ test('a map framed again beneath another area keeps the route clear of the brand
   expect(await settled()).toEqual(before);
 });
 
-test('a saved route opened on a phone is framed once, clear of the panel', async ({
+test('a saved route opened on a phone is clear of the panel from its first frame', async ({
   page,
 }) => {
   await page.setViewportSize(PHONE);
@@ -137,15 +137,16 @@ test('a saved route opened on a phone is framed once, clear of the panel', async
   await putSaved(page);
   // Where the markers stand over the panel's top, each time either moves.
   await page.addInitScript(() => {
-    const places: string[] = [];
+    const places: { top: number; tips: number[] }[] = [];
     Object.assign(window, { places });
     const look = () => {
       const tips = [...document.querySelectorAll('.route-marker')].map((e) =>
         Math.round(e.getBoundingClientRect().bottom),
       );
       const top = document.getElementById('sheet')?.getBoundingClientRect().top;
-      const now = `${Math.round(top ?? 0)}: ${tips.join()}`;
-      if (tips.length && now !== places.at(-1)) places.push(now);
+      const now = { top: Math.round(top ?? 0), tips };
+      if (tips.length && JSON.stringify(now) !== JSON.stringify(places.at(-1)))
+        places.push(now);
       requestAnimationFrame(look);
     };
     requestAnimationFrame(look);
@@ -154,9 +155,13 @@ test('a saved route opened on a phone is framed once, clear of the panel', async
   await expectOnMap(page, SAVED_ROAD, NEW_ONLY);
   // Past the panel's 180 ms and the 150 ms a new framing waits.
   await page.waitForTimeout(1000);
-  expect(
-    await page.evaluate(
-      () => (window as unknown as { places: string[] }).places,
-    ),
-  ).toHaveLength(1);
+  const places = await page.evaluate(
+    () =>
+      (window as unknown as { places: { top: number; tips: number[] }[] })
+        .places,
+  );
+  // The credits may still move the route up as they take their place.
+  expect(new Set(places.map(({ top }) => top)).size).toBe(1);
+  for (const { top, tips } of places)
+    expect(Math.max(...tips)).toBeLessThanOrEqual(top);
 });

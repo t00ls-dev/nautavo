@@ -36,7 +36,7 @@ export function sheetGestures(sheet: HTMLElement, store: PanelStore) {
     return {
       // As `--sheet-half` in style.css.
       half: Math.min(
-        classList.contains('plan-empty') ? 344 : 0.55 * view,
+        classList.contains('plan-empty') ? 332 : 0.55 * view,
         Math.max(276, view - 310),
       ),
       full: view - 60 - safeTop,

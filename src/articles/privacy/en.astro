@@ -115,14 +115,16 @@
     </li>
     <li>
       Search: Photon receives what you type in a point's field and the middle of
-      the map, rounded to about 11 km, so near places come first. The address
-      you search with Enter, with the region of the map rounded to about 100 km,
-      or with Search in another region, without it, and the place of a point you
-      moved go to Nautavo's own server, which asks Nominatim for them in its own
-      name, without your IP address. That server keeps each search and its
-      answer in Cloudflare's cache for up to 7 days, with nothing about who
-      asked, so the same search is not asked again, and keeps no log of
-      requests. If it fails, the app asks Nominatim directly once.
+      the map, rounded to about 11 km, so near places come first. Where the
+      browser allows location, your position also orders the places found, on
+      this device alone: it is never sent to a search. The address you search
+      with Enter, with the region of the map rounded to about 100 km, or with
+      Search in another region, without it, and the place of a point you moved
+      go to Nautavo's own server, which asks Nominatim for them in its own name,
+      without your IP address. That server keeps each search and its answer in
+      Cloudflare's cache for up to 7 days, with nothing about who asked, so the
+      same search is not asked again, and keeps no log of requests. If it fails,
+      the app asks Nominatim directly once.
     </li>
     <li>
       Weather and elevation: Open-Meteo receives places along the route and the

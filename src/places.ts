@@ -11,8 +11,10 @@ export interface SearchResult {
   detail?: string;
   /** The number asked for was not found: a street, or another number of it. */
   approximate?: boolean;
-  /** Near the middle of the map. */
+  /** Near the middle of the map, or the device. */
   near?: boolean;
+  /** Near the device alone. */
+  nearDevice?: boolean;
 }
 
 /** What a service says of a place it found, before it is ranked. */
@@ -34,7 +36,8 @@ export interface FoundPlace {
 
 /** The most places shown for one search. */
 const SHOWN = 5;
-/** A place within this of the middle of the map is near it (meters). */
+/** A place within this of the middle of the map, or of the device where it may
+ * be known, is near (meters). */
 const NEAR = 100_000;
 
 /** Lower case, without accents and with King's as Kings, to be compared. */
@@ -672,18 +675,21 @@ function cityLine({ city, state, countryCode }: FoundPlace): string {
  * The places a service found for `query`, as they are listed: those with the
  * number asked for first, then its street; in each, the street whose whole name
  * was typed, however far, then what is in a city, state or country the search
- * names, then what is near the map, then the rest in the service's order. With
+ * names, then what is near the map or the device, then the rest in the
+ * service's order. With
  * the address itself near, all that is near comes first. A search for a city,
  * or `elsewhere`, is not drawn to the map, nor is one that names a state or
  * country none of the places is in; a word not known to be an area changes
  * nothing. The same place found more than once (the parts of a street) is
- * listed once.
+ * listed once. With the street of the whole name near, one far away whose name
+ * only goes on (Rua André Ricardo Luchini) is left to `elsewhere`.
  */
 export function rankPlaces(
   query: string,
   found: FoundPlace[],
   center?: Coord,
   elsewhere = false,
+  device: Coord | null = null,
 ): SearchResult[] {
   const asked = readAddress(query);
   const { numbers, words } = asked;
@@ -810,8 +816,9 @@ export function rankPlaces(
         address !== '' &&
         (nameHasNumber || !names(words, name)));
     const title = byAddress ? address || district || city || country : name;
-    const away = center ? meters(center, coord) : 0;
-    const near = center !== undefined && away <= NEAR;
+    const fromMap = center ? meters(center, coord) : Infinity;
+    const away = Math.min(fromMap, device ? meters(device, coord) : Infinity);
+    const near = away <= NEAR;
     // What the text says of where it is: all but the street and its number.
     const where = [
       ...asked.rest,
@@ -877,6 +884,7 @@ export function rankPlaces(
         detail: distinct([note === title ? '' : note, ...area]).join(' · '),
         approximate,
         near,
+        ...(near && fromMap > NEAR && { nearDevice: true }),
       } satisfies SearchResult,
     };
   });
@@ -902,15 +910,27 @@ export function rankPlaces(
         b.named - a.named ||
         (drawn ? a.group - b.group : 0) ||
         (numbers.length ? Number(b.plain) - Number(a.plain) : 0) ||
-        (numbers.length && drawn ? a.away - b.away : 0) ||
+        // Equal where neither is told, which no difference of Infinity is.
+        (numbers.length && drawn && a.away !== b.away ? a.away - b.away : 0) ||
         a.order - b.order,
     );
   // Another street of the same number is not what was asked for.
   const best = places.some(({ tier }) => tier < 2)
     ? places.filter(({ tier }) => tier < 2)
     : places;
+  // Nor is a far one of a longer name, with the street itself near.
+  const isHere = best.some(
+    ({ tier, fit, result }) => tier < 2 && fit <= FIT.titled && result.near,
+  );
+  const wanted =
+    isHere && numbers.length && !elsewhere
+      ? best.filter(
+          ({ fit, named, result }) =>
+            fit < FIT.longer || named > 0 || result.near,
+        )
+      : best;
   const seen = new Set<string>();
-  const once = best.filter(
+  const once = wanted.filter(
     ({ key, result }) =>
       result.title !== '' && !seen.has(key) && Boolean(seen.add(key)),
   );
@@ -934,12 +954,15 @@ export function rankPlaces(
 export function placeHeadings(results: SearchResult[]): Map<number, string> {
   const near = results.map((result) => result.near === true);
   const firstFar = near.indexOf(false);
-  if (firstFar < 0) return new Map([[0, 'Results near the map']]);
+  const nearby = results.some(({ nearDevice }) => nearDevice)
+    ? 'Results near you or the map'
+    : 'Results near the map';
+  if (firstFar < 0) return new Map([[0, nearby]]);
   // Near, far and near again: no heading would hold for what follows it.
   if (firstFar === 0 || near.indexOf(true, firstFar) >= 0)
     return new Map([[0, 'Results']]);
   return new Map([
-    [0, 'Results near the map'],
+    [0, nearby],
     [firstFar, 'Other regions'],
   ]);
 }

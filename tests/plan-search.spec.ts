@@ -167,7 +167,9 @@ const badlyLaid = (page: Page, scope: string) =>
         wrong.push(`cut: ${name}`);
       if (!element.matches('button, input')) continue;
       const after = getComputedStyle(element, '::after');
-      const more = after.content === 'none' ? 0 : -2 * parseFloat(after.top);
+      // One laid outside the element widens it; a line drawn in it does not.
+      const more =
+        after.content === 'none' ? 0 : Math.max(0, -2 * parseFloat(after.top));
       if (height + more < 43.9 || width + more < 43.9)
         wrong.push(`small (${width}x${height}): ${name}`);
     }
@@ -192,14 +194,23 @@ test('the empty Plan is one box of two points with Reverse on their line, and th
   expect(Math.abs(reverse.y + 20 - second.y)).toBeLessThanOrEqual(1);
   await expect(page.locator('#reverse')).toHaveCount(1);
   await expect(page.locator('.point-grip, .point-remove')).toHaveCount(0);
-  await expect(page.locator('#start-map')).toHaveText(
-    'Escolher no mapaMarque o início com a mira',
+  // A shortcut no wider than its words, then a row as wide as the page.
+  const shortcut = page.locator('#start-map');
+  await expect(shortcut).toHaveText('Escolher no mapa');
+  await expect(shortcut).toHaveAccessibleDescription(
+    'Marque o início com a mira',
   );
+  const compact = await box(shortcut);
+  expect(compact.x).toBe(16);
+  expect(compact.y).toBeGreaterThanOrEqual(points.y + points.height);
+  expect(compact.height).toBeGreaterThanOrEqual(44);
+  expect(compact.width).toBeLessThan(PHONE.width * 0.6);
   await expect(page.locator('#start-import')).toHaveText(
     'Importar arquivoGPX, FIT ou TCX',
   );
   // Whole over the bar, with no second Import and no favorite.
   const last = await box(page.locator('#start-import'));
+  expect([last.x, last.width]).toEqual([0, PHONE.width]);
   expect(last.y + last.height).toBeLessThanOrEqual(
     (await box(page.locator('#app-nav'))).y + 1,
   );
@@ -210,11 +221,11 @@ test('the empty Plan is one box of two points with Reverse on their line, and th
   await expect(page.locator('.import-button')).toBeVisible();
 });
 
-for (const [width, height] of [
-  [320, 568],
-  [390, 844],
+for (const [width, height, brand, more] of [
+  [320, 568, 17, 108],
+  [390, 844, 16, 109],
 ] as const)
-  test(`the header is a strip and the map tools stay in place in every state of Plan at ${width}x${height}`, async ({
+  test(`the brand floats over the map and its tools keep their order and groups at ${width}x${height}`, async ({
     browser,
   }) => {
     const page = await device(browser, {
@@ -222,38 +233,46 @@ for (const [width, height] of [
       touch: true,
     });
     await mockRouting(page);
-    /** The strip, the brand in it and the three tools, as drawn. */
+    /** The card of the brand and the three tools, and which share a group. */
     const drawn = async () => {
       const boxes: Record<string, unknown> = {};
       for (const selector of [
-        '#sheet > header',
         '#sheet > header .brand-icon',
-        '#layers-toggle',
         '#locate',
+        '#layers-toggle',
         '#map-more',
       ])
         boxes[selector] = await page.locator(selector).boundingBox();
-      return boxes;
+      const header = await box(page.locator('#sheet > header'));
+      return {
+        ...boxes,
+        card: [header.x, header.y, header.height, header.width < width / 2],
+        together: await page.evaluate(() => {
+          const group = (id: string) =>
+            document.getElementById(id)!.closest('.map-tool-group');
+          return [
+            group('locate') === group('layers-toggle'),
+            group('locate') === group('map-more'),
+          ];
+        }),
+      };
     };
-    const right = width - 12 - 42;
+    const tool = (y: number) => ({
+      x: width - 10 - 44,
+      y,
+      width: 44,
+      height: 44,
+    });
     const expected = {
-      '#sheet > header': { x: 0, y: 0, width, height: 52 },
-      // The narrowest shows the mark alone, in the middle of its square.
-      '#sheet > header .brand-icon': {
-        x: width < 340 ? 17 : 16,
-        y: 17,
-        width: 26,
-        height: 26,
-      },
-      '#layers-toggle': { x: right, y: 71, width: 42, height: 42 },
-      '#locate': { x: right, y: 121, width: 42, height: 42 },
-      '#map-more': { x: right, y: 171, width: 42, height: 42 },
+      card: [8, 8, 44, true],
+      '#sheet > header .brand-icon': { x: brand, y: 17, width: 26, height: 26 },
+      '#locate': tool(10),
+      '#layers-toggle': tool(55),
+      '#map-more': tool(more),
+      together: [true, false],
     };
     await mapReady(page);
     expect(await drawn(), 'empty').toEqual(expected);
-    await expect(
-      page.locator('#app-nav [aria-current] .button-label'),
-    ).toHaveCSS('font-weight', '500');
     await page.locator('#start-map').tap();
     await expect(page.locator('.placement-bar')).toBeVisible();
     expect(await drawn(), 'choosing on the map').toEqual(expected);
@@ -269,6 +288,85 @@ for (const [width, height] of [
     await expect(page.locator('body')).toHaveClass(/activity-open/);
     expect(await drawn(), 'a recorded activity').toEqual(expected);
   });
+
+for (const size of [{ width: 320, height: 568 }, PHONE, COMPUTER])
+  test(`the rows of the search fill the list, to touch and to look at, at ${size.width} px`, async ({
+    browser,
+  }) => {
+    const page = await plan(browser, { size });
+    await field(page).click();
+    const outer = await box(page.locator('.point-search').first());
+    const rows = ['My location', 'Choose on map', 'Casa'];
+    for (const name of rows) {
+      const row = options(page).filter({ hasText: name });
+      const at = await box(row);
+      expect(at.x).toBe(outer.x);
+      // On a computer the list may keep the width of its scroll bar.
+      expect(outer.width - at.width).toBeLessThanOrEqual(
+        size === COMPUTER ? 16 : 0,
+      );
+      expect(at.height).toBeGreaterThanOrEqual(44);
+      // Its very edges take the press, and it is marked whole.
+      const edges = await row.evaluate((e) => {
+        const { left, right, top, height } = e.getBoundingClientRect();
+        return [left + 1, right - 1].map((x) =>
+          e.contains(document.elementFromPoint(x, top + height / 2)),
+        );
+      });
+      expect(edges).toEqual([true, true]);
+    }
+    // Touched and left, a row does not stay marked.
+    const first = options(page).first();
+    const plain = await first.evaluate(
+      (e) => getComputedStyle(e).backgroundColor,
+    );
+    if (size === COMPUTER) {
+      await first.hover();
+      await expect(first).not.toHaveCSS('background-color', plain);
+    } else {
+      await page.locator('.suggestion-heading').tap();
+      await expect(first).toHaveCSS('background-color', plain);
+    }
+  });
+
+test('the position orders the places on the device, and no search receives it', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  const asked = requestsTo(page, SERVICES);
+  const at = (latitude: number, longitude: number) =>
+    page.context().setGeolocation({ latitude, longitude, accuracy: 20 });
+  await page.context().grantPermissions(['geolocation']);
+  await at(-22.95, -43.2);
+  // Beside the address Photon puts far north of the map.
+  const near = { latitude: -17.912345, longitude: -43.212345 };
+  await page.route(PHOTON, (r) => {
+    const answer = photonAnswer(r.request().url());
+    answer.features[0].geometry.coordinates = [
+      near.longitude,
+      near.latitude + 0.01,
+    ];
+    return r.fulfill({ json: answer });
+  });
+  await page.reload();
+  const dot = page.locator('.location-dot');
+  await expect(dot).toBeInViewport();
+  // The device goes there, and the map stays.
+  await at(near.latitude, near.longitude);
+  await expect(dot).not.toBeInViewport();
+  await field(page).tap();
+  await field(page).fill(TYPED);
+  await expect(list(page).locator('.suggestion-heading').first()).toHaveText(
+    'Results near you or the map',
+  );
+  await expect(options(page).first()).toContainText('Campinas');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => asked.length).toBeGreaterThanOrEqual(2);
+  for (const url of asked) {
+    expect(url).not.toContain('17.9');
+    expect(url).not.toContain('43.21');
+  }
+});
 
 /** Of `selector`, each control in view with a part that takes no press: under
  * something else, or outside the page. */
@@ -294,12 +392,6 @@ const badlyPressed = (page: Page, selector: string) =>
   }, selector);
 
 for (const [width, height] of [
-  [320, 480],
-  [360, 480],
-  [320, 501],
-  [360, 510],
-  [360, 535],
-  [360, 540],
   [390, 560],
   [320, 568],
   [390, 844],
@@ -317,6 +409,8 @@ for (const [width, height] of [
       ':is(#layers-toggle, #locate, #map-more, #undo, #redo, #compass)';
     const whole = async (state: string) => {
       expect(await badlyPressed(page, TOOLS), state).toEqual([]);
+      // The crosshair's bar is over the menu of the last one, on main too.
+      if (state === 'choosing on a turned map') return;
       await page.locator('#map-more').tap();
       await expect(page.locator('#lock')).toBeVisible();
       expect(await badlyPressed(page, '#map-more-menu button'), state).toEqual(

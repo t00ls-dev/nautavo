@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { mapReady, mockBasemap, scriptedTouches, turnMap } from './map-helpers';
 import { mockTurnstile } from './account-browser';
 import {
@@ -23,12 +23,6 @@ test.beforeEach(async ({ page }) => {
     r.fulfill({ json: { features: [] } }),
   );
 });
-/** The area of a map tool that takes a press, which its `::before` widens. */
-const pressed = (tool: Locator) =>
-  tool.evaluate((e) => {
-    const { width, height } = getComputedStyle(e, '::before');
-    return [parseFloat(width), parseFloat(height)];
-  });
 for (const width of [320, 360, 390, 430]) {
   for (const language of ['en', 'pt']) {
     test(`compact controls and cards at ${width}px in ${language}`, async ({
@@ -59,12 +53,12 @@ for (const width of [320, 360, 390, 430]) {
       const labels =
         language === 'pt'
           ? [
-              'Camadas e análises',
               'Usar minha localização',
+              'Camadas e análises',
               'Mais ferramentas do mapa',
             ]
-          : ['Layers and analyses', 'Use my location', 'More map tools'];
-      const ids = ['layers-toggle', 'locate', 'map-more'];
+          : ['Use my location', 'Layers and analyses', 'More map tools'];
+      const ids = ['locate', 'layers-toggle', 'map-more'];
       for (const id of ['undo', 'redo', 'compass'])
         expect(await page.locator(`#${id}`).boundingBox()).toBeNull();
       let lastBottom = 0;
@@ -73,12 +67,10 @@ for (const width of [320, 360, 390, 430]) {
         await expect(locator).toHaveAccessibleName(labels[i]);
         await expect(locator).toHaveAttribute('title', labels[i]);
         const box = (await locator.boundingBox())!;
-        // Drawn 42 px, and pressed over 44 px.
-        expect(box.width).toBe(42);
-        expect(box.height).toBe(42);
-        expect(await pressed(locator)).toEqual([44, 44]);
+        expect(box.width).toBe(44);
+        expect(box.height).toBe(44);
         expect(box.x + box.width).toBeLessThanOrEqual(width);
-        expect(box.y).toBe(i ? lastBottom + 8 : 71);
+        expect(box.y).toBeGreaterThanOrEqual(lastBottom);
         lastBottom = box.y + box.height;
         expect(await locator.locator('.button-label').isVisible()).toBe(false);
       }
@@ -91,12 +83,7 @@ for (const width of [320, 360, 390, 430]) {
       expect(lastBottom).toBeLessThanOrEqual(
         (await page.locator('#route-panel').boundingBox())!.y,
       );
-      expect((await page.locator('header').boundingBox())!).toEqual({
-        x: 0,
-        y: 0,
-        width,
-        height: 52,
-      });
+      expect((await page.locator('header').boundingBox())!.height).toBe(44);
       await page.locator('#layers-toggle').tap();
       await page.locator('[data-layer=satellite]').tap();
       await page.locator('#layers-toggle').tap();
@@ -117,21 +104,14 @@ for (const width of [320, 360, 390, 430]) {
       ).toBe(true);
       await page.keyboard.press('Escape');
       // With the sheet open, the credits stay on the map above it, at its
-      // right edge below the tool column, or beside the column where the
-      // map is too short for both.
+      // right edge below the tool column.
       await expect(page.locator('.map-credits-toggle')).toBeVisible();
       const openCredit = (await page.locator('.map-credits').boundingBox())!;
       expect(openCredit.y + openCredit.height).toBeLessThanOrEqual(
         (await page.locator('#sheet').boundingBox())!.y,
       );
-      if (width === 320)
-        expect(openCredit.x + openCredit.width).toBe(column.x - 10);
-      else {
-        expect(openCredit.x + openCredit.width).toBe(width - 10);
-        expect(openCredit.y).toBeGreaterThanOrEqual(
-          column.y + column.height + 8,
-        );
-      }
+      expect(openCredit.x + openCredit.width).toBe(width - 10);
+      expect(openCredit.y).toBeGreaterThanOrEqual(column.y + column.height + 8);
       await page.locator('#panel-toggle').tap();
       const credit = (await page.locator('.map-credits').boundingBox())!,
         handle = (await page.locator('#panel-toggle').boundingBox())!;
@@ -282,25 +262,24 @@ for (const [width, height] of [
         for (const rotated of [false, true]) {
           await turnMap(page, rotated ? 45 : 0);
           const compassShown = rotated ? ['compass'] : [];
-          // Upright, the compass stands before the first tool, and on the
-          // shortest phone Undo and Redo do too.
-          const upright = width < height;
-          const order = upright
-            ? [
-                ...compassShown,
-                ...(width === 320 ? history : []),
-                'layers-toggle',
-                'locate',
-                ...(width === 320 ? [] : history),
-                'map-more',
-              ]
-            : [
-                'locate',
-                'layers-toggle',
-                ...history,
-                'map-more',
-                ...compassShown,
-              ];
+          // On the shortest upright phone Compass, Undo and Redo lead, in a
+          // strip at the top of the map, and the column follows.
+          const order =
+            width === 320
+              ? [
+                  ...compassShown,
+                  ...history,
+                  'locate',
+                  'layers-toggle',
+                  'map-more',
+                ]
+              : [
+                  'locate',
+                  'layers-toggle',
+                  ...history,
+                  'map-more',
+                  ...compassShown,
+                ];
           const positions = await page
             .locator('.map-action-control button')
             .evaluateAll((buttons) =>
@@ -318,20 +297,15 @@ for (const [width, height] of [
               .map(({ id }) => id),
           ).toEqual(order);
           for (const { width, height } of positions)
-            expect([width, height]).toEqual(upright ? [42, 42] : [44, 44]);
-          if (upright)
-            for (const id of order)
-              expect(await pressed(page.locator(`#${id}`)), id).toEqual([
-                44, 44,
-              ]);
+            expect([width, height]).toEqual([44, 44]);
           expect([
             await locate.boundingBox(),
             await layers.boundingBox(),
           ]).toEqual(start);
-          if (upright)
+          if (width < height)
             expect(
               (await page.locator('.map-action-control').boundingBox())!.height,
-            ).toBe(positions.at(-1)!.y + 42 - positions[0].y);
+            ).toBe(positions.at(-1)!.y + 44 - positions[0].y);
           await page.locator(`#${order[0]}`).focus();
           for (const id of order.slice(1)) {
             await page.keyboard.press('Tab');

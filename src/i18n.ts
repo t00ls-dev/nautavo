@@ -241,6 +241,7 @@ const pt: Record<string, string> = {
   'Address, place or coordinates': 'Endereço, lugar ou coordenada',
   'Address or place': 'Endereço ou lugar',
   'Results near the map': 'Resultados próximos ao mapa',
+  'Results near you or the map': 'Resultados perto de você ou do mapa',
   'Other regions': 'Outras regiões',
   Results: 'Resultados',
   Coordinates: 'Coordenadas',

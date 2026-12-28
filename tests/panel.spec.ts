@@ -653,7 +653,7 @@ test.describe('bottom sheet', () => {
     // Heights of the 780 px above the main navigation's bar: what the ways to
     // start need half open, all but the top 60 px full.
     const half = await sheetHeight(page);
-    expect(half).toBe(344);
+    expect(half).toBe(332);
     const session = await context.newCDPSession(page);
     const drag = async (to: number) => {
       const handle = (await page.locator('#panel-toggle').boundingBox())!;
@@ -737,7 +737,7 @@ test.describe('bottom sheet', () => {
       };
       const still = () => expect.poll(() => sheetHeight(page));
       // With no point set, as tall as the ways to start.
-      const open = route ? 429 : 344;
+      const open = route ? 429 : 332;
       await handle.click();
       await expect(panel).toBeHidden();
       await still().toBeLessThan(150);
@@ -1560,7 +1560,7 @@ test('in the browser the status strip takes no room', async ({ page }) => {
     (await page.locator('.top-edge').first().boundingBox())?.height ?? 0,
   ).toBe(0);
   const header = (await page.locator('header').first().boundingBox())!;
-  expect(header.y).toBe(0);
+  expect(header.y).toBe(8);
 });
 
 for (const [width, language] of [

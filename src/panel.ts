@@ -16,12 +16,12 @@ export const sheetCoversMap = (): boolean => compactLayout() && !sideSheet();
 /** A phone held sideways under 375 px tall (#252). */
 export const lowLandscape = (): boolean =>
   matchMedia('(orientation: landscape) and (max-height: 374px)').matches;
-export const UPRIGHT = '(max-width: 759px) and (min-height: 501px)';
 /**
  * A phone held upright, where menus over the route panel (Layers and analyses, #308,
  * and Export) open as sheets from the bottom of the screen.
  */
-export const uprightPhone = (): boolean => matchMedia(UPRIGHT).matches;
+export const uprightPhone = (): boolean =>
+  matchMedia('(max-width: 759px) and (min-height: 501px)').matches;
 /**
  * Export over a dimmed page: a sheet from the bottom on a phone held
  * upright, a card over the route panel on one held sideways.

@@ -48,22 +48,7 @@ function keepCreditsClear(
       !corner.querySelector('.map-history > :not([disabled])')
     );
   };
-  /** Under the header, a strip as wide as an upright phone, as the sheet is
-   * dragged up to its full height, which hides them too (style.css). */
-  const hideBehindHeader = () => {
-    const header = document.querySelector('#sheet > header')!;
-    credits.style.visibility =
-      uprightPhone() &&
-      credits.getBoundingClientRect().top <
-        header.getBoundingClientRect().bottom
-        ? 'hidden'
-        : '';
-  };
   const place = () => {
-    placeBeside();
-    hideBehindHeader();
-  };
-  const placeBeside = () => {
     const parent = inToolRow() ? corner : map.container;
     if (credits.parentElement !== parent) {
       const focused = credits.contains(document.activeElement)

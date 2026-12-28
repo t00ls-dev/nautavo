@@ -16,10 +16,18 @@ import {
   writeSession,
 } from './preferences';
 import { geocodeQuery, searchText, type GeocodeKind } from './geocode-format';
+import { devicePosition } from './location';
 import { json, pause, RequestQueue, request, ServerError } from './http';
 export type { SearchResult };
+/** A Nominatim answer, with its address where it has one. */
+interface FoundEntry {
+  result: SearchResult;
+  place: FoundPlace | null;
+}
 const searching = new RequestQueue(1100);
-const cache = new Map<string, SearchResult[]>();
+/** Answers are kept as they came and ranked each time: the map moves, and the
+ * device does. */
+const cache = new Map<string, FoundEntry[]>();
 const placeNames = new Map<string, string | null>();
 /** Keeps an answer in page memory, dropping the oldest of 100. */
 function keep<T>(answers: Map<string, T>, key: string, answer: T) {
@@ -91,40 +99,36 @@ export async function searchAddress(
 ): Promise<SearchResult[]> {
   const viewbox = center ? areaRound(center) : '';
   const key = JSON.stringify([base, searchText(query), viewbox, elsewhere]);
-  if (cache.has(key)) return cache.get(key)!;
-  return nominatim(async () => {
-    if (cache.has(key)) return cache.get(key)!;
-    const params = new URLSearchParams({
-      q: query,
-      format: 'jsonv2',
-      limit: '5',
-      'accept-language': 'en',
-      ...(viewbox && !elsewhere && { viewbox }),
-    });
-    const d = await geocode('search', params, base);
-    if (!Array.isArray(d))
-      throw new Error('The search server returned an invalid response.');
-    // Each entry is untrusted, as Photon's are: an incomplete one is
-    // dropped and the rest shown (#459).
-    const entries = d.flatMap(nominatimResult);
-    const places = entries.flatMap(({ place }) => (place ? [place] : []));
-    const bare = entries.flatMap(({ result, place }) =>
-      place ? [] : [result],
-    );
-    // A result without address parts cannot confirm a house number. Keep
-    // structured addresses ranked even when another entry lacks their parts.
-    const results =
-      bare.length === 0
-        ? rankPlaces(query, places, center, elsewhere)
-        : houseNumbers(query).length
-          ? [
-              ...rankPlaces(query, places, center, elsewhere),
-              ...bare.map((result) => ({ ...result, approximate: true })),
-            ]
-          : entries.map(({ result }) => result);
-    keep(cache, key, results);
-    return results;
-  });
+  const found =
+    cache.get(key) ??
+    (await nominatim(async () => {
+      if (cache.has(key)) return cache.get(key)!;
+      const params = new URLSearchParams({
+        q: query,
+        format: 'jsonv2',
+        limit: '5',
+        'accept-language': 'en',
+        ...(viewbox && !elsewhere && { viewbox }),
+      });
+      const d = await geocode('search', params, base);
+      if (!Array.isArray(d))
+        throw new Error('The search server returned an invalid response.');
+      // Each entry is untrusted, as Photon's are: an incomplete one is
+      // dropped and the rest shown (#459).
+      const entries = d.flatMap(nominatimResult);
+      keep(cache, key, entries);
+      return entries;
+    }));
+  const places = found.flatMap(({ place }) => (place ? [place] : []));
+  const bare = found.flatMap(({ result, place }) => (place ? [] : [result]));
+  // A result without address parts cannot confirm a house number. Keep
+  // structured addresses ranked even when another entry lacks their parts.
+  if (bare.length && !houseNumbers(query).length)
+    return found.map(({ result }) => result);
+  return [
+    ...rankPlaces(query, places, center, elsewhere, devicePosition()),
+    ...bare.map((result) => ({ ...result, approximate: true })),
+  ];
 }
 /** The text of `record` under the first of `keys` that has one. */
 function textOf(record: Record<string, unknown>, ...keys: string[]): string {
@@ -136,9 +140,7 @@ function textOf(record: Record<string, unknown>, ...keys: string[]): string {
 }
 /** A Nominatim search entry with a text name and a valid position, or none,
  * and its address when the answer has it. */
-function nominatimResult(
-  entry: unknown,
-): { result: SearchResult; place: FoundPlace | null }[] {
+function nominatimResult(entry: unknown): FoundEntry[] {
   const e = (entry ?? {}) as Record<string, unknown>;
   // A blank text is no coordinate (Number('') is 0).
   const degrees = (value: unknown) =>
@@ -237,7 +239,7 @@ export function approximateRegion(enabled: boolean): Promise<View | null> {
 
 export const defaultPhotonUrl = 'https://photon.komoot.io';
 const photonQueue = new RequestQueue(1000);
-const photonCache = new Map<string, SearchResult[]>();
+const photonCache = new Map<string, FoundPlace[]>();
 /** Photon's GeoJSON answer, untrusted: every field is checked before use. */
 interface PhotonResponse {
   features?: ({
@@ -293,10 +295,12 @@ export async function photonSearch(
   const bias = center.map((n) => Math.round(n * 10) / 10);
   const key = JSON.stringify([base, query.trim().toLowerCase(), bias]);
   if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
-  if (photonCache.has(key)) return photonCache.get(key)!;
+  const ranked = (places: FoundPlace[]) =>
+    rankPlaces(query, places, center, false, devicePosition());
+  if (photonCache.has(key)) return ranked(photonCache.get(key)!);
   return photonQueue.run(async () => {
     signal.throwIfAborted();
-    if (photonCache.has(key)) return photonCache.get(key)!;
+    if (photonCache.has(key)) return ranked(photonCache.get(key)!);
     const url = new URL(`${serverUrl(base)}/api/`);
     url.search = new URLSearchParams({
       q: query.trim(),
@@ -310,9 +314,8 @@ export async function photonSearch(
     if (!Array.isArray(data?.features))
       throw new Error('Invalid Photon response');
     const places = data.features.slice(0, PHOTON_LIMIT).flatMap(photonPlace);
-    const results = rankPlaces(query, places, center);
     signal.throwIfAborted();
-    keep(photonCache, key, results);
-    return results;
+    keep(photonCache, key, places);
+    return ranked(places);
   });
 }

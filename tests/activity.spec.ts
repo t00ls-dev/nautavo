@@ -476,7 +476,7 @@ function peakLabelsInPage() {
   const read = () => {
     const map = box(document.querySelector('#map')!);
     const covers = all(
-      '#sheet, #sheet header, #map-note, #map > .map-corner > :not(.map-action-control), .map-action-control > *, #map > .map-credits',
+      '#sheet, #sheet header, #map-note, #map > .map-corner > *, #map > .map-credits',
     )
       .filter(drawn)
       .map(box);

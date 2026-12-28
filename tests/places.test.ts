@@ -1092,6 +1092,71 @@ describe('a search for a place', () => {
   });
 });
 
+describe('near the device', () => {
+  const inBoth = [
+    at('Rua das Laranjeiras', '134'),
+    at('Rua das Laranjeiras', '134', inSaoPaulo),
+  ];
+  const order = (center: Coord, device: Coord | null) =>
+    rankPlaces('Rua das Laranjeiras, 134', inBoth, center, false, device).map(
+      ({ detail, near, nearDevice }) => [
+        /São Paulo/.test(detail!) ? 'São Paulo' : 'Rio',
+        near,
+        nearDevice ?? false,
+      ],
+    );
+  const LISBON: Coord = [38.71, -9.14];
+
+  it('goes first with the map elsewhere', () => {
+    expect(order(LISBON, SAO_PAULO)).toEqual([
+      ['São Paulo', true, true],
+      ['Rio', false, false],
+    ]);
+    expect(order(LISBON, null)).toEqual([
+      ['Rio', false, false],
+      ['São Paulo', false, false],
+    ]);
+  });
+
+  it('leaves what is near the map as near', () => {
+    expect(order(RIO, SAO_PAULO).map(([, near]) => near)).toEqual([true, true]);
+  });
+
+  it('says so in the heading, only where the map is not near', () => {
+    const heading = (center: Coord, device: Coord) =>
+      placeHeadings(
+        rankPlaces('Rua das Laranjeiras, 134', inBoth, center, false, device),
+      ).get(0);
+    expect(heading(LISBON, SAO_PAULO)).toBe('Results near you or the map');
+    expect(heading(RIO, RIO)).toBe('Results near the map');
+  });
+});
+
+describe('a far street whose name only goes on', () => {
+  const found = [
+    road('Rua das Laranjeiras'),
+    at('Rua das Laranjeiras Bravas', '134', inSaoPaulo),
+  ];
+
+  it('is left out with the street itself near', () => {
+    expect(titles('Rua das Laranjeiras, 134', found)).toHaveLength(1);
+  });
+
+  it.each([
+    ['in another region', 'Rua das Laranjeiras, 134', found, true],
+    ['in its city', 'Rua das Laranjeiras, 134, São Paulo', found, false],
+    ['with no street near', 'Rua das Laranjeiras, 134', [found[1]], false],
+    [
+      'near too',
+      'Rua das Laranjeiras, 134',
+      [found[0], { ...found[1], coord: RIO }],
+      false,
+    ],
+  ])('is kept %s', (_, query, places, elsewhere) => {
+    expect(titles(query, places, elsewhere).join()).toContain('Bravas');
+  });
+});
+
 it('heads the places by what holds for all below', () => {
   const headings = (...near: boolean[]) => [
     ...placeHeadings(

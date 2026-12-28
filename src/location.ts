@@ -17,6 +17,16 @@ export function positionView(position: GeolocationPosition): View {
     zoom: accuracy < 100 ? 15 : accuracy < 1000 ? 13 : 10,
   };
 }
+/**
+ * Where the device was last seen by Use my location, while the site may use
+ * location: read by the search to put what is near first, on the device alone.
+ * In page memory only, and in no request.
+ */
+let seenAt: Coord | null = null;
+export const devicePosition = (): Coord | null => seenAt;
+export function setDevicePosition(at: Coord | null): void {
+  seenAt = at;
+}
 export function getPosition(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) =>
     navigator.geolocation.getCurrentPosition(resolve, reject, {

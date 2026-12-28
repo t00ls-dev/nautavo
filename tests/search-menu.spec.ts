@@ -332,7 +332,11 @@ test.describe('phone', () => {
             top: Math.round(box.top),
             bottom: Math.round(box.bottom),
             above: parseFloat(getComputedStyle(item).borderTopWidth),
-            below: parseFloat(getComputedStyle(item).borderBottomWidth),
+            below:
+              parseFloat(getComputedStyle(item).borderBottomWidth) +
+              (parseFloat(
+                getComputedStyle(item, '::after').borderBottomWidth,
+              ) || 0),
             text: (item as HTMLElement).innerText,
           };
         }),
