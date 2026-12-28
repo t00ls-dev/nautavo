@@ -673,6 +673,21 @@ for (const viewport of [PHONE, { width: 852, height: 393 }])
       await expect(page.locator('li.searching')).toHaveCount(0);
       await expect(page.locator('[inert]')).toHaveCount(0);
     });
+    test('the next point, in use as React comes, takes what is typed', async ({
+      page,
+    }) => {
+      const react = await openHeld(page, 'plan');
+      await page.locator('#location-0').fill('-22.93, -43.24');
+      await page.locator('#location-1').focus();
+      react();
+      await taken(page);
+      await expect(page.locator('li.searching')).toHaveCount(1);
+      await expect(page.locator('#location-1')).toBeFocused();
+      await page.keyboard.insertText('-22.93, -43.22');
+      await page.locator('#location-1').press('Tab');
+      await expect(page.locator('#navigate')).toBeEnabled();
+      await expect(page.locator('[inert]')).toHaveCount(0);
+    });
     test('a field still in use opens its search as React comes', async ({
       page,
     }) => {
