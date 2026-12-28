@@ -4441,6 +4441,24 @@ dialog.nav-notice.account-delete-sheet::after {
     #layers-menu {
     max-height: calc(var(--app-h) - 126px);
   }
+  /* The legend's open list keeps under the tools too, and scrolls over its
+     summary, which stays in view to fold it. */
+  .planner:not(.panel-closed):not(.map-fullscreen) .route-legend-open {
+    max-height: calc(var(--app-h) - 76px);
+    overflow-y: auto;
+    scroll-padding-bottom: 40px;
+  }
+  .planner.map-tools-wrapped:not(.panel-closed):not(.map-fullscreen)
+    .route-legend-open {
+    max-height: calc(var(--app-h) - 126px);
+  }
+  .planner:not(.panel-closed):not(.map-fullscreen)
+    .route-legend-open
+    > .route-legend-toggle {
+    position: sticky;
+    bottom: -6px;
+    background: var(--color-surface);
+  }
 }
 /* The narrowest of them, under 620 px wide. */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 619px) {
@@ -5764,8 +5782,20 @@ input[type='range'].range-input:disabled {
 .route-legend-open .route-legend-arrow {
   transform: rotate(180deg);
 }
+/* A kind's name and its value: on one line, but in the open list on a narrow
+   map, where the value goes whole under the name, which may wrap too. */
+.route-legend-words {
+  display: flex;
+  gap: 0 5px;
+}
+.route-legend-open .route-legend-words {
+  flex-wrap: wrap;
+  min-width: 0;
+  white-space: normal;
+}
 /* A kind's share of the route, after its label (surface). */
 .route-legend-value {
+  white-space: nowrap;
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -6354,11 +6384,16 @@ dialog.nav-notice::backdrop {
 #save-cancel {
   margin-top: 8px;
 }
-/* Open another route?: its two choices side by side, of one width. */
+/* Open another route?: its two choices side by side, of one width; one goes
+   under the other only where larger text leaves no room for both. */
 .replace-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+.replace-actions > button {
+  flex: 1 1 0;
+  min-width: min-content;
 }
 /* Save route sheet (#301): the name the route is saved under. */
 .save-dialog h2 {

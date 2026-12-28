@@ -55,7 +55,7 @@ function traceAnswer(body: string, gravel = [0.3, 0.5]) {
   };
 }
 
-async function setup(page: Page, lon = 1) {
+async function setup(page: Page, lon = 1, departure?: string) {
   await page.clock.setFixedTime(new Date('2026-11-07T10:00:00Z'));
   await page.addInitScript(() => localStorage.setItem('auto-departure', 'off'));
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
@@ -89,6 +89,7 @@ async function setup(page: Page, lon = 1) {
     });
   });
   const state = { ...defaults(), language: 'en' as const };
+  if (departure) state.departure = departure;
   state.points = [
     { name: 'Start', coord: [0, 0] },
     { name: 'Destination', coord: [0, lon] },
@@ -487,7 +488,8 @@ for (const [width, height, notch] of [
       ).send('Emulation.setSafeAreaInsetsOverride', {
         insets: { left: notch, right: notch, top: 0, bottom: 21 },
       });
-    await setup(page);
+    // It ends in the dark, so Daylight and Attention have every kind.
+    await setup(page, 1, '2026-11-07T17:30:00.000Z');
     // With its map drawn, so no notice of a missing one stands there.
     await mockBasemap(page);
     await page.reload();
@@ -543,13 +545,26 @@ for (const [width, height, notch] of [
         await chooseColoring(page, 'surface');
         await expect(legend(page).locator('.route-legend-retry')).toBeVisible();
         await whole('a failure');
-        answer = (r) =>
-          r.fulfill({ json: traceAnswer(r.request().postData()!) });
+        // The first roads have no surface data.
+        answer = (r) => {
+          const { edges, ...rest } = traceAnswer(r.request().postData()!);
+          return r.fulfill({
+            json: {
+              ...rest,
+              edges: edges.map((edge, i) =>
+                i < 5 ? { ...edge, surface: undefined } : edge,
+              ),
+            },
+          });
+        };
         await legend(page).locator('.route-legend-retry').click();
       }
       for (const [coloring, kinds] of [
-        ['surface', 2],
+        ['surface', 3],
         ['crossings', 4],
+        ['daylight', 3],
+        ['shoulder', 2],
+        ['attention', 4],
       ] as const) {
         await chooseColoring(page, coloring);
         await expect(
@@ -560,6 +575,31 @@ for (const [width, height, notch] of [
           await toggle.click();
           await expect(items(page)).toHaveCount(kinds);
           await whole(`${language} ${coloring}, open`);
+          // The list may scroll, never what folds it.
+          await expect(toggle).toBeInViewport({ ratio: 1 });
+          for (const kind of await items(page).all()) {
+            await kind.scrollIntoViewIfNeeded();
+            await expect(kind).toBeInViewport({ ratio: 0.99 });
+          }
+          // Each value beside its own name or right under it, on one line.
+          expect(
+            await legend(page)
+              .locator('.route-legend-value')
+              .evaluateAll((values) =>
+                values.map((value) => {
+                  const own = value.getBoundingClientRect();
+                  const name =
+                    value.previousElementSibling!.getBoundingClientRect();
+                  const beside =
+                    own.left >= name.right && own.top < name.bottom;
+                  const under =
+                    own.left === name.left &&
+                    Math.abs(own.top - name.bottom) < 1;
+                  return (beside || under) && own.height < 24;
+                }),
+              ),
+            `${language} ${coloring}`,
+          ).not.toContain(false);
           await toggle.click();
         }
       }

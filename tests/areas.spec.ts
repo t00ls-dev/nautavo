@@ -297,6 +297,26 @@ for (const language of ['en', 'pt'] as const)
         expect(cancel.look.slice(1), at).toEqual([white, 'rgb(135, 149, 161)']);
       }
     }
+    // Text of twice the size: whole words in both, one under the other where
+    // they do not fit side by side.
+    for (const width of [320, 360, 390, 430, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      const places = await page
+        .locator('.replace-actions > button')
+        .evaluateAll((buttons) =>
+          buttons.map((button) => {
+            (button as HTMLElement).style.fontSize = '36px';
+            const words = document.createRange();
+            words.selectNodeContents(button);
+            const text = words.getBoundingClientRect();
+            const { left, right } = button.getBoundingClientRect();
+            const row = button.parentElement!.getBoundingClientRect();
+            return [text.left - left, right - text.right, row.right - right];
+          }),
+        );
+      for (const [i, room] of places.flat().entries())
+        expect(room, `${width} px, ${i}`).toBeGreaterThanOrEqual(-0.5);
+    }
   });
 
 test('the focus goes to each area title and back to where it was in Plan; Escape and Undo do nothing outside Plan', async ({

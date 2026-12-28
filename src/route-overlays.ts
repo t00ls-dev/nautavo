@@ -403,7 +403,8 @@ export function setupRouteOverlays(
    * The legend of the coloring shown: its status while loading or failed,
    * a scale (grade), or its kinds on one line. Kinds that do not fit on one
    * line fold into a one-line summary (the coloring's icon, name and
-   * total) that opens them as a list over the map: a legend never wraps.
+   * total) that opens them as a list over the map: only there may a kind's value
+   * go under its name, where both do not fit.
    */
   function drawLegend() {
     const coloring = legendOf;
@@ -481,12 +482,11 @@ export function setupRouteOverlays(
       coloring.legend.map(({ kind, label, icon: name }) => {
         const item = document.createElement(focus ? 'button' : 'span');
         item.className = 'route-legend-item';
-        item.append(
-          name ? kindIcon(kind, name) : swatch(kind),
-          text('span', label),
-        );
+        const words = text('span', '', 'route-legend-words');
+        words.append(text('span', label));
         const value = coloring.legendValue?.(kind);
-        if (value) item.append(text('span', value, 'route-legend-value'));
+        if (value) words.append(text('span', value, 'route-legend-value'));
+        item.append(name ? kindIcon(kind, name) : swatch(kind), words);
         if (focus) {
           (item as HTMLButtonElement).type = 'button';
           item.classList.add('route-legend-focus');
@@ -499,7 +499,10 @@ export function setupRouteOverlays(
     legendBox.hidden = false;
     // Measured in the interface language: translation would widen it later.
     translateDocument(legendBox);
-    if (legendBox.scrollWidth <= legendBox.clientWidth + 1) return;
+    // By the last kind's own edge: a scroll width is rounded to whole pixels.
+    const edge = (part: Element) => part.getBoundingClientRect().right;
+    const last = legendBox.lastElementChild;
+    if (!last || edge(last) <= edge(legendBox)) return;
     // Too wide for one line: the summary, and the list when open.
     const toggle = document.createElement('button');
     toggle.type = 'button';

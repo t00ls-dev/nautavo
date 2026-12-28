@@ -565,6 +565,23 @@ test.describe('phone navigation', () => {
           await expect(settings.getByLabel(name)).toBeChecked({ checked });
       });
 
+  test('the × of the start notice gives the focus to Navigate, also where a tap had left it nowhere', async ({
+    page,
+  }) => {
+    await setup(page);
+    const navigate = page.locator('#navigate');
+    // As Safari does, which focuses no button tapped or clicked: the browser
+    // then has nothing to give the focus back to.
+    await navigate.evaluate((button) =>
+      button.addEventListener('mousedown', (event) => event.preventDefault()),
+    );
+    await navigate.click();
+    await expect(page.locator('#nav-notice')).toBeVisible();
+    await page.locator('#nav-notice-close').click();
+    await expect(page.locator('#nav-notice')).toBeHidden();
+    await expect(navigate).toBeFocused();
+  });
+
   test('the start notice keeps its switches as navigation starts', async ({
     page,
   }) => {
