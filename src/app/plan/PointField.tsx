@@ -21,7 +21,7 @@ import { stepDistanceLabel } from '../../units';
 import type { PointView } from '../../session/planner-session';
 import { IconButton } from '../Icon';
 import { locale } from '../locale';
-import { chooseOnMap, clearMap, favorites, map, planner } from '../sessions';
+import { adjustOnMap, chooseOnMap, favorites, map, planner } from '../sessions';
 import { useMedia } from '../use-store';
 
 /** Where the search's field has no room for all it takes, in words. */
@@ -262,13 +262,12 @@ export function PointField({
         latest.current.leave();
         if (!coord) planner.say('Search returned invalid coordinates.', true);
         else if (approximate) {
-          clearMap();
           const { key: pickedKey } = latest.current;
-          map.pick(coord, (chosen) => {
+          adjustOnMap(coord, (chosen) => {
             const at = planner
               .snapshot()
               .points.findIndex((p) => p.key === pickedKey);
-            if (chosen && at >= 0) planner.place(at, chosen);
+            if (chosen && at >= 0) planner.place(at, chosen, '');
           });
         } else
           latest.current.choose(

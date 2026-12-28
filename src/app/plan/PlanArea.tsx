@@ -12,7 +12,7 @@ import { chooseFile } from '../choose-file';
 import { Icon, IconButton } from '../Icon';
 import { Later } from '../Later';
 import { replay } from '../on-demand';
-import { activity, chooseOnMap, panel, planner } from '../sessions';
+import { activity, chooseOnMap, map, panel, planner } from '../sessions';
 import { useOffline, useStore } from '../use-store';
 import { ActivityPanel, useActivity } from './ActivityPanel';
 import { Beneath } from './Beneath';
@@ -371,6 +371,10 @@ function Head() {
 
 /** Plan: the panel and the map, in place whatever area shows. */
 export function PlanArea() {
+  const { area } = useArea();
+  useLayoutEffect(() => {
+    if (area !== 'plan') map.cancelPick();
+  }, [area]);
   const sheet = useRef<HTMLDivElement>(null);
   const open = usePanel(sheet);
   const tab = useStore(panel, (view) => view.tab);

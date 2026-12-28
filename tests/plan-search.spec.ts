@@ -496,6 +496,11 @@ for (const [size, language] of [
       `Rua das Acácias, Vila Verde, Rio de Janeiro, RJ, ${mark}`,
     );
     await mapReady(page);
+    await options(page).first().click();
+    await expect(field(page)).toHaveValue(/134/);
+    await field(page).click();
+    await field(page).fill(TYPED);
+    const reverse = requestsTo(page, geocodeRoute('reverse'));
     await options(page).filter({ hasText: mark }).click();
     const picker = page.locator('.placement-bar');
     await expect(picker).toBeVisible();
@@ -509,6 +514,7 @@ for (const [size, language] of [
       .click();
     await expect(picker).toBeHidden();
     await expect(field(page)).toHaveValue(/^-?\d+\.\d+, -?\d+\.\d+$/);
+    expect(reverse).toEqual([]);
   });
 
 test('the current area keeps the original bottom bar typography and order', async ({
@@ -526,6 +532,10 @@ test('the current area keeps the original bottom bar typography and order', asyn
       nav.locator(':is(a, button):visible > .button-label'),
     ).toHaveText(['Plan', 'Saved', 'My account', 'More']);
   }
+  await expect(page.locator('.area-head .brand-icon:visible')).toHaveCSS(
+    'width',
+    '26px',
+  );
 });
 
 test('dragging the phone search keeps Back reachable and releases the page', async ({

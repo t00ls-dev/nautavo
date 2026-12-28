@@ -6,6 +6,7 @@ import {
   type RefObject,
 } from 'react';
 import naviUrl from '../brand/navi.webp?url';
+import { optionalById } from '../dom';
 import { coordText, FAVORITE_ICONS } from '../favorite-dialog';
 import { t } from '../i18n';
 import { compactLayout } from '../panel';
@@ -297,6 +298,11 @@ const names = LISTS.map(({ name }) => name);
 
 /** Saved: the routes and the places kept on this device, one at a time. */
 export function SavedArea() {
+  const { area } = useArea();
+  useLayoutEffect(() => {
+    const dialog = optionalById<HTMLDialogElement>('favorite-dialog');
+    if (area !== 'saved' && dialog?.open) dialog.close();
+  }, [area]);
   const tabs = useRef<HTMLDivElement>(null);
   const [chosen, setChosen] = useState<ListName>('routes');
   const current = useRef(chosen);

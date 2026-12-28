@@ -22,6 +22,7 @@ const ZOOM = '#zoom-in, #zoom-out';
  */
 export class ComingMap implements MapPort {
   private map: MapPort | null = null;
+  private pickRevision = 0;
   private asked: ((map: MapPort) => void)[] = [];
   /** A file that failed offline is asked for once more (docs/NETWORK.md). */
   private whenOnline = onlineAttempt();
@@ -79,10 +80,16 @@ export class ComingMap implements MapPort {
     this.ask((map) => map.choose(index, done));
   }
   pick(coord: Coord, done: (chosen: Coord | null) => void): void {
+    const revision = ++this.pickRevision;
     void this.settled.then(() => {
-      if (this.map) this.map.pick(coord, done);
+      if (revision === this.pickRevision && this.map)
+        this.map.pick(coord, done);
       else done(null);
     });
+  }
+  cancelPick(): void {
+    this.pickRevision++;
+    this.map?.cancelPick();
   }
   showActivity(activity: Activity | null): void {
     this.ask((map) => map.showActivity(activity));

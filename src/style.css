@@ -4222,8 +4222,19 @@ dialog.nav-notice.account-delete-sheet::after {
     gap: 0;
     padding: 0 16px;
   }
+  .planner .area-head .brand {
+    margin-right: 4px;
+  }
+  .planner .area-head .brand-name {
+    width: auto;
+    height: 19px;
+  }
   .brand-icon {
     margin-right: 6px;
+  }
+  .planner .area-head .brand-icon {
+    width: 26px;
+    height: 26px;
   }
   #panel-toggle,
   .planner.panel-closed #panel-toggle {

@@ -1,4 +1,6 @@
 import { flushSync } from 'react-dom';
+import type { Coord } from '../core';
+import { compactLayout } from '../panel';
 import { STYLE_URL } from '../map-services';
 import { fetchStyle } from '../map-style';
 import { webglSupported } from '../webgl';
@@ -77,6 +79,20 @@ export function chooseOnMap(index: number): void {
     // The point may have moved in the route, or left it, meanwhile.
     const at = planner.snapshot().points.findIndex((p) => p.key === key);
     if (at >= 0) planner.place(at, chosen);
+  });
+}
+
+/** Refines a search result without keeping a different panel height. */
+export function adjustOnMap(
+  coord: Coord,
+  done: (chosen: Coord | null) => void,
+): void {
+  const before = panel.size;
+  const covered = compactLayout() && before !== 'closed';
+  if (covered) flushSync(() => panel.set('closed', false));
+  map.pick(coord, (chosen) => {
+    if (covered && panel.size === 'closed') panel.set(before, false);
+    done(chosen);
   });
 }
 

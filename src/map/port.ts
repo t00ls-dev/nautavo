@@ -59,6 +59,7 @@ export interface MapPort {
   choose(index: number, done: (chosen: Coord) => void): void;
   /** Picks a location on the existing map without editing the route. */
   pick(coord: Coord, done: (chosen: Coord | null) => void): void;
+  cancelPick(): void;
   /** The recorded track of an open activity, alone on the map, or none. */
   showActivity(activity: Activity | null): void;
   /** The weather of the route, by the cards of the panel. */
