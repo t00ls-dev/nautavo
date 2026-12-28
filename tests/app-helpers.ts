@@ -16,7 +16,7 @@ import { GEOCODE_PATH, type GeocodeKind } from '../src/geocode-format';
 import { encodePolyline } from '../src/road-attributes';
 import { REGION_PATH } from '../src/region';
 import { LIBRARY_DATABASE } from '../src/saved-routes';
-import { mapReady, mockBasemap } from './map-helpers';
+import { mapIdle, mapReady, mockBasemap } from './map-helpers';
 
 /**
  * A saved route as kept before turn directions (#23): its steps have a kind
@@ -619,6 +619,14 @@ export async function saveRoute(page: Page, name?: string) {
   await page.locator('#save-route').click();
   if (name !== undefined) await page.locator('#save-name').fill(name);
   await page.locator('#save-confirm').click();
+}
+
+/** A routed pair of points from a link, in `language`. */
+export async function routed(page: Page, language: 'en' | 'pt' = 'en') {
+  await page.goto(twoPointLink(language));
+  if (language === 'en') await setLanguage(page, 'en');
+  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+  await mapIdle(page);
 }
 
 /**

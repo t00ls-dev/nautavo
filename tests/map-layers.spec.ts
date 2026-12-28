@@ -389,6 +389,18 @@ test('without the style or WebGL the route still draws with a notice', async ({
     'Este navegador não consegue desenhar o mapa',
   );
 });
+test('without WebGL nothing asks for a press on the map', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.goto(base);
+  await expect(page.locator('#map-no-gl')).toBeVisible();
+  // The start is still to be set, which the hint would ask for on the map.
+  const hint = page.locator('#map-note');
+  await expect(hint).toHaveText('Set the start on the map');
+  await expect(hint).not.toHaveAttribute('hidden');
+  await expect(hint).toBeHidden();
+});
 test('a style that failed loads once more when the connection returns', async ({
   page,
 }) => {
