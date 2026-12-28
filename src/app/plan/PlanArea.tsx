@@ -4,8 +4,13 @@ import { MAX_POINTS } from '../../core';
 import { byId } from '../../dom';
 import { focusQuietly } from '../../focus-ring';
 import { t } from '../../i18n';
+import { setPlanEmpty } from '../../panel';
 import { setupPointOrder } from '../../point-order';
-import { EMPTY_PROMPT, saysReady } from '../../session/planner-session';
+import {
+  EMPTY_PROMPT,
+  planEmpty,
+  saysReady,
+} from '../../session/planner-session';
 import { useArea } from '../areas';
 import { Brand } from '../Brand';
 import { chooseFile } from '../choose-file';
@@ -326,12 +331,10 @@ function Notices() {
 
 /** The classes of the page the stylesheet lays Plan out by. */
 function usePageClasses() {
-  const empty = useStore(planner, ({ points }) =>
-    points.every((point) => !point.coord),
-  );
+  const empty = useStore(planner, planEmpty);
   const shown = useStore(planner, (view) => view.route !== null);
   useLayoutEffect(() => {
-    document.body.classList.toggle('plan-empty', empty);
+    setPlanEmpty(empty);
     // The route of a file takes the place of the button pressed for it.
     if (!empty && document.activeElement?.id === 'start-import')
       focusQuietly(byId('import'));

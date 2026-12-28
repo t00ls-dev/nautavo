@@ -123,3 +123,18 @@ function lettersInView(element: HTMLElement): number {
     }
   return letters;
 }
+
+/**
+ * Whether Plan has no point set, when its sheet is only as tall as the ways to
+ * start. The other height is taken at once, not animated: a route framed in
+ * the same moment is then placed clear of it.
+ */
+export function setPlanEmpty(empty: boolean): void {
+  const { classList } = document.body;
+  if (classList.contains('plan-empty') === empty) return;
+  classList.add('sheet-at-once');
+  classList.toggle('plan-empty', empty);
+  // Measured, the height is there before the transition is back.
+  $('sheet').getBoundingClientRect();
+  classList.remove('sheet-at-once');
+}

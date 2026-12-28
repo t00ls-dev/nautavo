@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { t } from '../../i18n';
-import type { PlannerView } from '../../session/planner-session';
+import { setPlanEmpty } from '../../panel';
+import { planEmpty, type PlannerView } from '../../session/planner-session';
 import { useArea } from '../areas';
 import { behind } from '../Later';
 import { activity, analyses, device, map, planner, weather } from '../sessions';
@@ -32,7 +33,10 @@ function drawRoute(): () => void {
       });
     // The light depends on the departure, the Attention on the road options.
     if (changed('route', 'departure', 'avoidsUnpaved')) analyses.follow();
-    if (view.frame && changed('frame')) map.frame(view.frame.unlessShown);
+    if (view.frame && changed('frame')) {
+      setPlanEmpty(planEmpty(view));
+      map.frame(view.frame.unlessShown);
+    }
     drawn = view;
   };
   draw();

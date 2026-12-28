@@ -4200,7 +4200,7 @@ dialog.nav-notice.account-delete-sheet::after {
   .planner.panel-closed .sheet {
     height: auto;
   }
-  .planner:not(.sheet-dragging) .sheet {
+  .planner:not(.sheet-dragging, .sheet-at-once) .sheet {
     transition: height 180ms ease-out;
   }
   /* At the lowest a drag takes it, the sheet is as it is closed; the panel
@@ -4906,7 +4906,7 @@ dialog.nav-notice.account-delete-sheet::after {
     padding-top: 0;
     border-radius: 0 16px 0 0;
   }
-  .planner:not(.sheet-dragging) .sheet {
+  .planner:not(.sheet-dragging, .sheet-at-once) .sheet {
     transition: none;
   }
   /* The handle opens and closes the panel; it is not dragged here. */

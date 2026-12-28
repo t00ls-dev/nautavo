@@ -142,6 +142,9 @@ const READY = 'Route ready.';
 export const saysReady = (text: string): boolean => text.startsWith(READY);
 const KEPT_OFFLINE =
   'No connection. The route on screen is kept; calculate it again when you are back online.';
+/** No point is set yet. */
+export const planEmpty = ({ points }: Pick<PlannerView, 'points'>): boolean =>
+  points.every((point) => !point.coord);
 /** Names the app gives points: the field shows the point, not the name. */
 export const generatedName = (point: Pick<Point, 'name'>) =>
   /^(Start|Destination|Stop \d+|Point \d+|Return to start)$/.test(point.name);
