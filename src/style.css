@@ -2105,6 +2105,23 @@ div.step-item {
   > * {
   scroll-margin-top: 52px;
 }
+/* Its Undo counts the favorites it brings back, on up to three lines beside
+   the button; the names of those it could not, long or many, leave room for
+   the list. */
+#favorite-status button {
+  flex: none;
+}
+#favorite-status:has(button) ~ * .library-row > * {
+  scroll-margin-top: 68px;
+}
+#favorite-status.error {
+  max-height: 40vh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+#favorite-status.error ~ * .library-row > * {
+  scroll-margin-top: calc(40vh + 8px);
+}
 #library-status:empty,
 #favorite-status:empty,
 #backup-status:empty {
@@ -4537,6 +4554,10 @@ dialog.nav-notice.account-delete-sheet::after {
   .help-page:has(> .app-nav) main {
     max-width: none;
     padding: 16px;
+  }
+  /* The page scrolls behind the bar: what the keyboard reaches stops above. */
+  .help-page:has(> .app-nav) main :is(a, button, summary) {
+    scroll-margin-bottom: calc(var(--nav-bar) + 8px);
   }
   .help-page:has(> .app-nav) header {
     height: 52px;
