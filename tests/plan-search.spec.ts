@@ -715,6 +715,73 @@ test('on a computer an answer that comes with another field in use neither shows
   await expect(field(page)).toHaveValue(TYPED);
 });
 
+for (const size of [PHONE, { width: 852, height: 393 }])
+  for (const key of ['Tab', 'Shift+Tab']) {
+    const at = `${key} at ${size.width}x${size.height}`;
+
+    test(`coordinates end the search as they are left, at once or rested: ${at}`, async ({
+      browser,
+    }) => {
+      const page = await plan(browser, { size });
+      for (const rest of [0, 900]) {
+        await field(page).tap();
+        await field(page).fill('-22.93, -43.24');
+        await expect(screen(page)).toBeVisible();
+        // Rested, they are the point already, with the field still in use.
+        if (rest) {
+          await expect(field(page)).toHaveValue('-22.930000, -43.240000');
+          await expect(screen(page)).toBeVisible();
+        }
+        await page.keyboard.press(key);
+        await expect(screen(page)).toHaveCount(0);
+        await expect(page.locator('[inert]')).toHaveCount(0);
+        await expect(field(page)).toHaveValue('-22.930000, -43.240000');
+        await field(page, 1).tap();
+        await expect(field(page, 1)).toBeFocused();
+        await page.keyboard.press('Escape');
+      }
+    });
+
+    for (const what of ['nothing typed', 'an address', 'a search on its way'])
+      test(`Tab goes round the search with ${what}, and Back ends it: ${at}`, async ({
+        browser,
+      }) => {
+        const page = await plan(browser, { size });
+        const release = await holdAnswers(page);
+        await field(page).tap();
+        if (what !== 'nothing typed') await field(page).fill(TYPED);
+        if (what === 'a search on its way') {
+          await page.keyboard.press('Enter');
+          await expect(message(page)).toHaveText('Searching…');
+        }
+        // Out of it, the focus is on nothing of the page, and comes back in.
+        const went: string[] = [];
+        for (let presses = 0; presses < 12; presses++) {
+          await page.keyboard.press(key);
+          went.push(
+            await page.evaluate(() => {
+              const at = document.activeElement!;
+              if (at === document.body) return 'out of the page';
+              if (!at.closest('li.searching')) return 'behind it';
+              return at.matches('.point-back') ? 'Back' : 'in the search';
+            }),
+          );
+        }
+        expect(went).not.toContain('behind it');
+        expect(went).toContain('Back');
+        await page.getByRole('button', { name: 'Back', exact: true }).focus();
+        await page.keyboard.press('Enter');
+        await expect(screen(page)).toHaveCount(0);
+        await expect(page.locator('[inert]')).toHaveCount(0);
+        release();
+        await field(page, 1).tap();
+        await expect(field(page, 1)).toBeFocused();
+        await expect(field(page)).toHaveValue(
+          what === 'nothing typed' ? '' : TYPED,
+        );
+      });
+  }
+
 test('coordinates typed are offered, and taken by Enter', async ({
   browser,
 }) => {

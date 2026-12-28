@@ -137,6 +137,8 @@ export function PointField({
   const [refused, setRefused] = useState<string | null>(null);
   const narrow = useMedia(NARROW);
   const resting = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** Whether what was typed rested and became the point, its field in use. */
+  const rested = useRef(false);
   const { key } = point;
 
   const tell = (text: string, error = false) => {
@@ -183,7 +185,6 @@ export function PointField({
       });
   };
   const type = (text: string) => {
-    search();
     elsewhere.current = false;
     asking.current++;
     awaited.current = false;
@@ -191,11 +192,13 @@ export function PointField({
     setMessage(NOTHING_SAID);
     planner.type(index, text);
     clearTimeout(resting.current);
+    rested.current = false;
     if (parseCoordinates(text))
-      resting.current = setTimeout(
-        () => planner.typeCoordinates(latest.current.index),
-        COORDINATES_REST,
-      );
+      resting.current = setTimeout(() => {
+        rested.current =
+          planner.typeCoordinates(latest.current.index) &&
+          document.activeElement === input.current;
+      }, COORDINATES_REST);
   };
   // What the field's place in the route changes in what follows.
   const now = {
@@ -344,7 +347,8 @@ export function PointField({
     };
   }, []);
   // The page's HTML had the field before React: what was typed or focused
-  // there goes on, unless a link brings this point.
+  // there goes on, unless a link brings this point. The search opens only for
+  // a field still in use: over one already left, nothing would end it.
   useLayoutEffect(() => {
     const field = input.current!;
     const { index: at, type: typed } = latest.current;
@@ -449,7 +453,10 @@ export function PointField({
     const field = input.current!;
     // It keeps the field's focus, so a phone's keyboard and the menu stay.
     field.focus();
-    flushSync(() => type(''));
+    flushSync(() => {
+      search();
+      type('');
+    });
     field.dispatchEvent(new Event('input'));
   };
 
@@ -526,10 +533,16 @@ export function PointField({
             onKeyDown={({ key: pressed }) => {
               if (pressed === 'ArrowDown') search();
             }}
-            onChange={({ target }) => type(target.value)}
+            onChange={({ target }) => {
+              search();
+              type(target.value);
+            }}
             onBlur={() => {
-              // Coordinates need nothing more of the search.
-              if (planner.typeCoordinates(index)) leave();
+              // Coordinates need nothing more of the search, also those that
+              // rested and are the point already.
+              const done = planner.typeCoordinates(index) || rested.current;
+              rested.current = false;
+              if (done) leave();
             }}
           />
           <IconButton

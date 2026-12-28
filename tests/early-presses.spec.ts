@@ -630,3 +630,57 @@ for (const language of ['en', 'pt'] as const)
     expect(await ring()).not.toBe('none');
     expect(await others()).toEqual([]);
   });
+
+// A field filled and left before React comes opens no search over the page:
+// nobody is in it, and what is behind that search is out of reach.
+for (const viewport of [PHONE, { width: 852, height: 393 }])
+  test.describe(`a field left early at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport, hasTouch: true, isMobile: true });
+    for (const [what, text, kept] of [
+      ['coordinates', '-22.93, -43.24', '-22.930000, -43.240000'],
+      ['an address', 'Rua das Acácias', 'Rua das Acácias'],
+      ['nothing', '', ''],
+    ] as const)
+      for (const key of ['Tab', 'Shift+Tab'])
+        test(`${what} typed, then ${key}: the page stays in reach`, async ({
+          page,
+        }) => {
+          const react = await openHeld(page, 'plan');
+          await page.locator('#location-0').tap();
+          if (text) await page.keyboard.type(text);
+          await page.keyboard.press(key);
+          await expect(page.locator('#location-0')).not.toBeFocused();
+          react();
+          await taken(page);
+          // Coordinates rest a moment before they become the point.
+          await expect(page.locator('#location-0')).toHaveValue(kept);
+          await expect(page.locator('li.searching')).toHaveCount(0);
+          await expect(page.locator('[inert]')).toHaveCount(0);
+          await page.locator('#location-1').fill('-22.93, -43.22');
+          await expect(page.locator('#location-1')).toHaveValue(
+            /^-22\.93\d*, -43\.22\d*$/,
+          );
+        });
+    test('both points typed before React make the route', async ({ page }) => {
+      const react = await openHeld(page, 'plan');
+      for (const [i, text] of ['-22.93, -43.24', '-22.93, -43.22'].entries()) {
+        await page.locator(`#location-${i}`).fill(text);
+        await page.keyboard.press('Tab');
+      }
+      react();
+      await taken(page);
+      await expect(page.locator('#navigate')).toBeEnabled();
+      await expect(page.locator('li.searching')).toHaveCount(0);
+      await expect(page.locator('[inert]')).toHaveCount(0);
+    });
+    test('a field still in use opens its search as React comes', async ({
+      page,
+    }) => {
+      const react = await openHeld(page, 'plan');
+      await page.locator('#location-0').tap();
+      await page.keyboard.type('Rua');
+      react();
+      await taken(page);
+      await expect(page.locator('li.searching #location-0')).toBeFocused();
+    });
+  });
