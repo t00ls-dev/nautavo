@@ -1061,6 +1061,7 @@ export const hearSnackbar = (page: Page) =>
     // When the page's own code closed a dialog or moved the region: the
     // observer hears of it only once all that code has run.
     let moved: number | undefined;
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with this
     const { append } = Element.prototype;
     Element.prototype.append = function (...nodes) {
       append.apply(this, nodes);
@@ -1068,6 +1069,7 @@ export const hearSnackbar = (page: Page) =>
       if (nodes.some((node) => node instanceof Node && node.contains(live)))
         moved = performance.now();
     };
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with this
     const { close } = HTMLDialogElement.prototype;
     HTMLDialogElement.prototype.close = function (value) {
       const { open } = this;
