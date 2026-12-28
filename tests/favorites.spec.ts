@@ -3088,16 +3088,16 @@ test('saved routes deleted in a row keep an Undo each, for the last one alone (#
 });
 
 for (const language of LANGUAGES)
-  test(`what Undo says of several favorites fits every screen, with long names (${language}) (#563)`, async ({
-    browser,
-  }) => {
-    test.setTimeout(60_000);
-    const say = ROW[language];
-    const long = [
-      'Casa da avó na Estrada das Paineiras, depois do mirante',
-      'W'.repeat(160),
-    ];
-    for (const font of ['', 'DejaVu Sans'])
+  for (const font of ['', 'DejaVu Sans'])
+    test(`what Undo says of several favorites fits every screen, with long names (${language}, ${font || 'the font here'}) (#563)`, async ({
+      browser,
+    }) => {
+      test.setTimeout(60_000);
+      const say = ROW[language];
+      const long = [
+        'Casa da avó na Estrada das Paineiras, depois do mirante',
+        'W'.repeat(160),
+      ];
       for (const [width, height] of [
         [320, 568],
         [390, 844],
@@ -3181,4 +3181,4 @@ for (const language of LANGUAGES)
         await upTheList();
         await page.context().close();
       }
-  });
+    });
