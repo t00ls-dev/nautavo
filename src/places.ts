@@ -37,11 +37,12 @@ const SHOWN = 5;
 /** A place within this of the middle of the map is near it (meters). */
 const NEAR = 100_000;
 
-/** Lower case and without accents, as searches are compared. */
+/** Lower case, without accents and with King's as Kings, to be compared. */
 const fold = (text: string) =>
   text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
+    .replace(/['’](?=s\b)/gi, '')
     .toLowerCase();
 /** Fifth Avenue is 5th Avenue. */
 const ORDINALS = new Map(
@@ -58,11 +59,89 @@ const wordsOf = (text: string): string[] =>
   );
 const list = (words: string) => new Set(words.split(' '));
 
+/** Words with the shorter forms each is written in, as whole:short,short. */
+const written = (words: string) =>
+  words.split(' ').map((entry): [string, string[]] => {
+    const [whole, short] = entry.split(':');
+    return [whole, short?.split(',') ?? []];
+  });
+/** What starts a street's name, and what ends one. */
+const STARTING = written(
+  'rua:r avenida:av alameda:al travessa:tv,trav praca:pca,pc largo:lgo,lg ' +
+    'estrada:estr,est rodovia:rod ladeira:lad beco:bc viela calle via rue',
+);
+const ENDING = written(
+  'street:st avenue:ave road:rd lane:ln drive:dr boulevard:blvd court:ct ' +
+    'place:pl square:sq terrace:ter circle:cir crescent:cres highway:hwy ' +
+    'parkway:pkwy close way plaza straße:str,strasse',
+);
+/** Not se, which is Sé too. */
+const SIDE = written(
+  'north:n south:s east:e west:w northwest:nw northeast:ne southwest:sw ' +
+    'southeast',
+);
+/** What a street's name is known without, though it tells two names apart. */
+const TITLE = written(
+  'nossa:n,nsa senhora:s,sra doutor:dr doutora:dra general:gal,gen ' +
+    'presidente:pres professor:prof professora:profa coronel:cel ' +
+    'marechal:mal brigadeiro:brig almirante:alm capitao:cap tenente:ten ' +
+    'major:maj comandante:cmte,cte visconde:visc viscondessa barao:bar ' +
+    'baronesa conde condessa duque duquesa marques:mq,marq marquesa ' +
+    'principe princesa',
+);
+/** Other words of names that are written shorter, or in two ways. */
+const NAMED = written(
+  'senador:sen governador:gov ministro:min desembargador:des deputado:dep ' +
+    'vereador:ver prefeito:pref embaixador:emb comendador:com ' +
+    'sargento:sgto,sgt engenheiro:eng arquiteto:arq padre:pe monsenhor:mons ' +
+    'senhor:sr dom:d dona:d sao:s santo:s,sto santa:s,sta saint:st vila:vl ' +
+    'jardim:jd parque:pq luiz:luis ruy:rui anna:ana mello:melo',
+);
+const everyForm = (words: [string, string[]][]) =>
+  new Set(words.flatMap(([whole, short]) => [whole, ...short]));
+const STARTS = everyForm(STARTING);
+const ENDS = everyForm(ENDING);
+const SIDES = everyForm(SIDE);
+const TITLES = everyForm(TITLE);
+/** Each shorter form with its whole, as dr:doutor and dr:drive. */
+const SHORTER = new Set(
+  [STARTING, ENDING, SIDE, TITLE, NAMED]
+    .flat()
+    .flatMap(([whole, forms]) => forms.map((short) => `${short}:${whole}`)),
+);
+const TRANSLATED = new Map([
+  ['street', 'rua'],
+  ['calle', 'rua'],
+  ['rue', 'rua'],
+  ['straße', 'rua'],
+  ['avenue', 'avenida'],
+  ['road', 'estrada'],
+  ['square', 'praca'],
+  ['plaza', 'praca'],
+  ['highway', 'rodovia'],
+]);
+/** Each form of a side with its whole. */
+const SIDE_OF = new Map(
+  SIDE.flatMap(([whole, forms]) =>
+    [whole, ...forms].map((form): [string, string] => [form, whole]),
+  ),
+);
+/** Each form of a kind with its whole, the same one in every language. */
+const KIND_OF = new Map(
+  [...STARTING, ...ENDING].flatMap(([whole, forms]) =>
+    [whole, ...forms].map((form): [string, string] => [
+      form,
+      TRANSLATED.get(whole) ?? whole,
+    ]),
+  ),
+);
+
 /** What a number follows when it is a name, a road's or a block's. */
 const NUMBERED = list(
-  'rua r avenida av alameda travessa beco viela praca largo via estrada ' +
-    'rodovia br sp rj us route highway interstate calle carrera setor ' +
-    'conjunto conj quadra qd lote lt sqn sqs shin shis cln cls qi ql',
+  'rua r avenida av alameda al travessa tv trav beco bc viela praca pca pc ' +
+    'largo lgo via estrada estr est rodovia rod br sp rj us route highway ' +
+    'hwy interstate calle carrera setor conjunto conj quadra qd lote lt sqn ' +
+    'sqs shin shis cln cls qi ql',
 );
 /** What comes after the house number, most with a number of its own. */
 const UNIT = list(
@@ -75,45 +154,7 @@ const FLOOR = list('andar piso floor');
 const HOUSE = list('casa cs');
 /** What ties the words of a name. */
 const TIES = list('the of and de da do das dos del la las los e y');
-/** What starts a street's name, and what ends one. */
-const STARTS = list(
-  'rua r avenida av alameda al travessa trav tv praca pca largo estrada est ' +
-    'rodovia rod beco viela calle via rue',
-);
-const ENDS = list(
-  'street st avenue ave road rd lane ln drive dr boulevard blvd str straße strasse',
-);
-const SIDES = list(
-  'north south east west northwest northeast southwest southeast n s e w',
-);
-/** What a street's name is known without, though it tells two names apart. */
-const TITLES = list(
-  'nossa senhora sra nsa doutor dr doutora dra general gal gen presidente ' +
-    'pres professor prof professora profa coronel cel marechal mal ' +
-    'brigadeiro brig almirante alm capitao cap tenente ten major maj ' +
-    'comandante visconde viscondessa barao baronesa conde condessa duque ' +
-    'duquesa marques marquesa principe princesa',
-);
-const GENERIC = new Set([
-  ...[...TIES, ...STARTS, ...ENDS, ...SIDES, ...TITLES],
-  'plaza',
-]);
-/** Words that are written shorter, each with its whole. */
-const SHORTER = list(
-  'dr:doutor dr:drive dra:doutora gal:general gen:general pres:presidente ' +
-    'prof:professor profa:professora cel:coronel mal:marechal sra:senhora ' +
-    'nsa:nossa sta:santa sto:santo eng:engenheiro brig:brigadeiro ct:court ' +
-    'pl:place sq:square nw:northwest ne:northeast sw:southwest',
-);
-const SHORT = new Map(
-  'r:rua av:avenida al:alameda trav:travessa pca:praca rod:rodovia'
-    .split(' ')
-    .map((kind) => kind.split(':') as [string, string]),
-);
-/** Rua, Avenida or another, whole, that `words` start with, if any. */
-const kindOf = ([first = '']: string[]) =>
-  STARTS.has(first) ? (SHORT.get(first) ?? first) : '';
-
+const GENERIC = new Set([...TIES, ...STARTS, ...ENDS, ...SIDES, ...TITLES]);
 /** A search read as an address, by the order and the commas of its text. */
 interface Asked {
   /**
@@ -140,7 +181,10 @@ function readAddress(query: string): Asked {
   const text = fold(query)
     // Postcodes of Brazil and Portugal, and n. or no. before a number.
     .replace(/\b\d{5}-?\d{3}\b|\b\d{4}-\d{3}\b/g, ' ')
-    .replace(/(^|[\s,])n(?:o|ro|um|umero|umber)?[.º°]?\s*(?=\d)/g, '$1')
+    .replace(
+      /(^|[\s,])n(?:o|ro|um|umero|umber)?[.º°]?\s*(?=\d)(?!\d+(?:st|nd|rd|th))/g,
+      '$1',
+    )
     // 1.500, 1,500 at the start alone (elsewhere it may be two numbers) and
     // 100-A, or 100 A where a part ends.
     .replace(/\b(\d{1,3})\.(\d{3})\b/g, '$1$2')
@@ -228,10 +272,14 @@ function readAddress(query: string): Asked {
     const piece = pieces[p];
     const from = Math.max(0, start(piece));
     // Nor what follows Street, but its side: Park Avenue South.
-    const end =
-      start(piece) < 0
-        ? piece.map((word) => ENDS.has(word)).lastIndexOf(true)
-        : 0;
+    // CT is Connecticut after another: Main St Hartford CT.
+    const ends = [...piece.keys()].filter(
+      (i) =>
+        ENDS.has(piece[i]) &&
+        piece.slice(0, i).some((word) => !numbers.includes(word)),
+    );
+    if (ends.length > 1 && piece[ends.at(-1)!] === 'ct') ends.pop();
+    const end = start(piece) < 0 ? (ends.at(-1) ?? 0) : 0;
     const to =
       end > 0 ? end + (SIDES.has(piece[end + 1]) ? 2 : 1) : piece.length;
     const around = [...piece.slice(0, from), ...piece.slice(to)];
@@ -314,7 +362,7 @@ function names(asked: string[], name: string): boolean {
 
 /** Rua and what ties the words of a name, which every name has. */
 const isPlain = (word: string) =>
-  TIES.has(word) || STARTS.has(word) || ENDS.has(word) || word === 'plaza';
+  TIES.has(word) || STARTS.has(word) || ENDS.has(word);
 /** The words of `words` that tell one name from another. */
 function telling(words: string[]): string[] {
   const own = words.filter((word) => word.length > 2 && !GENERIC.has(word));
@@ -397,6 +445,38 @@ function isStreetAsked(
   });
 }
 
+/**
+ * A street's name by the place of each word: its kind, its sides and its own
+ * words. Without `sided`, a side is a word as any other: S. Clemente is São.
+ */
+function readName(words: string[], sided = true) {
+  const first = words[0] ?? '';
+  // Rua and the like come first, and take no side.
+  if (STARTS.has(first))
+    return {
+      first: true,
+      kind: KIND_OF.get(first),
+      sides: [],
+      own: words.slice(1),
+    };
+  const own = [...words];
+  const sides: string[] = [];
+  // North Street, though, is a name.
+  const side = (at: 0 | -1) => {
+    while (sided && own.length > 1 && SIDES.has(own.at(at)!))
+      sides.push(SIDE_OF.get(own.splice(at, 1)[0])!);
+  };
+  side(-1);
+  let kind: string | undefined;
+  const last = own.at(-1) ?? '';
+  if (own.length > 1 && ENDS.has(last)) kind = KIND_OF.get(own.pop()!);
+  // Avenue of the Americas, but St. James and Dr. Satamini.
+  else if (own.length > 1 && ENDS.has(own[0]) && !/^(st|dr)$/.test(own[0]))
+    kind = KIND_OF.get(own.shift()!);
+  side(0);
+  return { first: false, kind, sides: sides.sort(), own };
+}
+
 /** How the name of a street fits the one the search names. */
 const FIT = {
   /** The whole name, as typed; only its titles may lack: (Dr.) Satamini. */
@@ -408,8 +488,10 @@ const FIT = {
   /** As alike, but the name typed is finished and this one goes on: found in
    * its place in the list, and marked. */
   longer: 3,
+  /** The same name with another kind or side: Church Street, for Church Road. */
+  namesake: 4,
   /** A word typed is not in it: Rua Maria, for Rua Maria Quitéria. */
-  other: 4,
+  other: 5,
 };
 
 function fitOf(
@@ -418,13 +500,15 @@ function fitOf(
   area: string[],
 ): number {
   const own = inDigits(wordsOf(road));
+  const its = readName(own);
   const fits = streets.map((street) => {
     const all = inDigits(street).filter(
       (word) => !numbers.includes(word) || own.includes(word),
     );
-    const telling = all.filter((word) => !isPlain(word));
-    // Largo, half typed or whole: all there is of the name.
-    const words = telling.length ? telling : all;
+    const said = readName(all, !its.first);
+    const telling = said.own.filter((word) => !TIES.has(word));
+    // Rua E, or Largo, half typed or whole: all there is of the name.
+    const words = telling.length ? telling : said.own.length ? said.own : all;
     const whole = (word: string) => own.some((name) => same(word, name));
     const alike = (word: string) =>
       own.some(
@@ -439,16 +523,17 @@ function fitOf(
     if (
       missing.length === words.length ||
       !missing.every(
-        (word) => MIDDLE.has(word) || area.some((name) => inArea(word, name)),
+        (word) =>
+          MIDDLE.has(word) ||
+          // Not a letter alone, as in s/n.
+          (word.length > 1 && area.some((name) => inArea(word, name))),
       )
     )
       return FIT.other;
     // A title comes before a name: Rua João Marques has none.
-    const names = own.filter(
+    const names = its.own.filter(
       (name, i) =>
-        !isPlain(name) &&
-        !SIDES.has(name) &&
-        !(TITLES.has(name) && i < own.length - 1),
+        !TIES.has(name) && !(TITLES.has(name) && i < its.own.length - 1),
     );
     const lacks = names.some((name) => !words.some((word) => same(word, name)));
     // The name of another street goes on: with a word more (Santa Clara
@@ -464,6 +549,11 @@ function fitOf(
               name.startsWith(word)),
         ),
     );
+    if (
+      (said.kind && its.kind && said.kind !== its.kind) ||
+      said.sides.join() !== its.sides.join()
+    )
+      return FIT.namesake;
     if (finished && goesOn) return FIT.longer;
     if (lacks || !words.every((word) => whole(word) || missing.includes(word)))
       return FIT.alike;
@@ -487,32 +577,36 @@ const STATES = new Map(
     .map((state) => state.split(':') as [string, string]),
 );
 
-/** What each country is called in the languages of the interface. */
-let countryNames: Map<string, string[]> | undefined;
-function countries(): Map<string, string[]> {
-  if (countryNames) return countryNames;
-  countryNames = new Map([
-    ['US', ['USA', 'EUA']],
-    ['GB', ['UK']],
-  ]);
-  const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
-  for (const language of ['en', 'pt']) {
-    const names = new Intl.DisplayNames([language], {
-      type: 'region',
-      fallback: 'none',
-    });
-    for (const code of letters.flatMap((a) => letters.map((b) => a + b))) {
-      const name = names.of(code);
-      if (name)
-        countryNames.set(code, [...(countryNames.get(code) ?? []), name]);
-    }
-  }
-  return countryNames;
+/** What a country is called in the languages of the interface, asked once. */
+const countryNames = new Map<string, string[]>();
+let speakers: Intl.DisplayNames[] | undefined;
+function namesOf(code: string): string[] {
+  const known = countryNames.get(code);
+  if (known) return known;
+  speakers ??= ['en', 'pt'].map(
+    (language) =>
+      new Intl.DisplayNames([language], { type: 'region', fallback: 'none' }),
+  );
+  const names = /^[A-Z]{2}$/.test(code)
+    ? speakers.flatMap((speaker) => speaker.of(code) ?? [])
+    : [];
+  if (code === 'US') names.push('USA', 'EUA');
+  if (code === 'GB') names.push('UK');
+  countryNames.set(code, names);
+  return names;
 }
 const countryCalled = ({ country, countryCode }: FoundPlace): string[] => [
   country,
-  ...(countries().get(countryCode.toUpperCase()) ?? []),
+  ...namesOf(countryCode.toUpperCase()),
 ];
+/** Every country, looked up when a text first has words left over. */
+let everyCountry: string[] | undefined;
+function countries(): string[] {
+  const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+  return (everyCountry ??= letters.flatMap((a) =>
+    letters.flatMap((b) => namesOf(a + b)),
+  ));
+}
 
 /** Whether `said` has every word of `area`, a city, a state or a country. */
 function namesArea(said: string[], area: string, alike = inArea): boolean {
@@ -524,7 +618,8 @@ function namesArea(said: string[], area: string, alike = inArea): boolean {
 }
 /** Whether `said` names a state of Brazil or a country, none's letters. */
 const namesKnown = (said: string[]) =>
-  [...STATES.keys(), ...[...countries().values()].flat()].some((area) =>
+  said.length > 0 &&
+  [...STATES.keys(), ...countries()].some((area) =>
     namesArea(said, area, same),
   );
 
@@ -590,9 +685,18 @@ export function rankPlaces(
       fit: inStreet ? fitOf(asked, road, [...areaWords, ...own]) : FIT.other,
     };
   });
+  // Broadway, typed and found with no kind, is no Broadway Terrace.
+  const hasKind = (words: string[]) => readName(words).kind !== undefined;
+  if (
+    !asked.streets.some(hasKind) &&
+    roads.some(({ road, fit }) => fit === FIT.whole && !hasKind(wordsOf(road)))
+  )
+    for (const place of roads)
+      if (hasKind(wordsOf(place.road)))
+        place.fit = Math.max(place.fit, FIT.namesake);
   // With the whole name found, one only alike is another street.
   const whole = Math.min(...roads.map(({ fit }) => fit));
-  const fitting = whole > FIT.withArea ? FIT.longer : whole;
+  const fitting = whole > FIT.withArea ? Math.max(whole, FIT.longer) : whole;
 
   // Whether the text is a street's: Rua or a number tells it, or a street found
   // has all of its words, more than one (Copacabana alone may be anything).
@@ -611,11 +715,6 @@ export function rankPlaces(
     const isAsked = inStreet && fit <= fitting;
     const isSure = isAsked && fit < FIT.longer;
     const roadWords = wordsOf(road);
-    // Rua Brasil for Avenida Brasil: people mix them up, so it is only later.
-    const typedKind = kindOf(asked.streets[0] ?? []);
-    const ownKind = kindOf(roadWords);
-    const otherKind =
-      typedKind !== '' && ownKind !== '' && typedKind !== ownKind;
     // The first number that is not of the street's own name.
     const ofRoad = [...roadWords];
     const wanted = numbers.find((n) => {
@@ -655,7 +754,9 @@ export function rankPlaces(
       ...(inStreet || names(words, name)
         ? asked.streets.flat().filter((word) => !wordsOf(name).includes(word))
         : []),
-    ].filter((word) => !roadWords.includes(word) && isSaid(word));
+    ].filter(
+      (word) => !roadWords.some((own) => same(word, own)) && isSaid(word),
+    );
     const says = (area: string) => namesArea(where, area);
     const cityWords = wordsOf(city);
     const short = stateLetters(place)?.toLowerCase() ?? '';
@@ -679,7 +780,6 @@ export function rankPlaces(
       away,
       plain: !name || isStreet,
       tier: !numbers.length ? 2 : complete ? 0 : inStreet ? 1 : 2,
-      otherKind,
       // A place named by the text is as good as the street of that name.
       fit:
         known ||
@@ -730,7 +830,6 @@ export function rankPlaces(
       (a, b) =>
         a.tier - b.tier ||
         a.fit - b.fit ||
-        Number(a.otherKind) - Number(b.otherKind) ||
         b.named - a.named ||
         (drawn ? a.group - b.group : 0) ||
         (numbers.length ? Number(b.plain) - Number(a.plain) : 0) ||

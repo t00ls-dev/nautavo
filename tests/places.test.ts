@@ -88,6 +88,8 @@ describe('the number asked for', () => {
     // The name of a street may be a word of a unit.
     ['Rua da Torre, 100', ['100']],
     ['Avenida da Torre 100', ['100']],
+    ['Ladeira 100', ['100']],
+    ['Tv. 7, 12', ['12']],
   ])('of %s is %j', (query, numbers) => {
     expect(houseNumbers(query)).toEqual(numbers);
   });
@@ -419,7 +421,7 @@ describe('the text of an address, read by its order', () => {
     for (const query of ['Avenida Brasil, 500', '500 av brasil'])
       expect(listed(query, found), query).toEqual([
         'Av. Brasil, 500',
-        'Rua Brasil, 500',
+        '~ Rua Brasil, 500',
       ]);
   });
 
@@ -606,6 +608,12 @@ describe('what is near, and the whole name of the street', () => {
     ['Main St', 'Main Street'],
     ['Elm Ct', 'Elm Court'],
     ['Sunset Dr', 'Sunset Drive'],
+    ['St James Street', "St James's Street"],
+    ['Kings Road', "King's Road"],
+    ['Avenue of the Americas', 'Avenue of the Americas'],
+    ['Place Vendôme', 'Place Vendôme'],
+    ['West End Ave', 'West End Avenue'],
+    ['Old St Johns Rd', 'Old Saint Johns Road'],
   ])('%s finds %s', (text, street) => {
     for (const query of orders(text, '50')) {
       expect(first(query, [at(street, '50')]), query).toBe(
@@ -669,6 +677,135 @@ describe('what is near, and the whole name of the street', () => {
     expect(new Set(seen.slice(told))).toEqual(new Set(['far']));
   });
 
+  // Each short form in use, with a street of its own: a pair that lacks in
+  // src/places.ts marks the right address as not found.
+  it.each(
+    [
+      'Sen. Senador, Gov. Governador, Min. Ministro, Des. Desembargador',
+      'Dep. Deputado, Ver. Vereador, Pe. Padre, Pref. Prefeito',
+      'Emb. Embaixador, Cmte. Comandante, Com. Comendador, Cap. Capitão',
+      'Ten. Tenente, Maj. Major, Sgto. Sargento, Sgt. Sargento, Cel. Coronel',
+      'Gal. General, Gen. General, Mal. Marechal, Alm. Almirante',
+      'Brig. Brigadeiro, Eng. Engenheiro, Arq. Arquiteto, Prof. Professor',
+      'Profa. Professora, Dr. Doutor, Dra. Doutora, Pres. Presidente',
+      'S. São, S. Santo, S. Santa, Sto. Santo, Sta. Santa, D. Dom, D. Dona',
+      'Visc. Visconde, Bar. Barão, Mq. Marquês, Marq. Marquês, Frei Frei',
+      'Mons. Monsenhor, Vl. Vila, Jd. Jardim, Pq. Parque, Sr. Senhor',
+      'N. Sra. Nossa Senhora, N. S. Nossa Senhora, St. Saint',
+      'Luis Luiz, Rui Ruy, Ana Anna, Melo Mello',
+    ].flatMap((line) =>
+      line.split(', ').map((pair) => {
+        const words = pair.split(' ');
+        const half = words.length / 2;
+        return [words.slice(0, half).join(' '), words.slice(half).join(' ')];
+      }),
+    ),
+  )('%s is %s', (short, whole) => {
+    for (const [asked, own] of [
+      [short, whole],
+      [whole, short],
+    ])
+      for (const query of orders(`Rua ${asked} Vergueiro`, '12'))
+        expect(first(query, [at(`Rua ${own} Vergueiro`, '12')]), query).toBe(
+          `near Rua ${own} Vergueiro, 12`,
+        );
+  });
+
+  const STARTING =
+    'R. Rua, Av. Avenida, Tv. Travessa, Trav. Travessa, Al. Alameda, ' +
+    'Pça. Praça, Pc. Praça, Lad. Ladeira, Estr. Estrada, Est. Estrada, ' +
+    'Rod. Rodovia, Lgo. Largo';
+  const ENDING =
+    'St. Street, Rd. Road, Ave. Avenue, Blvd. Boulevard, Dr. Drive, ' +
+    'Ln. Lane, Ct. Court, Pl. Place, Sq. Square, Hwy. Highway, ' +
+    'Pkwy. Parkway, Str. Straße';
+  const pairs = (text: string) =>
+    text.split(', ').map((pair) => pair.split(' ') as [string, string]);
+  it.each([
+    ...pairs(STARTING).map(([short, whole], i) => [
+      `${short} dos Tabajaras`,
+      `${whole} dos Tabajaras`,
+      `${i ? 'Rua' : 'Avenida'} dos Tabajaras`,
+    ]),
+    ...pairs(ENDING).map(([short, whole], i) => [
+      `Church ${short}`,
+      `Church ${whole}`,
+      `Church ${i ? 'Street' : 'Road'}`,
+    ]),
+  ])('%s is %s, and not %s', (short, whole, other) => {
+    // Straße is a street in its own language.
+    const another = whole.endsWith('Straße') ? 'Church Avenue' : other;
+    for (const asked of [short, whole])
+      for (const query of orders(asked, '10')) {
+        // Hwy 10 is a road's own number, as in US Hwy 61.
+        if (/(Hwy\.|Highway) 10$/.test(query)) continue;
+        const found = [at(whole, '10', far), at(another, '10', near)];
+        expect(first(query, found), query).toBe(`far ${whole}, 10`);
+        expect(first(query, [found[1]]), query).toBe(`near ~ ${another}, 10`);
+      }
+  });
+
+  it.each([
+    ['Church Road', 'Church Street'],
+    ['Church Rd', 'Church Lane', 'Church Road'],
+    ['5th Avenue', '5th Street'],
+    ['Park Avenue', 'Park Avenue South'],
+    ['Park Avenue South', 'Park Avenue'],
+    ['Broadway', 'East Broadway'],
+    ['E Broadway', 'Broadway', 'East Broadway'],
+    ['Broadway', 'Broadway Terrace'],
+    ['W 42nd St', 'East 42nd Street', 'West 42nd Street'],
+    ['N 5th Ave', '5th Avenue', 'North 5th Avenue'],
+    ['Oak Drive', 'Oak Court'],
+    ['Rua Augusta', 'Avenida Augusta'],
+    ['Avenida Augusta', 'Travessa Augusta'],
+    ['Rua Nova', 'Rua da Estrada Nova'],
+  ])('%s is no %s', (asked, other, whole = asked) => {
+    const right = at(whole, '10', { coord: [-22.8, -43.3] });
+    for (const query of orders(asked, '10')) {
+      const results = rankPlaces(query, [right, at(other, '10')], RIO);
+      expect(
+        results.map(({ title, approximate }) => [title, approximate]),
+        query,
+      ).toEqual([
+        [`${whole}, 10`, false],
+        [`${other}, 10`, true],
+      ]);
+      // The street asked for goes first without the number too.
+      expect(first(query, [road(whole), at(other, '10')]), query).toBe(
+        `near ~ ${whole}`,
+      );
+    }
+  });
+
+  it('with no kind typed all kinds are equal, and any names one street', () => {
+    const avenue = at('Avenida Augusta', '100');
+    const street = at('Rua Augusta', '100', { coord: [-22.8, -43.3] });
+    for (const query of orders('Augusta', '100')) {
+      const results = rankPlaces(query, [street, avenue], RIO);
+      expect(
+        results.map(({ title, approximate }) => [title, approximate]),
+        query,
+      ).toEqual([
+        ['Avenida Augusta, 100', false],
+        ['Rua Augusta, 100', false],
+      ]);
+    }
+    // North Street has no side: that is its name.
+    expect(first('10 North Street', [at('North Street', '10')])).toBe(
+      'near North Street, 10',
+    );
+    // The same kind in another language is the same.
+    expect(first('Augusta Street 100', [street])).toBe('near Rua Augusta, 100');
+    // CT is Connecticut there, and St. is Saint before a name.
+    expect(first('10 Main St Hartford CT', [at('Main Street', '10')])).toBe(
+      'near Main Street, 10',
+    );
+    expect(first('10 St. James St.', [at('Saint James Street', '10')])).toBe(
+      'near Saint James Street, 10',
+    );
+  });
+
   it('a name half typed, though marked, keeps its place in the list', () => {
     const found = [
       at('Rua Maria Quitéria', '50', far),
@@ -691,6 +828,12 @@ describe('what is near, and the whole name of the street', () => {
         place({ ...near, name: 'Copacabana Palace' }),
       ]),
     ).toBe('near Copacabana Palace');
+  });
+
+  it('a letter alone names no area, and S. Paulo does', () => {
+    const found = [road('Rua Augusta', far), road('Rua Augusta', near)];
+    expect(first('Rua Augusta s/n', found)).toBe('near Rua Augusta');
+    expect(first('Rua Augusta, S. Paulo', found)).toBe('far Rua Augusta');
   });
 
   it('an area named whole goes first, and only then', () => {
