@@ -357,7 +357,7 @@ for (const { name, site, chosen } of [
       await resend.click();
       await passes(
         '#account-code-check',
-        '#account-code-hint',
+        '#account-code-step .code-field',
         '#account-sign-in',
         12,
       );

@@ -280,9 +280,9 @@ export function favoriteDialog(services: {
     name.select();
   });
   replace.onclick = answers(store);
-  // Nor is a key still held down, for however long.
+  // Nor is a key still held down, for however long, whatever the sheet shows.
   dialog.addEventListener('keydown', (event) => {
-    if (asked && event.key === 'Enter' && event.repeat) event.preventDefault();
+    if (event.key === 'Enter' && event.repeat) event.preventDefault();
   });
   return (edit: FavoriteEdit) => {
     current = edit;

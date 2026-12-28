@@ -3,6 +3,7 @@ import {
   base,
   behindMore,
   coveredControls,
+  drawIn,
   LOOKUPS,
   mockRouting,
   openArea,
@@ -57,24 +58,30 @@ async function routed(page: Page, language: 'en' | 'pt' = 'en') {
  * The requests a route makes by itself once it is ready: the automatic
  * departure's weather and, 2 s later, the detour comparison of Avoid unpaved
  * roads (docs/NETWORK.md), the same route asked for without avoiding them.
- * Listen before the route is made, for a route through longitude `through`.
+ * Listen before the route is made; `to`, the longitude it ends at, tells it
+ * from the route before, whose weather may still be on its way.
  */
-const ownRequests = (page: Page, through = '') =>
-  Promise.all([
-    page.waitForRequest(
-      (request) =>
-        request.url().includes('api.open-meteo.com') &&
-        request.url().includes(through),
-    ),
+const ownRequests = (page: Page, to?: number) => {
+  const ends = (lon: unknown) => to === undefined || Number(lon) === to;
+  return Promise.all([
     page.waitForRequest((request) => {
-      const url = decodeURIComponent(request.url());
+      const { host, searchParams } = new URL(request.url());
       return (
-        url.includes('/route?json=') &&
-        url.includes(through) &&
-        !url.includes('exclude_unpaved')
+        host === 'api.open-meteo.com' &&
+        ends(searchParams.get('longitude')?.split(',').at(-1))
       );
     }),
+    page.waitForRequest((request) => {
+      const { pathname, searchParams } = new URL(request.url());
+      const asked = searchParams.get('json');
+      if (!pathname.endsWith('/route') || !asked) return false;
+      const { locations } = JSON.parse(asked) as {
+        locations: { lon: number }[];
+      };
+      return !asked.includes('exclude_unpaved') && ends(locations.at(-1)?.lon);
+    }),
   ]);
+};
 
 /** What the planner keeps: its route, link, map view, scroll and sheet. */
 const planner = (page: Page) =>
@@ -238,6 +245,85 @@ test('opening a saved route asks first only when unsaved work would be lost, and
   await page.locator('#undo').click();
   await expect.poll(() => page.evaluate(() => location.hash)).toBe(edited.hash);
 });
+
+for (const language of ['en', 'pt'] as const)
+  test(`Open another route? has two buttons of one width, 8 px apart, at every size in ${language}`, async ({
+    page,
+  }) => {
+    await routed(page, language);
+    await saveRoute(page, 'Coast');
+    await expectSaved(page, { routes: 1 });
+    await page.locator('#reverse').click();
+    await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+    await openArea(page, 'saved');
+    await page.locator('#saved-routes-panel .library-open').click();
+    await expect(page.locator('#replace-dialog')).toBeVisible();
+    for (const font of ['', 'DejaVu Sans']) {
+      if (font) await drawIn(page, font);
+      for (const [width, height] of [
+        [320, 568],
+        [360, 740],
+        [390, 844],
+        [430, 932],
+        [844, 390],
+        [768, 1024],
+        [1024, 768],
+        [1280, 800],
+        [1440, 900],
+      ]) {
+        await page.setViewportSize({ width, height });
+        const at = `${width}x${height} ${font}`;
+        const [form, open, cancel] = await page.evaluate(() =>
+          ['#replace-form', '#replace-confirm', '#replace-cancel'].map((id) => {
+            const part = document.querySelector<HTMLElement>(id)!;
+            const { left, right, top, bottom } = part.getBoundingClientRect();
+            const { color, backgroundColor, borderTopColor } =
+              getComputedStyle(part);
+            return {
+              ...{ left, right, top, bottom, width: right - left },
+              cut: part.scrollWidth > part.clientWidth,
+              look: [color, backgroundColor, borderTopColor],
+            };
+          }),
+        );
+        expect(cancel.top, at).toBe(open.top);
+        expect(cancel.width, at).toBeCloseTo(open.width, 1);
+        expect(cancel.left - open.right, at).toBeCloseTo(8, 1);
+        expect(open.left, at).toBeCloseTo(form.left, 1);
+        expect(cancel.right, at).toBeCloseTo(form.right, 1);
+        for (const button of [open, cancel]) {
+          expect(button.bottom - button.top, at).toBeGreaterThanOrEqual(44);
+          expect(button.bottom, at).toBeLessThanOrEqual(height);
+          expect(button.cut, at).toBe(false);
+        }
+        // The primary color, and an outline on the sheet's own.
+        const green = 'rgb(15, 122, 107)',
+          white = 'rgb(255, 255, 255)';
+        expect(open.look, at).toEqual([white, green, green]);
+        expect(cancel.look.slice(1), at).toEqual([white, 'rgb(135, 149, 161)']);
+      }
+    }
+    // Text of twice the size: whole words in both, one under the other where
+    // they do not fit side by side.
+    for (const width of [320, 360, 390, 430, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      const places = await page
+        .locator('.replace-actions > button')
+        .evaluateAll((buttons) =>
+          buttons.map((button) => {
+            (button as HTMLElement).style.fontSize = '36px';
+            const words = document.createRange();
+            words.selectNodeContents(button);
+            const text = words.getBoundingClientRect();
+            const { left, right } = button.getBoundingClientRect();
+            const row = button.parentElement!.getBoundingClientRect();
+            return [text.left - left, right - text.right, row.right - right];
+          }),
+        );
+      for (const [i, room] of places.flat().entries())
+        expect(room, `${width} px, ${i}`).toBeGreaterThanOrEqual(-0.5);
+    }
+  });
 
 test('the focus goes to each area title and back to where it was in Plan; Escape and Undo do nothing outside Plan', async ({
   page,
@@ -588,7 +674,7 @@ test('turning the phone and changing area keep the draft and route nothing again
   await page.setViewportSize({ width: 320, height: 568 });
   await routed(page, 'pt');
   // An unsaved change: the destination typed anew and routed.
-  const own = ownRequests(page, '-43.2');
+  const own = ownRequests(page, -43.2);
   await page.locator('#location-1').fill('-22.92, -43.20');
   await page.locator('#location-1').press('Tab');
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });

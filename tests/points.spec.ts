@@ -957,6 +957,9 @@ for (const [map, older, sideways] of [
     await mockRouting(page);
     await page.goto(twoPointLink());
     await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+    // The route may be ready before the page finds that no map can be drawn,
+    // which hides the map's tools and Lock editing with them.
+    if (!map) await expect(page.locator('#map-no-gl')).toBeVisible();
     const undo = page.locator('#undo'),
       redo = page.locator('#redo'),
       first = page.locator('#location-0');

@@ -54,7 +54,6 @@ export function navigationSwitches(deps: {
     autoChip.hidden = true;
   }
   autoNotice.checked = autoSetting.checked = autoReroute;
-  autoNotice.onchange = () => setAutoReroute(autoNotice.checked);
   autoSetting.onchange = () => setAutoReroute(autoSetting.checked);
   /** Speaks English source text in the interface language, if voice is on. */
   function say(text: string | null) {
@@ -90,7 +89,6 @@ export function navigationSwitches(deps: {
     showVoice();
   };
   showVoice();
-  voiceNotice.onchange = () => setVoice(voiceNotice.checked);
   voiceSetting.onchange = () => setVoice(voiceSetting.checked);
   voiceButton.onclick = () => {
     setVoice(!voiceOn);
@@ -117,9 +115,17 @@ export function navigationSwitches(deps: {
       rememberNotice(false);
       noticeSetting.checked = false;
     },
-    /** The start notice opens with the current choice. */
+    /** The start notice opens with the current choices. */
     syncNotice() {
       autoNotice.checked = autoReroute;
+      voiceNotice.checked = voiceOn;
+    },
+    /** What was changed in the start notice counts from here on: until then
+     * it is only on the notice, so closing it leaves every choice as it was. */
+    keepNotice() {
+      if (autoNotice.checked !== autoReroute)
+        setAutoReroute(autoNotice.checked);
+      if (voiceNotice.checked !== voiceOn) setVoice(voiceNotice.checked);
     },
     /** The notice was skipped: a chip says recalculation is on, for a while. */
     remindAutoReroute() {

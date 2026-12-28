@@ -18,6 +18,10 @@ import Earlier from './Earlier.astro';
         Uma rota aberta por um link é calculada na hora, quase um segundo antes.
       </li>
       <li>
+        Arquivos GPX e TCX longos abrem mais rápido, e Planejar diz Lendo
+        arquivo… enquanto um arquivo é lido.
+      </li>
+      <li>
         Adicionar favorito não substitui mais um favorito com o mesmo nome sem
         perguntar: escolha Substituir favorito ou Usar outro nome. Cancelar
         mantém tudo como estava.
@@ -27,9 +31,35 @@ import Earlier from './Earlier.astro';
         espera enquanto a página está oculta, por exemplo quando você troca de
         app, e os 8 segundos continuam quando você volta.
       </li>
+      <li>
+        Lugares favoritos excluídos um depois do outro têm um só Desfazer, que
+        traz todos de volta, por 8 segundos depois do último. Se um não puder
+        voltar, por exemplo porque o nome dele está em uso de novo, a mensagem
+        diz qual.
+      </li>
+      <li>
+        Abrir outra rota? tem os dois botões lado a lado, com a mesma largura.
+      </li>
+      <li>
+        Em Minha conta, a linha do e-mail está um pouco mais baixa e só cresce
+        quando a mensagem precisa de mais espaço.
+      </li>
     </ul>
     <h3 data-kind="Fixed">Corrigido</h3>
     <ul>
+      <li>
+        Antes de sair tem um botão de fechar, que volta ao planejamento sem
+        iniciar a navegação. Fechado assim ou com Escape, não guarda mais as
+        opções mudadas nele.
+      </li>
+      <li>
+        Com o celular na horizontal, a legenda das cores da rota aparece ao lado
+        do painel da rota aberto.
+      </li>
+      <li>
+        Um código incorreto é marcado só pela borda vermelha das caixas, sem a
+        faixa escura sobre os dígitos. Digitar continua substituindo o código.
+      </li>
       <li>
         Leitores de tela agora dizem o que deixavam passar: a mensagem de
         Planejar com o painel da rota fechado, como Inclinação, Pavimento,
@@ -65,6 +95,11 @@ import Earlier from './Earlier.astro';
         Num celular ou numa conexão lenta, um botão tocado enquanto a página
         ainda está abrindo não é mais ignorado. Mais e Importar abrem na hora, e
         os outros fazem o que devem assim que a página pode.
+      </li>
+      <li>
+        Num celular com teclado, um link alcançado com Tab na Ajuda, em
+        Novidades e nas outras páginas de texto não fica mais escondido atrás da
+        barra de baixo.
       </li>
     </ul>
   </section>
