@@ -241,19 +241,27 @@ export function setupRouteOverlays(
   const legendBox = document.createElement('div');
   legendBox.className = 'route-legend map-control';
   legendBox.hidden = true;
-  mapCorner(map, 'bottom-left').append(legendBox);
+  const corner = mapCorner(map, 'bottom-left');
+  corner.append(legendBox);
   // The legend wraps its items before reaching the credits button at the
-  // bottom right: 10 px margins on both sides, the 44 px button and 10 px
-  // between them.
+  // bottom right: the 44 px button, 10 px between them, and what each corner
+  // keeps from the map's edges (10 px, a notch's safe areas and, held
+  // sideways, the open panel).
   const fitLegend = () => {
-    legendBox.style.maxWidth = `${Math.max(120, map.size().x - 74)}px`;
-  };
-  fitLegend();
-  new ResizeObserver(() => {
-    fitLegend();
+    const right = getComputedStyle(mapCorner(map, 'top-right')).right;
+    const room = map.size().x - corner.offsetLeft - parseFloat(right) - 54;
+    const width = `${Math.max(120, room)}px`;
+    if (legendBox.style.maxWidth === width) return;
+    legendBox.style.maxWidth = width;
     drawLegend();
-  }).observe(map.container);
-  /** Says what the legend does: an open panel hides the legend on phones. */
+  };
+  new ResizeObserver(fitLegend).observe(map.container);
+  // The panel opened or closed.
+  new MutationObserver(fitLegend).observe(document.body, {
+    attributes: true,
+    attributeFilter: ['class'],
+  });
+  /** Says what the legend does: an open panel hides it on upright phones. */
   const live = liveRegion(map.container);
   /** The coloring last spoken of, its status then, what was said of it and
    * whether that counts down. */

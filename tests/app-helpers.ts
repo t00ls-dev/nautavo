@@ -486,6 +486,14 @@ export function libraryEntry(
   );
 }
 
+/** Draws every text of the page in `font`, as DejaVu Sans, CI's wider one. */
+export const drawIn = (page: Page, font: string) =>
+  page.evaluate((font) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(`* { font-family: "${font}" !important; }`);
+    document.adoptedStyleSheets.push(sheet);
+  }, font);
+
 /**
  * Pairs of shown elements, among those the selectors match, whose boxes
  * overlap; an element inside another does not count.

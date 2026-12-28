@@ -50,6 +50,7 @@ import {
   stopAccounts,
 } from './account-harness';
 import {
+  drawIn,
   libraryEntry,
   libraryOf,
   openArea,
@@ -3955,8 +3956,8 @@ const SYNC_WORDS = {
     ],
   },
 };
-for (const width of [320, 360, 390, 430, 1280])
-  test(`The email and sync row has one size whatever it says at ${width}px in both languages`, async ({
+for (const width of [320, 360, 390, 430, 768, 1024, 1280, 1440])
+  test(`The email and sync row is 80 px tall and grows with what it says at ${width}px in both languages`, async ({
     browser,
   }) => {
     for (const language of ['en', 'pt'] as const) {
@@ -3992,8 +3993,33 @@ for (const width of [320, 360, 390, 430, 1280])
         'account-space',
         'account-sign-out',
       ]);
-      expect(settled[0].height).toBeGreaterThanOrEqual(44);
-      expect(settled[1].top).toBeCloseTo(settled[0].top + settled[0].height, 0);
+      expect(settled[0].height).toBe(80);
+      /** At least 80 px, and as tall as its words and the room around them:
+       * each row below comes right after the one before. */
+      const grows = async (what: string) => {
+        const now = await rows();
+        const words = await page
+          .locator('.account-who > .account-row-text')
+          .evaluate((text) => {
+            const row = text.parentElement!.getBoundingClientRect();
+            const { top, bottom, height } = text.getBoundingClientRect();
+            return {
+              height,
+              above: top - row.top,
+              below: row.bottom - bottom,
+            };
+          });
+        expect(now[0].height, what).toBeCloseTo(
+          Math.max(80, words.height + 20),
+          0,
+        );
+        expect(words.above, what).toBeGreaterThanOrEqual(9.5);
+        expect(words.below, what).toBeGreaterThanOrEqual(9.5);
+        for (const [i, row] of now.slice(1).entries())
+          expect(row.top, what).toBeCloseTo(now[i].top + now[i].height, 0);
+        return now[0].height;
+      };
+      await grows('synced');
       const action = language === 'en' ? 'Sync now' : 'Sincronizar agora';
       await expect(button).toHaveAccessibleName(`${LONG_ADDRESS}: ${action}`);
       const email = page.locator('#account-in-email');
@@ -4034,22 +4060,17 @@ for (const width of [320, 360, 390, 430, 1280])
         await page.locator('#account-synced').tap({ force: true });
       else await button.click();
       await expect(button).toHaveAttribute('aria-disabled', 'true');
-      expect(await rows(), `${language} syncing`).toEqual(settled);
+      expect(await grows(`${language} syncing`)).toBe(80);
       expect(await layoutProblems(page)).toEqual([]);
       release();
       await expect(note).toHaveText(SYNC_WORDS[language].notes[2]);
-      expect(await rows(), `${language} failed`).toEqual(settled);
+      await grows(`${language} failed`);
       await page.context().setOffline(true);
       await expect(note).toHaveText(SYNC_WORDS[language].notes[1]);
-      expect(await rows(), `${language} offline`).toEqual(settled);
+      await grows(`${language} offline`);
       // Every text, in the font here and in CI's, a wider one.
       for (const font of ['', 'DejaVu Sans']) {
-        if (font)
-          await page.evaluate((font) => {
-            const sheet = new CSSStyleSheet();
-            sheet.replaceSync(`* { font-family: "${font}" !important; }`);
-            document.adoptedStyleSheets.push(sheet);
-          }, font);
+        if (font) await drawIn(page, font);
         const { lines, notes } = SYNC_WORDS[language];
         for (const [i, line] of lines.entries()) {
           await page.evaluate(
@@ -4063,9 +4084,22 @@ for (const width of [320, 360, 390, 430, 1280])
           );
           const what = `${language} ${font} ${line} ${notes[i]}`;
           expect(await layoutProblems(page), what).toEqual([]);
-          expect(await rows(), what).toEqual(settled);
+          const height = await grows(what);
+          // The longest words, on their two lines, need more than 80 px.
+          if (width === 320 && language === 'pt' && line.includes('dez.'))
+            expect(height, what).toBeGreaterThan(80);
         }
       }
+      // Text at 200%, with the longest words still there.
+      await page.evaluate(() => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(
+          '.account-who .account-address { font-size: 30px } .account-who .account-sub { font-size: 26px }',
+        );
+        document.adoptedStyleSheets.push(sheet);
+      });
+      expect(await layoutProblems(page), `${language} 200%`).toEqual([]);
+      expect(await grows(`${language} 200%`)).toBeGreaterThan(100);
       await page.context().close();
     }
   });

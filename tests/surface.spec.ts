@@ -2,13 +2,16 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { defaults, encodeState, meters } from '../src/core';
 import { decodePolyline } from '../src/routing';
 import { chooseUnits } from './unit-settings';
-import { chooseColoring, coloringKinds } from './map-helpers';
+import { chooseColoring, coloringKinds, mockBasemap } from './map-helpers';
 import {
   answerLate,
   base,
+  drawIn,
   exportAs,
   holdRequests,
   openTab,
+  overlapping,
+  PLANNER_OVERLAYS,
   setLanguage,
   serverFailure,
   hearPage,
@@ -466,6 +469,149 @@ for (const width of [320, 360, 390, 430])
       if (await toggle.count()) await toggle.click();
     }
   });
+
+// A phone held sideways: the open panel is beside the map and covers nothing.
+for (const [width, height, notch] of [
+  [568, 320, 0],
+  [667, 375, 0],
+  [844, 390, 0],
+  [812, 375, 50],
+] as const)
+  test(`held sideways, the legend shows whole beside the open panel at ${width}x${height}${notch ? ' with a notch' : ''}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    if (notch)
+      await (
+        await page.context().newCDPSession(page)
+      ).send('Emulation.setSafeAreaInsetsOverride', {
+        insets: { left: notch, right: notch, top: 0, bottom: 21 },
+      });
+    await setup(page);
+    // With its map drawn, so no notice of a missing one stands there.
+    await mockBasemap(page);
+    await page.reload();
+    await expect(page.locator('#download')).toBeEnabled();
+    await page.route('**/v1/elevation?**', (r) =>
+      r.fulfill({
+        json: {
+          elevation: new URL(r.request().url()).searchParams
+            .get('longitude')!
+            .split(',')
+            .map((_, i) => (i % 2 ? 600 : 400)),
+        },
+      }),
+    );
+    let answer: (r: Route) => Promise<void> = (r) => r.fulfill(serverFailure);
+    await mockTrace(page, (r) => answer(r));
+    /** The legend is seen whole, over nothing and under nothing. */
+    const whole = async (what: string) => {
+      const at = `${what} ${width}x${height}`;
+      await expect(legend(page), at).toBeVisible();
+      const box = await legendLayout(page);
+      expect(box.inside, at).toBe(true);
+      expect(box.overflow, at).toBe(false);
+      expect(box.right, at).toBeLessThanOrEqual(box.credits - 8);
+      expect(
+        await overlapping(page, [...PLANNER_OVERLAYS, '.route-legend']),
+        at,
+      ).toEqual([]);
+      expect(
+        await legend(page).evaluate((element) => {
+          const r = element.getBoundingClientRect();
+          return [
+            [r.left + 3, r.top + 3],
+            [r.right - 3, r.top + 3],
+            [r.left + 3, r.bottom - 3],
+            [r.right - 3, r.bottom - 3],
+          ].every(([x, y]) =>
+            element.contains(document.elementFromPoint(x, y)),
+          );
+        }),
+        at,
+      ).toBe(true);
+    };
+    const toggle = legend(page).locator('.route-legend-toggle');
+    for (const [language, font] of [
+      ['en', ''],
+      ['pt', 'DejaVu Sans'],
+    ] as const) {
+      await setLanguage(page, language);
+      if (font) await drawIn(page, font);
+      answer = (r) => r.fulfill(serverFailure);
+      if (language === 'en') {
+        await chooseColoring(page, 'surface');
+        await expect(legend(page).locator('.route-legend-retry')).toBeVisible();
+        await whole('a failure');
+        answer = (r) =>
+          r.fulfill({ json: traceAnswer(r.request().postData()!) });
+        await legend(page).locator('.route-legend-retry').click();
+      }
+      for (const [coloring, kinds] of [
+        ['surface', 2],
+        ['crossings', 4],
+      ] as const) {
+        await chooseColoring(page, coloring);
+        await expect(
+          legend(page).locator('.route-legend-item, .route-legend-toggle'),
+        ).not.toHaveCount(0);
+        await whole(`${language} ${coloring}`);
+        if (await toggle.count()) {
+          await toggle.click();
+          await expect(items(page)).toHaveCount(kinds);
+          await whole(`${language} ${coloring}, open`);
+          await toggle.click();
+        }
+      }
+      await chooseColoring(page, 'grade');
+      await expect(legend(page).locator('.route-legend-tick')).toHaveCount(4);
+      await whole(`${language} grade`);
+      // Its limits stay apart, each under its own tick.
+      const ticks = await legend(page)
+        .locator('.route-legend-tick')
+        .evaluateAll((all) =>
+          all.map((tick) => {
+            const { left, right } = tick.getBoundingClientRect();
+            return [left, right];
+          }),
+        );
+      for (const [i, [left]] of ticks.slice(1).entries())
+        expect(left, `${language} tick ${i + 1}`).toBeGreaterThan(ticks[i][1]);
+    }
+    // The panel stayed open. Closed, the legend has all of the map's width,
+    // and open again it has what is beside the panel.
+    await expect(page.locator('#route-panel')).toBeVisible();
+    await chooseColoring(page, 'crossings');
+    const folded = await toggle.count();
+    /** How wide the legend may be. */
+    const room = () =>
+      legend(page).evaluate((e) => parseFloat(e.style.maxWidth));
+    const beside = await room();
+    await whole('before closing');
+    await page.locator('#panel-toggle').click();
+    await expect(page.locator('#route-panel')).toBeHidden();
+    expect(await room()).toBeGreaterThan(beside + 200);
+    await whole('closed');
+    await page.locator('#panel-toggle').click();
+    await expect(page.locator('#route-panel')).toBeVisible();
+    await expect(toggle).toHaveCount(folded);
+    expect(await room()).toBe(beside);
+    await whole('open again');
+  });
+
+test('upright, the open panel hides the legend and never closes for a coloring', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page);
+  await mockTrace(page);
+  await chooseColoring(page, 'surface');
+  await expect.poll(() => coloringKinds(page)).toContain('unpaved');
+  await expect(page.locator('#route-panel')).toBeVisible();
+  await expect(legend(page)).toBeHidden();
+  await page.locator('#panel-toggle').click();
+  await expect(legend(page)).toBeVisible();
+});
 
 /** Each line of the legend and its items: one line each, inside the map. */
 function legendLayout(page: Page) {
