@@ -11,6 +11,7 @@ import {
   PLANNER_OVERLAYS,
   previewBase,
   reachedControls,
+  routed,
   requestsTo,
   safeArea,
   NO_INSETS,
@@ -45,14 +46,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 const AREAS: AppArea[] = ['plan', 'saved', 'settings', 'account'];
-
-/** A routed pair of points from a link, in `language`. */
-async function routed(page: Page, language: 'en' | 'pt' = 'en') {
-  await page.goto(twoPointLink(language));
-  if (language === 'en') await setLanguage(page, 'en');
-  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
-  await mapIdle(page);
-}
 
 /**
  * The requests a route makes by itself once it is ready: the automatic

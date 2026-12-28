@@ -45,7 +45,7 @@ function keepCreditsClear(
       body.contains('map-tools-wrapped') &&
       !body.contains('panel-closed') &&
       !body.contains('map-fullscreen') &&
-      !corner.querySelector('.map-history > :enabled')
+      !corner.querySelector('.map-history > :not([disabled])')
     );
   };
   const place = () => {

@@ -5007,6 +5007,38 @@ for (const deleting of [false, true])
     await expect(otp).toHaveValue('8');
   });
 
+for (const deleting of [false, true])
+  test(`a digit composed by the keyboard starts a new code once after a refused one (the ${deleting ? 'deletion' : 'sign-in'})`, async ({
+    browser,
+  }) => {
+    const { page, otp, refuse } = await refusing(browser, deleting);
+    const keyboard = await page.context().newCDPSession(page);
+    const compose = (text: string) =>
+      keyboard.send('Input.imeSetComposition', {
+        text,
+        selectionStart: text.length,
+        selectionEnd: text.length,
+      });
+    for (const [code, steps] of [
+      ['123456', ['4']],
+      ['234567', ['4', '48']],
+      ['345678', ['0', '04', '048', '0482', '04829']],
+    ] as const) {
+      await refuse(code);
+      for (const text of steps) {
+        await compose(text);
+        await expect(otp).toHaveValue(text);
+      }
+      const whole = steps.at(-1)!;
+      await keyboard.send('Input.insertText', { text: whole });
+      await expect(otp).toHaveValue(whole);
+      await expect(otp).not.toHaveAttribute('aria-invalid');
+      expect((await boxesOf(otp)).digits.join('')).toBe(whole);
+      await page.keyboard.type('1');
+      await expect(otp).toHaveValue(`${whole}1`);
+    }
+  });
+
 for (const [width, language] of [
   [320, 'pt'],
   [390, 'en'],

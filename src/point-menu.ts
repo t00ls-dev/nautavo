@@ -47,6 +47,7 @@ export function setupPointMenu(
   menu.setAttribute('role', 'menu');
   menu.setAttribute('aria-label', t('Map point'));
   container.parentElement!.append(menu);
+  const section = container.closest<HTMLElement>('.map-container')!;
   let coord: Coord = [0, 0],
     pointerId: number | null = null,
     openingEvent: PointerEvent | null = null;
@@ -55,14 +56,14 @@ export function setupPointMenu(
     lastTap: TouchAt | null = null;
   // A touch release may retarget its synthetic click to the menu just opened
   // under the finger. Consume that click, but allow the next deliberate tap.
-  container.parentElement!.addEventListener(
+  section.addEventListener(
     'pointerdown',
     () => {
       suppressClick = false;
     },
     true,
   );
-  container.parentElement!.addEventListener(
+  section.addEventListener(
     'click',
     (event) => {
       if (suppressClick) {

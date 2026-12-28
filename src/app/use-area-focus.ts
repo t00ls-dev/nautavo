@@ -5,8 +5,9 @@ import type { AppArea, AreaEntry } from './areas';
 
 const reachable = (element: HTMLElement | null | undefined) =>
   !!element?.isConnected &&
+  // Not `hidden`: the map's tools show without their menu on a wide screen.
   element.getClientRects().length > 0 &&
-  !element.closest('[inert], [hidden]');
+  !element.closest('[inert]');
 /** The area an element is in, if it is in one. */
 function areaWith(element: HTMLElement): AppArea | null {
   if (element.closest('#sheet, .map-container')) return 'plan';
