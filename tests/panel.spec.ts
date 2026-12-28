@@ -314,6 +314,21 @@ for (const width of [320, 360, 390, 430])
       expect(line.x + line.width).toBeLessThanOrEqual(box.x + box.width);
     });
 
+test("a route that comes before the page is idle is written in this device's units and speed", async ({
+  page,
+}) => {
+  await mockRouting(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('distance-units', 'imperial');
+    // The page is never idle.
+    window.requestIdleCallback = () => 0;
+  });
+  await page.goto(roadOptionsLink({ prefer: true }));
+  await expect(page.locator('#download')).toBeEnabled();
+  await expect(page.locator('#trip-line')).toContainText('13\u00a0mph');
+  await expect(page.locator('#summary')).toContainText('26.1\u00a0mi');
+});
+
 for (const width of [320, 390, 430])
   for (const language of ['en', 'pt'] as const)
     test(`the trip options' switches keep their names whole beside the switch at ${width}px in ${language}`, async ({

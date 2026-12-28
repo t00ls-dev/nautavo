@@ -102,6 +102,14 @@ async function start() {
       </BrowserRouter>
     </StrictMode>
   );
+  // This device's units and speed wait for the page to be idle (below), or for
+  // a route that comes before: its distance and times are written by them. It
+  // is heard here first, before the weather and the interface.
+  const routed = planner.subscribe(() => {
+    if (!planner.snapshot().route) return;
+    routed();
+    device.start();
+  });
   panel.start();
   weather.start();
   // A reload during the navigation shows the route that was being followed, as
