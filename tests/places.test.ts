@@ -732,8 +732,54 @@ describe('what is near, and the whole name of the street', () => {
       ]);
   });
 
-  // A word with a period, or cut before the last one, is a short form of the
-  // word it begins; the contractions that begin none are in src/places.ts.
+  // The plain name without the number, in another town: in the state too, whose
+  // name is the city's.
+  it.each([
+    ['Avenida Faria Lima', 'Avenida Brigadeiro Faria Lima', '3477', 'Campinas'],
+    ['Rua Pirajá', 'Rua Visconde de Pirajá', '100', 'Niterói'],
+    ['Rua Pirajá', 'Rua Visconde de Pirajá', '100', ''],
+  ])(
+    '%s does not displace %s, %s, from the town %j',
+    (asked, titled, number, town) => {
+      const { city, state, coord } =
+        town === 'Campinas' ? inSaoPaulo : place({ city: 'Rio de Janeiro' });
+      const near: Coord = [coord[0] + 0.05, coord[1]];
+      const own = at(titled, number, { city, state, coord });
+      const plain = { city: town, state, coord: near };
+      for (const query of orders(asked, number))
+        for (const text of [query, `${query}, ${city}`, `${query} ${city}`]) {
+          const [first, second] = rankPlaces(
+            text,
+            [road(asked, plain), own],
+            coord,
+          );
+          expect([first.title, first.approximate], text).toEqual([
+            `${titled}, ${number}`,
+            false,
+          ]);
+          expect(second.approximate, text).toBe(true);
+          // With the number, it is another address: the city typed decides.
+          const both = rankPlaces(text, [own, at(asked, number, plain)], coord);
+          expect(both[0].title, text).toBe(
+            `${text === query ? asked : titled}, ${number}`,
+          );
+        }
+      // With no city said of either, nothing tells that they are together.
+      const nowhere = { city: '', state: '', district: '', coord };
+      const [alone] = rankPlaces(
+        `${asked}, ${number}`,
+        [road(asked, nowhere), at(titled, number, nowhere)],
+        coord,
+      );
+      expect([alone.title, alone.approximate]).toEqual([
+        `${titled}, ${number}`,
+        false,
+      ]);
+    },
+  );
+
+  // A word with a period is a short form of the word it begins; without one,
+  // only those in src/places.ts, with the contractions that begin none.
   it.each([
     ['Av. Rep. do Chile', 'Avenida República do Chile'],
     ['Av. Repúb. do Chile', 'Avenida República do Chile'],
@@ -762,9 +808,8 @@ describe('what is near, and the whole name of the street', () => {
   it.each([
     // The last word with no period is half typed.
     ['Rua Barata Rib', 'Rua Barata Ribeiro'],
-    // One letter alone may be anything, and Ana is no Anastácio cut short.
+    // One letter alone may be anything.
     ['Rua B.', 'Rua Barão'],
-    ['Rua Ana Costa', 'Rua Anastácio Costa'],
     // A short form is still a word of the name.
     ['R. Rep. do Peru', 'Rua República do Chile'],
     ['R. Cons. Lafaiete', 'Rua Lafaiete'],
@@ -775,9 +820,23 @@ describe('what is near, and the whole name of the street', () => {
     );
   });
 
+  // No word before the last is half typed, wherever the number is.
+  it.each([
+    ['Rua Gil Vicente', 'Rua Gilberto Vicente'],
+    ['Rua Dom Pedro', 'Rua Domingos Pedro'],
+    ['Rua Mar Azul', 'Rua Maranhão Azul'],
+    ['Rua Ana Costa', 'Rua Anastácio Costa'],
+    ['Mill Hill Road', 'Miller Hill Road'],
+  ])('%s, with no period, is not %s', (asked, other) => {
+    for (const query of orders(asked, '12'))
+      expect(first(query, [at(other, '12')]), query).toBe(
+        `near ~ ${other}, 12`,
+      );
+  });
+
   it('a short form is second choice to the word itself', () => {
     const found = [at('Rua Marcos Azul', '12'), at('Rua Marc Azul', '12', far)];
-    for (const query of orders('Rua Marc Azul', '12')) {
+    for (const query of orders('Rua Marc. Azul', '12')) {
       expect(first(query, found), query).toBe('far Rua Marc Azul, 12');
       expect(rankPlaces(query, found, RIO)[1]?.approximate, query).toBe(true);
     }

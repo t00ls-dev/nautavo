@@ -95,7 +95,9 @@ const NAMED = written(
     'vereador:ver prefeito:pref embaixador:emb comendador:com ' +
     'sargento:sgto,sgt engenheiro:eng arquiteto:arq padre:pe monsenhor:mons ' +
     'senhor:sr dom:d dona:d sao:s santo:s,sto santa:s,sta saint:st vila:vl ' +
-    'jardim:jd parque:pq luiz:luis ruy:rui anna:ana mello:melo frei:fr francisco:fco',
+    'jardim:jd parque:pq conselheiro:cons vigario:vig republica:rep ' +
+    'jornalista:jorn voluntarios:vol antonio:ant benjamin:benj ' +
+    'frei:fr francisco:fco luiz:luis ruy:rui anna:ana mello:melo',
 );
 const everyForm = (words: [string, string[]][]) =>
   new Set(words.flatMap(([whole, short]) => [whole, ...short]));
@@ -491,8 +493,8 @@ const FIT = {
   titled: 2,
   /** Half typed, a word short or cut (Rep. do Chile), or a letter off. */
   alike: 3,
-  /** As alike, but the name typed is finished and this one goes on: found in
-   * its place in the list, and marked. */
+  /** As alike, but the name typed, or a word before its last, is finished and
+   * this one goes on: found in its place in the list, and marked. */
   longer: 4,
   /** The same name with another kind or side: Church Street, for Church Road. */
   namesake: 5,
@@ -515,18 +517,13 @@ function fitOf(
     const telling = said.own.filter((word) => !TIES.has(word));
     // Rua E, or Largo, half typed or whole: all there is of the name.
     const words = telling.length ? telling : said.own.length ? said.own : all;
-    // Cons. Lafaiete, or Cons Lafaiete: a word cut short, not half typed as
-    // the last one may be. Ana, whole, is no Anastácio.
-    const isCut = (word: string) =>
-      dotted.has(word) ||
-      (word !== words.at(-1) && /^\p{L}{2,}[^\P{L}aeiou]$/u.test(word));
     const whole = (word: string) => own.some((name) => same(word, name));
     const alike = (word: string) =>
       own.some(
         (name) =>
           writes(word, name) ||
           // An initial, or the last word half typed.
-          ((word.length === 1 || word === words.at(-1) || isCut(word)) &&
+          ((word.length === 1 || word === words.at(-1) || dotted.has(word)) &&
             !/\d/.test(word) &&
             name.startsWith(word)),
       );
@@ -556,7 +553,8 @@ function fitOf(
           (word) =>
             same(word, name) ||
             (word.length >= 3 && oneApart(word, name)) ||
-            (((word.length === 1 && word !== words.at(-1)) || isCut(word)) &&
+            (((word.length === 1 && word !== words.at(-1)) ||
+              dotted.has(word)) &&
               name.startsWith(word)),
         ),
     );
@@ -565,7 +563,21 @@ function fitOf(
       said.sides.join() !== its.sides.join()
     )
       return FIT.namesake;
-    if (finished && goesOn) return FIT.longer;
+    // Only the last word may be half typed: Gil Vicente, with no period, is not
+    // Gilberto Vicente cut short.
+    const isAnother = words.slice(0, -1).some(
+      (word) =>
+        word.length > 1 &&
+        !dotted.has(word) &&
+        !missing.includes(word) &&
+        !own.some(
+          (name) =>
+            same(word, name) ||
+            // A slip, but not of a word typed too: Mill Hill.
+            (oneApart(word, name) && !words.includes(name)),
+        ),
+    );
+    if ((finished && goesOn) || isAnother) return FIT.longer;
     if (lacks || !words.every((word) => whole(word) || missing.includes(word)))
       return FIT.alike;
     if (
@@ -683,8 +695,11 @@ export function rankPlaces(
   /** Para is Portuguese for to, and only Pará the state. */
   const isSaid = (word: string) => word !== 'para' || letters.has('pará');
 
+  // São Paulo and Rio de Janeiro name a city and a state: the state says
+  // nothing of a place in another city, once that city is among the found.
+  const cities = new Set(found.map(({ city }) => fold(city)));
   const roads = found.map((place) => {
-    const { coord, number } = place;
+    const { district, city, state, number } = place;
     const road = place.kind === 'street' ? place.name : place.street;
     const areaWords = [
       place.district,
@@ -696,31 +711,42 @@ export function rankPlaces(
       .flatMap(wordsOf)
       .filter(isSaid);
     const inStreet = isStreetAsked(asked, road, areaWords);
+    const roadWords = wordsOf(road);
+    // What the text says beside the street, wherever its commas are.
+    const said = [...asked.rest, ...asked.streets.flat()].filter(
+      (word) =>
+        isSaid(word) &&
+        (TIES.has(word) || !roadWords.some((own) => same(word, own))),
+    );
     const own = place.kind === 'street' ? [] : wordsOf(place.name);
     return {
       road,
+      roadWords,
       inStreet,
-      coord,
+      city: fold(city),
       numbered: number !== '' && numbers.some((n) => sameNumber(number, n)),
-      /** How much of what comes with the street is of this place's area. */
-      told: asked.rest.filter((word) =>
-        areaWords.some((own) => same(word, own)),
-      ).length,
+      /** How many names of this place's area the text has. */
+      told: distinct([
+        district,
+        city,
+        cities.has(fold(state)) ? '' : state,
+        stateLetters(place) ?? '',
+        ...countryCalled(place),
+      ]).filter((area) => namesArea(said, area)).length,
       fit: inStreet ? fitOf(asked, road, [...areaWords, ...own]) : FIT.other,
     };
   });
   // Rua Bonfim is Rua Conde de Bonfim, unless there is a Rua Bonfim, in the
-  // area typed as much as the other: with the number asked for, or not far
-  // from it. Without either it says nothing of the other (Avenida Faria Lima,
-  // for a number of Avenida Brigadeiro Faria Lima in another state).
+  // area typed as much as the other: with the number asked for, or in the same
+  // city. A Rua Bonfim of another town, without it, says nothing of the other.
   const plain = roads.filter(({ fit }) => fit < FIT.titled);
   for (const place of roads)
     if (
       place.fit === FIT.titled &&
       !plain.some(
-        ({ coord, numbered, told }) =>
+        ({ city, numbered, told }) =>
           told >= place.told &&
-          (numbered || meters(coord, place.coord) <= NEAR),
+          (numbered || (city !== '' && city === place.city)),
       )
     )
       place.fit = FIT.whole;
@@ -750,10 +776,9 @@ export function rankPlaces(
   const places = found.map((place, order) => {
     const { coord, name, street, number, district, city, country } = place;
     const isStreet = place.kind === 'street';
-    const { road, inStreet, fit } = roads[order];
+    const { roadWords, inStreet, fit } = roads[order];
     const isAsked = inStreet && fit <= fitting;
     const isSure = isAsked && fit < FIT.longer;
-    const roadWords = wordsOf(road);
     // The first number that is not of the street's own name.
     const ofRoad = [...roadWords];
     const wanted = numbers.find((n) => {
