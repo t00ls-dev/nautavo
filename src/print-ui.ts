@@ -617,8 +617,11 @@ export function setupPrint(deps: {
       }
       box.append(svg, text('span', CREDIT, 'print-credit'));
       const mine = version;
+      const incomplete = () => {
+        if (mine === version) whole = false;
+      };
       return shot.then(async (found) => {
-        if (mine === version) whole &&= found.whole;
+        if (!found.whole) incomplete();
         // Offline: the route alone, over the plain background.
         if (!found.image) return image.remove();
         let canvas = found.image;
@@ -634,7 +637,10 @@ export function setupPrint(deps: {
           canvas = copy;
         }
         const blob = canvasBlob(canvas, 'image/png');
-        if (!blob) return image.remove();
+        if (!blob) {
+          incomplete();
+          return image.remove();
+        }
         const url = URL.createObjectURL(blob);
         urls.push(url);
         await new Promise((resolve) => {

@@ -67,6 +67,7 @@ import {
   heardOnce,
   routeReady,
   said,
+  fitsWidth,
 } from './app-helpers';
 import { OSRM_PATH } from '../src/routing-proxy-format';
 const start = '-22.930929, -43.238286',
@@ -1381,15 +1382,6 @@ test('a v1 route link still opens and is rewritten as a short v2 link', async ({
   expect(new URL(page.url()).hash.length).toBeLessThan(legacy.length);
 });
 
-/** `selector` stays within the screen's width, its text unclipped. */
-const fitsWidth = (page: Page, selector: string) =>
-  page.locator(selector).evaluate((e) => ({
-    inside: e.getBoundingClientRect().right <= innerWidth + 0.5,
-    whole:
-      e.scrollWidth <= e.clientWidth + 1 &&
-      e.scrollHeight <= e.clientHeight + 1,
-    page: document.documentElement.scrollWidth <= innerWidth,
-  }));
 test.describe('a route with the longest names the editor allows (#445)', () => {
   const letters = 'aZ09áçãõéÉñüß -.,ªºÀÕ';
   const words = (next: () => number, length: number) =>

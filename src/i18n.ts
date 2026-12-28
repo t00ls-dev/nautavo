@@ -822,9 +822,9 @@ const pt: Record<string, string> = {
   'The image could not be made.': 'Não foi possível fazer a imagem.',
   'Image download started.': 'Download da imagem iniciado.',
   'Image download started. Its map is missing or incomplete.':
-    'Download da imagem iniciado. O mapa dela falta ou está incompleto.',
+    'Download da imagem iniciado. O mapa dela não aparece ou está incompleto.',
   'Image shared. Its map is missing or incomplete.':
-    'Imagem compartilhada. O mapa dela falta ou está incompleto.',
+    'Imagem compartilhada. O mapa dela não aparece ou está incompleto.',
   'Moving time': 'Em movimento',
   'Heart rate': 'Frequência cardíaca',
   Cadence: 'Cadência',
@@ -964,9 +964,9 @@ const pt: Record<string, string> = {
   'The PDF could not be made.': 'Não foi possível gerar o PDF.',
   'PDF download started.': 'Download do PDF iniciado.',
   'PDF download started. A map in it is missing or incomplete.':
-    'Download do PDF iniciado. Um mapa dele falta ou está incompleto.',
+    'Download do PDF iniciado. Um mapa dele não aparece ou está incompleto.',
   'PDF shared. A map in it is missing or incomplete.':
-    'PDF compartilhado. Um mapa dele falta ou está incompleto.',
+    'PDF compartilhado. Um mapa dele não aparece ou está incompleto.',
   'more cards: print as Booklet': 'cartões a mais: imprima em Livreto',
   'more steps: print as Booklet': 'instruções a mais: imprima em Livreto',
   'more stretches: print as Booklet': 'trechos a mais: imprima em Livreto',

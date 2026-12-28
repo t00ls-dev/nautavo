@@ -11,8 +11,10 @@ import {
   osrmFirstState,
   setLanguage,
   serverFailure,
+  fitsWidth,
   hearSnackbar,
   heard,
+  SNACKBAR_SIZES,
 } from './app-helpers';
 import { road, segmentsGpx } from './local-frame';
 import { mapReady, mockBasemap } from './map-helpers';
@@ -713,10 +715,72 @@ for (const language of ['en', 'pt'] as const)
       await downloadPdf(page);
       const words =
         language === 'pt'
-          ? 'Download do PDF iniciado. Um mapa dele falta ou está incompleto.'
+          ? 'Download do PDF iniciado. Um mapa dele não aparece ou está incompleto.'
           : 'PDF download started. A map in it is missing or incomplete.';
       await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
         words,
       );
       await expect.poll(async () => (await heard(page, words)).length).toBe(1);
+      for (const { width, height } of SNACKBAR_SIZES) {
+        await page.setViewportSize({ width, height });
+        expect(await fitsWidth(page, '#snackbar .snackbar-bar')).toEqual({
+          inside: true,
+          whole: true,
+          page: true,
+        });
+      }
+      // Made again with the line alone, which needs no map, it says none is missing.
+      await page.locator('#snackbar .snackbar-dismiss').click();
+      await expect(page.locator('#snackbar .snackbar-bar')).toHaveCount(0);
+      await exportAs(page, 'print-route');
+      await ready(page);
+      await choose(page, 'map', 'line');
+      await expect(page.locator('.print-north-scale').first()).toBeAttached();
+      await ready(page);
+      await downloadPdf(page);
+      await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+        language === 'pt'
+          ? 'Download do PDF iniciado.'
+          : 'PDF download started.',
+      );
     });
+
+for (const language of ['en', 'pt'] as const)
+  test(`a printed route with its map whole says only that its download started, in ${language} (#563)`, async ({
+    page,
+  }) => {
+    await setup(page);
+    await openRoute(page, language);
+    await exportAs(page, 'print-route');
+    await ready(page);
+    await downloadPdf(page);
+    await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+      language === 'pt' ? 'Download do PDF iniciado.' : 'PDF download started.',
+    );
+  });
+
+test('a map that cannot be put in the PDF is told as missing (#563)', async ({
+  page,
+}) => {
+  await setup(page);
+  await openRoute(page, 'en');
+  // As a browser with no memory left for the picture of a map; the pages,
+  // JPEG, are still made.
+  await page.evaluate(() => {
+    const encode = Object.getOwnPropertyDescriptor(
+      HTMLCanvasElement.prototype,
+      'toDataURL',
+    )!.value as HTMLCanvasElement['toDataURL'];
+    HTMLCanvasElement.prototype.toDataURL = function (type, quality) {
+      return type === 'image/png'
+        ? 'data:,'
+        : Reflect.apply(encode, this, [type, quality]);
+    };
+  });
+  await exportAs(page, 'print-route');
+  await ready(page);
+  await downloadPdf(page);
+  await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
+    'PDF download started. A map in it is missing or incomplete.',
+  );
+});

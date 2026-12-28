@@ -86,6 +86,7 @@ export function favoriteDialog(services: {
     progress.textContent = t(message);
     if (message) error.hidden = true;
   };
+  const locating = () => progress.textContent === t(LOCATING);
   const fail = (message: string) => {
     wait();
     error.textContent = t(message);
@@ -125,7 +126,9 @@ export function favoriteDialog(services: {
               if (asking(edit)) choose(coord);
             },
             () => {
-              if (asking(edit)) fail('Your location is not available.');
+              // A search asked for since is what the sheet waits for.
+              if (asking(edit) && locating())
+                fail('Your location is not available.');
             },
           );
         },
@@ -134,7 +137,7 @@ export function favoriteDialog(services: {
   });
   // A search is for what was in the field then; My location still comes.
   where.addEventListener('input', () => {
-    if (progress.textContent !== t(LOCATING)) wait();
+    if (!locating()) wait();
   });
   // Enter in the place field searches (or takes coordinates); it never
   // saves the sheet.
@@ -148,10 +151,13 @@ export function favoriteDialog(services: {
     if (coord) return choose(coord);
     if (query.length < 3) return fail('Enter a place or valid coordinates.');
     const edit = current;
+    // Its answer is for another text, or My location was chosen since.
+    const left = () =>
+      !asking(edit) || where.value.trim() !== query || locating();
     wait('Searching…');
     void services.search(query).then(
       (found) => {
-        if (!asking(edit) || where.value.trim() !== query) return;
+        if (left()) return;
         wait(found.length ? 'Choose a place.' : '');
         if (!found.length)
           return fail(
@@ -171,7 +177,7 @@ export function favoriteDialog(services: {
         );
       },
       () => {
-        if (asking(edit)) fail('Search is unavailable right now.');
+        if (!left()) fail('Search is unavailable right now.');
       },
     );
   });

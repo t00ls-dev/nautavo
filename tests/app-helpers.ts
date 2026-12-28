@@ -942,6 +942,15 @@ export const SNACKBAR_SIZES = [
   { width: 1440, height: 900, insets: NO_INSETS },
 ];
 
+/** `selector` stays within the screen's width, its text unclipped. */
+export const fitsWidth = (page: Page, selector: string) =>
+  page.locator(selector).evaluate((e) => ({
+    inside: e.getBoundingClientRect().right <= innerWidth + 0.5,
+    whole:
+      e.scrollWidth <= e.clientWidth + 1 &&
+      e.scrollHeight <= e.clientHeight + 1,
+    page: document.documentElement.scrollWidth <= innerWidth,
+  }));
 /** Sets the screen's safe area, as `env(safe-area-inset-*)` reads it. */
 export async function safeArea(page: Page) {
   const session = await page.context().newCDPSession(page);
