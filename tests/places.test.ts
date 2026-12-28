@@ -27,6 +27,10 @@ const place = (over: Partial<FoundPlace> = {}): FoundPlace => ({
 });
 const street = (over: Partial<FoundPlace> = {}) =>
   place({ name: 'Rua das Laranjeiras', street: '', kind: 'street', ...over });
+const at = (street: string, number = '', over: Partial<FoundPlace> = {}) =>
+  place({ street, number, ...over });
+const road = (name: string, over: Partial<FoundPlace> = {}) =>
+  street({ name, ...over });
 const inSaoPaulo = {
   coord: SAO_PAULO,
   district: 'Bela Vista',
@@ -79,6 +83,11 @@ describe('the number asked for', () => {
     ['100-A Rua Augusta', ['100a']],
     ['Rua Augusta, 100 A, Centro', ['100a']],
     ['Rua Augusta, 1.500', ['1500']],
+    ['1,500 Main Street', ['1500']],
+    ['Rua Augusta, número 100', ['100']],
+    // The name of a street may be a word of a unit.
+    ['Rua da Torre, 100', ['100']],
+    ['Avenida da Torre 100', ['100']],
   ])('of %s is %j', (query, numbers) => {
     expect(houseNumbers(query)).toEqual(numbers);
   });
@@ -189,10 +198,6 @@ describe('a search for an address', () => {
 });
 
 describe('the text of an address, read by its order', () => {
-  const at = (street: string, number = '', over: Partial<FoundPlace> = {}) =>
-    place({ street, number, ...over });
-  const road = (name: string, over: Partial<FoundPlace> = {}) =>
-    street({ name, ...over });
   const lisbon: Partial<FoundPlace> = {
     coord: [38.71, -9.14],
     district: '',
@@ -367,7 +372,7 @@ describe('the text of an address, read by its order', () => {
       ).toContain('Berlin');
   });
 
-  it('an area that none is in leaves the order of the service', () => {
+  it('only a country or a state known sets nearness aside unmatched', () => {
     const london = at('Baker Street', '221', {
       coord: [51.52, -0.16],
       city: 'London',
@@ -376,9 +381,16 @@ describe('the text of an address, read by its order', () => {
       countryCode: 'GB',
     });
     const found = [london, at('Baker Street', '221')];
-    expect(
-      rankPlaces('Baker Street 221, Londres', found, RIO)[0].detail,
-    ).toContain('London');
+    const first = (text: string) =>
+      rankPlaces(`Baker Street 221, ${text}`, found, RIO)[0].detail;
+    // None is there: the service's order, as nearness says nothing.
+    for (const text of ['Portugal', 'Estados Unidos', 'USA', 'Bahia', 'BA'])
+      expect(first(text), text).toContain('London');
+    for (const text of ['London', 'UK', 'Reino Unido'])
+      expect(first(text), text).toContain('London');
+    // Londres is not known to be London, and these are no areas at all.
+    for (const text of ['Londres', 'Portug', 'ba', 'para casa'])
+      expect(first(text), text).toContain('Rio');
     // Nor does Sé name Sergipe, SE, or a country the street's own name.
     const se = { coord: SAO_PAULO, city: 'Aracaju', state: 'Sergipe' };
     expect(
@@ -423,6 +435,237 @@ describe('the text of an address, read by its order', () => {
     expect(listed('Rua Miguel 134', [at('Rua Miguel Lemos', '134')])).toEqual([
       'Rua Miguel Lemos, 134',
     ]);
+  });
+});
+
+describe('what is near, and the whole name of the street', () => {
+  const far = { ...inSaoPaulo, district: '' };
+  const near = { district: '' };
+  /** The first place listed, and whether it is marked. */
+  const first = (query: string, found: FoundPlace[]) => {
+    const [result] = rankPlaces(query, found, RIO);
+    return `${result.near ? 'near' : 'far'} ${result.approximate ? '~ ' : ''}${result.title}`;
+  };
+  /** An address in each order it is written in. */
+  const orders = (street: string, number: string) => [
+    `${street}, ${number}`,
+    `${street} ${number}`,
+    `${number} ${street}`,
+    `${number}, ${street}`,
+  ];
+  /** Every text on the way to `text`, from its third letter. */
+  const typed = (text: string) =>
+    Array.from({ length: text.length - 2 }, (_, i) => text.slice(0, i + 3));
+
+  it.each([
+    'cobertura',
+    'cobertura 2',
+    'condomínio Sol',
+    'edifício Sol',
+    'térreo',
+    'portaria B',
+    'perto do metrô',
+    'prédio 2',
+    'ap12',
+    'cas',
+    'casa 2',
+    'Centro',
+    'para casa',
+    'penthouse',
+    'building B',
+    'near the station',
+    'downtown',
+    'back door',
+  ])('a word that names no area changes nothing: %s', (said) => {
+    const streets = ['Rua Augusta', 'Augusta Street'];
+    for (const street of streets) {
+      // The far one has all a text may hint at by chance.
+      const found = [
+        at(street, '100', { ...far, district: 'Centro' }),
+        at(street, '100', { ...far, city: 'Cascavel', state: 'Paraná' }),
+        at(street, '100', { ...far, city: 'Porto', state: 'Pará' }),
+        at(street, '100', near),
+      ];
+      for (const query of orders(street, '100'))
+        expect(first(`${query}, ${said}`, found), `${query}, ${said}`).toBe(
+          `near ${street}, 100`,
+        );
+      // With no comma it may be of the name, and is only near.
+      for (const query of orders(street, '100'))
+        expect(first(`${query} ${said}`, found), `${query} ${said}`).toContain(
+          'near',
+        );
+    }
+  });
+
+  it.each([
+    ['Rua Maria Quitéria', 'Rua Maria'],
+    ['Rua Santa Clara', 'Rua Santa'],
+    ['Rua Santa Clara', 'Rua Santa Clara Eugênia'],
+    ['Rua Miguel Lemos', 'Rua Miguel Lemes'],
+    ['Rua Marechal Deodoro', 'Rua General Deodoro'],
+    ['Rua Doutor Deodoro', 'Rua Deodoro'],
+    ['Rua Mar', 'Rua Maranhão'],
+    ['Rua Sá Ferreira', 'Rua Ferreira'],
+    ['Rua B', 'Rua Barão'],
+    ['Rua 7 de Setembro', 'Rua 9 de Setembro'],
+    ['North Main Street', 'South Main Street'],
+    ['Elm Court', 'Elm Street'],
+    ['Park Avenue South', 'Park Avenue'],
+  ])('%s is not %s', (asked, other) => {
+    const found = [at(asked, '50', far), at(other, '50', near)];
+    for (const query of orders(asked, '50')) {
+      const results = rankPlaces(query, found, RIO);
+      expect(
+        results
+          .map(({ title, approximate }) => [title, approximate])
+          .slice(0, 2),
+        query,
+      ).toEqual(
+        [
+          [`${asked}, 50`, false],
+          [`${other}, 50`, true],
+        ].slice(0, results.length),
+      );
+      // Without the number there, the street itself is still before the other.
+      expect(first(query, [road(asked, far), found[1]]), query).toBe(
+        `far ~ ${asked}`,
+      );
+    }
+    // The same with no number, which marks nothing.
+    expect(first(asked, [road(asked, far), road(other, near)])).toBe(
+      `far ${asked}`,
+    );
+  });
+
+  it.each([
+    ['Rua Maria Quitéria', 'Rua Maria'],
+    ['Rua Santa Clara', 'Rua Santa'],
+    ['Rua Marechal Deodoro', 'Rua General Deodoro'],
+    ['Rua Doutor Deodoro', 'Rua Deodoro'],
+    ['North Main Street', 'South Main Street'],
+  ])('looking for %s, %s alone is marked', (asked, other) => {
+    for (const query of orders(asked, '50'))
+      expect(first(query, [at(other, '50')]), query).toBe(
+        `near ~ ${other}, 50`,
+      );
+  });
+
+  it.each([
+    ['Rua Barata Rib', 'Rua Barata Ribeiro'],
+    ['Rua Barata R', 'Rua Barata Ribeiro'],
+    ['Barata Ribeiro', 'Rua Barata Ribeiro'],
+    ['Rua Barata Ribero', 'Rua Barata Ribeiro'],
+    ['Rua Barata Ribiero', 'Rua Barata Ribeiro'],
+    ['Rua Miguel Lemso', 'Rua Miguel Lemos'],
+    ['Faria Lima', 'Avenida Brigadeiro Faria Lima'],
+    ['Av. Faria Lima', 'Avenida Brigadeiro Faria Lima'],
+    ['Av Brig Faria Lima', 'Avenida Brigadeiro Faria Lima'],
+    ['R. Dr. Satamini', 'Rua Doutor Satamini'],
+    ['Rua Doutor Satamini', 'R. Dr. Satamini'],
+    ['Rua Satamini', 'Rua Doutor Satamini'],
+    ['Av. Pres. Vargas', 'Avenida Presidente Vargas'],
+    ['Rua Mal. Deodoro', 'Rua Marechal Deodoro'],
+    ['Rua Sta. Clara', 'Rua Santa Clara'],
+    ['Rua Marechal D', 'Rua Marechal Deodoro'],
+    ['Rua da Torre', 'Rua da Torre'],
+    ['Rua 7 de Setembro', 'Rua Sete de Setembro'],
+    ['Rua Sete de Setembro', 'Rua 7 de Setembro'],
+    ['Rua XV de Novembro', 'Rua Quinze de Novembro'],
+    ['Rua 25 de Março', 'Rua Vinte e Cinco de Março'],
+    ['Rua 1º de Maio', 'Rua Primeiro de Maio'],
+    ['Rua D. Pedro II', 'Rua Dom Pedro II'],
+    ['N Main St', 'North Main Street'],
+    ['Main St', 'Main Street'],
+    ['Elm Ct', 'Elm Court'],
+    ['Sunset Dr', 'Sunset Drive'],
+  ])('%s finds %s', (text, street) => {
+    for (const query of orders(text, '50')) {
+      expect(first(query, [at(street, '50')]), query).toBe(
+        `near ${street}, 50`,
+      );
+      // And near before far, as it is the same street.
+      expect(
+        first(query, [at(street, '50', far), at(street, '50')]),
+        query,
+      ).toBe(`near ${street}, 50`);
+    }
+  });
+
+  it.each([
+    'Rua Barata Ribeiro, 370, Copacabana',
+    '370 Rua Barata Ribeiro, casa 2',
+    'Rua Barata Ribeiro 370 perto do metrô',
+    'Rua Barata Ribeiro, 370, portaria B',
+    'Barata Ribeiro, 370, cobertura',
+    '370 Barata Ribeiro Street, near the station',
+    'Barata Ribeiro Street 370, apartment 12',
+  ])('typed letter by letter, what is near stays first: %s', (text) => {
+    const street = text.includes('Street')
+      ? 'Barata Ribeiro Street'
+      : 'Rua Barata Ribeiro';
+    const found = [
+      ...['São Paulo', 'Cascavel', 'Porto', 'Perth', 'Coimbra'].flatMap(
+        (city) => [
+          at(street, '370', { ...far, city }),
+          road(street, { ...far, city }),
+        ],
+      ),
+      at('Rua Barata', '370', near),
+      at(street, '370', { district: 'Copacabana' }),
+      road(street, { district: 'Copacabana' }),
+    ];
+    for (const query of typed(text))
+      expect(first(query, found), query).toContain('near');
+  });
+
+  it.each([
+    'Rua Maria Quitéria, 50',
+    '50 Rua Maria Quitéria',
+    '50 Maria Quitéria Street',
+    'Maria Quitéria Street 50, apartment 3',
+  ])('typed letter by letter, the street found stays first: %s', (text) => {
+    const [asked, other] = text.includes('Street')
+      ? ['Maria Quitéria Street', 'Maria Street']
+      : ['Rua Maria Quitéria', 'Rua Maria'];
+    const found = [
+      at(asked, '50', far),
+      road(asked, far),
+      at(other, '50', near),
+      road(other, near),
+    ];
+    const seen = typed(text).map((query) => first(query, found).slice(0, 3));
+    // Rua Maria itself is near, until what is typed can only be the other: at
+    // the Q (the texts start at their third letter).
+    const told = seen.indexOf('far');
+    expect(told).toBe(text.indexOf('Maria Q') + 'Maria Q'.length - 3);
+    expect(new Set(seen.slice(told))).toEqual(new Set(['far']));
+  });
+
+  it('a place near stays before a street far away of the same name', () => {
+    const found = [
+      road('Rua Maria Quitéria', far),
+      place({ ...near, name: 'Hostel Maria Quitéria' }),
+    ];
+    expect(first('Maria Quitéria', found)).toBe('near Hostel Maria Quitéria');
+    // One word may be anything, so only what is near counts.
+    expect(
+      first('Copacabana', [
+        road('Rua Copacabana', far),
+        place({ ...near, name: 'Copacabana Palace' }),
+      ]),
+    ).toBe('near Copacabana Palace');
+  });
+
+  it('an area named whole goes first, and only then', () => {
+    const found = [
+      at('Rua Augusta', '100', near),
+      at('Rua Augusta', '100', far),
+    ];
+    for (const query of orders('Rua Augusta', '100')) {
+      expect(first(`${query}, São Paulo`, found), query).toContain('far');
+      expect(first(`${query}, São Pau`, found), query).toContain('near');
+    }
   });
 });
 

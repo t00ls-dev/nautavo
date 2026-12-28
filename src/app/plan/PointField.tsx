@@ -153,6 +153,11 @@ export function PointField({
       planner.takeBack(told.current);
     told.current = '';
   };
+  /** Whether another point's field is in use, which places here would push. */
+  const leftForAnother = () => {
+    const form = document.activeElement?.closest('.point-location-form');
+    return !!form && !row.current!.contains(form);
+  };
   const search = () => {
     if (!locked && compactLayout()) setSearching(true);
   };
@@ -270,7 +275,8 @@ export function PointField({
           ),
         ),
       closed: () => latest.current.past(),
-      kept: () => latest.current.searching || awaited.current,
+      kept: () =>
+        latest.current.searching || (awaited.current && !leftForAnother()),
       actions: () => {
         const typed = parseCoordinates(field.value);
         // React hears of what was typed after this menu does.
@@ -367,9 +373,11 @@ export function PointField({
     const text = input.current!.value.trim();
     const request = ++asking.current;
     awaited.current = true;
-    /** Whether the field still asks for it: not typed in, set or gone. */
+    /** Whether the field still asks for it: not left for another point's, typed
+     * in, set or gone. */
     const asked = () =>
       request === asking.current &&
+      !leftForAnother() &&
       planner
         .snapshot()
         .points.some(

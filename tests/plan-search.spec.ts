@@ -693,6 +693,27 @@ test('on a computer the places Enter finds show though the field was left, and g
   await expect(status).toHaveText('Set your destination.');
 });
 
+test('on a computer an answer that comes with another field in use neither shows nor moves it', async ({
+  browser,
+}) => {
+  const page = await plan(browser, { size: COMPUTER });
+  const release = await holdAnswers(page);
+  await field(page).fill(TYPED);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#status')).toHaveText('Searching…');
+  await field(page, 1).click();
+  // The first field's list goes, and with it what the search said.
+  await expect(options(page)).toHaveCount(0);
+  await expect(page.locator('#status')).toHaveText(EMPTY);
+  await field(page, 1).pressSequentially('Ru');
+  const before = await field(page, 1).boundingBox();
+  release();
+  await page.waitForTimeout(500);
+  await expect(options(page)).toHaveCount(0);
+  expect(await field(page, 1).boundingBox()).toEqual(before);
+  await expect(field(page)).toHaveValue(TYPED);
+});
+
 test('coordinates typed are offered, and taken by Enter', async ({
   browser,
 }) => {
