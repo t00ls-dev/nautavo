@@ -536,6 +536,7 @@ const pt: Record<string, string> = {
   'Calculation cancelled.': 'Cálculo cancelado.',
   'Route ready.': 'Rota pronta.',
   'Searching…': 'Buscando…',
+  'Reading file…': 'Lendo arquivo…',
   'Choose a place.': 'Escolha um lugar.',
   'GPX download started.': 'Download do GPX iniciado.',
   'Download TCX with turns': 'Baixar TCX com curvas',

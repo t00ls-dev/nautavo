@@ -4,6 +4,7 @@
  * absent (created later, or on another page); `text` creates an element
  * with its text, `classVariable` reads a custom property a class sets,
  * `whenIdle` runs a task once the page has loaded and the browser is idle,
+ * `painted` waits until what was just changed is on the screen,
  * `measureApart` measures a layout on a copy out of the page's flow,
  * `SVG_NS` is the namespace of every SVG element made in code and
  * `REPEAT_MS` tells one press repeated from another.
@@ -76,3 +77,22 @@ export function whenIdle(task: () => void): void {
   if (document.readyState === 'complete') idle();
   else addEventListener('load', idle, { once: true });
 }
+
+/**
+ * Resolves once what the page shows by now is painted, for work that then
+ * holds it still. A hidden page paints nothing, and nobody waits for it.
+ */
+export const painted = (): Promise<void> =>
+  new Promise((resolve) => {
+    const end = () => {
+      document.removeEventListener('visibilitychange', hides);
+      // After the frame itself, which is painted once its callbacks ran.
+      setTimeout(resolve);
+    };
+    const hides = () => {
+      if (document.hidden) end();
+    };
+    document.addEventListener('visibilitychange', hides);
+    if (document.hidden) end();
+    else requestAnimationFrame(end);
+  });
