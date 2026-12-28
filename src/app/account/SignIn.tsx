@@ -42,6 +42,8 @@ function PageLink({ page, words }: { page: PageArea; words: string }) {
 export function SignIn({ account }: { account: AccountStore }) {
   const view = useStore(account, (all) => all);
   const { codeEmail, working } = view;
+  /** A whole code no longer goes by itself. */
+  const byButton = !view.byItself || limitOf(view, 'account-sign-in') !== null;
   const button = (id: SignInButton) => {
     const limit = limitOf(view, id);
     return {
@@ -125,18 +127,11 @@ export function SignIn({ account }: { account: AccountStore }) {
         <CodeField
           id="account-otp"
           label="Enter the code we sent to your email"
-          aria-describedby="account-sent account-code-email account-code-hint"
+          aria-describedby={`account-sent account-code-email${byButton ? ' account-code-hint' : ''}`}
           value={view.code}
           wrong={view.wrongCode}
           onType={(typed, clear) => account.typeCode(typed, clear)}
         />
-        <p id="account-code-hint" className="hint account-code-hint">
-          {t(
-            view.byItself && !limitOf(view, 'account-sign-in')
-              ? 'The sixth digit signs you in.'
-              : 'Confirm code signs you in.',
-          )}
-        </p>
         <Check id="account-code-check" />
         <WaitingButton
           {...button('account-sign-in')}
@@ -151,6 +146,12 @@ export function SignIn({ account }: { account: AccountStore }) {
           words="New code"
           onClick={() => account.askAgain()}
         />
+        {/* Last, so nothing moves as it comes, right after an error. */}
+        {byButton && (
+          <p id="account-code-hint" className="hint account-code-hint">
+            {t('Confirm code signs you in.')}
+          </p>
+        )}
       </form>
       <p id="account-progress" className="sr-only" role="status">
         {t(Object.values(working)[0] ?? '')}

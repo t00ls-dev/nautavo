@@ -2,8 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   boxAt,
   caretAtEnd,
+  enteredOver,
   followSelection,
   previousBox,
+  selectForKey,
   type Chosen,
 } from '../../account-fields';
 import { CODE_LENGTH, codeOf, isClearCode, isCode } from '../../account-words';
@@ -47,6 +49,7 @@ export function CodeField({
     onType(code, clear);
     follow.current?.();
   };
+  const over = chosen?.over ?? false;
   const at = chosen && Math.min(chosen.start, CODE_LENGTH - 1);
   return (
     <div className="code-field">
@@ -78,9 +81,13 @@ export function CodeField({
             // caret is: a whole code takes the place of what was there.
             const text = (nativeEvent as InputEvent).data ?? '';
             const typed = codeOf(text);
-            const code = isCode(typed) ? typed : codeOf(target.value);
-            const clear = isClearCode(isCode(typed) ? text : target.value);
+            const { inputType } = nativeEvent as InputEvent;
+            const over = enteredOver(target, value, inputType);
+            const entered = over ?? target.value;
+            const code = isCode(typed) ? typed : codeOf(entered);
+            const clear = isClearCode(isCode(typed) ? text : entered);
             if (target.value === code) onType(code, clear);
+            else if (over !== null) write(code, code.length, clear);
             else {
               const before = target.value.slice(0, target.selectionStart ?? 0);
               write(
@@ -95,6 +102,7 @@ export function CodeField({
             const code = codeOf(text);
             if (!isCode(code) || event.currentTarget.readOnly) return;
             event.preventDefault();
+            enteredOver(event.currentTarget, value);
             write(code, CODE_LENGTH, isClearCode(text));
           }}
           onClick={(event) => {
@@ -104,6 +112,7 @@ export function CodeField({
           }}
           onKeyDown={(event) => {
             const { altKey, ctrlKey, metaKey, shiftKey } = event;
+            selectForKey(event.currentTarget, event);
             if (event.key !== 'ArrowLeft') return;
             if (altKey || ctrlKey || metaKey || shiftKey) return;
             if (previousBox(event.currentTarget)) event.preventDefault();
@@ -111,11 +120,13 @@ export function CodeField({
         />
         {Array.from({ length: CODE_LENGTH }, (_, i) => {
           const inside = chosen && i >= chosen.start && i < chosen.end;
-          const caret = chosen?.start === chosen?.end && i === at;
+          const caret = !over && chosen?.start === chosen?.end && i === at;
+          // The next digit goes in the first box, in place of all of them.
+          const current = inside || caret || (over && i === 0);
           return (
             <span
               key={i}
-              className={`code-box${inside || caret ? ' current' : ''}${inside ? ' selected' : ''}`}
+              className={`code-box${current ? ' current' : ''}${inside ? ' selected' : ''}`}
               aria-hidden="true"
             >
               {/* Before its digit, but for the last box of a whole code. */}

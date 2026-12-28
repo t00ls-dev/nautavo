@@ -7,6 +7,7 @@ import {
   NO_ANSWER,
   refusal,
 } from '../../account-client';
+import { typeOver } from '../../account-fields';
 import { CODE_WAIT, DELETION_EXPIRED } from '../../account-format';
 import {
   isCode,
@@ -262,7 +263,7 @@ export class DeletionStore extends Store<DeletionView> {
   }
   private correctCode(): void {
     this.show({ wrongCode: true });
-    focusOn('account-delete-otp').select();
+    typeOver(focusOn('account-delete-otp'));
   }
   confirmCode(): void {
     const { working, code } = this.snapshot();
