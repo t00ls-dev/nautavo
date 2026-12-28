@@ -3,10 +3,19 @@ import { getPosition, gpsPoint, positionView } from '../location';
 import type { Favorite } from '../saved-routes';
 import { defaultPhotonUrl, searchAddress } from '../search';
 import { notify, say } from '../snackbar';
-import { adjustOnMap, favorites, map, planner } from './sessions';
+import { adjustOnMap, canAdjust, favorites, map, planner } from './sessions';
 import { areaOf, type ShowArea } from './areas';
-import { webglSupported } from '../webgl';
 
+/** What opens the sheet again after its place was adjusted on the map. */
+let awaited: (() => void) | undefined;
+/** Saved shows again, by whatever way: the favorite left for the map too. */
+export function returnToFavorite(): void {
+  requestAnimationFrame(() => {
+    if (areaOf(location.pathname) !== 'saved') return;
+    awaited?.();
+    awaited = undefined;
+  });
+}
 /** The sheet of src/favorite-dialog.ts, wired the first time it opens. */
 let sheet: ReturnType<typeof favoriteDialog> | undefined;
 function open(edit: FavoriteEdit, show: ShowArea): void {
@@ -18,21 +27,22 @@ function open(edit: FavoriteEdit, show: ShowArea): void {
     locate: async () => gpsPoint(positionView(await getPosition()).center),
     pick: (coord, done) => {
       // No map to go to: the place stays as it was found.
-      if (!webglSupported()) return done(coord);
+      if (!canAdjust()) return done(coord);
       show('plan');
+      // The history moving by itself, by Back or a link, ends the pick too:
+      // only Confirm and Cancel go back from here.
+      let moved = false;
+      const move = () => (moved = true);
+      addEventListener('popstate', move, { capture: true });
       adjustOnMap(coord, (chosen) => {
-        const resume = () =>
-          requestAnimationFrame(() => {
-            if (areaOf(location.pathname) === 'saved') done(chosen);
-          });
-        if (areaOf(location.pathname) !== 'plan') resume();
-        else {
-          addEventListener('popstate', resume, { once: true });
-          history.back();
-        }
+        removeEventListener('popstate', move, { capture: true });
+        awaited = () => done(chosen);
+        if (areaOf(location.pathname) === 'saved') returnToFavorite();
+        else if (areaOf(location.pathname) === 'plan' && !moved) history.back();
       });
     },
   });
+  awaited = undefined;
   sheet(edit);
 }
 const SAVED = 'Favorite saved on this device.';

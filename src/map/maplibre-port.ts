@@ -296,8 +296,8 @@ export class MapLibrePort implements MapPort {
       done(chosen);
     });
   }
-  cancelPick(): void {
-    if (this.picking) this.tools?.crosshair.cancel();
+  cancelPlacing(): void {
+    this.tools?.crosshair.cancel();
   }
   /** Whether a point can leave the route from the map. */
   private get removable(): boolean {

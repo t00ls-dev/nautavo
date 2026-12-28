@@ -33,11 +33,13 @@ import {
   exportAs,
   geocodeRoute,
   pauseClock,
+  PHONE,
   hearPage,
   heardOnce,
   said,
   setHidden,
   libraryOf,
+  twoPointLink,
 } from './app-helpers';
 import { REPEAT_MS } from '../src/dom';
 import { anotherTab, closeDevices, CookieJar, device } from './account-browser';
@@ -93,41 +95,48 @@ async function saveFavorite(
   await openArea(page, 'plan');
 }
 
+/** A favorite left for the map, to set the spot of a street found without its
+ * number. */
+async function adjustFavorite(page: Page) {
+  await page.route(geocodeRoute('search'), (route) =>
+    route.fulfill({
+      json: [
+        {
+          lat: '-22.9',
+          lon: '-43.1',
+          category: 'highway',
+          name: 'Rua das Acácias',
+          display_name: 'Rua das Acácias, Rio de Janeiro, Brasil',
+          address: {
+            road: 'Rua das Acácias',
+            city: 'Rio de Janeiro',
+            country: 'Brasil',
+          },
+        },
+      ],
+    }),
+  );
+  await page.goto(base);
+  await mapReady(page);
+  const initial = await page.locator('#location-0').inputValue();
+  await openFavorites(page);
+  await page.locator('#add-favorite').click();
+  const sheet = page.locator('#favorite-dialog');
+  const where = sheet.locator('#favorite-where');
+  await sheet.locator('#favorite-name').fill('Test place');
+  await where.fill('134 Rua das Acácias');
+  await where.press('Enter');
+  await sheet.getByRole('button', { name: /Number not found/ }).click();
+  const picker = page.locator('.placement-bar');
+  await expect(picker).toBeVisible();
+  return { sheet, where, picker, initial };
+}
+
 for (const exit of ['Confirm', 'Cancel', 'Saved navigation'] as const)
   test(`an approximate favorite returns to its editor after ${exit}`, async ({
     page,
   }) => {
-    await page.route(geocodeRoute('search'), (route) =>
-      route.fulfill({
-        json: [
-          {
-            lat: '-22.9',
-            lon: '-43.1',
-            category: 'highway',
-            name: 'Rua das Acácias',
-            display_name: 'Rua das Acácias, Rio de Janeiro, Brasil',
-            address: {
-              road: 'Rua das Acácias',
-              city: 'Rio de Janeiro',
-              country: 'Brasil',
-            },
-          },
-        ],
-      }),
-    );
-    await page.goto(base);
-    await mapReady(page);
-    const initial = await page.locator('#location-0').inputValue();
-    await openFavorites(page);
-    await page.locator('#add-favorite').click();
-    const sheet = page.locator('#favorite-dialog');
-    const where = sheet.locator('#favorite-where');
-    await sheet.locator('#favorite-name').fill('Test place');
-    await where.fill('134 Rua das Acácias');
-    await where.press('Enter');
-    await sheet.getByRole('button', { name: /Number not found/ }).click();
-    const picker = page.locator('.placement-bar');
-    await expect(picker).toBeVisible();
+    const { sheet, where, picker, initial } = await adjustFavorite(page);
     if (exit === 'Saved navigation') await openArea(page, 'saved');
     else await picker.getByRole('button', { name: exit, exact: true }).click();
     await expect(picker).toBeHidden();
@@ -148,6 +157,51 @@ for (const exit of ['Confirm', 'Cancel', 'Saved navigation'] as const)
     await expect(sheet).toBeHidden();
     await expect(picker).toBeHidden();
   });
+
+test('a favorite left for the map comes back by way of another area, its draft kept', async ({
+  page,
+}) => {
+  const { sheet, where, picker } = await adjustFavorite(page);
+  await openArea(page, 'settings');
+  await expect(picker).toBeHidden();
+  await openArea(page, 'saved');
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator('#favorite-name')).toHaveValue('Test place');
+  await expect(where).toHaveValue('134 Rua das Acácias');
+});
+
+test('a link opened while a favorite is on the map is kept', async ({
+  page,
+}) => {
+  const { sheet, picker } = await adjustFavorite(page);
+  await page.evaluate(
+    (hash) => (location.hash = hash),
+    new URL(twoPointLink()).hash,
+  );
+  await expect(picker).toBeHidden();
+  await expect(page.locator('#location-1')).not.toHaveValue('');
+  await expect(page).toHaveURL(/\/plan/);
+  await expect(sheet).toBeHidden();
+  await openArea(page, 'saved');
+  await expect(sheet).toBeVisible();
+});
+
+test('Choose on map during the adjustment of a favorite leaves nothing inert', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  const { sheet } = await adjustFavorite(page);
+  await page.locator('#panel-toggle').click();
+  await page.locator('#location-0').click();
+  await menu(page, 0).filter({ hasText: 'Choose on map' }).click();
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: 'Cancel' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('.app-nav')).toBeVisible();
+  await expect(page.locator('body')).not.toHaveClass(/placing-point/);
+  await openArea(page, 'plan');
+  await expect(page.locator('.placement-bar')).toBeHidden();
+});
 
 test('a favorite is reused, renamed and deleted, never in the link', async ({
   page,

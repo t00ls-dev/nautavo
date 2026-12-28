@@ -784,6 +784,7 @@ export async function withoutFile(page: Page, file: string) {
   });
   return come;
 }
+export const MAPLIBRE_FILE = 'app-maplibre-gl-*.js';
 export const withoutReact = (page: Page) => withoutFile(page, 'app-main-*.js');
 
 /**

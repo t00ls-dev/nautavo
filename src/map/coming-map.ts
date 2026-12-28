@@ -22,7 +22,8 @@ const ZOOM = '#zoom-in, #zoom-out';
  */
 export class ComingMap implements MapPort {
   private map: MapPort | null = null;
-  private pickRevision = 0;
+  /** A later choice of a place, or leaving Plan, drops one still waiting. */
+  private placing = 0;
   private asked: ((map: MapPort) => void)[] = [];
   /** A file that failed offline is asked for once more (docs/NETWORK.md). */
   private whenOnline = onlineAttempt();
@@ -77,19 +78,23 @@ export class ComingMap implements MapPort {
     this.ask((map) => map.showPoints(points));
   }
   choose(index: number, done: (chosen: Coord) => void): void {
-    this.ask((map) => map.choose(index, done));
-  }
-  pick(coord: Coord, done: (chosen: Coord | null) => void): void {
-    const revision = ++this.pickRevision;
-    void this.settled.then(() => {
-      if (revision !== this.pickRevision) done(null);
-      else if (this.map) this.map.pick(coord, done);
-      else done(coord);
+    const revision = ++this.placing;
+    this.ask((map) => {
+      if (revision === this.placing) map.choose(index, done);
     });
   }
-  cancelPick(): void {
-    this.pickRevision++;
-    this.map?.cancelPick();
+  pick(coord: Coord, done: (chosen: Coord | null) => void): void {
+    this.placing++;
+    if (this.map) this.map.pick(coord, done);
+    else done(coord);
+  }
+  cancelPlacing(): void {
+    this.placing++;
+    this.map?.cancelPlacing();
+  }
+  /** Whether the map's file has come. */
+  get here(): boolean {
+    return this.map !== null;
   }
   showActivity(activity: Activity | null): void {
     this.ask((map) => map.showActivity(activity));

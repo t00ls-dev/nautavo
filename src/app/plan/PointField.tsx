@@ -276,6 +276,10 @@ export function PointField({
                 chosen,
                 chosen === coord ? name : roleOf(at, points.length),
               );
+            if (row.current)
+              focusQuietly(
+                row.current.querySelector<HTMLElement>('.point-number')!,
+              );
           });
         } else latest.current.choose(coord, name);
       },

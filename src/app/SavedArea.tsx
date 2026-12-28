@@ -17,7 +17,11 @@ import { checkedLine, refusalWords } from '../sync-words';
 import { distanceLabel } from '../units';
 import type { KeptStore, KeptView } from '../session/kept-store';
 import { useArea } from './areas';
-import { addFavorite, changeFavorite } from './favorite-sheet';
+import {
+  addFavorite,
+  changeFavorite,
+  returnToFavorite,
+} from './favorite-sheet';
 import { Icon, IconButton } from './Icon';
 import { LibraryRow } from './LibraryRow';
 import { locale } from './locale';
@@ -301,7 +305,8 @@ export function SavedArea() {
   const { area } = useArea();
   useLayoutEffect(() => {
     const dialog = optionalById<HTMLDialogElement>('favorite-dialog');
-    if (area !== 'saved' && dialog?.open) dialog.close();
+    if (area === 'saved') returnToFavorite();
+    else if (dialog?.open) dialog.close();
   }, [area]);
   const tabs = useRef<HTMLDivElement>(null);
   const [chosen, setChosen] = useState<ListName>('routes');

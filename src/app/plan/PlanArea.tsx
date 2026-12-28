@@ -373,7 +373,7 @@ function Head() {
 export function PlanArea() {
   const { area } = useArea();
   useLayoutEffect(() => {
-    if (area !== 'plan') map.cancelPick();
+    if (area !== 'plan') map.cancelPlacing();
   }, [area]);
   const sheet = useRef<HTMLDivElement>(null);
   const open = usePanel(sheet);

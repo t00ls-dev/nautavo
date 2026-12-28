@@ -82,21 +82,24 @@ export function chooseOnMap(index: number): void {
   });
 }
 
+/** Whether a place can be refined on the map: one is there, and can be drawn. */
+export const canAdjust = (): boolean => map.here && webglSupported();
 /**
  * Refines a search result without keeping a different panel height. A place
- * confirmed where it was found, or with no map to refine it on, comes back as
- * the very `coord`, so it keeps its name.
+ * confirmed where it was found, or with no map yet to refine it on, comes back
+ * as the very `coord`, so it keeps its name.
  */
 export function adjustOnMap(
   coord: Coord,
   done: (chosen: Coord | null) => void,
 ): void {
-  if (!webglSupported()) return done(coord);
+  if (!canAdjust()) return done(coord);
   const before = panel.size;
   const covered = compactLayout() && before !== 'closed';
   if (covered) flushSync(() => panel.set('closed', false));
   map.pick(coord, (chosen) => {
-    if (covered && panel.size === 'closed') panel.set(before, false);
+    if (covered && panel.size === 'closed')
+      flushSync(() => panel.set(before, false));
     // The map's middle is some centimeters off what it was centered on.
     done(chosen && meters(chosen, coord) < 1 ? coord : chosen);
   });

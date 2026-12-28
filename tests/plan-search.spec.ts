@@ -15,6 +15,7 @@ import {
   hearPage,
   heardOnce,
   limited,
+  MAPLIBRE_FILE,
   mockRouting,
   NO_INSETS,
   onScreenKeyboard,
@@ -25,6 +26,7 @@ import {
   safeArea,
   serverFailure,
   twoPointLink,
+  withoutFile,
 } from './app-helpers';
 import { favorite, uuid } from './library-fixture';
 import { mapReady, turnMap } from './map-helpers';
@@ -544,6 +546,67 @@ for (const [size, language] of [
     await expect(field(page)).toHaveValue(/^-?\d+\.\d+, -?\d+\.\d+$/);
     expect(reverse).toEqual([]);
   });
+
+test('leaving Plan ends Choose on map and gives the page back', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  await mapReady(page);
+  await openArea(page, 'saved');
+  await openArea(page, 'plan');
+  await field(page).tap();
+  await options(page).filter({ hasText: 'Choose on map' }).tap();
+  await expect(page.locator('.placement-bar')).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/saved/);
+  await expect(page.locator('.app-nav')).toBeVisible();
+  await expect(page.locator('body')).not.toHaveClass(/placing-point/);
+  await openArea(page, 'plan');
+  await expect(page.locator('.placement-bar')).toBeHidden();
+  await expect(page.locator('#route-panel [inert], #map[inert]')).toHaveCount(
+    0,
+  );
+  await page.locator('#panel-toggle').tap();
+  await field(page).tap();
+  await expect(screen(page)).toBeVisible();
+});
+
+for (const size of [PHONE, COMPUTER])
+  test(`adjusting a street gives the focus back to its point, at ${size.width} px`, async ({
+    browser,
+  }) => {
+    const page = await plan(browser, { size });
+    await mapReady(page);
+    for (const exit of ['Confirm', 'Cancel', 'Escape']) {
+      await field(page).click();
+      await field(page).fill(TYPED);
+      await options(page).filter({ hasText: 'Number not found' }).click();
+      const picker = page.locator('.placement-bar');
+      await expect(picker).toBeVisible();
+      if (exit === 'Escape') await page.keyboard.press('Escape');
+      else await picker.getByRole('button', { name: exit }).click();
+      await expect(picker).toBeHidden();
+      await expect(page.locator('.point-number').first()).toBeFocused();
+    }
+  });
+
+test('before the map comes a street without the number is chosen as it was found', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  const come = await withoutFile(page, MAPLIBRE_FILE);
+  await page.reload();
+  await field(page).tap();
+  await field(page).pressSequentially(TYPED);
+  await options(page).filter({ hasText: 'Number not found' }).tap();
+  const found = 'Rua das Acácias, Vila Verde, Rio de Janeiro, Brasil';
+  await expect(field(page)).toHaveValue(found);
+  await expect(page.locator('#route-panel')).toBeVisible();
+  come();
+  await mapReady(page);
+  await expect(page.locator('.placement-bar')).toBeHidden();
+  await expect(field(page)).toHaveValue(found);
+});
 
 test('without WebGL a street without the number is chosen as it was found', async ({
   browser,

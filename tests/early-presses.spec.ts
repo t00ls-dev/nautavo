@@ -15,6 +15,7 @@ import {
   safeArea,
   taken,
   withoutFile,
+  MAPLIBRE_FILE,
   withoutReact,
 } from './app-helpers';
 import { axeFindings } from './axe-check';
@@ -53,7 +54,6 @@ async function openHeld(page: Page, path: string) {
   return react;
 }
 const MAP_FILE = 'app-map-*.js';
-const MAPLIBRE_FILE = 'app-maplibre-gl-*.js';
 /** Chooses a file with the press that opens the browser's own chooser. */
 async function chooseBy(page: Page, pressing: () => Promise<void>) {
   const [chooser] = await Promise.all([

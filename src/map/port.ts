@@ -62,7 +62,8 @@ export interface MapPort {
    * canceled, and `coord` itself where there is no map to pick on.
    */
   pick(coord: Coord, done: (chosen: Coord | null) => void): void;
-  cancelPick(): void;
+  /** Ends the crosshair, whatever it was placing, as its Cancel does. */
+  cancelPlacing(): void;
   /** The recorded track of an open activity, alone on the map, or none. */
   showActivity(activity: Activity | null): void;
   /** The weather of the route, by the cards of the panel. */
