@@ -1,4 +1,4 @@
-import { whenIdle } from '../dom';
+import { painted, whenIdle } from '../dom';
 import { loadMapLibre } from '../maplibre-loader';
 import { webglSupported } from '../webgl';
 
@@ -19,9 +19,7 @@ let show: () => void;
 export const taken = new Promise<void>((resolve) => (show = resolve));
 /** React has taken the page over (App). */
 export function interfaceTaken(): void {
-  // A page opened in the background paints nothing until it is looked at.
-  if (document.hidden) setTimeout(show);
-  else requestAnimationFrame(() => setTimeout(show));
+  void painted().then(show);
 }
 
 /** Resolves once MapLibre is there, or cannot be. */

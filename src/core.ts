@@ -681,6 +681,28 @@ const recordedElevation = (value: number): number | null =>
 const xmlAll = (node: Document | Element, tag: string) =>
   Array.from(node.getElementsByTagNameNS('*', tag));
 
+/**
+ * The text of the first element of each of `tags` inside `e`, at any depth and
+ * in the file's order, in one walk: a point is not searched again for each.
+ */
+function firstTexts(
+  e: Element,
+  tags: ReadonlySet<string>,
+): Map<string, string> {
+  const texts = new Map<string, string>();
+  let at = e.firstElementChild;
+  while (at) {
+    const tag = at.localName;
+    if (tags.has(tag) && !texts.has(tag)) texts.set(tag, at.textContent);
+    let next = at.firstElementChild;
+    // Out of what has ended, never past `e` itself.
+    for (let out = at; !next && out !== e; out = out.parentElement!)
+      next = out.nextElementSibling;
+    at = next;
+  }
+  return texts;
+}
+
 function parseXml(xml: string): Document | null {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   return doc.querySelector('parsererror') ? null : doc;
@@ -705,6 +727,19 @@ function gpxName(doc: Document): string {
   );
 }
 
+/** What a GPX point may hold: Garmin's TrackPointExtension (v1, v2) and the
+ * common `power` element among it. */
+const GPX_READINGS: ReadonlySet<string> = new Set([
+  'ele',
+  'time',
+  'hr',
+  'cad',
+  'power',
+  'PowerInWatts',
+  'atemp',
+  'wtemp',
+  'speed',
+]);
 function parseGpx(doc: Document): ParsedTrack {
   const all = xmlAll;
   const coord = (e: Element): Coord => {
@@ -732,34 +767,46 @@ function parseGpx(doc: Document): ParsedTrack {
     elements = routes.map((s) => s.flatMap((p) => [p, ...all(p, 'rpt')]));
     if (routes.length) routeEnds = [routes[0][0], routes.at(-1)!.at(-1)!];
   }
-  const ele = (e: Element): number | null => {
-    const text = all(e, 'ele')[0]?.textContent?.trim();
-    return text ? recordedElevation(Number(text)) : null;
-  };
-  // Garmin's TrackPointExtension (v1, v2) and the common `power` element.
-  const reading = (e: Element, ...tags: string[]) => {
-    for (const tag of tags) {
-      const text = all(e, tag)[0]?.textContent?.trim();
-      if (text) return Number(text);
+  const segments: Coord[][] = [],
+    elevations: (number | null)[][] = [],
+    recorded: Recorded[][] = [];
+  for (const points of elements) {
+    const coords: Coord[] = [],
+      eles: (number | null)[] = [],
+      records: Recorded[] = [];
+    for (const point of points) {
+      coords.push(coord(point));
+      const texts = firstTexts(point, GPX_READINGS);
+      const reading = (...tags: string[]) => {
+        for (const tag of tags) {
+          const text = texts.get(tag)?.trim();
+          if (text) return Number(text);
+        }
+        return undefined;
+      };
+      const ele = reading('ele');
+      eles.push(ele === undefined ? null : recordedElevation(ele));
+      records.push({
+        time: recordedTime(texts.get('time')),
+        values: channelValues({
+          hr: reading('hr'),
+          cadence: reading('cad'),
+          power: reading('power', 'PowerInWatts'),
+          temperature: reading('atemp', 'wtemp'),
+          speed: reading('speed'),
+        }),
+      });
     }
-    return undefined;
-  };
-  const recorded = (e: Element): Recorded => ({
-    time: recordedTime(all(e, 'time')[0]?.textContent),
-    values: channelValues({
-      hr: reading(e, 'hr'),
-      cadence: reading(e, 'cad'),
-      power: reading(e, 'power', 'PowerInWatts'),
-      temperature: reading(e, 'atemp', 'wtemp'),
-      speed: reading(e, 'speed'),
-    }),
-  });
+    segments.push(coords);
+    elevations.push(eles);
+    recorded.push(records);
+  }
   return {
     format: 'GPX',
     name: gpxName(doc),
-    segments: elements.map((s) => s.map(coord)),
-    elevations: elements.map((s) => s.map(ele)),
-    recorded: elements.map((s) => s.map(recorded)),
+    segments,
+    elevations,
+    recorded,
     waypoints: all(doc, 'wpt').map((w) => ({
       name: nameOf(w),
       coord: coord(w),
@@ -780,8 +827,14 @@ function parseTcx(doc: Document): ParsedTrack {
   const all = xmlAll;
   const child = (e: Element, tag: string) =>
     Array.from(e.children).find((c) => c.localName === tag);
-  const position = (e: Element): Coord | null => {
-    const p = child(e, 'Position');
+  /** The first child of each name, in one walk along them. */
+  const childrenOf = (e: Element) => {
+    const held = new Map<string, Element>();
+    for (let c = e.firstElementChild; c; c = c.nextElementSibling)
+      if (!held.has(c.localName)) held.set(c.localName, c);
+    return held;
+  };
+  const position = (p: Element | undefined): Coord | null => {
     if (!p) return null;
     const degrees = (tag: string) => child(p, tag)?.textContent?.trim() ?? '';
     const [lat, lon] = [
@@ -808,16 +861,17 @@ function parseTcx(doc: Document): ParsedTrack {
       eles: (number | null)[] = [],
       records: Recorded[] = [];
     for (const point of all(track, 'Trackpoint')) {
-      const c = position(point);
+      const held = childrenOf(point);
+      const c = position(held.get('Position'));
       if (!c) continue;
-      const text = child(point, 'AltitudeMeters')?.textContent?.trim();
+      const text = held.get('AltitudeMeters')?.textContent?.trim();
       coords.push(c);
       eles.push(text ? recordedElevation(Number(text)) : null);
-      const extensions = child(point, 'Extensions');
+      const extensions = held.get('Extensions');
       records.push({
-        time: recordedTime(child(point, 'Time')?.textContent),
+        time: recordedTime(held.get('Time')?.textContent),
         values: channelValues({
-          hr: reading(child(point, 'HeartRateBpm'), 'Value'),
+          hr: reading(held.get('HeartRateBpm'), 'Value'),
           cadence: reading(point, 'Cadence'),
           power: reading(extensions, 'Watts'),
           speed: reading(extensions, 'Speed'),
@@ -838,7 +892,7 @@ function parseTcx(doc: Document): ParsedTrack {
     elevations,
     recorded,
     waypoints: all(doc, 'CoursePoint').flatMap((p) => {
-      const c = position(p);
+      const c = position(child(p, 'Position'));
       return c
         ? [{ name: child(p, 'Name')?.textContent?.trim() ?? '', coord: c }]
         : [];
