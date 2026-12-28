@@ -67,8 +67,14 @@ it('asks CI for the shards there are, each once', () => {
       '    steps:',
     ].join('\n'),
   );
+  // The whole step: `--shard` on its command would divide each shard again.
   expect(ci).toContain(
-    'BROWSER_SHARD: ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}',
+    [
+      '      - run: npm run test:browser',
+      '        env:',
+      '          BROWSER_SHARD: ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}',
+      '      - ',
+    ].join('\n'),
   );
 });
 

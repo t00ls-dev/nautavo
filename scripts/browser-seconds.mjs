@@ -1,12 +1,13 @@
 // How long each browser spec takes in CI, for its shards to take about the
 // same (tests/browser-shards.ts). It writes tests/browser-seconds.json anew:
 //   node scripts/browser-seconds.mjs [branch, or CI run IDs]
-// It reads the newest 10 green CI runs of the branch (main, if none is named)
-// or the runs given. Only a run of the last day counts, as GitHub keeps the
-// shards' reports that long; one with only some of them stops it, as its files
-// would be missing from the list. A file's seconds are its tests' one after
-// the other, the median of the runs that have it; a file no longer in tests/
-// is left out. It downloads with `gh` into an ignored folder.
+// It reads the newest 4 green CI runs of the branch (main, if none is named)
+// or the runs given: more would count files as they were before their newest
+// tests. Only a run of the last day counts, as GitHub keeps the shards'
+// reports that long; one with only some of them stops it, as its files would
+// be missing from the list. A file's seconds are its tests' one after the
+// other, the median of the runs that have it; a file no longer in tests/ is
+// left out. It downloads with `gh` into an ignored folder.
 import { execFileSync } from 'node:child_process';
 import {
   existsSync,
@@ -40,7 +41,7 @@ const ids = /^\d+$/.test(first)
   : JSON.parse(
       run('gh', [
         ...['run', 'list', '--workflow', 'ci.yml', '--branch', first],
-        ...['--status', 'success', '--limit', '10', '--json', 'databaseId'],
+        ...['--status', 'success', '--limit', '4', '--json', 'databaseId'],
       ]),
     ).map(({ databaseId }) => String(databaseId));
 
