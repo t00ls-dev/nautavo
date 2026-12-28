@@ -59,19 +59,25 @@ class Address extends Store<{ hash: string }> {
   }
   /**
    * Follows the browser's own steps: `route` is the hash of the route on
-   * screen, written in the entry come back to, and `open` takes a link's.
+   * screen, written in the entry come back to, and `open` takes a link's,
+   * `back` if this page had opened it before.
    */
-  follow(route: () => string, open: (hash: string) => void): void {
+  follow(
+    route: () => string,
+    open: (hash: string, back: boolean) => void,
+  ): void {
     let followed = false;
+    let back = false;
     addEventListener('popstate', () => {
       const entry = entryVisit();
       followed = entry !== this.visit;
+      back = entry !== undefined;
       if (followed) this.visit = entry ?? Math.random();
       else this.write(route());
     });
     // Comes next, when the hash changed too.
     addEventListener('hashchange', () => {
-      if (followed) open(location.hash);
+      if (followed) open(location.hash, back);
       followed = false;
     });
   }

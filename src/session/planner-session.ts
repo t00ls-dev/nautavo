@@ -127,7 +127,8 @@ export interface PlannerView {
   directions: { text: string };
 }
 
-/** Milliseconds an edit waits before the route is calculated. */
+/** Milliseconds an edit waits, for the next ones, before the route is
+ * calculated: a link's own route does not. */
 const SETTLE = 900;
 /** Milliseconds before the status says a server is still awaited. */
 const STILL_WAITING = 8000;
@@ -328,7 +329,7 @@ export class PlannerSession extends Store<PlannerView> {
     this.state.language = language;
     const whole = this.state.points.every((point) => point.coord);
     if (followed) this.ready(followed);
-    else if (whole) this.changed();
+    else if (whole) this.changed({ atOnce: true });
     this.framedRevision = this.revision;
     this.frame();
     return whole;
@@ -342,8 +343,11 @@ export class PlannerSession extends Store<PlannerView> {
   refresh(): void {
     this.publish();
   }
-  /** Opens the route of a link followed in this page. False: not a route. */
-  openLink(hash: string, language: Language): boolean {
+  /**
+   * Opens the route of a link followed in this page, or come `back` to by
+   * Back or Forward, which may be pressed again. False: not a route.
+   */
+  openLink(hash: string, language: Language, back: boolean): boolean {
     try {
       this.state = withOwnServers(decodeState(hash));
     } catch {
@@ -355,7 +359,7 @@ export class PlannerSession extends Store<PlannerView> {
     // A link holds points, not an imported track: it is routed from scratch.
     this.imported = null;
     this.selected = 0;
-    this.changed();
+    this.changed({ atOnce: !back });
     this.framedRevision = this.revision;
     this.frame();
     return true;
@@ -749,7 +753,7 @@ export class PlannerSession extends Store<PlannerView> {
     if (missing) this.say(missing, true);
     // It could only fail again, and nothing is lost by waiting.
     else if (!navigator.onLine) this.say(KEPT_OFFLINE);
-    else this.changed(true);
+    else this.changed({ again: true });
   }
   /** Stops waiting for a server that does not answer. */
   cancel(): void {
@@ -869,7 +873,11 @@ export class PlannerSession extends Store<PlannerView> {
         .catch(() => undefined);
     }, DETOUR_REST);
   }
-  private changed(again = false): void {
+  /**
+   * The route is another one, to be calculated: once no other edit came for a
+   * moment, or `atOnce`; `again`, whatever is known of its answers.
+   */
+  private changed({ again = false, atOnce = false } = {}): void {
     this.newRevision();
     this.route = null;
     this.history.record(routeSnapshot(this.state));
@@ -877,10 +885,9 @@ export class PlannerSession extends Store<PlannerView> {
     this.publish(said(missing ?? 'Updating…'));
     if (missing) return;
     const { revision } = this;
-    this.settling = setTimeout(
-      () => void this.calculate(revision, again),
-      SETTLE,
-    );
+    const ask = () => void this.calculate(revision, again);
+    if (atOnce) ask();
+    else this.settling = setTimeout(ask, SETTLE);
   }
   private async calculate(revision: number, again: boolean): Promise<void> {
     const isCurrent = () => revision === this.revision;
@@ -926,7 +933,7 @@ export class PlannerSession extends Store<PlannerView> {
       this.waiting = false;
       // One new attempt when the browser is back online, if nothing changed.
       const awaited = this.routeOnline(() => {
-        if (isCurrent()) this.changed(again);
+        if (isCurrent()) this.changed({ again });
       });
       this.failed = !awaited;
       this.publish(
