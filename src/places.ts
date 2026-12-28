@@ -42,7 +42,7 @@ const fold = (text: string) =>
   text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
-    .replace(/['’](?=s\b)/gi, '')
+    .replace(/['\u2019](?=s\b)/gi, '')
     .toLowerCase();
 /** Fifth Avenue is 5th Avenue. */
 const ORDINALS = new Map(
