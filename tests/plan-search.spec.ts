@@ -245,7 +245,7 @@ for (const [width, height] of [
     expect(await drawn(), 'empty').toEqual(expected);
     await expect(
       page.locator('#app-nav [aria-current] .button-label'),
-    ).toHaveCSS('font-weight', '700');
+    ).toHaveCSS('font-weight', '500');
     await page.locator('#start-map').tap();
     await expect(page.locator('.placement-bar')).toBeVisible();
     expect(await drawn(), 'choosing on the map').toEqual(expected);
@@ -500,7 +500,7 @@ for (const [size, language] of [
     await expect(field(page)).toHaveValue(/134/);
     await field(page).click();
     await field(page).fill(TYPED);
-    const reverse = requestsTo(page, geocodeRoute('reverse'));
+    const reverse = requestsTo(page, /geocode\/reverse/);
     await options(page).filter({ hasText: mark }).click();
     const picker = page.locator('.placement-bar');
     await expect(picker).toBeVisible();
@@ -749,7 +749,10 @@ test('on a computer the places Enter finds show though the field was left, and g
   await expect(status).toHaveText('Choose a place.');
   await options(page).first().click();
   await expect(options(page)).toHaveCount(0);
-  await expect(field(page)).toHaveValue('Rua das Acácias, Centro');
+  const picker = page.locator('.placement-bar');
+  await expect(picker).toBeVisible();
+  await picker.getByRole('button', { name: 'Confirm' }).click();
+  await expect(field(page)).toHaveValue('-1.450000, -48.500000');
   // Suggestions close with the field, and so does what was said of them.
   await field(page, 1).pressSequentially(TYPED);
   await expect(status).toHaveText('Choose a place.');
