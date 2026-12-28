@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 
 // Repository files read by unit tests, by their path from the repository root.
 
-const ROOT = resolve(__dirname, '..');
+const ROOT = resolve(import.meta.dirname, '..');
 
 /** The absolute path of a repository file or folder, such as `docs`. */
 export const repoPath = (path: string): string => resolve(ROOT, path);

@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 import { availableParallelism } from 'node:os';
 import process from 'node:process';
+import { shardFiles } from './tests/browser-shards';
 import { workerServer } from './tests/worker-server';
 
 // The browser specs, each on the site's real Worker (docs/TESTING.md), with
@@ -15,6 +16,8 @@ export const PRODUCTION_SPECS = [
   'offline.spec.ts',
   'security-headers.spec.ts',
 ];
+/** The shard of CI to run, such as `1/8`; without it, every spec runs. */
+const shard = process.env.BROWSER_SHARD;
 /** `previewBase`, `base` and `devBase` of tests/app-helpers.ts. */
 const sites = [
   { name: 'site', port: 4175 },
@@ -24,7 +27,10 @@ const sites = [
 
 export default defineConfig({
   testDir: 'tests',
-  testMatch: '**/*.spec.ts',
+  testMatch:
+    shard === undefined
+      ? '**/*.spec.ts'
+      : shardFiles(shard).map((file) => `**/tests/${file}`),
   fullyParallel: true,
   // One worker per CPU core, at least two: the map's software WebGL keeps
   // each worker busy, so more workers than cores gain nothing. Tests must
