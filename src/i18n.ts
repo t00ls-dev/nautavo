@@ -689,6 +689,12 @@ const pt: Record<string, string> = {
   Hardest: 'Mais difícil',
   'Check: tunnel or bridge?': 'Confira: túnel ou ponte?',
   'Loading elevation…': 'Buscando elevação…',
+  'Grade loaded.': 'Inclinação carregada.',
+  'Surface loaded.': 'Pavimento carregado.',
+  'Crossings loaded.': 'Travessias carregadas.',
+  'Shoulder loaded.': 'Acostamento carregado.',
+  'Attention loaded.': 'Atenção carregada.',
+  'Elevation unavailable.': 'Elevação indisponível.',
   'Elevation unavailable. Try again.':
     'Elevação indisponível. Tente novamente.',
   'Elevation service returned an invalid response.':
@@ -1236,9 +1242,14 @@ const patterns: Words['patterns'] = [
     (n) => `${n} pontos além do limite de 50 pontos não foram importados.`,
   ],
   [
-    /^Off the road: (.*?)\. The route uses the nearest road\.$/,
-    (p) =>
-      `Fora da via: ${p.replace(/point (\d+)/g, 'ponto $1')}. A rota usa a via mais próxima.`,
+    /^(Route ready\. )?Off the road: (.*?)\.( The route uses the nearest road\.)?$/,
+    (ready, p, nearest) =>
+      `${ready ? 'Rota pronta. ' : ''}Fora da via: ${p.replace(/point (\d+)/g, 'ponto $1')}.${nearest ? ' A rota usa a via mais próxima.' : ''}`,
+  ],
+  [
+    /^Route imported, without (\d+) points? of the file\. Edits recalculate only the changed sections\.$/,
+    (n) =>
+      `Rota importada, sem ${n} ${n === '1' ? 'ponto' : 'pontos'} do arquivo. Alterações recalculam só os trechos alterados.`,
   ],
 
   [/^1 local road section · (.+)$/, (d) => `1 trecho em via local · ${d}`],

@@ -4,6 +4,14 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page and those of the months before it (`src/articles/changelog/` and its neighbors) show the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
+## 2026-12-28
+
+### Fixed
+
+- Screen readers now say what they missed: Plan's status while the route panel is closed, how Grade, Surface, Crossings, Shoulder and Attention load or fail on the map, the points of a route that are off the road, and each answer of Elevation here. The wait for the weather's usage limit is no longer read again every second.
+- Grade says on the map that its elevation is loading, or that it failed, with Try again, instead of showing its scale with no colors on the route. Elevation here has Try again too.
+- The notice of an imported route says how many points of the file were left out. Plan no longer says that something needs a connection when nobody asked for it.
+
 ## 2026-12-27
 
 ### Added

@@ -1,10 +1,11 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { defaults, decodeState, encodeState } from '../src/core';
 import { weatherResponse } from './weather-fixture';
 import { chooseUnits, setSpeed } from './unit-settings';
 import {
   closePanel,
+  chooseColoring,
   coloringKinds,
   holdMap,
   overlayCount,
@@ -22,6 +23,9 @@ import {
   pressMapTool,
   expectSaved,
   mapLibrary,
+  hearPage,
+  heardOnce,
+  said,
 } from './app-helpers';
 const gpx =
   '<gpx><trk><name>Weather route</name><trkseg><trkpt lat="0" lon="0"/><trkpt lat="0" lon="1"/></trkseg></trk></gpx>';
@@ -776,7 +780,8 @@ for (const width of [320, 360, 390, 430, 1280])
       // the side panel, the widest map and so the longest legend.
       await page.locator('#panel-toggle').click();
       const legend = page.locator('.route-legend');
-      await expect(legend).toBeVisible();
+      // Its scale shows once the elevation came: until then it says so.
+      await expect(legend.locator('.route-legend-bar')).toBeVisible();
       const layout = await legend.evaluate((box) => {
         const map = document.getElementById('map')!.getBoundingClientRect();
         // Map tools and the credits button must stay uncovered.
@@ -2850,3 +2855,380 @@ test('weather markers leave route endpoint controls clickable', async ({
     'none',
   );
 });
+
+/** A refusal for `seconds`, exposed as a script of another origin reads it. */
+const limited = (seconds: number) => ({
+  status: 429,
+  headers: {
+    'Retry-After': String(seconds),
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Expose-Headers': 'Retry-After',
+  },
+});
+/** Whether each part of `selector` is inside it and the screen, uncut. */
+const whole = (page: Page, selector: string) =>
+  page.locator(selector).evaluate((box) => {
+    const outer = box.getBoundingClientRect();
+    return (
+      outer.left >= 0 &&
+      outer.right <= innerWidth &&
+      [...box.querySelectorAll('*')]
+        .filter((e) => e.checkVisibility() && !e.closest('.sr-only, svg'))
+        .every((e) => {
+          const { left, right } = e.getBoundingClientRect();
+          return (
+            left >= outer.left - 0.5 &&
+            right <= outer.right + 0.5 &&
+            e.scrollWidth <= e.clientWidth + 1
+          );
+        })
+    );
+  });
+for (const language of ['en', 'pt'] as const) {
+  const pt = language === 'pt';
+  test(`the forecast's countdown is heard as it starts, not every second, in ${language} (#563)`, async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await setup(page, true);
+    if (pt) await setLanguage(page, 'pt');
+    let calls = 0;
+    await page.route('**/v1/forecast?**', async (r) => {
+      if (++calls === 1) await pauseClock(page);
+      return r.fulfill(limited(3));
+    });
+    await hearPage(page);
+    await date(page);
+    const status = page.locator('#weather-status');
+    const wait = (seconds: number) =>
+      pt
+        ? `Limite de uso do clima atingido. Tente em ${seconds}s.`
+        : `Weather usage limit reached. Try again in ${seconds}s.`;
+    await expect(status).toHaveText(wait(3), { timeout: 15000 });
+    await heardOnce(page, wait(3));
+    for (const seconds of [2, 1]) {
+      await page.clock.runFor(1000);
+      await expect(status).toHaveText(wait(seconds));
+    }
+    await page.waitForTimeout(300);
+    const counted = await said(page);
+    expect(counted).not.toContain(wait(2));
+    expect(counted).not.toContain(wait(1));
+    // Its one retry is refused too: the end of the second wait is heard.
+    await page.clock.resume();
+    await page.clock.runFor(1000);
+    await page.clock.fastForward(6500);
+    await expect.poll(() => calls).toBe(2);
+    for (let i = 0; i < 4; i++) await page.clock.runFor(1000);
+    await expect(page.locator('#weather-retry')).toBeVisible();
+    await heardOnce(
+      page,
+      pt ? 'Limite de uso do clima atingido.' : 'Weather usage limit reached.',
+    );
+    expect(calls).toBe(2);
+  });
+
+  for (const width of [320, 360, 390, 430, 1280])
+    test(`Grade says that it loads, failed or has its colors at ${width}px in ${language} (#563)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await setup(page, true);
+      if (pt) await setLanguage(page, 'pt');
+      let fail = true,
+        requests = 0,
+        holding = true;
+      const held: (() => void)[] = [];
+      await page.route('**/v1/elevation?**', async (r) => {
+        // A route's points take more than one request: the first is held.
+        if (holding) await new Promise<void>((resolve) => held.push(resolve));
+        holding = false;
+        requests++;
+        if (fail) return r.fulfill({ status: 500 });
+        const lons = new URL(r.request().url()).searchParams
+          .get('longitude')!
+          .split(',');
+        return r.fulfill({
+          json: {
+            elevation: lons.map((_, i) => (i % 2 ? 9000 : 0)),
+          },
+        });
+      });
+      const release = async () => {
+        await expect.poll(() => held.length).toBe(1);
+        held.pop()!();
+      };
+      const words = pt
+        ? {
+            loading: 'Buscando elevação…',
+            failed: 'Elevação indisponível.',
+            again: 'Tentar novamente',
+            loaded: 'Inclinação carregada.',
+          }
+        : {
+            loading: 'Loading elevation…',
+            failed: 'Elevation unavailable.',
+            again: 'Try again',
+            loaded: 'Grade loaded.',
+          };
+      const legend = page.locator('.route-legend');
+      const scale = legend.locator('.route-legend-scale-body');
+      if (width < 760) await page.locator('#panel-toggle').click();
+      await hearPage(page);
+      await chooseColoring(page, 'grade');
+      await expect(legend).toHaveText(words.loading);
+      await expect(scale).toHaveCount(0);
+      await heardOnce(page, words.loading);
+      await release();
+      await expect(legend.locator('.route-legend-status')).toHaveText(
+        words.failed,
+      );
+      await heardOnce(page, words.failed);
+      expect(await whole(page, '.route-legend')).toBe(true);
+      // Try again on one line, as tall as its least height.
+      const again = legend.locator('.route-legend-retry');
+      await expect(again).toHaveText(words.again);
+      expect((await again.boundingBox())!.height).toBe(32);
+      const credits = (await page.locator('.map-credits').boundingBox())!;
+      const box = (await legend.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(credits.x);
+      // Nothing more is asked until the press.
+      const asked = requests;
+      await page.waitForTimeout(500);
+      expect(requests).toBe(asked);
+      // Refused again, it says so again.
+      await hearPage(page);
+      await again.click();
+      await heardOnce(page, words.failed);
+      fail = false;
+      holding = true;
+      await again.click();
+      await expect(legend).toHaveText(words.loading);
+      await page.waitForTimeout(300);
+      await release();
+      await expect(scale).toBeVisible();
+      await heardOnce(page, words.loaded);
+    });
+
+  test(`Grade's usage limit is heard as its wait starts, and a quick refusal of Try again too, in ${language} (#563)`, async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await setup(page, true);
+    if (pt) await setLanguage(page, 'pt');
+    let answer: Parameters<Route['fulfill']>[0] = limited(3);
+    let requests = 0;
+    await page.route('**/v1/elevation?**', async (r) => {
+      if (++requests === 1) await pauseClock(page);
+      return r.fulfill(answer);
+    });
+    const wait = (seconds: number) =>
+      pt
+        ? `Limite de uso da elevação atingido. Tente em ${seconds}s.`
+        : `Elevation usage limit reached. Try again in ${seconds}s.`;
+    const legend = page.locator('.route-legend-status');
+    await hearPage(page);
+    await chooseColoring(page, 'grade');
+    await expect(legend).toHaveText(wait(3), { timeout: 15000 });
+    await page.clock.runFor(200);
+    await heardOnce(page, wait(3));
+    await page.clock.runFor(1000);
+    await expect(legend).toHaveText(wait(2));
+    await page.waitForTimeout(300);
+    expect(await said(page)).not.toContain(wait(2));
+    // The one retry of its own fails: heard, with Try again.
+    answer = { status: 500 };
+    await expect
+      .poll(async () => {
+        await page.clock.runFor(1000);
+        return requests;
+      })
+      .toBe(2);
+    const failed = pt ? 'Elevação indisponível.' : 'Elevation unavailable.';
+    await expect(legend).toHaveText(failed);
+    await page.clock.runFor(200);
+    await heardOnce(page, failed);
+    // Refused again at once, with no time for the word that it loads: a minute
+    // on, past the spacing between requests, the next one leaves right away.
+    await page.clock.setFixedTime(new Date('2026-11-07T10:01:00Z'));
+    await hearPage(page);
+    await page.locator('.route-legend-retry').click();
+    await page.clock.runFor(20);
+    await expect.poll(() => requests).toBe(3);
+    await expect(legend).toHaveText(failed);
+    await page.clock.runFor(200);
+    await heardOnce(page, failed);
+  });
+
+  test(`Grade tells once what Elevation tells too, in ${language} (#563)`, async ({
+    page,
+  }) => {
+    await setup(page, true);
+    if (pt) await setLanguage(page, 'pt');
+    await page.route('**/v1/elevation?**', (r) => {
+      const { searchParams } = new URL(r.request().url());
+      const count = searchParams.get('longitude')!.split(',').length;
+      return r.fulfill({ json: { elevation: Array(count).fill(null) } });
+    });
+    await hearPage(page);
+    await openTab(page, 'elevation');
+    await chooseColoring(page, 'grade');
+    const words = pt
+      ? 'Sem dados de elevação para esta rota.'
+      : 'No elevation data for this route.';
+    await expect(page.locator('.route-legend')).toHaveText(words);
+    await expect(page.locator('#elevation-status')).toHaveText(words);
+    await heardOnce(page, words);
+  });
+
+  for (const width of [320, 390, 1280])
+    test(`Elevation here is heard, and a failure has Try again, at ${width}px in ${language} (#563)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await setup(page, true);
+      if (pt) await setLanguage(page, 'pt');
+      let fail = true;
+      let requests = 0;
+      await page.route('**/v1/elevation?**', (r) => {
+        requests++;
+        return fail
+          ? r.fulfill({ status: 500 })
+          : r.fulfill({ json: { elevation: [812.4] } });
+      });
+      const words = pt
+        ? {
+            failed: 'Elevação indisponível. Tente novamente.',
+            again: 'Tentar novamente',
+            close: 'Fechar',
+            value: 'Cerca de 812 m',
+          }
+        : {
+            failed: 'Elevation unavailable. Try again.',
+            again: 'Try again',
+            close: 'Close',
+            value: 'About 812 m',
+          };
+      if (width < 760) await closePanel(page);
+      await hearPage(page);
+      await page
+        .locator('#map')
+        .click({ button: 'right', position: { x: 160, y: 200 } });
+      await page.locator('#point-menu [role=menuitem]').click();
+      const popup = page.locator('.elevation-point');
+      await expect(popup.locator('.elevation-point-value')).toHaveText(
+        words.failed,
+      );
+      await heardOnce(page, words.failed);
+      expect(requests).toBe(1);
+      const again = popup.getByRole('button', { name: words.again });
+      expect(await whole(page, '.elevation-point-popup')).toBe(true);
+      // The same failure again, on a press, is heard again.
+      await hearPage(page);
+      await again.click();
+      await heardOnce(page, words.failed);
+      expect(requests).toBe(2);
+      fail = false;
+      await again.click();
+      await expect(popup.locator('.elevation-point-value')).toHaveText(
+        words.value,
+      );
+      await heardOnce(page, words.value);
+      expect(requests).toBe(3);
+      // The button left, and the focus stays in the popup.
+      await expect(again).toHaveCount(0);
+      await expect(
+        popup.getByRole('button', { name: words.close }),
+      ).toBeFocused();
+      // An answer kept from before is heard as well.
+      await popup.getByRole('button', { name: words.close }).click();
+      await hearPage(page);
+      await page
+        .locator('#map')
+        .click({ button: 'right', position: { x: 160, y: 200 } });
+      await page.locator('#point-menu [role=menuitem]').click();
+      await heardOnce(page, words.value);
+      // The popup moves a map this narrow, to fit: it is another place then.
+      if (width > 320) expect(requests).toBe(3);
+    });
+
+  test(`Elevation here is heard for each place, the same words included, in ${language} (#563)`, async ({
+    page,
+  }) => {
+    await setup(page, true);
+    if (pt) await setLanguage(page, 'pt');
+    let requests = 0;
+    await page.route('**/v1/elevation?**', (r) => {
+      requests++;
+      return r.fulfill({ json: { elevation: [2] } });
+    });
+    // The popup stays open from one to the next; the last is kept from before.
+    for (const y of [250, 650, 250]) {
+      await hearPage(page);
+      await page
+        .locator('#map')
+        .click({ button: 'right', position: { x: 450, y } });
+      await page.locator('#point-menu [role=menuitem]').click();
+      await heardOnce(page, pt ? 'Cerca de 2 m' : 'About 2 m');
+    }
+    expect(requests).toBe(2);
+  });
+
+  test(`the limit of Elevation here counts down once in words, and only then has Try again, in ${language} (#563)`, async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await setup(page, true);
+    if (pt) await setLanguage(page, 'pt');
+    let requests = 0;
+    await page.route('**/v1/elevation?**', async (r) => {
+      if (++requests === 1) await pauseClock(page);
+      return r.fulfill(limited(2));
+    });
+    const wait = (seconds: number) =>
+      pt
+        ? `Limite de uso da elevação atingido. Tente em ${seconds}s.`
+        : `Elevation usage limit reached. Try again in ${seconds}s.`;
+    await hearPage(page);
+    await page
+      .locator('#map')
+      .click({ button: 'right', position: { x: 210, y: 140 } });
+    await page.locator('#point-menu [role=menuitem]').click();
+    const popup = page.locator('.elevation-point');
+    const value = popup.locator('.elevation-point-value');
+    const again = popup.locator('.elevation-point-retry');
+    await expect(value).toHaveText(wait(2));
+    await page.clock.runFor(200);
+    await heardOnce(page, wait(2));
+    // A control in it keeps the focus as the seconds go by.
+    await popup.locator('.elevation-point-close').focus();
+    await page.clock.runFor(800);
+    await expect(value).toHaveText(wait(1));
+    await expect(popup.locator('.elevation-point-close')).toBeFocused();
+    await expect(again).toBeHidden();
+    // Past the moment its words would take to be said.
+    await page.clock.runFor(200);
+    await page.waitForTimeout(300);
+    expect(await said(page)).not.toContain(wait(1));
+    await page.clock.resume();
+    await page.clock.runFor(1000);
+    await page.clock.fastForward(1500);
+    await expect.poll(() => requests).toBe(2);
+    for (let i = 0; i < 3; i++) await page.clock.runFor(1000);
+    await expect(again).toBeVisible();
+    await heardOnce(
+      page,
+      pt
+        ? 'Limite de uso da elevação atingido.'
+        : 'Elevation usage limit reached.',
+    );
+    expect(requests).toBe(2);
+    // A press asks once: refused, it counts down and asks no more by itself.
+    await again.click();
+    await expect.poll(() => requests).toBe(3);
+    await expect(again).toBeHidden();
+    for (let i = 0; i < 4; i++) await page.clock.runFor(1000);
+    await expect(again).toBeVisible();
+    expect(requests).toBe(3);
+  });
+}

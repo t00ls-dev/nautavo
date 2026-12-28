@@ -22,6 +22,10 @@ import {
   type AppArea,
   expectSaved,
   taken,
+  hearPage,
+  heardOnce,
+  replaceInApp,
+  said,
 } from './app-helpers';
 import { closeDevices, device, mockTurnstile } from './account-browser';
 import { favorite } from './library-fixture';
@@ -1759,3 +1763,55 @@ test('My account that fails to load says so under its title and loads when enter
   await openArea(page, 'account');
   await expect(page.locator('#account-offline')).toBeEmpty();
 });
+
+for (const language of ['en', 'pt'] as const) {
+  const offline =
+    language === 'pt'
+      ? 'Isto precisa de conexão. Tente de novo quando a conexão voltar.'
+      : 'This needs a connection. Try again when you are back online.';
+  test(`a part loaded ahead that fails says so only once it is asked for, in ${language} (#563)`, async ({
+    page,
+  }) => {
+    // Its file is the map's too: only what loads it here fails, as told.
+    const start = 'var navigation = onDemand(() => Promise.all([';
+    await replaceInApp(
+      page,
+      start,
+      `${start}new Promise((_, fail) => (window.failPart = fail)), `,
+    );
+    const fail = () =>
+      page.evaluate(() => {
+        const asked = window as { failPart?: ((e: Error) => void) | undefined };
+        const { failPart } = asked;
+        delete asked.failPart;
+        failPart?.(Error('No connection'));
+        return !!failPart;
+      });
+    await routed(page, language);
+    const status = page.locator('#status');
+    await hearPage(page);
+    // The route is ready: whatever is told from now on stays.
+    await expect.poll(fail, { timeout: 15000 }).toBe(true);
+    await page.waitForTimeout(500);
+    await expect(status).not.toHaveText(offline);
+    expect(await said(page)).not.toContain(offline);
+    // Asked for, it is told where the route's other results are, once.
+    await page.locator('#travel-route').click();
+    await expect.poll(fail).toBe(true);
+    await expect(status).toHaveText(offline);
+    await heardOnce(page, offline);
+  });
+  test(`My account that fails to load is told in its area alone, in ${language} (#563)`, async ({
+    page,
+  }) => {
+    await page.route(/AccountPanel/, (route) => route.abort());
+    await routed(page, language);
+    const status = page.locator('#status');
+    const before = await status.textContent();
+    await page.waitForTimeout(2000);
+    await openArea(page, 'account');
+    await expect(page.locator('#account-offline')).toHaveText(offline);
+    await openArea(page, 'plan');
+    await expect(status).toHaveText(before!);
+  });
+}

@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { MAX_POINTS } from '../../core';
 import { t } from '../../i18n';
 import { setupPointOrder } from '../../point-order';
-import { EMPTY_PROMPT } from '../../session/planner-session';
+import { EMPTY_PROMPT, saysReady } from '../../session/planner-session';
 import { useArea } from '../areas';
 import { Brand } from '../Brand';
 import { Icon, IconButton } from '../Icon';
@@ -29,7 +29,7 @@ function PanelHandle({ open }: { open: boolean }) {
   const tooLarge = useStore(planner, (view) => view.hash === '');
   const figures = useFigures();
   const recording = useActivity();
-  const saying = status.text !== '' && status.text !== 'Route ready.';
+  const saying = status.text !== '' && !saysReady(status.text);
   return (
     <button
       id="panel-toggle"
@@ -66,7 +66,28 @@ function PanelHandle({ open }: { open: boolean }) {
   );
 }
 
-function StatusRow() {
+/**
+ * The status as screen readers hear it. The panel's own line says it while the
+ * panel is open; closed, that line is not rendered and says nothing, so what
+ * comes meanwhile is said here, and not again as the panel opens.
+ */
+function useStatusSaid(open: boolean) {
+  const status = useStore(planner, (view) => view.status);
+  /** What the panel closed on, and the last one shown while it was closed. */
+  const [closedOn, setClosedOn] = useState(open ? null : status);
+  const [past, setPast] = useState(closedOn);
+  if (open !== (closedOn === null)) setClosedOn(open ? null : status);
+  if (!open && past !== status) setPast(status);
+  const closed = !open && closedOn !== null;
+  return {
+    /** The status line has nothing new to say. */
+    past: status.unsaid || status === past,
+    whileClosed:
+      closed && status !== closedOn && !status.unsaid ? status.text : '',
+  };
+}
+
+function StatusRow({ past }: { past: boolean }) {
   const status = useStore(planner, (view) => view.status);
   const failed = useStore(planner, (view) => view.failed);
   const waiting = useStore(planner, (view) => view.waiting);
@@ -85,10 +106,10 @@ function StatusRow() {
       <p
         id="status"
         role="status"
-        aria-live={status.unsaid ? 'off' : 'polite'}
+        aria-live={past ? 'off' : 'polite'}
         className={status.error ? 'error' : ''}
         data-empty-prompt={status.text === EMPTY_PROMPT ? '' : undefined}
-        data-quiet={status.text === 'Route ready.' ? '' : undefined}
+        data-quiet={saysReady(status.text) ? '' : undefined}
       >
         {t(status.text)}
       </p>
@@ -331,6 +352,7 @@ export function PlanArea() {
   const sheet = useRef<HTMLDivElement>(null);
   const open = usePanel(sheet);
   const tab = useStore(panel, (view) => view.tab);
+  const { past, whileClosed } = useStatusSaid(open);
   usePageClasses();
   return (
     <>
@@ -338,6 +360,9 @@ export function PlanArea() {
       <Beneath ref={sheet} id="sheet" className="sheet">
         <Head />
         <PanelHandle open={open} />
+        <p className="sr-only" role="status">
+          {t(whileClosed)}
+        </p>
         <aside
           id="route-panel"
           aria-label={t('Plan your route')}
@@ -361,7 +386,7 @@ export function PlanArea() {
           </Later>
           <Points />
           <StartOptions />
-          <StatusRow />
+          <StatusRow past={past} />
           <Notices />
           <RouteDetails />
         </aside>

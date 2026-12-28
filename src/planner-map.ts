@@ -723,7 +723,8 @@ export class MapPopup {
     return this.marker !== null;
   }
   setContent(node: Node) {
-    this.body.replaceChildren(node);
+    // The same content, changed in place, keeps the focus it has.
+    if (this.body.firstChild !== node) this.body.replaceChildren(node);
     // New content may be larger: keep it all in view.
     if (this.marker) requestAnimationFrame(() => this.inView());
   }

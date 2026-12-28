@@ -2,6 +2,7 @@ import type { ExpressionSpecification } from 'maplibre-gl';
 import type { Activity } from './activity';
 import type { Coord, Route } from './core';
 import { byId as $, classVariable, text } from './dom';
+import { liveRegion } from './live-region';
 import { mapCorner } from './map-corner';
 import type { MapMarker, PlannerMap } from './planner-map';
 import { lineFeature, RANK } from './map-features';
@@ -15,6 +16,18 @@ import { PREFERENCE, readPreference, writePreference } from './preferences';
  * Layers and analyses, with a legend. Visual only: the route, links and GPX are
  * untouched. Each coloring provides along-track ranges with a kind.
  */
+
+/** What a legend says while its coloring is not drawn. */
+export interface LegendStatus {
+  /** English source text. */
+  text: string;
+  /** It failed: Try again shows, and asks once more. */
+  retry?: () => void;
+  /** The seconds of a wait already said go by: they are not said. */
+  counting?: boolean;
+  /** Another live region that shows now says the same. */
+  saidElsewhere?: boolean;
+}
 
 export interface Coloring {
   id: string;
@@ -53,7 +66,7 @@ export interface Coloring {
    * What the legend says while its data is not drawn yet (loading, or a
    * failure with Try again); null once it is.
    */
-  legendStatus?(): { text: string; retry?: () => void } | null;
+  legendStatus?(): LegendStatus | null;
   /**
    * A compact color scale instead of the item list: icons at both ends, one
    * continuous bar with a swatch per kind (same order as `legend`) and the
@@ -240,9 +253,34 @@ export function setupRouteOverlays(
     fitLegend();
     drawLegend();
   }).observe(map.container);
+  /** Says what the legend does: an open panel hides the legend on phones. */
+  const live = liveRegion(map.container);
+  /** The coloring last spoken of, its status then, and what was said of it. */
+  let spoken: { id?: string; status?: string; words: string } = { words: '' };
+  function speakLegend() {
+    live.say(() => {
+      // An activity has nothing to wait for: the route's legend goes on from
+      // where it was once the activity closes.
+      if (activity()) return spoken;
+      if (!legendOf) return (spoken = { words: '' });
+      const { id, label } = legendOf;
+      const status = legendOf.legendStatus?.() ?? null;
+      const same = id === spoken.id;
+      let { words } = spoken;
+      if (status) {
+        if (!same || status.text !== spoken.status)
+          words = status.saidElsewhere ? '' : status.text;
+      } else if (!same) words = '';
+      // What it waited for came, and its colors show.
+      else if (spoken.status) words = `${label} loaded.`;
+      spoken = { id, words, ...(status && { status: status.text }) };
+      return { words, counting: status?.counting };
+    });
+  }
   /** The coloring whose legend shows, and whether its folded list is open. */
   let legendOf: Coloring | null = null,
-    legendOpen = false;
+    legendOpen = false,
+    shownStatus: string | undefined;
   // A tap elsewhere or Escape folds an open list again.
   document.addEventListener('pointerdown', (event) => {
     if (legendOpen && !legendBox.contains(event.target as Node)) {
@@ -309,6 +347,7 @@ export function setupRouteOverlays(
       drawMarks(undefined, null);
       legendOf = null;
       legendOpen = false;
+      speakLegend();
       return;
     }
     const colors = new Map<string, string>(),
@@ -338,6 +377,7 @@ export function setupRouteOverlays(
     if (legendOf?.id !== coloring.id) legendOpen = false;
     legendOf = coloring;
     drawLegend();
+    speakLegend();
   }
 
   /**
@@ -351,13 +391,18 @@ export function setupRouteOverlays(
     if (!coloring) return;
     legendBox.classList.remove('route-legend-folded', 'route-legend-open');
     const status = coloring.legendStatus?.() ?? null;
+    shownStatus = status?.text;
     if (status) {
       const line = text('span', status.text, 'route-legend-status');
       const items: HTMLElement[] = [line];
-      if (status.retry) {
+      const { retry: again } = status;
+      if (again) {
         const retry = text('button', 'Try again', 'route-legend-retry');
         (retry as HTMLButtonElement).type = 'button';
-        retry.onclick = status.retry;
+        retry.onclick = () => {
+          live.clear();
+          again();
+        };
         items.push(retry);
       }
       legendBox.classList.remove('route-legend-scale');
@@ -525,6 +570,12 @@ export function setupRouteOverlays(
       if (coloring.id === active) coloring.activate?.();
     },
     refresh,
+    /** The status of the legend shown may have changed, and no range. */
+    restate() {
+      if (!legendOf || legendOf.legendStatus?.()?.text === shownStatus) return;
+      drawLegend();
+      speakLegend();
+    },
     /**
      * An activity opened or closed: an opened one starts with the planner's
      * coloring when it colors activities too.

@@ -38,6 +38,8 @@ Where an action says how it went, and how (#501):
 - Success is said only once it is confirmed: a download says it started, and a result nobody knows says so.
 - Saved on this device and synced to the account are two facts, never one message.
 - A dialog closes before its result is said, and the words wait until the page can be heard again.
+- The live region is on the page, rendered, before its words come. The seconds of a wait are said as it starts and only shown from then on (`aria-busy`).
+- What nobody asked for, such as a part loaded ahead, fails without a word.
 - A line goes by its time or for a newer one of its own subject; a problem of a list waits for the Undo showing in it.
 
 The tokens are defined once at the top of `src/style.css` for a single light, high-contrast theme. Rules refer to a role by its `--color-*` token, never by another name or by the literal value; a literal that happens to match a token stays only where the role differs (white borders and text on colored marks, the white status strip, map graphics such as the elevation cursor and location accuracy, climb marks). Text uses the system font stack (no web font is loaded): 15px on wide screens and 16px on phones, with at least 13px for secondary text and 16px in editable fields on touch screens. Controls are at least 44px tall, with 8px and 12px corner radii.

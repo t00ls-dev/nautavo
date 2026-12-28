@@ -22,13 +22,13 @@ export function AccountArea() {
   useEffect(
     () =>
       afterMap(
-        () => void loadPanel().then((made) => made && setPanel(() => made)),
+        () => void loadPanel(true).then((made) => made && setPanel(() => made)),
       ),
     [],
   );
   useEffect(() => {
     if (!shown || Panel) return;
-    void loadPanel().then((made) => {
+    void loadPanel(true).then((made) => {
       setPanel(() => made);
       setFailed(!made);
     });

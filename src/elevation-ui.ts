@@ -11,6 +11,7 @@ import { detectClimbs, hardestClimb, type Climb } from './climbs';
 import type { Coord, Route, State } from './core';
 import { departureOf } from './departure';
 import { byId as $, SVG_NS } from './dom';
+import { focusQuietly } from './focus-ring';
 import { sheetCoversMap } from './panel';
 import { icon, iconControl } from './icons';
 import { t } from './i18n';
@@ -33,7 +34,9 @@ import {
   pointAtDistance,
   trackSlice,
 } from './track-position';
+import { liveRegion } from './live-region';
 import { onlineAttempt } from './offline';
+import type { LegendStatus } from './route-overlays';
 import { travelTimeSeconds } from './travel-time';
 import { distanceLabel, elevationLabel, milepostLabel } from './units';
 import { distanceUnits } from './unit-preferences';
@@ -160,10 +163,15 @@ export function setupElevation(
     return legDistances(target.segments, points);
   }
 
-  function message(text: string, error = false) {
+  /** What the line says, in English: the page has it translated. */
+  let line = { text: '', error: false, counting: false };
+  /** `counting`: the seconds of a wait already said, which go by unsaid. */
+  function message(text: string, error = false, counting = false) {
+    line = { text, error, counting };
     status.textContent = text;
     status.classList.toggle('error', error);
-    status.removeAttribute('aria-busy');
+    if (counting) status.setAttribute('aria-busy', 'true');
+    else status.removeAttribute('aria-busy');
     retry.hidden = !error;
     deps.onStatus?.();
   }
@@ -234,15 +242,17 @@ export function setupElevation(
   /** "… Try again in 30s." counting down; then retries or offers the button. */
   function waitForLimit(target: Route, wait: number, retryAfter: boolean) {
     cancelWait();
-    let first = true;
+    let counting = false;
     cancelWait = countdown(
       wait,
       (seconds) => {
         if (route !== target || !needed()) return cancelWait();
-        message(`Elevation usage limit reached. ${retryIn(seconds * 1000)}`);
-        // Announced once, not every second.
-        if (!first) status.setAttribute('aria-busy', 'true');
-        first = false;
+        message(
+          `Elevation usage limit reached. ${retryIn(seconds * 1000)}`,
+          false,
+          counting,
+        );
+        counting = true;
       },
       () => {
         if (route !== target || !needed()) return;
@@ -423,65 +433,87 @@ export function setupElevation(
   /**
    * Elevation of one map point, asked from the point menu: one request (or a
    * cache hit) per choice, shown in a popup at the point. A usage limit
-   * counts down and asks once more by itself; refused again, it says so.
+   * counts down and asks once more by itself; refused again, or failed in
+   * another way, it offers Try again.
    */
   type PointResult =
     | { kind: 'loading' }
     | { kind: 'value'; value: number }
     | { kind: 'none' }
-    | { kind: 'message'; text: string };
+    /** `again` asks once more, on a press; without it, it waits. */
+    | { kind: 'message'; text: string; counting?: boolean; again?: () => void };
   const popup = new MapPopup(map, 'elevation-point-popup');
   let pointController: AbortController | undefined,
     pointResult: PointResult = { kind: 'loading' },
     cancelPointWait = () => {};
   const pointOpen = () => popup.open;
 
+  // The same elements for every answer, so a control in them keeps the focus.
+  const pointBox = document.createElement('div');
+  pointBox.className = 'elevation-point';
+  const pointHeader = document.createElement('div');
+  pointHeader.className = 'elevation-point-header';
+  const pointTitle = document.createElement('strong');
+  pointTitle.textContent = 'Elevation here';
+  const pointClose = document.createElement('button');
+  pointClose.type = 'button';
+  pointClose.className = 'elevation-point-close';
+  iconControl(pointClose, 'close', 'Close', true);
+  pointClose.onclick = () => {
+    popup.close();
+    map.focus();
+  };
+  pointHeader.append(pointTitle, pointClose);
+  const pointValue = document.createElement('p');
+  pointValue.className = 'elevation-point-value';
+  const pointNote = document.createElement('p');
+  pointNote.className = 'hint';
+  pointNote.textContent = 'Elevation estimated from terrain.';
+  const pointRetry = document.createElement('button');
+  pointRetry.type = 'button';
+  pointRetry.className = 'elevation-point-retry';
+  pointRetry.textContent = 'Try again';
+  pointRetry.onclick = () => {
+    // It leaves as it asks.
+    focusQuietly(pointClose);
+    pointLive.clear();
+    if (pointResult.kind === 'message') pointResult.again?.();
+  };
+  pointBox.append(pointHeader, pointValue, pointNote, pointRetry);
+
+  function pointWords(): string {
+    const result = pointResult;
+    if (result.kind === 'loading') return 'Loading elevation…';
+    if (result.kind === 'value')
+      return `About ${elevationLabel(result.value, units(), locale())}`;
+    return result.kind === 'none' ? 'No elevation data here.' : result.text;
+  }
+  /** The popup comes and goes: what it says is said apart from it. */
+  const pointLive = liveRegion(map.container);
+  const speakPoint = () =>
+    pointLive.say(() => ({
+      words: pointWords(),
+      counting: pointResult.kind === 'message' && pointResult.counting,
+    }));
+  function answerPoint(result: PointResult) {
+    pointResult = result;
+    renderPoint();
+  }
   function renderPoint() {
     if (!pointOpen()) return;
-    const box = document.createElement('div');
-    box.className = 'elevation-point';
-    const header = document.createElement('div');
-    header.className = 'elevation-point-header';
-    const title = document.createElement('strong');
-    title.textContent = 'Elevation here';
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'elevation-point-close';
-    iconControl(close, 'close', 'Close', true);
-    close.onclick = () => {
-      popup.close();
-      map.focus();
-    };
-    header.append(title, close);
-    const value = document.createElement('p');
-    value.className = 'elevation-point-value';
-    value.setAttribute('role', 'status');
-    const result = pointResult;
-    value.textContent =
-      result.kind === 'loading'
-        ? 'Loading elevation…'
-        : result.kind === 'value'
-          ? `About ${elevationLabel(result.value, units(), locale())}`
-          : result.kind === 'none'
-            ? 'No elevation data here.'
-            : result.text;
-    box.append(header, value);
-    if (result.kind === 'value') {
-      const note = document.createElement('p');
-      note.className = 'hint';
-      note.textContent = 'Elevation estimated from terrain.';
-      box.append(note);
-    }
-    popup.setContent(box);
+    const words = pointWords();
+    pointValue.textContent = words;
+    pointNote.hidden = pointResult.kind !== 'value';
+    pointRetry.hidden = !(pointResult.kind === 'message' && pointResult.again);
+    popup.setContent(pointBox);
+    speakPoint();
   }
-
   async function askPoint(coord: Coord, retryAfterLimit: boolean) {
     pointController?.abort();
     const controller = new AbortController();
     pointController = controller;
     const current = () => pointController === controller && pointOpen();
-    pointResult = { kind: 'loading' };
-    renderPoint();
+    answerPoint({ kind: 'loading' });
     try {
       const [value] = await fetchElevations(
         deps.endpoint(),
@@ -490,59 +522,52 @@ export function setupElevation(
         current,
       );
       if (!current()) return;
-      pointResult =
+      answerPoint(
         value === null || value === undefined
           ? { kind: 'none' }
-          : { kind: 'value', value };
+          : { kind: 'value', value },
+      );
     } catch (error) {
       if (!current() || (error as Error).name === 'AbortError') return;
       if (error instanceof UsageLimitError) {
-        let first = true;
+        let counting = false;
         cancelPointWait = countdown(
           error.wait,
           (seconds) => {
             if (!current()) return cancelPointWait();
-            pointResult = {
-              kind: 'message',
-              text: `Elevation usage limit reached. ${retryIn(seconds * 1000)}`,
-            };
-            renderPoint();
-            // Announced once, not every second.
-            if (!first)
-              popup.element
-                .querySelector('[role=status]')
-                ?.setAttribute('aria-busy', 'true');
-            first = false;
+            const text = `Elevation usage limit reached. ${retryIn(seconds * 1000)}`;
+            answerPoint({ kind: 'message', text, counting });
+            counting = true;
           },
           () => {
             if (!current()) return;
             if (retryAfterLimit) void askPoint(coord, false);
-            else {
-              pointResult = {
+            else
+              answerPoint({
                 kind: 'message',
                 text: 'Elevation usage limit reached.',
-              };
-              renderPoint();
-            }
+                again: () => void askPoint(coord, false),
+              });
           },
         );
         return;
       }
-      pointResult = {
+      answerPoint({
         kind: 'message',
         text:
           error instanceof Error
             ? error.message
             : 'Elevation unavailable. Try again.',
-      };
+        again: () => void askPoint(coord, true),
+      });
     }
-    renderPoint();
   }
 
   popup.onClose = () => {
     pointController?.abort();
     pointController = undefined;
     cancelPointWait();
+    pointLive.clear();
   };
 
   /** Climbs in route order; one is marked as the hardest by score. */
@@ -734,6 +759,8 @@ export function setupElevation(
     /** Elevation of one map point, from the point menu. */
     queryPoint(coord: Coord) {
       cancelPointWait();
+      // Another place is another answer, the same words included.
+      pointLive.clear();
       popup.show(coord);
       void askPoint(coord, true);
     },
@@ -749,6 +776,22 @@ export function setupElevation(
       if (!levelled) return null;
       const source: ElevationSource = fromService ? 'terrain' : 'recorded';
       return { profile: levelled, source };
+    },
+    /**
+     * Why the route on screen has no profile to show: it loads, waits, failed
+     * or has no data. Null when it has one, or none was asked for.
+     */
+    status(): LegendStatus | null {
+      if (!route || !line.text) return null;
+      const { text, error, counting } = line;
+      return {
+        // Its button says the rest.
+        text: error ? text.replace(/ Try again\.$/, '') : text,
+        counting,
+        // Elevation's own line says it, while it shows.
+        saidElsewhere: status.checkVisibility(),
+        ...(error && { retry: () => void load() }),
+      };
     },
     /** The profile of the current route is being asked for. */
     loading: () =>

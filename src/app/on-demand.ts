@@ -19,13 +19,19 @@ import { loadWords } from './words';
 /** What a part of the page that could not load says. */
 export const OFFLINE_PART =
   'This needs a connection. Try again when you are back online.';
-/** Loads a part once; one that failed to load is tried again when next used. */
-export function onDemand<T>(load: () => Promise<T>): () => Promise<T | null> {
+/**
+ * Loads a part once; one that failed to load is tried again when next used.
+ * Plan says that it could not, unless it was `quiet`: loaded ahead, with
+ * nobody waiting for it, or for an area that says so itself.
+ */
+export function onDemand<T>(
+  load: () => Promise<T>,
+): (quiet?: boolean) => Promise<T | null> {
   let loading: Promise<T> | null = null;
-  return () =>
+  return (quiet = false) =>
     (loading ??= load()).catch(() => {
       loading = null;
-      planner.say(OFFLINE_PART);
+      if (!quiet) planner.say(OFFLINE_PART);
       return null;
     });
 }
@@ -84,7 +90,7 @@ export function prepareParts(): void {
     void rest.load().catch(failed);
     void loadWords().catch(failed);
   });
-  afterMap(() => void navigation());
+  afterMap(() => void navigation(true));
   // Only an imported track is ever compared with the roads.
   const compared = () => {
     if (!planner.snapshot().isImported) return;

@@ -11,9 +11,9 @@ export type SnackbarKind = 'success' | 'info' | 'warning' | 'error';
 /** How long a snackbar shows. */
 const SHOWN_MS = 8000;
 /**
- * The wait between a move of the live region, or the close of a dialog that
- * kept it inert, and its words: a screen reader says only what changes in a
- * region it already knows.
+ * The wait between a move of the live region, its making included, or the
+ * close of a dialog that kept it inert, and its words: a screen reader says
+ * only what changes in a region it already knows.
  */
 const SAY_AFTER_MOVE_MS = 100;
 
@@ -166,7 +166,8 @@ function ensureRegion(): HTMLElement {
   said.className = 'sr-only';
   said.setAttribute('role', 'status');
   region.append(said);
-  document.body.append(region);
+  // Its first words wait too, for it to be known.
+  place(document.body);
   document.addEventListener(
     'close',
     (event) => {
@@ -213,10 +214,7 @@ function leave(slide: boolean) {
  * already or not, can still be read on its bar.
  */
 export function say(message: string) {
-  // With no bar to show, a region just made waits as one just moved.
-  const moved = region?.parentElement !== host();
-  ensureRegion();
-  if (moved) place(host());
+  if (ensureRegion().parentElement !== host()) place(host());
   bar?.querySelector('.snackbar-message')?.removeAttribute('aria-hidden');
   alone = true;
   speak(message);

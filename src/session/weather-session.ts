@@ -16,7 +16,8 @@ import type { PlannerSession } from './planner-session';
 import { Store } from './store';
 
 export interface WeatherView {
-  status: { text: string; error: boolean };
+  /** `counting`: the seconds of a wait already said go by. */
+  status: { text: string; error: boolean; counting?: boolean };
   /** There is a route and no departure: the weather asks for one. */
   wantsDeparture: boolean;
   /** Try again shows. */
@@ -285,10 +286,14 @@ export class WeatherSession extends Store<WeatherView> {
       // The countdown, then one retry; refused again, only the button.
       const again = !this.limitRetried;
       this.limitRetried = true;
+      let counting = false;
       this.cancelLimit = countdown(
         error.wait,
-        (seconds) =>
-          this.say(`Weather usage limit reached. ${retryIn(seconds * 1000)}`),
+        (seconds) => {
+          const text = `Weather usage limit reached. ${retryIn(seconds * 1000)}`;
+          this.show({ ...NOTHING, status: { text, error: false, counting } });
+          counting = true;
+        },
         () => {
           if (again) void this.ask(this.trip() ?? trip);
           else this.say('Weather usage limit reached.', true, true);

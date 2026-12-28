@@ -3140,6 +3140,8 @@ test("Sync now leaves a notice, an Undo and what an import said as they are, and
   await openArea(page, 'settings');
   await page.locator('#backup-routes').click();
   await expect(notice).toHaveText('Backup download started.');
+  // The first notice of the page is said a moment after it shows.
+  await page.clock.runFor(100);
   await openFavorites(page);
   await page.locator('#favorite-list .library-row button').last().click();
   const deleted = page.locator('#favorite-status');

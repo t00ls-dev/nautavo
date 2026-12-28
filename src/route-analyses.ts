@@ -115,7 +115,10 @@ export function setupRouteAnalyses(
       attributes.want();
     },
     structures: () => roadViews()?.structures ?? null,
-    onStatus: deps.onChange,
+    onStatus: () => {
+      overlays.restate();
+      deps.onChange();
+    },
   });
   const attributes = setupRoadAttributes({
     state: deps.state,
@@ -252,6 +255,9 @@ export function setupRouteAnalyses(
     activityRanges: (activity) =>
       gradeRanges(activityProfile(activity), 'recorded'),
     activate: () => elevation.want(),
+    // The scale alone would be one with no color on the route. An activity has
+    // its own altitude, with nothing to wait for.
+    legendStatus: () => (deps.activity() ? null : elevation.status()),
   });
   overlays.register({
     id: 'surface',
@@ -422,7 +428,11 @@ export function setupRouteAnalyses(
     legendStatus: () => {
       const status = attributes.status();
       if (status) return status;
-      if (elevation.loading()) return { text: 'Loading elevation…' };
+      if (elevation.loading())
+        return {
+          text: 'Loading elevation…',
+          saidElsewhere: !!elevation.status()?.saidElsewhere,
+        };
       if (!elevation.profile())
         return { text: 'Grades not checked: elevation unavailable.' };
       if (!attributes.loaded()) return null;
