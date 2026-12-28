@@ -781,7 +781,7 @@ for (const [width, height] of [
       await field(page).click();
       await expect(options(page)).toHaveCount(5);
       // What the field takes is said whole at the narrowest, and the list,
-      // which the arrows go through, is no stop of the Tab key.
+      // a stop of the Tab key where it scrolls, has a name.
       if (width === 320)
         expect(
           await field(page).evaluate((input: HTMLInputElement) => {
@@ -798,9 +798,8 @@ for (const [width, height] of [
             );
           }),
         ).toBeGreaterThanOrEqual(0);
-      await expect(page.locator('.point-search').first()).toHaveAttribute(
-        'tabindex',
-        '-1',
+      await expect(page.locator('.point-search').first()).toHaveAccessibleName(
+        language === 'pt' ? 'Busca do ponto 1' : 'Search of point 1',
       );
       expect(await badlyLaid(page, '#points li')).toEqual([]);
       await field(page).fill(TYPED);

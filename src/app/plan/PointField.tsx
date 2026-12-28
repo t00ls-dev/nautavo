@@ -547,9 +547,12 @@ export function PointField({
             />
           ) : null}
         </form>
-        {/* It scrolls with the arrows, which go through its choices: no stop of
-            the Tab key. */}
-        <div className="point-search" tabIndex={-1}>
+        {/* Tab stops at it where it scrolls, so it has a name. */}
+        <div
+          className="point-search"
+          role="group"
+          aria-label={t(`Search of point ${index + 1}`)}
+        >
           {/* The panel's own status, out of reach behind the search screen, is
               what says it elsewhere. */}
           <p

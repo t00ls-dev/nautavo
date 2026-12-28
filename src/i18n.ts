@@ -1105,6 +1105,7 @@ const patterns: Words['patterns'] = [
   [/^Location of point (\d+)$/, (n) => `Local do ponto ${n}`],
   [/^Clear location of point (\d+)$/, (n) => `Limpar local do ponto ${n}`],
   [/^Results for point (\d+)$/, (n) => `Resultados do ponto ${n}`],
+  [/^Search of point (\d+)$/, (n) => `Busca do ponto ${n}`],
   [
     /^Set (the start|the destination|stop \d+) on the map$/,
     (p) =>

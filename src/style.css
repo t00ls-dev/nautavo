@@ -1151,17 +1151,17 @@ body:not(.plan-empty) .point-box {
 .point-location-form input:focus-visible {
   outline-offset: -3px;
 }
-/* Beside Reverse, on the line of the two points, and not under it. */
+/* In use, it ends before Reverse, on the line of the two points, so that its
+   ring does not pass under that; its words stay where they are. */
 .two li:not(.searching) .point-location-form input:focus-visible {
-  outline: none;
+  width: calc(100% - 54px);
+  padding-right: calc(var(--aside) - 50px);
 }
-.two li:not(.searching) .point-location-form:has(input:focus-visible)::after {
-  content: '';
-  position: absolute;
-  inset: 0 54px 0 0;
-  border: 3px solid var(--color-focus);
-  border-radius: var(--radius-large);
-  pointer-events: none;
+.two
+  li:not(.searching)
+  .point-location-form
+  input:focus-visible:not(:placeholder-shown, :read-only) {
+  padding-right: calc(var(--aside) - 10px);
 }
 /* The grip and the remove button leave a stop's field its words at 320 px. */
 #points li:has(.point-remove) .point-location-form input:placeholder-shown {
