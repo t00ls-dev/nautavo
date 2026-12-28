@@ -516,6 +516,8 @@ test.describe('bottom sheet', () => {
   }) => {
     await mockRouting(page);
     await page.goto(base);
+    // Of two presses before the app answers, only the last one is kept.
+    await taken(page);
     // The empty planner has no route actions yet (#306), only Import with
     // its words, and its closed sheet keeps the prompt.
     await expect(page.locator('#save-route')).toBeHidden();
@@ -1714,7 +1716,8 @@ test.describe('point fields on the sheet', () => {
     const sheetTop = Math.round(
       (await page.locator('.sheet').boundingBox())!.y,
     );
-    expect(Number(await field.getAttribute('data-sheet-top'))).toBe(sheetTop);
+    // Written once, by the task after the focus, which may still be to come.
+    await expect(field).toHaveAttribute('data-sheet-top', String(sheetTop));
     await expect(page.locator('body')).not.toHaveClass(/sheet-raising/);
   });
 

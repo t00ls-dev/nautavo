@@ -2127,6 +2127,10 @@ test('mark in Saved routes a refused edit of a synced route and a route only her
     sync: { active: true, email: ADDRESS },
     rows: { routes: [record(), serra, travessia] },
     viewport: { width: 320, height: 800 },
+    // The last check is told without its date, on its own day: it does not end
+    // during the test.
+    beforeReload: (page) =>
+      page.clock.install({ time: '2026-12-05T12:00:00Z' }),
   });
   await openSavedRoutes(page);
   // The account's answers to both sends, kept for the revisions sent; the
