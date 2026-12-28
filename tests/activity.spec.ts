@@ -4,6 +4,7 @@ import {
   boxSettled,
   coveredControls,
   hearPage,
+  limited,
   mockRouting,
   routeReady,
   said,
@@ -1137,3 +1138,32 @@ for (const language of ['en', 'pt'] as const)
       expect(heard).not.toContain(loaded);
       expect(heard).not.toContain(failed);
     });
+
+for (const language of ['en', 'pt'] as const)
+  test(`an activity opened while Grade's usage limit counts down does not say the wait again, in ${language} (#563)`, async ({
+    page,
+  }) => {
+    await setup(page, language);
+    await mockRouting(page);
+    await page.route('**/v1/elevation?**', (r) => r.fulfill(limited(60)));
+    await page.goto(twoPointLink(language));
+    await routeReady(page);
+    await chooseColoring(page, 'grade');
+    const legend = page.locator('.route-legend-status');
+    const wait = language === 'pt' ? 'Limite de uso' : 'usage limit';
+    await expect(legend).toContainText(wait);
+    // Seconds go by after the one that was said.
+    const first = await legend.textContent();
+    await expect(legend).not.toHaveText(first!);
+    await page.waitForTimeout(300);
+    await hearPage(page);
+    await importActivity(page);
+    await expect(page.locator('#activity')).toBeVisible();
+    await page.waitForTimeout(500);
+    await page.locator('#activity-close').click();
+    await expect(legend).toContainText(wait);
+    await page.waitForTimeout(500);
+    expect((await said(page)).filter((words) => words.includes(wait))).toEqual(
+      [],
+    );
+  });

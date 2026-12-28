@@ -24,6 +24,7 @@ import {
   expectSaved,
   mapLibrary,
   hearPage,
+  limited,
   heardOnce,
   said,
 } from './app-helpers';
@@ -2856,15 +2857,6 @@ test('weather markers leave route endpoint controls clickable', async ({
   );
 });
 
-/** A refusal for `seconds`, exposed as a script of another origin reads it. */
-const limited = (seconds: number) => ({
-  status: 429,
-  headers: {
-    'Retry-After': String(seconds),
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Expose-Headers': 'Retry-After',
-  },
-});
 /** Whether each part of `selector` is inside it and the screen, uncut. */
 const whole = (page: Page, selector: string) =>
   page.locator(selector).evaluate((box) => {

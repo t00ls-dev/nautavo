@@ -180,6 +180,15 @@ export const serverFailure = {
   status: 502,
   json: { message: 'The routing server did not answer correctly.' },
 };
+/** A refusal for `seconds`, exposed as a script of another origin reads it. */
+export const limited = (seconds: number) => ({
+  status: 429,
+  headers: {
+    'Retry-After': String(seconds),
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Expose-Headers': 'Retry-After',
+  },
+});
 export const parisRegion = { city: 'Paris', latitude: 48.85, longitude: 2.35 };
 /** Answers the region endpoint with `answer`, or as unavailable without one. */
 export async function mockRegion(page: Page, answer?: object) {

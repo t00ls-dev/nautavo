@@ -255,8 +255,14 @@ export function setupRouteOverlays(
   }).observe(map.container);
   /** Says what the legend does: an open panel hides the legend on phones. */
   const live = liveRegion(map.container);
-  /** The coloring last spoken of, its status then, and what was said of it. */
-  let spoken: { id?: string; status?: string; words: string } = { words: '' };
+  /** The coloring last spoken of, its status then, what was said of it and
+   * whether that counts down. */
+  let spoken: {
+    id?: string;
+    status?: string;
+    words: string;
+    counting?: boolean | undefined;
+  } = { words: '' };
   function speakLegend() {
     live.say(() => {
       // An activity has nothing to wait for: the route's legend goes on from
@@ -273,8 +279,13 @@ export function setupRouteOverlays(
       } else if (!same) words = '';
       // What it waited for came, and its colors show.
       else if (spoken.status) words = `${label} loaded.`;
-      spoken = { id, words, ...(status && { status: status.text }) };
-      return { words, counting: status?.counting };
+      const counting = status?.counting;
+      return (spoken = {
+        id,
+        words,
+        counting,
+        ...(status && { status: status.text }),
+      });
     });
   }
   /** The coloring whose legend shows, and whether its folded list is open. */
