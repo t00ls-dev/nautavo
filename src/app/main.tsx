@@ -154,7 +154,12 @@ async function start() {
   map.start();
   // As its files come, each in a turn of its own.
   whenIdle(() => behind.draw());
-  whenIdle(() => device.start());
+  whenIdle(() => {
+    // Not again at a first route after it: a speed chosen meanwhile, which a
+    // browser may refuse to keep, would be lost.
+    routed();
+    device.start();
+  });
 
   // 3. The rest.
   prepareParts();
