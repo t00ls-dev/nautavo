@@ -215,6 +215,7 @@ export function setupNavigation(deps: {
   iconControl($('nav-stop'), 'close', 'End');
   $('nav-stop').title = 'End navigation';
   $('nav-stop').setAttribute('aria-label', 'End navigation');
+  iconControl($('nav-notice-close'), 'close', 'Close', true);
   $('nav-notice')
     .querySelector('.nav-notice-experimental')!
     .prepend(icon('info'));
@@ -1530,15 +1531,22 @@ export function setupNavigation(deps: {
       start(true);
     }
   }
+  // Back to planning, as Escape: nothing starts and nothing is kept.
+  $('nav-notice-close').onclick = () => {
+    notice.close();
+    button.focus();
+  };
   // Planning comes first: the notice offers the route to a navigation app
   // through the Export menu instead. The click stops here, or the menu's own
   // click-outside handler would close it at once.
   $('nav-notice-export').onclick = (event) => {
     event.stopPropagation();
+    switches.keepNotice();
     notice.close();
     $('export').click();
   };
   $('nav-notice-start').onclick = () => {
+    switches.keepNotice();
     if (hide.checked) switches.hideNotice();
     notice.close();
     track('navigation_started');

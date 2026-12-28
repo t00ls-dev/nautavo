@@ -8,6 +8,7 @@ import {
 import { closeDevices, device } from './account-browser';
 import { activityGpx, ride } from './activity-fixture';
 import {
+  drawIn,
   COMPUTER,
   coveredControls,
   geocodeRoute,
@@ -793,11 +794,7 @@ for (const [width, height] of [
     }) => {
       const page = await plan(browser, { size: { width, height }, language });
       // The widest font of the machines this runs on (docs/TESTING.md).
-      await page.evaluate(() => {
-        const sheet = new CSSStyleSheet();
-        sheet.replaceSync('* { font-family: "DejaVu Sans" !important; }');
-        document.adoptedStyleSheets.push(sheet);
-      });
+      await drawIn(page, 'DejaVu Sans');
       expect(await badlyLaid(page, '#route-panel')).toEqual([]);
       await field(page).click();
       await expect(options(page)).toHaveCount(5);

@@ -7,6 +7,7 @@ import {
   TOO_MANY_CODES,
 } from '../../account-client';
 import { downloadAccountData } from '../../account-data';
+import { typeOver } from '../../account-fields';
 import { CODE_WAIT } from '../../account-format';
 import {
   isCode,
@@ -402,10 +403,10 @@ export class AccountStore extends Store<AccountView> {
     if (address) this.tried.add(address);
     this.show({ byItself: false });
   }
-  /** Back to the code, selected, so typing replaces it. */
+  /** Back to the code, which typing replaces. */
   private correctCode(): void {
     this.show({ wrongCode: true });
-    focusOn('account-otp').select();
+    typeOver(focusOn('account-otp'));
   }
 
   /** Asks for the first code, for the address typed. */
