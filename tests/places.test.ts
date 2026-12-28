@@ -732,6 +732,31 @@ describe('what is near, and the whole name of the street', () => {
       ]);
   });
 
+  // The state's whole name is the capital's too.
+  it.each([
+    ['Rua Augusta', '100', 'Campinas', 'São Paulo'],
+    ['Rua do Bonfim', '10', 'Niterói', 'Rio de Janeiro'],
+  ])(
+    '%s, %s in %s, %s goes before the one of the capital',
+    (street, number, city, state) => {
+      const { coord } = place({});
+      const capital = at(street, number, { city: state, state, coord });
+      const town = at(street, number, {
+        city,
+        state,
+        coord: [coord[0] + 0.5, coord[1]],
+      });
+      const leads = (text: string) =>
+        rankPlaces(text, [capital, town], coord)[0].display_name;
+      for (const query of orders(street, number)) {
+        expect(leads(`${query}, ${city}, ${state}`), query).toContain(city);
+        expect(leads(`${query}, ${city}`), query).toContain(city);
+        for (const text of [query, `${query}, ${state}`])
+          expect(leads(text), text).not.toContain(city);
+      }
+    },
+  );
+
   // The plain name without the number, in another town: in the state too, whose
   // name is the city's.
   it.each([

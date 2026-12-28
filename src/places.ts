@@ -829,7 +829,12 @@ export function rankPlaces(
         (cityWords.length > 0 &&
           cityWords.every((word) => words.includes(word)) &&
           !cityWords.every((word) => roadWords.includes(word))),
-      says(place.state) || (where.includes(short) && letters.has(short)),
+      // São Paulo is a city and its state: one name, counted once, and the
+      // city's while that city is among the places found.
+      (says(place.state) &&
+        fold(place.state) !== fold(city) &&
+        (says(city) || !cities.has(fold(place.state)))) ||
+        (where.includes(short) && letters.has(short)),
       countryCalled(place).some(says),
       says(district) && (near || !MIDDLE.has(fold(district))),
     ].filter(Boolean).length;
