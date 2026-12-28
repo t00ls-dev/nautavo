@@ -19,6 +19,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 ### Fixed
 
 - Before you go has a close button, which returns to planning without starting navigation. Closed that way or with Escape, it no longer keeps the options changed in it.
+- A route opened by a link shows its distance, times and speed in your units and at your speed from the start, instead of changing them a moment later.
 - With the phone sideways, the legend of the route's colors shows beside the open route panel.
 - A wrong code is marked by the red border of its boxes alone, no longer by a dark band over the digits. Typing still replaces it.
 - Screen readers now say what they missed: Plan's status while the route panel is closed, how Grade, Surface, Crossings, Shoulder and Attention load or fail on the map, the points of a route that are off the road, and each answer of Elevation here. The wait for the weather's usage limit is no longer read again every second.
@@ -29,6 +30,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - Download my account data says that the download started. Signing out without a connection says that the account's session still has to end, with the page open.
 - On a slow phone or connection, a button pressed while the page is still starting is no longer ignored. More and Import open at once, and the others do their work as soon as the page can.
 - On a phone with a keyboard, a link reached with Tab in Help, What's new and the other pages of text no longer stays hidden behind the bar at the bottom.
+- Beside Saved, My account, Settings and Help, the map's tools are gray, menus and hint included, since the map answers only in Plan. They come back as they were there.
 
 ## 2026-12-27
 

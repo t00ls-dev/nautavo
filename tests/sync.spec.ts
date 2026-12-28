@@ -503,9 +503,11 @@ test('an edit made here later is kept, and settles its entry only once the accou
   await readLaterVersion(page);
   requests.length = 0;
   await page.reload();
+  // The line reads the same before the sync starts: its requests first.
+  await expect
+    .poll(() => requests)
+    .toEqual(expect.arrayContaining(['POST', after('')]));
   await settledUnread(page, 'Not synced yet');
-  expect(requests).toContain('POST');
-  expect(requests).toContain(after(''));
   expect(await routeHere(page, uuid(3))).toEqual(edited);
   expect(await unreadIds(page)).toEqual([
     `route ${uuid(3)}`,
@@ -550,9 +552,11 @@ test('a deletion made here later is never undone, sent or not, and settles only 
   await readLaterVersion(page);
   requests.length = 0;
   await page.reload();
+  // The line reads the same before the sync starts: its requests first.
+  await expect
+    .poll(() => requests)
+    .toEqual(expect.arrayContaining(['POST', after('')]));
   await settledUnread(page, 'Not synced yet');
-  expect(requests).toContain('POST');
-  expect(requests).toContain(after(''));
   expect(await routeHere(page, uuid(3))).toEqual(mark);
   expect(await unreadIds(page)).toHaveLength(2);
 

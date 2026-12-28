@@ -2968,6 +2968,9 @@ test('keep the space the account confirmed for a request taken when the next one
       ),
   });
   await openAccount(page);
+  // Before the sync starts the line is not "Syncing…" either: the second
+  // request first, then the sync's end.
+  await expect.poll(() => posts).toBe(2);
   await expect(page.locator('#account-synced')).not.toHaveText('Syncing…');
   expect(posts).toBe(2);
   // The account took the first request's route alone.
@@ -5005,6 +5008,38 @@ for (const deleting of [false, true])
     await expect(otp).toBeFocused();
     await page.keyboard.type('8');
     await expect(otp).toHaveValue('8');
+  });
+
+for (const deleting of [false, true])
+  test(`a digit composed by the keyboard starts a new code once after a refused one (the ${deleting ? 'deletion' : 'sign-in'})`, async ({
+    browser,
+  }) => {
+    const { page, otp, refuse } = await refusing(browser, deleting);
+    const keyboard = await page.context().newCDPSession(page);
+    const compose = (text: string) =>
+      keyboard.send('Input.imeSetComposition', {
+        text,
+        selectionStart: text.length,
+        selectionEnd: text.length,
+      });
+    for (const [code, steps] of [
+      ['123456', ['4']],
+      ['234567', ['4', '48']],
+      ['345678', ['0', '04', '048', '0482', '04829']],
+    ] as const) {
+      await refuse(code);
+      for (const text of steps) {
+        await compose(text);
+        await expect(otp).toHaveValue(text);
+      }
+      const whole = steps.at(-1)!;
+      await keyboard.send('Input.insertText', { text: whole });
+      await expect(otp).toHaveValue(whole);
+      await expect(otp).not.toHaveAttribute('aria-invalid');
+      expect((await boxesOf(otp)).digits.join('')).toBe(whole);
+      await page.keyboard.type('1');
+      await expect(otp).toHaveValue(`${whole}1`);
+    }
   });
 
 for (const [width, language] of [

@@ -16,6 +16,7 @@
   --color-soft: #e7f3f1;
   --color-text: #1b2934;
   --color-text-muted: #52616d;
+  --color-disabled: #e8edf1;
   /* Text of disabled controls: dimmed, still 5:1 on light surfaces. */
   --color-text-disabled: #586673;
   --color-border: #cbd4dc;
@@ -155,7 +156,7 @@ button:hover,
 }
 button:disabled {
   border-color: var(--color-border);
-  background: #e8edf1;
+  background: var(--color-disabled);
   color: var(--color-text-disabled);
   cursor: not-allowed;
 }
@@ -809,14 +810,14 @@ header button.icon-control {
     bottom: auto;
   }
   .planner.map-tools-wrapped:not(.panel-closed):not(.map-fullscreen):not(
-      :has(.map-history > :enabled)
+      :has(.map-history > :not([disabled]))
     )
     :is(.map-note, .map-notice) {
     padding: 6px 12px;
     line-height: 1.3;
   }
   .planner.map-tools-wrapped:not(.panel-closed):not(.map-fullscreen):not(
-      :has(.map-history > :enabled)
+      :has(.map-history > :not([disabled]))
     )
     .map-notice {
     top: calc(179px + var(--safe-top));
@@ -2967,7 +2968,7 @@ input[aria-invalid='true'] ~ .code-box.current {
 :is(.account-flow, .account-delete-sheet)
   .account-action[aria-disabled='true'] {
   border-color: var(--color-border);
-  background: #e8edf1;
+  background: var(--color-disabled);
   color: var(--color-text-disabled);
   cursor: not-allowed;
 }
@@ -3850,6 +3851,40 @@ dialog.nav-notice.account-delete-sheet::after {
   height: 18px;
 }
 
+/* Outside Plan the map is a picture: what stands on it to be pressed is
+   disabled by the one element that holds it (MapSection.tsx), and gray over
+   every other look, pressed or chosen; its hint, which asks for a press on the
+   map, is gray with them. The legend's colors are the picture's. */
+#map-controls {
+  display: contents;
+}
+#map-controls:disabled
+  :is(button, #elevation:not([open]) > summary):not(.map-credits-toggle),
+#map-controls:disabled .map-credits-toggle::before,
+#map-controls:disabled ~ .map-note {
+  border-color: var(--color-border);
+  background: var(--color-disabled);
+  color: var(--color-text-disabled);
+}
+#map-controls:disabled :is(.map-credits-toggle, #elevation > summary) {
+  color: var(--color-text-disabled);
+}
+#map-controls:disabled :is(.map-tool-group, #layers-menu) button {
+  box-shadow: none;
+}
+#map-controls:disabled .check {
+  color: var(--color-text-disabled);
+}
+#map-controls:disabled .check input:checked {
+  background: var(--color-border-strong);
+}
+#map-controls:disabled .needle-north {
+  fill: currentColor;
+}
+#map-controls:disabled .layer-thumb {
+  filter: grayscale(1);
+}
+
 /* Phones: the panel is a bottom sheet over a full-screen map. */
 @media (max-width: 759px), (max-height: 500px) {
   body {
@@ -4219,11 +4254,11 @@ dialog.nav-notice.account-delete-sheet::after {
   .map-tool-group.map-more-menu button:focus-visible::after {
     content: none;
   }
-  .map-history > :disabled,
-  .map-history:not(:has(> :enabled)) {
+  .map-history > [disabled],
+  .map-history:not(:has(> :not([disabled]))) {
     display: none;
   }
-  .map-history:has(> :disabled) > :enabled {
+  .map-history:has(> [disabled]) > :not([disabled]) {
     border-radius: 10px;
   }
 }
@@ -4254,7 +4289,7 @@ dialog.nav-notice.account-delete-sheet::after {
   .map-action-control > .map-history {
     grid-area: history;
   }
-  .map-action-control > .map-history:has(> :enabled) {
+  .map-action-control > .map-history:has(> :not([disabled])) {
     display: flex;
   }
   .map-history > :first-child {
@@ -7184,7 +7219,7 @@ body.route-shown #itinerary:not(:has(details[open])) {
     display: flex;
     flex-direction: column;
   }
-  .map-container:has(.elevation-strip #elevation[open]) > #map {
+  .map-container:has(.elevation-strip #elevation[open]) #map {
     flex: 1;
     min-height: 0;
   }
@@ -7373,5 +7408,8 @@ body.route-shown #itinerary ul {
   }
   .account-who:has(> button[aria-disabled='true']) {
     color: GrayText;
+  }
+  #map-controls:disabled .check input:checked {
+    background-color: GrayText;
   }
 }

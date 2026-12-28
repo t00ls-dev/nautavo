@@ -38,6 +38,12 @@ export function enteredOver(
   // Entered after the last digit; a suggestion sets the whole field instead.
   return value.startsWith(code) ? value.slice(code.length) : value;
 }
+/** Selects a refused code, for the browser itself to take what comes next in
+ * place of it: a digit composed by the keyboard would enter twice in a field
+ * written meanwhile. */
+export function selectRefused(input: HTMLInputElement): void {
+  if (refused.delete(input)) input.select();
+}
 /** The keys that go from a refused code, or copy it, need it selected first:
  * then each does what it does to a selection. */
 export function selectForKey(
@@ -46,7 +52,7 @@ export function selectForKey(
 ): void {
   const goes = /^(Arrow|Home$|End$|Delete$)/.test(key);
   const copies = (ctrlKey || metaKey) && /^[cx]$/i.test(key);
-  if ((goes || copies) && refused.delete(input)) input.select();
+  if (goes || copies) selectRefused(input);
 }
 /**
  * Tells `show` what is selected in a code's field, null while it has no focus,
