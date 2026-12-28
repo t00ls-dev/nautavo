@@ -338,7 +338,7 @@ export async function device(
     seen?: (path: string) => void;
     /** What the device gets instead of the Worker's answer. */
     answer?: Answer;
-    beforeReload?: (page: Page) => void;
+    beforeReload?: (page: Page) => void | Promise<void>;
     language?: string;
     viewport?: { width: number; height: number };
     /** A touch screen: a coarse pointer with no hover. */
@@ -365,8 +365,13 @@ export async function device(
   await page.goto(options.site ?? base);
   await setLanguage(page, options.language ?? 'en');
   await libraryReady(page);
+  // This page never syncs what is written past it: its own sync may start
+  // only now, and what it leaves would pass for the next page's.
+  await page.evaluate(() => {
+    navigator.locks.request = () => new Promise<never>(() => {});
+  });
   await putRows(page, options.rows ?? {}, options.sync);
-  options.beforeReload?.(page);
+  await options.beforeReload?.(page);
   await page.reload();
   await taken(page);
   return page;
