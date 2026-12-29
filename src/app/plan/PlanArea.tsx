@@ -177,7 +177,6 @@ function StartOptions() {
         <Icon name="upload" />
         <strong>{t('Import a file')}</strong>
         <span>{t('GPX, FIT or TCX')}</span>
-        <Icon name="chevron" className="action-chevron" />
       </button>
     </section>
   );

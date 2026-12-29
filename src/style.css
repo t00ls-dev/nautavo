@@ -7488,15 +7488,15 @@ body.plan-empty .import-button .button-label {
   width: 25px;
   height: 25px;
 }
-.start-options .action-chevron {
+.start-options button .button-icon.action-chevron {
   grid-column: 3;
   width: 18px;
   height: 18px;
   color: var(--color-border-strong);
   transform: rotate(90deg);
 }
-/* In the bar, its icon and words are centered, with no chevron: it opens the
-   device's files, not another place of the app. */
+/* In the bar, its icon and words are centered. Import has no chevron there or
+   in the box: it opens the device's files, not another place of the app. */
 body.plan-empty .export-actions .import-button {
   grid-template-columns: 25px minmax(0, auto);
   justify-content: center;
