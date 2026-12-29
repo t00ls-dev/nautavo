@@ -436,12 +436,20 @@ header button.icon-control {
 .planner {
   --nav-rail: 0px;
   --nav-block: 0px;
-  --app-h: calc(100dvh - var(--nav-block));
+  --app-h: calc(var(--view-height, 100dvh) - var(--nav-block));
   --main-safe-bottom: env(safe-area-inset-bottom, 0px);
   --panel-width: 400px;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
+}
+/* The app's box is the browser's fixed area, which follows its address bar: the
+   one measure of the navigation bar and of what ends above it. `--view-top`,
+   `--view-gap` and `--view-height` are set only where what shows differs from
+   it (src/screen-keyboard.ts). */
+.planner > #app {
+  position: fixed;
+  inset: var(--view-top, 0px) 0 var(--view-gap, 0px);
 }
 .planner main {
   position: relative;
@@ -514,6 +522,9 @@ header button.icon-control {
   position: fixed;
   display: none;
   background: var(--color-subtle);
+}
+.planner .app-nav {
+  position: absolute;
 }
 .app-nav :is(button, a) {
   display: flex;
@@ -691,8 +702,8 @@ header button.icon-control {
   }
   .more-menu {
     right: calc(8px + env(safe-area-inset-right, 0px));
-    bottom: calc(var(--nav-bar) + 8px);
-    max-height: calc(100dvh - var(--nav-bar) - 16px);
+    bottom: calc(var(--nav-bar) + var(--view-gap, 0px) + 8px);
+    max-height: calc(var(--view-height, 100dvh) - var(--nav-bar) - 16px);
   }
   .app-nav :is(button, a) {
     position: relative;
@@ -4138,6 +4149,23 @@ dialog.nav-notice.account-delete-sheet::after {
     border-radius: var(--radius);
     font-size: 16px;
   }
+  /* The hint of the empty field, where its placeholder would be. */
+  .point-hint {
+    position: absolute;
+    top: 14px;
+    right: 20px;
+    left: 102px;
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: 16px;
+    line-height: 46px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  input:not(:placeholder-shown) ~ .point-hint {
+    display: none;
+  }
   .searching .point-location-form input:focus {
     outline: 2px solid var(--color-focus);
     outline-offset: -2px;
@@ -7434,6 +7462,18 @@ body.plan-empty .import-button .button-label {
   height: 18px;
   color: var(--color-border-strong);
   transform: rotate(90deg);
+}
+/* In the bar, its icon and words are centered, with the chevron at the end
+   out of their way. */
+body.plan-empty .export-actions .import-button {
+  grid-template-columns: 25px minmax(0, auto);
+  justify-content: center;
+  padding-inline: 26px;
+}
+body.plan-empty .export-actions .import-button .action-chevron {
+  position: absolute;
+  top: calc(50% - 9px);
+  right: 8px;
 }
 /* Marked under a pointer that rests, or while pressed: a finger leaves no
    mark behind on the row it last touched. */

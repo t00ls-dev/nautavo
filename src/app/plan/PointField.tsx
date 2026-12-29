@@ -14,7 +14,7 @@ import { t } from '../../i18n';
 import { COMPACT, compactLayout } from '../../panel';
 import { holdRest } from '../../popup-menu';
 import { defaultPhotonUrl, searchAddress, shortName } from '../../search';
-import { finishTapAfterKeyboard, placeCaret } from '../../screen-keyboard';
+import { finishTapAfterKeyboard } from '../../screen-keyboard';
 import { notify } from '../../snackbar';
 import { distanceUnits } from '../../unit-preferences';
 import { stepDistanceLabel } from '../../units';
@@ -25,12 +25,15 @@ import { adjustOnMap, chooseOnMap, favorites, map, planner } from '../sessions';
 import { useMedia } from '../use-store';
 
 /** Where the search's field has no room for all it takes, in words. */
-const NARROW = '(max-width: 359px)';
+const NARROW = '(max-width: 374px)';
 /** Milliseconds typed coordinates rest before they become the point. */
 const COORDINATES_REST = 600;
 /** What the search says once it has places, which show: it is only heard. */
 const FOUND = 'Choose a place.';
 const SEARCHING = 'Searching…';
+/** A placeholder of no width. On an iPhone the caret of the search's empty field
+ * showed at the end of its placeholder, so the hint there is text of its own. */
+const NO_WIDTH = '\u200b';
 const NOTHING_SAID = { text: '', error: false };
 /** Why a search came to nothing, `otherwise` when the reason is not known. */
 const failure = (error: unknown, otherwise: string): string =>
@@ -255,19 +258,6 @@ export function PointField({
       removeEventListener('keydown', escaped);
       removeEventListener('popstate', left, true);
       wide.removeEventListener('change', widened);
-    };
-  }, [searching]);
-  // The field moved as it became the search, and as the keyboard arrives.
-  useLayoutEffect(() => {
-    if (!searching) return;
-    const place = () => placeCaret(input.current!);
-    let frame = requestAnimationFrame(
-      () => (frame = requestAnimationFrame(place)),
-    );
-    window.visualViewport?.addEventListener('resize', place);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.visualViewport?.removeEventListener('resize', place);
     };
   }, [searching]);
   useLayoutEffect(() => {
@@ -575,13 +565,10 @@ export function PointField({
             ref={input}
             id={`location-${index}`}
             value={point.value}
-            placeholder={t(
-              !searching
-                ? placeholder
-                : narrow
-                  ? 'Address or place'
-                  : 'Address, place or coordinates',
-            )}
+            placeholder={searching ? NO_WIDTH : t(placeholder)}
+            aria-describedby={
+              searching && !point.value ? `hint-${index}` : undefined
+            }
             autoComplete="off"
             aria-label={t(`Location of point ${index + 1}`)}
             aria-invalid={invalid || undefined}
@@ -608,6 +595,15 @@ export function PointField({
               if (done) leave();
             }}
           />
+          {searching ? (
+            <span
+              id={`hint-${index}`}
+              className="point-hint"
+              aria-hidden="true"
+            >
+              {t(narrow ? 'Address or place' : 'Address, place or coordinates')}
+            </span>
+          ) : null}
           <IconButton
             className="point-clear"
             icon="close"

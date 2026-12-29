@@ -1,9 +1,3 @@
-/* The app's root adds no box of its own: src/style.css lays out what is in it
-   as the page's own content. */
-#app {
-  display: contents;
-}
-
 /* Before React (src/app/first.ts): the words in English wait for those in
    Portuguese, and a link's route for React, with nothing said of an empty one. */
 html[data-first='pt'] #app,

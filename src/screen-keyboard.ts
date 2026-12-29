@@ -1,6 +1,7 @@
 import { onControl } from './app-nav';
+import { byId } from './dom';
 import { FIELD } from './focus-ring';
-import { isTap, near, type TouchAt } from './tap-hold';
+import { dragged, isTap, near, type TouchAt } from './tap-hold';
 
 /** The field that kept the focus when its keyboard was put down. */
 let putDown: Element | null = null;
@@ -40,6 +41,61 @@ export function watchKeyboard(): void {
   viewport.addEventListener('resize', update);
   update();
   putDownByTouch();
+  followVisibleArea(viewport);
+}
+
+/** Milliseconds the visible area rests before the planner is fitted to it. */
+const AT_REST = 150;
+/**
+ * Keeps the planner, and so its bar, on what shows of the page. The planner
+ * fills the browser's own fixed area, which follows the address bar as it
+ * folds away and comes back; where that area and what shows still differ once
+ * both rest, as an iPhone may leave them, it takes the difference
+ * (`--view-top`, `--view-gap`), and a page left scrolled by the keyboard goes
+ * back. Nothing moves under a finger, with the keyboard up or on a zoomed page.
+ */
+function followVisibleArea(viewport: VisualViewport): void {
+  const { body } = document;
+  const app = byId('app');
+  let timer: ReturnType<typeof setTimeout>,
+    touched = false,
+    top = 0,
+    gap = 0;
+  const fit = () => {
+    if (touched) return;
+    const free =
+      body.matches('.planner:not(.keyboard-open)') &&
+      Math.abs(viewport.scale - 1) < 0.01;
+    // The planner itself never scrolls.
+    if (free && (window.scrollY || viewport.offsetTop)) window.scrollTo(0, 0);
+    const box = app.getBoundingClientRect();
+    const shown = viewport.offsetTop + viewport.height;
+    top = free ? Math.round(top + viewport.offsetTop - box.top) : 0;
+    gap = free ? Math.round(gap + box.bottom - shown) : 0;
+    const set = (name: string, px: number) =>
+      top || gap
+        ? body.style.setProperty(name, `${px}px`)
+        : body.style.removeProperty(name);
+    set('--view-top', top);
+    set('--view-gap', gap);
+    set('--view-height', Math.round(viewport.height));
+  };
+  const rest = () => {
+    clearTimeout(timer);
+    timer = setTimeout(fit, AT_REST);
+  };
+  viewport.addEventListener('resize', rest);
+  viewport.addEventListener('scroll', rest);
+  window.addEventListener('resize', rest);
+  for (const type of ['touchstart', 'touchend', 'touchcancel'] as const)
+    document.addEventListener(
+      type,
+      (event) => {
+        touched = event.touches.length > 0;
+        if (!touched) rest();
+      },
+      { capture: true, passive: true },
+    );
 }
 
 /** What a touch is for: the field stays as the control's own action has it. */
@@ -78,26 +134,13 @@ function scrolls(target: Element | null, axis: 'x' | 'y'): boolean {
 }
 
 /**
- * Places the caret of an empty field in use again. iOS draws it apart from the
- * page and does not always follow a field that moved, or changed its
- * placeholder, as it took the focus: only a selection that changes moves it,
- * so a character goes in and out. No event follows and the field stays empty.
- */
-export function placeCaret(field: HTMLInputElement): void {
-  if (document.activeElement !== field || field.value) return;
-  field.value = ' ';
-  field.setSelectionRange(1, 1);
-  void field.offsetWidth;
-  field.value = '';
-  field.setSelectionRange(0, 0);
-}
-
-/**
  * Puts the keyboard down as a finger touches beside the field, or drags what
  * cannot scroll. Only the field loses the focus: no touch is taken from the
  * page, and its text and what it searches stay. A control, a scroll, a held
  * finger and a selection keep the keyboard, and only a finger does this,
- * never a change of the viewport.
+ * never a change of the viewport. A drag does it as it starts: gone on with
+ * the keyboard up, it moves the whole page of an iPhone, whose bars then fold
+ * away and leave a band under the app's own (#511).
  */
 function putDownByTouch(): void {
   let field: HTMLElement | null = null,
@@ -105,6 +148,9 @@ function putDownByTouch(): void {
   const at = (event: TouchEvent): TouchAt => {
     const { clientX: x, clientY: y } = event.changedTouches[0];
     return { x, y, time: event.timeStamp };
+  };
+  const leave = (typing: HTMLElement) => {
+    if (document.activeElement === typing) typing.blur();
   };
   const passive = { capture: true, passive: true };
   document.addEventListener(
@@ -124,29 +170,43 @@ function putDownByTouch(): void {
   );
   document.addEventListener('touchcancel', () => (field = null), passive);
   document.addEventListener(
+    'touchmove',
+    (event) => {
+      if (!field || !down) return;
+      const typing = field,
+        now = at(event),
+        target = event.target as Element;
+      // A press on a control may slip a little and still be one.
+      if (target.closest(TAKES) ? near(down, now) : !dragged(down, now)) return;
+      field = null;
+      // In a field, a drag moves the caret or the text.
+      if (
+        target.closest('input, textarea, [contenteditable]') ||
+        getSelection()?.type === 'Range'
+      )
+        return;
+      const axis =
+        Math.abs(now.y - down.y) >= Math.abs(now.x - down.x) ? 'y' : 'x';
+      if (!scrolls(target, axis)) leave(typing);
+    },
+    passive,
+  );
+  document.addEventListener(
     'touchend',
     (event) => {
-      const typing = field,
-        from = down;
+      const typing = field;
       field = null;
-      if (!typing || !from || event.touches.length) return;
+      if (!typing || !down || event.touches.length) return;
       const target = event.target as Element;
-      if (target === typing || getSelection()?.type === 'Range') return;
-      const up = at(event);
-      // Still in place: a tap, or a finger held, which is no drag.
-      if (near(from, up)) {
-        if (!isTap(from, up) || target.closest(TAKES)) return;
-      } else {
-        // In a field, a drag moves the caret or the text.
-        if (target.closest('input, textarea, [contenteditable]')) return;
-        const axis =
-          Math.abs(up.y - from.y) >= Math.abs(up.x - from.x) ? 'y' : 'x';
-        if (scrolls(target, axis)) return;
-      }
+      if (
+        target === typing ||
+        target.closest(TAKES) ||
+        getSelection()?.type === 'Range' ||
+        !isTap(down, at(event))
+      )
+        return;
       // After the click of this touch, so nothing moves from under it.
-      setTimeout(() => {
-        if (document.activeElement === typing) typing.blur();
-      });
+      setTimeout(leave, 0, typing);
     },
     passive,
   );

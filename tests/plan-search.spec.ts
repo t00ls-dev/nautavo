@@ -505,8 +505,7 @@ test('a tap on a field is the search over the whole page, with the focus in that
   await field(page).tap();
   await expect(screen(page)).toBeVisible();
   await expect(field(page)).toBeFocused();
-  await expect(field(page)).toHaveAttribute(
-    'placeholder',
+  await expect(page.locator('.point-hint')).toHaveText(
     'Address, place or coordinates',
   );
   expect(await box(screen(page))).toEqual({ x: 0, y: 0, ...PHONE });
@@ -1472,39 +1471,167 @@ test('a drag over a suggestion chooses nothing, and a single tap chooses it', as
   await expect(field(page)).not.toHaveValue(TYPED);
 });
 
-test('the caret of an empty field is placed again once it is the search', async ({
+for (const [width, language] of [
+  [320, 'en'],
+  [360, 'pt'],
+  [375, 'pt'],
+  [390, 'pt'],
+] as const)
+  test(`the search's empty field has a hint where its text starts, and no placeholder for the caret to follow, at ${width} px (${language})`, async ({
+    browser,
+  }) => {
+    const page = await plan(browser, {
+      size: { width, height: 740 },
+      language,
+    });
+    const native = await field(page).getAttribute('placeholder');
+    await field(page).tap();
+    const hint = page.locator('.point-hint');
+    await expect(hint).toBeVisible();
+    // An iPhone may draw the caret at the placeholder's end: it has no width.
+    await expect(field(page)).toHaveAttribute('placeholder', '\u200b');
+    const words = (await hint.textContent())!;
+    await expect(field(page)).toHaveAccessibleDescription(words);
+    const place = await field(page).evaluate((input) => {
+      const style = getComputedStyle(input);
+      const hint = document.querySelector('.point-hint')!;
+      return {
+        start:
+          input.getBoundingClientRect().left +
+          parseFloat(style.borderLeftWidth) +
+          parseFloat(style.paddingLeft),
+        hint: hint.getBoundingClientRect().left,
+        sizes: [style.fontSize, getComputedStyle(hint).fontSize],
+        cut: hint.scrollWidth - hint.clientWidth,
+      };
+    });
+    expect(place.hint).toBe(place.start);
+    expect(place.sizes[0]).toBe(place.sizes[1]);
+    expect(place.cut).toBeLessThanOrEqual(0);
+    // A press on it is one on the field, and what is typed takes its place.
+    const at = await box(hint);
+    await page.touchscreen.tap(at.x + at.width - 4, at.y + at.height / 2);
+    await expect(field(page)).toBeFocused();
+    await field(page).pressSequentially('Ru');
+    await expect(field(page)).toHaveValue('Ru');
+    await expect(hint).toBeHidden();
+    await expect(field(page)).toHaveAccessibleDescription('');
+    await page.locator('.searching .point-clear').tap();
+    await expect(hint).toBeVisible();
+    await page.locator('.point-back').tap();
+    await expect(hint).toHaveCount(0);
+    await expect(field(page)).toHaveAttribute('placeholder', native!);
+  });
+
+test('a drag puts the keyboard down as it starts, before the page could move', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  const keyboard = await onScreenKeyboard(page);
+  await field(page).tap();
+  await field(page).fill('Ca');
+  await keyboard(300);
+  const session = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
+    session.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: y === undefined ? [] : [{ x: 195, y }],
+    });
+  await touch('touchStart', 480);
+  await touch('touchMove', 476);
+  await expect(field(page)).toBeFocused();
+  await touch('touchMove', 460);
+  await expect(field(page)).not.toBeFocused();
+  await touch('touchEnd');
+  await expect(screen(page)).toBeVisible();
+  await expect(field(page)).toHaveValue('Ca');
+});
+
+test('the bar stays at the end of what shows as the browser bars fold and come back', async ({
   browser,
 }) => {
   const page = await plan(browser);
   await mapReady(page);
-  await page.evaluate(() => {
-    const seen: string[] = [];
-    Object.assign(window, { seen });
-    const select = Object.getOwnPropertyDescriptor(
-      HTMLInputElement.prototype,
-      'setSelectionRange',
-    )!.value as HTMLInputElement['setSelectionRange'];
-    HTMLInputElement.prototype.setSelectionRange = function (...range) {
-      if (this.closest('li.searching')) seen.push(range.slice(0, 2).join());
-      select.apply(this, range);
-    };
-  });
+  const hide = await onScreenKeyboard(page);
+  const bar = page.locator('.app-nav');
+  const ends = async () => {
+    const [nav, main] = [await box(bar), await box(page.locator('main'))];
+    return [main.y, main.y + main.height - nav.y, nav.y + nav.height].map(
+      Math.round,
+    );
+  };
+  // `main` from the top, no space between it and the bar, the bar at the end.
+  const at = (end: number, top = 0) =>
+    expect.poll(ends, { message: `${top} to ${end}` }).toEqual([top, 0, end]);
+  const { height } = PHONE;
+  await at(height);
+  // A browser bar back over the page's fixed area, and folded away again.
+  await hide(60);
+  await at(height - 60);
+  // The same in an area that scrolls, whose scroll is its own.
+  await openArea(page, 'settings');
+  const body = page.locator('.app-area:not([hidden]) .area-body').first();
+  await body.evaluate((area) => (area.scrollTop = 80));
+  await at(height - 60);
+  expect(await body.evaluate((area) => area.scrollTop)).toBeGreaterThan(0);
+  await openArea(page, 'plan');
+  await hide(0);
+  await at(height);
+  expect(
+    await page.evaluate(() =>
+      document.body.style.getPropertyValue('--view-gap'),
+    ),
+  ).toBe('');
+  // More of the page shows than the fixed area has.
+  await hide(-50);
+  await at(height + 50);
+  // A keyboard is no such bar: nothing moves for it, and all is back after.
   await field(page).tap();
-  // Past a character and back: only a selection that changes moves it (iOS).
+  await hide(300);
+  await expect(bar).toBeHidden();
   await expect
     .poll(() =>
-      page.evaluate(() => (window as never as { seen: string[] }).seen),
+      page.evaluate(
+        () => document.querySelector('#app')!.getBoundingClientRect().height,
+      ),
     )
-    .toEqual(expect.arrayContaining(['1,1', '0,0']));
-  await expect(field(page)).toHaveValue('');
-  await expect(field(page)).toBeFocused();
-  await expect(field(page)).toHaveAttribute(
-    'placeholder',
-    'Address, place or coordinates',
-  );
-  await expect(message(page)).toBeEmpty();
-  await field(page).pressSequentially('Ru');
-  await expect(field(page)).toHaveValue('Ru');
+    .toBe(height);
+  await hide(0);
+  await page.locator('.point-back').tap();
+  await expect(bar).toBeVisible();
+  await at(height);
+  // Turned, also with a bar over the page meanwhile.
+  await hide(40);
+  await at(height - 40);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await at(350);
+  await hide(0);
+  await at(390);
+});
+
+test('nothing moves for the browser bars under a finger', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  await mapReady(page);
+  const hide = await onScreenKeyboard(page);
+  const end = async () => {
+    const { y, height } = await box(page.locator('.app-nav'));
+    return y + height;
+  };
+  const session = await page.context().newCDPSession(page);
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: 195, y: 200 }],
+  });
+  await hide(60);
+  await page.waitForTimeout(400);
+  expect(await end()).toBe(PHONE.height);
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  });
+  await expect.poll(end).toBe(PHONE.height - 60);
 });
 
 test('a drag puts the keyboard down though the panel behind the search scrolls', async ({
@@ -1538,6 +1665,37 @@ test('a drag puts the keyboard down though the panel behind the search scrolls',
     await expect(screen(page)).toBeVisible();
   }
 });
+
+/** How far the icon and the words of a button are, as one, from its middle. */
+const offCenter = (button: Locator) =>
+  button.evaluate((whole) => {
+    const { left, right } = whole.getBoundingClientRect();
+    const icon = whole.querySelector('.button-icon')!.getBoundingClientRect();
+    const words = document.createRange();
+    words.selectNodeContents(whole.querySelector('.button-label')!);
+    const end = words.getBoundingClientRect().right;
+    const chevron = whole
+      .querySelector('.action-chevron')!
+      .getBoundingClientRect();
+    if (end > chevron.left + 5) return Infinity;
+    return Math.abs((icon.left + end) / 2 - (left + right) / 2);
+  });
+
+for (const language of ['en', 'pt'] as const)
+  test(`Import is centered in the closed sheet (${language})`, async ({
+    browser,
+  }) => {
+    const page = await plan(browser, { language });
+    await mapReady(page);
+    await page.locator('#panel-toggle').tap();
+    const load = page.locator('#action-bar .import-button');
+    await expect(load).toBeVisible();
+    for (const width of [320, 360, 390, 430]) {
+      await page.setViewportSize({ width, height: 780 });
+      await expect.poll(async () => (await box(load)).width).toBe(width - 32);
+      expect(await offCenter(load), `${width}`).toBeLessThan(1);
+    }
+  });
 
 for (const language of ['en', 'pt'] as const)
   test(`the bar of an activity cuts neither of its buttons (${language})`, async ({
@@ -1581,6 +1739,7 @@ for (const language of ['en', 'pt'] as const)
         box(load),
         box(page.locator('#action-bar .export-actions')),
       ]);
+      expect(await offCenter(load), wide).toBeLessThan(1);
       // Side by side as equals, or one over the other across the bar.
       if (Math.abs(a.y - b.y) < 1)
         expect(b.width, wide).toBeLessThan(a.width * 1.5);
