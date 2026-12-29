@@ -212,6 +212,7 @@ export async function placeName(
   const key = `${base}:${lat},${lon}`;
   const known = placeNames.get(key);
   if (known !== undefined) return known;
+  if (sent && !sent.wanted()) sent.end();
   return nominatim(async () => {
     const params = new URLSearchParams({
       lat,

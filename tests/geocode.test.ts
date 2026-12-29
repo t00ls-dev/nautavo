@@ -504,6 +504,37 @@ describe('the page', () => {
     expect(sent[1][1] - sent[0][1]).toBeGreaterThanOrEqual(1100);
   });
 
+  it('ends a sent search that was left for the name of a moved point', async () => {
+    vi.useFakeTimers({ now: 9_000_000 });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, { signal }: RequestInit) =>
+        url.includes('/search')
+          ? new Promise<Response>((_, reject) =>
+              signal!.addEventListener('abort', () =>
+                reject(signal!.reason as Error),
+              ),
+            )
+          : Promise.resolve(Response.json({})),
+      ),
+    );
+    let current = true;
+    const left = searchAddress(
+      'Silent again',
+      NOMINATIM_URL,
+      undefined,
+      false,
+      () => current,
+    );
+    const dropped = expect(left).rejects.toMatchObject({ name: 'AbortError' });
+    await vi.advanceTimersByTimeAsync(2000);
+    current = false;
+    const named = placeName([1.5, 2.5], NOMINATIM_URL, () => true);
+    await vi.advanceTimersByTimeAsync(2000);
+    await dropped;
+    expect(await named).toBeNull();
+  });
+
   it('lists an address by its street and number, and says it is not exact', async () => {
     const entry = (number?: string) => ({
       display_name: 'As the service writes it',

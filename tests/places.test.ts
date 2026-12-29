@@ -1122,6 +1122,52 @@ describe('a search for a place', () => {
   });
 
   it.each([
+    ['1010 Wien', 'Wien', 'AT'],
+    ['8001 Zürich', 'Zürich', 'CH'],
+    ['Sydney 2000', 'Sydney', 'AU'],
+  ])('takes %s for a postcode by its country', (query, name, countryCode) => {
+    const [result] = rankPlaces(
+      query,
+      [
+        place({
+          name,
+          street: '',
+          city: '',
+          district: '',
+          countryCode,
+          kind: 'region',
+        }),
+      ],
+      RIO,
+    );
+    expect(result.approximate).toBe(false);
+  });
+
+  it.each([
+    ['Vinohradská 12, Praha 3', 'Praha 3', 'region'],
+    ['12 Main Street, Dublin 4', 'Dublin 4', 'region'],
+    ['Nguyen Trai 120, District 5', 'District 5', 'region'],
+    ['Rua das Flores, 120, Terminal 2', 'Terminal 2', 'place'],
+    ['Rua das Flores, 120, Terminal 2', 'Terminal 2 Galeão', 'place'],
+  ] as const)('keeps %s marked at %s', (query, name, kind) => {
+    const [result] = rankPlaces(
+      query,
+      [place({ name, street: '', kind })],
+      RIO,
+    );
+    expect(result.approximate).toBe(true);
+  });
+
+  it.each(['Praha 3', 'Dublin 4'])('takes %s alone as found', (name) => {
+    const [result] = rankPlaces(
+      name,
+      [place({ name, street: '', kind: 'region' })],
+      RIO,
+    );
+    expect(result.approximate).toBe(false);
+  });
+
+  it.each([
     ['Copacabana 370', 'Copacabana', 'region'],
     ['Rua das Laranjeiras, 370', 'Cantina 370', 'place'],
     ['Rua das Flores, 12345', 'Flores', 'region'],

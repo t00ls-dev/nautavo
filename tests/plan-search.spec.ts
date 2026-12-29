@@ -1423,6 +1423,9 @@ test('suggestions for a field left as the window widens say no more that they ar
   await field(page).fill(TYPED);
   await expect(message(page)).toHaveText('Searching…');
   await field(page).blur();
+  // Past the moment a field left keeps its list, which the search's screen
+  // holds beyond it.
+  await page.waitForTimeout(500);
   await page.setViewportSize(COMPUTER);
   await expect(screen(page)).toHaveCount(0);
   release();

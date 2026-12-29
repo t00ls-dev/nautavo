@@ -160,6 +160,9 @@ const HOUSE = list('casa cs');
 /** What ties the words of a name. */
 const TIES = list('the of and de da do das dos del la las los e y');
 const GENERIC = new Set([...TIES, ...STARTS, ...ENDS, ...SIDES, ...TITLES]);
+/** Where a postcode has four digits, as a house number may elsewhere. */
+const FOUR_DIGITS = list('at au be bg ch cy dk hu li lu no nz ph si za');
+
 /** A search read as an address, by the order and the commas of its text. */
 interface Asked {
   /**
@@ -836,8 +839,21 @@ export function rankPlaces(
     });
     const hasNumber = wanted !== undefined && sameNumber(number, wanted);
     const nameHasNumber = numbers.some((n) => wordsOf(name).includes(n));
+    /** A postcode by its digits and country, with no street typed. */
+    const isPostcode = (n: string) =>
+      !asked.told &&
+      (/^\d{5,}$/.test(n) ||
+        (/^\d{4}$/.test(n) &&
+          FOUR_DIGITS.has(place.countryCode.toLowerCase())));
+    // A number neither the name nor the address has, as the house's beside
+    // a district's own (Praha 3).
+    const unmet = numbers.some(
+      (n) =>
+        !wordsOf(name).includes(n) && !sameNumber(number, n) && !isPostcode(n),
+    );
     // A place known by its number (Terminal 2), unless its address has another.
     const known =
+      !unmet &&
       nameHasNumber &&
       !isStreet &&
       (!number || !inStreet) &&
@@ -847,14 +863,12 @@ export function rankPlaces(
     // A name that has the number beside the word typed with it, as Terminal 2
     // Galeão does.
     const inName =
+      !unmet &&
       !isStreet &&
       (!number || !inStreet) &&
       hasNumberedName(words, numbers, name);
-    // Five digits with no street typed are the postcode of the city found.
-    const postcode =
-      !asked.told &&
-      place.kind === 'region' &&
-      numbers.every((n) => /^\d{5,}$/.test(n));
+    // The city found, with its postcode.
+    const postcode = place.kind === 'region' && numbers.every(isPostcode);
     // Whatever else was found, a district or a shop, has not the number.
     const approximate =
       numbers.length > 0 &&
