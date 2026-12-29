@@ -564,15 +564,14 @@ test.describe('bottom sheet', () => {
     await page.goto(base);
     // Of two presses before the app answers, only the last one is kept.
     await taken(page);
-    // The empty planner has no route actions yet (#306), only Import with
-    // its words, and its closed sheet keeps the prompt.
+    // The empty planner has no route actions yet (#306): a file is one of its
+    // ways to start, and its closed sheet keeps Import and the prompt.
     await expect(page.locator('#save-route')).toBeHidden();
     await expect(page.locator('#export')).toBeHidden();
-    await expect(page.locator('.import-button')).toHaveText(
-      'Import GPX, FIT or TCX',
-    );
-    await expect(page.locator('.import-button .button-label')).toBeVisible();
+    await expect(page.locator('.import-button')).toBeHidden();
     await page.locator('#panel-toggle').click();
+    await expect(page.locator('.import-button')).toHaveText('Import a file');
+    await expect(page.locator('.import-button .button-label')).toBeVisible();
     await expect(page.locator('#peek-status')).toHaveText(
       'Set your start and destination.',
     );
@@ -649,10 +648,10 @@ test.describe('bottom sheet', () => {
   }) => {
     await page.goto(base);
     await taken(page);
-    // Heights of the 780 px above the main navigation's bar: 55% half open,
-    // all but the top 60 px full.
+    // Heights of the 780 px above the main navigation's bar: what the ways to
+    // start need half open, all but the top 60 px full.
     const half = await sheetHeight(page);
-    expect(half).toBe(429);
+    expect(half).toBe(364);
     const session = await context.newCDPSession(page);
     const drag = async (to: number) => {
       const handle = (await page.locator('#panel-toggle').boundingBox())!;
@@ -735,6 +734,8 @@ test.describe('bottom sheet', () => {
         return y;
       };
       const still = () => expect.poll(() => sheetHeight(page));
+      // With no point set, as tall as the ways to start.
+      const open = route ? 429 : 364;
       await handle.click();
       await expect(panel).toBeHidden();
       await still().toBeLessThan(150);
@@ -757,7 +758,7 @@ test.describe('bottom sheet', () => {
       for (const on of ['#panel-toggle', '#route-panel']) {
         await handle.click();
         await expect(panel).toBeVisible();
-        await still().toBe(429);
+        await still().toBe(open);
         const top = await start(on);
         for (let y = top + 12; y < 843; y += 12) {
           await touch('touchMove', y);
@@ -769,7 +770,7 @@ test.describe('bottom sheet', () => {
         await touch('touchMove', top);
         await touch('touchEnd');
         await expect(panel).toBeVisible();
-        await still().toBe(429);
+        await still().toBe(open);
         await start(on);
         for (let y = top + 60; y < 843; y += 60) await touch('touchMove', y);
         await touch('touchEnd');
@@ -1143,10 +1144,12 @@ test.describe('phones in landscape (#252)', () => {
       const field = page.locator('#location-1');
       const inView = () =>
         field.evaluate((input) => {
+          // In use, its row is the search over the whole screen.
           const box = input.getBoundingClientRect(),
-            panel = document
-              .getElementById('route-panel')!
-              .getBoundingClientRect();
+            panel = (
+              input.closest('.searching') ??
+              document.getElementById('route-panel')!
+            ).getBoundingClientRect();
           return box.top >= panel.top && box.bottom <= panel.bottom;
         });
       await field.tap();
@@ -1183,6 +1186,7 @@ test.describe('phone summary', () => {
     await page.goto(base);
     await setLanguage(page, 'pt');
     await page.locator('#location-0').fill('-22.591897, -43.416001');
+    await page.locator('#location-0').press('Enter');
     await page.locator('#location-1').fill('-22.692000, -43.459000');
     await page.locator('#location-1').press('Tab');
     await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
@@ -1216,6 +1220,10 @@ test.describe('narrow phone', () => {
     page,
   }) => {
     await page.goto(base);
+    // A stop between the two points brings the controls that move and remove.
+    await page.locator('#location-0').fill('-22.97, -43.18');
+    await page.locator('#location-0').press('Tab');
+    await page.locator('#add').click();
     const row = page.locator('#points li').first();
     await expect(row.locator('.point-number')).toHaveAttribute(
       'title',
@@ -1226,11 +1234,9 @@ test.describe('narrow phone', () => {
     );
     await expect(row.locator('.point-grip .button-label')).toBeHidden();
     const rowBox = (await row.boundingBox())!;
-    expect(rowBox.height).toBe(48);
+    expect(rowBox.height).toBe(55);
     expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(320);
     // Trip options show from the first point on (#306).
-    await page.locator('#location-0').fill('-22.97, -43.18');
-    await page.locator('#location-0').press('Tab');
     await openTripOptions(page);
     const label = (await page.locator('label[for=departure]').boundingBox())!;
     const field = (await page.locator('#departure').boundingBox())!;
@@ -1278,6 +1284,8 @@ for (const mobile of [false, true])
     );
     await page.goto(base);
     await expect(page.locator('#download')).toBeDisabled();
+    // The empty Plan of a phone has none but under the lock.
+    if (mobile) await pressMapTool(page, 'lock');
     const disabled = page.locator('button:disabled:visible');
     const count = await disabled.count();
     expect(count).toBeGreaterThan(0);
@@ -1575,7 +1583,7 @@ for (const [width, language] of [
     const layout = await page.evaluate(() => {
       const box = (e: Element) => e.getBoundingClientRect();
       const px = (value: number) => Math.round(value) || 0;
-      const list = box(document.querySelector('#points')!);
+      const list = box(document.querySelector('.point-box')!);
       const tiles = [
         ...document.querySelectorAll('.inline-actions > button'),
       ].map(box);
@@ -1592,7 +1600,7 @@ for (const [width, language] of [
         tileHeights: new Set(tiles.map((b) => px(b.height))).size,
         tileEdges: [
           px(tiles[0].left - list.left),
-          px(tiles[2].right - list.right),
+          px(tiles.at(-1)!.right - list.right),
         ],
         oneLine,
         height: px(footer[0].height),
@@ -1640,6 +1648,7 @@ for (const width of [320, 390])
         );
       await page.goto(`${base}?lang=${language}`);
       await page.locator('#location-0').fill('-22.97, -43.18');
+      await page.locator('#location-0').press('Enter');
       await page.locator('#location-1').fill('-23.02, -43.48');
       await page.locator('#location-1').press('Tab');
       await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
@@ -1697,91 +1706,6 @@ for (const width of [390, 1280])
       ),
     ).toEqual(['summary', 'trip-card', 'route-tabs', 'points-section']);
   });
-
-test.describe('point fields on the sheet', () => {
-  test.use({ hasTouch: true, isMobile: true });
-  for (const width of [320, 390])
-    for (const language of ['en', 'pt'] as const)
-      test(`a focused field raises the sheet with its menu in view at ${width}px in ${language}`, async ({
-        page,
-      }) => {
-        await page.setViewportSize({
-          width,
-          height: width === 320 ? 568 : 844,
-        });
-        await page.goto(`${base}?lang=${language}`);
-        await expect(page.locator('body')).not.toHaveClass(/sheet-full/);
-        const field = page.locator('#location-1');
-        await field.focus();
-        await expect(page.locator('body')).toHaveClass(/sheet-full/);
-        const list = page.locator(
-          `#${await field.getAttribute('aria-controls')}`,
-        );
-        const options = list.locator('[role=option]');
-        await expect(options.first()).toBeVisible();
-        expect(await aboveActionBar(page, '#location-1')).toBe(true);
-        for (const option of (await options.all()).slice(0, 4)) {
-          const bar = (await page.locator('#action-bar').boundingBox()) ?? {
-              y: page.viewportSize()!.height,
-            },
-            box = (await option.boundingBox())!;
-          expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
-        }
-        // Leaving the fields puts the sheet back where it was.
-        await field.blur();
-        await expect(page.locator('body')).not.toHaveClass(/sheet-full/);
-        await expect(page.locator('#route-panel')).toBeVisible();
-      });
-
-  test('a focused field raises the sheet at once, so iOS brings it into view from there', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 664 });
-    await page.goto(base);
-    await taken(page);
-    const field = page.locator('#location-0');
-    // Where the sheet is once the focus handlers have run (the next task),
-    // which is where iOS finds it to bring the field into view; an animated
-    // raise would still have it near half height.
-    await field.evaluate((input) =>
-      input.addEventListener(
-        'focus',
-        () =>
-          setTimeout(() => {
-            input.dataset.sheetTop = String(
-              Math.round(
-                document.querySelector('.sheet')!.getBoundingClientRect().top,
-              ),
-            );
-          }),
-        { once: true },
-      ),
-    );
-    await field.tap();
-    await expect(page.locator('body')).toHaveClass(/sheet-full/);
-    const sheetTop = Math.round(
-      (await page.locator('.sheet').boundingBox())!.y,
-    );
-    // Written once, by the task after the focus, which may still be to come.
-    await expect(field).toHaveAttribute('data-sheet-top', String(sheetTop));
-    await expect(page.locator('body')).not.toHaveClass(/sheet-raising/);
-  });
-
-  test('a sheet the traveler moves keeps their height', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(base);
-    await page.locator('#location-1').focus();
-    await expect(page.locator('body')).toHaveClass(/sheet-full/);
-    // Closed from the handle while the field was raised: it stays closed.
-    await page.locator('#panel-toggle').focus();
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('ArrowDown');
-    await expect(page.locator('body')).toHaveClass(/panel-closed/);
-    // Longer than the moment the sheet waits before going back.
-    await page.waitForTimeout(500);
-    await expect(page.locator('body')).toHaveClass(/panel-closed/);
-  });
-});
 
 test('wide screens keep the panel as it is when a field gets focus', async ({
   page,
@@ -1850,8 +1774,12 @@ test.describe('touch accessibility at 320 px', () => {
     page,
   }) => {
     await page.goto(base);
+    await page.locator('#location-0').fill('-22.97, -43.18');
+    await page.locator('#location-0').press('Tab');
+    await page.locator('#add').click();
     for (const selector of ['.point-number', '.point-remove']) {
       const button = page.locator(selector).first();
+      await button.scrollIntoViewIfNeeded();
       const box = (await button.boundingBox())!;
       const middle = box.x + box.width / 2,
         y = box.y + box.height / 2;
@@ -1871,6 +1799,7 @@ test.describe('touch accessibility at 320 px', () => {
     await mockRouting(page);
     await page.goto(base);
     await page.locator('#location-0').fill('-22.97, -43.18');
+    await page.locator('#location-0').press('Enter');
     await page.locator('#location-1').fill('-23.02, -43.48');
     await page.locator('#location-1').press('Tab');
     const navigate = page.getByRole('button', {
@@ -1938,7 +1867,7 @@ for (const width of [320, 390, 1280])
             )
             .map((b) => b.id),
         );
-      expect(await whole('.start-grid button')).toEqual([]);
+      expect(await whole('.start-options button')).toEqual([]);
       await page.locator('#location-0').fill('-22.97, -43.18');
       await page.locator('#location-0').press('Tab');
       await page.locator('#location-1').fill('-23.02, -43.48');

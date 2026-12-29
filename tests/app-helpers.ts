@@ -784,6 +784,7 @@ export async function withoutFile(page: Page, file: string) {
   });
   return come;
 }
+export const MAPLIBRE_FILE = 'app-maplibre-gl-*.js';
 export const withoutReact = (page: Page) => withoutFile(page, 'app-main-*.js');
 
 /**
@@ -1232,4 +1233,52 @@ export async function heardOnce(page: Page, words: string) {
   // Real time, for a second telling to come.
   await page.waitForTimeout(300);
   expect(await times()).toHaveLength(1);
+}
+
+/**
+ * An on-screen keyboard, as iOS and Chrome show it: the visual viewport gets
+ * shorter by its height, the page itself does not. Chromium has none to show,
+ * so the viewport's height is replaced.
+ */
+export async function onScreenKeyboard(page: Page) {
+  await page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    const full = (): number =>
+      Reflect.get(VisualViewport.prototype, 'height', viewport);
+    const keyboard = { height: 0 };
+    Object.assign(window, { keyboard });
+    Object.defineProperty(viewport, 'height', {
+      get: () => full() - keyboard.height,
+    });
+  });
+  return (height: number) =>
+    page.evaluate((height) => {
+      (window as unknown as { keyboard: { height: number } }).keyboard.height =
+        height;
+      window.visualViewport!.dispatchEvent(new Event('resize'));
+    }, height);
+}
+
+/** One finger dragged from `from` to `to`, as a touch screen sends it. */
+export async function swipe(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+) {
+  const session = await page.context().newCDPSession(page);
+  const send = (
+    type: 'touchStart' | 'touchMove' | 'touchEnd',
+    touchPoints: { x: number; y: number }[],
+  ) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
+  await send('touchStart', [from]);
+  const steps = 10;
+  for (let i = 1; i <= steps; i++)
+    await send('touchMove', [
+      {
+        x: from.x + ((to.x - from.x) * i) / steps,
+        y: from.y + ((to.y - from.y) * i) / steps,
+      },
+    ]);
+  await send('touchEnd', []);
+  await session.detach();
 }

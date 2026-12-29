@@ -57,6 +57,7 @@ const paths = {
   alert: '<path d="m12 3 10 18H2Z M12 9v5m0 3v.1"/>',
   play: '<path d="m8 5 11 7-11 7Z"/>',
   chevron: '<path d="m6 15 6-6 6 6"/>',
+  back: '<path d="M20 12H4m6-6-6 6 6 6"/>',
   check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
   thermometer: '<path d="M10 4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0Z M12 9v7"/>',

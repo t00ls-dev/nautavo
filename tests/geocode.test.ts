@@ -6,7 +6,7 @@ import {
 } from '../src/geocode-format';
 import { CACHE_SECONDS, geocodeApp, type GeocodeEnv } from '../src/geocode';
 import { PACE_MS, PACE_WAIT_MS, reserve } from '../src/service-pace';
-import { placeName, searchAddress } from '../src/search';
+import { placeName, searchAddress, type SearchResult } from '../src/search';
 import worker from '../src/worker';
 import { untilRequested } from './fetch-helpers';
 import {
@@ -40,6 +40,7 @@ describe('the proxy query', () => {
         format: 'jsonv2',
         limit: '5',
         'accept-language': 'pt-BR',
+        addressdetails: '1',
       }).toString(),
     );
     const reverse = geocodeQuery(
@@ -49,6 +50,21 @@ describe('the proxy query', () => {
     expect(reverse?.toString()).toBe(
       'lat=38.712346&lon=-9.100000&format=jsonv2&zoom=17&accept-language=en',
     );
+  });
+
+  it('passes on an area to prefer in whole degrees and nothing finer', () => {
+    const area = (viewbox: string) =>
+      geocodeQuery('search', new URLSearchParams({ q: 'Lisboa', viewbox }));
+    expect(area('-44,-24,-42,-22')?.get('viewbox')).toBe('-44,-24,-42,-22');
+    for (const wrong of [
+      '-44.21,-24,-42,-22',
+      '-44,-24,-42',
+      '-42,-24,-44,-22',
+      '-44,-91,-42,-22',
+      '-44,-24,-42,-22&bounded=1',
+      '',
+    ])
+      expect(area(wrong), wrong).toBeNull();
   });
 
   it('refuses a missing or malformed value', () => {
@@ -120,7 +136,7 @@ describe('the proxy', () => {
     expect(await response.json()).toEqual(PLACE);
     const [url, init] = nominatim.mock.calls[0];
     expect(url).toBe(
-      `${NOMINATIM_URL}/search?q=lisboa&format=jsonv2&limit=5&accept-language=en`,
+      `${NOMINATIM_URL}/search?q=lisboa&format=jsonv2&limit=5&accept-language=en&addressdetails=1`,
     );
     expect(init?.headers).toEqual({
       'User-Agent': `Nautavo (+${SITE})`,
@@ -405,9 +421,189 @@ describe('the page', () => {
     const { result, urls } = await search('Porto', answers.ok);
     expect(result).toEqual(PLACE);
     expect(urls).toEqual([
-      `${GEOCODE_PATH}/search?q=porto&format=jsonv2&limit=5&accept-language=en`,
+      `${GEOCODE_PATH}/search?q=porto&format=jsonv2&limit=5&accept-language=en&addressdetails=1`,
     ]);
   });
+
+  it('asks for the region of the map first, and for no region elsewhere', async () => {
+    vi.useFakeTimers();
+    const ask = vi.fn<(url: string) => Promise<Response>>(async () =>
+      Response.json([]),
+    );
+    vi.stubGlobal('fetch', ask);
+    const near = searchAddress('Braga', NOMINATIM_URL, [-22.94, -43.21]);
+    const far = searchAddress('Braga', NOMINATIM_URL, [-22.94, -43.21], true);
+    // Nearby maps share the answer: the area is the same.
+    const again = searchAddress('braga', NOMINATIM_URL, [-23.2, -43.4]);
+    await vi.runAllTimersAsync();
+    await Promise.all([near, far, again]);
+    expect(
+      ask.mock.calls.map(([url]) =>
+        new URL(url, 'https://nautavo.example').searchParams.get('viewbox'),
+      ),
+    ).toEqual(['-44,-24,-42,-22', null]);
+  });
+
+  it('never sends a search left behind while it waited its turn', async () => {
+    vi.useFakeTimers();
+    const ask = vi.fn<(url: string) => Promise<Response>>(async () =>
+      Response.json([]),
+    );
+    vi.stubGlobal('fetch', ask);
+    let current = true;
+    const left = ['Left one', 'Left two'].map((query) =>
+      searchAddress(query, NOMINATIM_URL, undefined, false, () => current),
+    );
+    current = false;
+    const dropped = left.map((search) =>
+      expect(search).rejects.toMatchObject({ name: 'AbortError' }),
+    );
+    const wanted = searchAddress('Wanted', NOMINATIM_URL);
+    await vi.runAllTimersAsync();
+    await Promise.all([...dropped, wanted]);
+    expect(
+      ask.mock.calls.map(([url]) =>
+        new URL(url, 'https://nautavo.example').searchParams.get('q'),
+      ),
+    ).toEqual(['wanted']);
+  });
+
+  it('ends a sent search that was left, keeping the spacing', async () => {
+    vi.useFakeTimers({ now: 5_000_000 });
+    const sent: [string, number][] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, { signal }: RequestInit) => {
+        const q = new URL(url, 'https://nautavo.example').searchParams.get('q');
+        sent.push([q!, Date.now()]);
+        // A server that never answers the first.
+        return q === 'silent'
+          ? new Promise<Response>((_, reject) =>
+              signal!.addEventListener('abort', () =>
+                reject(signal!.reason as Error),
+              ),
+            )
+          : Promise.resolve(Response.json([]));
+      }),
+    );
+    let current = true;
+    const left = searchAddress(
+      'Silent',
+      NOMINATIM_URL,
+      undefined,
+      false,
+      () => current,
+    );
+    const dropped = expect(left).rejects.toMatchObject({ name: 'AbortError' });
+    await vi.advanceTimersByTimeAsync(2000);
+    current = false;
+    const wanted = searchAddress('Wanted next', NOMINATIM_URL);
+    await vi.advanceTimersByTimeAsync(2000);
+    await Promise.all([dropped, wanted]);
+    expect(sent.map(([q]) => q)).toEqual(['silent', 'wanted next']);
+    expect(sent[1][1] - sent[0][1]).toBeGreaterThanOrEqual(1100);
+  });
+
+  it('ends a sent search that was left for the name of a moved point', async () => {
+    vi.useFakeTimers({ now: 9_000_000 });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, { signal }: RequestInit) =>
+        url.includes('/search')
+          ? new Promise<Response>((_, reject) =>
+              signal!.addEventListener('abort', () =>
+                reject(signal!.reason as Error),
+              ),
+            )
+          : Promise.resolve(Response.json({})),
+      ),
+    );
+    let current = true;
+    const left = searchAddress(
+      'Silent again',
+      NOMINATIM_URL,
+      undefined,
+      false,
+      () => current,
+    );
+    const dropped = expect(left).rejects.toMatchObject({ name: 'AbortError' });
+    await vi.advanceTimersByTimeAsync(2000);
+    current = false;
+    const named = placeName([1.5, 2.5], NOMINATIM_URL, () => true);
+    await vi.advanceTimersByTimeAsync(2000);
+    await dropped;
+    expect(await named).toBeNull();
+  });
+
+  it('lists an address by its street and number, and says it is not exact', async () => {
+    const entry = (number?: string) => ({
+      display_name: 'As the service writes it',
+      name: number ? '' : 'Rua Augusta',
+      lat: '38.71',
+      lon: '-9.13',
+      category: number ? 'place' : 'highway',
+      place_rank: number ? 30 : 26,
+      address: {
+        road: 'Rua Augusta',
+        ...(number && { house_number: number }),
+        suburb: 'Baixa',
+        city: 'Lisbon',
+        country: 'Portugal',
+        country_code: 'pt',
+      },
+    });
+    const found = async (query: string, ...entries: unknown[]) =>
+      (
+        (await search(query, () => Response.json(entries)))
+          .result as SearchResult[]
+      ).map(({ title, detail, approximate, display_name }) => [
+        title,
+        detail,
+        approximate,
+        display_name,
+      ]);
+    expect(await found('25 Rua Augusta', entry(), entry('25'))).toEqual([
+      [
+        'Rua Augusta, 25',
+        'Baixa · Lisbon · Portugal',
+        false,
+        'Rua Augusta, 25, Baixa, Lisbon, Portugal',
+      ],
+      [
+        'Rua Augusta',
+        'Baixa · Lisbon · Portugal',
+        true,
+        'Rua Augusta, Baixa, Lisbon, Portugal',
+      ],
+    ]);
+  });
+
+  it.each(['Rua dos Pinheiros,134', '134 Rua dos Pinheiros'])(
+    'keeps a confirmed number ahead of an unstructured result for %s',
+    async (query) => {
+      const bare = {
+        lat: '-23.56',
+        lon: '-46.68',
+        display_name: 'Rua dos Pinheiros, São Paulo',
+      };
+      const exact = {
+        ...bare,
+        lat: '-23.57',
+        address: {
+          road: 'Rua dos Pinheiros',
+          house_number: '134',
+          city: 'São Paulo',
+        },
+      };
+      const { result } = await search(query, () =>
+        Response.json([bare, exact]),
+      );
+      expect(result).toMatchObject([
+        { title: 'Rua dos Pinheiros, 134', approximate: false },
+        { display_name: bare.display_name, approximate: true },
+      ]);
+    },
+  );
 
   it('shows only complete entries, and none as no results (#459)', async () => {
     const incomplete = [

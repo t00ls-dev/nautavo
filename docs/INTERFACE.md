@@ -24,6 +24,18 @@ What's new (`/changelog`) has only the newest month with an entry; each month be
 2. Add its page (`src/pages/`), its name in `src/help.ts`, its texts and path in `src/seo.ts`, its two entries in `public/sitemap.xml`, its lines in `public/llms.txt` and its rule in `public/_headers`.
 3. Put it first in `MONTHS` (`src/articles/changelog/Earlier.astro`), and in `separatePages` (`tests/app-helpers.ts`) and `pages` (`tests/seo.test.ts`).
 
+### Plan and the search of a point
+
+The maintainer's drawings of 2026-12-28 are the reference; `tests/plan-search.spec.ts` measures them.
+
+- Start and destination are rows of one box (`.point-box`), 55 px each, with a line between; with two points, Reverse is on that line, and with more it is a tile below, never both, while each row has its grip and its x. The empty Plan has the ways to start below the box and no favorites (those are in the search): Choose on map and Import a file, two rows alike in one box drawn as that of the points, with a line between them. The collapsed phone sheet keeps its prompt and a compact Import a file row with the same outline, icon and chevron.
+- The header, its brand, the map tools and the main bar are not part of this design: they stay as the rest of the app draws them.
+- The search is a list of rows: an icon, a name in bold, a second line, a line below. My location and Choose on map come first, then Favorites; once something is typed, the matching favorites, the places found, Choose on map with its second line, and Search in another region in a border of its own. A choice that goes on elsewhere ends with the chevron. Each row is pressed, and marked, over the whole width of the list, its words and line keeping the edge of 16 px; it is marked under a pointer that hovers or a finger that presses, never left marked after a touch.
+- A place without the number asked for, or with it in another street, even one of a similar name, has "Number not found" under it, in the warning color, in its accessible name too. It shows its own street and number, in the list and as the point's name, never the ones typed.
+- Leaving the search ends it: Plan says of its points what it said before, and no late answer opens anything. On a computer, the places Enter asked for still show when the field was left before they came.
+- The rows wrap with a larger text rather than cut a word; only the address below a place's name may end in an ellipsis. Under 360 px wide the empty field asks for "Address or place", which fits.
+- Waiting, nothing found, a failure, a limit and no connection are said in a line above the rows, heard once; "Choose a place." is only heard.
+
 ### Third-party notices
 
 `tests/third-party-notices.test.ts` builds the browser and Worker bundles with `scripts/bundled-packages.mjs` and compares `public/THIRD_PARTY_NOTICES.txt` with them. A pass is not proof that the notices are complete.

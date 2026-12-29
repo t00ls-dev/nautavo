@@ -47,6 +47,25 @@ const stateOf = (button: Element) =>
  */
 function answerPresses(): void {
   watchInput();
+  // A point field can submit before React listens. Its later edits supersede
+  // that submit.
+  const pointSubmits = new WeakMap<HTMLInputElement, string>();
+  addEventListener('input', ({ target }) => {
+    if ('first' in page.dataset && target instanceof HTMLInputElement)
+      pointSubmits.delete(target);
+  });
+  addEventListener('submit', (event) => {
+    if (!('first' in page.dataset)) return;
+    event.preventDefault();
+    const form = event.target;
+    if (
+      !(form instanceof HTMLFormElement) ||
+      !form.matches('.point-location-form')
+    )
+      return;
+    const field = form.querySelector('input');
+    if (field) pointSubmits.set(field, field.value);
+  });
   /** Closes More's menu and unwires it, once a press has wired it. */
   let leaveMore: (() => void) | undefined;
   const wireMore = (button: HTMLElement) => {
@@ -88,6 +107,11 @@ function answerPresses(): void {
   let focused: Element | null = null;
   const early: Early = {
     more: false,
+    takePointSubmit: (field) => {
+      const value = pointSubmits.get(field);
+      pointSubmits.delete(field);
+      return value === field.value;
+    },
     leave: () => {
       focused = document.activeElement;
       leaveMore?.();
@@ -179,10 +203,6 @@ if (import.meta.env.DEV ? !document.body : words) {
     },
     true,
   );
-  // Enter in a field, before React listens, would load the page again.
-  addEventListener('submit', (event) => {
-    if ('first' in page.dataset) event.preventDefault();
-  });
 } else {
   const shown = () => {
     const words = document.querySelector<HTMLTemplateElement>('#words-pt');

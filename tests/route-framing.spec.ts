@@ -3,10 +3,19 @@ import { test, expect, type Page } from '@playwright/test';
 import {
   base,
   boxSettled,
+  closeNetwork,
   mockRouting,
   openArea,
+  PHONE,
   twoPointLink,
 } from './app-helpers';
+import {
+  expectOnMap,
+  NEW_ONLY,
+  openFromSaved,
+  putSaved,
+  SAVED_ROAD,
+} from './kept-route';
 import { mapIdle, mapReady, mockBasemap } from './map-helpers';
 
 const markers = (page: Page) => page.locator('.maplibregl-marker.route-marker');
@@ -44,6 +53,7 @@ for (const width of [390, 1280])
   }) => {
     await setup(page, width);
     await page.locator('#location-0').fill('-22.93, -43.24');
+    await page.locator('#location-0').press('Enter');
     await page.locator('#location-1').fill('-22.95, -43.30');
     await page.locator('#location-1').press('Tab');
     await ready(page);
@@ -113,4 +123,45 @@ test('a map framed again beneath another area keeps the route clear of the brand
   expect(await settled()).toEqual(before);
   await openArea(page, 'plan');
   expect(await settled()).toEqual(before);
+});
+
+test('a saved route opened on a phone is clear of the panel from its first frame', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await closeNetwork(page, {
+    road: SAVED_ROAD,
+    distance: 26_000,
+    duration: 1800,
+  });
+  await putSaved(page);
+  // Where the markers stand over the panel's top, each time either moves.
+  await page.addInitScript(() => {
+    const places: { top: number; tips: number[] }[] = [];
+    Object.assign(window, { places });
+    const look = () => {
+      const tips = [...document.querySelectorAll('.route-marker')].map((e) =>
+        Math.round(e.getBoundingClientRect().bottom),
+      );
+      const top = document.getElementById('sheet')?.getBoundingClientRect().top;
+      const now = { top: Math.round(top ?? 0), tips };
+      if (tips.length && JSON.stringify(now) !== JSON.stringify(places.at(-1)))
+        places.push(now);
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await openFromSaved(page);
+  await expectOnMap(page, SAVED_ROAD, NEW_ONLY);
+  // Past the panel's 180 ms and the 150 ms a new framing waits.
+  await page.waitForTimeout(1000);
+  const places = await page.evaluate(
+    () =>
+      (window as unknown as { places: { top: number; tips: number[] }[] })
+        .places,
+  );
+  // The credits may still move the route up as they take their place.
+  expect(new Set(places.map(({ top }) => top)).size).toBe(1);
+  for (const { top, tips } of places)
+    expect(Math.max(...tips)).toBeLessThanOrEqual(top);
 });

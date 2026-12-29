@@ -50,6 +50,7 @@ test.describe('on a phone', () => {
     const asked = requestsTo(page, ROUTERS);
     // Start and destination by their fields, a stop with the crosshair.
     await page.locator('#location-0').fill('-22.93, -43.24');
+    await page.locator('#location-0').press('Enter');
     await page.locator('#location-1').fill('-22.97, -43.19');
     await page.locator('#location-1').press('Enter');
     await routeReady(page);

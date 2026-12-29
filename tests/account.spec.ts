@@ -95,12 +95,13 @@ async function openSignIn(page: Page) {
 }
 
 /** Takes the deletion's sheet to the step that takes the code just sent. */
-async function askForDeletion(page: Page) {
+async function askForDeletion(page: Page, afterSend?: () => Promise<void>) {
   await page.locator('#account-delete').click();
   await deletionStep(page, 1);
   await page.locator('#account-delete-next').click();
   await deletionStep(page, 2);
   await page.locator('#account-delete-send').click();
+  await afterSend?.();
   await deletionStep(page, 3);
 }
 
@@ -3934,13 +3935,13 @@ const SYNC_WORDS = {
       'Last synced at 04:05 PM',
       'Last synced on Dec 14 at 04:05 PM',
       'Not everything synced',
+      'Sync active in another tab',
     ],
     notes: [
       '',
       'Needs a connection',
       'Did not finish. Try again.',
       'Too many requests. Try later.',
-      'Another tab was syncing',
       'Some changes not synced',
     ],
   },
@@ -3952,13 +3953,13 @@ const SYNC_WORDS = {
       'Última sincronização às 16:05',
       'Última sincronização em 14 de dez. às 16:05',
       'Nem tudo foi sincronizado',
+      'Sincronização ativa em outra aba',
     ],
     notes: [
       '',
       'Precisa de conexão',
       'Não terminou. Tente de novo.',
       'Muitos pedidos. Tente depois.',
-      'Outra aba estava sincronizando',
       'Há alterações não sincronizadas',
     ],
   },
@@ -4377,8 +4378,14 @@ for (const { language, width, words } of [
     });
     await page.clock.install();
     const resend = page.locator('#account-delete-resend');
-    await askForDeletion(page);
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500));
+    await pauseClock(page);
+    await askForDeletion(page, async () => {
+      // Let the Turnstile stub deliver its token with the page clock paused.
+      await expect(
+        page.locator('#account-delete-check .turnstile-stub'),
+      ).toBeAttached();
+      await page.clock.runFor(500);
+    });
     await expect(noticeOf(page)).toHaveText(words.sent);
     await expect(resend).toHaveText(words.left(60));
     await expect(resend).toHaveAttribute('aria-disabled', 'true');

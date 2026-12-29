@@ -35,7 +35,11 @@ export function AccountPanel({
       className="settings-section account-section"
       aria-labelledby="account-title"
     >
-      <SignedIn account={account} onDelete={() => void deletion.start()} />
+      <SignedIn
+        account={account}
+        shown={shown}
+        onDelete={() => void deletion.start()}
+      />
       <SignIn account={account} />
       <p id="account-status" className="hint" role="status">
         {t(message)}

@@ -13,6 +13,8 @@ export interface Early {
   leave: () => void;
   /** Whether that menu was open. */
   more: boolean;
+  /** Takes a point field's submit once, if its text has not changed. */
+  takePointSubmit: (field: HTMLInputElement) => boolean;
   /** Gives the focus back, if the page was drawn anew, and presses the button
    * last pressed. */
   press: () => void;

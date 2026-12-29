@@ -1,4 +1,4 @@
-import { compactLayout, sheetCoversMap, sideSheet } from '../../panel';
+import { compactLayout, sheetCoversMap } from '../../panel';
 import { swallowNextClick } from '../../touch-click';
 import { SIZES, type PanelStore, type Size } from './panel-store';
 
@@ -6,7 +6,8 @@ import { SIZES, type PanelStore, type Size } from './panel-store';
 
 const DRAG_THRESHOLD = 8;
 /** Inside the panel, what keeps its own drag rather than moving the sheet. */
-const OWN_GESTURES = 'input, textarea, select, .point-grip, .switch-row';
+const OWN_GESTURES =
+  'input, textarea, select, .point-grip, .switch-row, li.searching';
 interface Drag {
   id: number;
   x: number;
@@ -33,7 +34,12 @@ export function sheetGestures(sheet: HTMLElement, store: PanelStore) {
     const safeTop =
       document.querySelector('.top-edge')?.getBoundingClientRect().height ?? 0;
     return {
-      half: Math.min(0.55 * view, Math.max(276, view - 310)),
+      // As `--sheet-half` in style.css.
+      half: Math.min(
+        classList.contains('plan-empty') ? 364 : Infinity,
+        0.55 * view,
+        Math.max(276, view - 310),
+      ),
       full: view - 60 - safeTop,
     };
   };
@@ -198,80 +204,5 @@ export function sheetGestures(sheet: HTMLElement, store: PanelStore) {
       { signal },
     );
 
-  raiseForFields(panel, store, signal);
   return () => wired.abort();
-}
-
-/**
- * A point's field brings its suggestions into view: the sheet goes to its full
- * height while the points have the focus, and back when they lose it, unless
- * the traveler moved it meanwhile.
- */
-function raiseForFields(
-  panel: HTMLElement,
-  store: PanelStore,
-  signal: AbortSignal,
-) {
-  const points = panel.querySelector<HTMLElement>('#points')!;
-  const inField = (element: EventTarget | null) =>
-    element instanceof HTMLInputElement && points.contains(element);
-  let raised = false;
-  let lowering: ReturnType<typeof setTimeout> | undefined;
-  /** Scrolls the panel to put a field at its top. */
-  const reveal = (field: HTMLElement) => {
-    const top =
-      field.getBoundingClientRect().top -
-      panel.getBoundingClientRect().top +
-      panel.scrollTop;
-    panel.scrollTo({ top: top - 8 });
-  };
-  const lower = () => {
-    clearTimeout(lowering);
-    if (!raised || inField(document.activeElement)) return;
-    raised = false;
-    if (store.size === 'full') store.set('half', false);
-  };
-  const raise = (target: EventTarget | null) => {
-    if (!inField(target) || !compactLayout() || store.size === 'closed') return;
-    clearTimeout(lowering);
-    if (store.size === 'half') {
-      raised = true;
-      const { classList } = document.body;
-      // At once: iOS brings the field into view from where it is now.
-      classList.add('sheet-raising', 'sheet-full');
-      store.set('full', false);
-      void panel.offsetHeight;
-      requestAnimationFrame(() => classList.remove('sheet-raising'));
-    }
-    reveal(target as HTMLElement);
-  };
-  points.addEventListener('focusin', ({ target }) => raise(target), { signal });
-  // A field chosen before React took the page over.
-  raise(document.activeElement);
-  // Beside the map, the summary that leaves as the route is edited can take
-  // the field out of the short panel: it comes back once that is laid out.
-  points.addEventListener(
-    'input',
-    ({ target }) => {
-      if (!sideSheet() || !inField(target)) return;
-      requestAnimationFrame(() => {
-        if (document.activeElement !== target) return;
-        const box = (target as HTMLElement).getBoundingClientRect(),
-          view = panel.getBoundingClientRect();
-        if (box.top < view.top || box.bottom > view.bottom)
-          reveal(target as HTMLElement);
-      });
-    },
-    { signal },
-  );
-  points.addEventListener(
-    'focusout',
-    ({ relatedTarget }) => {
-      if (!raised) return;
-      clearTimeout(lowering);
-      if (!relatedTarget) lowering = setTimeout(lower, 300);
-      else if (!inField(relatedTarget)) lower();
-    },
-    { signal },
-  );
 }

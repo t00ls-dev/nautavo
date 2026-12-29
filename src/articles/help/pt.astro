@@ -130,13 +130,21 @@ import navi from '../../brand/navi.webp?url';
     Informe endereço ou latitude, longitude nos campos Início e Destino.
     Coordenadas são aplicadas automaticamente; para endereços, escolha uma
     sugestão enquanto digita, ou pressione Enter para uma busca explícita. Um
-    campo em foco também oferece Minha localização e Escolher no mapa (mova o
-    mapa sob o marcador fixo no centro e escolha Confirmar), que dão lugar às
-    sugestões quando você digita; o × dentro do campo apaga o texto, e o × ao
-    lado remove o ponto. As sugestões mostram a distância até o ponto anterior,
-    ou o seguinte, da rota. No desktop, um clique no mapa também define o
-    próximo ponto vazio, ou o ponto cujo número você escolheu na lista; com
-    todos os pontos definidos, um clique em outro lugar do mapa não muda nada.
+    campo em uso também oferece Minha localização, Escolher no mapa (mova o mapa
+    sob o marcador fixo no centro e escolha Confirmar) e seus lugares favoritos;
+    quando você digita, os lugares encontrados tomam o lugar deles. No celular,
+    a busca ocupa a tela inteira: a seta no alto volta a Planejar. Um toque fora
+    do campo abaixa o teclado e mantém o que você digitou. O × dentro do campo
+    apaga o texto. O botão entre Início e Destino troca os dois; com três pontos
+    ou mais, cada um tem uma alça para mover e um × para remover, e Inverter
+    fica abaixo da lista. O que está perto de você, com a localização permitida,
+    ou do mapa vem primeiro; Buscar em outra região procura em todo lugar. Um
+    lugar marcado Número não localizado é a rua, ou outro número: escolha-o e
+    marque o local exato no mapa. As sugestões mostram a distância até o ponto
+    anterior, ou o seguinte, da rota. No desktop, um clique no mapa também
+    define o próximo ponto vazio, ou o ponto cujo número você escolheu na lista;
+    com todos os pontos definidos, um clique em outro lugar do mapa não muda
+    nada.
   </p>
   <p>
     Arraste marcadores para ajustar: um ponto com nome de lugar passa a ter o
@@ -224,13 +232,13 @@ import navi from '../../brand/navi.webp?url';
   <p>
     Para guardar um lugar que você usa sempre, use Adicionar favorito em Lugares
     favoritos e busque o lugar; dê um nome e escolha o ícone (Casa, Trabalho ou
-    Favorito). Os favoritos passam a aparecer no menu de todos os pontos, em uma
-    seção própria abaixo de Minha localização e Escolher no mapa, com o endereço
-    e a distância, Casa e Trabalho primeiro (digitar filtra pelo nome), definem
-    o ponto com um toque e funcionam sem conexão. Lugares favoritos mostra cada
-    um com o endereço; toque no nome para vê-lo no mapa em Planejar, sem mudar
-    nenhum ponto, no lápis para mudar nome, ícone ou lugar (busque, cole
-    coordenadas ou use Minha localização) e na lixeira para excluir, com
+    Favorito). Os favoritos passam a aparecer na busca de todos os pontos, em
+    uma seção própria abaixo de Minha localização e Escolher no mapa, com o
+    endereço e a distância, Casa e Trabalho primeiro (digitar filtra pelo nome),
+    definem o ponto com um toque e funcionam sem conexão. Lugares favoritos
+    mostra cada um com o endereço; toque no nome para vê-lo no mapa em Planejar,
+    sem mudar nenhum ponto, no lápis para mudar nome, ícone ou lugar (busque,
+    cole coordenadas ou use Minha localização) e na lixeira para excluir, com
     Desfazer por alguns segundos, um só para os excluídos em seguida. Se já
     existe um favorito com o nome do que você adiciona, o Nautavo pergunta antes
     de substituí-lo. O backup inclui os favoritos.
@@ -389,6 +397,8 @@ import navi from '../../brand/navi.webp?url';
     alteração que espera neste aparelho ou que a conta não aceitou não conta.
     Sincronizado às quer dizer que tudo o que foi salvo aqui está na conta;
     Última sincronização dá a hora de uma anterior ou de uma feita em outra aba.
+    Enquanto outra aba sincroniza, a linha mostra Sincronização ativa em outra
+    aba e volta ao último horário confirmado quando a aba termina ou fecha.
   </p>
   <p>
     Quando a conta não aceita uma rota salva ou um lugar, como um acima do
@@ -1187,17 +1197,19 @@ import navi from '../../brand/navi.webp?url';
     rota e Exportar quando há uma rota. O nome da rota (no celular, com Simular
     e Navegar ao lado), a distância, a subida e a chegada, Opções da viagem e as
     abas da rota vêm primeiro, acima dos pontos, que são a primeira aba; tocar
-    no campo de um ponto sobe a folha para altura cheia com o campo e o menu à
-    vista, e ela volta a descer quando você sai do campo.
+    no campo de um ponto abre a busca na tela inteira, e a folha está como você
+    a deixou quando você volta.
   </p>
   <p>
-    Importar GPX, FIT ou TCX é sempre o último botão da barra de ações, com ou
-    sem rota. Sem nenhum ponto, o painel mostra Planeje uma rota com os jeitos
-    de começar: Escolher no mapa (a mira marca o início) e Importar; Salvar rota
-    e Exportar aparecem quando a rota estiver pronta. Suas rotas salvas e seus
-    lugares favoritos ficam em Salvos, e um favorito também aparece no menu de
-    todos os pontos. O estado do painel é lembrado durante a sessão desta aba.
-    Tela cheia expande o mapa; toque novamente ou pressione Escape para sair.
+    Sem nenhum ponto, o painel mostra Planeje uma rota com os jeitos de começar:
+    Escolher no mapa (a mira marca o início) e Importar arquivo na mesma caixa
+    abaixo dos dois campos. Quando recolhido no celular, o painel vazio mantém a
+    orientação e Importar arquivo. A partir do primeiro ponto, Importar GPX, FIT
+    ou TCX é o último botão da barra de ações; Salvar rota e Exportar aparecem
+    quando a rota estiver pronta. Suas rotas salvas e seus lugares favoritos
+    ficam em Salvos, e um favorito também aparece na busca de todos os pontos. O
+    estado do painel é lembrado durante a sessão desta aba. Tela cheia expande o
+    mapa; toque novamente ou pressione Escape para sair.
   </p>
   <p>
     Usar minha localização solicita a posição diretamente. O navegador pede
@@ -1252,12 +1264,19 @@ import navi from '../../brand/navi.webp?url';
     tamanho de texto e zoom do navegador e do celular continuam funcionando.
   </p>
   <p>
-    Após 3 caracteres de endereço, Photon oferece até cinco sugestões.
-    Coordenadas numéricas, inclusive incompletas, ficam no aparelho. Use setas e
-    Enter ou toque em uma sugestão; Escape fecha a lista. O texto digitado e um
-    viés aproximado do centro do mapa vão ao serviço Photon configurado. Se
-    falhar, pressione Enter para uma busca explícita no Nominatim. Os serviços
-    públicos têm capacidade limitada.
+    Após 3 caracteres de endereço, Photon oferece até cinco sugestões. Digite a
+    rua e o número em qualquer ordem. O endereço exato vem primeiro, e a rua com
+    o nome inteiro que você digitou antes de outra com parte dele, por mais
+    longe que esteja; depois o que está perto do meio do mapa; uma cidade,
+    estado ou país no texto vem antes disso. Número não localizado indica que a
+    busca não confirmou o endereço. Toque no resultado aproximado para ajustar o
+    ponto no mapa, em Planejar ou Lugares favoritos. Buscar em outra região, no
+    fim, busca o endereço sem preferir o mapa. Coordenadas numéricas, inclusive
+    incompletas, ficam no aparelho. Use setas e Enter ou toque em uma sugestão;
+    Escape fecha a lista. O texto digitado e um viés aproximado do centro do
+    mapa vão ao serviço Photon configurado. Se falhar, pressione Enter para uma
+    busca explícita no Nominatim, que também prefere a região do mapa. Os
+    serviços públicos têm capacidade limitada.
   </p>
   <p>
     Enviar um GPX pelo celular está em
@@ -1304,18 +1323,18 @@ import navi from '../../brand/navi.webp?url';
   <p>
     Os servidores padrão são públicos, compartilhados e têm capacidade limitada.
     Photon sugere endereços ao digitar; Nominatim só é usado por Enter sem
-    sugestão selecionada, inclusive se as sugestões falharem, e para dar nome ao
-    novo lugar de um ponto que você moveu. Essas consultas passam pelo servidor
-    deste site, que consulta o Nominatim no máximo uma vez a cada 1,1 s para
-    todos os usuários juntos, como pede o limite de uma requisição por segundo,
-    e responde uma busca repetida pelo cache; quando ele está ocupado, a busca
-    pede para tentar mais tarde. Use uma instância própria antes de ampliar o
-    uso. O roteamento tem debounce e fila; com Preferir vias principais (o
-    padrão) ou Evitar vias sem asfalto o Valhalla calcula e o OSRM é a
-    alternativa, e sem elas o contrário. Os pedidos de rota também passam pelo
-    servidor deste site, que consulta cada servidor de rotas no máximo uma vez a
-    cada 1,1 s para todos os usuários juntos e responde uma rota repetida pelo
-    cache.
+    sugestão selecionada, inclusive se as sugestões falharem, por Buscar em
+    outra região e para dar nome ao novo lugar de um ponto que você moveu. Essas
+    consultas passam pelo servidor deste site, que consulta o Nominatim no
+    máximo uma vez a cada 1,1 s para todos os usuários juntos, como pede o
+    limite de uma requisição por segundo, e responde uma busca repetida pelo
+    cache; quando ele está ocupado, a busca pede para tentar mais tarde. Use uma
+    instância própria antes de ampliar o uso. O roteamento tem debounce e fila;
+    com Preferir vias principais (o padrão) ou Evitar vias sem asfalto o
+    Valhalla calcula e o OSRM é a alternativa, e sem elas o contrário. Os
+    pedidos de rota também passam pelo servidor deste site, que consulta cada
+    servidor de rotas no máximo uma vez a cada 1,1 s para todos os usuários
+    juntos e responde uma rota repetida pelo cache.
   </p>
   <p>
     Sem conta, não há cookies; a conta opcional usa um cookie de sessão deste
@@ -1356,12 +1375,13 @@ import navi from '../../brand/navi.webp?url';
     verificada uma cota numérica separada para o Valhalla; quando a coloração
     Pavimento é escolhida, a geometria da rota vai ao servidor Valhalla em
     partes de até 190 km. O texto de endereço vai a https://photon.komoot.io ao
-    digitar ou, por Enter, ao servidor deste site, que consulta
-    https://nominatim.openstreetmap.org sem o seu endereço IP, e as coordenadas
-    de um ponto movido seguem o mesmo caminho para saber o nome do novo lugar;
-    esse servidor guarda cada busca e a resposta por até 7 dias no cache da
-    Cloudflare, sem nada de quem buscou, e se ele falhar a página consulta o
-    Nominatim diretamente uma vez. Ambos usam dados OSM/ODbL.
+    digitar ou, por Enter e por Buscar em outra região, ao servidor deste site,
+    que consulta https://nominatim.openstreetmap.org sem o seu endereço IP
+    (Enter leva também a região do mapa, em graus inteiros, cerca de 100 km), e
+    as coordenadas de um ponto movido seguem o mesmo caminho para saber o nome
+    do novo lugar; esse servidor guarda cada busca e a resposta por até 7 dias
+    no cache da Cloudflare, sem nada de quem buscou, e se ele falhar a página
+    consulta o Nominatim diretamente uma vez. Ambos usam dados OSM/ODbL.
   </p>
   <p>
     A região aproximada vem do próprio servidor do site (Cloudflare), que a

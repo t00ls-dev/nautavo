@@ -74,10 +74,98 @@ it('keeps incomplete coordinate input local while still suggesting numbered stre
     await vi.advanceTimersByTimeAsync(400);
   }
   expect(photonSearch).not.toHaveBeenCalled();
-  input.value = '123 Main Street';
-  input.dispatchEvent(new Event('input'));
-  await vi.advanceTimersByTimeAsync(300);
-  expect(photonSearch).toHaveBeenCalledTimes(1);
+  // The number may come first, also with a comma after it.
+  for (const [n, value] of ['123 Main Street', '123, Main Street'].entries()) {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    await vi.advanceTimersByTimeAsync(300);
+    expect(photonSearch).toHaveBeenCalledTimes(n + 1);
+  }
+});
+
+describe('the list of a search', () => {
+  /** A field whose list goes on after its places, as a point's does. */
+  function searched() {
+    vi.useFakeTimers();
+    document.body.innerHTML = '<input><div id="list"></div>';
+    const input = document.querySelector('input')!,
+      list = document.getElementById('list')!;
+    const failed = vi.fn();
+    const menu = addressAutocomplete(input, list, {
+      base: () => 'https://example.org',
+      center: () => [0, 0],
+      valid: () => true,
+      choose: vi.fn(),
+      failed,
+      pending: vi.fn(),
+      completed: vi.fn(),
+      after: () => [
+        { label: 'Choose on map', note: 'Exactly', run: vi.fn() },
+        { label: 'Elsewhere', look: 'again', run: vi.fn() },
+      ],
+    });
+    const rows = () => [...list.children].map((row) => row.textContent);
+    const type = async (text: string) => {
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      await vi.advanceTimersByTimeAsync(300);
+    };
+    input.focus();
+    return { input, list, failed, menu, rows, type };
+  }
+  const near = {
+    display_name: 'Main Street, Town',
+    title: 'Main Street',
+    detail: 'Center · Town',
+    lat: '1',
+    lon: '2',
+    near: true,
+    approximate: true,
+  };
+
+  it('heads the places, marks the approximate and goes on after them', async () => {
+    const { list, rows, type } = searched();
+    vi.mocked(photonSearch).mockResolvedValue([
+      near,
+      { ...near, title: 'Main Street, 12', approximate: false, near: false },
+    ]);
+    await type('Main Street 12');
+    expect(rows()).toEqual([
+      'Results near the map',
+      'Main StreetCenter · TownNumber not found',
+      'Other regions',
+      'Main Street, 12Center · Town',
+      'Choose on map Exactly',
+      'Elsewhere',
+    ]);
+    expect(
+      list.querySelector('.suggestion-place')!.getAttribute('aria-label'),
+    ).toBe('Main Street, Center, Town, Number not found');
+  });
+
+  it('goes on with no place found, and with none to be had', async () => {
+    const { failed, rows, type } = searched();
+    vi.mocked(photonSearch).mockResolvedValueOnce([]);
+    await type('Nowhere');
+    expect(rows()).toEqual(['Choose on map Exactly', 'Elsewhere']);
+    vi.mocked(photonSearch).mockRejectedValueOnce(new Error('down'));
+    await type('Nowhere at all');
+    expect(failed).toHaveBeenCalledOnce();
+    expect(rows()).toEqual(['Choose on map Exactly', 'Elsewhere']);
+  });
+
+  it('shows what it found again, asking nothing, for the same text', async () => {
+    const { input, list, menu, rows } = searched();
+    input.value = 'Main Street';
+    // The answer comes with the field left: it waits for it.
+    input.blur();
+    menu.show([near]);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(list.children).toHaveLength(0);
+    input.focus();
+    expect(rows()[0]).toBe('Results near the map');
+    expect(photonSearch).not.toHaveBeenCalled();
+  });
 });
 
 describe('the field menu when the field gets focus again', () => {
@@ -96,7 +184,13 @@ describe('the field menu when the field gets focus again', () => {
       completed: vi.fn(),
       actions: () => [
         { label: 'My location', icon: 'locate', run: vi.fn() },
-        { label: label(), note: 'A place', icon: 'pin', run: vi.fn() },
+        {
+          label: label(),
+          note: 'A place',
+          icon: 'pin',
+          look: 'saved',
+          run: vi.fn(),
+        },
       ],
     });
     const options = () =>

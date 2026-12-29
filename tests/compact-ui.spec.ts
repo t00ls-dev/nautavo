@@ -139,7 +139,8 @@ for (const width of [320, 360, 390, 430]) {
       await page.locator('#panel-toggle').tap();
       await page.locator('#location-0').fill('38.72, -9.14');
       await page.locator('#location-0').press('Tab');
-      // The field raised the sheet and Tab lowers it again (#204).
+      // The controls that move and remove a point come with a third.
+      await page.locator('#add').tap();
       await boxSettled(page, '#sheet');
       const input = (await page.locator('#location-0').boundingBox())!,
         form = (await page
@@ -152,7 +153,7 @@ for (const width of [320, 360, 390, 430]) {
           '.point-location-form button:not(.point-grip, .point-clear)',
         ),
       ).toHaveCount(0);
-      expect(input.height).toBe(48);
+      expect(input.height).toBe(55);
       expect(input.width).toBeGreaterThan(100);
       expect(Math.abs(input.width - form.width)).toBeLessThanOrEqual(1);
       // Number, field, grip (inside the field) and remove share one line.
@@ -163,7 +164,7 @@ for (const width of [320, 360, 390, 430]) {
       expect(grip.width).toBeGreaterThanOrEqual(44);
       expect(remove.width).toBeGreaterThanOrEqual(40);
       for (const box of [grip, remove, number]) {
-        expect(box.height).toBe(48);
+        expect(box.height).toBe(55);
         expect(box.y).toBeCloseTo(input.y, 0);
       }
       expect(grip.x + grip.width).toBeLessThanOrEqual(
@@ -178,7 +179,7 @@ for (const width of [320, 360, 390, 430]) {
         const box = (e: Element) => e.getBoundingClientRect();
         // Rounded, without negative zero.
         const px = (value: number) => Math.round(value) || 0;
-        const list = box(document.querySelector('#points')!);
+        const list = box(document.querySelector('.point-box')!);
         const calculate = box(document.querySelector('#calculate')!);
         const buttons = [
           ...document.querySelectorAll('.inline-actions > button'),

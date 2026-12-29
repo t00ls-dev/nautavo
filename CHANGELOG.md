@@ -4,6 +4,24 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page and those of the months before it (`src/articles/changelog/` and its neighbors) show the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
+## 2026-12-29
+
+### Changed
+
+- My account shows when another tab is syncing in the last-sync row and restores the time when it finishes.
+- Plan opens with the start and the destination in one box, with the button that trades them between the two, and two ways to start in a box below it: Choose on map and Import a file. The collapsed sheet keeps the prompt and a compact Import a file row.
+- On phones, the search for a point takes the whole screen, with your location, the map and your favorites one tap away. On wider screens it opens right below the field.
+- The search lists the address you type, with its number, first; the street and the number may come in either order. What is near you, where the browser allows location, or near the map comes before the rest, a city, state or country in the text goes before that, and Search in another region looks everywhere.
+- An address without a confirmed number is marked as approximate. Choose it to adjust the exact spot on the map in Plan or Favorite places.
+- On a phone, touching beside a field, or dragging what does not scroll, puts the keyboard down and keeps what you typed.
+
+### Fixed
+
+- An address typed with the number first and a comma, such as 370, Main Street, is searched instead of being refused as wrong coordinates.
+- With editing locked, Choose on map and Import a file show as off, and closing the file chooser without a file returns to the button that opened it.
+- On a phone or tablet, dragging over a search suggestion, or touching a list to stop it scrolling, no longer chooses a place.
+- On a phone, the bar at the bottom stays at the end of what shows as the browser's address bar folds away and comes back.
+
 ## 2026-12-28
 
 ### Changed

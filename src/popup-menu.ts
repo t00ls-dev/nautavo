@@ -1,6 +1,27 @@
 import { focusQuietly } from './focus-ring';
 
 /**
+ * Leaves `own` as all of the page that can be reached, but for dialogs and the
+ * snackbar, which open over it. Returns what gives the rest back.
+ */
+export function holdRest(own: HTMLElement[]): () => void {
+  const behind: HTMLElement[] = [];
+  const cover = (parent: Element) => {
+    for (const child of parent.children) {
+      if (!(child instanceof HTMLElement) || own.includes(child)) continue;
+      if (own.some((part) => child.contains(part))) cover(child);
+      else if (!child.inert && !child.matches('dialog, #snackbar'))
+        behind.push(child);
+    }
+  };
+  cover(document.body);
+  for (const part of behind) part.inert = true;
+  return () => {
+    for (const part of behind) part.inert = false;
+  };
+}
+
+/**
  * While `menu` is open, it and `toggle` are all of the page that can be
  * reached, in the two ways a phone reaches it, neither of which is enough:
  *
@@ -21,17 +42,7 @@ function holdPage(
   dismiss: () => void,
 ): () => void {
   const own = [toggle, menu];
-  const behind: HTMLElement[] = [];
-  const cover = (parent: Element) => {
-    for (const child of parent.children) {
-      if (!(child instanceof HTMLElement) || own.includes(child)) continue;
-      if (own.some((part) => child.contains(part))) cover(child);
-      else if (!child.inert && !child.matches('dialog, #snackbar'))
-        behind.push(child);
-    }
-  };
-  cover(document.body);
-  for (const part of behind) part.inert = true;
+  const giveBack = holdRest(own);
 
   const shield = document.createElement('div');
   shield.className = 'menu-shield';
@@ -77,7 +88,7 @@ function holdPage(
   return () => {
     listening.abort();
     shield.remove();
-    for (const part of behind) part.inert = false;
+    giveBack();
   };
 }
 

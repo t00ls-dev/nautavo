@@ -118,13 +118,17 @@
       OSRM ou o Valhalla diretamente uma vez.
     </li>
     <li>
-      Busca: o Photon recebe o que você digita no campo de um ponto. O endereço
-      que você busca com Enter e o lugar de um ponto que você moveu vão ao
-      próprio servidor do Nautavo, que os consulta no Nominatim em nome do site,
-      sem o seu endereço IP. Esse servidor guarda cada busca e a resposta no
-      cache da Cloudflare por até 7 dias, sem nada de quem buscou, para não
-      repetir a mesma consulta, e não registra os pedidos. Se ele falhar, o app
-      consulta o Nominatim diretamente uma vez.
+      Busca: o Photon recebe o que você digita no campo de um ponto e o meio do
+      mapa, arredondado para cerca de 11 km, para mostrar primeiro o que está
+      perto. Com a localização permitida, a sua posição também ordena os lugares
+      encontrados, só neste aparelho: ela nunca é enviada a uma busca. O
+      endereço que você busca com Enter, com a região do mapa arredondada para
+      cerca de 100 km, ou com Buscar em outra região, sem ela, e o lugar de um
+      ponto que você moveu vão ao próprio servidor do Nautavo, que os consulta
+      no Nominatim em nome do site, sem o seu endereço IP. Esse servidor guarda
+      cada busca e a resposta no cache da Cloudflare por até 7 dias, sem nada de
+      quem buscou, para não repetir a mesma consulta, e não registra os pedidos.
+      Se ele falhar, o app consulta o Nominatim diretamente uma vez.
     </li>
     <li>
       Clima e elevação: o Open-Meteo recebe lugares ao longo da rota e a hora em

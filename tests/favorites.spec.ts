@@ -33,11 +33,13 @@ import {
   exportAs,
   geocodeRoute,
   pauseClock,
+  PHONE,
   hearPage,
   heardOnce,
   said,
   setHidden,
   libraryOf,
+  twoPointLink,
 } from './app-helpers';
 import { REPEAT_MS } from '../src/dom';
 import { anotherTab, closeDevices, CookieJar, device } from './account-browser';
@@ -62,6 +64,7 @@ async function routed(page: Page) {
   await page.goto(base);
   await setLanguage(page, 'en');
   await page.locator('#location-0').fill(start);
+  await page.locator('#location-0').press('Enter');
   await page.locator('#location-1').fill(end);
   await page.locator('#location-1').press('Tab');
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
@@ -91,6 +94,114 @@ async function saveFavorite(
   await expect(sheet).toBeHidden();
   await openArea(page, 'plan');
 }
+
+/** A favorite left for the map, to set the spot of a street found without its
+ * number. */
+async function adjustFavorite(page: Page) {
+  await page.route(geocodeRoute('search'), (route) =>
+    route.fulfill({
+      json: [
+        {
+          lat: '-22.9',
+          lon: '-43.1',
+          category: 'highway',
+          name: 'Rua das Acácias',
+          display_name: 'Rua das Acácias, Rio de Janeiro, Brasil',
+          address: {
+            road: 'Rua das Acácias',
+            city: 'Rio de Janeiro',
+            country: 'Brasil',
+          },
+        },
+      ],
+    }),
+  );
+  await page.goto(base);
+  await mapReady(page);
+  const initial = await page.locator('#location-0').inputValue();
+  await openFavorites(page);
+  await page.locator('#add-favorite').click();
+  const sheet = page.locator('#favorite-dialog');
+  const where = sheet.locator('#favorite-where');
+  await sheet.locator('#favorite-name').fill('Test place');
+  await where.fill('134 Rua das Acácias');
+  await where.press('Enter');
+  await sheet.getByRole('button', { name: /Number not found/ }).click();
+  const picker = page.locator('.placement-bar');
+  await expect(picker).toBeVisible();
+  return { sheet, where, picker, initial };
+}
+
+for (const exit of ['Confirm', 'Cancel', 'Saved navigation'] as const)
+  test(`an approximate favorite returns to its editor after ${exit}`, async ({
+    page,
+  }) => {
+    const { sheet, where, picker, initial } = await adjustFavorite(page);
+    if (exit === 'Saved navigation') await openArea(page, 'saved');
+    else await picker.getByRole('button', { name: exit, exact: true }).click();
+    await expect(picker).toBeHidden();
+    await expect(sheet).toBeVisible();
+    await expect(where).toHaveValue(
+      exit === 'Confirm'
+        ? 'Rua das Acácias, Rio de Janeiro, Brasil'
+        : '134 Rua das Acácias',
+    );
+    await expect(sheet.locator('#favorite-name')).toHaveValue('Test place');
+    await expect(page.locator('#location-0')).toHaveValue(initial);
+    if (exit === 'Confirm') {
+      await sheet.locator('#favorite-save').click();
+      await expect(page.locator('#favorite-list')).toContainText('Test place');
+    }
+    await page.goBack();
+    await expect(page).toHaveURL(/\/plan(?:[?#]|$)/);
+    await expect(sheet).toBeHidden();
+    await expect(picker).toBeHidden();
+  });
+
+test('a favorite left for the map comes back by way of another area, its draft kept', async ({
+  page,
+}) => {
+  const { sheet, where, picker } = await adjustFavorite(page);
+  await openArea(page, 'help');
+  await expect(picker).toBeHidden();
+  await openArea(page, 'saved');
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator('#favorite-name')).toHaveValue('Test place');
+  await expect(where).toHaveValue('134 Rua das Acácias');
+});
+
+test('a link opened while a favorite is on the map is kept', async ({
+  page,
+}) => {
+  const { sheet, picker } = await adjustFavorite(page);
+  await page.evaluate(
+    (hash) => (location.hash = hash),
+    new URL(twoPointLink()).hash,
+  );
+  await expect(picker).toBeHidden();
+  await expect(page.locator('#location-1')).not.toHaveValue('');
+  await expect(page).toHaveURL(/\/plan/);
+  await expect(sheet).toBeHidden();
+  await openArea(page, 'saved');
+  await expect(sheet).toBeVisible();
+});
+
+test('Choose on map during the adjustment of a favorite leaves nothing inert', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  const { sheet } = await adjustFavorite(page);
+  await page.locator('#panel-toggle').click();
+  await page.locator('#location-0').click();
+  await menu(page, 0).filter({ hasText: 'Choose on map' }).click();
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: 'Cancel' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('.app-nav')).toBeVisible();
+  await expect(page.locator('body')).not.toHaveClass(/placing-point/);
+  await openArea(page, 'plan');
+  await expect(page.locator('.placement-bar')).toBeHidden();
+});
 
 test('a favorite is reused, renamed and deleted, never in the link', async ({
   page,
@@ -345,9 +456,7 @@ test('Add favorite in Favorite places starts an empty sheet, and the menu lists 
   await openArea(page, 'plan');
   await page.locator('#location-1').focus();
   const list = page.locator('#suggestions-1');
-  await expect(list.locator('.suggestion-heading')).toHaveText(
-    'Favorite places',
-  );
+  await expect(list.locator('.suggestion-heading')).toHaveText('Favorites');
   const favorite = menu(page, 1).filter({ hasText: 'Bakery' });
   await expect(favorite.locator('small')).toHaveText('-22.95000, -43.20000');
   await expect(
@@ -421,6 +530,7 @@ for (const [width, language] of [
         }),
       );
     expect(await fits('#suggestions-1 [role=option]')).toEqual([]);
+    await page.keyboard.press('Escape');
     await openSavedRoutes(page);
     await openFavorites(page);
     expect(await fits('.library-row, .library-row button')).toEqual([]);
@@ -668,25 +778,28 @@ async function savedBackup(page: Page) {
   };
 }
 
-/** What `button` draws. */
-const drawing = (button: Locator) => button.locator('svg').innerHTML();
 for (const language of ['en', 'pt'] as const)
   test(`Import backup draws a page an arrow enters, apart from Save backup and Import in Plan (${language})`, async ({
     browser,
   }) => {
     const page = await failing(browser, [], { language });
-    const plan = page.locator('label:has(#import)');
-    await expect(plan.locator('svg')).toHaveClass(/icon-upload/);
-    const upload = await drawing(plan);
+    const upload = page.locator('label:has(#import) svg');
+    await expect(upload).toHaveClass(/icon-upload/);
+    const uploadDrawing = await upload.innerHTML();
     await openArea(page, 'settings');
     const save = page.locator('#backup-routes'),
       restore = page.locator('label:has(#restore-routes)');
-    await expect(save.locator('svg')).toHaveClass(/icon-download/);
+    const download = save.locator('svg');
+    await expect(download).toHaveClass(/icon-download/);
     const icon = restore.locator('svg');
     await expect(icon).toHaveClass(/icon-import/);
     await expect(icon).toHaveAttribute('aria-hidden', 'true');
     expect(
-      new Set([upload, await drawing(save), await drawing(restore)]).size,
+      new Set([
+        uploadDrawing,
+        await download.innerHTML(),
+        await icon.innerHTML(),
+      ]).size,
     ).toBe(3);
     await expect(page.locator('#restore-routes')).toHaveAccessibleName(
       language === 'pt' ? 'Importar backup' : 'Import backup',
@@ -695,7 +808,7 @@ for (const language of ['en', 'pt'] as const)
     for (const width of [320, 360, 390, 430, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       const [own, other] = await Promise.all(
-        [icon, save.locator('svg')].map((svg) => svg.boundingBox()),
+        [icon, download].map((svg) => svg.boundingBox()),
       );
       expect(own).toMatchObject({ x: other!.x, width: 20, height: 20 });
       const rows = await Promise.all(

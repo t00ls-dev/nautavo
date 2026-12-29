@@ -1,16 +1,23 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { MAX_POINTS } from '../../core';
+import { byId } from '../../dom';
+import { focusQuietly } from '../../focus-ring';
 import { t } from '../../i18n';
+import { setPlanEmpty } from '../../panel';
 import { setupPointOrder } from '../../point-order';
-import { EMPTY_PROMPT, saysReady } from '../../session/planner-session';
+import {
+  EMPTY_PROMPT,
+  planEmpty,
+  saysReady,
+} from '../../session/planner-session';
 import { useArea } from '../areas';
 import { Brand } from '../Brand';
 import { chooseFile } from '../choose-file';
 import { Icon, IconButton } from '../Icon';
 import { Later } from '../Later';
 import { replay } from '../on-demand';
-import { activity, chooseOnMap, panel, planner } from '../sessions';
+import { activity, chooseOnMap, map, panel, planner } from '../sessions';
 import { useOffline, useStore } from '../use-store';
 import { ActivityPanel, useActivity } from './ActivityPanel';
 import { Beneath } from './Beneath';
@@ -140,29 +147,46 @@ function StatusRow({ past }: { past: boolean }) {
 
 /** The empty planner's ways to start. */
 function StartOptions() {
+  const locked = useStore(planner, (view) => view.locked);
   return (
     <section
       id="start-options"
       className="start-options"
       aria-labelledby="start-title"
     >
-      <h2 id="start-title">{t('Or start from')}</h2>
-      <div className="start-grid">
-        <button id="start-map" type="button" onClick={() => chooseOnMap(0)}>
-          <strong>{t('Choose on map')}</strong>
-          <span>{t('Place the start with the crosshair')}</span>
-        </button>
-        <button id="start-import" type="button" onClick={chooseFile}>
-          <strong>{t('Import')}</strong>
-          <span>{t('GPX, FIT or TCX')}</span>
-        </button>
-      </div>
+      <h2 id="start-title" className="sr-only">
+        {t('Or start from')}
+      </h2>
+      <button
+        id="start-map"
+        type="button"
+        disabled={locked}
+        onClick={() => chooseOnMap(0)}
+      >
+        <Icon name="map" />
+        <strong>{t('Choose on map')}</strong>
+        <span>{t('Place the start with the crosshair')}</span>
+        <Icon name="chevron" className="action-chevron" />
+      </button>
+      <button
+        id="start-import"
+        type="button"
+        disabled={locked}
+        onClick={chooseFile}
+      >
+        <Icon name="upload" />
+        <strong>{t('Import a file')}</strong>
+        <span>{t('GPX, FIT or TCX')}</span>
+        <Icon name="chevron" className="action-chevron" />
+      </button>
     </section>
   );
 }
 
 /** The points and what changes them all. */
-function Points() {
+function Points({ open }: { open: boolean }) {
+  const { area } = useArea();
+  const canSearch = open && area === 'plan';
   const list = useRef<HTMLOListElement>(null);
   const points = useStore(planner, (view) => view.points);
   const selected = useStore(planner, (view) => view.selected);
@@ -175,6 +199,19 @@ function Points() {
       moved: (from, to) => flushSync(() => planner.move(from, to)),
     });
   }, []);
+  // Between the two points, or beside what else changes more of them.
+  const two = points.length === 2;
+  const reverse = (
+    <IconButton
+      id="reverse"
+      className={two ? '' : 'ghost'}
+      icon="swap"
+      label="Reverse"
+      only={two}
+      disabled={locked}
+      onClick={() => planner.reverse()}
+    />
+  );
   return (
     <section
       id="points-section"
@@ -186,18 +223,22 @@ function Points() {
         <h2 id="points-title">{t('Points')}</h2>
         <span id="point-count">{t(`${points.length} points`)}</span>
       </div>
-      <ol ref={list} id="points">
-        {points.map((point, index) => (
-          <PointField
-            key={point.key}
-            point={point}
-            index={index}
-            last={points.length - 1}
-            selected={index === selected}
-            locked={locked}
-          />
-        ))}
-      </ol>
+      <div className={`point-box ${two ? 'two' : ''}`}>
+        <ol ref={list} id="points">
+          {points.map((point, index) => (
+            <PointField
+              key={point.key}
+              point={point}
+              index={index}
+              last={points.length - 1}
+              selected={index === selected}
+              locked={locked}
+              canSearch={canSearch}
+            />
+          ))}
+        </ol>
+        {two ? reverse : null}
+      </div>
       <div className="inline-actions">
         <IconButton
           id="add"
@@ -207,14 +248,7 @@ function Points() {
           disabled={locked || points.length >= MAX_POINTS}
           onClick={() => planner.add()}
         />
-        <IconButton
-          id="reverse"
-          className="ghost"
-          icon="swap"
-          label="Reverse"
-          disabled={locked}
-          onClick={() => planner.reverse()}
-        />
+        {two ? null : reverse}
         <IconButton
           id="roundtrip"
           className="ghost"
@@ -308,12 +342,13 @@ function Notices() {
 
 /** The classes of the page the stylesheet lays Plan out by. */
 function usePageClasses() {
-  const empty = useStore(planner, ({ points }) =>
-    points.every((point) => !point.coord),
-  );
+  const empty = useStore(planner, planEmpty);
   const shown = useStore(planner, (view) => view.route !== null);
   useLayoutEffect(() => {
-    document.body.classList.toggle('plan-empty', empty);
+    setPlanEmpty(empty);
+    // The route of a file takes the place of the button pressed for it.
+    if (!empty && document.activeElement?.id === 'start-import')
+      focusQuietly(byId('import'));
     document.body.classList.toggle('route-shown', shown);
   }, [empty, shown]);
 }
@@ -350,6 +385,10 @@ function Head() {
 
 /** Plan: the panel and the map, in place whatever area shows. */
 export function PlanArea() {
+  const { area } = useArea();
+  useLayoutEffect(() => {
+    if (area !== 'plan') map.cancelPlacing();
+  }, [area]);
   const sheet = useRef<HTMLDivElement>(null);
   const open = usePanel(sheet);
   const tab = useStore(panel, (view) => view.tab);
@@ -385,7 +424,7 @@ export function PlanArea() {
             <TripCard />
             <RouteTabs />
           </Later>
-          <Points />
+          <Points open={open} />
           <StartOptions />
           <StatusRow past={past} />
           <Notices />

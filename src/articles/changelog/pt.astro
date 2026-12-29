@@ -10,6 +10,62 @@ import Earlier from './Earlier.astro';
     <a href="./help#help-pt" data-page-link>ajuda</a>.
   </p>
   <Earlier language="pt" />
+  <section data-release="2026-12-29">
+    <h2><time datetime="2026-12-29">29 de dezembro de 2026</time></h2>
+    <h3 data-kind="Changed">Alterado</h3>
+    <ul>
+      <li>
+        Minha conta mostra quando outra aba está sincronizando na linha de
+        última sincronização e volta a exibir o horário quando ela termina.
+      </li>
+      <li>
+        Planejar abre com o início e o destino em uma só caixa, com o botão que
+        troca os dois entre eles, e dois jeitos de começar em outra caixa logo
+        abaixo: Escolher no mapa e Importar arquivo. A folha recolhida mantém a
+        orientação e uma linha compacta de Importar arquivo.
+      </li>
+      <li>
+        No celular, a busca de um ponto ocupa a tela inteira, com sua
+        localização, o mapa e os favoritos a um toque. Em telas maiores, ela
+        abre logo abaixo do campo.
+      </li>
+      <li>
+        A busca mostra primeiro o endereço que você digita, com o número; a rua
+        e o número podem vir em qualquer ordem. O que está perto de você, com a
+        localização permitida, ou do mapa vem antes do resto, uma cidade, estado
+        ou país no texto vem antes disso, e Buscar em outra região procura em
+        todo lugar.
+      </li>
+      <li>
+        Quando a busca não confirma o número, o resultado é aproximado. Toque
+        nele para ajustar o ponto no mapa em Planejar ou Lugares favoritos.
+      </li>
+      <li>
+        No celular, tocar fora de um campo, ou arrastar o que não rola, abaixa o
+        teclado e mantém o que você digitou.
+      </li>
+    </ul>
+    <h3 data-kind="Fixed">Corrigido</h3>
+    <ul>
+      <li>
+        Um endereço digitado com o número antes e uma vírgula, como 370, Rua
+        Principal, é buscado em vez de ser recusado como coordenadas erradas.
+      </li>
+      <li>
+        Com a edição bloqueada, Escolher no mapa e Importar arquivo aparecem
+        desativados, e fechar a escolha de arquivo sem escolher volta ao botão
+        que a abriu.
+      </li>
+      <li>
+        No celular ou no tablet, arrastar sobre uma sugestão da busca, ou tocar
+        na lista para parar a rolagem, não escolhe mais um lugar.
+      </li>
+      <li>
+        No celular, a barra inferior fica no fim da área visível quando a barra
+        de endereço do navegador se recolhe e reaparece.
+      </li>
+    </ul>
+  </section>
   <section data-release="2026-12-28">
     <h2><time datetime="2026-12-28">28 de dezembro de 2026</time></h2>
     <h3 data-kind="Changed">Alterado</h3>
