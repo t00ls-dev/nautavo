@@ -2,6 +2,7 @@ import type { Coord } from './core';
 import { MapPopup, type PlannerMap } from './planner-map';
 import { icon, iconControl, type IconName } from './icons';
 import { visibleMapHeight } from './panel';
+import { boxIn, showsNow } from './map-covers';
 
 /**
  * Removing a route point from the map (#285): a trash zone at the bottom of the
@@ -24,10 +25,21 @@ const REMOVE_LABEL: Record<PointRole, string> = {
   destination: 'Remove destination',
 };
 
-/** Pixels of the map's bottom the bottom sheet covers (phones). */
-const coveredBelow = (map: PlannerMap): number =>
-  map.container.getBoundingClientRect().height -
-  visibleMapHeight(map.container);
+/**
+ * Pixels of the map's bottom covered: by the bottom sheet on phones, by the
+ * closed Elevation button on wide screens.
+ */
+function coveredBelow(map: PlannerMap): number {
+  const height = map.size().y,
+    elevation = document.querySelector(
+      '.elevation-strip #elevation:not([open])',
+    );
+  const top =
+    elevation && showsNow(elevation)
+      ? boxIn(map.container, elevation).top
+      : height;
+  return height - Math.min(top, visibleMapHeight(map.container));
+}
 
 /** The trash zone shown while a route point is dragged. */
 export function createTrash(map: PlannerMap) {
@@ -48,7 +60,7 @@ export function createTrash(map: PlannerMap) {
   };
   return {
     show() {
-      // Above the bottom sheet on phones, so the whole zone is in view.
+      // Above what is there, so the whole zone is in view.
       zone.style.bottom = `${coveredBelow(map) + 20}px`;
       mark(false);
       zone.hidden = false;

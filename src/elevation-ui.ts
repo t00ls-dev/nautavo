@@ -1,10 +1,10 @@
 import {
   highlightLayers,
   MapPopup,
-  outsideMap,
   type MapMarker,
   type PlannerMap,
 } from './planner-map';
+import { boxIn, coverBoxes } from './map-covers';
 import { lineFeature, RANK } from './map-features';
 import { countdown, retryIn, UsageLimitError } from './open-meteo-budget';
 import { detectClimbs, hardestClimb, type Climb } from './climbs';
@@ -12,7 +12,6 @@ import type { Coord, Route, State } from './core';
 import { departureOf } from './departure';
 import { byId as $, SVG_NS } from './dom';
 import { focusQuietly } from './focus-ring';
-import { sheetCoversMap } from './panel';
 import { icon, iconControl } from './icons';
 import { t } from './i18n';
 import {
@@ -65,6 +64,9 @@ const SETTLE_MS = 2000;
  */
 const SAME_SUMMIT = 500;
 
+/** Room a height's label keeps from the map's edges and tools, px. */
+const EXTREME_EDGE = 8;
+
 export function setupElevation(
   map: PlannerMap,
   deps: {
@@ -74,6 +76,8 @@ export function setupElevation(
     recorded: (route: Route) => (number | null)[][] | undefined;
     /** The device's average speed in km/h, for climb passage times. */
     speed: () => number;
+    /** Frames coordinates on the map, clear of the interface over it. */
+    focus: (coords: Coord[]) => void;
     /** Another explicit user choice needs the profile (the Grade coloring). */
     wanted?: () => boolean;
     /** Called when a profile arrives or is reset, so its users redraw. */
@@ -120,10 +124,20 @@ export function setupElevation(
   /** The labels on the map, slid sideways to stay inside it (#297). */
   let extremeChips: HTMLElement[] = [];
   function keepExtremesInside() {
+    const { container } = map,
+      covers = coverBoxes(container);
     for (const chip of extremeChips) {
       chip.style.removeProperty('--shift');
-      const { dx } = outsideMap(map, chip, 8);
-      if (dx) chip.style.setProperty('--shift', `${-dx}px`);
+      const { left, top, right, bottom } = boxIn(container, chip);
+      // Clear of the map's tools too, where one is beside it.
+      const end = covers
+        .filter((cover) => cover.top < bottom && cover.bottom > top)
+        .filter((cover) => cover.left > (left + right) / 2)
+        .reduce((least, cover) => Math.min(least, cover.left), map.size().x);
+      const shift =
+        Math.max(0, EXTREME_EDGE - left) ||
+        Math.min(0, end - EXTREME_EDGE - right);
+      if (shift) chip.style.setProperty('--shift', `${shift}px`);
     }
   }
   // Measured in the next frame: markers take their new place after this
@@ -696,7 +710,7 @@ export function setupElevation(
     }
   }
 
-  /** Fits the map to a climb; on mobile the panel makes room for the map. */
+  /** Frames a climb; on phones the panel makes room for the map. */
   function focusClimb(climb: Climb) {
     if (!route) return;
     const parts = trackSlice(
@@ -705,8 +719,7 @@ export function setupElevation(
       climb.end,
     );
     if (!parts.length) return;
-    if (!$('route-panel').hidden && sheetCoversMap()) $('panel-toggle').click();
-    map.fit(parts.flat(), { padding: 40 });
+    deps.focus(parts.flat());
   }
 
   details.addEventListener('toggle', () => {

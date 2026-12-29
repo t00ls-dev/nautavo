@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { t } from '../../i18n';
 import { COMPACT } from '../../panel';
@@ -62,6 +62,8 @@ function History() {
     [
       other,
       document.getElementById('lock')!,
+      // In a low window the three are in its menu, closed by now.
+      ...document.querySelectorAll<HTMLElement>('.map-tools-lowest #map-more'),
       ...document.querySelectorAll<HTMLElement>('#points input'),
     ]
       .find(
@@ -166,15 +168,21 @@ function FullScreen() {
   );
 }
 
-/** Full screen, Fit route and Lock editing: in the column, or in a menu on phones. */
-function MoreTools() {
+/**
+ * Full screen, Fit route and Lock editing, after `children`: in the column, or
+ * in a menu on phones and in a low window (`fold`).
+ */
+function MoreTools({ fold, children }: { fold: Fold; children: ReactNode }) {
   const locked = useStore(planner, (view) => view.locked);
   const toggle = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   // The menu's own state is popupMenu's: React never writes it again.
+  const show = useRef<(open: boolean) => void>(null);
   useEffect(() => {
-    popupMenu(toggle.current!, menu.current!);
+    show.current = popupMenu(toggle.current!, menu.current!);
   }, []);
+  // Left open, it would open by itself when the column folds again.
+  useEffect(() => show.current!(false), [fold]);
   return (
     <div className="map-more">
       <IconButton
@@ -196,6 +204,7 @@ function MoreTools() {
             toggle.current!.focus();
         }}
       >
+        {children}
         <FullScreen />
         <IconButton
           id="fit"
@@ -221,6 +230,26 @@ const TOOL_STRIP =
   '(max-width: 759px) and (min-height: 501px) and (max-height: 633px)';
 
 /**
+ * How much of the column is behind More map tools where the map is too low for
+ * all of it above the credits, on wide screens: `more`, the tools that are
+ * there on phones; `history`, Undo and Redo too.
+ */
+type Fold = 'none' | 'more' | 'history';
+/**
+ * The map's height each needs, px, with the compass and the credits: ten or
+ * six 44 px tools and their gaps (`map-tools-low` in style.css).
+ */
+const WHOLE_COLUMN = 560,
+  WITH_HISTORY = 452;
+const foldOf = (height: number): Fold =>
+  height >= WHOLE_COLUMN ? 'none' : height >= WITH_HISTORY ? 'more' : 'history';
+const FOLD_CLASS: Record<Fold, string> = {
+  none: '',
+  more: 'map-tools-low',
+  history: 'map-tools-low map-tools-lowest',
+};
+
+/**
  * The map's tools, in the order the screen shows them, which the keyboard
  * follows; `Layers`, `locate` and the credits are wired by src/.
  */
@@ -244,10 +273,36 @@ export function MapTools() {
     sizes.observe(tools);
     return () => sizes.disconnect();
   }, []);
+  const [fold, setFold] = useState<Fold>('none');
+  useEffect(() => {
+    const host = column.current!.closest('#map')!;
+    const sizes = new ResizeObserver(() => {
+      const focused = document.activeElement;
+      flushSync(() =>
+        setFold(phone || strip ? 'none' : foldOf(host.clientHeight)),
+      );
+      // The tool that had the focus moved, or is behind More now, or was it.
+      if (!focused?.id || !host.contains(focused)) return;
+      const tool = document.getElementById(focused.id);
+      if (tool?.getClientRects().length && tool === document.activeElement)
+        return;
+      [
+        tool,
+        ...document.querySelectorAll<HTMLElement>('#map-more, #fullscreen'),
+      ]
+        .find((element) => element?.getClientRects().length)
+        ?.focus();
+    });
+    sizes.observe(host);
+    return () => sizes.disconnect();
+  }, [phone, strip]);
   const compass = <Compass key="compass" />;
   const history = <History key="history" />;
   return (
-    <div id="map-corner-top-right" className="map-corner map-top-right">
+    <div
+      id="map-corner-top-right"
+      className={`map-corner map-top-right ${FOLD_CLASS[fold]}`}
+    >
       <div ref={column} className="map-action-control map-control">
         {strip ? [compass, history] : null}
         <div key="tools" className="map-tool-group">
@@ -264,8 +319,10 @@ export function MapTools() {
             <LayersMenu />
           </div>
         </div>
-        {strip ? null : history}
-        <MoreTools key="more" />
+        {strip || fold === 'history' ? null : history}
+        <MoreTools key="more" fold={fold}>
+          {fold === 'history' ? history : null}
+        </MoreTools>
         {phone && !strip ? compass : null}
       </div>
       {phone || strip ? null : compass}

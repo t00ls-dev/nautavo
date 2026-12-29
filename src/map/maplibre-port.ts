@@ -150,13 +150,14 @@ export class MapLibrePort implements MapPort {
     const map = (this.map = new PlannerMap(host, center, zoom));
     if (import.meta.env.DEV || import.meta.env.TESTED)
       (window as unknown as { plannerMap: PlannerMap }).plannerMap = map;
+    map.makeRoom = () => this.events.crowded();
     const fit = (this.fit = createRouteFit(map, this.route.whole));
     this.tools = setup(map, this.route, this.events, this.analyses);
     this.analyses.start((app) =>
       setupRouteAnalyses(map, {
         ...app,
-        padding: () => fit.padding(),
         fit: () => fit.fit(),
+        focus: (coords) => fit.focus(coords),
       }),
     );
     this.followPress(map.container);

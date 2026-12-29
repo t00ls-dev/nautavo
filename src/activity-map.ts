@@ -10,10 +10,10 @@ import {
   squareAt,
   type LabelPlace,
 } from './label-places';
+import { coverBoxes, coverParts, mapCovers } from './map-covers';
 import { routeLineColor } from './map-layers';
 import type { Box, MapMarker, PlannerMap } from './planner-map';
 import { lineFeature, RANK } from './map-features';
-import { mapCovers } from './route-fit';
 import { COLORING_OVERLAY } from './route-overlays';
 import { indexTrack, pointAtDistance } from './track-position';
 
@@ -54,11 +54,6 @@ interface PeakLabel {
   height: number;
   now: LabelPlace | null;
 }
-/** The interface over the map, each control of a corner by itself. */
-const labelCovers = () =>
-  mapCovers().flatMap((cover) =>
-    cover.matches('.map-corner') ? [...cover.children] : [cover],
-  );
 
 /**
  * The recorded track of an open activity on the map, with its ends and its
@@ -148,16 +143,7 @@ export function setupActivityMap(map: PlannerMap, locale: () => string) {
     for (const label of peakLabels)
       ({ width: label.width, height: label.height } =
         label.chip.getBoundingClientRect());
-    const { left, top } = map.container.getBoundingClientRect();
-    covers = labelCovers()
-      .filter((cover) => cover.checkVisibility({ visibilityProperty: true }))
-      .map((cover) => cover.getBoundingClientRect())
-      .map((box) => ({
-        left: box.left - left,
-        top: box.top - top,
-        right: box.right - left,
-        bottom: box.bottom - top,
-      }));
+    covers = coverBoxes(map.container);
   }
   /**
    * Each peak label clear of the others, of the track's ends and points and
@@ -243,7 +229,7 @@ export function setupActivityMap(map: PlannerMap, locale: () => string) {
     changes.disconnect();
     for (const element of new Set([
       ...mapCovers(),
-      ...labelCovers(),
+      ...coverParts(),
       ...peakLabels.map(({ chip }) => chip),
     ]))
       changes.observe(element);

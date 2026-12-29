@@ -31,6 +31,8 @@ export interface MapEvents {
   placing(index: number): void;
   /** The weather of a card (its id) is asked for by its marker. */
   weatherChosen(card: string): void;
+  /** What opened on the map has no room beside an open sheet. */
+  crowded(): void;
 }
 /** What the map asks of the route as something is done on it. */
 export interface MapRoute {

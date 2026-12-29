@@ -26,6 +26,9 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - On a phone or tablet, dragging over a search suggestion, or touching a list to stop it scrolling, no longer chooses a place.
 - On a phone, the bar at the bottom stays at the end of what shows as the browser's address bar folds away and comes back.
 - In the empty Plan, the arrow of Choose on map is at the end of its row instead of over the icon, and Import a file has its icon alone.
+- The popup of a point moves the map until it is whole and clear of the map's tools, and on a small phone the route panel makes room for it.
+- With Elevation open on a computer, every map tool can be reached: the ones that do not fit are in More map tools, and the map credits no longer cover the zoom buttons.
+- A chosen climb is shown whole, clear of what is over the map, and the trash for a dragged point is no longer under the Elevation button.
 
 ## 2026-12-28
 

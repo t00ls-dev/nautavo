@@ -3140,8 +3140,9 @@ for (const language of ['en', 'pt'] as const) {
         .click({ button: 'right', position: { x: 160, y: 200 } });
       await page.locator('#point-menu [role=menuitem]').click();
       await heardOnce(page, words.value);
-      // The popup moves a map this narrow, to fit: it is another place then.
-      if (width > 320) expect(requests).toBe(3);
+      // The popup moves a map this narrow, to fit clear of the tools: it is
+      // another place then.
+      if (width > 390) expect(requests).toBe(3);
     });
 
   test(`Elevation here is heard for each place, the same words included, in ${language} (#563)`, async ({
