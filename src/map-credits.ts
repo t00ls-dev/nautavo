@@ -4,7 +4,7 @@ import { creditsDialog } from './credits-dialog';
 import { mapCredits, type BaseLayer } from './basemap';
 import { optionalById } from './dom';
 import { mapCorner } from './map-corner';
-import { lowLandscape, uprightPhone } from './panel';
+import { compactLayout, lowLandscape, uprightPhone } from './panel';
 
 /** Room kept between the credits' 44 px button and a map tool, in pixels. */
 const TOOL_CLEARANCE = 8;
@@ -15,10 +15,10 @@ const within = (a: DOMRect, b: DOMRect, room: number) =>
   a.top - b.bottom < room &&
   b.top - a.bottom < room;
 /**
- * On an upright phone the credits sit at the map's right edge, just above the
- * sheet, and follow it as it moves. They step left of the tool column
- * (credits-aside, style.css) only while the right edge would bring their
- * button within TOOL_CLEARANCE of a visible tool or onto the column's
+ * The credits sit at the map's right edge, below the tool column: on an upright
+ * phone just above the sheet, and follow it as it moves. They step left of the
+ * tool column (credits-aside, style.css) only while the right edge would bring
+ * their button within TOOL_CLEARANCE of a visible tool or onto the column's
  * box, which would take the tap; where a tool stands beside the column there
  * too (the strip of the shortest phones), they step left of it as well.
  * They come back as soon as there is room.
@@ -61,7 +61,7 @@ function keepCreditsClear(
     // Where the credits would stand at the right edge, then what is there.
     credits.classList.remove('credits-aside');
     credits.style.removeProperty('right');
-    if (!uprightPhone()) return;
+    if (compactLayout() && !uprightPhone()) return;
     const box = credits.getBoundingClientRect();
     if (!box.width) return;
     const tools = [...corner.querySelectorAll('button')]
@@ -100,7 +100,10 @@ function keepCreditsClear(
     attributes: true,
     attributeFilter: ['disabled', 'hidden'],
   });
-  new ResizeObserver(place).observe(map.container);
+  const resized = new ResizeObserver(place);
+  resized.observe(map.container);
+  // The column folds in a low window (src/app/plan/MapTools.tsx).
+  resized.observe(corner);
   place();
 }
 

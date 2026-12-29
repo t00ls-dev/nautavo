@@ -87,6 +87,8 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
       'Elevation',
       'Trip options',
       'A point of the map',
+      'Points at one place',
+      'A point chosen at that place',
       'Export',
     ],
     context:
@@ -146,16 +148,6 @@ export const KEYBOARD_PROBLEMS: readonly KnownProblem[] = [
     phones: true,
     context:
       'Tab goes from the menu of a point to the points and weather marks, with the menu still open over the ones beside it. Escape no longer closes it either, as it hears that key only with the focus inside (createPointPopup in src/point-removal.ts). The route of these checks shows it on a phone; on a computer it takes points as close on the screen. Leaving the menu should close it.',
-  },
-  {
-    problem: 'the map does not follow the focus to its marks',
-    rule: 'focus-not-followed',
-    criterion: '2.4.11 Focus Not Obscured (Minimum) (AA)',
-    control: '.route-marker, .weather-marker',
-    why: /^under sheet$/,
-    screens: ['Plan with a route'],
-    context:
-      'Tab goes to every point and weather mark, also to the ones that the arrows, the zoom or a drag left under the panel or out of the window, and the map stays where it is. It should bring into sight the mark that takes the focus.',
   },
 ];
 

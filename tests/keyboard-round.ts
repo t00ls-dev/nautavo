@@ -17,6 +17,9 @@ interface Round {
   last?: HTMLElement | undefined;
   /** Its selector, as it had the focus. */
   lastPlace?: string;
+  /** The weather marks that did not show at some time, most counted by
+   * another, as the map moved to the one with the focus. */
+  counted: Set<HTMLElement>;
 }
 type Walked = Window & { round: Round };
 
@@ -94,14 +97,23 @@ export const startRound = (page: Page) =>
       look,
       now,
       selector,
+      counted: new Set(),
     };
     return controls.length;
   });
-/** A selector of each control of the round as it is now, or none once gone. */
+/** Each control of the round as it is now: its selector, or none once gone,
+ * and whether another counted it. */
 const controlsNow = (page: Page) =>
   page.evaluate(() => {
-    const { controls, now, selector } = (window as unknown as Walked).round;
-    return controls.map(now).map((e) => (e.isConnected ? selector(e) : null));
+    const { controls, now, selector, counted } = (window as unknown as Walked)
+      .round;
+    return controls.map((control) => {
+      const e = now(control);
+      return {
+        target: e.isConnected ? selector(e) : null,
+        counted: counted.has(control),
+      };
+    });
   });
 
 /** The control with the focus and its state; none of the round's, no `at`. */
@@ -110,6 +122,9 @@ export const focused = (page: Page) =>
     const round = (window as unknown as Walked).round;
     const { controls, rest, look, now, selector } = round;
     const control = document.activeElement as HTMLElement;
+    for (const mark of controls)
+      if (now(mark).matches('.weather-marker-clustered'))
+        round.counted.add(mark);
     // The one that had the focus as the round began, now without it.
     const unknown = rest.indexOf(undefined);
     if (unknown >= 0 && controls[unknown] !== control)
@@ -214,8 +229,8 @@ export async function round(page: Page): Promise<Finding[]> {
   }
   // Where each one is by the end, as the page may have changed meanwhile.
   const controls = await controlsNow(page);
-  controls.forEach((target, at) => {
-    if (target && !reached.includes(at))
+  controls.forEach(({ target, counted }, at) => {
+    if (target && !counted && !reached.includes(at))
       found.push({
         at,
         rule: 'focus-missed',
@@ -225,7 +240,7 @@ export async function round(page: Page): Promise<Finding[]> {
   });
   return found.map(({ at, target, ...finding }) => ({
     ...finding,
-    target: controls[at] ?? target,
+    target: controls[at].target ?? target,
   }));
 }
 /** Takes Tab to `control`, from where the focus is. */

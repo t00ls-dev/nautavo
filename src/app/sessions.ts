@@ -49,6 +49,7 @@ export const map = new ComingMap(async () => {
       inserted: (index, coord) => planner.insert(index, coord),
       placing: chooseOnMap,
       weatherChosen: (card) => void showWeatherCard(card),
+      crowded: () => revealMap(),
     },
     {
       whole: () => activity.open?.segments.flat() ?? planner.whole,

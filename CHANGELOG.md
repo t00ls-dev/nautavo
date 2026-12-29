@@ -14,6 +14,9 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - The search lists the address you type, with its number, first; the street and the number may come in either order. What is near you, where the browser allows location, or near the map comes before the rest, a city, state or country in the text goes before that, and Search in another region looks everywhere.
 - An address without a confirmed number is marked as approximate. Choose it to adjust the exact spot on the map in Plan or Favorite places.
 - On a phone, touching beside a field, or dragging what does not scroll, puts the keyboard down and keeps what you typed.
+- Points of a route at the same place, as on a round trip, or too close together share one pin with their numbers. Tap it to list them and choose one, or to zoom in until those at different places have their own.
+- On the map, the weather icons and the highest and lowest altitudes no longer cover the points, each other or the map's tools: each stands on a clear side of its place, an altitude with a line to it where it has to go farther, and stays steady as the map moves.
+- Crossings too close together show as one icon with a count; tap it to list them.
 
 ### Removed
 
@@ -26,6 +29,10 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - On a phone or tablet, dragging over a search suggestion, or touching a list to stop it scrolling, no longer chooses a place.
 - On a phone, the bar at the bottom stays at the end of what shows as the browser's address bar folds away and comes back.
 - In the empty Plan, the arrow of Choose on map is at the end of its row instead of over the icon, and Import a file has its icon alone.
+- The popup of a point moves the map until it is whole and clear of the map's tools, and on a small phone the route panel makes room for it.
+- With Elevation open on a computer, every map tool can be reached: the ones that do not fit are in More map tools, and the map credits no longer cover the zoom buttons.
+- With the keyboard, the map brings into view the point or weather icon that takes the focus.
+- A chosen climb is shown whole, clear of what is over the map, and the trash for a dragged point is no longer under the Elevation button.
 
 ## 2026-12-28
 

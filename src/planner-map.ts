@@ -13,7 +13,8 @@ import {
   refetchTilesOnline,
   reportMapResults,
 } from './basemap';
-import { optionalById } from './dom';
+import { byId as $ } from './dom';
+import { boxIn, coverBoxes } from './map-covers';
 import { isolate, lngLat } from './map-features';
 
 /**
@@ -37,7 +38,14 @@ export const toCoord = (ll: { lat: number; lng: number }): Coord => [
 ];
 
 const MIN_ZOOM = 0;
-const MAX_ZOOM = 18;
+export const MAX_ZOOM = 18;
+/** Room that a popup, or a mark in use, keeps from the map's edges and what is
+ * drawn over it, px. */
+const MARGIN = 8;
+/** Frames without a movement of the sheet after which it stands still. */
+const SHEET_STILL = 3;
+/** Without a change of the sheet's height for so long, it has settled, ms. */
+const SHEET_SETTLES = 100;
 /** Pixels a marker moves under the pointer before it is dragged. */
 const DRAG_THRESHOLD = 3;
 /** Web Mercator world width in pixels at zoom 0 (MapLibre's tile size). */
@@ -128,6 +136,48 @@ export function clearInsets(map: Box, covers: Box[]): Insets {
   return insets;
 }
 
+/**
+ * The least way to move a box so that it stands inside `area` and clear of
+ * the covers, `margin` px from all of them; null when it fits nowhere. The
+ * nearest clear place is where the box is or against an edge, on each axis.
+ */
+export function wayClear(
+  box: Box,
+  area: Box,
+  covers: Box[],
+  margin: number,
+): Pixel | null {
+  const ways = (from: 'left' | 'top', to: 'right' | 'bottom') => {
+    const least = area[from] + margin - box[from],
+      most = area[to] - margin - box[to];
+    return [
+      0,
+      least,
+      most,
+      ...covers.flatMap((cover) => [
+        cover[from] - margin - box[to],
+        cover[to] + margin - box[from],
+      ]),
+    ].filter((way) => way >= least && way <= most);
+  };
+  const across = ways('left', 'right'),
+    down = ways('top', 'bottom');
+  const clear = ({ x, y }: Pixel) =>
+    covers.every(
+      (cover) =>
+        box.left + x >= cover.right + margin ||
+        box.right + x <= cover.left - margin ||
+        box.top + y >= cover.bottom + margin ||
+        box.bottom + y <= cover.top - margin,
+    );
+  return (
+    across
+      .flatMap((x) => down.map((y) => ({ x, y })))
+      .sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))
+      .find(clear) ?? null
+  );
+}
+
 export interface FitOptions {
   padding?: number | Insets;
   maxZoom?: number;
@@ -166,6 +216,11 @@ export interface MarkerOptions {
    * draws outside its size and anchor (a label placed by CSS).
    */
   reach?: Insets;
+  /**
+   * A small mark at the place a person asked about: the forecasts keep off
+   * it (src/map-arranger.ts).
+   */
+  apart?: boolean;
   /** Shown while `solo` keeps this group (the activity view, #156). */
   group?: string;
 }
@@ -280,6 +335,7 @@ export class MapMarker {
   setCoord(coord: Coord) {
     this.coord = coord;
     this.gl?.setLngLat(lngLat(coord));
+    if (this.options.apart) this.owner.apartChanged();
     return this;
   }
   /** Marker events: dragstart, drag, dragend. */
@@ -307,11 +363,17 @@ export class PlannerMap {
   private markers = new Set<MapMarker>();
   private framedListeners: (() => void)[] = [];
   private framedPending = false;
+  /** Called when a popup, or a mark that stands apart, comes, goes or moves. */
+  apartChanged: () => void = () => {};
   private styleReady = false;
   /** A fit asked before the map existed, done exactly once it does. */
   private pendingFit: { coords: Coord[]; options: FitOptions } | null = null;
   /** While set, only these overlays and marker groups show (`solo`). */
   private soloIds: Set<string> | null = null;
+  /** Asks for the map a sheet covers, for a popup with no room beside it. */
+  makeRoom: () => void = () => {};
+  /** The popup open on the map: one at a time. */
+  popup: MapPopup | null = null;
 
   constructor(container: HTMLElement, center: Coord, zoom: number) {
     this.container = container;
@@ -367,6 +429,9 @@ export class PlannerMap {
       ...options,
     });
     this.map = map;
+    this.container.addEventListener('focusin', ({ target }) =>
+      this.follow(target as HTMLElement),
+    );
     map.on('style.load', () => this.restore());
     // Tiles that failed offline are asked again when the connection returns.
     refetchTilesOnline(map);
@@ -482,6 +547,7 @@ export class PlannerMap {
    */
   solo(ids: string[] | null) {
     this.soloIds = ids && new Set(ids);
+    this.apartChanged();
     for (const marker of this.markers) this.showMarker(marker);
     const map = this.map;
     if (map && this.styleReady)
@@ -494,6 +560,62 @@ export class PlannerMap {
               this.hidden(overlay.id) ? 'none' : 'visible',
             );
     this.framedChanged();
+  }
+  /** The mark in use by the keyboard, kept in view as the sheet moves. */
+  private followed: ResizeObserver | null = null;
+  /** The map moves to show it: another may take its place at once. */
+  private following = false;
+  /** Set while the focus goes back to a mark, not to another. */
+  private refocusing = false;
+  /** Brings the mark that takes the keyboard's focus into view. */
+  private follow(mark: HTMLElement) {
+    this.followed?.disconnect();
+    if (this.refocusing || !mark.matches('.maplibregl-marker')) return;
+    this.bring(mark);
+    let settles = 0;
+    this.followed = new ResizeObserver(() => {
+      clearTimeout(settles);
+      settles = window.setTimeout(() => this.bring(mark), SHEET_SETTLES);
+    });
+    this.followed.observe($('sheet'));
+  }
+  /** Moves it out of the map's edges and of the interface over them. */
+  private bring(mark: HTMLElement) {
+    const map = this.map!;
+    if (!mark.matches(':focus-visible')) return;
+    if (map.isMoving() && !this.following) {
+      // Another mark may show its point by then.
+      void map.once('moveend', () => {
+        const now = document.activeElement as HTMLElement;
+        if (now.matches('.maplibregl-marker')) this.bring(now);
+      });
+      return;
+    }
+    const way = this.wayInView(boxIn(this.container, mark));
+    if (!way || Math.hypot(way.x, way.y) < 1) return;
+    // The end of the movement this one replaces comes before it starts.
+    map.panBy([-way.x, -way.y]);
+    // Over at once with reduced motion.
+    this.following = map.isMoving();
+    if (this.following)
+      void map.once('moveend', () => (this.following = false));
+  }
+  /** Gives the focus back to a mark, or to the map without one that takes it:
+   * the map stays where it is. */
+  refocus(mark?: HTMLElement) {
+    this.refocusing = true;
+    mark?.focus({ preventScroll: true });
+    this.refocusing = false;
+    if (!mark || document.activeElement !== mark) this.focus();
+  }
+  /** The least way to move a box into the part of the map `covers` leave. */
+  wayInView(box: Box, covers = coverBoxes(this.container)): Pixel | null {
+    const { x: right, y: bottom } = this.size();
+    return wayClear(box, { left: 0, top: 0, right, bottom }, covers, MARGIN);
+  }
+  /** Whether the planned route has stepped aside. */
+  get soloed(): boolean {
+    return !!this.soloIds;
   }
   private hidden(id: string | undefined): boolean {
     return !!this.soloIds && !(id && this.soloIds.has(id));
@@ -510,13 +632,28 @@ export class PlannerMap {
     this.markers.add(marker);
     this.showMarker(marker);
     if (this.ml && this.map) marker.attach(this.ml, this.map);
+    // The open popup stays the last one Tab reaches, whatever is drawn anew.
+    this.popup?.keepAfter(marker.element);
     if (options.framed) this.framedChanged();
+    if (options.apart) this.apartChanged();
     return marker;
   }
   /** @internal */
   forget(marker: MapMarker) {
     this.markers.delete(marker);
     if (marker.options.framed) this.framedChanged();
+    if (marker.options.apart) this.apartChanged();
+  }
+  /** The boxes of the marks that stand apart, in the map's pixels. */
+  apart(): Box[] {
+    return [...this.markers].flatMap((marker) => {
+      const { apart, size, anchor } = marker.options,
+        at = apart && this.project(marker.getCoord());
+      if (!at) return [];
+      const left = at.x - anchor[0],
+        top = at.y - anchor[1];
+      return [{ left, top, right: left + size[0], bottom: top + size[1] }];
+    });
   }
   /**
    * How far the shown framed markers reach past their coordinate on each
@@ -677,38 +814,22 @@ export function highlightLayers(
   ];
 }
 
-/**
- * How far an element on the map reaches past the map's edges, keeping
- * `margin` px from them and clear of the tool column on the right: negative
- * past the left or top, positive past the right or bottom, else 0.
- */
-export function outsideMap(
-  map: PlannerMap,
-  element: Element,
-  margin = 16,
-): { dx: number; dy: number } {
-  const box = element.getBoundingClientRect(),
-    edges = map.container.getBoundingClientRect();
-  const tools = optionalById('map-corner-top-right')?.offsetWidth ?? 0;
-  return {
-    dx:
-      Math.min(0, box.left - edges.left - margin) ||
-      Math.max(0, box.right - edges.right + margin + tools),
-    dy:
-      Math.min(0, box.top - edges.top - margin) ||
-      Math.max(0, box.bottom - edges.bottom + margin),
-  };
-}
+/** A row of a popup's list, and the least of it that shows, px. */
+const ROW = 44,
+  LEAST_LIST = 2 * ROW;
 
 /**
- * A popup above a map point: a box with a tip, kept inside the map by
- * panning it into view when it opens.
+ * A popup above a map point: a box with a tip, brought whole into the part of
+ * the map nothing covers when it opens.
  */
 export class MapPopup {
   private marker: MapMarker | null = null;
   readonly element: HTMLDivElement;
   private body: HTMLDivElement;
   onClose: () => void = () => {};
+  private scrolls: HTMLElement | null = null;
+  /** The frame in which it is to show whole, once for all that changed. */
+  private frame = 0;
   constructor(
     private map: PlannerMap,
     className: string,
@@ -725,13 +846,31 @@ export class MapPopup {
   get open(): boolean {
     return this.marker !== null;
   }
-  setContent(node: Node) {
+  /** How far it reaches from its place, px, as it shows now. */
+  reach(): { coord: Coord; box: Box } | null {
+    if (!this.marker) return null;
+    return {
+      coord: this.marker.getCoord(),
+      box: boxIn(this.marker.element, this.element),
+    };
+  }
+  /** Keeps it after a marker that came since. */
+  keepAfter(element: HTMLElement) {
+    const anchor = this.marker?.element;
+    if (anchor?.isConnected) anchor.before(element);
+  }
+  /** `scrolls`: its part that takes less height where there is no room. */
+  setContent(node: Node, scrolls: HTMLElement | null = null) {
+    this.scrolls = scrolls;
     // The same content, changed in place, keeps the focus it has.
     if (this.body.firstChild !== node) this.body.replaceChildren(node);
     // New content may be larger: keep it all in view.
-    if (this.marker) requestAnimationFrame(() => this.inView());
+    if (this.marker) this.soon();
+    this.map.apartChanged();
   }
   show(coord: Coord) {
+    if (this.map.popup !== this) this.map.popup?.close();
+    this.map.popup = this;
     this.marker?.remove();
     this.marker = this.map.marker(coord, {
       className: 'map-popup-anchor',
@@ -742,19 +881,61 @@ export class MapPopup {
       z: 10,
     });
     this.marker.element.style.pointerEvents = '';
-    requestAnimationFrame(() => this.inView());
+    this.soon();
   }
-  /** Pans the map so the whole popup shows (`outsideMap`). */
-  private inView() {
+  private soon() {
+    cancelAnimationFrame(this.frame);
+    this.frame = requestAnimationFrame(() => this.inView());
+  }
+  /** Shows it whole once the sheet that leaves room for it stands still. */
+  private afterSheet(still = 0) {
+    this.frame = requestAnimationFrame(() => {
+      if (still === SHEET_STILL) this.inView(true);
+      else this.afterSheet($('sheet').getAnimations().length ? 0 : still + 1);
+    });
+  }
+  /**
+   * Pans the map by the least that shows the whole popup, down to its point,
+   * clear of the interface over the map. With no room for it there, the sheet
+   * leaves the map first; still without, its list scrolls in less height, and
+   * at last it is at least inside the map.
+   */
+  private inView(crowded = false) {
     const gl = this.map.gl();
     if (!gl || !this.marker) return;
-    const { dx, dy } = outsideMap(this.map, this.element);
-    if (dx || dy) gl.panBy([dx, dy]);
+    const { container } = this.map;
+    const tip = boxIn(container, this.marker.element).bottom;
+    const way = (covers: Box[]) =>
+      this.map.wayInView(
+        { ...boxIn(container, this.element), bottom: tip },
+        covers,
+      );
+    const covers = coverBoxes(container);
+    let clear = way(covers);
+    if (!clear && !crowded) {
+      this.map.makeRoom();
+      this.afterSheet();
+      return;
+    }
+    const { scrolls } = this;
+    for (
+      let height = scrolls?.offsetHeight ?? 0;
+      scrolls && !clear && height > LEAST_LIST;
+      clear = way(covers)
+    ) {
+      height = Math.max(LEAST_LIST, height - ROW / 2);
+      scrolls.style.maxHeight = `${height}px`;
+    }
+    const { x, y } = clear ?? way([]) ?? { x: 0, y: 0 };
+    if (x || y) gl.panBy([-x, -y]);
   }
   close() {
     if (!this.marker) return;
+    cancelAnimationFrame(this.frame);
     this.marker.remove();
     this.marker = null;
+    this.map.popup = null;
+    this.map.apartChanged();
     this.onClose();
   }
 }

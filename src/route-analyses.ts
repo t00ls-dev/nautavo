@@ -23,6 +23,7 @@ import { departureOf } from './departure';
 import { elevationStats, gradeRanges, trackElevations } from './elevation';
 import { setupElevation } from './elevation-ui';
 import type { IconName } from './icons';
+import type { Arranger } from './map-arranger';
 import type { PlannerMap } from './planner-map';
 import { kindShare, type KindRange } from './road-attributes';
 import { setupRoadAttributes } from './road-attributes-ui';
@@ -38,7 +39,7 @@ import {
 import { SURFACE_KINDS, surfaceRanges, type SurfaceRange } from './surface';
 import { indexTrack, pointAtDistance } from './track-position';
 import { distanceUnits } from './unit-preferences';
-import { distanceLabel } from './units';
+import { distanceLabel, milepostLabel } from './units';
 
 /** Icons of the crossings drawn on the route (#39). */
 const CROSSING_ICONS: Record<CrossingKind, IconName> = {
@@ -79,10 +80,11 @@ export function setupRouteAnalyses(
     recorded: (route: Route) => (number | null)[][] | undefined;
     /** Leaves the map in view, on phones, for what is about to show on it. */
     reveal: () => void;
-    /** What the interface covers of the map. */
-    padding: ReturnType<typeof createRouteFit>['padding'];
+    arranger: Arranger;
     /** Frames the route. */
     fit: () => void;
+    /** Frames part of it, closer. */
+    focus: ReturnType<typeof createRouteFit>['focus'];
     /** The profile, the ascent, its loading or the Attention changed. */
     onChange: () => void;
     /** What the printed route can include changed. */
@@ -91,11 +93,19 @@ export function setupRouteAnalyses(
 ) {
   /** Show ascent was chosen in the summary: later routes show it too (#302). */
   let ascentShown = false;
+  /** Shows a stretch of the route on the map, on phones over the panel too. */
+  const focus = (coords: Coord[]) => {
+    if (!coords.length) return;
+    deps.reveal();
+    deps.focus(coords);
+  };
   const elevation = setupElevation(map, {
     state: deps.state,
     endpoint: () => DEFAULT_WEATHER_URL,
     recorded: deps.recorded,
     speed: deps.speedKmh,
+    arranger: deps.arranger,
+    focus,
     // The Grade coloring and Show ascent are explicit choices that need the
     // profile too; a recorded profile asks for nothing.
     wanted: () => {
@@ -219,12 +229,9 @@ export function setupRouteAnalyses(
       split: splitByRepeat,
     },
     activity: deps.activity,
+    arranger: deps.arranger,
     // A legend item frames its places clear of the interface over the map.
-    focus: (coords) => {
-      if (!coords.length) return;
-      deps.reveal();
-      map.fit(coords, { padding: deps.padding(), maxZoom: 16 });
-    },
+    focus,
   });
   const marks = setupRouteMarks(map, {
     route: deps.route,
@@ -341,6 +348,7 @@ export function setupRouteAnalyses(
           kind: c.kind,
           icon: CROSSING_ICONS[c.kind],
           coord: stretchCoords(route, [c])[0],
+          distance: milepostLabel(c.from, distanceUnits(), deps.locale()),
         }))
         .filter((m) => !!m.coord),
   });

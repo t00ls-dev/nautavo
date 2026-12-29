@@ -8,8 +8,7 @@ interface MapPoint {
   key: number;
   /** Null: it has no place yet, or its field holds text that is none. */
   coord: Coord | null;
-  name: string;
-  /** What its popup calls it, beside its number. */
+  /** What the map calls it, beside its number: English source text. */
   title: string;
 }
 /** The points of the route, and what may be done to them. */
@@ -31,6 +30,8 @@ export interface MapEvents {
   placing(index: number): void;
   /** The weather of a card (its id) is asked for by its marker. */
   weatherChosen(card: string): void;
+  /** What opened on the map has no room beside an open sheet. */
+  crowded(): void;
 }
 /** What the map asks of the route as something is done on it. */
 export interface MapRoute {

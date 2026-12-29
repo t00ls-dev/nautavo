@@ -19,6 +19,10 @@ const CROSSING_KINDS: { kind: CrossingKind; label: string }[] = [
   { kind: 'border', label: 'Border' },
 ];
 
+/** A kind's name, English source text. */
+export const crossingLabel = (kind: CrossingKind): string =>
+  CROSSING_KINDS.find((known) => known.kind === kind)!.label;
+
 /** A stretch (bridge, tunnel, ferry) or a place (`from` = `to`). */
 export interface Crossing {
   kind: CrossingKind;

@@ -45,6 +45,8 @@ export type Screen =
   | 'Weather'
   | 'Trip options'
   | 'A point of the map'
+  | 'Points at one place'
+  | 'A point chosen at that place'
   | 'Export'
   | 'Save route'
   | 'Share image'
@@ -109,11 +111,11 @@ async function open(page: Page, view: View, path: string, hash = '') {
   await page.goto(`${base}${path}?lang=${view.language}${hash}`);
 }
 /** Plan with the route, its line and its forecast on the map. */
-async function openRoute(page: Page, view: View) {
-  await open(page, view, 'plan', encodeState(COAST_LOOP));
+async function openRoute(page: Page, view: View, route = COAST_LOOP) {
+  await open(page, view, 'plan', encodeState(route));
   await routeReady(page);
   await mapReady(page);
-  await expect(page.locator('.weather-marker')).toHaveCount(3);
+  await expect(page.locator('.weather-marker').first()).toBeAttached();
 }
 /** Closes a menu with Escape, from its first choice, wherever the focus is. */
 async function closeMenu(page: Page, menu: string) {
@@ -213,6 +215,16 @@ export const WALKS: Record<string, Walk> = {
     await page.locator('.route-marker').nth(1).click();
     await expect(page.locator('.map-popup')).toBeVisible();
     yield 'A point of the map';
+  },
+  async *'points that share a pin'(page, view) {
+    const [home, away] = COAST_LOOP.points;
+    await openRoute(page, view, { ...COAST_LOOP, points: [home, away, home] });
+    await page.locator('.route-group').click();
+    await expect(page.locator('.map-list-popup')).toBeVisible();
+    yield 'Points at one place';
+    await page.locator('.map-list-row').last().click();
+    await expect(page.locator('.point-popup-number')).toHaveText('3');
+    yield 'A point chosen at that place';
   },
   async *'what opens over a route'(page, view) {
     await openRoute(page, view);

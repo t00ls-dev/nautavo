@@ -62,7 +62,7 @@ const MOVED = 1000,
 export const touches = (a: Box, b: Box) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 /** The area two boxes share, px². */
-const shared = (a: Box, b: Box) =>
+export const shared = (a: Box, b: Box) =>
   Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
   Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 const grown = (box: Box, by: number): Box => ({
@@ -282,12 +282,23 @@ function next(set: Uint32Array, from: number): number {
  * them and as little as can be; the first places are those with the shortest
  * lines.
  */
-export function placeLabels(
+export const placeLabels = (
+  ...args: Parameters<typeof clearPlaces>
+): (LabelPlace | null)[] => placesFrom(args, true)!;
+/** The same, or null when no places are clear for all of them together. */
+export const clearPlaces = (
   labels: MapLabel[],
-  { width, height }: LabelSize,
+  size: LabelSize,
   covers: Box[],
   marks: Box[],
-): (LabelPlace | null)[] {
+): (LabelPlace | null)[] | null =>
+  placesFrom([labels, size, covers, marks], false);
+
+function placesFrom(
+  [labels, { width, height }, covers, marks]: Parameters<typeof clearPlaces>,
+  /** Where none are clear, those that cover least. */
+  orLeast: boolean,
+): (LabelPlace | null)[] | null {
   const map = { left: 0, top: 0, right: width, bottom: height };
   const shown = labels.filter(
     ({ point }) => holds(map, point) && !covers.some((c) => holds(c, point)),
@@ -381,6 +392,7 @@ export function placeLabels(
     );
     if (chosen) return places(chosen);
   }
+  if (!orLeast) return null;
   // No place is clear for all: each in turn takes the one that covers least.
   const least: Option[] = [];
   shown.forEach((label, i) => {

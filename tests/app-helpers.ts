@@ -8,6 +8,7 @@ import {
 import {
   defaults,
   encodeState,
+  meters,
   type Coord,
   type Route as PlannedRoute,
   type State,
@@ -15,6 +16,7 @@ import {
 import { GEOCODE_PATH, type GeocodeKind } from '../src/geocode-format';
 import { encodePolyline } from '../src/road-attributes';
 import { REGION_PATH } from '../src/region';
+import { decodePolyline } from '../src/routing';
 import { LIBRARY_DATABASE } from '../src/saved-routes';
 import { mapIdle, mapReady, mockBasemap } from './map-helpers';
 
@@ -355,6 +357,30 @@ export async function closeNetwork(
   await target.route('**/api/**', (r) => r.fulfill({ status: 503 }));
   await mockBasemap(target);
   await mockRouting(target, router);
+}
+/**
+ * A mocked Valhalla `/trace_attributes` to the request's `body`: one edge
+ * between each pair of the points it sent, with what `road` says of it.
+ */
+export function traceOf(
+  body: string,
+  road: (from: Coord, to: Coord, index: number) => object,
+) {
+  const coords = decodePolyline(
+    (JSON.parse(body) as { encoded_polyline: string }).encoded_polyline,
+  );
+  const edges = coords.slice(1).map((to, i) => ({
+    length: meters(coords[i], to) / 1000,
+    ...road(coords[i], to, i),
+  }));
+  return {
+    edges,
+    matched_points: coords.map((_, k) => ({
+      type: 'matched',
+      edge_index: Math.min(k, edges.length - 1),
+      distance_along_edge: k < edges.length ? 0 : 1,
+    })),
+  };
 }
 /** Any request to OSRM or Valhalla, directly or through the site's proxy. */
 export const ROUTERS =

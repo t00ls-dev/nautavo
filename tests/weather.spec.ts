@@ -28,6 +28,7 @@ import {
   heardOnce,
   said,
 } from './app-helpers';
+import { hiddenMarks } from './busy-map';
 const gpx =
   '<gpx><trk><name>Weather route</name><trkseg><trkpt lat="0" lon="0"/><trkpt lat="0" lon="1"/></trkseg></trk></gpx>';
 async function setup(
@@ -2036,9 +2037,10 @@ test('a road used both ways labels outbound and return, with both markers visibl
   await expect(end).toHaveClass(/weather-marker-return/);
   const a = (await start.boundingBox())!,
     b = (await end.boundingBox())!;
-  // Mirrored around the shared point: at most the 4 px next to it in common.
-  expect(b.x + b.width - a.x).toBeLessThanOrEqual(4);
-  expect(a.x + a.width / 2 - (b.x + b.width / 2)).toBeGreaterThanOrEqual(50);
+  // The return stands to the left, over the pin the two points share where
+  // the panel is beside it, and neither hides the other.
+  expect(b.x + b.width / 2).toBeLessThan(a.x + a.width / 2);
+  expect(await hiddenMarks(page)).toEqual([]);
   await end.click();
   await expect(last).toHaveAttribute('aria-current', 'true');
   await start.click();
@@ -3140,8 +3142,9 @@ for (const language of ['en', 'pt'] as const) {
         .click({ button: 'right', position: { x: 160, y: 200 } });
       await page.locator('#point-menu [role=menuitem]').click();
       await heardOnce(page, words.value);
-      // The popup moves a map this narrow, to fit: it is another place then.
-      if (width > 320) expect(requests).toBe(3);
+      // The popup moves a map this narrow, to fit clear of the tools: it is
+      // another place then.
+      if (width > 390) expect(requests).toBe(3);
     });
 
   test(`Elevation here is heard for each place, the same words included, in ${language} (#563)`, async ({

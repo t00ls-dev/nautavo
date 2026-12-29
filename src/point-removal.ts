@@ -1,7 +1,9 @@
 import type { Coord } from './core';
+import { popupAction, popupHeader } from './map-list-popup';
 import { MapPopup, type PlannerMap } from './planner-map';
-import { icon, iconControl, type IconName } from './icons';
+import { icon, type IconName } from './icons';
 import { visibleMapHeight } from './panel';
+import { boxIn, showsNow } from './map-covers';
 
 /**
  * Removing a route point from the map (#285): a trash zone at the bottom of the
@@ -24,10 +26,21 @@ const REMOVE_LABEL: Record<PointRole, string> = {
   destination: 'Remove destination',
 };
 
-/** Pixels of the map's bottom the bottom sheet covers (phones). */
-const coveredBelow = (map: PlannerMap): number =>
-  map.container.getBoundingClientRect().height -
-  visibleMapHeight(map.container);
+/**
+ * Pixels of the map's bottom covered: by the bottom sheet on phones, by the
+ * closed Elevation button on wide screens.
+ */
+function coveredBelow(map: PlannerMap): number {
+  const height = map.size().y,
+    elevation = document.querySelector(
+      '.elevation-strip #elevation:not([open])',
+    );
+  const top =
+    elevation && showsNow(elevation)
+      ? boxIn(map.container, elevation).top
+      : height;
+  return height - Math.min(top, visibleMapHeight(map.container));
+}
 
 /** The trash zone shown while a route point is dragged. */
 export function createTrash(map: PlannerMap) {
@@ -48,7 +61,7 @@ export function createTrash(map: PlannerMap) {
   };
   return {
     show() {
-      // Above the bottom sheet on phones, so the whole zone is in view.
+      // Above what is there, so the whole zone is in view.
       zone.style.bottom = `${coveredBelow(map) + 20}px`;
       mark(false);
       zone.hidden = false;
@@ -72,7 +85,7 @@ export function createTrash(map: PlannerMap) {
   };
 }
 
-/** The popup of a route point on the map: its name, Remove and maybe Move. */
+/** The popup of a route point on the map: its name, what can be done to it. */
 export function createPointPopup(map: PlannerMap) {
   const popup = new MapPopup(map, 'point-popup');
   popup.element.addEventListener('keydown', (event) => {
@@ -91,50 +104,54 @@ export function createPointPopup(map: PlannerMap) {
       number: number;
       name: string;
       role: PointRole;
-      /** Removes the point. */
-      remove: () => void;
+      /** Removes the point, where the route can lose it. */
+      remove?: (() => void) | undefined;
       /** Places the point with the crosshair (that placement preference). */
       move?: (() => void) | undefined;
+      /** The points it shares its pin with, itself counted, and their list. */
+      together?: { count: number; open: () => void } | undefined;
     }) {
       const box = document.createElement('div');
       box.className = 'point-popup-box';
-      const header = document.createElement('div');
-      header.className = 'point-popup-header';
       const number = document.createElement('span');
       number.className = 'point-popup-number';
       number.textContent = String(options.number);
       number.setAttribute('aria-hidden', 'true');
       const name = document.createElement('strong');
       name.textContent = options.name;
-      const close = document.createElement('button');
-      close.type = 'button';
-      close.className = 'point-popup-close';
-      iconControl(close, 'close', 'Close', true);
-      close.onclick = () => {
-        popup.close();
-        map.focus();
-      };
-      header.append(number, name, close);
+      const header = popupHeader(
+        () => {
+          popup.close();
+          map.focus();
+        },
+        number,
+        name,
+      );
       const actions = document.createElement('div');
       actions.className = 'point-popup-actions';
-      const action = (label: string, symbol: IconName, run: () => void) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.append(icon(symbol), document.createTextNode(label));
-        button.onclick = () => {
-          popup.close();
-          run();
-        };
-        actions.append(button);
-        return button;
-      };
+      const action = (label: string, symbol: IconName, run: () => void) =>
+        actions.append(
+          popupAction(label, symbol, () => {
+            popup.close();
+            run();
+          }),
+        );
       if (options.move) action('Move point', 'locate', options.move);
-      action(REMOVE_LABEL[options.role], 'trash', options.remove);
+      if (options.remove)
+        action(REMOVE_LABEL[options.role], 'trash', options.remove);
+      if (options.together) {
+        const { count, open } = options.together;
+        action(`See the ${count} points`, 'back', open);
+      }
       box.append(header, actions);
       popup.show(options.coord);
       popup.setContent(box);
       actions.querySelector('button')?.focus({ preventScroll: true });
     },
     close: () => popup.close(),
+    /** Called each time it closes. */
+    onClose(closed: () => void) {
+      popup.onClose = closed;
+    },
   };
 }

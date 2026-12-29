@@ -6,8 +6,15 @@ import { t } from '../i18n';
 import { routeLineColor, setupMapLayers } from '../map-layers';
 import { compactLayout } from '../panel';
 import { highlightLayers, PlannerMap, type MapMarker } from '../planner-map';
-import { lineFeature, RANK } from '../map-features';
+import { createArranger, type Arranger } from '../map-arranger';
+import { clickByKeys, lineFeature, RANK } from '../map-features';
+import { PIN_RADIUS, PIN_TOP } from '../map-layout';
 import { localView } from '../default-view';
+import {
+  setupPointGroups,
+  type PointPin,
+  type Together,
+} from '../point-groups';
 import { setupPointMenu } from '../point-menu';
 import { placementMode } from '../placement-mode';
 import { createCrosshair, createLoupe } from '../point-placement';
@@ -40,6 +47,7 @@ const routeLayers: Parameters<PlannerMap['overlay']>[2] = () => [
 /** What draws the route and lets a person change it, once there is a map. */
 function setup(
   map: PlannerMap,
+  arranger: Arranger,
   route: MapRoute,
   events: MapEvents,
   analyses: AnalysesStore,
@@ -85,7 +93,8 @@ function setup(
         className: 'maneuver-marker',
         size: [24, 24],
         anchor: [12, 12],
-        z: 3,
+        z: 5,
+        apart: true,
       });
   };
   const popup = createPointPopup(map);
@@ -107,7 +116,9 @@ function setup(
     /** Their place in the panel is there once an activity opens. */
     charts: () =>
       (charts ??= setupActivityCharts({ map, locale, group: ACTIVITY_GROUP })),
-    weather: setupWeatherMarkers(map, (card) => events.weatherChosen(card)),
+    weather: setupWeatherMarkers(map, arranger, (card) =>
+      events.weatherChosen(card),
+    ),
     offRoad: map.overlay('rg-unfollowable', RANK.highlight, () =>
       highlightLayers('rg-unfollowable-line'),
     ),
@@ -126,7 +137,16 @@ export class MapLibrePort implements MapPort {
   /** The compass, which may ask before there is a map to turn. */
   private turned: (degrees: number) => void = () => undefined;
   private activity: Activity | null = null;
-  private markers: MapMarker[] = [];
+  private arranger: Arranger | null = null;
+  private groups: ReturnType<typeof setupPointGroups> | null = null;
+  private pins: PointPin[] = [];
+  /** The point, by its key, that shows its own pin over the others there:
+   * chosen in their list, while its popup is open, or being dragged. */
+  private front: {
+    key: number;
+    dragged: boolean;
+    together?: Together;
+  } | null = null;
   private shown: MapPoints = { points: [], selected: 0, locked: false };
   /** The point the crosshair is placing, which it draws itself. */
   private picking = false;
@@ -150,13 +170,43 @@ export class MapLibrePort implements MapPort {
     const map = (this.map = new PlannerMap(host, center, zoom));
     if (import.meta.env.DEV || import.meta.env.TESTED)
       (window as unknown as { plannerMap: PlannerMap }).plannerMap = map;
+    map.makeRoom = () => this.events.crowded();
     const fit = (this.fit = createRouteFit(map, this.route.whole));
-    this.tools = setup(map, this.route, this.events, this.analyses);
+    const arranger = (this.arranger = createArranger(map));
+    this.tools = setup(map, arranger, this.route, this.events, this.analyses);
+    this.tools.popup.onClose(() => {
+      if (!this.front || this.front.dragged) return;
+      this.front = null;
+      arranger.soon();
+    });
+    this.groups = setupPointGroups(map, {
+      arranger,
+      pins: () => this.pins,
+      alone: () => {
+        const at = this.shown.points.findIndex(
+          ({ key }) => key === this.front?.key,
+        );
+        return at < 0 ? null : { index: at, dragged: this.front!.dragged };
+      },
+      choose: (index, together) => {
+        this.events.chosen(index);
+        const { key } = this.shown.points[index];
+        this.front = { key, dragged: false, together };
+        arranger.now();
+        this.offer(index);
+      },
+      focus: (coords, maxZoom) => fit.focus(coords, maxZoom),
+    });
+    map.on('click', ({ originalEvent }: { originalEvent: Event }) => {
+      if (!(originalEvent.target as Element).closest('.maplibregl-marker'))
+        this.groups?.close();
+    });
     this.analyses.start((app) =>
       setupRouteAnalyses(map, {
         ...app,
-        padding: () => fit.padding(),
+        arranger,
         fit: () => fit.fit(),
+        focus: (coords) => fit.focus(coords),
       }),
     );
     this.followPress(map.container);
@@ -208,7 +258,7 @@ export class MapLibrePort implements MapPort {
       tools.charts().clear();
     }
     this.activity = activity;
-    tools.popup.close();
+    this.closePopups();
     if (activity) tools.activity.show(activity);
     analyses.all?.overlays.activityChanged();
     if (!activity) return;
@@ -246,7 +296,7 @@ export class MapLibrePort implements MapPort {
     if (JSON.stringify(shown) === JSON.stringify(this.shown)) return;
     const places = ({ points }: MapPoints) =>
       points.map(({ key, coord }) => `${key} ${String(coord)}`).join();
-    if (places(shown) !== places(this.shown)) this.tools?.popup.close();
+    if (places(shown) !== places(this.shown)) this.closePopups();
     this.shown = shown;
     const { crosshair, inserting } = this.tools ?? {};
     const placed =
@@ -261,12 +311,20 @@ export class MapLibrePort implements MapPort {
   }
   private draw(): void {
     this.stale = false;
-    for (const marker of this.markers) marker.remove();
-    this.markers = this.picking
+    const { points } = this.shown;
+    const held = this.pins.find(
+      ({ marker }) => marker.element === document.activeElement,
+    )?.key;
+    for (const { marker } of this.pins) marker.remove();
+    this.pins = this.picking
       ? []
-      : this.shown.points.flatMap(({ key, coord }, index) =>
-          coord && key !== this.placing ? [this.marker(index, coord)] : [],
+      : points.flatMap(({ key, coord }, index) =>
+          coord && key !== this.placing ? [this.pin(index, coord)] : [],
         );
+    this.arranger?.now();
+    // The focus stays on the point it was on, drawn anew.
+    const at = points.findIndex(({ key }) => key === held);
+    if (at >= 0) this.map!.refocus(this.groups!.pinOf(at));
   }
   choose(index: number, done: (chosen: Coord) => void): void {
     const { key, coord } = this.shown.points[index];
@@ -286,7 +344,7 @@ export class MapLibrePort implements MapPort {
     const { crosshair } = this.tools;
     crosshair.cancel();
     this.picking = true;
-    this.tools.popup.close();
+    this.closePopups();
     this.draw();
     addEventListener('popstate', crosshair.cancel);
     crosshair.start(coord, null, (chosen) => {
@@ -305,11 +363,48 @@ export class MapLibrePort implements MapPort {
       !this.shown.locked && !this.route.aside() && this.shown.points.length > 2
     );
   }
-  private marker(index: number, coord: Coord): MapMarker {
+  private closePopups(): void {
+    this.tools?.popup.close();
+    this.groups?.close();
+  }
+  /**
+   * Offers what can be done to the point, with the way back to the list it was
+   * chosen in. False: there is nothing.
+   */
+  private offer(index: number): boolean {
+    const { points, locked } = this.shown;
+    // The one in front of others goes back among them as another is used.
+    if (this.front && this.front.key !== points[index].key) {
+      this.front = null;
+      this.arranger!.soon();
+    }
+    const together = this.front?.together;
+    if (!this.removable && !together) {
+      // Another point's may be open.
+      this.tools!.popup.close();
+      return false;
+    }
+    this.tools!.popup.show({
+      coord: points[index].coord!,
+      number: index + 1,
+      name: points[index].title,
+      role: pointRole(index, points.length),
+      remove: this.removable ? () => this.events.removed(index) : undefined,
+      move:
+        !locked && placementMode() === 'crosshair'
+          ? () => this.events.placing(index)
+          : undefined,
+      together,
+    });
+    return true;
+  }
+  private pin(index: number, coord: Coord): PointPin {
     const { events } = this;
     const { trash, popup, loupe } = this.tools!;
     const { points, selected, locked } = this.shown;
-    const name = t(points[index].name);
+    const { key } = points[index];
+    const { title } = points[index],
+      name = t(title);
     const byCrosshair = placementMode() === 'crosshair';
     const head = document.createElement('span');
     const number = document.createElement('b');
@@ -318,8 +413,8 @@ export class MapLibrePort implements MapPort {
     const marker = this.map!.marker(coord, {
       className: `route-marker ${index === selected ? 'active' : ''}`,
       html: head,
-      size: [30, 38],
-      anchor: [15, 36],
+      size: [2 * PIN_RADIUS, 38],
+      anchor: [PIN_RADIUS, PIN_TOP],
       draggable: !locked && !byCrosshair,
       interactive: true,
       z: 6,
@@ -333,19 +428,6 @@ export class MapLibrePort implements MapPort {
     // The number drawn on it first, so voice control finds it.
     element.setAttribute('aria-label', `${index + 1}, ${name}`);
 
-    /** Offers what can be done to the point. False: there is nothing. */
-    const open = () => {
-      if (!this.removable) return false;
-      popup.show({
-        coord,
-        number: index + 1,
-        name: points[index].title,
-        role: pointRole(index, points.length),
-        remove: () => events.removed(index),
-        move: byCrosshair ? () => events.placing(index) : undefined,
-      });
-      return true;
-    };
     // A drag ends with a click on the marker, which chooses nothing.
     let dragged = false;
     element.addEventListener('click', (event) => {
@@ -356,14 +438,15 @@ export class MapLibrePort implements MapPort {
       }
       events.chosen(index);
       // With only two points the crosshair starts at once.
-      if (!open() && byCrosshair && !locked) events.placing(index);
+      if (!this.offer(index) && byCrosshair && !locked) events.placing(index);
     });
     element.addEventListener('contextmenu', (event) => {
       event.preventDefault();
       event.stopPropagation();
       events.chosen(index);
-      open();
+      this.offer(index);
     });
+    clickByKeys(element);
     element.addEventListener('keydown', (event) => {
       if (event.key !== 'Delete' && event.key !== 'Backspace') return;
       event.preventDefault();
@@ -373,7 +456,9 @@ export class MapLibrePort implements MapPort {
     let overTrash = false;
     marker.on('dragstart', () => {
       dragged = true;
+      this.front = { key, dragged: true };
       popup.close();
+      this.arranger!.soon();
       if (this.removable) trash.show();
       if (this.touch) loupe.move(marker.getCoord());
     });
@@ -389,10 +474,12 @@ export class MapLibrePort implements MapPort {
       trash.hide();
       // The click that may follow a mouse drag comes at once, if at all.
       setTimeout(() => (dragged = false), 0);
+      this.front = null;
       if (overTrash) events.removed(index);
       else events.moved(index, marker.getCoord());
+      this.arranger!.soon();
     });
-    return marker;
+    return { marker, key, index, title, selected: index === selected };
   }
   frame(unlessShown = false): void {
     if (unlessShown && this.fit?.shows(this.route.whole())) return;

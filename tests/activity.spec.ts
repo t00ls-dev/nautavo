@@ -476,16 +476,16 @@ function peakLabelsInPage() {
   const read = () => {
     const map = box(document.querySelector('#map')!);
     const covers = all(
-      '#sheet, #sheet header, #map-note, #map > .map-corner > *, #map > .map-credits',
+      '#sheet, #sheet header, #map-note, #map > .map-corner > :not(.map-action-control), .map-action-control > *, #map > .map-credits',
     )
       .filter(drawn)
       .map(box);
     const ends = all('.activity-marker').map(box);
     const problems: string[] = [];
-    const labels = all('.activity-peak').map((chip) => {
+    const labels = all('.map-label').map((chip) => {
       const marker = box(chip.parentElement!),
         point = { x: marker.left, y: marker.top },
-        line = chip.parentElement!.querySelector('.activity-peak-line');
+        line = chip.parentElement!.querySelector('.map-label-line');
       // The line's own box is turned with it: its points, one each 1%.
       const { a, b } = new DOMMatrix(
         line ? getComputedStyle(line).transform : '',
@@ -587,7 +587,7 @@ function peakLabelsInPage() {
   (window as unknown as PeakWindow).peakLabels = { read, painted, middle };
   // One font, so the labels have the same width on every machine.
   const sheet = new CSSStyleSheet();
-  sheet.replaceSync(".activity-peak { font-family: 'DejaVu Sans' }");
+  sheet.replaceSync(".map-label { font-family: 'DejaVu Sans' }");
   document.adoptedStyleSheets.push(sheet);
 }
 /** How many labels are over 8 px from where they were, from their points. */
@@ -672,7 +672,7 @@ async function openPeaks(page: Page, at?: number) {
   await setup(page);
   await page.evaluate(peakLabelsInPage);
   await importActivity(page, clusteredPeaksRide(at));
-  await expect(page.locator('.activity-peak')).toHaveCount(3);
+  await expect(page.locator('.map-label')).toHaveCount(3);
   // The opening frame, fitted again once the summary has its height.
   await boxSettled(page, '.activity-start');
 }
@@ -852,9 +852,9 @@ test('peak labels keep clear after a pan, the sheet, a turned phone and other un
   await openArea(page, 'settings');
   await page.locator('#distance-units').selectOption('imperial');
   await openArea(page, 'plan');
-  await expect(
-    page.locator('.activity-peak-altitude.activity-peak'),
-  ).toHaveText(/ft|pés/);
+  await expect(page.locator('.activity-peak-altitude.map-label')).toHaveText(
+    /ft|pés/,
+  );
   await clear('miles');
 });
 
@@ -886,7 +886,7 @@ test('a peak label leaves with its point and comes back with it (#544)', async (
     expect([shown[0], Math.min(...shown), shown.at(-1)]).toEqual([3, 0, 3]);
   }
   // What a screen reader gets does not change with them: the summary's text.
-  for (const label of await page.locator('.activity-peak').all())
+  for (const label of await page.locator('.map-label').all())
     await expect(label).toHaveAttribute('aria-hidden', 'true');
 });
 
@@ -901,7 +901,7 @@ test('a tap on the line of a peak label reaches the map (#544)', async ({
     await peakTo(page, 6, 150, zoom);
     hits.push(
       ...(await page
-        .locator('.activity-peak-line:not(.away)')
+        .locator('.map-label-line:not(.away)')
         .evaluateAll((lines) =>
           lines.map((line) => {
             const { left, top, width, height } = line.getBoundingClientRect();
@@ -928,16 +928,14 @@ test("the charts' mark shows over the peak labels (#544)", async ({ page }) => {
       .evaluateAll((all) => all.map((e) => Number(getComputedStyle(e).zIndex)));
   await page.mouse.move(chart.x + chart.width / 2, chart.y + chart.height / 2);
   const [mark] = await order('.chart-cursor');
-  expect(mark).toBeGreaterThan(
-    Math.max(...(await order('.activity-peak-dot'))),
-  );
+  expect(mark).toBeGreaterThan(Math.max(...(await order('.map-label-dot'))));
 });
 
 /** Peak labels covering one another or not whole on the map. */
 async function peakProblems(page: Page) {
-  const problems = await overlapping(page, ['.activity-peak']);
+  const problems = await overlapping(page, ['.map-label']);
   const map = (await page.locator('#map').boundingBox())!;
-  for (const peak of await page.locator('.activity-peak').all()) {
+  for (const peak of await page.locator('.map-label').all()) {
     const b = (await peak.boundingBox())!;
     if (
       b.x < map.x ||
@@ -960,7 +958,7 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await setup(page);
     await importActivity(page, clusteredPeaksRide());
-    const peaks = page.locator('.activity-peak');
+    const peaks = page.locator('.map-label');
     await expect(peaks).toHaveCount(3);
     await expect.poll(() => peakProblems(page)).toEqual([]);
   });
@@ -971,7 +969,7 @@ test('the fastest point, highest heart rate and highest point are marked (#156)'
   await page.setViewportSize({ width: 1280, height: 800 });
   await setup(page);
   await importActivity(page, extremeRide());
-  const peaks = page.locator('.activity-peak');
+  const peaks = page.locator('.map-label');
   await expect(peaks).toHaveCount(3);
   await expect(page.locator('.map-extreme.activity-peak-hr')).toHaveText(
     '190 bpm',

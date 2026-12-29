@@ -1,6 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { defaults, encodeState, meters } from '../src/core';
-import { decodePolyline } from '../src/routing';
+import { defaults, encodeState } from '../src/core';
 import { chooseUnits } from './unit-settings';
 import { chooseColoring, coloringKinds, mockBasemap } from './map-helpers';
 import {
@@ -14,6 +13,7 @@ import {
   PLANNER_OVERLAYS,
   setLanguage,
   serverFailure,
+  traceOf,
   hearPage,
   heardOnce,
   said,
@@ -26,17 +26,13 @@ import {
  * ferry from 0.8 to 0.85 (#39); a shoulder mapped from 0.1 to 0.25 (#50).
  */
 function traceAnswer(body: string, gravel = [0.3, 0.5]) {
-  const coords = decodePolyline(
-    (JSON.parse(body) as { encoded_polyline: string }).encoded_polyline,
-  );
   let toll = false;
-  const edges = coords.slice(1).map((c, i) => {
-    const middle = (c[1] + coords[i][1]) / 2;
+  return traceOf(body, (from, c) => {
+    const middle = (c[1] + from[1]) / 2;
     const at = (low: number, high: number) => middle > low && middle < high;
     const booth = !toll && c[1] >= 0.2;
     if (booth) toll = true;
     return {
-      length: meters(coords[i], c) / 1000,
       surface: at(gravel[0], gravel[1]) ? 'gravel' : 'paved_smooth',
       bridge: at(0.6, 0.62),
       tunnel: at(0.7, 0.72),
@@ -45,14 +41,6 @@ function traceAnswer(body: string, gravel = [0.3, 0.5]) {
       end_node: { type: booth ? 'toll_booth' : 'street_intersection' },
     };
   });
-  return {
-    edges,
-    matched_points: coords.map((_, k) => ({
-      type: 'matched',
-      edge_index: Math.min(k, edges.length - 1),
-      distance_along_edge: k < edges.length ? 0 : 1,
-    })),
-  };
 }
 
 async function setup(page: Page, lon = 1, departure?: string) {

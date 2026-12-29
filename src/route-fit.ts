@@ -1,5 +1,6 @@
 import type { Coord } from './core';
 import { byId as $, optionalById } from './dom';
+import { mapCovers } from './map-covers';
 import { uprightPhone } from './panel';
 import {
   clearInsets,
@@ -17,24 +18,9 @@ import {
 const FIT_GAP = 12;
 /** Fewer pixels than this left for the route: the covers are left out. */
 const FIT_MIN_SPACE = 48;
-
-/**
- * What is drawn over the planner map: the bottom sheet and header on phones,
- * the map note, the map tools and legend corners and the credits.
- */
-export function mapCovers(): Element[] {
-  return [
-    $('sheet'),
-    $('sheet').querySelector('header'),
-    // At Plan's place in every area: beside another one the header is
-    // left without it (src/app/Brand.tsx).
-    document.querySelector('.brand'),
-    $('map-note'),
-    // The closed Elevation button over the map on wide screens.
-    document.querySelector('.elevation-strip #elevation:not([open])'),
-    ...$('map').querySelectorAll(':scope > .map-corner, :scope > .map-credits'),
-  ].filter((e): e is Element => !!e);
-}
+/** The closest the whole route is framed, and a part of it. */
+const ROUTE_ZOOM = 14;
+export const PART_ZOOM = 16;
 
 export function createRouteFit(map: PlannerMap, coords: () => Coord[]) {
   /**
@@ -92,12 +78,13 @@ export function createRouteFit(map: PlannerMap, coords: () => Coord[]) {
     };
   }
   /**
-   * The last route fit: its coordinates, padding, map size and the camera it left, until
-   * something else moves the map.
+   * The last fit: its coordinates, padding, closest zoom, map size and the
+   * camera it left, until something else moves the map.
    */
   let fitted: {
     pts: Coord[];
     padding: Insets;
+    maxZoom: number;
     view: string;
     size: string;
   } | null = null;
@@ -105,9 +92,15 @@ export function createRouteFit(map: PlannerMap, coords: () => Coord[]) {
     const { width, height } = $('map').getBoundingClientRect();
     return `${width} ${height}`;
   };
-  function fitTo(pts: Coord[], padding: Insets) {
-    map.fit(pts, { padding, maxZoom: 14 });
-    const done = { pts, padding, view: map.viewKey(), size: sizeKey() };
+  function fitTo(pts: Coord[], padding: Insets, maxZoom: number) {
+    map.fit(pts, { padding, maxZoom });
+    const done = {
+      pts,
+      padding,
+      maxZoom,
+      view: map.viewKey(),
+      size: sizeKey(),
+    };
     fitted = done;
     // Before the map exists, the fit is done when it does: remember that view.
     if (done.view === 'pending')
@@ -117,7 +110,11 @@ export function createRouteFit(map: PlannerMap, coords: () => Coord[]) {
   }
   function fit() {
     const pts = coords();
-    if (pts.length) fitTo(pts, fitPadding());
+    if (pts.length) fitTo(pts, fitPadding(), ROUTE_ZOOM);
+  }
+  /** Frames part of the route, as close as its length lets. */
+  function focus(pts: Coord[], maxZoom = PART_ZOOM) {
+    fitTo(pts, fitPadding(), maxZoom);
   }
   /**
    * Fits the same coordinates again once the sheet, the map's size or the
@@ -138,7 +135,7 @@ export function createRouteFit(map: PlannerMap, coords: () => Coord[]) {
     const padding = widenOnly ? widestInsets(last, next) : next;
     // A map of another size needs another fit, with the same padding too.
     if (sameInsets(padding, last) && fitted.size === sizeKey()) return;
-    fitTo(fitted.pts, padding);
+    fitTo(fitted.pts, padding, fitted.maxZoom);
   }
   let refitTimer = 0;
   /** Once a sheet drag or transition, or a resize, has settled. */
@@ -168,5 +165,5 @@ export function createRouteFit(map: PlannerMap, coords: () => Coord[]) {
       );
     });
   }
-  return { fit, shows, padding: fitPadding };
+  return { fit, focus, shows, padding: fitPadding };
 }

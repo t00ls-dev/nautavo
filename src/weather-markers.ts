@@ -2,15 +2,16 @@ import type { Coord } from './core';
 import { text } from './dom';
 import { centerIcon, icon } from './icons';
 import type { MapMarker, PlannerMap } from './planner-map';
-import { isolate } from './map-features';
+import { clickByKeys, isolate } from './map-features';
+import type { Arranger } from './map-arranger';
+import type { ForecastPlace } from './map-layout';
 import type { WeatherMark } from './weather-cards';
 import {
+  clusterOf,
   MARKER_SIZE,
   OUTBOUND_ANCHOR,
   RETURN_ANCHOR,
-  type ClusterItem,
-  clusterWeather,
-  markerBox,
+  type ForecastRank,
 } from './weather-clusters';
 
 interface Placed {
@@ -21,98 +22,86 @@ interface Placed {
   /** Cluster description, read after the marker's name. */
   note: HTMLElement;
   count: HTMLElement;
-  /** The cluster this marker belongs to at the current zoom. */
-  cluster: number;
-  item: Omit<ClusterItem, 'box'>;
+  /** The samples it stands for on screen, itself first. */
+  members: number[];
+  /** The note as it is said now. */
+  said: string;
+  item: ForecastRank;
 }
 /**
  * The weather on the map, one marker for each card of Weather, with those
- * that would overlap at the zoom shown standing as one (#119).
+ * that have no room at the zoom shown counted by another (#119).
  */
 export function setupWeatherMarkers(
   map: PlannerMap,
+  arranger: Arranger,
   /** Opens the card of a marker chosen on the map. */
   open: (card: string) => void,
 ) {
   let placed: Placed[] = [];
-  map.on('zoomend', layoutClusters);
-  map.on('rotateend', layoutClusters);
-  map.on('resize', layoutClusters);
-  // Markers placed before the map existed are clustered once it shows them.
-  map.ready(() => requestAnimationFrame(layoutClusters));
-  /**
-   * Shows one marker for markers that would overlap at this zoom:
-   * the worst alert, else a route point, else the worst sample, with a count.
-   */
-  function layoutClusters() {
-    if (!placed.length) return;
-    if (!map.gl()) return;
-    const items = placed.map((p) => {
-      const at = map.project(p.coord)!;
-      return { ...p.item, box: markerBox(at.x, at.y, p.item.pass) };
-    });
-    clusterWeather(items).forEach((cluster, group) => {
-      for (const i of cluster.members) {
-        placed[i].cluster = group;
-        const { marker, note, count } = placed[i];
-        const element = marker.element;
-        const shown = i === cluster.shown;
-        element.classList.toggle('weather-marker-clustered', !shown);
-        const more = cluster.members.length - 1;
-        count.hidden = !shown || !more;
-        if (!shown) continue;
-        count.textContent = more ? `+${more}` : '';
-        count.classList.toggle('has-alerts', cluster.hiddenAlerts > 0);
-        // English source text in fresh nodes, so the DOM translator handles it.
-        const parts = more
-          ? [
-              `${more} more ${more === 1 ? 'sample' : 'samples'} here${cluster.noneWorse ? ', none worse' : ''}`,
-              ...(cluster.alerts
-                ? [`${cluster.alerts} of ${cluster.members.length} with alerts`]
-                : []),
-              'Zoom in to see them',
-            ]
-          : [];
-        note.replaceChildren(
-          ...parts.flatMap((part, n) => {
-            const span = document.createElement('span');
-            span.textContent = part;
-            return n ? [document.createTextNode(' · '), span] : [span];
-          }),
-        );
-      }
-    });
-    placeCounts();
+  /** The one being looked for, until it has the focus. */
+  let sought: Placed | null = null;
+  arranger.join({
+    forecasts: {
+      read: () => ({
+        list: placed.map(({ coord, item }) => ({ ...item, coord })),
+        wanted: wantedIndex(),
+      }),
+      draw: drawPlaces,
+    },
+  });
+  /** The one sought, or in use by the keyboard: it keeps its marker. */
+  function wantedIndex(): number | null {
+    const i = placed.findIndex((p) =>
+      sought ? p === sought : p.marker.element === document.activeElement,
+    );
+    return i < 0 ? null : i;
   }
-  /** Moves a count to the other side of its symbol when route pins or other markers cover it. */
-  function placeCounts() {
-    const shown = placed.filter(
-      (p) => !p.marker.element.classList.contains('weather-marker-clustered'),
-    );
-    const parts = (p: Placed) =>
-      [
-        ...p.marker.element.querySelectorAll(
-          '.weather-marker-symbol, .weather-marker-wind',
-        ),
-      ].map((e) => e.getBoundingClientRect());
-    const pins = [...map.container.querySelectorAll('.route-marker')].map((e) =>
-      e.getBoundingClientRect(),
-    );
-    const hits = (a: DOMRect, b: DOMRect) =>
-      a.left < b.right &&
-      a.right > b.left &&
-      a.top < b.bottom &&
-      a.bottom > b.top;
-    for (const p of shown) {
-      if (p.count.hidden) continue;
-      p.count.classList.remove('flipped');
-      const others = [...pins, ...shown.filter((o) => o !== p).flatMap(parts)];
-      const covered = () =>
-        others.some((r) => hits(p.count.getBoundingClientRect(), r));
-      if (!covered()) continue;
-      p.count.classList.add('flipped');
-      if (covered()) p.count.classList.remove('flipped');
-    }
+  /**
+   * Puts each marker on the clear side of its place on the route and hides
+   * those another one counts (`placeForecasts`).
+   */
+  function drawPlaces(places: (ForecastPlace | null)[]) {
+    places.forEach((place, i) => {
+      const { marker, note, count } = placed[i];
+      const { element, options } = marker;
+      element.classList.toggle('weather-marker-clustered', !place);
+      if (!place) return;
+      placed[i].members = place.members;
+      const x = place.x + options.anchor[0],
+        y = place.y + options.anchor[1];
+      element.style.translate = x || y ? `${x}px ${y}px` : '';
+      const more = place.members.length - 1;
+      count.hidden = !more;
+      count.classList.toggle('at-left', place.count.left);
+      count.classList.toggle('low', place.count.low);
+      const words = more ? `+${more}` : '';
+      const cluster = clusterOf(
+        placed.map((p) => p.item),
+        place.members,
+      );
+      count.classList.toggle('has-alerts', cluster.hiddenAlerts > 0);
+      // English source text in fresh nodes, so the DOM translator handles it.
+      const parts = more
+        ? [
+            `${more} more ${more === 1 ? 'sample' : 'samples'} here${cluster.noneWorse ? ', none worse' : ''}`,
+            ...(cluster.alerts
+              ? [`${cluster.alerts} of ${place.members.length} with alerts`]
+              : []),
+            'Zoom in to see them',
+          ]
+        : [];
+      if (placed[i].said === parts.join()) return;
+      placed[i].said = parts.join();
+      count.textContent = words;
+      note.replaceChildren(
+        ...parts.flatMap((part, n) => {
+          const span = document.createElement('span');
+          span.textContent = part;
+          return n ? [document.createTextNode(' · '), span] : [span];
+        }),
+      );
+    });
   }
   /** Zooms in until a clustered marker shows on its own. */
   function revealMarker(marker: MapMarker) {
@@ -122,7 +111,6 @@ export function setupWeatherMarkers(
       if (!element.classList.contains('weather-marker-clustered')) return;
       const zoom = map.getZoom();
       map.setView(marker.getCoord(), zoom + 1);
-      layoutClusters();
       if (map.getZoom() <= zoom) return;
     }
   }
@@ -181,8 +169,8 @@ export function setupWeatherMarkers(
       size: MARKER_SIZE,
       anchor: pass === 'return' ? RETURN_ANCHOR : OUTBOUND_ANCHOR,
       interactive: true,
-      // Route editing pins stay above weather.
-      z: 5,
+      // Pins and the places asked about stay above weather.
+      z: 4,
       framed: true,
     });
     centerIcon(sky);
@@ -197,28 +185,20 @@ export function setupWeatherMarkers(
       coord,
       note,
       count,
-      cluster: 0,
+      members: [],
+      said: '',
       item: mark.item,
     };
     count.addEventListener('click', (event) => {
       event.preventDefault();
       // Zoom in on this cluster until its samples separate.
-      const together = placed
-        .filter((p) => p.cluster === own.cluster)
-        .map((p) => p.coord);
+      const together = own.members.map((i) => placed[i].coord);
       const before = map.getZoom();
       const { x, y } = map.size();
       map.fit(together, { padding: 0.2 * Math.min(x, y) });
       map.setView(map.getCenter(), Math.max(before + 1, map.getZoom()));
-      layoutClusters();
     });
-    element.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        event.stopPropagation();
-        open(card);
-      }
-    });
+    clickByKeys(element);
     element.addEventListener('click', () => open(card));
     placed.push(own);
   }
@@ -226,7 +206,7 @@ export function setupWeatherMarkers(
     for (const { marker } of placed) marker.remove();
     placed = [];
     marks.forEach(add);
-    layoutClusters();
+    arranger.now();
   }
   return {
     show,
@@ -236,10 +216,12 @@ export function setupWeatherMarkers(
       if (!chosen) return;
       const { marker, coord } = chosen;
       map.stop();
+      sought = chosen;
       map.setView(coord, Math.max(map.getZoom(), 11));
-      layoutClusters();
+      arranger.now();
       revealMarker(marker);
       marker.element.focus({ preventScroll: true });
+      sought = null;
     },
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearInsets } from '../src/planner-map';
+import { clearInsets, wayClear } from '../src/planner-map';
 
 const box = (left: number, top: number, right: number, bottom: number) => ({
   left,
@@ -37,5 +37,30 @@ describe('clearInsets', () => {
       bottom: 0,
       left: 0,
     });
+  });
+});
+
+describe('wayClear', () => {
+  const popup = box(20, 20, 220, 160);
+  it('leaves a box that is clear where it is', () => {
+    expect(wayClear(box(20, 80, 220, 220), map, [header, tools], 8)).toEqual({
+      x: 0,
+      y: 0,
+    });
+  });
+  it('moves by the least that clears the map edges and every cover', () => {
+    expect(wayClear(popup, map, [header, tools, sheet], 8)).toEqual({
+      x: 0,
+      y: 40,
+    });
+    // Beside the tools rather than below them.
+    expect(wayClear(box(150, 80, 350, 220), map, [tools], 8)).toEqual({
+      x: -22,
+      y: 0,
+    });
+  });
+  it('has no way where nothing is wide enough', () => {
+    expect(wayClear(popup, map, [box(0, 100, 390, 844)], 8)).toBeNull();
+    expect(wayClear(box(0, 0, 400, 100), map, [], 8)).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 import type { Coord, Route } from './core';
 import type { MapMarker, PlannerMap, Pixel } from './planner-map';
-import { RANK, lineFeature } from './map-features';
+import { clickByKeys, RANK, lineFeature } from './map-features';
 import {
   indexTrack,
   legPositions,
@@ -164,11 +164,7 @@ export function setupRouteDrag(map: PlannerMap, options: Options) {
       if (!(touchDrag && options.place(i, spot.coord)))
         options.insert(i, round(spot.coord));
     });
-    own.element.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      event.preventDefault();
-      own.element.click();
-    });
+    clickByKeys(own.element);
     own.on('dragstart', () => {
       dragged = dragging = true;
       own.element.classList.add('dragging');

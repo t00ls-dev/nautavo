@@ -134,7 +134,8 @@ export function setupUserLocation(
         className: 'location-dot',
         size: [22, 22],
         anchor: [11, 11],
-        z: 2,
+        z: 5,
+        apart: true,
       });
     } else {
       accuracy.setCoord(view.center);
