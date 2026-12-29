@@ -1828,7 +1828,7 @@ for (const language of ['en', 'pt'] as const)
 /** The styles only iOS takes, also in this browser, which shows what they draw
  * but never iOS's own caret. */
 const asOnIos = (page: Page) =>
-  page.route('**/*.css', async (route) => {
+  page.route('**/assets/style-*.css', async (route) => {
     const response = await route.fetch();
     const body = (await response.text()).replace(
       /@supports\s*\(-webkit-touch-callout:\s*none\)/g,
