@@ -44,7 +44,7 @@ What it proves:
 
 - Each npm package with code in a bundle, and each one the browser packages' source maps name inside them, has an entry with its version, source and license text as installed.
 - The copyright lines found in the bundled files' comments are in the notices.
-- The comments that say code came from elsewhere are the known ones (`DECLARED_ORIGINS`), and the fragments traced below are only in the files listed (`FRAGMENTS`). A new one fails until it is read. A package that `maplibre-gl` carries inside may have lost its comments when it was built, as `@maplibre/mlt` has since 1.5, so they are read from that package's own source map too, when it has one. PostHog's map does not say which package its sources belong to, so comments they lost that way are not looked for.
+- The comments that say code came from elsewhere are the known ones (`DECLARED_ORIGINS`), and the fragments traced below are only in the files listed (`FRAGMENTS`). A new one fails until it is read. A package that `maplibre-gl` carries inside may have lost its comments when it was built, as `@maplibre/mlt` has since 1.5, so they are read from that package's own source map too, when it has one. PostHog's map names its own packages only by folder, so comments they lost that way are not looked for.
 
 What is read by hand:
 
