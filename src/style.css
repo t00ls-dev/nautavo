@@ -443,10 +443,10 @@ header button.icon-control {
   height: 100dvh;
   overflow: hidden;
 }
-/* The app's box is the browser's fixed area, which follows its address bar: the
-   one measure of the navigation bar and of what ends above it. `--view-top`,
-   `--view-gap` and `--view-height` are set only where what shows differs from
-   it (src/screen-keyboard.ts). */
+/* The app's box is the browser's fixed area, as the navigation bar's: one
+   measure of the bar and of what ends above it, which follows an address bar
+   that folds away. `--view-top`, `--view-gap` and `--view-height` are set only
+   where what shows differs from it (src/screen-keyboard.ts). */
 .planner > #app {
   position: fixed;
   inset: var(--view-top, 0px) 0 var(--view-gap, 0px);
@@ -522,9 +522,6 @@ header button.icon-control {
   position: fixed;
   display: none;
   background: var(--color-subtle);
-}
-.planner .app-nav {
-  position: absolute;
 }
 .app-nav :is(button, a) {
   display: flex;
@@ -678,7 +675,7 @@ header button.icon-control {
   }
   :is(.planner, .help-page) .app-nav {
     right: 0;
-    bottom: 0;
+    bottom: var(--view-gap, 0px);
     left: 0;
     display: flex;
     height: var(--nav-block);
