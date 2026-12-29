@@ -4165,6 +4165,39 @@ dialog.nav-notice.account-delete-sheet::after {
   input:not(:placeholder-shown) ~ .point-hint {
     display: none;
   }
+  /* iOS can place its own caret away from the text of an empty field on the
+     first tap after the page loads. So that caret is transparent from before
+     the focus, one drawn at the text start stands for it, and the system's
+     returns with the first character. */
+  @supports (-webkit-touch-callout: none) {
+    .point-location-form input:placeholder-shown:not(:read-only) {
+      caret-color: transparent;
+    }
+    .point-location-form::before {
+      position: absolute;
+      top: calc((var(--point-row) - 20px) / 2);
+      left: 6px;
+      height: 20px;
+      border-left: 2px solid var(--color-primary);
+      border-left-color: -apple-system-blue;
+      pointer-events: none;
+      animation: caret-blink 1.1s step-end infinite;
+    }
+    .point-location-form:has(
+        input:placeholder-shown:focus:not(:read-only)
+      )::before {
+      content: '';
+    }
+    .searching .point-location-form::before {
+      top: 27px;
+      left: 102px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .point-location-form::before {
+        animation: none;
+      }
+    }
+  }
   .searching .point-location-form input:focus {
     outline: 2px solid var(--color-focus);
     outline-offset: -2px;

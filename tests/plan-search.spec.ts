@@ -28,6 +28,7 @@ import {
   swipe,
   twoPointLink,
   withoutFile,
+  withoutReact,
 } from './app-helpers';
 import { favorite, uuid } from './library-fixture';
 import { mapReady, turnMap } from './map-helpers';
@@ -1823,3 +1824,106 @@ for (const language of ['en', 'pt'] as const)
       }
     }
   });
+
+/** The styles only iOS takes, also in this browser, which shows what they draw
+ * but never iOS's own caret. */
+const asOnIos = (page: Page) =>
+  page.route('**/*.css', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(
+      /@supports\s*\(-webkit-touch-callout:\s*none\)/g,
+      '@supports (display: block)',
+    );
+    await route.fulfill({ response, body });
+  });
+const TRANSPARENT = 'rgba(0, 0, 0, 0)';
+
+/** How far the caret drawn for an empty field is from where its text starts,
+ * and from the middle of its height; null without one. */
+const drawnCaret = (input: Locator) =>
+  input.evaluate((el) => {
+    const form = el.closest('form')!;
+    const caret = getComputedStyle(form, '::before');
+    if (caret.content === 'none') return null;
+    const style = getComputedStyle(el);
+    const from = form.getBoundingClientRect();
+    const { left, top, height } = el.getBoundingClientRect();
+    return [
+      from.left +
+        parseFloat(caret.left) -
+        (left +
+          parseFloat(style.borderLeftWidth) +
+          parseFloat(style.paddingLeft)),
+      from.top +
+        parseFloat(caret.top) +
+        parseFloat(caret.height) / 2 -
+        (top + height / 2),
+    ].map(Math.round);
+  });
+
+for (const index of [0, 1])
+  for (const early of [true, false])
+    test(`on iOS the empty field of point ${index + 1} has its caret at the text start on the first tap ${early ? 'before' : 'after'} the map loads`, async ({
+      browser,
+    }) => {
+      const page = await plan(browser, { language: 'pt' });
+      await asOnIos(page);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const release = early ? await withoutFile(page, MAPLIBRE_FILE) : null;
+      await page.reload();
+      if (!early) await mapReady(page);
+      const keyboard = await onScreenKeyboard(page);
+      const input = field(page, index);
+      // iOS takes the color as the focus comes, so it is there before it.
+      await expect(input).toHaveCSS('caret-color', TRANSPARENT);
+      expect(await drawnCaret(input)).toBeNull();
+      await input.tap();
+      await expect(input).toBeFocused();
+      const hint = page.locator('.point-hint');
+      await expect(hint).toBeVisible();
+      await expect(input).toHaveCSS('caret-color', TRANSPARENT);
+      expect(await drawnCaret(input)).toEqual([0, 0]);
+      expect(
+        await input.evaluate(
+          (el) =>
+            getComputedStyle(el.closest('form')!, '::before').animationName,
+        ),
+      ).toBe('none');
+      await keyboard(300);
+      release?.();
+      await mapReady(page);
+      expect(await drawnCaret(input)).toEqual([0, 0]);
+      // The system's own returns with the text, and goes with it.
+      await page.keyboard.type('R');
+      await expect(input).not.toHaveCSS('caret-color', TRANSPARENT);
+      expect(await drawnCaret(input)).toBeNull();
+      await expect(hint).toBeHidden();
+      await page.keyboard.type('ua');
+      await input.press('Shift+ArrowLeft');
+      await page.keyboard.type('i');
+      await expect(input).toHaveValue('Rui');
+      await input.fill('');
+      expect(await drawnCaret(input)).toEqual([0, 0]);
+      await input.blur();
+      expect(await drawnCaret(input)).toBeNull();
+    });
+
+test('on iOS an empty field in use outside the search has its caret at the text start too', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  await asOnIos(page);
+  // Focused before the app starts, the search opens only with it.
+  const release = await withoutReact(page);
+  await page.reload({ waitUntil: 'commit' });
+  const input = field(page);
+  await input.tap();
+  await expect(input).toBeFocused();
+  await expect(screen(page)).toHaveCount(0);
+  await expect(input).toHaveCSS('caret-color', TRANSPARENT);
+  expect(await drawnCaret(input)).toEqual([0, 0]);
+  release();
+  await expect(screen(page)).toBeVisible();
+  await expect(input).toBeFocused();
+  expect(await drawnCaret(input)).toEqual([0, 0]);
+});
