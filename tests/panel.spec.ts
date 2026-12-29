@@ -36,7 +36,7 @@ const sheetHeight = async (page: Page) =>
   Math.round((await page.locator('#sheet').boundingBox())!.height);
 
 test('trip options are available before a route exists', async ({ page }) => {
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   // Not on the empty planner (#306): from the first point on, closed.
   await expect(page.locator('#trip-options')).toBeHidden();
   await page.locator('#location-0').fill('-22.97, -43.18');
@@ -466,7 +466,7 @@ for (const width of [320, 390])
 test('settings are an area of the main navigation, left only for another one', async ({
   page,
 }) => {
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   const area = page.getByRole('region', { name: 'Settings' });
   await expect(area).toBeHidden();
   await openArea(page, 'settings');
@@ -490,7 +490,7 @@ for (const [width, language] of [
     page,
   }) => {
     await page.setViewportSize({ width, height: 700 });
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await setLanguage(page, language);
     await openArea(page, 'settings');
     const dialog = page.locator('#settings-area');
@@ -544,7 +544,7 @@ test('wide screens collapse the side panel from its header', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await taken(page);
   const map = () => page.locator('#map').boundingBox();
   // Beside the main navigation's 96 px rail and the 400 px panel.
@@ -563,7 +563,7 @@ test.describe('bottom sheet', () => {
     page,
   }) => {
     await mockRouting(page);
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     // Of two presses before the app answers, only the last one is kept.
     await taken(page);
     // The empty planner has no route actions yet (#306): a file is one of its
@@ -612,7 +612,7 @@ test.describe('bottom sheet', () => {
   test('the open sheet shows the status once, at the top, and Calculate route spans its row', async ({
     page,
   }) => {
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await taken(page);
     const message =
       'Route imported. Edits recalculate only the changed sections.';
@@ -648,7 +648,7 @@ test.describe('bottom sheet', () => {
     page,
     context,
   }) => {
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await taken(page);
     // Heights of the 780 px above the main navigation's bar: what the ways to
     // start need half open, all but the top 60 px full.
@@ -786,7 +786,7 @@ test.describe('bottom sheet', () => {
   test('a tap on the handle presses nothing that moved under the finger (#256)', async ({
     page,
   }) => {
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await taken(page);
     // Clicks that reach the page outside the handle: the one a touch sends
     // after its release, aimed at what is under the finger once the sheet moved.
@@ -821,7 +821,7 @@ test.describe('bottom sheet', () => {
   });
 
   test('arrow keys on the handle change the sheet height', async ({ page }) => {
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await taken(page);
     const handle = page.locator('#panel-toggle');
     await handle.focus();
@@ -882,7 +882,9 @@ test.describe('phones in landscape (#252)', () => {
       }) => {
         await page.setViewportSize({ width, height });
         await mockRouting(page);
-        await page.goto(language === 'pt' ? `${base}?lang=pt` : base);
+        await page.goto(
+          language === 'pt' ? `${base}plan?lang=pt` : `${base}plan`,
+        );
         await page.locator('#location-0').fill('-22.93, -43.24');
         await page.locator('#location-0').press('Tab');
         await page.locator('#location-1').fill('-22.93, -43.22');
@@ -1185,7 +1187,7 @@ test.describe('phone summary', () => {
       legs: [{ steps: [] }],
     });
     await page.addInitScript(() => localStorage.setItem('average-speed', '25'));
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await setLanguage(page, 'pt');
     await page.locator('#location-0').fill('-22.591897, -43.416001');
     await page.locator('#location-0').press('Enter');
@@ -1221,7 +1223,7 @@ test.describe('narrow phone', () => {
   test('point rows keep their controls on one line, and Departure sits below its label', async ({
     page,
   }) => {
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     // A stop between the two points brings the controls that move and remove.
     await page.locator('#location-0').fill('-22.97, -43.18');
     await page.locator('#location-0').press('Tab');
@@ -1257,7 +1259,7 @@ for (const width of [320, 390, 1280])
     // style.css reserves this height while the list is empty, so the panel
     // below does not shift on load; it must follow the rows' real height.
     await page.setViewportSize({ width, height: 800 });
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     for (const language of ['en', 'pt']) {
       await setLanguage(page, language);
       await expect(page.locator('#points > li')).toHaveCount(2);
@@ -1284,7 +1286,7 @@ for (const mobile of [false, true])
     await page.setViewportSize(
       mobile ? { width: 390, height: 844 } : { width: 1280, height: 900 },
     );
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await expect(page.locator('#download')).toBeDisabled();
     // The empty Plan of a phone has none but under the lock.
     if (mobile) await pressMapTool(page, 'lock');
@@ -1317,7 +1319,7 @@ test.describe('on an iPhone', () => {
   test('only the map zooms: the planner page blocks page zoom, Help keeps pinch', async ({
     page,
   }) => {
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await taken(page);
     const touch = (selector: string) =>
       page.locator(selector).evaluate((e) => getComputedStyle(e).touchAction);
@@ -1414,7 +1416,7 @@ for (const width of [320, 390, 430])
       await session.send('Emulation.setSafeAreaInsetsOverride', {
         insets: { top: 59, bottom: 34 },
       });
-      await page.goto(base);
+      await page.goto(`${base}plan`);
       await taken(page);
       const header = page.locator('header').first();
       const gap = async () => {
@@ -1555,7 +1557,7 @@ for (const width of [320, 390])
 
 test('in the browser the status strip takes no room', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   expect(
     (await page.locator('.top-edge').first().boundingBox())?.height ?? 0,
   ).toBe(0);
@@ -1574,7 +1576,7 @@ for (const [width, language] of [
   }) => {
     await page.setViewportSize({ width, height: 800 });
     await mockRouting(page);
-    await page.goto(language === 'pt' ? `${base}?lang=pt` : base);
+    await page.goto(language === 'pt' ? `${base}plan?lang=pt` : `${base}plan`);
     // The route's actions show once there is a route (#306).
     await page.locator('#location-0').fill('-22.97, -43.18');
     await page.locator('#location-0').press('Tab');
@@ -1648,7 +1650,7 @@ for (const width of [320, 390])
         await page.addInitScript(() =>
           localStorage.setItem('distance-units', 'imperial'),
         );
-      await page.goto(`${base}?lang=${language}`);
+      await page.goto(`${base}plan?lang=${language}`);
       await page.locator('#location-0').fill('-22.97, -43.18');
       await page.locator('#location-0').press('Enter');
       await page.locator('#location-1').fill('-23.02, -43.48');
@@ -1693,7 +1695,7 @@ for (const width of [390, 1280])
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await expect(page.locator('#route-tabs')).toBeAttached();
     // In the page, so the focus order follows what is seen.
     expect(
@@ -1713,7 +1715,7 @@ test('wide screens keep the panel as it is when a field gets focus', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await page.locator('#location-1').focus();
   await expect(page.locator('body')).not.toHaveClass(/sheet-full/);
 });
@@ -1738,7 +1740,7 @@ test.describe('touch accessibility at 320 px', () => {
     }
   });
   test('a disabled Calculate route keeps 4.5:1 contrast', async ({ page }) => {
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     // It shows disabled after a failure while a point is being edited (#296).
     await page.evaluate(
       () => (document.getElementById('calculate')!.hidden = false),
@@ -1775,7 +1777,7 @@ test.describe('touch accessibility at 320 px', () => {
   test('the point number and remove buttons answer across 44 px', async ({
     page,
   }) => {
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await page.locator('#location-0').fill('-22.97, -43.18');
     await page.locator('#location-0').press('Tab');
     await page.locator('#add').click();
@@ -1799,7 +1801,7 @@ test.describe('touch accessibility at 320 px', () => {
   test('Navigate is named by what it shows', async ({ page }) => {
     // In the summary of a route (#301).
     await mockRouting(page);
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await page.locator('#location-0').fill('-22.97, -43.18');
     await page.locator('#location-0').press('Enter');
     await page.locator('#location-1').fill('-23.02, -43.48');
@@ -1818,7 +1820,7 @@ test('the Export menu stays on a phone held sideways, its choices whole (#301)',
 }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await mockRouting(page);
-  await page.goto(`${base}?lang=pt`);
+  await page.goto(`${base}plan?lang=pt`);
   // Export shows once there is a route (#306).
   await page.locator('#location-0').fill('-22.97, -43.18');
   await page.locator('#location-0').press('Tab');
@@ -1848,7 +1850,7 @@ for (const width of [320, 390, 1280])
     }) => {
       await page.setViewportSize({ width, height: 800 });
       await mockRouting(page);
-      await page.goto(`${base}?lang=${language}`);
+      await page.goto(`${base}plan?lang=${language}`);
       const start = page.locator('#start-options');
       await expect(start).toBeVisible();
       await expect(page.locator('#save-route')).toBeHidden();
@@ -2367,7 +2369,7 @@ for (const [width, height] of [
     page,
   }) => {
     await page.setViewportSize({ width, height });
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     const row = page.locator('.status-row'),
       // Phones show the status on the sheet's handle.
       shown = page.locator(width === 1280 ? '#status' : '#peek-status');

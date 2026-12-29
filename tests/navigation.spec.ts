@@ -2947,7 +2947,7 @@ test('a playing replay turns the map smoothly on a road with small bends', async
       },
     }),
   );
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await setLanguage(page, 'en');
   await page.locator('#location-0').fill(`${bends[0][1]}, ${bends[0][0]}`);
   await page.locator('#location-0').press('Tab');
@@ -3033,7 +3033,7 @@ async function replayTurns(page: Page, path: number[][]) {
       },
     }),
   );
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await setLanguage(page, 'en');
   await page.locator('#location-0').fill(`${path[0][1]}, ${path[0][0]}`);
   await page.locator('#location-0').press('Tab');
@@ -3260,7 +3260,7 @@ test.describe('replay going back', () => {
         },
       }),
     );
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await setLanguage(page, 'en');
     await page.locator('#location-0').fill(`${lat}, ${lon(0)}`);
     await page.locator('#location-0').press('Tab');

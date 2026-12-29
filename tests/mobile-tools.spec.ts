@@ -60,7 +60,7 @@ test('on a phone, map taps and holds never set route points', async ({
     if (r.request().url().startsWith('http://127.0.0.1')) await r.continue();
     else await r.fulfill({ status: 204 });
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   // No hint to set points on the map: phones type them or move markers.
   await expect(page.locator('#map-note')).toBeHidden();
   await page.touchscreen.tap(205, 245);
@@ -79,7 +79,7 @@ test('on a phone, map taps and holds never set route points', async ({
   await context.close();
 });
 test('point menu supports desktop keyboard and Escape', async ({ page }) => {
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await mapCanvas(page).focus();
   await page.keyboard.press('Shift+F10');
   await expect(page.locator('#point-menu')).toBeVisible();
@@ -107,7 +107,7 @@ for (const touch of [false, true])
     await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
     await mockBasemap(page);
     await mockRegion(page);
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await mapReady(page);
     // The first load's own sharpening is over.
     await page.waitForFunction(
@@ -167,7 +167,7 @@ test('autocomplete selects by keyboard and explicitly falls back to Nominatim af
       json: [{ display_name: 'Fallback city', lat: '41', lon: '-8' }],
     });
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await page.locator('#location-0').fill('Lisboa');
   await expect(
     page.locator('#suggestions-0 [role=option].suggestion-place'),
@@ -209,7 +209,7 @@ test('old autocomplete request is aborted and cannot replace newer suggestions',
     }
     await r.fulfill({ json: features });
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await page.locator('#location-0').fill('Older');
   await started;
   await page.locator('#location-0').fill('Newer');
@@ -241,7 +241,7 @@ test('full geometry survives drawing and share uses the same GPX and custom file
       },
     });
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await page.locator('#import').setInputFiles({
     name: 'dense.gpx',
     mimeType: 'application/gpx+xml',
@@ -308,7 +308,7 @@ test('sharing is hidden without file support', async ({ page }) => {
   await page.addInitScript(() =>
     Object.defineProperty(navigator, 'canShare', { value: undefined }),
   );
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await expect(page.locator('#share-file')).toBeHidden();
 });
 
@@ -317,7 +317,7 @@ for (const width of [320, 390]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await expect(
       page.locator(
         '.point-location-form button:not(.point-grip, .point-clear)',
@@ -361,7 +361,7 @@ test('empty suggestions offer an explicit Enter search and translate both ways',
   await page.route('https://photon.komoot.io/**', (r) =>
     r.fulfill({ json: { features: [] } }),
   );
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await page.locator('#location-1').fill('Nowhere');
   await expect(page.locator('#status')).toHaveText(
     'No suggestions found. Press Enter to search addresses.',
@@ -388,7 +388,7 @@ test('long press on the map cannot start a native text selection, but the panel 
     if (r.request().url().startsWith('http://127.0.0.1')) await r.continue();
     else await r.fulfill({ status: 204 });
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await taken(page);
   const result = await page.evaluate(() => {
     const select = (node: Node) => {
@@ -458,7 +458,7 @@ test('one-finger zoom: double tap and drag down zooms in, up zooms out, without 
       await r.fulfill({ json: BASEMAP_STYLE });
     else await r.fulfill({ status: 204 });
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await expect.poll(() => zooms.length).toBeGreaterThan(0);
   const box = (await page.locator('#map').boundingBox())!;
   const x = box.x + 160,
@@ -543,7 +543,7 @@ test('a tap then touch and hold is cancelled outside controls, so iOS opens no l
     if (r.request().url().startsWith('http://127.0.0.1')) await r.continue();
     else await r.fulfill({ status: 204 });
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await taken(page);
   await page.evaluate(() => {
     const record = window as unknown as { cancelled: boolean[] };
@@ -614,7 +614,7 @@ for (const language of ['en', 'pt'] as const)
     await page.addInitScript(shareMock);
     let downloads = 0;
     page.on('download', () => downloads++);
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     if (language === 'pt') await setLanguage(page, 'pt');
     const label = language === 'pt' ? 'Compartilhar GPX' : 'Share GPX';
     await page.locator('#import').setInputFiles({
@@ -664,7 +664,7 @@ test('a touch device without file sharing keeps Download GPX', async ({
   const page = await context.newPage();
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
   await mockBasemap(page);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await expect(page.locator('#backup-routes')).toHaveText('Save backup');
   await page.locator('#import').setInputFiles({
     name: 'dense.gpx',
@@ -696,7 +696,7 @@ for (const width of [320, 360, 390, 430, 760])
       await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
       await mockBasemap(page);
       await page.addInitScript(shareMock);
-      await page.goto(base);
+      await page.goto(`${base}plan`);
       if (language === 'pt') await setLanguage(page, 'pt');
       // Export shows once there is a route (#306).
       await page.locator('#import').setInputFiles({
@@ -743,7 +743,7 @@ test('the Share actions of the route file fit a 320 px phone (pt)', async ({
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
   await mockBasemap(page);
   await page.addInitScript(shareMock);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await setLanguage(page, 'pt');
   await page.locator('#import').setInputFiles({
     name: 'dense.gpx',
@@ -779,7 +779,7 @@ test('on a computer that can share files, Share leaves the route file names whol
   });
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
   await mockBasemap(page);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await setLanguage(page, 'pt');
   await page.locator('#import').setInputFiles({
     name: 'dense.gpx',

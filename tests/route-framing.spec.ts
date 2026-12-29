@@ -39,7 +39,7 @@ async function setup(page: Page, width: number) {
       JSON.stringify({ center: [-22.5, -43.5], zoom: 6 }),
     );
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await mapReady(page);
 }
 const ready = (page: Page) =>

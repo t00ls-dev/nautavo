@@ -94,7 +94,7 @@ const ROUTE = {
 async function setup(page: Page) {
   await mockBasemap(page);
   await mockRouting(page, ROUTE);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await setLanguage(page, 'en');
   await mapReady(page);
 }
@@ -741,7 +741,7 @@ test('the itinerary shows turn directions in both languages', async ({
 }) => {
   await setup(page);
   await mockSteps(page);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await page.locator('#location-0').fill(start);
   await page.locator('#location-0').press('Tab');
   await page.locator('#location-1').fill(end);
@@ -830,7 +830,7 @@ for (const language of ['en', 'pt'] as const)
       'Estrada Engenheiro Rufino de Almeida Sobrinho',
       'Avenida Presidente Juscelino Kubitschek de Oliveira',
     ]);
-    await page.goto(`${base}?lang=${language}`);
+    await page.goto(`${base}plan?lang=${language}`);
     // Miles: the longest lengths.
     await chooseUnits(page, { distance: 'imperial' });
     await page.locator('#location-0').fill(start);
@@ -865,7 +865,7 @@ test('imports FIT and TCX files by content and reports damaged files', async ({
   page,
 }) => {
   await setup(page);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   const fit = new Fit()
     .define(1, 31, [[5, 16, 0x07]])
     .data(1, name('Serra FIT'))
@@ -1000,7 +1000,7 @@ test('undo restores the geometry of each GPX import, even with equal points', as
   page,
 }) => {
   await setup(page);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   const gpx = (lat: number, lon: number) =>
     Buffer.from(
       `<gpx><trk><name>Same trip</name><trkseg><trkpt lat="-22.9" lon="-43.2"/><trkpt lat="${lat}" lon="${lon}"/><trkpt lat="-23" lon="-43.4"/></trkseg></trk></gpx>`,
@@ -2189,7 +2189,7 @@ async function twoSavedRoutes(
   await fillPair(page);
   await saveRoute(page, 'Another route');
   await expectSaved(page, { routes: 1 });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await setLanguage(page, language);
   await fillPair(page);
   await saveRoute(page, 'Weekend route');
@@ -2346,7 +2346,7 @@ test('only explicitly saved named routes persist, and reopening does not reroute
     'Route saved on this device.',
   );
   await expectSaved(page, { routes: 1 });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await openSavedRoutes(page);
   await expect(page.locator('#saved-list strong')).toHaveText('Weekend route');
   let requests = 0;
@@ -2385,7 +2385,7 @@ test('a save shows only its own outcome: no success beside a later failure, no f
   page,
 }) => {
   await setup(page);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await fillPair(page);
   // Writes of saved routes fail while `failWrites` is set, as full or
   // blocked storage would.
@@ -2671,7 +2671,7 @@ test('saved routes and favorites of database version 1 keep everything, each wit
       }),
     [LIBRARY_DATABASE, { routes: route, favorites: favorite }] as const,
   );
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await setLanguage(page, 'en');
   await expectSaved(page, { routes: 1 });
   await expectSaved(page, { places: 1 });
@@ -2698,7 +2698,7 @@ test('a route saved before turn directions gets them once, keeping its geometry'
   await setup(page);
   // One step-only request: the same road, now with directions.
   const routeRequests = await mockTurnDirections(page);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   const backup = {
     format: 'nautavo-library',
     version: 1,
@@ -2756,7 +2756,7 @@ test('a route saved before turn directions gets them once, keeping its geometry'
   ]);
   // A fresh page without the route link, which would calculate the linked
   // route itself if opening took longer than the route-change debounce.
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await openSavedRoutes(page);
   await open();
   await openTab(page, 'itinerary');
@@ -2806,7 +2806,7 @@ test('a saved route whose road changed keeps its steps and is not asked again', 
       },
     });
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   const state = defaults();
   state.name = 'Changed road';
   state.points = [
@@ -2962,7 +2962,7 @@ test('an imported track gets directions by map matching when the itinerary opens
 }) => {
   await setup(page);
   const matches = await mockMatch(page);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await importRide(page);
   expect(matches).toHaveLength(0);
   await openTab(page, 'itinerary');
@@ -2999,7 +2999,7 @@ test('a TCX course carries the turns, asking an imported track for them once (#2
   await page.clock.setFixedTime(new Date('2026-12-07T10:10:00Z'));
   await setup(page);
   const matches = await mockMatch(page);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await importRide(page);
   // A choice of the Export menu (#301), named.
   await expect(page.locator('#download-tcx')).toHaveAttribute(
@@ -3041,7 +3041,7 @@ test('a course waits for directions the Itinerary is already asking for (#452)',
     await held;
     await r.fallback();
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await importRide(page);
   await openTab(page, 'itinerary');
   await expect(page.locator('#directions-status')).toContainText(
@@ -3073,7 +3073,7 @@ for (const language of ['en', 'pt'] as const)
     });
     const files: string[] = [];
     page.on('download', (file) => files.push(file.suggestedFilename()));
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await importRide(page);
     if (language === 'pt') await setLanguage(page, 'pt');
     await exportAs(page, 'download-tcx');
@@ -3109,7 +3109,7 @@ test('failed directions are asked again on the next explicit use, never on their
   await page.route('**/match/v1/driving/**', (r) =>
     fail ? r.fulfill({ status: 500, body: '' }) : r.fallback(),
   );
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await importRide(page);
   await openTab(page, 'itinerary');
   await expect(page.locator('#directions-status')).toHaveText(
@@ -3138,7 +3138,7 @@ test('a cancelled share of a course without turns says nothing (#452)', async ({
   await page.route('**/match/v1/driving/**', (r) =>
     r.fulfill({ status: 500, body: '' }),
   );
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await importRide(page);
   // The track check settles first; its message is the one left.
   await page.waitForTimeout(1500);
@@ -3155,7 +3155,7 @@ test('a FIT course carries the same turns, as course points', async ({
 }) => {
   await setup(page);
   const matches = await mockMatch(page);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await importRide(page);
   await expect(page.locator('#download-fit')).toHaveAttribute(
     'aria-label',
@@ -3192,7 +3192,7 @@ test('downloads carry the elevation the page already has, never asking for it (#
       json: { elevation: Array.from({ length: n }, (_, i) => 100 + i) },
     });
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await importRide(page);
   const file = async (id: 'download' | 'download-tcx') => {
     const [download] = await Promise.all([
@@ -3260,7 +3260,7 @@ for (const lang of ['en', 'pt'] as const)
   }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await setup(page);
-    await page.goto(`${base}?lang=${lang}`);
+    await page.goto(`${base}plan?lang=${lang}`);
     await importRide(page);
     await page.locator('#export').click();
     // A sheet from the bottom of the screen on a phone held upright.
@@ -3322,7 +3322,7 @@ test('directions that fail without a connection are added once it returns', asyn
   await setup(page);
   let offline = false;
   const matches = await mockMatch(page, () => offline);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await importRide(page);
   offline = true;
   await context.setOffline(true);
@@ -3382,11 +3382,11 @@ test('the chosen language survives the logo link, reloads and shared links', asy
   await expect(page.locator('#location-0')).toHaveValue(routeStart);
   await expect(page.locator('#language')).toHaveValue('pt');
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await expect(page.locator('#language')).toHaveValue('pt');
   await page.goto(base + encodeState({ ...defaults(), language: 'en' }));
   await expect(page.locator('#language')).toHaveValue('en');
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await expect(page.locator('#language')).toHaveValue('pt');
   await page.goto(base + 'help');
   await expect(page.locator('#help-pt')).toBeVisible();

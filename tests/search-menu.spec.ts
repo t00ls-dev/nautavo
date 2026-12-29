@@ -228,7 +228,7 @@ test.describe('phone', () => {
   }) => {
     await setup(page);
     // A new route: Start is empty and the sheet starts low, as on a first visit.
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await setLanguage(page, 'en');
     const field = page.locator('#location-0');
     await field.tap();

@@ -61,7 +61,7 @@ test.beforeEach(({ page }) => mockServices(page));
 
 /** A routed pair of points, then the point menu of field `i` opened. */
 async function routed(page: Page) {
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await setLanguage(page, 'en');
   await page.locator('#location-0').fill(start);
   await page.locator('#location-0').press('Enter');
@@ -116,7 +116,7 @@ async function adjustFavorite(page: Page) {
       ],
     }),
   );
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await mapReady(page);
   const initial = await page.locator('#location-0').inputValue();
   await openFavorites(page);
@@ -340,7 +340,7 @@ async function editBesideTab(page: Page, language: string, remove: boolean) {
   await sheet.locator('#favorite-name').fill('My home');
   const other = await page.context().newPage();
   await mockServices(other);
-  await other.goto(base);
+  await other.goto(`${base}plan`);
   await setLanguage(other, language);
   await openFavorites(other);
   await expectSaved(other, { places: 1 });
@@ -489,7 +489,7 @@ test('favorites travel in the backup and import on another device', async ({
   const other = await browser.newPage();
   await other.route('https://**/*', (r) => r.fulfill({ status: 204 }));
   await mockBasemap(other);
-  await other.goto(base);
+  await other.goto(`${base}plan`);
   await setLanguage(other, 'en');
   await openArea(other, 'settings');
   await other.locator('#restore-routes').setInputFiles({
@@ -652,7 +652,7 @@ test('Saved routes say storage failed instead of showing none saved', async ({
   await page.addInitScript(() => {
     Object.defineProperty(window, 'indexedDB', { value: undefined });
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await setLanguage(page, 'en');
   await openSavedRoutes(page);
   await expect(page.locator('#library-status')).toHaveText(

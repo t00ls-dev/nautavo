@@ -1149,7 +1149,7 @@ for (const [language, chosen] of [
       (language) => localStorage.setItem('language', language),
       language,
     );
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await openArea(page, 'settings');
     await page.locator('#point-placement').selectOption('loupe');
     const saved = () =>

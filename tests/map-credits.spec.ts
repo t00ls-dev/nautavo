@@ -31,7 +31,7 @@ for (const [width, height] of [
       page,
     }) => {
       await page.setViewportSize({ width, height });
-      await page.goto(base);
+      await page.goto(`${base}plan`);
       await taken(page);
       const toggle = page.locator('.map-credits-toggle');
       // Phones, upright or sideways (#252), where the panel lies on the map:
@@ -166,7 +166,7 @@ test('credit and help links preserve a route in the app; modal translates and fo
   await context.route('https://creativecommons.org/**', (route) =>
     route.fulfill({ body: 'License' }),
   );
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await page.locator('#import').setInputFiles('docs/example.gpx');
   await expect(page.locator('#download')).toBeEnabled();
   const appUrl = page.url();
@@ -330,7 +330,7 @@ for (const height of [604, 632])
     page,
   }) => {
     await page.setViewportSize({ width: 320, height });
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await mapReady(page);
     await turnMap(page, 45);
     await expect(page.locator('#compass')).toBeVisible();
@@ -559,7 +559,7 @@ for (const [width, height] of [
         await page.locator('#undo').tap();
         await expect(page.locator('#redo')).toBeEnabled();
         await expect(page.locator('#undo')).toBeEnabled();
-      } else await page.goto(base);
+      } else await page.goto(`${base}plan`);
       await mapReady(page);
       if (tools !== 'none') {
         await turnMap(page, 45);

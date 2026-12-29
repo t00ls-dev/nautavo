@@ -252,7 +252,7 @@ const STOP_LABEL = /^Stop · km\s\d+\.\d$/;
 async function importLine(page: Page) {
   await mockBasemap(page);
   await mockRouting(page, { legs: [{ steps: [] }] });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await setLanguage(page, 'en');
   await mapReady(page);
   const track = Array.from({ length: 300 }, (_, i) => [
@@ -349,7 +349,7 @@ test("a saved imported track takes its unnamed stops as automatic, the user's to
   );
   // A saved route does not say which stops were automatic: reopened, all
   // its unnamed stops show their place on the route.
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await openSavedRoutes(page);
   await page
     .getByRole('button', { name: 'Open saved route: Line', exact: true })

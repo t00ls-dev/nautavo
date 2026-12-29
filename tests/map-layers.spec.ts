@@ -52,7 +52,7 @@ test('draws one vector map, loads only the selected layer, updates credits and k
   page,
 }) => {
   const watch = watchBasemap(page);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await expect(canvas(page)).toBeVisible();
   await expect.poll(() => watch.has('/planet/')).toBe(true);
   expect(
@@ -136,7 +136,7 @@ for (const [layer, attribute] of [
     page.on('requestfinished', (r) => {
       if (r.url().includes('/api/terrain/')) finished++;
     });
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await expect(canvas(page)).toBeVisible();
     await page.locator('#layers-toggle').click();
     await page
@@ -281,7 +281,7 @@ test('a tile the terrain proxy lacks or S3 failed is not asked of S3', async ({
     direct.push(r.request().url());
     return r.fulfill({ status: 404 });
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await expect(canvas(page)).toBeVisible();
   await page.locator('#layers-toggle').click();
   await page
@@ -336,7 +336,7 @@ for (const [renderer, final] of [
         (el: HTMLCanvasElement) =>
           Math.round((el.width / el.clientWidth) * 100) / 100,
       );
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await expect(canvas(page)).toBeVisible();
     expect(await ratio()).toBe(0.5);
     release();
@@ -348,7 +348,7 @@ test('without the style or WebGL the route still draws with a notice', async ({
 }) => {
   await page.route('https://tiles.openfreemap.org/**', (r) => r.abort());
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await expect(page.locator('#map-no-style')).toBeVisible();
   await page.locator('#import').setInputFiles('docs/example.gpx');
   // Its ends are one place, so they share a pin.
@@ -398,7 +398,7 @@ test('without WebGL nothing asks for a press on the map', async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await expect(page.locator('#map-no-gl')).toBeVisible();
   // The start is still to be set, which the hint would ask for on the map.
   const hint = page.locator('#map-note');
@@ -414,7 +414,7 @@ test('a style that failed loads once more when the connection returns', async ({
     styles++;
     return r.abort();
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await expect(page.locator('#map-no-style')).toBeVisible();
   expect(styles).toBe(1);
   await page.unroute('https://tiles.openfreemap.org/styles/**');
@@ -434,7 +434,7 @@ test('a style that failed loads once more when the connection returns', async ({
 test('menu works by keyboard, closes outside and translates both ways', async ({
   page,
 }) => {
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await taken(page);
   await page.locator('#layers-toggle').focus();
   await page.keyboard.press('Enter');
@@ -473,7 +473,7 @@ test('blocked localStorage does not prevent layer switching', async ({
       },
     }),
   );
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await taken(page);
   await page.locator('#layers-toggle').click();
   await page
@@ -490,7 +490,7 @@ test('mobile layers stay accessible without overlapping other map controls or th
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await taken(page);
   await page
     .locator('#add')
@@ -630,7 +630,9 @@ for (const width of [320, 430])
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto(language === 'pt' ? `${base}?lang=pt` : base);
+      await page.goto(
+        language === 'pt' ? `${base}plan?lang=pt` : `${base}plan`,
+      );
       await taken(page);
       await page.locator('#layers-toggle').click();
       await expect(page.locator('#layers-menu')).toBeVisible();
@@ -664,7 +666,7 @@ test('GPX bytes remain identical across map layers and saved state contains no l
   page,
 }) => {
   await page.clock.setFixedTime(new Date('2026-11-03T00:00:00Z'));
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await page.locator('#import').setInputFiles('docs/example.gpx');
   await expect(page.locator('#download')).toBeEnabled();
   let original: string | undefined;
@@ -701,7 +703,7 @@ test('satellite overzoom enlarges native level 14 imagery instead of requesting 
     const match = request.url().match(/GoogleMapsCompatible\/(\d+)\//);
     if (match) zooms.push(Number(match[1]));
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await taken(page);
   await page.locator('#import').setInputFiles({
     name: 'near.gpx',
@@ -727,7 +729,7 @@ test('switching layers immediately after a nearby GPX import keeps its route fra
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'languages', { value: ['pt-BR'] });
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await page.locator('#import').setInputFiles('docs/example.gpx');
   await expect(page.locator('#download')).toBeEnabled();
   await page.locator('#layers-toggle').click();
@@ -761,7 +763,7 @@ test('GPX import during a running zoom takes precedence over that view', async (
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   // Phones have no zoom buttons; the map keyboard shortcut starts the same zoom.
   await mapCanvas(page).press('+');
   await page.locator('#import').setInputFiles('docs/example.gpx');

@@ -23,7 +23,7 @@ const VALHALLA = /\/route\?json=/;
 async function setup(page: Page) {
   await mockBasemap(page);
   await mockRouting(page);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await setLanguage(page, 'en');
   await mapReady(page);
 }

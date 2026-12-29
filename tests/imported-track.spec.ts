@@ -56,7 +56,7 @@ async function setup(page: Page, matched = road(0, 3000, 50)) {
     if (r.url().includes('/route/v1/') || r.url().includes('/route?'))
       requests.routing++;
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await mapReady(page);
   return requests;
 }
@@ -307,7 +307,7 @@ test('the named ends of a file survive the check, the export and a new import', 
     [...file.matchAll(/<wpt [^>]*><name>([^<]*)/g)].map((m) => m[1]),
   ).toEqual(['Praia', 'Lagoa']);
   // In a fresh page, so the fields can only come from the exported file.
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await mapReady(page);
   expect(await fields()).toEqual(['', '']);
   await page.locator('#import').setInputFiles({

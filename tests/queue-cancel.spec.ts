@@ -78,7 +78,7 @@ test('a new import cancels the track check under way, and its late answer change
     (url) => url.endsWith('/trace_route'),
     (r) => r.fulfill({ json: traced(road(0, 3000, 50)) }),
   );
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await mapReady(page);
   await importTrack(page, 2000);
   await compareTrack(page);
@@ -103,7 +103,7 @@ test("a new import cancels an imported track's directions under way", async ({
     (url) => url.includes('/match/v1/driving/'),
     (r) => r.fulfill({ json: { code: 'NoMatch' }, status: 400 }),
   );
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await setLanguage(page, 'en');
   await mapReady(page);
   await importTrack(page, 3000);
@@ -156,7 +156,7 @@ test('an edit cancels the detour comparison under way, and its late answer shows
     (url) => /\/route\?json=/.test(url) && !url.includes('exclude_unpaved'),
     (r) => r.fulfill({ json: valhallaAnswer(r.request().url()) }),
   );
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await setLanguage(page, 'en');
   await mapReady(page);
   await page.locator('#location-0').fill('-22.930929, -43.238286');
@@ -199,7 +199,7 @@ test('an edit cancels the step refresh of an older saved route under way', async
     )
       fallback.count++;
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await setLanguage(page, 'en');
   await mapReady(page);
   const state = defaults();

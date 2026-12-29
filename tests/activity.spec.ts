@@ -35,7 +35,7 @@ async function setup(page: Page, lang: 'en' | 'pt' = 'en') {
     localStorage.setItem('distance-units', 'metric');
     localStorage.setItem('temperature-units', 'celsius');
   });
-  await page.goto(`${base}${lang === 'pt' ? '?lang=pt' : ''}`);
+  await page.goto(`${base}plan${lang === 'pt' ? '?lang=pt' : ''}`);
   if (lang === 'en') await setLanguage(page, 'en');
   await mapReady(page);
   return services;

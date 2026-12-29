@@ -462,7 +462,7 @@ for (const { width, height, insets } of [
         await page.evaluate(() => scrollTo(0, 700));
         await check(path, true);
       }
-      await page.goto(`${base}?lang=${pt ? 'pt' : 'en'}`);
+      await page.goto(`${base}plan?lang=${pt ? 'pt' : 'en'}`);
       for (const area of [
         'plan',
         'saved',
@@ -608,7 +608,7 @@ for (const id of ['help', 'changelog'] as const)
     ]) {
       await page.setViewportSize({ width, height });
       await page.goto('about:blank');
-      await page.goto(`${base}?lang=pt`);
+      await page.goto(`${base}plan?lang=pt`);
       await openArea(page, id);
       const text = page.locator(`#${id}-pt`);
       await expect(text).toBeVisible();
@@ -767,7 +767,7 @@ for (const id of ['terms', 'privacy'] as const)
 test('with no language in the address, Help opens in the one chosen in Settings', async ({
   page,
 }) => {
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await setLanguage(page, 'pt');
   await page.goto(`${base}help`);
   await expect(page.locator('#help-pt')).toBeVisible();

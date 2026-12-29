@@ -598,7 +598,7 @@ async function printedProfile(
   await setup(page);
   // Keep the imported elevations and geometry; no matching answer.
   await page.route('**/trace_route', (r) => r.fulfill({ status: 204 }));
-  await page.goto(`${base}${lang === 'pt' ? '?lang=pt' : ''}`);
+  await page.goto(`${base}plan${lang === 'pt' ? '?lang=pt' : ''}`);
   if (lang === 'en') await setLanguage(page, 'en');
   await mapReady(page);
   await page.locator('#import').setInputFiles({

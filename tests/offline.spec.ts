@@ -113,7 +113,7 @@ test('a browser that installed the former service worker is released from it and
     ]);
   // The next visit removes the former worker and its shell cache, and only
   // them: the other worker, the other cache and the older route-gpx cache stay.
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await expect
     .poll(() =>
       page.evaluate(async () => ({
@@ -134,7 +134,7 @@ test('the retired service worker deletes its shell caches and removes itself', a
   context,
 }) => {
   await mockServices(context);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await page.evaluate(async () => {
     await caches.open('nautavo-shell-0000000000000000');
     await caches.open('route-gpx-shell-0000000000000000');
@@ -159,7 +159,7 @@ test('a saved route opens without a connection, without routing requests, and do
   context,
 }) => {
   await mockServices(context);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await routedPair(page);
   await page.locator('#route-name').fill('Offline route');
   await saveRoute(page);
@@ -194,7 +194,7 @@ for (const width of [320, 1280])
   }) => {
     await page.setViewportSize({ width, height: 800 });
     await mockServices(context);
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await context.setOffline(true);
     for (const language of ['en', 'pt']) {
       await setLanguage(page, language);
@@ -218,7 +218,7 @@ test('Calculate route without a connection keeps the route on screen and its dow
   context,
 }) => {
   await mockServices(context);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   // A planned route needs no button (#296); an imported track shows it.
   await routedPair(page);
   await expect(page.locator('#calculate')).toBeHidden();
@@ -246,7 +246,7 @@ test('a route edited without a connection is calculated once when it returns', a
   context,
 }) => {
   await mockServices(context);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await routedPair(page);
   await goOffline(context, true);
   await page.locator('#location-1').fill('-23.000000, -43.400000');
@@ -287,7 +287,7 @@ test('map tiles that failed without a connection are asked again, once, when it 
     tiles.loaded++;
     return r.fulfill({ status: 204 });
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   // The production build exposes no map object: its first tiles mean ready.
   await page.locator('#map canvas.maplibregl-canvas').waitFor();
   await expect.poll(() => tiles.loaded).toBeGreaterThan(0);
@@ -315,7 +315,7 @@ test('the navigation screen still opens without a connection, since it loads onc
   context,
 }) => {
   await mockServices(context);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await routedPair(page);
   // Navigation is not in the first load: it arrives as a part of its own.
   await expect

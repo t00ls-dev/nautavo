@@ -388,7 +388,7 @@ export async function anotherTab(
 ): Promise<Page> {
   const tab = await page.context().newPage();
   await routeAccount(tab, jar, seen);
-  await tab.goto(base);
+  await tab.goto(`${base}plan`);
   await taken(tab);
   return tab;
 }

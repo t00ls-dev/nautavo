@@ -16,7 +16,7 @@ async function setup(page: Page) {
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
   await mockBasemap(page);
   await mockRouting(page, { distance: 15000, duration: 900 });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await mapReady(page);
 }
 async function route(page: Page) {

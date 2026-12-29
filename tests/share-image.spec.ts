@@ -203,7 +203,7 @@ test('Share image of an activity offers each recorded value on its own (#45)', a
   page,
 }) => {
   const requests = await setup(page);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await setLanguage(page, 'en');
   await mapReady(page);
   await page.locator('#import').setInputFiles({
@@ -249,7 +249,7 @@ for (const [lang, width] of [
     await setup(page);
     // Keep the imported elevations and geometry; no matching answer.
     await page.route('**/trace_route', (r) => r.fulfill({ status: 204 }));
-    await page.goto(`${base}?lang=${lang}`);
+    await page.goto(`${base}plan?lang=${lang}`);
     await mapReady(page);
     const segments = [road(0, 1000, 250), road(0, 1000, 250, 1200)];
     await page.locator('#import').setInputFiles({

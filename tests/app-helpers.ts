@@ -823,7 +823,7 @@ export async function importTrack(
   points: Coord[],
   height: (lon: number) => number = () => 0,
 ) {
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await taken(page);
   await mapReady(page);
   const trkpts = points

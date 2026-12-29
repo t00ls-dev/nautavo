@@ -238,7 +238,7 @@ for (const language of ['en', 'pt'] as const)
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    await page.goto(language === 'pt' ? `${base}?lang=pt` : base);
+    await page.goto(language === 'pt' ? `${base}plan?lang=pt` : `${base}plan`);
     // Add stop shows from the first point on (#306).
     await page.locator('#location-0').fill('-22.93, -43.24');
     await page.locator('#location-0').press('Tab');

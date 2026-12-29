@@ -3,6 +3,7 @@ import { chromium } from '@playwright/test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 const base = process.env.TARGET_URL || 'http://localhost:5173/';
+const plan = new URL('/plan', base).href;
 const artifacts = '.browser-check.local';
 const browser = await chromium.launch({
   headless: true,
@@ -21,7 +22,7 @@ page.on('response', async (r) => {
     geometryPoints = x.routes?.[0]?.geometry?.coordinates?.length || 0;
   }
 });
-await page.goto(base);
+await page.goto(plan);
 await page.locator('#language').selectOption('en');
 // Build the acceptance itinerary from the GPX fixture through the validated editor.
 const fixtureXml = await fs.readFile('docs/example.gpx', 'utf8');
@@ -119,7 +120,7 @@ const mobile = await browser.newPage({
   hasTouch: true,
 });
 // Exercise the exact reported failure with real routing, not just the example.
-await mobile.goto(base);
+await mobile.goto(plan);
 await mobile.locator('#language').selectOption('en');
 await mobile.locator('#location-0').fill('-22.930929, -43.238286');
 await mobile.locator('#location-1').fill('-23.050160, -43.535240');
@@ -161,7 +162,7 @@ const dark = await browser.newPage({
   viewport: { width: 1280, height: 900 },
   colorScheme: 'dark',
 });
-await dark.goto(base);
+await dark.goto(plan);
 assert.equal(
   await dark.evaluate(
     () => getComputedStyle(document.documentElement).colorScheme,
