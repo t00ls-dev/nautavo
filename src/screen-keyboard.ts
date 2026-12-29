@@ -46,24 +46,34 @@ export function watchKeyboard(): void {
 const TAKES =
   'a, button, input, textarea, select, label, summary, [role="button"], ' +
   '[role="option"], [contenteditable]';
+/**
+ * `target` and what a drag on it may scroll, inner first, ending at a fixed
+ * box: that lies over the page, as the search of a phone does, so nothing
+ * behind it moves. Returns whether the page itself is among them.
+ */
+export function* scrollersOf(
+  target: Element | null,
+): Generator<[Element, CSSStyleDeclaration], boolean> {
+  for (let part = target; part; part = part.parentElement) {
+    const style = getComputedStyle(part);
+    yield [part, style];
+    if (style.position === 'fixed') return false;
+  }
+  return true;
+}
 /** Whether a drag from `target` has something to scroll, along `axis`. */
 function scrolls(target: Element | null, axis: 'x' | 'y'): boolean {
   const [whole, shown, overflow] =
     axis === 'y'
       ? (['scrollHeight', 'clientHeight', 'overflowY'] as const)
       : (['scrollWidth', 'clientWidth', 'overflowX'] as const);
-  for (let part = target; part; part = part.parentElement) {
-    const style = getComputedStyle(part);
+  for (const [part, style] of scrollersOf(target))
     if (
       part[whole] > part[shown] &&
       (part === document.scrollingElement ||
         /auto|scroll/.test(style[overflow]))
     )
       return true;
-    // A fixed box lies over the page, as the search of a phone does: a drag
-    // on it scrolls nothing behind it.
-    if (style.position === 'fixed') break;
-  }
   return false;
 }
 

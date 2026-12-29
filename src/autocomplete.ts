@@ -3,29 +3,34 @@ import { photonSearch } from './search';
 import { parseCoordinates, type Coord } from './core';
 import { icon, type IconName } from './icons';
 import { t } from './i18n';
+import { scrollersOf } from './screen-keyboard';
 import { dragged, type TouchAt } from './tap-hold';
 import { swallowNextClick } from './touch-click';
 
 /** Milliseconds a list has rested before a touch on it is a choice: the one
  * that stops it moving is not. */
 const SETTLED = 100;
-/** What last scrolled on the page, and when: one listener for every list. */
-let scroll: { of: Node; time: number } | undefined;
+/** When each part of the page last scrolled: one listener for every list. */
+const scrolls = new WeakMap<EventTarget, number>();
 let watched = false;
 function watchScrolls(): void {
   if (watched) return;
   watched = true;
   document.addEventListener(
     'scroll',
-    (event) => (scroll = { of: event.target as Node, time: event.timeStamp }),
+    ({ target, timeStamp }) => target && scrolls.set(target, timeStamp),
     { capture: true, passive: true },
   );
 }
-/** When `list`, or what holds it, last scrolled. */
-const scrolled = (list: Node) =>
-  scroll && (scroll.of.contains(list) || list.contains(scroll.of))
-    ? scroll.time
-    : -Infinity;
+/** When `list`, or what scrolls it, last scrolled. */
+function scrolled(list: Element): number {
+  let last = -Infinity;
+  const parts = scrollersOf(list);
+  let next = parts.next();
+  for (; !next.done; next = parts.next())
+    last = Math.max(last, scrolls.get(next.value[0]) ?? last);
+  return next.value ? Math.max(last, scrolls.get(document) ?? last) : last;
+}
 
 /** A choice listed with the places: My location, Choose on map. */
 export interface SearchAction {

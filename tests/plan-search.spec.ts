@@ -1463,6 +1463,10 @@ test('a drag over a suggestion chooses nothing, and a single tap chooses it', as
   await options(page).first().tap();
   await expect(screen(page)).toBeVisible();
   await page.waitForTimeout(200);
+  // What scrolls behind the search moves nothing in it: the tap is a choice.
+  await page.evaluate(() =>
+    document.querySelector('#route-panel')!.dispatchEvent(new Event('scroll')),
+  );
   await options(page).first().tap();
   await expect(screen(page)).toHaveCount(0);
   await expect(field(page)).not.toHaveValue(TYPED);
