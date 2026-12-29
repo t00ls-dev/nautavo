@@ -779,14 +779,8 @@ const addressOf = (page: Page) => {
 for (const language of ['en', 'pt'] as const)
   test(`the root goes to Plan with the language and the route of an old link, in ${language}`, async ({
     page,
-    request,
   }) => {
     const link = new URL(twoPointLink(language));
-    const root = await request.get(`${link.origin}/${link.search}`, {
-      maxRedirects: 0,
-    });
-    expect(root.status()).toBe(302);
-    expect(root.headers().location).toBe(`/plan${link.search}`);
     await page.goto(link.href);
     await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
     const { pathname, search, hash } = addressOf(page);

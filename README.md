@@ -4,6 +4,8 @@ Plan routes and export the complete track as GPX.
 
 A static web tool that turns addresses, coordinates and map points into a GPX 1.1 file with the complete track and named waypoints, with no API key and no account needed (an optional account syncs saved routes and favorite places).
 
+Open the [home page](https://nautavo.com/) for an example, or go straight to [Plan](https://nautavo.com/plan).
+
 ## Features
 
 - **Plan** with addresses, coordinates, map points or your location, on a map that turns.

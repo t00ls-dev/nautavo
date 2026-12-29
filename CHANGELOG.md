@@ -6,6 +6,10 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ## 2026-12-29
 
+### Added
+
+- The new home page introduces route planning with an example map and screenshots. Select Plan a route to open the planner.
+
 ### Changed
 
 - My account shows when another tab is syncing in the last-sync row and restores the time when it finishes.
