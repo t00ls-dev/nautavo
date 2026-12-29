@@ -301,7 +301,7 @@ const pt: Record<string, string> = {
   'Allow unpaved roads': 'Permitir vias sem asfalto',
   'Longer than the daylight at this speed.':
     'Mais longa que a luz do dia nessa velocidade.',
-  // Services in Settings (#51).
+  // Services in Settings (#51), only in a development build.
   Services: 'Serviços',
   Routes: 'Rotas',
   Search: 'Busca',

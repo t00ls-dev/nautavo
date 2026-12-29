@@ -62,7 +62,7 @@ it('changes only the icons and the indexing of a page', () => {
     expect(page, file).toContain('/assets/icon-dev-midnight.svg');
     expect(page, file).toContain('/assets/icon-dev-midnight-180.png');
     expect(page, file).not.toMatch(/name="robots" content="index/);
-    // Nothing else but the files of Development in Settings and how it asks
+    // Nothing else but the files of its own sections in Settings and how it asks
     // for the manifest: its title, names and header are the site's.
     const rest = (html: string) =>
       html

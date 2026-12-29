@@ -15,6 +15,10 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - An address without a confirmed number is marked as approximate. Choose it to adjust the exact spot on the map in Plan or Favorite places.
 - On a phone, touching beside a field, or dragging what does not scroll, puts the keyboard down and keeps what you typed.
 
+### Removed
+
+- Settings no longer shows Services, the diagnostics of the servers behind routes, search, weather and the map. How the app uses them does not change.
+
 ### Fixed
 
 - An address typed with the number first and a comma, such as 370, Main Street, is searched instead of being refused as wrong coordinates.

@@ -11,7 +11,8 @@ import {
 import { withUnit } from './units';
 
 /**
- * Services in Settings (#51): each group of services with the worst status
+ * Services in Settings (#51), only in a development build
+ * (src/dev-settings.ts): each group of services with the worst status
  * among them, opened to show each service's address, last result, the
  * requests this page sent and the limit its terms publish. Only what the
  * page already observed: no request of its own, nothing stored.
@@ -291,11 +292,15 @@ export function setupServices(deps: ServicesDeps): void {
   onServiceChange(() => {
     if (!area.hidden && !frame) frame = requestAnimationFrame(refresh);
   });
-  new MutationObserver(() => {
+  const follow = () => {
     clearInterval(timer);
-    if (area.hidden) return;
     refresh();
-    timer = setInterval(refresh, 1000);
-  }).observe(area, { attributes: true, attributeFilter: ['hidden'] });
-  refresh();
+    if (!area.hidden) timer = setInterval(refresh, 1000);
+  };
+  new MutationObserver(follow).observe(area, {
+    attributes: true,
+    attributeFilter: ['hidden'],
+  });
+  // Settings may be open already: this module comes after the page.
+  follow();
 }

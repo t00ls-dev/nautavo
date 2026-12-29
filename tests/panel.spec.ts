@@ -5,6 +5,7 @@ import { decodeState, defaults, encodeState } from '../src/core';
 import {
   base,
   coveredControls,
+  devBase,
   mockRouting,
   mockRegion,
   overlapping,
@@ -408,7 +409,8 @@ for (const width of [320, 390])
         new URL(roadOptionsLink({ prefer: true })).hash,
       );
       state.language = language;
-      await page.goto(base + encodeState(state));
+      // Only a development build shows them (dev-mode.spec.ts).
+      await page.goto(devBase + encodeState(state));
       await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
       await openArea(page, 'settings');
       const groups = page.locator('.service-group');
@@ -495,8 +497,8 @@ for (const [width, language] of [
     // What applies at once comes first, in sections (#211).
     await expect(dialog.locator('.settings-section > h2')).toHaveText(
       language === 'pt'
-        ? ['Geral', 'Mapa e pontos', 'Navegação', 'Backup', 'Serviços']
-        : ['General', 'Map and points', 'Navigation', 'Backup', 'Services'],
+        ? ['Geral', 'Mapa e pontos', 'Navegação', 'Backup']
+        : ['General', 'Map and points', 'Navigation', 'Backup'],
     );
     // The language lives here, not in the header (#304), and every
     // row's name keeps to one line.

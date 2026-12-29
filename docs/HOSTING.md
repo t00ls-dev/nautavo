@@ -24,6 +24,7 @@ A development build (`src/dev-mode.ts`, applied by `config/profile.ts` and `conf
 - uses the Midnight icons ([Brand](BRAND.md#development-icon)) in the header, the browser tab and the home screen. Only they tell the preview apart there: its page titles, its name once installed and its header, at every width, are the site's, with no label;
 - is never indexed (`X-Robots-Tag: noindex` and the robots meta tag);
 - leaves the usage analytics out, even when it is given their key;
+- has Services in Settings (`src/services-ui.ts`, loaded by `src/dev-settings.ts`): the last result of each external service, the requests this page sent and the published limits ([Architecture](ARCHITECTURE.md));
 - has Development in Settings (`src/dev-settings.ts`): the ID of the build loaded (commit, `dirty` when the checkout had changes, time in UTC and a random part, so two builds of one commit differ and a reload shows the same), and Show Turnstile while it checks, kept on that browser only and off by default. It changes only the widget's `appearance`, for the first code, a new code and the deletion's codes: in view whenever it checks rather than only when Cloudflare asks something. It forces no challenge, and when a check runs, its pass and the Worker's validation are the same.
 
 A production build has none of these files, names or icons; only the translations and the name of that browser preference stay in it.

@@ -28,13 +28,16 @@ import {
   base,
   devBase,
   geocodeRoute,
+  mockRouting,
   openArea,
   osrmAnswer,
   pagePaths,
   parisRegion,
   previewBase,
+  routeReady,
   serverFailure,
   taken,
+  twoPointLink,
 } from './app-helpers';
 import { mockBasemap } from './map-helpers';
 
@@ -135,8 +138,10 @@ test("the site's own build has nothing of the development mode", async ({
   page.on('response', (response) => loaded.push(response.url()));
   await page.goto(previewBase);
   await openArea(page, 'settings');
-  await expect(page.locator('#settings-services')).toBeVisible();
-  await expect(page.locator('#settings-development')).toHaveCount(0);
+  await expect(page.locator('#backup-title')).toBeVisible();
+  await expect(
+    page.locator('#settings-services, #services-status, #settings-development'),
+  ).toHaveCount(0);
   await expect(page).toHaveTitle(/^Nautavo: /);
   expect(
     loaded.filter((url) => /dev-(midnight|settings|mode)/.test(url)),
@@ -208,6 +213,60 @@ test("the header is the site's at every width, but for its icon", async ({
     page.locator('img.brand-icon').first().getAttribute('src');
   expect(await icon(site)).toMatch(/\/icon-[^/]+\.svg$/);
   expect(await icon(dev)).toMatch(/\/icon-dev-midnight-[^/]+\.svg$/);
+});
+
+test('Settings ends with Services and Development, in both languages', async ({
+  page,
+}) => {
+  await page.goto(devBase);
+  await openArea(page, 'settings');
+  const titles = page.locator('#settings-area .settings-section > h2');
+  for (const [language, expected] of [
+    ['pt', ['Backup', 'Serviços', 'Desenvolvimento']],
+    ['en', ['Backup', 'Services', 'Development']],
+  ] as const) {
+    await page.locator('#language').selectOption(language);
+    await expect
+      .poll(async () => (await titles.allTextContents()).slice(-3))
+      .toEqual(expected);
+  }
+  await expect(page.locator('.service-group')).toHaveCount(4);
+});
+
+test('Services count a usage limit down when Settings opened before their code came', async ({
+  page,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/dev-settings-[^/]*\.js$/, async (r) => {
+    await held;
+    await r.continue();
+  });
+  await page.route('https://api.open-meteo.com/**', (r) =>
+    r.fulfill({
+      status: 429,
+      headers: {
+        'Retry-After': '60',
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Expose-Headers': 'Retry-After',
+      },
+    }),
+  );
+  await mockRouting(page);
+  await page.goto(devBase + new URL(twoPointLink()).hash);
+  await routeReady(page);
+  await openArea(page, 'settings');
+  await expect(page.locator('#settings-services')).toHaveCount(0);
+  release();
+  const status = page
+    .locator('.service-group')
+    .nth(2)
+    .locator('summary .service-status');
+  await expect(status).toHaveText(/^Limit · \d+\ss$/);
+  // Several seconds: a late result of another service refreshes them once.
+  const left = async () => parseInt((await status.textContent())!.slice(8));
+  const first = await left();
+  await expect.poll(left).toBeLessThan(first - 2);
 });
 
 test('Settings shows the build loaded and a choice kept on this browser, off at first', async ({

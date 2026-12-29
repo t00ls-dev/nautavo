@@ -22,7 +22,7 @@ const DRAWN = [
   // What each of them draws in the areas.
   '#elevation',
   '#activity-charts',
-  '#services-status',
+  '.settings-section:has(> #settings-services)',
   '.settings-section:has(> #settings-development)',
   // The dialogs beside React's page (src/layouts/AppLayout.astro).
   'body > dialog',

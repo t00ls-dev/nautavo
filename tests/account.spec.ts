@@ -334,14 +334,14 @@ for (const language of ['en', 'pt'])
     await page.locator('#nav-plan').click();
     await expect(page.locator('#account-area')).toBeHidden();
     await expect(page.locator('#account-out-check')).toBeEmpty();
-    // Settings hold no account: preferences, the backup and services.
+    // Settings hold no account: preferences and the backup.
     await openArea(page, 'settings');
     await expect(
       page.locator('#settings-area .settings-section > h2'),
     ).toHaveText(
       language === 'pt'
-        ? ['Geral', 'Mapa e pontos', 'Navegação', 'Backup', 'Serviços']
-        : ['General', 'Map and points', 'Navigation', 'Backup', 'Services'],
+        ? ['Geral', 'Mapa e pontos', 'Navegação', 'Backup']
+        : ['General', 'Map and points', 'Navigation', 'Backup'],
     );
     await expect(page.locator('#settings-area #account-in')).toHaveCount(0);
     // Signed in, it shows the account, also after leaving and coming back.
