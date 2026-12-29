@@ -61,9 +61,11 @@ export function favoriteDialog(services: {
   /** Photon server, map center and Nominatim search, as the points use. */
   base: () => string;
   center: () => Coord;
-  search: (query: string) => Promise<SearchResult[]>;
+  search: (query: string, isCurrent: () => boolean) => Promise<SearchResult[]>;
   /** The device's position, after the tap that asks for it. */
   locate: () => Promise<Coord>;
+  /** Lets the user refine an approximate result on the planner's map. */
+  pick: (coord: Coord, done: (chosen: Coord | null) => void) => void;
 }) {
   const dialog = $<HTMLDialogElement>('favorite-dialog'),
     form = $<HTMLFormElement>('favorite-form'),
@@ -143,14 +145,28 @@ export function favoriteDialog(services: {
     // A place found by search suggests a name when there is none yet.
     if (place && !name.value.trim()) name.value = splitPlace(place)[0];
   };
+  const chooseResult = (result: SearchResult) => {
+    const coord = parseCoordinates(`${result.lat},${result.lon}`);
+    if (!coord) return;
+    const place = result.display_name.slice(0, 240);
+    if (!result.approximate) {
+      choose(coord, place);
+      return;
+    }
+    const edit = current;
+    dialog.close();
+    services.pick(coord, (picked) => {
+      if (current !== edit || dialog.open) return;
+      dialog.showModal();
+      if (picked) choose(picked, picked === coord ? place : undefined);
+      dialog.focus();
+    });
+  };
   const closeSuggestions = addressAutocomplete(where, results, {
     base: services.base,
     center: services.center,
     valid: () => dialog.open,
-    choose: (result) => {
-      const coord = parseCoordinates(`${result.lat},${result.lon}`);
-      if (coord) choose(coord, result.display_name.slice(0, 240));
-    },
+    choose: chooseResult,
     pending: () => undefined,
     completed: () => undefined,
     failed: () => undefined,
@@ -195,31 +211,30 @@ export function favoriteDialog(services: {
     const left = () =>
       !asking(edit) || where.value.trim() !== query || locating();
     wait('Searching…');
-    void services.search(query).then(
-      (found) => {
-        if (left()) return;
-        wait(found.length ? 'Choose a place.' : '');
-        if (!found.length)
-          return fail(
-            'No address found. Try a nearby street, city, or coordinates.',
+    void services
+      .search(query, () => !left())
+      .then(
+        (found) => {
+          if (left()) return;
+          wait(found.length ? 'Choose a place.' : '');
+          if (!found.length)
+            return fail(
+              'No address found. Try a nearby street, city, or coordinates.',
+            );
+          results.replaceChildren(
+            ...found.map((r) => {
+              const button = document.createElement('button');
+              button.type = 'button';
+              placeOption(button, r);
+              button.onclick = () => chooseResult(r);
+              return button;
+            }),
           );
-        results.replaceChildren(
-          ...found.map((r) => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            placeOption(button, r);
-            button.onclick = () => {
-              const c = parseCoordinates(`${r.lat},${r.lon}`);
-              if (c) choose(c, r.display_name.slice(0, 240));
-            };
-            return button;
-          }),
-        );
-      },
-      () => {
-        if (!left()) fail('Search is unavailable right now.');
-      },
-    );
+        },
+        () => {
+          if (!left()) fail('Search is unavailable right now.');
+        },
+      );
   });
   // Home and Work fill an empty name, or replace the other's default.
   for (const k of kinds)
@@ -280,9 +295,9 @@ export function favoriteDialog(services: {
     name.select();
   });
   replace.onclick = answers(store);
-  // Nor is a key still held down, for however long.
+  // Nor is a key still held down, for however long, whatever the sheet shows.
   dialog.addEventListener('keydown', (event) => {
-    if (asked && event.key === 'Enter' && event.repeat) event.preventDefault();
+    if (event.key === 'Enter' && event.repeat) event.preventDefault();
   });
   return (edit: FavoriteEdit) => {
     current = edit;

@@ -87,7 +87,7 @@ Before changing anything, read the documents of every subject the task touches; 
 - Accessibility: the checks of every screen, the known problems and what only a person or a device can tell: [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md).
 - Deployment, Wrangler, security headers, workflows, Cloudflare and the preview: [`docs/HOSTING.md`](docs/HOSTING.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md) (Publication); self-hosted copies: [`docs/SELF-HOSTING.md`](docs/SELF-HOSTING.md).
 
-[`docs/HISTORY.md`](docs/HISTORY.md) says how the code came to its structure; nothing in it is a rule.
+[`docs/HISTORY.md`](docs/HISTORY.md) says how the code came to its structure, and [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) what the audit of December 2026 measured of speed and CI; nothing in them is a rule.
 
 ## Decisions that stay
 
@@ -95,7 +95,7 @@ These were decided by the maintainer; changing one needs a new decision, and the
 
 - Planning is Nautavo's purpose; guided navigation is experimental and never promoted over planning ([`docs/NAVIGATION.md`](docs/NAVIGATION.md)). Public introductions, SEO and sharing assets stay neutral about transport mode and languages ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)).
 - No service worker beyond the retired one, no offline page cache, no install prompt and no offline tile caching; the manifest keeps `display: browser`.
-- The app chooses its servers: Settings has no server fields; do not restore the route-description interpreter, the search buttons, the planned-stop field, the forecast button or map-wide weather overlays such as rain radar.
+- The app chooses its servers: Settings has no server fields; do not restore the route-description interpreter, the search buttons beside a field, the planned-stop field, the forecast button or map-wide weather overlays such as rain radar.
 - The account is optional and syncs only saved routes and favorites; no paid service and nothing that asks for a card ([`docs/ACCOUNTS.md`](docs/ACCOUNTS.md)).
 
 ## Changes, consistency and review

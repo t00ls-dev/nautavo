@@ -129,6 +129,7 @@ export class MapLibrePort implements MapPort {
   private markers: MapMarker[] = [];
   private shown: MapPoints = { points: [], selected: 0, locked: false };
   /** The point the crosshair is placing, which it draws itself. */
+  private picking = false;
   private placing: number | null = null;
   /** A finger or the mouse is down on the map. */
   private pressing = false;
@@ -252,7 +253,8 @@ export class MapLibrePort implements MapPort {
       this.placing === null
         ? inserting
         : shown.points.some(({ key }) => key === this.placing);
-    if (crosshair?.active && (shown.locked || !placed)) crosshair.cancel();
+    if (crosshair?.active && !this.picking && (shown.locked || !placed))
+      crosshair.cancel();
     // A marker drawn again under a finger would lose its drag: after it.
     this.stale = true;
     if (!this.pressing) this.draw();
@@ -260,9 +262,11 @@ export class MapLibrePort implements MapPort {
   private draw(): void {
     this.stale = false;
     for (const marker of this.markers) marker.remove();
-    this.markers = this.shown.points.flatMap(({ key, coord }, index) =>
-      coord && key !== this.placing ? [this.marker(index, coord)] : [],
-    );
+    this.markers = this.picking
+      ? []
+      : this.shown.points.flatMap(({ key, coord }, index) =>
+          coord && key !== this.placing ? [this.marker(index, coord)] : [],
+        );
   }
   choose(index: number, done: (chosen: Coord) => void): void {
     const { key, coord } = this.shown.points[index];
@@ -276,6 +280,24 @@ export class MapLibrePort implements MapPort {
       this.draw();
       if (chosen) done(chosen);
     });
+  }
+  pick(coord: Coord, done: (chosen: Coord | null) => void): void {
+    if (!this.tools) return done(coord);
+    const { crosshair } = this.tools;
+    crosshair.cancel();
+    this.picking = true;
+    this.tools.popup.close();
+    this.draw();
+    addEventListener('popstate', crosshair.cancel);
+    crosshair.start(coord, null, (chosen) => {
+      removeEventListener('popstate', crosshair.cancel);
+      this.picking = false;
+      this.draw();
+      done(chosen);
+    });
+  }
+  cancelPlacing(): void {
+    this.tools?.crosshair.cancel();
   }
   /** Whether a point can leave the route from the map. */
   private get removable(): boolean {

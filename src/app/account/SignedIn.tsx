@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   counted,
   onlyHereWords,
@@ -7,7 +7,8 @@ import {
 } from '../../account-words';
 import { t } from '../../i18n';
 import type { IconName } from '../../icons';
-import type { OnlyHere } from '../../sync';
+import { pause } from '../../http';
+import { anotherTabSyncing, type OnlyHere } from '../../sync';
 import type { AccountSpace } from '../../sync-format';
 import { notOnAccount, spaceWords } from '../../sync-words';
 import { Icon } from '../Icon';
@@ -128,12 +129,65 @@ function OnlyOnThisDevice({ entries }: { entries: readonly OnlyHere[] }) {
   );
 }
 
+/** How long the reread after another tab's sync holds its notice (ms). */
+const REREAD_WAIT = 2000;
+
+/** Web Locks has no change event. Check only while the card is in view. */
+function useAnotherTab(account: AccountStore, shown: boolean) {
+  const [observed, setObserved] = useState({ shown, active: false });
+  if (shown !== observed.shown) setObserved({ shown, active: false });
+  useEffect(() => {
+    if (!shown || !navigator.locks) return;
+    let live = true;
+    let checking = false;
+    let wasActive = false;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const check = async () => {
+      if (checking) return;
+      checking = true;
+      try {
+        const held = await anotherTabSyncing().catch(() => false);
+        if (!live || document.hidden || wasActive === held) return;
+        // The notice does not wait for a reread that fails or never ends:
+        // one is made, and what it finds shows as it comes.
+        if (!held)
+          await Promise.race([account.read(), pause(REREAD_WAIT)]).catch(
+            () => undefined,
+          );
+        if (!live || document.hidden) return;
+        wasActive = held;
+        setObserved({ shown, active: held });
+      } finally {
+        checking = false;
+      }
+    };
+    const watch = () => {
+      clearInterval(timer);
+      if (document.hidden) return;
+      void check();
+      timer = setInterval(() => void check(), 500);
+    };
+    watch();
+    document.addEventListener('visibilitychange', watch);
+    window.addEventListener('focus', watch);
+    return () => {
+      live = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', watch);
+      window.removeEventListener('focus', watch);
+    };
+  }, [account, shown]);
+  return shown && observed.active;
+}
+
 /** The signed-in account's address and sync control, space and privacy. */
 export function SignedIn({
   account,
+  shown,
   onDelete,
 }: {
   account: AccountStore;
+  shown: boolean;
   onDelete: () => void;
 }) {
   const known = useStore(account, accountOf);
@@ -143,8 +197,15 @@ export function SignedIn({
   const syncSaid = useStore(account, (view) => view.syncSaid);
   const offline = useOffline();
   const address = known?.email ?? '';
-  const synced = known && syncedLine(known, outcome, syncing);
-  const note = known && !syncing ? syncNote(known, outcome, offline) : null;
+  const otherTab = useAnotherTab(account, shown && !!known) && !syncing;
+  const synced = known && syncedLine(known, outcome, syncing, otherTab);
+  const note =
+    known &&
+    !syncing &&
+    !otherTab &&
+    (outcome.reason !== 'other-tab' || offline)
+      ? syncNote(known, outcome, offline)
+      : null;
   const unread = known?.unread ?? [];
   return (
     <div id="account-in" hidden={!known}>

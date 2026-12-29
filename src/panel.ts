@@ -10,7 +10,7 @@ export const compactLayout = (): boolean => matchMedia(COMPACT).matches;
 /** A phone in landscape: the sheet is a panel on the left, never dragged (#252). */
 const SIDE_SHEET = '(orientation: landscape) and (max-height: 500px)';
 /** The route panel beside the map, on a phone held sideways. */
-export const sideSheet = (): boolean => matchMedia(SIDE_SHEET).matches;
+const sideSheet = (): boolean => matchMedia(SIDE_SHEET).matches;
 /** The open sheet covers the map: showing a place there closes it first. */
 export const sheetCoversMap = (): boolean => compactLayout() && !sideSheet();
 /** A phone held sideways under 375 px tall (#252). */
@@ -122,4 +122,19 @@ function lettersInView(element: HTMLElement): number {
       if (box && box.width > 0 && box.bottom <= bottom) letters++;
     }
   return letters;
+}
+
+/**
+ * Whether Plan has no point set, when its sheet is only as tall as the ways to
+ * start. The other height is taken at once, not animated: a route framed in
+ * the same moment is then placed clear of it.
+ */
+export function setPlanEmpty(empty: boolean): void {
+  const { classList } = document.body;
+  if (classList.contains('plan-empty') === empty) return;
+  classList.add('sheet-at-once');
+  classList.toggle('plan-empty', empty);
+  // Measured, the height is there before the transition is back.
+  $('sheet').getBoundingClientRect();
+  classList.remove('sheet-at-once');
 }

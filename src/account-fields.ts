@@ -6,6 +6,53 @@ import { CODE_LENGTH } from './account-words';
 export interface Chosen {
   start: number;
   end: number;
+  /** What is typed next starts a new code (`typeOver`). */
+  over: boolean;
+}
+/** The fields whose code was refused, until the person acts on them. */
+const refused = new WeakSet<HTMLInputElement>();
+/**
+ * A code refused: what is typed next takes the place of all of it, with
+ * nothing selected. A selection the page made would show as a dark band on
+ * the digits, which an iPhone draws over the page, where no cover hides it.
+ */
+export function typeOver(input: HTMLInputElement): void {
+  caretAtEnd(input);
+  refused.add(input);
+  // The caret may be there already, which no event would tell.
+  input.dispatchEvent(new Event('select'));
+}
+/**
+ * What an input in a refused code leaves of it: only what was entered, and
+ * nothing after a deletion, as if all of it had been selected. Null in any
+ * other code, and from here on in this one.
+ */
+export function enteredOver(
+  input: HTMLInputElement,
+  code: string,
+  how = '',
+): string | null {
+  if (!refused.delete(input)) return null;
+  if (how.startsWith('delete')) return '';
+  const { value } = input;
+  // Entered after the last digit; a suggestion sets the whole field instead.
+  return value.startsWith(code) ? value.slice(code.length) : value;
+}
+/** Selects a refused code, for the browser itself to take what comes next in
+ * place of it: a digit composed by the keyboard would enter twice in a field
+ * written meanwhile. */
+export function selectRefused(input: HTMLInputElement): void {
+  if (refused.delete(input)) input.select();
+}
+/** The keys that go from a refused code, or copy it, need it selected first:
+ * then each does what it does to a selection. */
+export function selectForKey(
+  input: HTMLInputElement,
+  { key, ctrlKey, metaKey }: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey'>,
+): void {
+  const goes = /^(Arrow|Home$|End$|Delete$)/.test(key);
+  const copies = (ctrlKey || metaKey) && /^[cx]$/i.test(key);
+  if (goes || copies) selectRefused(input);
 }
 /**
  * Tells `show` what is selected in a code's field, null while it has no focus,
@@ -19,6 +66,9 @@ export function followSelection(
   show: (chosen: Chosen | null) => void,
 ): [now: () => void, stop: () => void] {
   let last: Chosen | null = null;
+  /** The mouse is held down: a drag selects from the caret, and the click
+   * after it selects a digit (`boxAt`). */
+  let pressed = false;
   const now = () => {
     // The space after the last digit is no reason to move them all.
     input.scrollLeft = 0;
@@ -26,14 +76,42 @@ export function followSelection(
     const start = input.selectionStart ?? length;
     let end = input.selectionEnd ?? length;
     const focused = document.activeElement === input;
-    if (focused && start === end && start < length && length === CODE_LENGTH)
-      input.setSelectionRange(start, ++end);
-    if (focused && last?.start === start && last.end === end) return;
-    last = focused ? { start, end } : null;
+    // Selected or moved by the person: a code as any other.
+    if (!length || (focused && Math.min(start, end) < length))
+      refused.delete(input);
+    const over = refused.has(input);
+    const before = start === end && start < length && length === CODE_LENGTH;
+    if (focused && before && !pressed) input.setSelectionRange(start, ++end);
+    if (
+      focused &&
+      last?.start === start &&
+      last.end === end &&
+      last.over === over
+    )
+      return;
+    last = focused ? { start, end, over } : null;
     show(last);
   };
   const stopped = new AbortController();
   const { signal } = stopped;
+  input.addEventListener('mousedown', ({ button }) => (pressed = !button), {
+    signal,
+  });
+  for (const event of ['mouseup', 'dragend'])
+    document.addEventListener(
+      event,
+      () => {
+        pressed = false;
+        now();
+      },
+      { signal },
+    );
+  // Back in a refused code, WebKit leaves the caret at its start.
+  input.addEventListener(
+    'focus',
+    () => refused.has(input) && caretAtEnd(input),
+    { signal },
+  );
   // Not at an input: told before React has read it, React would undo it.
   for (const event of ['focus', 'blur', 'select', 'keyup', 'scroll'])
     input.addEventListener(event, now, { signal });
@@ -52,6 +130,7 @@ export function boxAt(
   input: HTMLInputElement,
   click: Pick<MouseEvent, 'clientX' | 'clientY' | 'detail'>,
 ): void {
+  refused.delete(input);
   if (input.selectionEnd! - input.selectionStart! > 1) return;
   const boxes = [...input.parentElement!.querySelectorAll('.code-box')];
   const { length } = input.value;

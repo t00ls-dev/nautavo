@@ -145,7 +145,7 @@ export function setupMapLayers(
     if (!drawable) {
       $('map-no-gl').hidden = false;
       // Tools for a map that cannot be drawn go too (#216); Undo stays.
-      $('map').parentElement!.classList.add('no-map');
+      $('map').closest('.map-container')!.classList.add('no-map');
       return;
     }
     try {
@@ -187,9 +187,22 @@ export function setupMapLayers(
   // On a phone held upright Layers and analyses is a sheet over the route panel
   // (#308), so it leaves the map's stacking context while it shows.
   const home = menu.parentElement!;
+  const place = () => {
+    const over = uprightPhone() && !button.matches(':disabled');
+    const parent = over ? document.body : home;
+    if (menu.parentElement !== parent) parent.append(menu);
+  };
+  // Open as another area shows, it goes back among the map's disabled
+  // controls, and comes over the panel again in Plan.
+  new MutationObserver(() => {
+    if (!menu.hidden) place();
+  }).observe(document.body, {
+    attributes: true,
+    attributeFilter: ['data-area'],
+  });
   button.onclick = () => {
     const opening = menu.hidden;
-    if (opening) (uprightPhone() ? document.body : home).append(menu);
+    if (opening) place();
     menu.hidden = !opening;
     button.setAttribute('aria-expanded', String(opening));
     if (opening) {
@@ -224,7 +237,11 @@ export function setupMapLayers(
     if (event.key === 'Tab') close();
   });
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !menu.hidden) {
+    if (
+      event.key === 'Escape' &&
+      !menu.hidden &&
+      !button.matches(':disabled')
+    ) {
       event.preventDefault();
       close(true);
     }

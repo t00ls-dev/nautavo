@@ -1,7 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { t } from '../../i18n';
-import type { PlannerView } from '../../session/planner-session';
+import { setPlanEmpty } from '../../panel';
+import { planEmpty, type PlannerView } from '../../session/planner-session';
+import { useArea } from '../areas';
 import { behind } from '../Later';
 import { activity, analyses, device, map, planner, weather } from '../sessions';
 import { useStore } from '../use-store';
@@ -31,7 +33,10 @@ function drawRoute(): () => void {
       });
     // The light depends on the departure, the Attention on the road options.
     if (changed('route', 'departure', 'avoidsUnpaved')) analyses.follow();
-    if (view.frame && changed('frame')) map.frame(view.frame.unlessShown);
+    if (view.frame && changed('frame')) {
+      setPlanEmpty(planEmpty(view));
+      map.frame(view.frame.unlessShown);
+    }
     drawn = view;
   };
   draw();
@@ -78,6 +83,36 @@ function drawPreferences(): () => void {
 const LAYERS = [drawRoute, drawWeather, drawActivity, drawPreferences];
 
 /**
+ * What holds every control on the map. Outside Plan it disables them all at
+ * once, over what each one says of itself, so in Plan each is as it was. A
+ * control on the map belongs in it, and reads `[disabled]` for its own state
+ * alone, `:disabled` for both.
+ *
+ * A modal dialog of the map (its credits) would stay over the other area with
+ * its Close disabled, so it closes with Plan, before the new area takes the
+ * focus (useAreaFocus, whose effect is a parent's and runs after this one).
+ */
+function MapControls({ children }: { children: ReactNode }) {
+  const held = useRef<HTMLFieldSetElement>(null);
+  const disabled = useArea().area !== 'plan';
+  useLayoutEffect(() => {
+    if (!disabled) return;
+    for (const dialog of held.current!.querySelectorAll('dialog'))
+      dialog.close();
+  }, [disabled]);
+  return (
+    <fieldset
+      ref={held}
+      id="map-controls"
+      role="presentation"
+      disabled={disabled}
+    >
+      {children}
+    </fieldset>
+  );
+}
+
+/**
  * The map's place. The map itself is made once and lives outside React, which
  * draws only its tools; this element never leaves the page.
  */
@@ -104,10 +139,12 @@ export function MapSection() {
       className="map-container"
       aria-label={t('Interactive map')}
     >
-      <div id="elevation-strip" className="elevation-strip" />
-      <div ref={host} id="map">
-        <MapTools />
-      </div>
+      <MapControls>
+        <div id="elevation-strip" className="elevation-strip" />
+        <div ref={host} id="map">
+          <MapTools />
+        </div>
+      </MapControls>
       <div
         className="map-note"
         id="map-note"

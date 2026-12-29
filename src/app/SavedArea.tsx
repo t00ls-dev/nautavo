@@ -6,6 +6,7 @@ import {
   type RefObject,
 } from 'react';
 import naviUrl from '../brand/navi.webp?url';
+import { optionalById } from '../dom';
 import { coordText, FAVORITE_ICONS } from '../favorite-dialog';
 import { t } from '../i18n';
 import { compactLayout } from '../panel';
@@ -16,7 +17,11 @@ import { checkedLine, refusalWords } from '../sync-words';
 import { distanceLabel } from '../units';
 import type { KeptStore, KeptView } from '../session/kept-store';
 import { useArea } from './areas';
-import { addFavorite, changeFavorite } from './favorite-sheet';
+import {
+  addFavorite,
+  changeFavorite,
+  returnToFavorite,
+} from './favorite-sheet';
 import { Icon, IconButton } from './Icon';
 import { LibraryRow } from './LibraryRow';
 import { locale } from './locale';
@@ -81,12 +86,14 @@ function ReplaceDialog({
             'The route you are editing is not saved. Opening this one replaces it; Undo brings it back.',
           )}
         </p>
-        <button id="replace-confirm" className="primary" value="open">
-          {t('Open route')}
-        </button>
-        <button id="replace-cancel" value="cancel">
-          {t('Cancel')}
-        </button>
+        <div className="replace-actions">
+          <button id="replace-confirm" className="primary" value="open">
+            {t('Open route')}
+          </button>
+          <button id="replace-cancel" value="cancel">
+            {t('Cancel')}
+          </button>
+        </div>
       </form>
     </dialog>
   );
@@ -264,7 +271,7 @@ function Places() {
                 {
                   icon: 'edit',
                   label: `Edit favorite: ${name}`,
-                  run: () => changeFavorite(favorite),
+                  run: () => changeFavorite(favorite, show),
                 },
                 {
                   icon: 'trash',
@@ -280,7 +287,7 @@ function Places() {
         id="add-favorite"
         icon="plus"
         label="Add favorite"
-        onClick={addFavorite}
+        onClick={() => addFavorite(show)}
       />
     </>
   );
@@ -295,6 +302,12 @@ const names = LISTS.map(({ name }) => name);
 
 /** Saved: the routes and the places kept on this device, one at a time. */
 export function SavedArea() {
+  const { area } = useArea();
+  useLayoutEffect(() => {
+    const dialog = optionalById<HTMLDialogElement>('favorite-dialog');
+    if (area === 'saved') returnToFavorite();
+    else if (dialog?.open) dialog.close();
+  }, [area]);
   const tabs = useRef<HTMLDivElement>(null);
   const [chosen, setChosen] = useState<ListName>('routes');
   const current = useRef(chosen);

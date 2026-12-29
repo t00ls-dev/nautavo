@@ -4,16 +4,43 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page and those of the months before it (`src/articles/changelog/` and its neighbors) show the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
+## 2026-12-29
+
+### Changed
+
+- My account shows when another tab is syncing in the last-sync row and restores the time when it finishes.
+- Plan opens with the start and the destination in one box, with the button that trades them between the two, and two ways to start in a box below it: Choose on map and Import a file. The collapsed sheet keeps the prompt and a compact Import a file row.
+- On phones, the search for a point takes the whole screen, with your location, the map and your favorites one tap away. On wider screens it opens right below the field.
+- The search lists the address you type, with its number, first; the street and the number may come in either order. What is near you, where the browser allows location, or near the map comes before the rest, a city, state or country in the text goes before that, and Search in another region looks everywhere.
+- An address without a confirmed number is marked as approximate. Choose it to adjust the exact spot on the map in Plan or Favorite places.
+- On a phone, touching beside a field, or dragging what does not scroll, puts the keyboard down and keeps what you typed.
+
+### Fixed
+
+- An address typed with the number first and a comma, such as 370, Main Street, is searched instead of being refused as wrong coordinates.
+- With editing locked, Choose on map and Import a file show as off, and closing the file chooser without a file returns to the button that opened it.
+- On a phone or tablet, dragging over a search suggestion, or touching a list to stop it scrolling, no longer chooses a place.
+- On a phone, the bar at the bottom stays at the end of what shows as the browser's address bar folds away and comes back.
+- In the empty Plan, the arrow of Choose on map is at the end of its row instead of over the icon, and Import a file has its icon alone.
+
 ## 2026-12-28
 
 ### Changed
 
 - A route opened by a link is calculated at once, almost a second sooner.
+- Long GPX and TCX files open sooner, and Plan says Reading file… while a file is read.
 - Add favorite no longer replaces a favorite that has the same name without asking: choose Replace favorite or Use another name. Cancel keeps everything as it was.
 - Undo, after deleting a saved route or a favorite place, waits while the page is hidden, such as when you switch apps, and its 8 seconds go on when you return.
+- Favorite places deleted one after another share one Undo, which brings them all back, for 8 seconds after the last one. If one cannot come back, such as when its name is in use again, the message says which.
+- Open another route? has its two buttons side by side, of the same width.
+- In My account, the email row is a little shorter and grows only when its message needs more room.
 
 ### Fixed
 
+- Before you go has a close button, which returns to planning without starting navigation. Closed that way or with Escape, it no longer keeps the options changed in it.
+- A route opened by a link shows its distance, times and speed in your units and at your speed from the start, instead of changing them a moment later.
+- With the phone sideways, the legend of the route's colors shows beside the open route panel.
+- A wrong code is marked by the red border of its boxes alone, no longer by a dark band over the digits. Typing still replaces it.
 - Screen readers now say what they missed: Plan's status while the route panel is closed, how Grade, Surface, Crossings, Shoulder and Attention load or fail on the map, the points of a route that are off the road, and each answer of Elevation here. The wait for the weather's usage limit is no longer read again every second.
 - Grade says on the map that its elevation is loading, or that it failed, with Try again, instead of showing its scale with no colors on the route. Elevation here has Try again too.
 - The notice of an imported route says how many points of the file were left out. Plan no longer says that something needs a connection when nobody asked for it.
@@ -21,6 +48,8 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - The sheet of a favorite says that it searches or finds your location, and an import of a backup keeps its result when a list cannot be read right after it.
 - Download my account data says that the download started. Signing out without a connection says that the account's session still has to end, with the page open.
 - On a slow phone or connection, a button pressed while the page is still starting is no longer ignored. More and Import open at once, and the others do their work as soon as the page can.
+- On a phone with a keyboard, a link reached with Tab in Help, What's new and the other pages of text no longer stays hidden behind the bar at the bottom.
+- Beside Saved, My account, Settings and Help, the map's tools are gray, menus and hint included, since the map answers only in Plan. They come back as they were there.
 
 ## 2026-12-27
 

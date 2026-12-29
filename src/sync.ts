@@ -477,6 +477,16 @@ let syncing = false;
 /** Whether this page is at a sync, which `syncing` of `libraryChanges` tells;
  * another tab's is not known here. */
 export const isSyncing = () => syncing;
+
+const SYNC_LOCK = 'nautavo-sync';
+
+/** Observe the exchange lock without taking it or starting a sync. */
+export async function anotherTabSyncing(): Promise<boolean> {
+  if (!navigator.locks || syncing) return false;
+  const { held } = await navigator.locks.query();
+  return !syncing && !!held?.some(({ name }) => name === SYNC_LOCK);
+}
+
 function setSyncing(on: boolean): void {
   syncing = on;
   libraryChanges.dispatchEvent(new Event('syncing'));
@@ -540,10 +550,8 @@ async function syncOnce(requested: boolean): Promise<void> {
   // One tab at a time; another one already syncing does it for all.
   const failure = await (
     navigator.locks
-      ? navigator.locks.request(
-          'nautavo-sync',
-          { ifAvailable: true },
-          (lock) => (lock ? exchange() : ('other-tab' as const)),
+      ? navigator.locks.request(SYNC_LOCK, { ifAvailable: true }, (lock) =>
+          lock ? exchange() : ('other-tab' as const),
         )
       : exchange()
   ).catch((error: unknown) =>

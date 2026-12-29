@@ -7,6 +7,7 @@ import {
   TOO_MANY_CODES,
 } from '../../account-client';
 import { downloadAccountData } from '../../account-data';
+import { typeOver } from '../../account-fields';
 import { CODE_WAIT } from '../../account-format';
 import {
   isCode,
@@ -200,7 +201,13 @@ export class AccountStore extends Store<AccountView> {
     return (this.reading = this.readAs(++this.reads));
   }
   private async readAs(turn: number): Promise<void> {
-    const known = await syncAccount().catch(() => undefined);
+    let known;
+    try {
+      known = await syncAccount();
+    } catch {
+      // Unread, it is not signed out: what is shown stays.
+      if (accountOf(this.snapshot())) return;
+    }
     const outcome = this.shown
       ? await confirmedOutcome(known)
       : syncOutcome(known);
@@ -402,10 +409,10 @@ export class AccountStore extends Store<AccountView> {
     if (address) this.tried.add(address);
     this.show({ byItself: false });
   }
-  /** Back to the code, selected, so typing replaces it. */
+  /** Back to the code, which typing replaces. */
   private correctCode(): void {
     this.show({ wrongCode: true });
-    focusOn('account-otp').select();
+    typeOver(focusOn('account-otp'));
   }
 
   /** Asks for the first code, for the address typed. */

@@ -21,6 +21,7 @@ async function setup(page: Page) {
 }
 async function route(page: Page) {
   await page.locator('#location-0').fill(start);
+  await page.locator('#location-0').press('Enter');
   await page.locator('#location-1').fill(end);
   await page.locator('#location-1').press('Tab');
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });

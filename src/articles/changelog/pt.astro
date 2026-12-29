@@ -10,12 +10,76 @@ import Earlier from './Earlier.astro';
     <a href="./help#help-pt" data-page-link>ajuda</a>.
   </p>
   <Earlier language="pt" />
+  <section data-release="2026-12-29">
+    <h2><time datetime="2026-12-29">29 de dezembro de 2026</time></h2>
+    <h3 data-kind="Changed">Alterado</h3>
+    <ul>
+      <li>
+        Minha conta mostra quando outra aba está sincronizando na linha de
+        última sincronização e volta a exibir o horário quando ela termina.
+      </li>
+      <li>
+        Planejar abre com o início e o destino em uma só caixa, com o botão que
+        troca os dois entre eles, e dois jeitos de começar em outra caixa logo
+        abaixo: Escolher no mapa e Importar arquivo. A folha recolhida mantém a
+        orientação e uma linha compacta de Importar arquivo.
+      </li>
+      <li>
+        No celular, a busca de um ponto ocupa a tela inteira, com sua
+        localização, o mapa e os favoritos a um toque. Em telas maiores, ela
+        abre logo abaixo do campo.
+      </li>
+      <li>
+        A busca mostra primeiro o endereço que você digita, com o número; a rua
+        e o número podem vir em qualquer ordem. O que está perto de você, com a
+        localização permitida, ou do mapa vem antes do resto, uma cidade, estado
+        ou país no texto vem antes disso, e Buscar em outra região procura em
+        todo lugar.
+      </li>
+      <li>
+        Quando a busca não confirma o número, o resultado é aproximado. Toque
+        nele para ajustar o ponto no mapa em Planejar ou Lugares favoritos.
+      </li>
+      <li>
+        No celular, tocar fora de um campo, ou arrastar o que não rola, abaixa o
+        teclado e mantém o que você digitou.
+      </li>
+    </ul>
+    <h3 data-kind="Fixed">Corrigido</h3>
+    <ul>
+      <li>
+        Um endereço digitado com o número antes e uma vírgula, como 370, Rua
+        Principal, é buscado em vez de ser recusado como coordenadas erradas.
+      </li>
+      <li>
+        Com a edição bloqueada, Escolher no mapa e Importar arquivo aparecem
+        desativados, e fechar a escolha de arquivo sem escolher volta ao botão
+        que a abriu.
+      </li>
+      <li>
+        No celular ou no tablet, arrastar sobre uma sugestão da busca, ou tocar
+        na lista para parar a rolagem, não escolhe mais um lugar.
+      </li>
+      <li>
+        No celular, a barra inferior fica no fim da área visível quando a barra
+        de endereço do navegador se recolhe e reaparece.
+      </li>
+      <li>
+        Em Planejar, sem nenhum ponto, a seta de Escolher no mapa fica no fim da
+        linha, e não sobre o ícone, e Importar arquivo tem só o seu ícone.
+      </li>
+    </ul>
+  </section>
   <section data-release="2026-12-28">
     <h2><time datetime="2026-12-28">28 de dezembro de 2026</time></h2>
     <h3 data-kind="Changed">Alterado</h3>
     <ul>
       <li>
         Uma rota aberta por um link é calculada na hora, quase um segundo antes.
+      </li>
+      <li>
+        Arquivos GPX e TCX longos abrem mais rápido, e Planejar diz Lendo
+        arquivo… enquanto um arquivo é lido.
       </li>
       <li>
         Adicionar favorito não substitui mais um favorito com o mesmo nome sem
@@ -27,9 +91,40 @@ import Earlier from './Earlier.astro';
         espera enquanto a página está oculta, por exemplo quando você troca de
         app, e os 8 segundos continuam quando você volta.
       </li>
+      <li>
+        Lugares favoritos excluídos um depois do outro têm um só Desfazer, que
+        traz todos de volta, por 8 segundos depois do último. Se um não puder
+        voltar, por exemplo porque o nome dele está em uso de novo, a mensagem
+        diz qual.
+      </li>
+      <li>
+        Abrir outra rota? tem os dois botões lado a lado, com a mesma largura.
+      </li>
+      <li>
+        Em Minha conta, a linha do e-mail está um pouco mais baixa e só cresce
+        quando a mensagem precisa de mais espaço.
+      </li>
     </ul>
     <h3 data-kind="Fixed">Corrigido</h3>
     <ul>
+      <li>
+        Antes de sair tem um botão de fechar, que volta ao planejamento sem
+        iniciar a navegação. Fechado assim ou com Escape, não guarda mais as
+        opções mudadas nele.
+      </li>
+      <li>
+        Uma rota aberta por um link já mostra a distância, os horários e a
+        velocidade nas suas unidades e na sua velocidade, em vez de mudar logo
+        depois.
+      </li>
+      <li>
+        Com o celular na horizontal, a legenda das cores da rota aparece ao lado
+        do painel da rota aberto.
+      </li>
+      <li>
+        Um código incorreto é marcado só pela borda vermelha das caixas, sem a
+        faixa escura sobre os dígitos. Digitar continua substituindo o código.
+      </li>
       <li>
         Leitores de tela agora dizem o que deixavam passar: a mensagem de
         Planejar com o painel da rota fechado, como Inclinação, Pavimento,
@@ -65,6 +160,16 @@ import Earlier from './Earlier.astro';
         Num celular ou numa conexão lenta, um botão tocado enquanto a página
         ainda está abrindo não é mais ignorado. Mais e Importar abrem na hora, e
         os outros fazem o que devem assim que a página pode.
+      </li>
+      <li>
+        Num celular com teclado, um link alcançado com Tab na Ajuda, em
+        Novidades e nas outras páginas de texto não fica mais escondido atrás da
+        barra de baixo.
+      </li>
+      <li>
+        Ao lado de Salvos, Minha conta, Ajustes e Ajuda, as ferramentas do mapa
+        ficam cinza, com os menus e a dica, já que o mapa só responde em
+        Planejar. Lá elas voltam como estavam.
       </li>
     </ul>
   </section>

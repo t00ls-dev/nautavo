@@ -503,9 +503,11 @@ test('an edit made here later is kept, and settles its entry only once the accou
   await readLaterVersion(page);
   requests.length = 0;
   await page.reload();
+  // The line reads the same before the sync starts: its requests first.
+  await expect
+    .poll(() => requests)
+    .toEqual(expect.arrayContaining(['POST', after('')]));
   await settledUnread(page, 'Not synced yet');
-  expect(requests).toContain('POST');
-  expect(requests).toContain(after(''));
   expect(await routeHere(page, uuid(3))).toEqual(edited);
   expect(await unreadIds(page)).toEqual([
     `route ${uuid(3)}`,
@@ -550,9 +552,11 @@ test('a deletion made here later is never undone, sent or not, and settles only 
   await readLaterVersion(page);
   requests.length = 0;
   await page.reload();
+  // The line reads the same before the sync starts: its requests first.
+  await expect
+    .poll(() => requests)
+    .toEqual(expect.arrayContaining(['POST', after('')]));
   await settledUnread(page, 'Not synced yet');
-  expect(requests).toContain('POST');
-  expect(requests).toContain(after(''));
   expect(await routeHere(page, uuid(3))).toEqual(mark);
   expect(await unreadIds(page)).toHaveLength(2);
 
@@ -1911,8 +1915,15 @@ for (const change of [
       expect(await keptOf(page, 'favorites')).toMatchObject(back);
     }
     sends.fail = false;
+    const taken = page.waitForResponse(
+      (answer) =>
+        answer.ok() &&
+        answer.request().method() === 'POST' &&
+        new URL(answer.url()).pathname === SYNC_PATH,
+    );
     await saveHere(page, 'Something');
-    await expect.poll(() => hasEntry((same ? ana : bob).id)).toBe(true);
+    await taken;
+    expect(await hasEntry((same ? ana : bob).id)).toBe(true);
   });
 
 test('an Undo of a deletion made from an outdated list names no version, nor one of an earlier account', async ({
@@ -2719,12 +2730,55 @@ test('a press before the sync of the page opening takes its place only once it g
       }),
   );
   await syncButton(page).click();
-  await expect(syncNote(page)).toHaveText('Another tab was syncing');
+  await expect(syncLine(page)).toHaveText('Sync active in another tab');
   await page.evaluate(() => (window as unknown as { free: () => void }).free());
   await begin();
   await page.waitForTimeout(PAST_TIMERS);
   expect(kinds(requests), 'another tab').toEqual(['read']);
 });
+
+for (const reading of ['fails', 'never ends'] as const)
+  test(`the other tab's notice goes once it lets go, though the reread ${reading}`, async ({
+    browser,
+  }) => {
+    const { page } = await boundDevice(browser, await signedIn());
+    await openAccount(page);
+    await expect(syncLine(page)).toHaveText(/^Synced at /);
+    await page.evaluate(
+      () =>
+        new Promise<void>((taken) => {
+          void navigator.locks.request(
+            'nautavo-sync',
+            () =>
+              new Promise<void>((free) => {
+                Object.assign(window, { free });
+                taken();
+              }),
+          );
+        }),
+    );
+    await expect(syncLine(page)).toHaveText('Sync active in another tab');
+    await page.evaluate((reading) => {
+      const opened = { count: 0 };
+      Object.assign(window, { opened });
+      IDBDatabase.prototype.transaction = () => {
+        opened.count++;
+        if (reading === 'fails') throw new DOMException('Broken');
+        const silent = {} as IDBRequest;
+        const store = new Proxy({}, { get: () => () => silent });
+        return { objectStore: () => store } as unknown as IDBTransaction;
+      };
+      (window as unknown as { free: () => void }).free();
+    }, reading);
+    await expect(syncLine(page)).toHaveText(/^(Last synced|Synced) at /);
+    const count = () =>
+      page.evaluate(
+        () => (window as unknown as { opened: { count: number } }).opened.count,
+      );
+    const read = await count();
+    await page.waitForTimeout(2000);
+    expect(await count()).toBe(read);
+  });
 
 for (const [language, words] of [
   [
@@ -2763,6 +2817,9 @@ for (const [language, words] of [
       'var DEADLINE_MS = 3e4',
       'var DEADLINE_MS = { valueOf: () => window.deadline ?? 3e4 }',
     );
+    // The last time is told without its date, on its own day: it does not end
+    // during the test.
+    await page.clock.install({ time: '2026-12-10T12:00:00Z' });
     // Short only while nothing answers: a slow answer is still one in time.
     const deadline = (ms?: number) =>
       page.evaluate((deadline) => void Object.assign(window, { deadline }), ms);
@@ -3010,14 +3067,12 @@ test("Sync now beside another tab's sync asks nothing, claims nothing, and learn
   await read.reached;
   const heard = await hears(second);
   await syncButton(second).click();
-  await expect(syncNote(second)).toHaveText('Another tab was syncing');
-  await expect(syncLine(second)).toHaveText(/^Last synced at /);
+  await expect(syncLine(second)).toHaveText('Sync active in another tab');
+  await expect(syncNote(second)).toBeHidden();
   await expect(syncButton(second)).not.toHaveAttribute('aria-disabled');
   await expect.poll(heard).toEqual(['Another tab was syncing']);
   read.release();
   await expect(syncLine(first)).toHaveText(/^Synced at /);
-  await expect(syncNote(second)).toHaveText('Another tab was syncing');
-  await lookedAt(second);
   await expect(syncNote(second)).toBeHidden();
   await expect(syncLine(second)).toHaveText(/^Last synced at /);
   // Proving that no request follows takes time on purpose.
@@ -3035,7 +3090,7 @@ test("Sync now beside another tab's sync asks nothing, claims nothing, and learn
   await saveHere(second, 'One');
   await syncButton(second).click();
   await second.clock.runFor(500);
-  await expect(syncNote(second)).toHaveText('Another tab was syncing');
+  await expect(syncLine(second)).toHaveText('Sync active in another tab');
   // The first tab closes in the middle of its sync.
   await first.close();
   expect(asked).toEqual([]);
@@ -3072,6 +3127,50 @@ test("Sync now beside another tab's sync asks nothing, claims nothing, and learn
   await expect(syncNote(third)).toBeHidden();
   await expect(syncLine(third)).toHaveText(/^Last synced at /);
   expect(await waiting(third)).toEqual([]);
+});
+
+test('the account row follows another tab holding the sync lock and clears when it closes', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  const { page: first } = await boundDevice(browser, cookie);
+  const last = await openSynced(first);
+  const read = await hold(first, (request) => request.method() === 'GET');
+  await syncButton(first).click();
+  await read.reached;
+  await expect(syncLine(first)).toHaveText('Syncing…');
+  const asked: string[] = [];
+  const observer = await anotherTab(first, new CookieJar(cookie), (path) => {
+    if (path.startsWith(SYNC_PATH)) asked.push(path);
+  });
+  await openAccount(observer);
+  for (const width of [320, 360, 390, 430, 1280]) {
+    await observer.setViewportSize({ width, height: 800 });
+    await expect(syncLine(observer)).toHaveText('Sync active in another tab');
+    await expect(syncNote(observer)).toBeHidden();
+    await expect(
+      observer.locator('.account-synced > .icon-alert'),
+    ).toBeVisible();
+    expect(
+      await syncLine(observer).evaluate((line) => {
+        const card = line.closest('.account-who')!.getBoundingClientRect();
+        return (
+          line.getBoundingClientRect().right < card.right &&
+          line.scrollWidth <= line.clientWidth
+        );
+      }),
+    ).toBe(true);
+  }
+  await first.close();
+  await expect(syncLine(observer)).toHaveText(/^Last synced at /);
+  await expect(observer.locator('.account-synced > .icon-clock')).toBeVisible();
+  expect((await syncState(observer))!.lastSync).toBe(last);
+  expect(asked).toEqual([]);
+
+  const reopened = await anotherTab(observer, new CookieJar(cookie));
+  await openSynced(reopened);
+  await expect(syncNote(reopened)).toBeHidden();
+  await expect(reopened.locator('.account-synced > .icon-alert')).toBeHidden();
 });
 
 /** Holds the next whole read of the favorites of `page` after the database
@@ -3303,4 +3402,104 @@ test('an Undo that waited while the page was hidden brings back a favorite whose
   await expect
     .poll(() => keptOf(page, 'favorites'))
     .toMatchObject({ name: 'Home', waits: false });
+});
+
+/** Deletes the favorite `name` from its list. */
+async function deleteFavoriteHere(page: Page, name: string) {
+  await page
+    .getByRole('button', { name: `Delete favorite: ${name}`, exact: true })
+    .click();
+  await expect(page.locator('#favorite-list')).not.toContainText(name);
+}
+/** Three favorites as the account and a device have them. */
+const THREE = ['Bakery', 'Gym', 'Park'].map((name, i) => ({
+  ...HOME,
+  id: uuid(31 + i),
+  name,
+  key: libraryKey(name),
+}));
+/** What the device keeps, each with its id. */
+const idsHere = async (page: Page) =>
+  ((await libraryEntry(page, 'favorites')) as { id: string; name?: string }[])
+    .map(({ id, name }) => `${id} ${name ?? 'deleted'}`)
+    .sort();
+
+test('favorites deleted in a row, with syncs before, between and after them, all come back here and on another device', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  const { page } = await boundDevice(browser, cookie);
+  await fromAnotherDevice(
+    cookie,
+    THREE.map((row) => sent('favorite', row)),
+  );
+  await page.reload();
+  await openSynced(page);
+  const before = await idsHere(page);
+  expect(before).toHaveLength(3);
+  await openFavorites(page);
+  await page.clock.install();
+  await deleteFavoriteHere(page, 'Bakery');
+  await page.clock.runFor(PAST_TIMERS);
+  // The account took the first, whose mark goes, before the others.
+  await expect.poll(server).toEqual({ entries: 3, deleted: 1 });
+  await expect.poll(() => waiting(page)).toEqual([]);
+  await deleteFavoriteHere(page, 'Gym');
+  await deleteFavoriteHere(page, 'Park');
+  await setHidden(page, true);
+  await page.clock.runFor(PAST_TIMERS);
+  await expect.poll(server).toEqual({ entries: 3, deleted: 3 });
+  await expect.poll(() => waiting(page)).toEqual([]);
+  await setHidden(page, false);
+  const line = page.locator('#favorite-status');
+  await expect(line).toContainText('3 favorites deleted.');
+  await line.getByRole('button', { name: 'Undo' }).click();
+  await expect(line).toHaveText('3 favorites restored.');
+  expect(await idsHere(page)).toEqual(before);
+  await page.clock.runFor(PAST_TIMERS);
+  await expect.poll(server).toEqual({ entries: 3, deleted: 0 });
+  await expect.poll(() => waiting(page)).toEqual([]);
+  const second = await syncDevice(browser, cookie);
+  await expect.poll(() => idsHere(second)).toEqual(before);
+});
+
+test('an Undo of several favorites before the account hears of them leaves each on the version it was made on, and after a change of account sends them to the one signed in to', async ({
+  browser,
+}) => {
+  const { page, sends, ana, bob, session } = await twoAccounts(browser, {
+    favorites: THREE,
+  });
+  await fromAnotherDevice(
+    ana.cookie,
+    THREE.map((row) => sent('favorite', row)),
+  );
+  await openSynced(page);
+  sends.fail = true;
+  await openFavorites(page);
+  const undoThem = async () => {
+    const line = page.locator('#favorite-status');
+    await expect(line).toContainText('2 favorites deleted.');
+    await line.getByRole('button', { name: 'Undo' }).click();
+    await expect(line).toHaveText('2 favorites restored.');
+  };
+  await deleteFavoriteHere(page, 'Bakery');
+  await deleteFavoriteHere(page, 'Gym');
+  await undoThem();
+  for (const { id, name } of THREE.slice(0, 2))
+    expect(await keptOf(page, 'favorites', id)).toMatchObject({
+      name,
+      syncedAt: T1,
+      waits: true,
+    });
+  const ofAna = await stored();
+  await deleteFavoriteHere(page, 'Bakery');
+  await deleteFavoriteHere(page, 'Gym');
+  session(bob.cookie);
+  await bind(page, bob.id);
+  await undoThem();
+  sends.fail = false;
+  await saveHere(page, 'Something');
+  for (const { id } of THREE)
+    await expect.poll(() => hasEntry(bob.id, id)).toBe(true);
+  expect(await stored()).toEqual(expect.arrayContaining(ofAna));
 });

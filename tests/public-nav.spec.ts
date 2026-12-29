@@ -41,8 +41,9 @@ async function draft(page: Page) {
   await page.locator('#add').click();
   const field = page.locator('#points input[id^="location-"]').last();
   await field.fill('Pada');
-  // Out of the field, whose focus raises the sheet on phones: the map as it
-  // stands when the area changes.
+  // Out of the search, the whole screen on phones, and of the field: the map
+  // as it stands when the area changes.
+  await field.press('Escape');
   await field.blur();
   const text = () =>
     page

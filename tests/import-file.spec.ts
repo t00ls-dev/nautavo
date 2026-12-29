@@ -1,13 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
 import { encodeState, meters, type Coord } from '../src/core';
 import { decodeFit } from '../src/fit';
 import { activityGpx, iso, ride } from './activity-fixture';
 import {
   closeNetwork,
   COMPUTER,
+  drawIn,
   exportAs,
+  fitsWidth,
   gpxPoints,
+  hearPage,
   libraryEntry,
   mockRouting,
   openArea,
@@ -17,8 +21,11 @@ import {
   requestsTo,
   routeReady,
   ROUTERS,
+  said,
   saveRoute,
   serverFailure,
+  setHidden,
+  withoutReact,
 } from './app-helpers';
 import { Fit, le, name as fitName, recordFields, semi } from './fit-fixture';
 import {
@@ -549,8 +556,38 @@ for (const [width, height] of [
       if (await page.locator('#route-panel').isHidden())
         await page.locator('#panel-toggle').click();
       await expect(page.locator('#start-import')).toBeVisible();
-      await expect(page.locator('.import-button')).toBeVisible();
+      await expect(page.locator('.import-button')).toBeHidden();
       expect(await wrong()).toEqual([]);
+      if (width < 760 && height > 500) {
+        await drawIn(page, 'DejaVu Sans');
+        const openImport = page.locator('#start-import');
+        const openBox = (await openImport.boundingBox())!;
+        await page.locator('#panel-toggle').click();
+        const action = page.locator('.import-button');
+        const label = language === 'pt' ? 'Importar arquivo' : 'Import a file';
+        await expect(action).toHaveText(label);
+        await expect(page.locator('#import')).toHaveAccessibleName(label);
+        await expect(page.locator('#peek-status')).toHaveText(
+          language === 'pt'
+            ? 'Defina o início e o destino.'
+            : 'Set your start and destination.',
+        );
+        await expect(action.locator('.action-chevron')).toHaveCount(0);
+        const closedBox = (await action.boundingBox())!;
+        expect([closedBox.x, closedBox.width]).toEqual([
+          openBox.x - 1,
+          openBox.width + 2,
+        ]);
+        expect(closedBox.height).toBeGreaterThanOrEqual(44);
+        expect(closedBox.height).toBeLessThan(openBox.height);
+        expect(await wrong()).toEqual([]);
+        const chooser = page.waitForEvent('filechooser');
+        await action.click();
+        await (await chooser).setFiles(ARCH);
+        await expect(page.locator('#route-name')).toHaveValue(NAME);
+        if (await page.locator('#route-panel').isHidden())
+          await page.locator('#panel-toggle').click();
+      }
       const far = `<wpt lat="-22.5" lon="-43.2"><name>Far</name></wpt>`;
       const near = SAVED_ROAD.slice(2, -2)
         .map(
@@ -582,3 +619,333 @@ for (const [width, height] of [
       );
       expect(await wrong()).toEqual([]);
     });
+
+// While a file is read, which holds the page still when it is a long one, the
+// status says so.
+const READING = { en: 'Reading file…', pt: 'Lendo arquivo…' };
+/** Where the status is seen: on the handle of a phone's sheet, or in the
+ * panel. */
+const statusSeen = async (page: Page) =>
+  (await page.locator('#peek-status').isVisible()) ? '#peek-status' : '#status';
+interface Reading {
+  /** What the status said, frame after frame, each once in a row. */
+  frames: string[];
+  /** Each document read: the words of the last frame before it, and what the
+   * browser says called the task that it held still. */
+  documents: { words: string; task: string }[];
+}
+/** Watches the status by frame, and makes each XML document slow to read. */
+const watchReading = (page: Page) =>
+  page.addInitScript(() => {
+    const reading: Reading = { frames: [], documents: [] };
+    Object.assign(window, { reading });
+    const look = () => {
+      const words =
+        [...document.querySelectorAll('#peek-status, #status')].find((e) =>
+          e.checkVisibility(),
+        )?.textContent ?? '';
+      if (words !== reading.frames.at(-1)) reading.frames.push(words);
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with this
+    const parse = DOMParser.prototype.parseFromString;
+    DOMParser.prototype.parseFromString = function (...given) {
+      if (given[1] !== 'application/xml') return parse.apply(this, given);
+      const words = reading.frames.at(-1) ?? '';
+      const from = performance.now();
+      while (performance.now() - from < 400);
+      new PerformanceObserver((list, observer) => {
+        for (const { scripts } of list.getEntries() as unknown as {
+          scripts: { invoker: string; startTime: number; duration: number }[];
+        }[])
+          for (const { invoker, startTime, duration } of scripts)
+            if (startTime <= from && startTime + duration >= from + 400) {
+              reading.documents.push({ words, task: invoker });
+              observer.disconnect();
+            }
+      }).observe({ type: 'long-animation-frame', buffered: true });
+      return parse.apply(this, given);
+    };
+  });
+const reading = (page: Page) =>
+  page.evaluate(() => (window as unknown as { reading: Reading }).reading);
+/** The browser gives a file's bytes only once `come` is called on the page. */
+const holdFiles = (page: Page) =>
+  page.addInitScript(() => {
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with this
+    const read = File.prototype.arrayBuffer;
+    const waiting: (() => void)[] = [];
+    Object.assign(window, {
+      come: () => waiting.splice(0).forEach((go) => go()),
+    });
+    File.prototype.arrayBuffer = async function () {
+      await new Promise<void>((go) => waiting.push(go));
+      return read.call(this);
+    };
+  });
+const come = (page: Page) =>
+  page.evaluate(() => (window as unknown as { come: () => void }).come());
+/** As the browser does with a page that nobody sees: no frame comes. */
+const noFrames = (page: Page) =>
+  page.evaluate(() => {
+    window.requestAnimationFrame = () => 0;
+  });
+
+const RIDE = file('ride.gpx', activityGpx(ride()));
+for (const [device, viewport] of [
+  ['a computer', COMPUTER],
+  ['a phone', PHONE],
+] as const)
+  test(`the words that a file is being read are painted before it holds ${device} still`, async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize(viewport);
+    await watchReading(page);
+    await plan(page);
+    for (const [i, chosen] of [
+      ARCH,
+      file('arch.tcx', tcx(SAVED_ROAD)),
+      RIDE,
+    ].entries()) {
+      await choose(page, chosen);
+      await expect
+        .poll(async () => (await reading(page)).documents.length)
+        .toBe(i + 1);
+      const { words, task } = (await reading(page)).documents[i];
+      expect(words, chosen.name).toBe(READING.en);
+      // In a task of its own: a frame's callback runs before its painting.
+      expect(task, chosen.name).toBe('TimerHandler:setTimeout');
+      await expect(page.locator('#status')).not.toHaveText(READING.en);
+    }
+    await expect(page.locator('#activity-replay')).toBeVisible();
+  });
+
+for (const [way, chosen] of [
+  ['a FIT', file('arch.fit', FIT_ARCH)],
+  ['a compressed GPX', file('arch.gpx.gz', gzipSync(ARCH.buffer))],
+] as const)
+  test(`${way} chosen by the button of the empty planner says that it is read`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(COMPUTER);
+    await watchReading(page);
+    await plan(page);
+    const chooser = page.waitForEvent('filechooser');
+    await page.locator('#start-import').click();
+    await (await chooser).setFiles(chosen);
+    await expect(page.locator('#route-name')).toHaveValue(NAME);
+    await expect(page.locator('#status')).toHaveText('Route ready.');
+    expect((await reading(page)).frames.slice(-2)).toEqual([
+      READING.en,
+      'Route ready.',
+    ]);
+  });
+
+test('a file chosen before React says that it is read, once the app takes it', async ({
+  page,
+}) => {
+  await page.setViewportSize(COMPUTER);
+  await watchReading(page);
+  await closeNetwork(page);
+  const react = await withoutReact(page);
+  await page.goto(`${previewBase}plan`, { waitUntil: 'commit' });
+  await choose(page, ARCH);
+  react();
+  await expect(page.locator('#route-name')).toHaveValue(NAME);
+  await expect
+    .poll(async () => (await reading(page)).documents.map((d) => d.words))
+    .toEqual([READING.en]);
+  await expect(page.locator('#status')).toHaveText('Route ready.');
+});
+
+test('no ending of a file leaves the words that it is read', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize(COMPUTER);
+  await holdFiles(page);
+  await plan(page, encodeState(EDITED));
+  await routeReady(page);
+  const status = page.locator('#status');
+
+  // One that is no good, for each reason.
+  for (const [what, chosen, message] of INVALID) {
+    await choose(page, chosen);
+    if (chosen.buffer.length <= 10_000_000) {
+      await expect(status, what).toHaveText(READING.en);
+      await expect(status, what).not.toHaveClass(/error/);
+      await come(page);
+    }
+    await expect(status, what).toHaveText(message);
+  }
+  // Another in its place, refused at once: the first one says nothing more.
+  await choose(page, ARCH);
+  await expect(status).toHaveText(READING.en);
+  const [, large, tooLarge] = INVALID.at(-1)!;
+  await choose(page, large);
+  await expect(status).toHaveText(tooLarge);
+  await come(page);
+  await settled(page);
+  await expect(status).toHaveText(tooLarge);
+  await expect(page.locator('#route-name')).not.toHaveValue(NAME);
+
+  // An edit meanwhile says its own; the file, once it comes, replaces it.
+  await choose(page, ARCH);
+  await expect(status).toHaveText(READING.en);
+  await page.locator('#reverse').click();
+  await expect(status).toHaveText(/^Route ready\./);
+  await come(page);
+  await expect(page.locator('#route-name')).toHaveValue(NAME);
+  await expect(status).toHaveText('Route ready.');
+
+  // Locked meanwhile: the route stays, and that is what is said.
+  await choose(page, file('dip.gpx', gpx([NEW_ROAD], 'Dip')));
+  await expect(status).toHaveText(READING.en);
+  await pressMapTool(page, 'lock');
+  await come(page);
+  await expect(status).toHaveText('Route locked. Unlock editing to change it.');
+  await expect(page.locator('#route-name')).toHaveValue(NAME);
+});
+
+test('an edit while a file is held says its own, and the words come back before the reading', async ({
+  page,
+}) => {
+  await page.setViewportSize(COMPUTER);
+  await watchReading(page);
+  await holdFiles(page);
+  await plan(page, encodeState(EDITED));
+  await routeReady(page);
+  await choose(page, ARCH);
+  await expect(page.locator('#status')).toHaveText(READING.en);
+  await page.locator('#reverse').click();
+  await expect(page.locator('#status')).toHaveText(/^Route ready\./);
+  await come(page);
+  await expect
+    .poll(async () => (await reading(page)).documents.map((d) => d.words))
+    .toEqual([READING.en]);
+});
+
+test('a file replaced while its words wait for a frame leaves no step of Undo', async ({
+  page,
+}) => {
+  await page.setViewportSize(COMPUTER);
+  await holdFiles(page);
+  await plan(page);
+  await noFrames(page);
+  await choose(page, file('dip.gpx', gpx([NEW_ROAD], 'Dip')));
+  await come(page);
+  // Real time, for its bytes to come and the wait for the frame to begin.
+  await page.waitForTimeout(300);
+  await choose(page, ARCH);
+  await come(page);
+  await page.waitForTimeout(300);
+  // Both waits end at once, the first file's before.
+  await setHidden(page, true);
+  await expect(page.locator('#route-name')).toHaveValue(NAME);
+  await page.locator('#undo').click();
+  await expect.poll(() => fields(page)).toEqual(['', '']);
+  await expect(page.locator('#undo')).toBeDisabled();
+});
+
+test('a route file chosen as an activity opened leaves what was said before', async ({
+  page,
+}) => {
+  await page.setViewportSize(COMPUTER);
+  await watchReading(page);
+  await plan(page);
+  await choose(page, RIDE);
+  await expect(page.locator('#activity-replay')).toBeVisible();
+  // From a file list left open: the button itself is away by now.
+  await choose(page, ARCH);
+  await expect.poll(async () => (await reading(page)).documents.length).toBe(2);
+  await expect(page.locator('#status')).toHaveText(
+    'Activity opened. Its times and values stay on this device.',
+  );
+});
+
+for (const [when, hiddenFirst] of [
+  ['hidden before the file is chosen', true],
+  ['hidden while its words wait for a frame', false],
+] as const)
+  test(`a page ${when} reads it all the same`, async ({ page }) => {
+    await page.setViewportSize(COMPUTER);
+    await holdFiles(page);
+    await plan(page);
+    if (hiddenFirst) {
+      await noFrames(page);
+      await setHidden(page, true);
+    }
+    await choose(page, ARCH);
+    await expect(page.locator('#status')).toHaveText(READING.en);
+    if (!hiddenFirst) await noFrames(page);
+    await come(page);
+    if (!hiddenFirst) {
+      await page.waitForTimeout(300);
+      await expect(page.locator('#status')).toHaveText(READING.en);
+      await setHidden(page, true);
+    }
+    await expect(page.locator('#route-name')).toHaveValue(NAME);
+    await expect(page.locator('#status')).toHaveText('Route ready.');
+  });
+
+for (const [device, viewport] of [
+  ['a computer', COMPUTER],
+  ['a phone', PHONE],
+] as const)
+  test(`a screen reader on ${device} hears once that a file is read, then how it ended`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await holdFiles(page);
+    await plan(page);
+    await hearPage(page);
+    await choose(page, ARCH);
+    await expect.poll(() => said(page)).toEqual([READING.en]);
+    await come(page);
+    await expect.poll(() => said(page)).toContain(NOTICE);
+    await settled(page);
+    const heard = await said(page);
+    expect(heard.filter((words) => words === READING.en)).toHaveLength(1);
+    expect(heard.filter((words) => words === NOTICE)).toHaveLength(1);
+    // One that fails: its words, then why.
+    const [, chosen, message] = INVALID[0];
+    await choose(page, chosen);
+    await expect.poll(async () => (await said(page)).at(-1)).toBe(READING.en);
+    await come(page);
+    await expect.poll(async () => (await said(page)).at(-1)).toBe(message);
+    expect((await said(page)).slice(heard.length)).toEqual([
+      READING.en,
+      message,
+    ]);
+  });
+
+for (const language of ['en', 'pt'] as const)
+  test(`the words that a file is read show whole at every width (${language})`, async ({
+    page,
+  }) => {
+    await holdFiles(page);
+    await plan(page, `?lang=${language}`);
+    await choose(page, ARCH);
+    for (const [width, height] of [
+      [320, 568],
+      [360, 740],
+      [390, 844],
+      [430, 932],
+      [844, 390],
+      [1440, 900],
+    ]) {
+      await page.setViewportSize({ width, height });
+      const seen = await statusSeen(page),
+        status = page.locator(seen);
+      await expect(status).toHaveText(READING[language]);
+      // The words alone: nothing drawn beside them.
+      await expect(status.locator('svg, img, progress')).toHaveCount(0);
+      expect(await fitsWidth(page, seen), `${width}px`).toEqual({
+        inside: true,
+        whole: true,
+        page: true,
+      });
+    }
+  });

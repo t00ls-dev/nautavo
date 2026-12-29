@@ -46,6 +46,19 @@ describe("the sync's line", () => {
     expect(line(account(AT), none)).toMatch(/^Last synced at /);
   });
 
+  it('shows another tab only while the lock is verified, with an alert', () => {
+    const outcome = ended('other-tab');
+    expect(syncedLine(account(AT), outcome, false, true)).toEqual({
+      text: 'Sync active in another tab',
+      icon: 'alert',
+    });
+    expect(syncedLine(account(AT), outcome, true, true).text).toBe('Syncing…');
+    expect(line(account(AT), outcome)).toMatch(/^Last synced at /);
+    expect(translate('Sync active in another tab', 'pt')).toBe(
+      'Sincronização ativa em outra aba',
+    );
+  });
+
   it("confirms only the time of this page's own whole sync", () => {
     expect(line(account(AT), ended())).toMatch(/^Synced at /);
     expect(line(account(LATER), ended())).toMatch(/^Last synced at /);

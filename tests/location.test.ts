@@ -1,9 +1,24 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { gpsPoint, locationPermission, positionView } from '../src/location';
+import {
+  devicePosition,
+  gpsPoint,
+  locationPermission,
+  positionView,
+  setDevicePosition,
+} from '../src/location';
 import { approximateRegion } from '../src/search';
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+it('forgets where the device was once that is old', () => {
+  vi.useFakeTimers({ now: 1_000_000 });
+  setDevicePosition([1, 2]);
+  vi.advanceTimersByTime(14 * 60_000);
+  expect(devicePosition()).toEqual([1, 2]);
+  vi.advanceTimersByTime(2 * 60_000);
+  expect(devicePosition()).toBeNull();
+  vi.useRealTimers();
 });
 it('reads the location permission without requesting a position', async () => {
   const getCurrentPosition = vi.fn();

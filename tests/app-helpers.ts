@@ -16,7 +16,7 @@ import { GEOCODE_PATH, type GeocodeKind } from '../src/geocode-format';
 import { encodePolyline } from '../src/road-attributes';
 import { REGION_PATH } from '../src/region';
 import { LIBRARY_DATABASE } from '../src/saved-routes';
-import { mapReady, mockBasemap } from './map-helpers';
+import { mapIdle, mapReady, mockBasemap } from './map-helpers';
 
 /**
  * A saved route as kept before turn directions (#23): its steps have a kind
@@ -496,6 +496,14 @@ export function libraryEntry(
   );
 }
 
+/** Draws every text of the page in `font`, as DejaVu Sans, CI's wider one. */
+export const drawIn = (page: Page, font: string) =>
+  page.evaluate((font) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(`* { font-family: "${font}" !important; }`);
+    document.adoptedStyleSheets.push(sheet);
+  }, font);
+
 /**
  * Pairs of shown elements, among those the selectors match, whose boxes
  * overlap; an element inside another does not count.
@@ -611,6 +619,14 @@ export async function saveRoute(page: Page, name?: string) {
   await page.locator('#save-route').click();
   if (name !== undefined) await page.locator('#save-name').fill(name);
   await page.locator('#save-confirm').click();
+}
+
+/** A routed pair of points from a link, in `language`. */
+export async function routed(page: Page, language: 'en' | 'pt' = 'en') {
+  await page.goto(twoPointLink(language));
+  if (language === 'en') await setLanguage(page, 'en');
+  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+  await mapIdle(page);
 }
 
 /**
@@ -768,6 +784,7 @@ export async function withoutFile(page: Page, file: string) {
   });
   return come;
 }
+export const MAPLIBRE_FILE = 'app-maplibre-gl-*.js';
 export const withoutReact = (page: Page) => withoutFile(page, 'app-main-*.js');
 
 /**
@@ -1045,7 +1062,7 @@ interface Heard {
   /** The dialog the region was in then, by its id, or `page`. */
   where: string;
   /** Milliseconds since a dialog last closed, or since the region was put
-   * there if that was later. */
+   * there if that was later, whatever the page did right after. */
   settled: number;
 }
 /**
@@ -1058,6 +1075,24 @@ export const hearSnackbar = (page: Page) =>
     Object.assign(window, { heard });
     let since = -Infinity;
     const LIVE = '#snackbar [role="status"]';
+    // When the page's own code closed a dialog or moved the region: the
+    // observer hears of it only once all that code has run.
+    let moved: number | undefined;
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with this
+    const { append } = Element.prototype;
+    Element.prototype.append = function (...nodes) {
+      append.apply(this, nodes);
+      const live = document.querySelector(LIVE);
+      if (nodes.some((node) => node instanceof Node && node.contains(live)))
+        moved = performance.now();
+    };
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with this
+    const { close } = HTMLDialogElement.prototype;
+    HTMLDialogElement.prototype.close = function (value) {
+      const { open } = this;
+      close.call(this, value);
+      if (open) moved = performance.now();
+    };
     new MutationObserver((records) => {
       const live = document.querySelector(LIVE);
       let given = false;
@@ -1066,9 +1101,10 @@ export const hearSnackbar = (page: Page) =>
           (type === 'attributes' && !(target as HTMLDialogElement).open) ||
           [...addedNodes].some((node) => node.contains(live))
         )
-          since = performance.now();
+          since = moved ?? performance.now();
         else given ||= !!live?.contains(target);
       }
+      moved = undefined;
       if (!given || !live?.textContent) return;
       heard.push({
         text: live.textContent,
@@ -1197,4 +1233,52 @@ export async function heardOnce(page: Page, words: string) {
   // Real time, for a second telling to come.
   await page.waitForTimeout(300);
   expect(await times()).toHaveLength(1);
+}
+
+/**
+ * An on-screen keyboard, as iOS and Chrome show it: the visual viewport gets
+ * shorter by its height, the page itself does not. Chromium has none to show,
+ * so the viewport's height is replaced.
+ */
+export async function onScreenKeyboard(page: Page) {
+  await page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    const full = (): number =>
+      Reflect.get(VisualViewport.prototype, 'height', viewport);
+    const keyboard = { height: 0 };
+    Object.assign(window, { keyboard });
+    Object.defineProperty(viewport, 'height', {
+      get: () => full() - keyboard.height,
+    });
+  });
+  return (height: number) =>
+    page.evaluate((height) => {
+      (window as unknown as { keyboard: { height: number } }).keyboard.height =
+        height;
+      window.visualViewport!.dispatchEvent(new Event('resize'));
+    }, height);
+}
+
+/** One finger dragged from `from` to `to`, as a touch screen sends it. */
+export async function swipe(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+) {
+  const session = await page.context().newCDPSession(page);
+  const send = (
+    type: 'touchStart' | 'touchMove' | 'touchEnd',
+    touchPoints: { x: number; y: number }[],
+  ) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
+  await send('touchStart', [from]);
+  const steps = 10;
+  for (let i = 1; i <= steps; i++)
+    await send('touchMove', [
+      {
+        x: from.x + ((to.x - from.x) * i) / steps,
+        y: from.y + ((to.y - from.y) * i) / steps,
+      },
+    ]);
+  await send('touchEnd', []);
+  await session.detach();
 }

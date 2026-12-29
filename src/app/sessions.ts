@@ -1,4 +1,6 @@
 import { flushSync } from 'react-dom';
+import { type Coord, meters } from '../core';
+import { compactLayout } from '../panel';
 import { STYLE_URL } from '../map-services';
 import { fetchStyle } from '../map-style';
 import { webglSupported } from '../webgl';
@@ -72,11 +74,37 @@ export function chooseOnMap(index: number): void {
   const { points, locked } = planner.snapshot();
   if (locked) return;
   const { key } = points[index];
+  // A place still being adjusted gives the panel its height back first.
+  map.cancelPlacing();
   clearMap();
   map.choose(index, (chosen) => {
     // The point may have moved in the route, or left it, meanwhile.
     const at = planner.snapshot().points.findIndex((p) => p.key === key);
     if (at >= 0) planner.place(at, chosen);
+  });
+}
+
+/** Whether a place can be refined on the map: one is there, and can be drawn. */
+export const canAdjust = (): boolean => map.here && webglSupported();
+/**
+ * Refines a search result without keeping a different panel height. A place
+ * confirmed where it was found, or with no map yet to refine it on, comes back
+ * as the very `coord`, so it keeps its name.
+ */
+export function adjustOnMap(
+  coord: Coord,
+  done: (chosen: Coord | null) => void,
+): void {
+  if (!canAdjust()) return done(coord);
+  map.cancelPlacing();
+  const before = panel.size;
+  const covered = compactLayout() && before !== 'closed';
+  if (covered) flushSync(() => panel.set('closed', false));
+  map.pick(coord, (chosen) => {
+    if (covered && panel.size === 'closed')
+      flushSync(() => panel.set(before, false));
+    // The map's middle is some centimeters off what it was centered on.
+    done(chosen && meters(chosen, coord) < 1 ? coord : chosen);
   });
 }
 

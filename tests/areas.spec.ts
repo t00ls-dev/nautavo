@@ -3,6 +3,7 @@ import {
   base,
   behindMore,
   coveredControls,
+  drawIn,
   LOOKUPS,
   mockRouting,
   openArea,
@@ -10,6 +11,7 @@ import {
   PLANNER_OVERLAYS,
   previewBase,
   reachedControls,
+  routed,
   requestsTo,
   safeArea,
   NO_INSETS,
@@ -26,6 +28,7 @@ import {
   heardOnce,
   replaceInApp,
   said,
+  onScreenKeyboard,
 } from './app-helpers';
 import { closeDevices, device, mockTurnstile } from './account-browser';
 import { favorite } from './library-fixture';
@@ -45,36 +48,34 @@ test.beforeEach(async ({ page }) => {
 
 const AREAS: AppArea[] = ['plan', 'saved', 'settings', 'account'];
 
-/** A routed pair of points from a link, in `language`. */
-async function routed(page: Page, language: 'en' | 'pt' = 'en') {
-  await page.goto(twoPointLink(language));
-  if (language === 'en') await setLanguage(page, 'en');
-  await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
-  await mapIdle(page);
-}
-
 /**
  * The requests a route makes by itself once it is ready: the automatic
  * departure's weather and, 2 s later, the detour comparison of Avoid unpaved
  * roads (docs/NETWORK.md), the same route asked for without avoiding them.
- * Listen before the route is made, for a route through longitude `through`.
+ * Listen before the route is made; `to`, the longitude it ends at, tells it
+ * from the route before, whose weather may still be on its way.
  */
-const ownRequests = (page: Page, through = '') =>
-  Promise.all([
-    page.waitForRequest(
-      (request) =>
-        request.url().includes('api.open-meteo.com') &&
-        request.url().includes(through),
-    ),
+const ownRequests = (page: Page, to?: number) => {
+  const ends = (lon: unknown) => to === undefined || Number(lon) === to;
+  return Promise.all([
     page.waitForRequest((request) => {
-      const url = decodeURIComponent(request.url());
+      const { host, searchParams } = new URL(request.url());
       return (
-        url.includes('/route?json=') &&
-        url.includes(through) &&
-        !url.includes('exclude_unpaved')
+        host === 'api.open-meteo.com' &&
+        ends(searchParams.get('longitude')?.split(',').at(-1))
       );
     }),
+    page.waitForRequest((request) => {
+      const { pathname, searchParams } = new URL(request.url());
+      const asked = searchParams.get('json');
+      if (!pathname.endsWith('/route') || !asked) return false;
+      const { locations } = JSON.parse(asked) as {
+        locations: { lon: number }[];
+      };
+      return !asked.includes('exclude_unpaved') && ends(locations.at(-1)?.lon);
+    }),
   ]);
+};
 
 /** What the planner keeps: its route, link, map view, scroll and sheet. */
 const planner = (page: Page) =>
@@ -106,30 +107,6 @@ const planner = (page: Page) =>
         .disabled,
     };
   });
-
-/**
- * An on-screen keyboard, as iOS and Chrome show it: the visual viewport gets
- * shorter by its height, the page itself does not. Chromium has none to show,
- * so the viewport's height is replaced.
- */
-async function onScreenKeyboard(page: Page) {
-  await page.evaluate(() => {
-    const viewport = window.visualViewport!;
-    const full = (): number =>
-      Reflect.get(VisualViewport.prototype, 'height', viewport);
-    const keyboard = { height: 0 };
-    Object.assign(window, { keyboard });
-    Object.defineProperty(viewport, 'height', {
-      get: () => full() - keyboard.height,
-    });
-  });
-  return (height: number) =>
-    page.evaluate((height) => {
-      (window as unknown as { keyboard: { height: number } }).keyboard.height =
-        height;
-      window.visualViewport!.dispatchEvent(new Event('resize'));
-    }, height);
-}
 
 for (const { width, height, language } of [
   { width: 390, height: 844, language: 'pt' },
@@ -238,6 +215,85 @@ test('opening a saved route asks first only when unsaved work would be lost, and
   await page.locator('#undo').click();
   await expect.poll(() => page.evaluate(() => location.hash)).toBe(edited.hash);
 });
+
+for (const language of ['en', 'pt'] as const)
+  test(`Open another route? has two buttons of one width, 8 px apart, at every size in ${language}`, async ({
+    page,
+  }) => {
+    await routed(page, language);
+    await saveRoute(page, 'Coast');
+    await expectSaved(page, { routes: 1 });
+    await page.locator('#reverse').click();
+    await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
+    await openArea(page, 'saved');
+    await page.locator('#saved-routes-panel .library-open').click();
+    await expect(page.locator('#replace-dialog')).toBeVisible();
+    for (const font of ['', 'DejaVu Sans']) {
+      if (font) await drawIn(page, font);
+      for (const [width, height] of [
+        [320, 568],
+        [360, 740],
+        [390, 844],
+        [430, 932],
+        [844, 390],
+        [768, 1024],
+        [1024, 768],
+        [1280, 800],
+        [1440, 900],
+      ]) {
+        await page.setViewportSize({ width, height });
+        const at = `${width}x${height} ${font}`;
+        const [form, open, cancel] = await page.evaluate(() =>
+          ['#replace-form', '#replace-confirm', '#replace-cancel'].map((id) => {
+            const part = document.querySelector<HTMLElement>(id)!;
+            const { left, right, top, bottom } = part.getBoundingClientRect();
+            const { color, backgroundColor, borderTopColor } =
+              getComputedStyle(part);
+            return {
+              ...{ left, right, top, bottom, width: right - left },
+              cut: part.scrollWidth > part.clientWidth,
+              look: [color, backgroundColor, borderTopColor],
+            };
+          }),
+        );
+        expect(cancel.top, at).toBe(open.top);
+        expect(cancel.width, at).toBeCloseTo(open.width, 1);
+        expect(cancel.left - open.right, at).toBeCloseTo(8, 1);
+        expect(open.left, at).toBeCloseTo(form.left, 1);
+        expect(cancel.right, at).toBeCloseTo(form.right, 1);
+        for (const button of [open, cancel]) {
+          expect(button.bottom - button.top, at).toBeGreaterThanOrEqual(44);
+          expect(button.bottom, at).toBeLessThanOrEqual(height);
+          expect(button.cut, at).toBe(false);
+        }
+        // The primary color, and an outline on the sheet's own.
+        const green = 'rgb(15, 122, 107)',
+          white = 'rgb(255, 255, 255)';
+        expect(open.look, at).toEqual([white, green, green]);
+        expect(cancel.look.slice(1), at).toEqual([white, 'rgb(135, 149, 161)']);
+      }
+    }
+    // Text of twice the size: whole words in both, one under the other where
+    // they do not fit side by side.
+    for (const width of [320, 360, 390, 430, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      const places = await page
+        .locator('.replace-actions > button')
+        .evaluateAll((buttons) =>
+          buttons.map((button) => {
+            (button as HTMLElement).style.fontSize = '36px';
+            const words = document.createRange();
+            words.selectNodeContents(button);
+            const text = words.getBoundingClientRect();
+            const { left, right } = button.getBoundingClientRect();
+            const row = button.parentElement!.getBoundingClientRect();
+            return [text.left - left, right - text.right, row.right - right];
+          }),
+        );
+      for (const [i, room] of places.flat().entries())
+        expect(room, `${width} px, ${i}`).toBeGreaterThanOrEqual(-0.5);
+    }
+  });
 
 test('the focus goes to each area title and back to where it was in Plan; Escape and Undo do nothing outside Plan', async ({
   page,
@@ -588,7 +644,7 @@ test('turning the phone and changing area keep the draft and route nothing again
   await page.setViewportSize({ width: 320, height: 568 });
   await routed(page, 'pt');
   // An unsaved change: the destination typed anew and routed.
-  const own = ownRequests(page, '-43.2');
+  const own = ownRequests(page, -43.2);
   await page.locator('#location-1').fill('-22.92, -43.20');
   await page.locator('#location-1').press('Tab');
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
@@ -665,7 +721,7 @@ for (const { width, height } of [
     const before = await planner(page);
     // Typing: upright, hidden in place, so nothing moves under the keyboard;
     // sideways, folded away, the panel taking its room. The field stays in
-    // view and reached, and so do the sheet's actions.
+    // view and reached, with the button that leaves its search.
     const field = page.locator('#location-1');
     const keyboard = await onScreenKeyboard(page);
     await field.focus();
@@ -676,13 +732,12 @@ for (const { width, height } of [
       height - (width < height ? bar : 0),
     );
     expect(await coveredControls(page, '#location-1')).toEqual([]);
-    expect(
-      await coveredControls(page, ':is(#action-bar, .sheet > header)'),
-    ).toEqual([]);
+    expect(await coveredControls(page, '.point-back')).toEqual([]);
     // Put down with the field still in use, as iOS leaves it: back at once.
     await keyboard(0);
     await expect(field).toBeFocused();
     await expect(nav).toBeVisible();
+    await page.locator('.point-back').click();
     // The crosshair: folded away, the map taking its room; the route stays.
     await openArea(page, 'settings');
     await page.locator('#point-placement').selectOption('crosshair');
@@ -1134,7 +1189,7 @@ test.describe('by touch', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
   for (const keyboard of [false, true])
-    test(`one tap on Saved closes a point's open menu and shows Saved, the route untouched (${keyboard ? 'after a keyboard was put down' : 'no keyboard'})`, async ({
+    test(`one tap on Back closes a point's search, and one on Saved then shows it, the route untouched (${keyboard ? 'after a keyboard was put down' : 'no keyboard'})`, async ({
       page,
     }) => {
       const own = ownRequests(page);
@@ -1150,6 +1205,9 @@ test.describe('by touch', () => {
         await press(0);
       }
       const requests = requestsTo(page, LOOKUPS);
+      if (keyboard) await touchesOnly(page, '.point-back');
+      else await page.locator('.point-back').tap();
+      await expect(menu).toHaveCount(0);
       await expect(page.locator('#app-nav')).toBeVisible();
       const saved = (await page.locator('#nav-saved').boundingBox())!;
       // Where a finger falls, whatever is there.
@@ -1167,9 +1225,12 @@ test.describe('by touch', () => {
           .evaluate((e) => getComputedStyle(e).backgroundColor);
       expect(await mark('nav-saved')).toBe('rgb(231, 243, 241)');
       expect(await mark('nav-plan')).toBe('rgba(0, 0, 0, 0)');
-      // Back in Plan: no field in use, no menu and no search by themselves.
+      // Back in Plan: the focus in it, no field in use, no menu and no search
+      // by themselves.
       await page.locator('#nav-plan').tap();
-      await expect(page.locator('#route-panel > h1')).toBeFocused();
+      await expect(
+        page.locator('#route-panel :focus:not(input, textarea)'),
+      ).toHaveCount(1);
       await page.waitForTimeout(400);
       await expect(menu).toHaveCount(0);
       const after = await planner(page);
@@ -1256,22 +1317,27 @@ test.describe('by touch', () => {
       () => (window as unknown as { seen: { clicks: number } }).seen.clicks,
     );
 
-  /** A draft typed in the start, its keyboard put down, the field in focus. */
+  /** My account's email, a field with the navigation below it: a point's has
+   * its search over the whole screen. */
+  async function emailField(page: Page) {
+    await openArea(page, 'account');
+    return page.locator('#account-email');
+  }
+  /** An email being typed, its keyboard put down, the field in focus. */
   async function draftPutDown(page: Page) {
     const press = await onScreenKeyboard(page);
-    const start = page.locator('#location-0');
-    await start.tap();
+    const email = await emailField(page);
+    await email.tap();
     await press(300);
-    // Too short to search for.
-    await start.fill('Ru');
+    await email.fill('Ru');
     await press(0);
-    await expect(start).toBeFocused();
+    await expect(email).toBeFocused();
     await expect(page.locator('#app-nav')).toBeVisible();
     await countClicks(page);
   }
 
   for (const sent of ['touches and no click', 'a whole tap'] as const)
-    test(`the first tap after the start's keyboard is put down opens Saved once and keeps the draft (${sent})`, async ({
+    test(`the first tap after the email's keyboard is put down opens Saved once and keeps the draft (${sent})`, async ({
       page,
     }) => {
       const own = ownRequests(page);
@@ -1286,15 +1352,15 @@ test.describe('by touch', () => {
       await expect(page.locator('#saved-title')).toBeFocused();
       await page.waitForTimeout(400);
       expect(await clicks(page)).toBe(1);
-      await page.locator('#nav-plan').tap();
-      await expect(page.locator('#location-0')).toHaveValue('Ru');
+      await page.locator('#nav-account').tap();
+      await expect(page.locator('#account-email')).toHaveValue('Ru');
       const after = await planner(page);
       expect([after.hash, after.fields, after.download]).toEqual([
         before.hash,
         before.fields,
         before.download,
       ]);
-      // One step of the history to Saved, one back to Plan: no tap counted twice.
+      // One step of the history to Saved, one back to My account: no tap counted twice.
       expect(await page.evaluate(() => history.length)).toBe(entries + 2);
       expect(requests).toEqual([]);
     });
@@ -1339,10 +1405,11 @@ test.describe('by touch', () => {
     page,
   }) => {
     await routed(page, 'pt');
+    const email = await emailField(page);
     await countClicks(page);
     // No field in use, then one in focus that brought up no keyboard.
     await touchesOnly(page, '#nav-saved');
-    await page.locator('#location-0').focus();
+    await email.focus();
     await touchesOnly(page, '#nav-saved');
     expect(await clicks(page)).toBe(0);
     await expect(page.locator('#saved-area')).toBeHidden();
@@ -1363,12 +1430,13 @@ test.describe('by touch', () => {
       page,
     }) => {
       await routed(page, 'pt');
+      const email = await emailField(page);
       const press = await onScreenKeyboard(page);
       const saved = (await page.locator('#nav-saved').boundingBox())!;
-      await page.locator('#location-0').tap();
+      await email.tap();
       await press(300);
       await expect(page.locator('#app-nav')).toBeHidden();
-      await page.locator('#location-0').blur();
+      await email.blur();
       await page.waitForTimeout(delay);
       await page.touchscreen.tap(
         saved.x + saved.width / 2,
@@ -1376,7 +1444,7 @@ test.describe('by touch', () => {
       );
       await press(0);
       await expect(page.locator('#saved-area')).toBeVisible();
-      await expect(page.locator('#location-0')).not.toBeFocused();
+      await expect(email).not.toBeFocused();
     });
 
   test('leaving Settings from the language list keeps the language and does not go back into the list', async ({

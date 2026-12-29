@@ -28,6 +28,7 @@ import { t, type Language } from '../i18n';
 import {
   getPosition,
   gpsPoint,
+  setDevicePosition,
   locationError,
   positionView,
 } from '../location';
@@ -142,6 +143,9 @@ const READY = 'Route ready.';
 export const saysReady = (text: string): boolean => text.startsWith(READY);
 const KEPT_OFFLINE =
   'No connection. The route on screen is kept; calculate it again when you are back online.';
+/** No point is set yet. */
+export const planEmpty = ({ points }: Pick<PlannerView, 'points'>): boolean =>
+  points.every((point) => !point.coord);
 /** Names the app gives points: the field shows the point, not the name. */
 export const generatedName = (point: Pick<Point, 'name'>) =>
   /^(Start|Destination|Stop \d+|Point \d+|Return to start)$/.test(point.name);
@@ -484,6 +488,7 @@ export class PlannerSession extends Store<PlannerView> {
     if (typeof found === 'number') return { error: locationError(found) };
     const index = this.state.points.findIndex((p) => this.keyOf(p) === key);
     const at = gpsPoint(positionView(found).center);
+    setDevicePosition(at);
     this.place(index, at, this.label(index));
     return { at };
   }
@@ -765,10 +770,23 @@ export class PlannerSession extends Store<PlannerView> {
     this.status = { text, error };
     this.show({ status: this.status });
   }
-  /** Takes back a failure of the route on screen that is past, unsaid. */
+  /**
+   * Says `text` while something lasts. Returns what ends it: what was said
+   * before comes back, unsaid, if nothing else was said since.
+   */
+  sayWhile(text: string): () => void {
+    const before = this.status;
+    this.say(text);
+    const { status } = this;
+    return () => {
+      if (this.status === status) this.publish({ ...before, unsaid: true });
+    };
+  }
+  /** Takes back what was said of something now past, a failure of the route on
+   * screen or a search left, unsaid: what Plan says of its points is back. */
   takeBack(text: string): void {
     if (this.status.text === text)
-      this.publish({ ...said(READY), unsaid: true });
+      this.publish({ ...said(this.missingPoint() ?? READY), unsaid: true });
   }
   /** The line of the route on screen or, without one, its points. */
   get whole(): Coord[] {

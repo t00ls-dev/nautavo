@@ -50,6 +50,7 @@ import {
   stopAccounts,
 } from './account-harness';
 import {
+  drawIn,
   libraryEntry,
   libraryOf,
   openArea,
@@ -94,12 +95,13 @@ async function openSignIn(page: Page) {
 }
 
 /** Takes the deletion's sheet to the step that takes the code just sent. */
-async function askForDeletion(page: Page) {
+async function askForDeletion(page: Page, afterSend?: () => Promise<void>) {
   await page.locator('#account-delete').click();
   await deletionStep(page, 1);
   await page.locator('#account-delete-next').click();
   await deletionStep(page, 2);
   await page.locator('#account-delete-send').click();
+  await afterSend?.();
   await deletionStep(page, 3);
 }
 
@@ -675,7 +677,7 @@ for (const { language, name, start } of [
     });
     await expect(edit).toHaveAttribute('id', 'account-edit-email');
     await expect(otp).toHaveAccessibleDescription(
-      new RegExp(`${LONG_ADDRESS} .+\\.$`),
+      new RegExp(` ${LONG_ADDRESS}$`),
     );
     expect(await layoutProblems(page)).toEqual([]);
     // The whole line takes the tap, its ends included.
@@ -1126,7 +1128,7 @@ test('a limit with a time holds its button until then, for its address only, and
   expect(codes).toHaveLength(2);
 });
 
-test('a wrong code is selected to type over, one spent or a failure leaves the focus', async ({
+test('a wrong code is typed over with nothing selected, one spent or a failure leaves the focus', async ({
   browser,
 }) => {
   const { page, replies, signIns, send, otp, confirm, notice } =
@@ -1137,7 +1139,7 @@ test('a wrong code is selected to type over, one spent or a failure leaves the f
   await expect(notice).toHaveText('Wrong code. Check it and try again.');
   await expect(otp).toBeFocused();
   await expect(otp).toHaveAttribute('aria-invalid', 'true');
-  // Dismissing it leaves the code selected, ready to type over.
+  // Dismissing it leaves the code ready to type over.
   await page.getByRole('button', { name: 'Dismiss notification' }).click();
   await expect(notice).toHaveCount(0);
   await expect(otp).toBeFocused();
@@ -1146,7 +1148,7 @@ test('a wrong code is selected to type over, one spent or a failure leaves the f
       input.selectionStart,
       input.selectionEnd,
     ]),
-  ).toEqual([0, 6]);
+  ).toEqual([6, 6]);
   await page.keyboard.type('654321');
   await expect(otp).toHaveValue('654321');
   await expect(otp).not.toHaveAttribute('aria-invalid');
@@ -1256,7 +1258,7 @@ for (const { how, enter } of [
     const hint = page.locator('#account-code-hint');
     await send.click();
     await expect(otp).toBeFocused();
-    await expect(hint).toHaveText('The sixth digit signs you in.');
+    await expect(hint).toHaveCount(0);
     await enter(page);
     await expect(notice).toHaveText('Wrong code. Check it and try again.');
     expect(signIns).toEqual(['012345']);
@@ -1286,7 +1288,7 @@ for (const { how, enter } of [
     await page.clock.fastForward(61_000);
     await page.locator('#account-resend').click();
     await expect(notice).toHaveText('Code sent.');
-    await expect(hint).toHaveText('The sixth digit signs you in.');
+    await expect(hint).toHaveCount(0);
     await otp.focus();
     await enter(page);
     await expect.poll(() => signIns.length).toBe(4);
@@ -1401,7 +1403,7 @@ test('the code of an address goes by itself once, also after another address was
   // Another address's code, sent from elsewhere, has its own try.
   replies.code = () => tooSoon(50);
   await to(`other-${ADDRESS}`);
-  await expect(hint).toHaveText('The sixth digit signs you in.');
+  await expect(hint).toHaveCount(0);
   await otp.fill('222222');
   await expect.poll(() => signIns).toEqual(['111111', '222222']);
   await expect(confirm).not.toHaveAttribute('aria-disabled');
@@ -1415,14 +1417,14 @@ test('the code of an address goes by itself once, also after another address was
   replies.code = () => ({ json: { success: true } });
   await page.clock.fastForward(61_000);
   await to(ADDRESS);
-  await expect(hint).toHaveText('The sixth digit signs you in.');
+  await expect(hint).toHaveCount(0);
   await otp.fill('333333');
   await expect(hint).toHaveText('Confirm code signs you in.');
   await page.locator('#account-resend').click();
   await expect(notice).toHaveText('Code sent.');
   replies.code = () => tooSoon(50);
   await to(ADDRESS);
-  await expect(hint).toHaveText('The sixth digit signs you in.');
+  await expect(hint).toHaveCount(0);
   expect(signIns).toEqual(['111111', '222222', '333333']);
 });
 
@@ -1467,7 +1469,7 @@ test('a text with more than one code, or a longer number, fills the field and se
       },
     ],
   ] as const) {
-    await expect(hint, how).toHaveText('The sixth digit signs you in.');
+    await expect(hint, how).toHaveCount(0);
     await otp.focus();
     await enter();
     await expect(otp, how).toHaveValue('012345');
@@ -2126,6 +2128,10 @@ test('mark in Saved routes a refused edit of a synced route and a route only her
     sync: { active: true, email: ADDRESS },
     rows: { routes: [record(), serra, travessia] },
     viewport: { width: 320, height: 800 },
+    // The last check is told without its date, on its own day: it does not end
+    // during the test.
+    beforeReload: (page) =>
+      page.clock.install({ time: '2026-12-05T12:00:00Z' }),
   });
   await openSavedRoutes(page);
   // The account's answers to both sends, kept for the revisions sent; the
@@ -2963,6 +2969,9 @@ test('keep the space the account confirmed for a request taken when the next one
       ),
   });
   await openAccount(page);
+  // Before the sync starts the line is not "Syncing…" either: the second
+  // request first, then the sync's end.
+  await expect.poll(() => posts).toBe(2);
   await expect(page.locator('#account-synced')).not.toHaveText('Syncing…');
   expect(posts).toBe(2);
   // The account took the first request's route alone.
@@ -3385,7 +3394,7 @@ test('the deletion says why a code was not sent, taken or replaced, and stays wh
   await page.locator('#account-delete-send').click();
   await deletionStep(page, 3);
 
-  // Wrong: selected to type over, and said.
+  // Wrong: the focus goes back to it, and it is said.
   const otp = page.locator('#account-delete-otp');
   const first = lastCode();
   await otp.fill(otherCode());
@@ -3926,13 +3935,13 @@ const SYNC_WORDS = {
       'Last synced at 04:05 PM',
       'Last synced on Dec 14 at 04:05 PM',
       'Not everything synced',
+      'Sync active in another tab',
     ],
     notes: [
       '',
       'Needs a connection',
       'Did not finish. Try again.',
       'Too many requests. Try later.',
-      'Another tab was syncing',
       'Some changes not synced',
     ],
   },
@@ -3944,19 +3953,19 @@ const SYNC_WORDS = {
       'Última sincronização às 16:05',
       'Última sincronização em 14 de dez. às 16:05',
       'Nem tudo foi sincronizado',
+      'Sincronização ativa em outra aba',
     ],
     notes: [
       '',
       'Precisa de conexão',
       'Não terminou. Tente de novo.',
       'Muitos pedidos. Tente depois.',
-      'Outra aba estava sincronizando',
       'Há alterações não sincronizadas',
     ],
   },
 };
-for (const width of [320, 360, 390, 430, 1280])
-  test(`The email and sync row has one size whatever it says at ${width}px in both languages`, async ({
+for (const width of [320, 360, 390, 430, 768, 1024, 1280, 1440])
+  test(`The email and sync row is 80 px tall and grows with what it says at ${width}px in both languages`, async ({
     browser,
   }) => {
     for (const language of ['en', 'pt'] as const) {
@@ -3992,8 +4001,33 @@ for (const width of [320, 360, 390, 430, 1280])
         'account-space',
         'account-sign-out',
       ]);
-      expect(settled[0].height).toBeGreaterThanOrEqual(44);
-      expect(settled[1].top).toBeCloseTo(settled[0].top + settled[0].height, 0);
+      expect(settled[0].height).toBe(80);
+      /** At least 80 px, and as tall as its words and the room around them:
+       * each row below comes right after the one before. */
+      const grows = async (what: string) => {
+        const now = await rows();
+        const words = await page
+          .locator('.account-who > .account-row-text')
+          .evaluate((text) => {
+            const row = text.parentElement!.getBoundingClientRect();
+            const { top, bottom, height } = text.getBoundingClientRect();
+            return {
+              height,
+              above: top - row.top,
+              below: row.bottom - bottom,
+            };
+          });
+        expect(now[0].height, what).toBeCloseTo(
+          Math.max(80, words.height + 20),
+          0,
+        );
+        expect(words.above, what).toBeGreaterThanOrEqual(9.5);
+        expect(words.below, what).toBeGreaterThanOrEqual(9.5);
+        for (const [i, row] of now.slice(1).entries())
+          expect(row.top, what).toBeCloseTo(now[i].top + now[i].height, 0);
+        return now[0].height;
+      };
+      await grows('synced');
       const action = language === 'en' ? 'Sync now' : 'Sincronizar agora';
       await expect(button).toHaveAccessibleName(`${LONG_ADDRESS}: ${action}`);
       const email = page.locator('#account-in-email');
@@ -4034,22 +4068,17 @@ for (const width of [320, 360, 390, 430, 1280])
         await page.locator('#account-synced').tap({ force: true });
       else await button.click();
       await expect(button).toHaveAttribute('aria-disabled', 'true');
-      expect(await rows(), `${language} syncing`).toEqual(settled);
+      expect(await grows(`${language} syncing`)).toBe(80);
       expect(await layoutProblems(page)).toEqual([]);
       release();
       await expect(note).toHaveText(SYNC_WORDS[language].notes[2]);
-      expect(await rows(), `${language} failed`).toEqual(settled);
+      await grows(`${language} failed`);
       await page.context().setOffline(true);
       await expect(note).toHaveText(SYNC_WORDS[language].notes[1]);
-      expect(await rows(), `${language} offline`).toEqual(settled);
+      await grows(`${language} offline`);
       // Every text, in the font here and in CI's, a wider one.
       for (const font of ['', 'DejaVu Sans']) {
-        if (font)
-          await page.evaluate((font) => {
-            const sheet = new CSSStyleSheet();
-            sheet.replaceSync(`* { font-family: "${font}" !important; }`);
-            document.adoptedStyleSheets.push(sheet);
-          }, font);
+        if (font) await drawIn(page, font);
         const { lines, notes } = SYNC_WORDS[language];
         for (const [i, line] of lines.entries()) {
           await page.evaluate(
@@ -4063,9 +4092,22 @@ for (const width of [320, 360, 390, 430, 1280])
           );
           const what = `${language} ${font} ${line} ${notes[i]}`;
           expect(await layoutProblems(page), what).toEqual([]);
-          expect(await rows(), what).toEqual(settled);
+          const height = await grows(what);
+          // The longest words, on their two lines, need more than 80 px.
+          if (width === 320 && language === 'pt' && line.includes('dez.'))
+            expect(height, what).toBeGreaterThan(80);
         }
       }
+      // Text at 200%, with the longest words still there.
+      await page.evaluate(() => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(
+          '.account-who .account-address { font-size: 30px } .account-who .account-sub { font-size: 26px }',
+        );
+        document.adoptedStyleSheets.push(sheet);
+      });
+      expect(await layoutProblems(page), `${language} 200%`).toEqual([]);
+      expect(await grows(`${language} 200%`)).toBeGreaterThan(100);
       await page.context().close();
     }
   });
@@ -4336,8 +4378,14 @@ for (const { language, width, words } of [
     });
     await page.clock.install();
     const resend = page.locator('#account-delete-resend');
-    await askForDeletion(page);
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500));
+    await pauseClock(page);
+    await askForDeletion(page, async () => {
+      // Let the Turnstile stub deliver its token with the page clock paused.
+      await expect(
+        page.locator('#account-delete-check .turnstile-stub'),
+      ).toBeAttached();
+      await page.clock.runFor(500);
+    });
     await expect(noticeOf(page)).toHaveText(words.sent);
     await expect(resend).toHaveText(words.left(60));
     await expect(resend).toHaveAttribute('aria-disabled', 'true');
@@ -4712,8 +4760,8 @@ for (const deleting of [false, true])
     expect((await boxesOf(otp)).digits).toEqual(drawn('001234'));
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.insertText('048291');
-    // All of it, selected, as a refused code is; between the boxes nothing of
-    // the field's own selection shows.
+    // All of it, selected; between the boxes nothing of the field's own
+    // selection shows.
     const [first, second] = await otp
       .locator('~ .code-box')
       .evaluateAll((boxes) =>
@@ -4740,6 +4788,317 @@ for (const deleting of [false, true])
     await expect
       .poll(() => boxesOf(otp))
       .toMatchObject({ current: [], caret: null });
+  });
+
+/** The code's field of the sign-in or of the deletion, whose every code is
+ * refused, and what refuses another one. */
+async function refusing(
+  browser: Browser,
+  deleting: boolean,
+  options: Parameters<typeof device>[1] = {},
+) {
+  let page: Page;
+  if (deleting) {
+    ({ page } = await signedInDevice(browser, options));
+    await page.route('**/deletion/confirm', (route) =>
+      route.fulfill({ status: 400, json: { code: 'INVALID_OTP' } }),
+    );
+    await askForDeletion(page);
+  } else {
+    ({ page } = await simulatedSignIn(browser, options));
+    await page.locator('#account-send').click();
+  }
+  const otp = page.locator(deleting ? '#account-delete-otp' : '#account-otp');
+  const confirm = page.locator(
+    deleting ? '#account-delete-check-code' : '#account-sign-in',
+  );
+  await expect(otp).toBeVisible();
+  await otp.focus();
+  const refuse = async (code: string) => {
+    await otp.fill('');
+    await page.keyboard.type(code);
+    await expect(confirm).not.toHaveAttribute('aria-disabled');
+    // The sign-in's first one goes by itself.
+    if ((await otp.getAttribute('aria-invalid')) === null)
+      await confirm.click();
+    await expect(otp).toHaveAttribute('aria-invalid', 'true');
+    await expect(otp).toBeFocused();
+    await expect(otp).toHaveValue(code);
+  };
+  const box = async (i: number) => {
+    const { x, y, width, height } = (await otp
+      .locator('~ .code-box')
+      .nth(i)
+      .boundingBox())!;
+    return [x + width / 2, y + height / 2] as const;
+  };
+  return { page, otp, confirm, refuse, box };
+}
+for (const { width, language, deleting } of [
+  [320, 'pt'],
+  [320, 'en'],
+  [360, 'pt'],
+  [390, 'en'],
+  [430, 'pt'],
+  [844, 'pt'],
+  [1280, 'pt'],
+  [1280, 'en'],
+].flatMap(([width, language]) =>
+  [false, true].map((deleting) => ({
+    width: width as number,
+    language: language as 'en' | 'pt',
+    deleting,
+  })),
+))
+  test(`a refused code has a red border and nothing selected (the ${deleting ? 'deletion' : 'sign-in'}, ${width} px, ${language})`, async ({
+    browser,
+  }) => {
+    const { page, otp, confirm, refuse } = await refusing(browser, deleting, {
+      viewport: { width, height: width === 844 ? 390 : 700 },
+      language,
+      touch: width < 1280,
+    });
+    const field = otp.locator('xpath=..');
+    if (!deleting) await hearSnackbar(page);
+    // Also when it is refused again, unchanged.
+    for (const again of [false, true]) {
+      if (again) await confirm.click();
+      else await refuse('012345');
+      await expect(otp).toBeFocused();
+      await expect
+        .poll(() => boxesOf(otp))
+        .toEqual({
+          digits: drawn('012345'),
+          current: [0],
+          selected: [],
+          caret: null,
+        });
+    }
+    await expect(otp).toHaveAttribute('aria-invalid', 'true');
+    const words =
+      language === 'pt'
+        ? 'Código incorreto. Confira e tente de novo.'
+        : 'Wrong code. Check it and try again.';
+    if (deleting) {
+      const line = page.locator('#account-delete-error-3');
+      await expect(line).toHaveText(words);
+      await expect(line).toHaveRole('alert');
+      await expect(otp).toHaveAccessibleDescription(new RegExp(words));
+    } else {
+      await expect(noticeOf(page)).toHaveText(words);
+      await expect.poll(() => heard(page, words)).not.toEqual([]);
+    }
+    // The browser has nothing selected either, so a phone draws no band.
+    const looks = await field.evaluate((boxes) => {
+      const input = boxes.querySelector('input')!;
+      return {
+        selected: input.selectionEnd! - input.selectionStart!,
+        all: [...boxes.querySelectorAll('.code-box')].map((box) => {
+          const style = getComputedStyle(box);
+          return [
+            style.backgroundColor,
+            style.borderTopColor,
+            style.outlineStyle,
+            style.outlineColor,
+          ];
+        }),
+      };
+    });
+    expect(looks.selected).toBe(0);
+    const [white, red, blue] = [
+      'rgb(255, 255, 255)',
+      'rgb(163, 38, 43)',
+      'rgb(11, 114, 198)',
+    ];
+    for (const [i, [background, border, ring, color]] of looks.all.entries()) {
+      expect([background, border]).toEqual([white, red]);
+      // The focus, where the next digit goes, apart from the error.
+      expect(ring).toBe(i ? 'none' : 'solid');
+      if (!i) expect(color).toBe(blue);
+    }
+    expect(await layoutProblems(page)).toEqual([]);
+  });
+
+for (const deleting of [false, true])
+  test(`a refused code is replaced, corrected and selected by the person (the ${deleting ? 'deletion' : 'sign-in'})`, async ({
+    browser,
+  }) => {
+    const { page, otp, refuse, box } = await refusing(browser, deleting);
+    await page
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write']);
+    const press = (key: string) => () => page.keyboard.press(key);
+    const all = [0, 1, 2, 3, 4, 5];
+    let last = 100000;
+    for (const [how, act, value, selected, caret] of [
+      ['a digit', press('7'), '7', [], 'before 1'],
+      [
+        "a phone's digit, which says no key",
+        () => page.keyboard.insertText('7'),
+        '7',
+        [],
+        'before 1',
+      ],
+      ['a space', press('Space'), '', [], 'before 0'],
+      ['Backspace', press('Backspace'), '', [], 'before 0'],
+      ['Delete', press('Delete'), '', [], 'before 0'],
+      ['Left', press('ArrowLeft'), null, [0], null],
+      ['Right', press('ArrowRight'), null, [], 'after 5'],
+      ['Home', press('Home'), null, [0], null],
+      ['End', press('End'), null, [], 'after 5'],
+      ['Shift+Left', press('Shift+ArrowLeft'), null, [0, 1, 2, 3, 4], null],
+      ['all', press('ControlOrMeta+a'), null, all, null],
+      ['copy', press('ControlOrMeta+c'), null, all, null],
+      [
+        'a click',
+        async () => page.mouse.click(...(await box(2))),
+        null,
+        [2],
+        null,
+      ],
+      [
+        'a drag',
+        async () => {
+          // From before the second digit to before the fifth.
+          const [from, y] = await box(1);
+          await page.mouse.move(from - 20, y);
+          await page.mouse.down();
+          await page.mouse.move((await box(4))[0] - 20, y, { steps: 5 });
+          // The browser selects at its next frame.
+          await expect
+            .poll(async () => (await boxesOf(otp)).selected)
+            .toEqual([1, 2, 3]);
+          await page.mouse.up();
+        },
+        null,
+        [1, 2, 3],
+        null,
+      ],
+      ['a paste', () => paste(page, '048 291'), '048291', [], 'after 5'],
+      ['a short paste', () => paste(page, '12'), '12', [], 'before 2'],
+      [
+        'a suggestion typed as one text',
+        () => page.keyboard.insertText('048291'),
+        '048291',
+        [],
+        'after 5',
+      ],
+      ['a suggestion set at once', () => fillIn(page, '048291'), '048291'],
+    ] as [
+      string,
+      () => Promise<unknown>,
+      string | null,
+      number[]?,
+      string?,
+    ][]) {
+      const code = String((last += 11111));
+      await refuse(code);
+      await act();
+      await expect(otp, how).toHaveValue(value ?? code);
+      if (selected)
+        await expect
+          .poll(() => boxesOf(otp), how)
+          .toMatchObject({ digits: drawn(value ?? code), selected, caret });
+      if (value !== null)
+        await expect(otp, how).not.toHaveAttribute('aria-invalid');
+      else await expect(otp, how).toHaveAttribute('aria-invalid', 'true');
+    }
+    // What was selected by the person is what the next digit replaces.
+    await refuse('123456');
+    await page.mouse.click(...(await box(2)));
+    await page.keyboard.type('9');
+    await expect(otp).toHaveValue('129456');
+    // Left and back to by Tab, the first digit still starts a new code.
+    await refuse('654321');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(otp).toBeFocused();
+    await page.keyboard.type('8');
+    await expect(otp).toHaveValue('8');
+  });
+
+for (const deleting of [false, true])
+  test(`a digit composed by the keyboard starts a new code once after a refused one (the ${deleting ? 'deletion' : 'sign-in'})`, async ({
+    browser,
+  }) => {
+    const { page, otp, refuse } = await refusing(browser, deleting);
+    const keyboard = await page.context().newCDPSession(page);
+    const compose = (text: string) =>
+      keyboard.send('Input.imeSetComposition', {
+        text,
+        selectionStart: text.length,
+        selectionEnd: text.length,
+      });
+    for (const [code, steps] of [
+      ['123456', ['4']],
+      ['234567', ['4', '48']],
+      ['345678', ['0', '04', '048', '0482', '04829']],
+    ] as const) {
+      await refuse(code);
+      for (const text of steps) {
+        await compose(text);
+        await expect(otp).toHaveValue(text);
+      }
+      const whole = steps.at(-1)!;
+      await keyboard.send('Input.insertText', { text: whole });
+      await expect(otp).toHaveValue(whole);
+      await expect(otp).not.toHaveAttribute('aria-invalid');
+      expect((await boxesOf(otp)).digits.join('')).toBe(whole);
+      await page.keyboard.type('1');
+      await expect(otp).toHaveValue(`${whole}1`);
+    }
+  });
+
+for (const [width, language] of [
+  [320, 'pt'],
+  [390, 'en'],
+  [1280, 'pt'],
+] as const)
+  test(`the sign-in says nothing of the sixth digit, and what it says after an error moves nothing (${width} px, ${language})`, async ({
+    browser,
+  }) => {
+    const { page, send, otp } = await simulatedSignIn(browser, {
+      viewport: { width, height: 700 },
+      language,
+    });
+    await send.click();
+    await expect(otp).toBeFocused();
+    const form = page.locator('#account-code-step');
+    const hint = page.locator('#account-code-hint');
+    const places = () =>
+      form.evaluate((form) =>
+        [...form.children]
+          .filter((child) => child.id !== 'account-code-hint')
+          .map((child) => {
+            const { top, height } = child.getBoundingClientRect();
+            return [top, height];
+          }),
+      );
+    /** The descriptions the field names are all there. */
+    const described = () =>
+      otp.evaluate((input) =>
+        input
+          .getAttribute('aria-describedby')!
+          .split(' ')
+          .filter((id) => !document.getElementById(id)?.textContent),
+      );
+    await expect(form.locator('p:empty')).toHaveCount(0);
+    await expect(form).not.toContainText(/sixth digit|sexto dígito/);
+    await expect(hint).toHaveCount(0);
+    expect(await described()).toEqual([]);
+    const before = await places();
+    await page.keyboard.type('012345');
+    await expect(otp).toHaveAttribute('aria-invalid', 'true');
+    const words =
+      language === 'pt'
+        ? 'Confirmar código conclui a entrada.'
+        : 'Confirm code signs you in.';
+    await expect(hint).toHaveText(words);
+    await expect(hint).toBeInViewport({ ratio: 1 });
+    await expect(otp).toHaveAccessibleDescription(new RegExp(words));
+    expect(await described()).toEqual([]);
+    expect(await places()).toEqual(before);
+    expect(await layoutProblems(page)).toEqual([]);
   });
 
 test('an email address is text, never a link to an email app', async ({

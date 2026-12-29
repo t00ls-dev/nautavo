@@ -348,7 +348,7 @@ for (const [what, file] of [
     await expect(page.locator('#print-dialog')).toBeVisible();
   });
 
-test('a field chosen on a phone before React raises the sheet, which goes back after it', async ({
+test('a field chosen on a phone before React is the search once it runs', async ({
   page,
 }) => {
   await page.setViewportSize(PHONE);
@@ -357,13 +357,13 @@ test('a field chosen on a phone before React raises the sheet, which goes back a
   await page.goto(`${previewBase}plan`, { waitUntil: 'commit' });
   await page.locator('#location-1').click();
   react();
-  await expect(page.locator('body')).toHaveClass(/sheet-full/);
-  // At the top of the panel, with its menu under it: a keyboard covers half.
+  await expect(page.locator('li.searching #location-1')).toBeFocused();
+  // At the top of the page, with its list under it: a keyboard covers half.
   const field = (await page.locator('#location-1').boundingBox())!;
   expect(field.y).toBeLessThan(PHONE.height / 3);
-  await expect(page.locator('#suggestions-1')).toBeVisible();
-  await page.locator('#location-1').blur();
-  await expect(page.locator('body')).not.toHaveClass(/sheet-full/);
+  await expect(page.locator('#suggestions-1')).toContainText('My location');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('li.searching')).toHaveCount(0);
 });
 
 test('a file chosen before React is imported once', async ({ page }) => {
@@ -920,7 +920,7 @@ test('a route link says nothing of an empty route before React', async ({
   expect(await fields(page)).toEqual(EDITED.points.map(({ name }) => name));
 });
 
-test('Plan with no route has Import alone, with its words, in the bar under its choices', async ({
+test('Plan with no route has Import once, among its ways to start', async ({
   page,
 }) => {
   for (const { width, height } of [
@@ -937,7 +937,7 @@ test('Plan with no route has Import alone, with its words, in the bar under its 
     await expect(page.locator('#start-import')).toBeVisible();
     for (const id of ['save-route', 'export'])
       await expect(page.locator(`#${id}`)).toBeHidden();
-    await expect(page.locator('.import-button .button-label')).toBeVisible();
+    await expect(page.locator('#action-bar')).toBeHidden();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);
@@ -982,7 +982,7 @@ test.describe('on a phone', () => {
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   };
 
-  test('a finger drags the panel to its heights, a tap closes and opens it, and a field raises it', async ({
+  test('a finger drags the panel to its heights, and a tap closes and opens it', async ({
     page,
   }) => {
     await closeNetwork(page);
@@ -1001,12 +1001,11 @@ test.describe('on a phone', () => {
     await expect(page.locator('#route-panel')).toBeHidden();
     await page.locator('#panel-toggle').tap();
     expect(await rests(page)).toBe(half);
+    // The search leaves it as it was.
     await page.locator('#location-1').tap();
-    expect(await rests(page)).toBe(full);
-    await expect(page.locator('#location-1')).toBeFocused();
     await expect(page.locator('#suggestions-1')).toContainText('Choose on map');
-    await page.locator('#location-1').evaluate((e) => e.blur());
-    await expect.poll(() => rests(page)).toBe(half);
+    await page.keyboard.press('Escape');
+    expect(await rests(page)).toBe(half);
   });
 
   test('start and destination are chosen on the map, and only then a route is asked', async ({

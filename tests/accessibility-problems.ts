@@ -1,5 +1,4 @@
 import { expect, type Page } from '@playwright/test';
-import { separatePages } from './app-helpers';
 import { isPhone, type Screen, type View } from './screens';
 
 // The accessibility problems this version is known to have, with what each one
@@ -31,9 +30,6 @@ export interface KnownProblem extends Expected {
   /** Every screen that shows it, on phones alone with `phones`. */
   screens: readonly Screen[];
   phones?: true;
-  /** Where the text falls decides whether a screen shows it; a test of its
-   * own always meets it. */
-  sometimes?: true;
 }
 
 /** Found by axe-core (accessibility.spec.ts). */
@@ -97,6 +93,16 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
       'A false alarm to a person, as the mark shows "20 km/h" and its name starts with it. The number and the unit are two elements with no space between them in the text, which the rule reads as "20km/h". A space there would end it.',
   },
   {
+    problem: 'a place found has no space between its lines',
+    rule: 'label-content-name-mismatch',
+    criterion: '2.5.3 Label in Name (A)',
+    control: '.suggestion-place',
+    name: /^Coast road, Rio de Janeiro, Brazil, (Number not found|Número não localizado)$/,
+    screens: ['Places found for a point'],
+    context:
+      'A false alarm to a person, as each line shown is in the name, in order. The lines are elements of a grid with no space between them in the text, which the rule reads as "Coast roadRio de Janeiro".',
+  },
+  {
     problem: 'a button that counts down to another code is named without it',
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
@@ -105,17 +111,6 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     screens: ['My account, its code', 'Delete account, step 3'],
     context:
       'A choice of the code (waitWords in src/app/account/): the button shows "New code in 58s" and keeps the plain name, so a screen reader is not told each second. A voice command finds it by "New code". The time left could describe the button instead.',
-  },
-  {
-    problem: 'the open sheet leaves a strip of Layers and analyses',
-    rule: 'target-size',
-    criterion: '2.5.8 Target Size (Minimum) (AA)',
-    control: '#layers-toggle',
-    why: /it is partially obscured/,
-    screens: ['A point in use'],
-    phones: true,
-    context:
-      'With a point field in use the sheet takes the height from 60 px down and covers the button but for its first 5 px, too thin a target. The button should be out of reach while the sheet covers it.',
   },
 ];
 
@@ -142,17 +137,6 @@ export const KEYBOARD_PROBLEMS: readonly KnownProblem[] = [
       'The menu closes with the focus on the action chosen, which goes with it, so the focus falls to the page: after a download, after Close and once the sheets of Share image and Print route close. The next Tab starts far from Export. The focus should go back to the Export button, as it does with Escape.',
   },
   {
-    problem: "a phone's sheet lowers over the button that clears a point",
-    rule: 'focus-hidden',
-    criterion: '2.4.11 Focus Not Obscured (Minimum) (AA)',
-    control: '.point-clear',
-    why: /^under (action-bar|app-nav|action-bar, app-nav)$/,
-    screens: ['Plan with a route', 'Trip options', 'A point of the map'],
-    phones: true,
-    context:
-      "The sheet is whole while a point field has the focus. Tab goes from it to the field's Clear, which brings the sheet back to half its height at once (lower in src/panel.ts) and leaves the button below it, under the actions and the navigation: point 3 at 390 px, points 2 and 3 at 430 px. The next Tab brings the panel along. The panel should scroll to what has the focus once the sheet has lowered.",
-  },
-  {
     problem: "a point's menu covers the marks under it",
     rule: 'focus-hidden',
     criterion: '2.4.11 Focus Not Obscured (Minimum) (AA)',
@@ -172,18 +156,6 @@ export const KEYBOARD_PROBLEMS: readonly KnownProblem[] = [
     screens: ['Plan with a route'],
     context:
       'Tab goes to every point and weather mark, also to the ones that the arrows, the zoom or a drag left under the panel or out of the window, and the map stays where it is. It should bring into sight the mark that takes the focus.',
-  },
-  {
-    problem: 'a link of a page takes the focus under the bar of a phone',
-    rule: 'focus-hidden',
-    criterion: '2.4.11 Focus Not Obscured (Minimum) (AA)',
-    control: 'article a',
-    why: /^under app-nav$/,
-    screens: separatePages,
-    phones: true,
-    sometimes: true,
-    context:
-      'A browser scrolls to what takes the focus only when it is out of the window, and what is at its foot is not, though the main navigation covers it. Only on the pages of text opened on their own, which scroll behind the bar; the areas of the planner end above it. A `scroll-padding-bottom` of the height of the bar would bring the link into sight.',
   },
 ];
 
@@ -231,7 +203,7 @@ export const FOR_A_PERSON: readonly Expected[] = [
   },
 ];
 
-/** The problems of `all` that `screen` has or, with `sometimes`, may have. */
+/** The problems of `all` that `screen` has. */
 export const knownOn = (
   screen: Screen,
   view: View,
@@ -302,7 +274,6 @@ export function expectOnly(
 ) {
   expect.soft(others, `new in ${where}`).toEqual([]);
   const solved = expected
-    .filter(({ sometimes }) => !sometimes)
     .map(({ problem }) => problem)
     .filter((problem) => !known.includes(problem));
   expect

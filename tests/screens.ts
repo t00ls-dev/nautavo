@@ -37,6 +37,8 @@ export type Screen =
   | 'More map tools'
   | 'More'
   | 'A point in use'
+  | 'Places found for a point'
+  | 'No place found for a point'
   | 'Plan with a route'
   | 'Elevation'
   | 'Itinerary'
@@ -126,6 +128,12 @@ async function madeIn(page: Page, sheet: string, download: string) {
   await expect(page.locator(sheet)).toBeVisible();
   await expect(page.locator(download)).toBeEnabled({ timeout: 30_000 });
 }
+/** Takes the notice away, unless its time has: it would end as a later screen
+ * is read. */
+const dismissNotice = (page: Page) =>
+  page.evaluate(() =>
+    document.querySelector<HTMLElement>('#snackbar .snackbar-dismiss')?.click(),
+  );
 async function closeSheet(page: Page, sheet: string) {
   await page.keyboard.press('Escape');
   await expect(page.locator(sheet)).toBeHidden();
@@ -151,10 +159,39 @@ export const WALKS: Record<string, Walk> = {
       yield 'More';
       await closeMenu(page, '#more-menu');
     }
-    // Last, as on a phone the sheet it opens in full stays so.
-    await page.locator('#location-0').click();
+    const field = page.locator('#location-0');
+    await field.click();
     await expect(page.locator('#suggestions-0')).toBeVisible();
     yield 'A point in use';
+    // One without the number asked for, which says so.
+    await page.route('https://photon.komoot.io/**', (r) =>
+      r.fulfill({
+        json: {
+          features: [
+            {
+              geometry: { type: 'Point', coordinates: [-43.24, -22.93] },
+              properties: {
+                type: 'street',
+                name: 'Coast road',
+                city: 'Rio de Janeiro',
+                country: 'Brazil',
+              },
+            },
+          ],
+        },
+      }),
+    );
+    await field.fill('Coast road, 134');
+    await expect(page.locator('#suggestions-0 strong')).toBeVisible();
+    yield 'Places found for a point';
+    await page.route('https://photon.komoot.io/**', (r) =>
+      r.fulfill({ json: { features: [] } }),
+    );
+    await field.fill('Nowhere at all');
+    await expect(
+      page.locator('#suggestions-0 .suggestion-again'),
+    ).toBeVisible();
+    yield 'No place found for a point';
   },
   async *'a route in Plan'(page, view) {
     await openRoute(page, view);
@@ -209,6 +246,7 @@ export const WALKS: Record<string, Walk> = {
     await openRoute(page, view);
     await saveRoute(page);
     await expectSaved(page, { routes: 1 });
+    await page.locator('#snackbar .snackbar-dismiss').click();
     // Work that opening the saved route would lose.
     await page.locator('#reverse').click();
     await routeReady(page);
@@ -227,6 +265,7 @@ export const WALKS: Record<string, Walk> = {
     await page.locator('#favorite-save').click();
     await expectSaved(page, { places: 1 });
     yield 'Favorite places';
+    await dismissNotice(page);
     await openArea(page, 'settings');
     yield 'Settings';
     await openArea(page, 'account');

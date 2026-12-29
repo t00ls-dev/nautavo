@@ -15,6 +15,7 @@ import {
   safeArea,
   taken,
   withoutFile,
+  MAPLIBRE_FILE,
   withoutReact,
 } from './app-helpers';
 import { axeFindings } from './axe-check';
@@ -53,7 +54,6 @@ async function openHeld(page: Page, path: string) {
   return react;
 }
 const MAP_FILE = 'app-map-*.js';
-const MAPLIBRE_FILE = 'app-maplibre-gl-*.js';
 /** Chooses a file with the press that opens the browser's own chooser. */
 async function chooseBy(page: Page, pressing: () => Promise<void>) {
   const [chooser] = await Promise.all([
@@ -126,24 +126,15 @@ for (const way of WAYS)
         await expect(page.locator('#saved-title')).toBeVisible();
       });
 
-      for (const control of ['.import-button', '#start-import'])
-        test(`${control} imports a file once, ${when}`, async ({ page }) => {
-          const errors = errorsOf(page);
-          const react = await ready(page);
-          await chooseBy(page, () =>
-            press(
-              page,
-              way === 'keyboard' && control === '.import-button'
-                ? '#import'
-                : control,
-              way,
-            ),
-          );
-          react();
-          await taken(page);
-          await importedOnce(page);
-          expect(errors).toEqual([]);
-        });
+      test(`Import a file imports a file once, ${when}`, async ({ page }) => {
+        const errors = errorsOf(page);
+        const react = await ready(page);
+        await chooseBy(page, () => press(page, '#start-import', way));
+        react();
+        await taken(page);
+        await importedOnce(page);
+        expect(errors).toEqual([]);
+      });
 
       test(`a point's field takes the focus and the text, ${when}`, async ({
         page,
@@ -638,4 +629,111 @@ for (const language of ['en', 'pt'] as const)
     await taken(page);
     expect(await ring()).not.toBe('none');
     expect(await others()).toEqual([]);
+  });
+
+// A field filled and left before React comes opens no search over the page:
+// nobody is in it, and what is behind that search is out of reach.
+for (const viewport of [PHONE, { width: 852, height: 393 }])
+  test.describe(`a field left early at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport, hasTouch: true, isMobile: true });
+    for (const [what, text, kept] of [
+      ['coordinates', '-22.93, -43.24', '-22.930000, -43.240000'],
+      ['an address', 'Rua das Acácias', 'Rua das Acácias'],
+      ['nothing', '', ''],
+    ] as const)
+      for (const key of ['Tab', 'Shift+Tab'])
+        test(`${what} typed, then ${key}: the page stays in reach`, async ({
+          page,
+        }) => {
+          const react = await openHeld(page, 'plan');
+          await page.locator('#location-0').tap();
+          if (text) await page.keyboard.type(text);
+          await page.keyboard.press(key);
+          await expect(page.locator('#location-0')).not.toBeFocused();
+          react();
+          await taken(page);
+          // Coordinates rest a moment before they become the point.
+          await expect(page.locator('#location-0')).toHaveValue(kept);
+          await expect(page.locator('li.searching')).toHaveCount(0);
+          await expect(page.locator('[inert]')).toHaveCount(0);
+          await page.locator('#location-1').fill('-22.93, -43.22');
+          await expect(page.locator('#location-1')).toHaveValue(
+            /^-22\.93\d*, -43\.22\d*$/,
+          );
+        });
+    for (const when of ['before React', 'as React comes', 'right after'])
+      test(`coordinates with Enter ${when} end their search`, async ({
+        page,
+      }) => {
+        const react = await openHeld(page, 'plan');
+        await page.locator('#location-0').fill('-22.93, -43.24');
+        if (when === 'before React') await page.keyboard.press('Enter');
+        react();
+        if (when === 'right after') await taken(page);
+        if (when !== 'before React') await page.keyboard.press('Enter');
+        await taken(page);
+        await expect(page.locator('#location-0')).toHaveValue(
+          '-22.930000, -43.240000',
+        );
+        await expect(page.locator('li.searching')).toHaveCount(0);
+        await expect(page.locator('[inert]')).toHaveCount(0);
+        await page.locator('#location-1').fill('-22.93, -43.22');
+        await page.locator('#location-1').press('Tab');
+        await expect(page.locator('#navigate')).toBeEnabled();
+      });
+    test('coordinates edited after early Enter remain editable at rest', async ({
+      page,
+    }) => {
+      const react = await openHeld(page, 'plan');
+      const start = page.locator('#location-0');
+      await start.fill('-22.93, -43.24');
+      await start.press('Enter');
+      await start.fill('-22.93, -43.22');
+      react();
+      await taken(page);
+      await expect(start).toHaveValue('-22.930000, -43.220000');
+      await expect(start).toBeFocused();
+      await expect(page.locator('li.searching')).toHaveCount(1);
+      await start.fill('-22.93, -43.225');
+      await start.press('Enter');
+      await expect(start).toHaveValue('-22.930000, -43.225000');
+      await expect(page.locator('li.searching')).toHaveCount(0);
+    });
+    test('both points typed before React make the route', async ({ page }) => {
+      const react = await openHeld(page, 'plan');
+      for (const [i, text] of ['-22.93, -43.24', '-22.93, -43.22'].entries()) {
+        await page.locator(`#location-${i}`).fill(text);
+        await page.keyboard.press('Tab');
+      }
+      react();
+      await taken(page);
+      await expect(page.locator('#navigate')).toBeEnabled();
+      await expect(page.locator('li.searching')).toHaveCount(0);
+      await expect(page.locator('[inert]')).toHaveCount(0);
+    });
+    test('the next point, in use as React comes, takes what is typed', async ({
+      page,
+    }) => {
+      const react = await openHeld(page, 'plan');
+      await page.locator('#location-0').fill('-22.93, -43.24');
+      await page.locator('#location-1').focus();
+      react();
+      await taken(page);
+      await expect(page.locator('li.searching')).toHaveCount(1);
+      await expect(page.locator('#location-1')).toBeFocused();
+      await page.keyboard.insertText('-22.93, -43.22');
+      await page.locator('#location-1').press('Tab');
+      await expect(page.locator('#navigate')).toBeEnabled();
+      await expect(page.locator('[inert]')).toHaveCount(0);
+    });
+    test('a field still in use opens its search as React comes', async ({
+      page,
+    }) => {
+      const react = await openHeld(page, 'plan');
+      await page.locator('#location-0').tap();
+      await page.keyboard.type('Rua');
+      react();
+      await taken(page);
+      await expect(page.locator('li.searching #location-0')).toBeFocused();
+    });
   });

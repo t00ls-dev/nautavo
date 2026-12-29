@@ -112,6 +112,7 @@ const pt: Record<string, string> = {
   'No favorites. Add one here.': 'Nenhum favorito. Adicione aqui.',
   'Add favorite': 'Adicionar favorito',
   'Favorite places': 'Lugares favoritos',
+  Favorites: 'Favoritos',
   'Name the favorite before saving.': 'Dê um nome ao favorito antes de salvar.',
   'Invalid favorite place.': 'Lugar favorito inválido.',
   'This favorite was deleted in another tab.':
@@ -233,6 +234,24 @@ const pt: Record<string, string> = {
   Language: 'Idioma',
   Route: 'Rota',
   'Or start from': 'Ou comece por',
+  'Import a file': 'Importar arquivo',
+  'Mark the exact spot': 'Marque o local exato',
+  'Move the map to mark the exact spot':
+    'Mova o mapa para marcar o local exato',
+  'Address, place or coordinates': 'Endereço, lugar ou coordenada',
+  'Address or place': 'Endereço ou lugar',
+  'Results near the map': 'Resultados próximos ao mapa',
+  'Results near you or the map': 'Resultados perto de você ou do mapa',
+  'Other regions': 'Outras regiões',
+  Results: 'Resultados',
+  Coordinates: 'Coordenadas',
+  'Search in another region': 'Buscar em outra região',
+  'Number not found': 'Número não localizado',
+  Back: 'Voltar',
+  'You are offline. The search needs a connection.':
+    'Você está sem conexão. A busca precisa de internet.',
+  'The search is busy. Wait a moment and try again.':
+    'A busca está ocupada. Aguarde um momento e tente de novo.',
   'Place the start with the crosshair': 'Marque o início com a mira',
   'Plan a route': 'Planeje uma rota',
   'GPX, FIT or TCX': 'GPX, FIT ou TCX',
@@ -339,7 +358,6 @@ const pt: Record<string, string> = {
   'Enter the code we sent to your email':
     'Digite o código que enviamos para seu e-mail',
   'Confirm code': 'Confirmar código',
-  'The sixth digit signs you in.': 'O sexto dígito conclui a entrada.',
   'Confirm code signs you in.': 'Confirmar código conclui a entrada.',
   'Too many attempts. Try again later.':
     'Pedidos demais. Tente de novo mais tarde.',
@@ -362,6 +380,7 @@ const pt: Record<string, string> = {
   'Needs a connection': 'Precisa de conexão',
   'Did not finish. Try again.': 'Não terminou. Tente de novo.',
   'Too many requests. Try later.': 'Muitos pedidos. Tente depois.',
+  'Sync active in another tab': 'Sincronização ativa em outra aba',
   'Another tab was syncing': 'Outra aba estava sincronizando',
   'Some changes not synced': 'Há alterações não sincronizadas',
   'Account space': 'Espaço na conta',
@@ -536,6 +555,7 @@ const pt: Record<string, string> = {
   'Calculation cancelled.': 'Cálculo cancelado.',
   'Route ready.': 'Rota pronta.',
   'Searching…': 'Buscando…',
+  'Reading file…': 'Lendo arquivo…',
   'Choose a place.': 'Escolha um lugar.',
   'GPX download started.': 'Download do GPX iniciado.',
   'Download TCX with turns': 'Baixar TCX com curvas',
@@ -986,6 +1006,25 @@ const pt: Record<string, string> = {
 const patterns: Words['patterns'] = [
   [/^Edit favorite: (.+)$/, (name) => `Editar favorito: ${name}`],
   [/^Delete favorite: (.+)$/, (name) => `Excluir favorito: ${name}`],
+  // The favorites an Undo brings back, and those it could not.
+  [
+    /^(?:Favorite|(\d+) favorites) deleted\.( Another could not be deleted\.)?$/,
+    (n, failed) =>
+      `${n ? `${n} favoritos excluídos` : 'Favorito excluído'}.${failed ? ' Não foi possível excluir outro.' : ''}`,
+  ],
+  [
+    /^(?=.)(?:(\d+) favorites? restored\.)?(?: ?Could not restore, name in use: (.+?)\.)?(?: ?Could not restore, storage failed: (.+)\.)?$/,
+    (n, taken, failed) =>
+      [
+        n &&
+          `${n} ${n === '1' ? 'favorito restaurado' : 'favoritos restaurados'}.`,
+        taken && `Não foi possível restaurar, nome em uso: ${taken}.`,
+        failed &&
+          `Não foi possível restaurar, falha no armazenamento: ${failed}.`,
+      ]
+        .filter(Boolean)
+        .join(' '),
+  ],
   [
     /^Imported (1 route|\d+ routes)(?: and (1 favorite|\d+ favorites))?\. Existing names were kept\.( Newer changes on your account, deletions included, prevail\.)?$/,
     (routes, favorites, account) => {
@@ -1070,6 +1109,7 @@ const patterns: Words['patterns'] = [
   [/^Location of point (\d+)$/, (n) => `Local do ponto ${n}`],
   [/^Clear location of point (\d+)$/, (n) => `Limpar local do ponto ${n}`],
   [/^Results for point (\d+)$/, (n) => `Resultados do ponto ${n}`],
+  [/^Search of point (\d+)$/, (n) => `Busca do ponto ${n}`],
   [
     /^Set (the start|the destination|stop \d+) on the map$/,
     (p) =>

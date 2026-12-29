@@ -6,6 +6,7 @@ import {
   base,
   boxSettled,
   coveredControls,
+  drawIn,
   holdRequests,
   osrmFirst,
   osrmFirstState,
@@ -487,6 +488,126 @@ test.describe('phone navigation', () => {
     await expect(page.locator('#nav-screen')).toBeHidden();
   });
 
+  /** What the device keeps of the start notice's switches. */
+  const keptSwitches = (page: Page) =>
+    page.evaluate(() =>
+      ['auto-reroute', 'navigation-voice', 'navigation-notice'].map((key) =>
+        localStorage.getItem(key),
+      ),
+    );
+  /** Changes the three switches of the start notice. */
+  async function changeSwitches(page: Page) {
+    for (const name of [
+      'Recalculate off route',
+      'Speak the directions',
+      "Don't show this notice again",
+    ])
+      await page.locator('#nav-notice').getByLabel(name).click();
+  }
+  for (const way of ['its ×', 'Escape'] as const)
+    for (const kept of [
+      [null, null, null],
+      ['off', 'on', null],
+    ] as const)
+      test(`left by ${way}, the start notice starts nothing and keeps the preferences as they were (${kept[0] ? 'chosen before' : 'none chosen'})`, async ({
+        page,
+      }) => {
+        await page.addInitScript((kept) => {
+          for (const [i, key] of ['auto-reroute', 'navigation-voice'].entries())
+            if (kept[i]) localStorage.setItem(key, kept[i]);
+          const geo = navigator.geolocation;
+          const w = window as unknown as { asked: number };
+          w.asked = 0;
+          for (const ask of ['watchPosition', 'getCurrentPosition'] as const) {
+            const own = geo[ask].bind(geo);
+            geo[ask] = (...args) => {
+              w.asked++;
+              return own(...args) as number;
+            };
+          }
+        }, kept);
+        await setup(page);
+        const state = () =>
+          page.evaluate(() => ({
+            asked: (window as unknown as { asked: number }).asked,
+            address: location.href,
+            entries: history.length,
+            name: document.getElementById('summary-title')!.textContent,
+          }));
+        const notice = page.locator('#nav-notice'),
+          auto = page.locator('#nav-notice-reroute'),
+          voice = page.locator('#nav-notice-voice');
+        // The planner's own dot asks once, as the page opens.
+        await expect.poll(async () => (await state()).asked).toBe(1);
+        const before = await state();
+        // Twice: opened again, it shows what is kept, not what was left.
+        for (const press of ['click', 'tap'] as const) {
+          await page.locator('#navigate')[press]();
+          await expect(notice).toBeVisible();
+          await expect(auto).toBeChecked({ checked: kept[0] !== 'off' });
+          await expect(voice).toBeChecked({ checked: kept[1] === 'on' });
+          await expect(page.locator('#nav-notice-hide')).not.toBeChecked();
+          await changeSwitches(page);
+          if (way === 'Escape') await page.keyboard.press('Escape');
+          else await notice.getByRole('button', { name: 'Close' })[press]();
+          await expect(notice).toBeHidden();
+          await expect(page.locator('#nav-screen')).toBeHidden();
+          await expect(page.locator('#navigate')).toBeFocused();
+          expect(await keptSwitches(page)).toEqual(kept);
+          expect(await state()).toEqual(before);
+        }
+        await openArea(page, 'settings');
+        const settings = page.locator('#settings-area');
+        for (const [name, checked] of [
+          ['Recalculate off route', kept[0] !== 'off'],
+          ['Speak the directions', kept[1] === 'on'],
+          ['Show the start notice', true],
+        ] as const)
+          await expect(settings.getByLabel(name)).toBeChecked({ checked });
+      });
+
+  test('the × of the start notice gives the focus to Navigate, also where a tap had left it nowhere', async ({
+    page,
+  }) => {
+    await setup(page);
+    const navigate = page.locator('#navigate');
+    // As Safari does, which focuses no button tapped or clicked: the browser
+    // then has nothing to give the focus back to.
+    await navigate.evaluate((button) =>
+      button.addEventListener('mousedown', (event) => event.preventDefault()),
+    );
+    await navigate.click();
+    await expect(page.locator('#nav-notice')).toBeVisible();
+    await page.locator('#nav-notice-close').click();
+    await expect(page.locator('#nav-notice')).toBeHidden();
+    await expect(navigate).toBeFocused();
+  });
+
+  test('the start notice keeps its switches as navigation starts', async ({
+    page,
+  }) => {
+    await setup(page);
+    await page.locator('#navigate').click();
+    await changeSwitches(page);
+    await page.locator('#nav-notice-start').click();
+    await expect(page.locator('#nav-voice')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(await keptSwitches(page)).toEqual(['off', 'on', 'off']);
+  });
+
+  test('export the route keeps the notice for the next time and the other two switches', async ({
+    page,
+  }) => {
+    await setup(page);
+    await page.locator('#navigate').click();
+    await changeSwitches(page);
+    await page.locator('#nav-notice-export').click();
+    await expect(page.locator('#export-menu')).toBeVisible();
+    expect(await keptSwitches(page)).toEqual(['off', 'on', null]);
+  });
+
   test('location is watched only while navigating and the page is visible', async ({
     page,
   }) => {
@@ -582,7 +703,9 @@ test.describe('phone navigation', () => {
   test('a layout pass that keeps the padding never cuts a zoom by touch short', async ({
     page,
   }) => {
-    await page.clock.install();
+    // A morning far from sunrise and sunset: in the minutes before them their
+    // notice moves the one below it over the point tapped.
+    await page.clock.install({ time: t0 });
     await setup(page);
     await page.locator('#navigate').click();
     await page.locator('#nav-notice-start').click();
@@ -615,6 +738,8 @@ test.describe('phone navigation', () => {
   test('the map zooms and pans by touch, with Resume back to following', async ({
     page,
   }) => {
+    // On the same morning, for the same reason.
+    await page.clock.install({ time: t0 });
     await setup(page);
     await page.locator('#navigate').click();
     await page.locator('#nav-notice-start').click();
@@ -1480,10 +1605,13 @@ test.describe('phone navigation', () => {
 
   for (const [width, height] of [
     [320, 568],
+    [360, 740],
     [390, 844],
+    [430, 932],
+    [844, 390],
   ])
     for (const language of ['en', 'pt'] as const)
-      test(`Start navigation shows without scrolling at ${width}x${height} in ${language}`, async ({
+      test(`Start navigation and the × show without scrolling at ${width}x${height} in ${language}`, async ({
         page,
       }) => {
         await page.setViewportSize({ width, height });
@@ -1492,10 +1620,45 @@ test.describe('phone navigation', () => {
         await page.locator('#navigate').click();
         const start = page.locator('#nav-notice-start');
         await expect(start).toBeVisible();
-        const box = (await start.boundingBox())!;
-        expect(box.y + box.height).toBeLessThanOrEqual(height);
-        expect(box.y).toBeGreaterThanOrEqual(0);
-        expect(await fits(page)).toEqual([]);
+        for (const font of ['', 'DejaVu Sans']) {
+          if (font) await drawIn(page, font);
+          const box = (await start.boundingBox())!;
+          expect(box.y + box.height).toBeLessThanOrEqual(height);
+          expect(box.y).toBeGreaterThanOrEqual(0);
+          expect(await fits(page)).toEqual([]);
+          // The heading: its words and its tag, each on one line, then the ×.
+          const close = page.locator('#nav-notice').getByRole('button', {
+            name: language === 'en' ? 'Close' : 'Fechar',
+          });
+          await expect(close).toBeInViewport({ ratio: 1 });
+          expect(await coveredControls(page, '#nav-notice-close')).toEqual([]);
+          const [title, tag, x, sheet] = await page.evaluate(() =>
+            [
+              '#nav-notice-title',
+              '#nav-notice-title .experimental-tag',
+              '#nav-notice-close',
+              '#nav-notice',
+            ].map(
+              (part) =>
+                document
+                  .querySelector(part)!
+                  .getBoundingClientRect()
+                  .toJSON() as DOMRect,
+            ),
+          );
+          expect(x.width).toBeGreaterThanOrEqual(44);
+          expect(x.height).toBeGreaterThanOrEqual(44);
+          expect(x.right).toBeCloseTo(sheet.right - 16, 0);
+          expect(title.right).toBeLessThanOrEqual(x.left);
+          expect(tag.right).toBeLessThanOrEqual(title.right + 0.5);
+          // The tag is beside the title, or whole under its start.
+          expect(tag.height).toBeLessThan(28);
+          if (title.height > 40) {
+            expect(tag.left).toBe(title.left);
+            // Two lines: the title's own, 2 px and the tag.
+            expect(title.height - tag.height).toBeLessThan(40);
+          }
+        }
       });
 
   /** Sunset and sunrise on the route's start, on the day of `t0`. */

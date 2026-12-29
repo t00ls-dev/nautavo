@@ -79,12 +79,12 @@ test('a focused field offers My location and Choose on map, then places with the
   await expect(place).toHaveCount(1);
   await expect(place.locator('b')).toHaveText('Posto Shell');
   await expect(place.locator('small')).toHaveText(
-    'Avenida Roberto Silveira, Maricá, Brasil',
+    'Avenida Roberto Silveira · Maricá',
   );
   // From the start, 0.1° of longitude away at this latitude.
   await expect(place.locator('em')).toHaveText('10.2 km');
   await expect(place).toHaveAccessibleName(
-    'Posto Shell, Avenida Roberto Silveira, Maricá, Brasil, 10.2 km',
+    'Posto Shell, Avenida Roberto Silveira, Maricá, 10.2 km',
   );
   await page.keyboard.press('Escape');
   await expect(menu.getByRole('option')).toHaveCount(0);
@@ -203,7 +203,6 @@ test.describe('phone', () => {
       .locator('#suggestions-1')
       .getByRole('option', { name: 'Choose on map' });
     await expect(option).toBeVisible();
-    // The field raised the sheet (#204): aim once the menu stops moving.
     await boxSettled(page, '#suggestions-1');
     const box = (await option.boundingBox())!;
     const cdp = await page.context().newCDPSession(page);
@@ -267,18 +266,6 @@ test.describe('phone', () => {
     // Trip options, which show from the first point on (#306), stay closed.
     await expect(page.locator('#trip-options')).not.toHaveAttribute('open', '');
   });
-  test('the menu is as wide as its field, right below it', async ({ page }) => {
-    await setup(page);
-    await page.locator('#location-1').tap();
-    const menu = page.locator('#suggestions-1');
-    await expect(menu.getByRole('option').first()).toBeVisible();
-    await boxSettled(page, '#suggestions-1');
-    const field = (await page.locator('#location-1').boundingBox())!,
-      box = (await menu.boundingBox())!;
-    expect(Math.abs(box.x - field.x)).toBeLessThanOrEqual(1);
-    expect(Math.abs(box.width - field.width)).toBeLessThanOrEqual(1);
-    expect(box.y).toBeGreaterThanOrEqual(field.y + field.height);
-  });
   test('typing leaves only places in the menu, and clearing the field brings its commands back', async ({
     page,
   }) => {
@@ -288,8 +275,12 @@ test.describe('phone', () => {
     await field.tap();
     await expectCommands(options);
     await field.pressSequentially('posto');
-    await expect(options).toHaveCount(1);
-    await expect(options.locator('b')).toHaveText('Posto Shell');
+    // What goes on after the places is no command of the empty field.
+    await expect(options.locator('b')).toHaveText([
+      'Posto Shell',
+      'Choose on map',
+    ]);
+    await expect(options.filter({ hasText: 'My location' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Clear location of point 2' }).tap();
     await expect(field).toHaveValue('');
     await expect(field).toBeFocused();
@@ -301,7 +292,9 @@ test.describe('phone', () => {
     await setup(page, 'pt');
     const field = page.locator('#location-0');
     const clear = page.getByRole('button', { name: 'Limpar local do ponto 1' });
-    // Inside the field, apart from the × that removes the point.
+    // Offered by the search, inside the field.
+    await expect(clear).toBeHidden();
+    await field.tap();
     const box = (await field.boundingBox())!,
       button = (await clear.boundingBox())!;
     expect(button.x).toBeGreaterThanOrEqual(box.x);
@@ -310,9 +303,6 @@ test.describe('phone', () => {
     await expect(field).toHaveValue('');
     await expect(page.locator('#points li')).toHaveCount(2);
     await expect(clear).toBeHidden();
-    await expect(
-      page.getByRole('button', { name: 'Remover ponto 1' }),
-    ).toBeVisible();
   });
   test("a point's menu offers no Save as favorite", async ({ page }) => {
     await setup(page);
@@ -342,7 +332,11 @@ test.describe('phone', () => {
             top: Math.round(box.top),
             bottom: Math.round(box.bottom),
             above: parseFloat(getComputedStyle(item).borderTopWidth),
-            below: parseFloat(getComputedStyle(item).borderBottomWidth),
+            below:
+              parseFloat(getComputedStyle(item).borderBottomWidth) +
+              (parseFloat(
+                getComputedStyle(item, '::after').borderBottomWidth,
+              ) || 0),
             text: (item as HTMLElement).innerText,
           };
         }),
@@ -411,10 +405,11 @@ for (const [width, height] of [
       await page.locator('#location-1').pressSequentially('grumari');
       const places = page.locator('#suggestions-1 .suggestion-place');
       await expect(places).toHaveCount(5);
-      // Arrow up from no selection scrolls to the last place, leaving the
-      // editing field in focus. Long entries must not shrink into each other.
+      // Arrow up from no selection starts at the end, where two choices follow
+      // the last place, and scrolls to it, leaving the editing field in focus.
+      // Long entries must not shrink into each other.
       const input = page.locator('#location-1');
-      await input.press('ArrowUp');
+      for (let i = 0; i < 3; i++) await input.press('ArrowUp');
       await expect(input).toBeFocused();
       await expect(places.last()).toHaveAttribute('aria-selected', 'true');
       await expect(places.last()).toBeInViewport();

@@ -22,6 +22,10 @@ it('translates native UI labels and dynamic messages in both directions', () => 
   setLanguage('en');
   expect(t('Download GPX')).toBe('Download GPX');
 });
+it('leaves empty text as it is, whatever part of a message may be missing', () => {
+  for (const text of ['', ' ', '\n  '])
+    expect(translate(text, 'pt')).toBe(text);
+});
 it('keeps the no-break space between a number and its unit', () => {
   // Other runs of white space become one space before matching.
   expect(

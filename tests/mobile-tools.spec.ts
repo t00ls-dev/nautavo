@@ -172,9 +172,7 @@ test('autocomplete selects by keyboard and explicitly falls back to Nominatim af
   await expect(
     page.locator('#suggestions-0 [role=option].suggestion-place'),
   ).toHaveCount(2);
-  // My location and Choose on map come first.
-  for (let i = 0; i < 3; i++)
-    await page.locator('#location-0').press('ArrowDown');
+  await page.locator('#location-0').press('ArrowDown');
   await page.locator('#location-0').press('Enter');
   await expect(page.locator('#location-0')).toHaveValue('Lisboa, Portugal');
   expect(nominatim).toBe(0);
@@ -187,7 +185,7 @@ test('autocomplete selects by keyboard and explicitly falls back to Nominatim af
   );
   expect(nominatim).toBe(0);
   await page.locator('#location-1').press('Enter');
-  await expect(page.locator('#point-results-1 button')).toHaveCount(1);
+  await expect(page.locator('#suggestions-1 .suggestion-place')).toHaveCount(1);
   expect(nominatim).toBe(1);
 });
 test('old autocomplete request is aborted and cannot replace newer suggestions', async ({
@@ -344,7 +342,7 @@ for (const width of [320, 390]) {
     await expect(
       page.locator('#suggestions-1 [role=option].suggestion-place'),
     ).toHaveCount(2);
-    for (let i = 0; i < 4; i++)
+    for (let i = 0; i < 2; i++)
       await page.locator('#location-1').press('ArrowDown');
     await page.locator('#location-1').press('Enter');
     await expect(page.locator('#location-1')).toHaveValue('Porto');
