@@ -169,7 +169,7 @@ const terrainTile = (url: string) => /(\d+\/\d+\/\d+)\.png/.exec(url)?.[1];
 
 /** Opens Topographic and waits for its tiles to settle. */
 async function showTopographic(page: Page, site = base) {
-  await page.goto(site);
+  await page.goto(`${site}plan`);
   await expect(canvas(page)).toBeVisible();
   await page.locator('#layers-toggle').click();
   await page

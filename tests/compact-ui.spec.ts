@@ -241,7 +241,7 @@ for (const [width, height] of [
     }) => {
       await page.setViewportSize({ width, height });
       await page.goto(
-        base + (width === 320 || width === 568 ? '?lang=pt' : ''),
+        `${base}plan${width === 320 || width === 568 ? '?lang=pt' : ''}`,
       );
       await mapReady(page);
       if (closed) {

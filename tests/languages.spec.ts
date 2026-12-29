@@ -65,6 +65,7 @@ for (const size of [PHONE, COMPUTER])
     await closeNetwork(page);
     for (const path of [
       ...separatePages.flatMap((name) => [name, `${name}#${name}-pt`]),
+      '',
       'plan',
       'saved',
       'account',

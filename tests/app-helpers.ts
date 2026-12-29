@@ -158,8 +158,8 @@ export const separatePages = [
   'changelog-2026-11',
   ...contentPages,
 ] as const;
-/** Every page's public path, the app first. */
-export const pagePaths = ['', ...separatePages] as const;
+/** Every page's public path: the home page, the app, then the rest. */
+export const pagePaths = ['', 'plan', ...separatePages] as const;
 
 /** The window of a phone and of a computer, for what runs on one of each. */
 export const PHONE = { width: 390, height: 844 };

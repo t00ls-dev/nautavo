@@ -517,7 +517,7 @@ async function plannedRoute(context: BrowserContext, site: string) {
     expect
       .poll(() => requests.some((r) => r.url().includes(part)), part)
       .toBe(true);
-  await page.goto(site);
+  await page.goto(`${site}plan`);
   await taken(page);
   await asked('/api/region');
   await page.locator('#location-0').fill('-22.93, -43.24');

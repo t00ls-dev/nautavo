@@ -1354,8 +1354,8 @@ test.describe('on an iPhone', () => {
   });
 });
 
-for (const path of ['', 'help'])
-  test(`a home-screen web app keeps its controls below a white status strip (${path || 'app'})`, async ({
+for (const path of ['plan', 'help'])
+  test(`a home-screen web app keeps its controls below a white status strip (${path})`, async ({
     page,
     context,
   }) => {
@@ -1384,7 +1384,7 @@ for (const path of ['', 'help'])
     ).toBe('rgb(255, 255, 255)');
     const header = (await page.locator('header').first().boundingBox())!;
     expect(header.y).toBeGreaterThanOrEqual(75);
-    if (!path) {
+    if (path === 'plan') {
       // An area starts below it and ends at the main navigation, whose
       // buttons stay above the home indicator.
       await openArea(page, 'settings');
@@ -1732,7 +1732,7 @@ test.describe('touch accessibility at 320 px', () => {
     for (const path of pagePaths) {
       await page.goto(base + path);
       // The pages beside the app have no field.
-      if (path) {
+      if (path !== 'plan') {
         await expect(page.locator('input, select, textarea')).toHaveCount(0);
         continue;
       }
