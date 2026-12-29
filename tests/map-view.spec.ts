@@ -533,7 +533,8 @@ test('IP detection can be disabled in Settings and stays disabled after reload',
 async function coveredMarkers(page: Page) {
   return page.evaluate(() => {
     const covers = [
-      '#map-corner-top-right',
+      // Its tools: beside a narrower one the corner is empty.
+      '#map-corner-top-right button',
       '.map-credits',
       // The panel lies on the map on phones, upright or sideways.
       ...(innerWidth < 900 || innerHeight <= 500

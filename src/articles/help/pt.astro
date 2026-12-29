@@ -166,6 +166,14 @@ import navi from '../../brand/navi.webp?url';
     ponto em foco também sai com a tecla Delete.
   </p>
   <p>
+    Pontos no mesmo lugar, como numa ida e volta, ou próximos demais para o mapa
+    mostrar separados, dividem um marcador com os seus números (1 · 3, ou 2–5),
+    e uma bolinha marca cada lugar ao lado. Toque no marcador para ver a lista e
+    escolha um ponto para mover ou remover só ele; Aproximar para separar
+    aproxima o mapa até os que estão em lugares diferentes terem cada um o seu
+    marcador.
+  </p>
+  <p>
     A rota é calculada sozinha após cada mudança; quando um cálculo falha,
     Tentar novamente o repete. Um servidor lento continua sendo esperado: depois
     de 8 segundos o status avisa e oferece Cancelar, e qualquer mudança na rota
@@ -577,14 +585,15 @@ import navi from '../../brand/navi.webp?url';
     Selecionar um card centraliza o mapa no ponto e recolhe o painel no celular;
     Enter e Espaço também funcionam. Numa via que a rota usa nos dois sentidos,
     como uma ida e volta, cada card diz Ida ou Volta, e os ícones da volta ficam
-    à esquerda do ponto, para as duas passagens continuarem visíveis.
+    à esquerda do ponto, para as duas passagens continuarem visíveis. Um ícone
+    passa para outro lado do ponto quando há algo ali.
   </p>
   <p>
-    Com o mapa afastado, ícones que se cobririam aparecem como um só: o pior
-    alerta entre eles, senão uma partida, parada ou chegada, senão o pior tempo,
-    com uma contagem +N dos outros (com borda vermelha quando incluem alertas).
-    Toque na contagem, ou aproxime o mapa, para ver todos; os cards sempre
-    listam todas as amostras.
+    Onde não cabem todos os ícones, como com o mapa afastado, alguns aparecem
+    como um só: o pior alerta entre eles, senão uma partida, parada ou chegada,
+    senão o pior tempo, com uma contagem +N dos outros (com borda vermelha
+    quando incluem alertas). Toque na contagem, ou aproxime o mapa, para ver
+    todos; os cards sempre listam todas as amostras.
   </p>
   <p>
     Alterar a velocidade recalcula localmente se houver cobertura; use Tentar
@@ -740,9 +749,10 @@ import navi from '../../brand/navi.webp?url';
   </p>
   <p>
     Com Elevação aberta, o mapa marca os pontos mais alto e mais baixo da rota
-    com a altitude. Para conferir qualquer ponto do mapa, escolha Elevação aqui
-    no menu de pontos: só esse ponto é enviado ao Open-Meteo, só nessa escolha,
-    e a altitude aproximada do mesmo modelo de relevo aparece no ponto. Valores
+    com a altitude, com uma linha até o ponto quando não há espaço ao lado dele.
+    Para conferir qualquer ponto do mapa, escolha Elevação aqui no menu de
+    pontos: só esse ponto é enviado ao Open-Meteo, só nessa escolha, e a
+    altitude aproximada do mesmo modelo de relevo aparece no ponto. Valores
     perto de penhascos, prédios ou água podem errar. Um toque no mapa ou o botão
     de fechar a dispensa.
   </p>
@@ -1126,15 +1136,16 @@ import navi from '../../brand/navi.webp?url';
   <p>
     Escolha Travessias em Colorir a rota para ver as pontes (em azul), os túneis
     (escuros, pontilhados) e as balsas (roxas, tracejadas) da rota, com um ícone
-    sobre a linha em cada túnel, balsa, pedágio, portão e fronteira. A legenda
-    mostra quantos há de cada tipo e a extensão das pontes, túneis e balsas;
-    toque num deles para vê-los no mapa. Uma legenda que não cabe numa linha
-    mostra um resumo; toque nele para abrir a lista. As travessias vêm do mesmo
-    pedido do Pavimento, feito uma vez só para os dois quando você escolhe
-    qualquer uma das colorações. Elas vêm do OpenStreetMap: uma travessia que
-    não está mapeada lá não aparece, e uma via paralela pode ser escolhida por
-    engano, então confira antes de sair. O livreto impresso também as lista
-    quando a coloração já as carregou.
+    sobre a linha em cada túnel, balsa, pedágio, portão e fronteira. As muito
+    próximas aparecem num só ícone com uma contagem +N: toque nele para ver a
+    lista. A legenda mostra quantos há de cada tipo e a extensão das pontes,
+    túneis e balsas; toque num deles para vê-los no mapa. Uma legenda que não
+    cabe numa linha mostra um resumo; toque nele para abrir a lista. As
+    travessias vêm do mesmo pedido do Pavimento, feito uma vez só para os dois
+    quando você escolhe qualquer uma das colorações. Elas vêm do OpenStreetMap:
+    uma travessia que não está mapeada lá não aparece, e uma via paralela pode
+    ser escolhida por engano, então confira antes de sair. O livreto impresso
+    também as lista quando a coloração já as carregou.
   </p>
   <h3 id="shoulder-pt">Acostamento</h3>
   <p>

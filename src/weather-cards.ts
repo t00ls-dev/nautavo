@@ -18,7 +18,7 @@ import {
   type WeatherForecast,
   type WeatherPoint,
 } from './weather';
-import type { ClusterItem } from './weather-clusters';
+import type { ForecastRank } from './weather-clusters';
 import { classifyWeather, groupWeather, uvCategory } from './weather-risk';
 import {
   compassPoint,
@@ -93,7 +93,7 @@ export interface WeatherMark {
   unit: string;
   label: string;
   /** How it stands among the others where they would overlap. */
-  item: Omit<ClusterItem, 'box'>;
+  item: ForecastRank;
 }
 /** One card of Weather, in the interface's language and units. */
 export interface WeatherCard {

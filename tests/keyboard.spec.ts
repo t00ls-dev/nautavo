@@ -152,7 +152,6 @@ for (const view of [
     page,
   }) => {
     test.setTimeout(60_000);
-    const screen = 'Plan with a route';
     await WALKS['a route in Plan'](page, view).next();
     await startRound(page);
     // Until the first point is where the panel is.
@@ -162,9 +161,7 @@ for (const view of [
     }
     await tabTo(page, '.route-marker[aria-label^="1, "]');
     await settled(page);
-    const expected = knownOn(screen, view, knownTo('focus-not-followed'));
-    const found = await hidden(page, 'focus-not-followed');
-    expectOnly(expected, await sorted(page, found, expected), screen);
+    expect(await hidden(page, 'focus-hidden')).toEqual([]);
   });
 
   test(`a route is made, saved, opened and exported with the keyboard alone, ${where}`, async ({

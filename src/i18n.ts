@@ -154,6 +154,7 @@ const pt: Record<string, string> = {
   Weather: 'Clima',
   'Wind toward': 'Vento em direção a',
   'Zoom in to see them': 'Aproxime para ver',
+  'Zoom in to separate them': 'Aproximar para separar',
   North: 'Norte',
   'North-east': 'Nordeste',
   East: 'Leste',
@@ -1323,6 +1324,10 @@ const patterns: Words['patterns'] = [
   [/^Itinerary \((\d+)\)$/, (n) => `Itinerário (${n})`],
 
   [/^(\d+) points$/, (n) => `${n} pontos`],
+  [/^(\d+) points at this place$/, (n) => `${n} pontos neste lugar`],
+  [/^(\d+) points close together$/, (n) => `${n} pontos próximos`],
+  [/^See the (\d+) points$/, (n) => `Ver os ${n} pontos`],
+  [/^(\d+) crossings here$/, (n) => `${n} travessias aqui`],
   [/^(\d+) instructions$/, (n) => `${n} instruções`],
   [
     /^(\d+) stretch(?:es)?(; grades and surface once loaded)?$/,

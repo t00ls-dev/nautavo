@@ -1,9 +1,11 @@
+import type { Box } from './planner-map';
 import { compareStrength } from './weather-wind';
 
 /**
- * Weather marker clusters: markers that would overlap on screen show as one,
- * the worst alert, else a route point, else the worst condition, with a count
- * of the others. Visual only; samples, cards and links never change.
+ * Weather marker clusters: a marker with no room on screen (`placeForecasts`,
+ * src/map-layout.ts) is counted by the nearest one shown, the alerts first,
+ * then the route's points, then the worst. Visual only; samples, cards and
+ * links never change.
  */
 
 /** Marker icon size and anchors, in pixels (see the weather marker CSS). */
@@ -27,53 +29,34 @@ const CONDITION_ORDER = [
   'weather-thunderstorm',
 ] as const;
 
-export interface Box {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
-/** How far the "+N" count rises above the marker (see its CSS). */
-const COUNT_RISE = 6;
+/**
+ * The "+N" count on a marker's corner, px: the box of the widest, two digits
+ * in a wide font, how far it rises above the marker and, lower, how far under
+ * its top it is (see its CSS).
+ */
+export const COUNT_SIZE = { width: 34, height: 22, rise: 6, low: 11 };
 /**
  * Pixels at the anchor side left out of the box: an outbound and a return
  * marker on the same point share them by design, side by side.
  */
 const SHARED_EDGE = 3;
 
-/**
- * The screen area a marker takes when its route point sits at `x`, `y`,
- * its count included.
- */
-export function markerBox(
-  x: number,
-  y: number,
-  pass?: 'outbound' | 'return',
-): Box {
-  const [ax, ay] = pass === 'return' ? RETURN_ANCHOR : OUTBOUND_ANCHOR;
-  const left = x - ax,
-    top = y - ay;
-  return {
-    left,
-    top: top - COUNT_RISE,
-    right: left + MARKER_SIZE[0],
-    bottom: top + MARKER_SIZE[1],
-  };
+interface PassBox {
+  box: Box;
+  pass?: 'outbound' | 'return' | undefined;
 }
-
 /** Whether two markers collide; an outbound and a return pass share the edge at their point. */
-function collide(a: ClusterItem, b: ClusterItem): boolean {
+export function collide(a: PassBox, b: PassBox): boolean {
   if (!a.pass || !b.pass || a.pass === b.pass) return overlaps(a.box, b.box);
-  const trim = (item: ClusterItem): Box =>
-    item.pass === 'return'
-      ? { ...item.box, right: item.box.right - SHARED_EDGE }
-      : { ...item.box, left: item.box.left + SHARED_EDGE };
+  const trim = ({ box, pass }: PassBox): Box =>
+    pass === 'return'
+      ? { ...box, right: box.right - SHARED_EDGE }
+      : { ...box, left: box.left + SHARED_EDGE };
   return overlaps(trim(a), trim(b));
 }
 
-export interface ClusterItem {
-  box: Box;
+/** What tells how much a sample matters beside others. */
+export interface ForecastRank {
   /** Alert severity of the sample, 0 without an alert. */
   severity: number;
   /** Weather icon name, ranked by `CONDITION_ORDER`. */
@@ -86,11 +69,8 @@ export interface ClusterItem {
   pass?: 'outbound' | 'return';
 }
 
+/** What a marker says of the samples it stands for. */
 export interface Cluster {
-  /** Indices of the items in this stretch, in route order. */
-  members: number[];
-  /** The item shown for the stretch. */
-  shown: number;
   /** No hidden member is worse than the one shown. */
   noneWorse: boolean;
   /** Members with an alert, the shown one included. */
@@ -100,7 +80,7 @@ export interface Cluster {
 }
 
 /** Positive when `a` is worse than `b`: alert, condition, wind's band, headwind, speed. */
-export function compareSeverity(a: ClusterItem, b: ClusterItem): number {
+export function compareSeverity(a: ForecastRank, b: ForecastRank): number {
   return (
     a.severity - b.severity ||
     CONDITION_ORDER.indexOf(a.condition as never) -
@@ -112,7 +92,7 @@ export function compareSeverity(a: ClusterItem, b: ClusterItem): number {
 }
 
 /** Touching or overlapping, with a 2 px gap required between markers. */
-export function overlaps(a: Box, b: Box): boolean {
+function overlaps(a: Box, b: Box): boolean {
   return (
     a.left < b.right + 2 &&
     a.right > b.left - 2 &&
@@ -121,65 +101,17 @@ export function overlaps(a: Box, b: Box): boolean {
   );
 }
 
-/** The worst of `indices`; the earliest wins a tie. */
-function worst(items: ClusterItem[], indices: number[]): number {
-  return indices.reduce((a, b) =>
-    compareSeverity(items[b], items[a]) > 0 ? b : a,
-  );
-}
-
-/**
- * The item a stretch shows: the worst alert when it has one, otherwise a route
- * point (its departure or arrival weather), otherwise the worst sample.
- */
-export function shownMember(items: ClusterItem[], members: number[]): number {
-  if (members.some((i) => items[i].severity > 0)) return worst(items, members);
-  const points = members.filter((i) => items[i].point);
-  return worst(items, points.length ? points : members);
-}
-
-/**
- * Groups items until no two shown markers overlap on screen, merging the
- * closest overlapping pair first. Groups follow the screen, not the route:
- * a route that comes back near itself (a loop, a round trip, the return of an
- * out-and-back) shares markers where they would pile up.
- */
-export function clusterWeather(items: ClusterItem[]): Cluster[] {
-  let groups = items.map((_, i) => [i]);
-  const shown = (group: number[]) => items[shownMember(items, group)];
-  const centre = (b: Box) => [(b.left + b.right) / 2, (b.top + b.bottom) / 2];
-  for (;;) {
-    let best: [number, number] | null = null,
-      nearest = Infinity;
-    for (let a = 0; a < groups.length; a++)
-      for (let b = a + 1; b < groups.length; b++) {
-        const sa = shown(groups[a]),
-          sb = shown(groups[b]);
-        if (!collide(sa, sb)) continue;
-        const [ax, ay] = centre(sa.box),
-          [bx, by] = centre(sb.box);
-        const distance = Math.hypot(ax - bx, ay - by);
-        if (distance < nearest) {
-          nearest = distance;
-          best = [a, b];
-        }
-      }
-    if (!best) break;
-    const [a, b] = best;
-    groups[a] = [...groups[a], ...groups[b]].sort((x, y) => x - y);
-    groups = groups.filter((_, i) => i !== b);
-  }
-  return groups.map((members) => {
-    const shown = shownMember(items, members);
-    const alerts = members.filter((i) => items[i].severity > 0).length;
-    return {
-      members,
-      shown,
-      noneWorse: members.every(
-        (i) => compareSeverity(items[i], items[shown]) <= 0,
-      ),
-      alerts,
-      hiddenAlerts: alerts - (items[shown].severity > 0 ? 1 : 0),
-    };
-  });
+/** The cluster of `members`, the shown one first. */
+export function clusterOf(
+  items: ForecastRank[],
+  [shown, ...hidden]: number[],
+): Cluster {
+  const hiddenAlerts = hidden.filter((i) => items[i].severity > 0).length;
+  return {
+    noneWorse: hidden.every(
+      (i) => compareSeverity(items[i], items[shown]) <= 0,
+    ),
+    alerts: hiddenAlerts + (items[shown].severity > 0 ? 1 : 0),
+    hiddenAlerts,
+  };
 }

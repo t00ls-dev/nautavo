@@ -8,8 +8,7 @@ interface MapPoint {
   key: number;
   /** Null: it has no place yet, or its field holds text that is none. */
   coord: Coord | null;
-  name: string;
-  /** What its popup calls it, beside its number. */
+  /** What the map calls it, beside its number: English source text. */
   title: string;
 }
 /** The points of the route, and what may be done to them. */

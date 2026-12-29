@@ -20,7 +20,7 @@ const FIT_GAP = 12;
 const FIT_MIN_SPACE = 48;
 /** The closest the whole route is framed, and a part of it. */
 const ROUTE_ZOOM = 14;
-const PART_ZOOM = 16;
+export const PART_ZOOM = 16;
 
 export function createRouteFit(map: PlannerMap, coords: () => Coord[]) {
   /**

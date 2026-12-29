@@ -351,7 +351,10 @@ test('without the style or WebGL the route still draws with a notice', async ({
   await page.goto(base);
   await expect(page.locator('#map-no-style')).toBeVisible();
   await page.locator('#import').setInputFiles('docs/example.gpx');
-  await expect(page.locator('.route-marker').first()).toBeVisible();
+  // Its ends are one place, so they share a pin.
+  await expect(
+    page.locator('.route-marker:not(.grouped), .route-group').first(),
+  ).toBeVisible();
   // The longer Portuguese notice stays clear of the hint and the map tools.
   await setLanguage(page, 'pt');
   const notice = (await page.locator('#map-no-style').boundingBox())!;

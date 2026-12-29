@@ -5258,6 +5258,75 @@ dialog.nav-notice.account-delete-sheet::after {
 .route-marker:focus-visible .marker-tooltip {
   display: block;
 }
+/* Points of the route that would hide each other, as one pin with their
+   numbers on the place of one of them, and a dot on each other's
+   (src/point-groups.ts). */
+:is(.route-marker, .route-group).grouped {
+  visibility: hidden;
+}
+.route-group {
+  --pin: var(--color-primary);
+}
+.route-group.active,
+[data-map-layer='satellite'] .route-group {
+  --pin: #164e8a;
+}
+.route-group b {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  height: 30px;
+  border: 3px solid #fff;
+  border-radius: 15px;
+  background: var(--pin);
+  box-shadow: 0 2px 5px #0005;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* Its tip, on the place: a corner under the pill, with the pill's edge. */
+.route-group::before {
+  position: absolute;
+  z-index: -1;
+  top: 17px;
+  left: 50%;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border: 3px solid #fff;
+  background: var(--pin);
+  transform: rotate(45deg);
+  content: '';
+}
+.route-group i {
+  position: absolute;
+  z-index: -2;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+  border: 3px solid var(--pin);
+  border-radius: 50%;
+  background: #fff;
+  pointer-events: none;
+}
+.route-group:focus-visible {
+  outline: none;
+}
+.route-group:focus-visible::after {
+  position: absolute;
+  inset: 0 0 8px;
+  border-radius: 15px;
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+  content: '';
+  pointer-events: none;
+}
 /* The handle on the route line that adds a stop (#285): a wide hit area
    around a small ring in the route's color. */
 .route-handle {
@@ -5596,15 +5665,15 @@ input[type='range'].range-input:disabled {
 .maplibregl-marker.weather-marker-clustered {
   display: none;
 }
-/* "+N" on the symbol's top corner away from the route point, inside the
-   marker's area (COUNT_RISE in src/weather-clusters.ts); tapping it zooms in. */
+/* "+N" on a corner of the symbol nothing else is on (COUNT_SIZE in
+   src/weather-clusters.ts holds the widest); tapping it zooms in. */
 .weather-marker-count {
   position: absolute;
   top: -6px;
   right: 0;
   min-width: 24px;
   height: 22px;
-  padding: 0 5px;
+  padding: 0 3px;
   border: 2px solid #536170;
   border-radius: 11px;
   background: #fff;
@@ -5621,14 +5690,12 @@ input[type='range'].range-input:disabled {
 .weather-marker-count[hidden] {
   display: none;
 }
-.weather-marker-return .weather-marker-count,
-.weather-marker-count.flipped {
+.weather-marker-count.at-left {
   right: auto;
   left: 0;
 }
-.weather-marker-return .weather-marker-count.flipped {
-  right: 0;
-  left: auto;
+.weather-marker-count.low {
+  top: 11px;
 }
 /* Hidden samples include alerts: an alert-colored border. */
 .weather-marker-count.has-alerts {
@@ -5915,6 +5982,59 @@ input[type='range'].range-input:disabled {
 .route-mark-icon {
   width: 18px;
   height: 18px;
+}
+/* One that stands for others too, counted on its corner, opens their list. */
+.maplibregl-marker.route-mark[role='button'] {
+  cursor: pointer;
+  pointer-events: auto;
+}
+/* A finger's room around it. */
+.route-mark[role='button']::after {
+  position: absolute;
+  inset: -9px;
+  content: '';
+}
+.route-mark-count {
+  position: absolute;
+  top: -11px;
+  right: -11px;
+  box-sizing: border-box;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 3px;
+  border: 2px solid #536170;
+  border-radius: 10px;
+  background: #fff;
+  color: #1f3a52;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+/* From the crossing to its mark, beside it where a pin or a forecast is. */
+.route-mark-line {
+  position: absolute;
+  z-index: -1;
+  height: 0;
+  margin: -3px 0 0 -2px;
+  border-top: 2px solid var(--route-coloring);
+  box-shadow: 0 0 0 1px #fff;
+  transform-origin: 0 50%;
+}
+.route-mark-line[hidden] {
+  display: none;
+}
+.route-mark-line::before {
+  position: absolute;
+  top: -7px;
+  left: -6px;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--route-coloring);
+  border-radius: 50%;
+  background: #fff;
+  content: '';
 }
 /* Attention (#43): red steep grades, dashed gray where no surface data, over
    the pale road of Crossings; unpaved and dark keep their Surface and
@@ -6351,9 +6471,7 @@ input[type='range'].range-input:disabled {
   height: 16px;
 }
 /* Highest and lowest points of the Elevation row and the peaks of a
-   recorded activity: a label below the point, pointing at it (a peak's may go
-   elsewhere, `.activity-peak`); route point pins stand above the route, so
-   they never cover it. */
+   recorded activity: their value, a label of the point (`.map-label`). */
 .map-extreme-marker {
   overflow: visible;
 }
@@ -6374,26 +6492,11 @@ input[type='range'].range-input:disabled {
   font-weight: 700;
   line-height: 18px;
   white-space: nowrap;
-  /* --shift slides the label inside the map near its edges (#297); the
-     pointer stays on the route point. */
-  transform: translate(calc(-50% + var(--shift, 0px)), 12px);
 }
 /* Trimmed to the digits' cap height, so they centre on the icon and the
    border whatever the font's ascent and descent. */
 .map-extreme > span {
   text-box: trim-both cap alphabetic;
-}
-/* The pointer: a small triangle from the label up to the route point. */
-.map-extreme::before {
-  position: absolute;
-  bottom: 100%;
-  left: clamp(10px, calc(50% - var(--shift, 0px)), calc(100% - 10px));
-  width: 0;
-  height: 0;
-  border: 6px solid transparent;
-  border-bottom-color: var(--extreme);
-  content: '';
-  transform: translateX(-50%);
 }
 .map-extreme svg {
   display: block;
@@ -6404,8 +6507,83 @@ input[type='range'].range-input:disabled {
 .map-extreme svg {
   color: var(--extreme);
 }
+.map-extreme-marker.lowest,
 .map-extreme.lowest {
   --extreme: #0b5ea8;
+}
+/* A label's point, a ring its pointer reaches (`LABEL_GAP`). */
+.map-label-dot::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--extreme);
+  border-radius: 50%;
+  background: #fff;
+  content: '';
+  transform: translate(-50%, -50%);
+}
+/* The label, where `placeLabels` puts it: beside the point with the pointer
+   on it, or farther with a line to it. */
+.map-label {
+  transform: translate(var(--x, 0), var(--y, 0));
+}
+/* The pointer: a small triangle from the label to its point. */
+.map-label::before {
+  position: absolute;
+  bottom: 100%;
+  /* From inside the 2 px border. */
+  left: calc(-1 * var(--x) - 2px);
+  display: none;
+  width: 0;
+  height: 0;
+  border: 6px solid transparent;
+  border-bottom-color: var(--extreme);
+  content: '';
+  transform: translateX(-50%);
+}
+.map-label:is(.below, .above, .right, .left)::before {
+  display: block;
+}
+.map-label.above::before {
+  top: 100%;
+  bottom: auto;
+  border-top-color: var(--extreme);
+  border-bottom-color: transparent;
+}
+.map-label:is(.right, .left)::before {
+  top: 50%;
+  bottom: auto;
+  border-bottom-color: transparent;
+  transform: translateY(-50%);
+}
+.map-label.right::before {
+  right: 100%;
+  left: auto;
+  border-right-color: var(--extreme);
+}
+.map-label.left::before {
+  left: 100%;
+  border-left-color: var(--extreme);
+}
+/* From the point to the label's edge, under the ring and every label; the
+   white edge keeps it readable over the track. */
+.map-label-line {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  z-index: -1;
+  /* A border, which high contrast keeps. */
+  border-top: 2px solid var(--extreme);
+  box-shadow: 0 0 0 1px #fff;
+  transform-origin: 0 50%;
+}
+/* Its point is off the map or under the interface. */
+.map-label.away,
+.map-label-line.away {
+  visibility: hidden;
 }
 /* Elevation of one map point, asked from the point menu. */
 .elevation-point-popup .map-popup-content,
@@ -6477,6 +6655,71 @@ input[type='range'].range-input:disabled {
 }
 .point-popup .map-popup-content {
   width: min(240px, calc(100vw - 112px));
+}
+.point-popup-number.unselected {
+  background: var(--color-primary);
+}
+/* What stands for several places, opened (src/map-list-popup.ts). */
+.map-list-popup .point-popup-actions button {
+  white-space: normal;
+}
+/* A crossing's mark is lower than a pin. */
+.point-popup.crossing-popup {
+  bottom: 26px;
+}
+.map-list {
+  display: grid;
+  max-height: 264px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+.map-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--control);
+  padding: 4px 6px;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0;
+  background: none;
+  font-weight: 500;
+  text-align: left;
+}
+/* Inside the row: the list clips what is around it. */
+.map-list-row:focus-visible {
+  outline-offset: -3px;
+  border-radius: 8px;
+}
+.map-list-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.map-list-detail {
+  flex: none;
+  color: var(--color-text-muted);
+}
+.map-list-row > .button-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  transform: rotate(90deg);
+}
+.map-list-sign {
+  flex: none;
+  color: var(--route-coloring);
+}
+.map-list-sign svg {
+  display: block;
+  width: 20px;
+  height: 20px;
 }
 /* The trash zone while a route point is dragged: drop the point on it. */
 .map-trash {
@@ -7219,73 +7462,6 @@ body.activity-open #fit {
 }
 .activity-peak-altitude {
   --extreme: #74420b;
-}
-/* A peak's point, a ring the label's pointer reaches (`LABEL_GAP`). */
-.activity-peak-dot::before {
-  position: absolute;
-  top: 0;
-  left: 0;
-  box-sizing: border-box;
-  width: 12px;
-  height: 12px;
-  border: 3px solid var(--extreme);
-  border-radius: 50%;
-  background: #fff;
-  content: '';
-  transform: translate(-50%, -50%);
-}
-/* Its label, where `placeLabels` puts it: beside the point with the pointer
-   on it, or farther with a line to it. */
-.activity-peak {
-  transform: translate(var(--x, 0), var(--y, 0));
-}
-.activity-peak::before {
-  display: none;
-}
-.activity-peak:is(.below, .above)::before {
-  /* From inside the 2 px border. */
-  left: calc(-1 * var(--x) - 2px);
-}
-.activity-peak:is(.below, .above, .right, .left)::before {
-  display: block;
-}
-.activity-peak.above::before {
-  top: 100%;
-  bottom: auto;
-  border-top-color: var(--extreme);
-  border-bottom-color: transparent;
-}
-.activity-peak:is(.right, .left)::before {
-  top: 50%;
-  bottom: auto;
-  border-bottom-color: transparent;
-  transform: translateY(-50%);
-}
-.activity-peak.right::before {
-  right: 100%;
-  left: auto;
-  border-right-color: var(--extreme);
-}
-.activity-peak.left::before {
-  left: 100%;
-  border-left-color: var(--extreme);
-}
-/* From the point to the label's edge, under the ring and every label; the
-   white edge keeps it readable over the track. */
-.activity-peak-line {
-  position: absolute;
-  top: -1px;
-  left: 0;
-  z-index: -1;
-  /* A border, which high contrast keeps. */
-  border-top: 2px solid var(--extreme);
-  box-shadow: 0 0 0 1px #fff;
-  transform-origin: 0 50%;
-}
-/* Its point is off the map or under the interface. */
-.activity-peak.away,
-.activity-peak-line.away {
-  visibility: hidden;
 }
 .activity-actions {
   display: grid;

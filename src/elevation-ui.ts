@@ -4,8 +4,14 @@ import {
   type MapMarker,
   type PlannerMap,
 } from './planner-map';
-import { boxIn, coverBoxes } from './map-covers';
+import type { Arranger } from './map-arranger';
 import { lineFeature, RANK } from './map-features';
+import {
+  mapLabel,
+  measureLabel,
+  showLabel,
+  type MapLabelBox,
+} from './map-label';
 import { countdown, retryIn, UsageLimitError } from './open-meteo-budget';
 import { detectClimbs, hardestClimb, type Climb } from './climbs';
 import type { Coord, Route, State } from './core';
@@ -64,9 +70,6 @@ const SETTLE_MS = 2000;
  */
 const SAME_SUMMIT = 500;
 
-/** Room a height's label keeps from the map's edges and tools, px. */
-const EXTREME_EDGE = 8;
-
 export function setupElevation(
   map: PlannerMap,
   deps: {
@@ -76,6 +79,7 @@ export function setupElevation(
     recorded: (route: Route) => (number | null)[][] | undefined;
     /** The device's average speed in km/h, for climb passage times. */
     speed: () => number;
+    arranger: Arranger;
     /** Frames coordinates on the map, clear of the interface over it. */
     focus: (coords: Coord[]) => void;
     /** Another explicit user choice needs the profile (the Grade coloring). */
@@ -118,37 +122,25 @@ export function setupElevation(
       climbMarks.clearLayers();
     },
   };
-  // Highest and lowest points of the profile, while the row is open: labels
-  // below the route (route point pins stand above it), over the chosen climb.
+  // Highest and lowest points of the profile, while the row is open: each a
+  // ring on the point and its label beside it (src/map-arranger.ts).
   const extremesLayer = group();
-  /** The labels on the map, slid sideways to stay inside it (#297). */
-  let extremeChips: HTMLElement[] = [];
-  function keepExtremesInside() {
-    const { container } = map,
-      covers = coverBoxes(container);
-    for (const chip of extremeChips) {
-      chip.style.removeProperty('--shift');
-      const { left, top, right, bottom } = boxIn(container, chip);
-      // Clear of the map's tools too, where one is beside it.
-      const end = covers
-        .filter((cover) => cover.top < bottom && cover.bottom > top)
-        .filter((cover) => cover.left > (left + right) / 2)
-        .reduce((least, cover) => Math.min(least, cover.left), map.size().x);
-      const shift =
-        Math.max(0, EXTREME_EDGE - left) ||
-        Math.min(0, end - EXTREME_EDGE - right);
-      if (shift) chip.style.setProperty('--shift', `${shift}px`);
-    }
-  }
-  // Measured in the next frame: markers take their new place after this
-  // listener runs.
-  let framed = 0;
-  map.on('move', () => {
-    if (!extremeChips.length || framed) return;
-    framed = requestAnimationFrame(() => {
-      framed = 0;
-      keepExtremesInside();
-    });
+  let extremeLabels: (MapLabelBox & { coord: Coord })[] = [];
+  const clearExtremes = () => {
+    extremesLayer.clearLayers();
+    extremeLabels = [];
+  };
+  deps.arranger.join({
+    labels: {
+      read: () => {
+        // Not before they show: an activity or a map to come hides them.
+        for (const label of extremeLabels)
+          if (!label.width) measureLabel(label);
+        return extremeLabels;
+      },
+      draw: (places) =>
+        places.forEach((place, i) => showLabel(extremeLabels[i], place)),
+    },
   });
   let selected = -1,
     settle: ReturnType<typeof setTimeout> | undefined,
@@ -378,7 +370,7 @@ export function setupElevation(
             className: 'chart-cursor',
             size: [16, 16],
             anchor: [8, 8],
-            z: 2,
+            z: 5,
           }),
         );
     };
@@ -413,8 +405,7 @@ export function setupElevation(
    * from assistive technology.
    */
   function showExtremes(index: ReturnType<typeof indexTrack>) {
-    extremesLayer.clearLayers();
-    extremeChips = [];
+    clearExtremes();
     const levelledProfile = shown();
     const extremes =
       levelledProfile && details.open && elevationExtremes(levelledProfile);
@@ -430,18 +421,20 @@ export function setupElevation(
       const text = document.createElement('span');
       text.textContent = elevationLabel(point.ele, units(), locale());
       chip.append(icon('summit'), text);
-      extremeChips.push(chip);
+      const { html, ...label } = mapLabel(chip);
+      extremeLabels.push({ ...label, coord: at.coord });
       extremesLayer.add(
         map.marker(at.coord, {
-          className: 'map-extreme-marker',
-          html: chip,
+          className: `map-extreme-marker map-label-dot ${kind}`,
+          html,
           size: [0, 0],
           anchor: [0, 0],
-          z: 4,
+          // Its ring is over a pin's tip, and off its number.
+          z: 7,
         }),
       );
     }
-    keepExtremesInside();
+    deps.arranger.now();
   }
 
   /**
@@ -687,7 +680,8 @@ export function setupElevation(
           className: 'climb-start',
           size: [16, 16],
           anchor: [8, 8],
-          z: 1,
+          z: 5,
+          apart: true,
         }),
       );
     // The highest point's label already marks a summit there: one mark only.
@@ -704,7 +698,8 @@ export function setupElevation(
           html: svg,
           size: [26, 26],
           anchor: [13, 13],
-          z: 1,
+          z: 5,
+          apart: true,
         }),
       );
     }
@@ -734,7 +729,8 @@ export function setupElevation(
       }
       cursorLayer.clearLayers();
       climbLayer.clearLayers();
-      extremesLayer.clearLayers();
+      clearExtremes();
+      deps.arranger.soon();
     }
   });
   retry.onclick = () => void load();
@@ -750,7 +746,8 @@ export function setupElevation(
       message('');
       cursorLayer.clearLayers();
       climbLayer.clearLayers();
-      extremesLayer.clearLayers();
+      clearExtremes();
+      deps.arranger.soon();
       chart.replaceChildren();
       stats.replaceChildren();
       cancelWait();

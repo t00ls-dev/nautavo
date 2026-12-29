@@ -1,10 +1,12 @@
 import type { ExpressionSpecification } from 'maplibre-gl';
 import type { Activity } from './activity';
 import type { Coord, Route } from './core';
+import { setupCrossingMarks, type CrossingAt } from './crossing-marks';
 import { byId as $, classVariable, text } from './dom';
 import { liveRegion } from './live-region';
+import type { Arranger } from './map-arranger';
 import { mapCorner } from './map-corner';
-import type { MapMarker, PlannerMap } from './planner-map';
+import type { PlannerMap } from './planner-map';
 import { lineFeature, RANK } from './map-features';
 import { sliceByRanges, type Range } from './route-slices';
 import { translateDocument } from './i18n';
@@ -61,7 +63,7 @@ export interface Coloring {
    */
   legendFocus?(kind: string): Coord[];
   /** Places drawn on the route with an icon while the coloring is shown. */
-  marks?(route: Route): { kind: string; coord: Coord; icon: IconName }[];
+  marks?(route: Route): CrossingAt[];
   /**
    * What the legend says while its data is not drawn yet (loading, or a
    * failure with Try again); null once it is.
@@ -147,30 +149,15 @@ export function setupRouteOverlays(
     };
     /** The recorded activity open in the activity view, if any. */
     activity?: () => Activity | null;
+    arranger: Arranger;
     /** Frames coordinates on the map, clear of the interface over it. */
-    focus?: (coords: Coord[]) => void;
+    focus: (coords: Coord[]) => void;
   },
 ) {
   /** The active coloring's marks on the map. */
-  let marks: MapMarker[] = [];
-  function drawMarks(coloring: Coloring | undefined, route: Route | null) {
-    for (const mark of marks) mark.remove();
-    marks = [];
-    if (!coloring?.marks || !route || activity()) return;
-    for (const { kind, coord, icon: name } of coloring.marks(route)) {
-      const body = icon(name);
-      body.classList.add('route-mark-icon');
-      marks.push(
-        map.marker(coord, {
-          className: `route-mark route-coloring-${kind}`,
-          html: body,
-          size: [30, 30],
-          anchor: [15, 15],
-          z: 4,
-        }),
-      );
-    }
-  }
+  const marks = setupCrossingMarks(map, deps);
+  const drawMarks = (coloring: Coloring | undefined, route: Route | null) =>
+    marks.show((!activity() && route && coloring?.marks?.(route)) || []);
   // Above the route line, below marks and highlighted stretches.
   const setLines = map.overlay(COLORING_OVERLAY, RANK.coloring, () => [
     {
@@ -477,7 +464,7 @@ export function setupRouteOverlays(
       return;
     }
     // A kind with places to show is a button that frames them.
-    const focus = !!coloring.legendFocus && !!deps.focus;
+    const focus = !!coloring.legendFocus;
     const items = () =>
       coloring.legend.map(({ kind, label, icon: name }) => {
         const item = document.createElement(focus ? 'button' : 'span');
@@ -490,7 +477,7 @@ export function setupRouteOverlays(
         if (focus) {
           (item as HTMLButtonElement).type = 'button';
           item.classList.add('route-legend-focus');
-          item.onclick = () => deps.focus!(coloring.legendFocus!(kind));
+          item.onclick = () => deps.focus(coloring.legendFocus!(kind));
         }
         return item;
       });

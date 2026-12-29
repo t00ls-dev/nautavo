@@ -153,6 +153,13 @@ import navi from '../../brand/navi.webp?url';
     leaves with the Delete key.
   </p>
   <p>
+    Points at the same place, as on a round trip, or too close together for the
+    map to show apart, share one pin with their numbers (1 · 3, or 2–5), and a
+    dot marks each place beside it. Tap the pin to list them, and choose one to
+    move or remove it on its own; Zoom in to separate them brings the map closer
+    until those at different places have their own pins.
+  </p>
+  <p>
     The route is calculated on its own after every change; when a calculation
     fails, Try again repeats it. A slow server is still awaited: after 8 seconds
     the status says so and offers Cancel, and any change to the route replaces
@@ -550,14 +557,15 @@ import navi from '../../brand/navi.webp?url';
     Selecting a card centers the map on its point and collapses the mobile
     panel; Enter and Space work too. On a road the route uses both ways, such as
     an out-and-back or a round trip, each card says Outbound or Return, and
-    return icons hang to the left of their point so both passes stay visible.
+    return icons hang to the left of their point, so both passes stay visible.
+    An icon moves to another side of its point when something else is there.
   </p>
   <p>
-    When the map is zoomed out, icons that would cover each other show as one:
-    the worst alert among them, otherwise a start, stop or destination,
-    otherwise the worst weather, with a +N count of the others (a red border
-    when they include alerts). Tap the count, or zoom in, to see them all; the
-    cards always list every sample.
+    Where there is no room for all the icons, as when the map is zoomed out,
+    some show as one: the worst alert among them, otherwise a start, stop or
+    destination, otherwise the worst weather, with a +N count of the others (a
+    red border when they include alerts). Tap the count, or zoom in, to see them
+    all; the cards always list every sample.
   </p>
   <p>
     Speed changes recalculate locally if coverage permits; use Try again if the
@@ -706,11 +714,12 @@ import navi from '../../brand/navi.webp?url';
   </p>
   <p>
     While Elevation is open, the map marks the highest and lowest points of the
-    route with their altitude. To check any point on the map, choose Elevation
-    here in the point menu: that one point is sent to Open-Meteo, only on that
-    choice, and its approximate altitude from the same terrain model appears at
-    the point. Values near cliffs, buildings or water can be off. A tap on the
-    map or the close button dismisses it.
+    route with their altitude, on a line to the point where there is no room
+    beside it. To check any point on the map, choose Elevation here in the point
+    menu: that one point is sent to Open-Meteo, only on that choice, and its
+    approximate altitude from the same terrain model appears at the point.
+    Values near cliffs, buildings or water can be off. A tap on the map or the
+    close button dismisses it.
   </p>
   <h3 id="navigate-en">Navigate</h3>
   <p>
@@ -1075,13 +1084,14 @@ import navi from '../../brand/navi.webp?url';
   <p>
     Choose Crossings in Route coloring to see the bridges (blue), tunnels (dark,
     dotted) and ferries (purple, dashed) on the route, with an icon on the line
-    for each tunnel, ferry, toll, gate and border crossing. The legend gives how
-    many of each there are and the length of the bridges, tunnels and ferries;
-    tap one to see them on the map. A legend too long for one line shows a
-    summary instead; tap it to open the list. Crossings come from the same
-    request as Surface, made once for both when you choose either coloring. They
-    come from OpenStreetMap: a crossing not mapped there does not show, and a
-    parallel road can be matched by mistake, so check before you leave. The
+    for each tunnel, ferry, toll, gate and border crossing. Those too close
+    together show as one icon with a +N count: tap it to list them. The legend
+    gives how many of each there are and the length of the bridges, tunnels and
+    ferries; tap one to see them on the map. A legend too long for one line
+    shows a summary instead; tap it to open the list. Crossings come from the
+    same request as Surface, made once for both when you choose either coloring.
+    They come from OpenStreetMap: a crossing not mapped there does not show, and
+    a parallel road can be matched by mistake, so check before you leave. The
     booklet you print lists them too once the coloring has loaded them.
   </p>
   <h3 id="shoulder-en">Shoulder</h3>

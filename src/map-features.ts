@@ -41,6 +41,15 @@ export const RANK = {
   highlight: 50,
 } as const;
 
+/** Makes Enter and Space press an element that is a button by its role. */
+export function clickByKeys(element: HTMLElement) {
+  element.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    if (!event.repeat) element.click();
+  });
+}
+
 /**
  * Keeps clicks, drags and wheel on a control from reaching the map. Pointer
  * events still bubble, so menus close on a press outside them.

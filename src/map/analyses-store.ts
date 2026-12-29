@@ -7,7 +7,7 @@ type Analyses = ReturnType<typeof setupRouteAnalyses>;
 /** What the analyses take from the app, all but how the map is framed. */
 type AnalysedApp = Omit<
   Parameters<typeof setupRouteAnalyses>[1],
-  'fit' | 'focus'
+  'arranger' | 'fit' | 'focus'
 >;
 export interface AnalysesView {
   /** Meters climbed, null until the profile is asked for and known. */

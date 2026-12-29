@@ -8,10 +8,15 @@ import {
   placeLabels,
   shorterPlaces,
   squareAt,
-  type LabelPlace,
 } from './label-places';
 import { coverBoxes, coverParts, mapCovers } from './map-covers';
 import { routeLineColor } from './map-layers';
+import {
+  mapLabel,
+  measureLabel,
+  showLabel,
+  type MapLabelBox,
+} from './map-label';
 import type { Box, MapMarker, PlannerMap } from './planner-map';
 import { lineFeature, RANK } from './map-features';
 import { COLORING_OVERLAY } from './route-overlays';
@@ -44,16 +49,8 @@ const SHORTER_LINES = 60;
 /** Width of each end's mark, px. */
 const END_SIZE = { start: 14, end: 22 };
 
-/** A peak's label with the line that ties it to its point. */
-interface PeakLabel {
-  coord: Coord;
-  chip: HTMLElement;
-  line: HTMLElement;
-  /** The label's size, read when it changes. */
-  width: number;
-  height: number;
-  now: LabelPlace | null;
-}
+/** A peak's label and where its point is. */
+type PeakLabel = MapLabelBox & { coord: Coord };
 
 /**
  * The recorded track of an open activity on the map, with its ends and its
@@ -111,21 +108,18 @@ export function setupActivityMap(map: PlannerMap, locale: () => string) {
     peakLabels = [];
     return shown.map(({ peak, coord }) => {
       const chip = document.createElement('span');
-      chip.className = `map-extreme activity-peak activity-peak-${peak.kind}`;
+      chip.className = `map-extreme activity-peak-${peak.kind}`;
       chip.append(
         icon(PEAK_ICONS[peak.kind]),
         text('span', peakLabel(peak, locale())),
       );
       chip.setAttribute('aria-hidden', 'true');
-      const line = document.createElement('span');
-      line.className = 'activity-peak-line';
-      const html = document.createDocumentFragment();
-      html.append(line, chip);
-      peakLabels.push({ coord, chip, line, width: 0, height: 0, now: null });
+      const { html, ...label } = mapLabel(chip);
+      peakLabels.push({ ...label, coord });
       return map.marker(coord, {
         // The point itself, a small ring in the peak's color (as in the
         // share image), under its label.
-        className: `map-extreme-marker activity-peak-dot activity-peak-${peak.kind}`,
+        className: `map-extreme-marker map-label-dot activity-peak-${peak.kind}`,
         html,
         size: [0, 0],
         anchor: [0, 0],
@@ -139,10 +133,7 @@ export function setupActivityMap(map: PlannerMap, locale: () => string) {
 
   /** The labels' sizes and the interface over the map, as they are now. */
   function measure() {
-    // Not `offsetWidth`: it rounds the half pixels of a label's text away.
-    for (const label of peakLabels)
-      ({ width: label.width, height: label.height } =
-        label.chip.getBoundingClientRect());
+    for (const label of peakLabels) measureLabel(label);
     covers = coverBoxes(map.container);
   }
   /**
@@ -181,21 +172,7 @@ export function setupActivityMap(map: PlannerMap, locale: () => string) {
       shorter === undefined
         ? placeLabels(labels, ...around)
         : shorterPlaces(labels, shorter, ...around);
-    places?.forEach((place, i) => showPeak(peakLabels[i], place));
-  }
-  function showPeak(label: PeakLabel, place: LabelPlace | null) {
-    const { chip, line } = label;
-    chip.classList.toggle('away', !place);
-    line.classList.toggle('away', !place || !!place.side);
-    if (!place || place === label.now) return;
-    label.now = place;
-    for (const side of ['below', 'above', 'right', 'left'])
-      chip.classList.toggle(side, side === place.side);
-    chip.style.setProperty('--x', `${place.x}px`);
-    chip.style.setProperty('--y', `${place.y}px`);
-    const { x, y } = place.end;
-    line.style.width = `${Math.hypot(x, y)}px`;
-    line.style.transform = `rotate(${Math.atan2(y, x)}rad)`;
+    places?.forEach((place, i) => showLabel(peakLabels[i], place));
   }
   function measureAndPlace() {
     if (!peakLabels.length) return;
