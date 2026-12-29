@@ -4097,7 +4097,11 @@ dialog.nav-notice.account-delete-sheet::after {
   }
   /* As tall as the ways to start need, leaving the map the rest. */
   .planner.plan-empty {
-    --sheet-half: min(364px, max(276px, calc(var(--app-h) - 310px)));
+    --sheet-half: min(
+      364px,
+      calc(0.55 * var(--app-h)),
+      max(276px, calc(var(--app-h) - 310px))
+    );
   }
   body.plan-empty #route-panel {
     padding-bottom: 16px;

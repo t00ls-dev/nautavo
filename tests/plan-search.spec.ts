@@ -416,6 +416,10 @@ const badlyPressed = (page: Page, selector: string) =>
   }, selector);
 
 for (const [width, height] of [
+  [320, 501],
+  [360, 510],
+  [360, 535],
+  [360, 540],
   [390, 560],
   [320, 568],
   [390, 844],
