@@ -1,6 +1,6 @@
 ---
 import Head from '../components/Head.astro';
-import '../home/home.css';
+import style from '../home/home.css?url';
 import icon from '../brand/icon.svg?url';
 import wordmark from '../brand/wordmark.svg?url';
 import { homeImage } from '../home/images';
@@ -15,6 +15,7 @@ const terrain = (format: string) =>
   <head>
     <meta charset="utf-8" />
     <Head page="home" type="website" />
+    <link rel="stylesheet" href={style} />
     <script src="../home/home.ts"></script>
   </head>
   <body class="home">
