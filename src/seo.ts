@@ -18,6 +18,10 @@ const area = (en: string, pt: string) =>
 /** The title and the description of each page, by language. */
 export const texts = {
   app,
+  home: {
+    en: ['Nautavo: Route Planner', app.en[1]],
+    pt: ['Nautavo: Planejador de rotas', app.pt[1]],
+  },
   saved: area('Saved', 'Salvos'),
   account: area('My account', 'Minha conta'),
   settings: area('Settings', 'Ajustes'),
@@ -124,6 +128,7 @@ const SITE = import.meta.env.SITE_URL;
  */
 const PATHS = {
   app: 'plan',
+  home: '',
   saved: 'plan',
   account: 'plan',
   settings: 'plan',

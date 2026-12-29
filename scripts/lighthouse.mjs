@@ -37,7 +37,7 @@ if (!paths.includes(APP)) throw new Error('The sitemap must list the app.');
 // `help?lang=pt` becomes `help-pt`; Plan is `app`.
 const pageName = (path) => {
   const url = new URL(path, 'https://site.invalid/');
-  const name = url.pathname
+  const name = (url.pathname === '/' ? '/home' : url.pathname)
     .slice(1)
     .replace(/\.html$/, '')
     .replace(/^plan$/, 'app');

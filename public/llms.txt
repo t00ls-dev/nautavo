@@ -6,6 +6,7 @@ Along a route, Nautavo shows the weather at the time you pass each place, the el
 
 ## Pages
 
+- [Home](https://nautavo.com/): an introduction to planning routes in Nautavo
 - [Nautavo](https://nautavo.com/plan): the route planner
 - [Help](https://nautavo.com/help): how to plan, edit, import, export, print, navigate and share routes
 - [What's new](https://nautavo.com/changelog): the latest changes to Nautavo, newest first
@@ -25,6 +26,7 @@ Along a route, Nautavo shows the weather at the time you pass each place, the el
 
 ## Portuguese
 
+- [Home](https://nautavo.com/?lang=pt)
 - [Nautavo](https://nautavo.com/plan?lang=pt): o planejador de rotas
 - [Ajuda](https://nautavo.com/help?lang=pt)
 - [Novidades](https://nautavo.com/changelog?lang=pt)
