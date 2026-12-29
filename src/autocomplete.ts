@@ -248,11 +248,15 @@ export function addressAutocomplete(
             requestVersion !== version ||
             !config.valid() ||
             !input.isConnected ||
-            input.value.trim() !== query ||
-            // The keyboard put down, the search of a phone goes on.
-            (document.activeElement !== input && !config.kept?.())
+            input.value.trim() !== query
           )
             return;
+          // The keyboard put down, the search of a phone goes on. A field
+          // left, as one no longer the search's screen, ends it.
+          if (document.activeElement !== input && !config.kept?.()) {
+            leave();
+            return;
+          }
           addPlaces(results);
           config.completed(results.length);
         })

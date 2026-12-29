@@ -468,6 +468,42 @@ describe('the page', () => {
     ).toEqual(['wanted']);
   });
 
+  it('ends a sent search that was left, keeping the spacing', async () => {
+    vi.useFakeTimers({ now: 5_000_000 });
+    const sent: [string, number][] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, { signal }: RequestInit) => {
+        const q = new URL(url, 'https://nautavo.example').searchParams.get('q');
+        sent.push([q!, Date.now()]);
+        // A server that never answers the first.
+        return q === 'silent'
+          ? new Promise<Response>((_, reject) =>
+              signal!.addEventListener('abort', () =>
+                reject(signal!.reason as Error),
+              ),
+            )
+          : Promise.resolve(Response.json([]));
+      }),
+    );
+    let current = true;
+    const left = searchAddress(
+      'Silent',
+      NOMINATIM_URL,
+      undefined,
+      false,
+      () => current,
+    );
+    const dropped = expect(left).rejects.toMatchObject({ name: 'AbortError' });
+    await vi.advanceTimersByTimeAsync(2000);
+    current = false;
+    const wanted = searchAddress('Wanted next', NOMINATIM_URL);
+    await vi.advanceTimersByTimeAsync(2000);
+    await Promise.all([dropped, wanted]);
+    expect(sent.map(([q]) => q)).toEqual(['silent', 'wanted next']);
+    expect(sent[1][1] - sent[0][1]).toBeGreaterThanOrEqual(1100);
+  });
+
   it('lists an address by its street and number, and says it is not exact', async () => {
     const entry = (number?: string) => ({
       display_name: 'As the service writes it',

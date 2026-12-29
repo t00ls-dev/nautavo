@@ -1,6 +1,6 @@
 import { onControl } from './app-nav';
 import { FIELD } from './focus-ring';
-import { isTap, type TouchAt } from './tap-hold';
+import { isTap, near, type TouchAt } from './tap-hold';
 
 /** The field that kept the focus when its keyboard was put down. */
 let putDown: Element | null = null;
@@ -46,9 +46,6 @@ export function watchKeyboard(): void {
 const TAKES =
   'a, button, input, textarea, select, label, summary, [role="button"], ' +
   '[role="option"], [contenteditable]';
-/** A finger held this long (ms) selects rather than taps. */
-const HELD = 500;
-
 /** Whether a drag from `target` has something to scroll, along `axis`. */
 function scrolls(target: Element | null, axis: 'x' | 'y'): boolean {
   const [whole, shown, overflow] =
@@ -106,8 +103,9 @@ function putDownByTouch(): void {
       const target = event.target as Element;
       if (target === typing || getSelection()?.type === 'Range') return;
       const up = at(event);
-      if (isTap(from, up)) {
-        if (up.time - from.time >= HELD || target.closest(TAKES)) return;
+      // Still in place: a tap, or a finger held, which is no drag.
+      if (near(from, up)) {
+        if (!isTap(from, up) || target.closest(TAKES)) return;
       } else {
         // In a field, a drag moves the caret or the text.
         if (target.closest('input, textarea, [contenteditable]')) return;

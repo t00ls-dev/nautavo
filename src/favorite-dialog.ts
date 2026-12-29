@@ -61,7 +61,7 @@ export function favoriteDialog(services: {
   /** Photon server, map center and Nominatim search, as the points use. */
   base: () => string;
   center: () => Coord;
-  search: (query: string) => Promise<SearchResult[]>;
+  search: (query: string, isCurrent: () => boolean) => Promise<SearchResult[]>;
   /** The device's position, after the tap that asks for it. */
   locate: () => Promise<Coord>;
   /** Lets the user refine an approximate result on the planner's map. */
@@ -211,28 +211,30 @@ export function favoriteDialog(services: {
     const left = () =>
       !asking(edit) || where.value.trim() !== query || locating();
     wait('Searching…');
-    void services.search(query).then(
-      (found) => {
-        if (left()) return;
-        wait(found.length ? 'Choose a place.' : '');
-        if (!found.length)
-          return fail(
-            'No address found. Try a nearby street, city, or coordinates.',
+    void services
+      .search(query, () => !left())
+      .then(
+        (found) => {
+          if (left()) return;
+          wait(found.length ? 'Choose a place.' : '');
+          if (!found.length)
+            return fail(
+              'No address found. Try a nearby street, city, or coordinates.',
+            );
+          results.replaceChildren(
+            ...found.map((r) => {
+              const button = document.createElement('button');
+              button.type = 'button';
+              placeOption(button, r);
+              button.onclick = () => chooseResult(r);
+              return button;
+            }),
           );
-        results.replaceChildren(
-          ...found.map((r) => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            placeOption(button, r);
-            button.onclick = () => chooseResult(r);
-            return button;
-          }),
-        );
-      },
-      () => {
-        if (!left()) fail('Search is unavailable right now.');
-      },
-    );
+        },
+        () => {
+          if (!left()) fail('Search is unavailable right now.');
+        },
+      );
   });
   // Home and Work fill an empty name, or replace the other's default.
   for (const k of kinds)

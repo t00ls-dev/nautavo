@@ -242,7 +242,7 @@ function readAddress(query: string): Asked {
         FLOOR.has(after) ||
         after === 'de' ||
         // A postcode before its city, as in much of Europe.
-        (p > 0 && i === 0 && /^\d{5}$/.test(number) && after !== undefined)
+        (p > 0 && i === 0 && /^\d{5,}$/.test(number) && after !== undefined)
       )
         return;
       (HOUSE.has(before) ? houses : at).push({ part: p, i, number });
@@ -386,6 +386,27 @@ function names(asked: string[], name: string): boolean {
   return (
     needed.length > 0 &&
     needed.every((word) => asked.some((typed) => writes(typed, word)))
+  );
+}
+
+/** Whether `name` has a number asked for beside the same word as the text. */
+function hasNumberedName(
+  words: string[],
+  numbers: string[],
+  name: string,
+): boolean {
+  const own = wordsOf(name);
+  return numbers.some((number) =>
+    words.some(
+      (word, i) =>
+        word === number &&
+        own.some(
+          (other, j) =>
+            other === number &&
+            ((i > 0 && own[j - 1] === words[i - 1]) ||
+              (i === 0 && j === 0 && own[1] === words[1])),
+        ),
+    ),
   );
 }
 
@@ -823,11 +844,24 @@ export function rankPlaces(
       names(words, name);
     const complete =
       known || (isAsked && (hasNumber || (wanted === undefined && !number)));
+    // A name that has the number beside the word typed with it, as Terminal 2
+    // Galeão does.
+    const inName =
+      !isStreet &&
+      (!number || !inStreet) &&
+      hasNumberedName(words, numbers, name);
+    // Five digits with no street typed are the postcode of the city found.
+    const postcode =
+      !asked.told &&
+      place.kind === 'region' &&
+      numbers.every((n) => /^\d{5,}$/.test(n));
     // Whatever else was found, a district or a shop, has not the number.
     const approximate =
       numbers.length > 0 &&
       !(complete && (known || isSure)) &&
-      !(isSure && wanted === undefined);
+      !(isSure && wanted === undefined) &&
+      !inName &&
+      !postcode;
     const address = distinct([street, street && number]).join(', ');
     // An address asked for is listed as one, with the shop there below it.
     const byAddress =
@@ -990,8 +1024,10 @@ const SAME_PLACE = 150;
  * one address, or with no address telling them apart, close together.
  */
 function samePlace(a: FoundPlace, b: FoundPlace): boolean {
-  if (a.number && b.number && fold(a.street) === fold(b.street))
-    return fold(a.number) === fold(b.number);
+  if (a.number && b.number && a.street && b.street)
+    return (
+      fold(a.number) === fold(b.number) && fold(a.street) === fold(b.street)
+    );
   return meters(a.coord, b.coord) <= SAME_PLACE;
 }
 

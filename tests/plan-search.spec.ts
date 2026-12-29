@@ -1363,6 +1363,26 @@ test('a touch outside the field puts the keyboard down, and keeps the search and
   await field(page).fill('Ru');
   await field(page).tap();
   await expect(field(page)).toBeFocused();
+  // A finger held, as to select text, is neither a tap nor a drag. Emulated,
+  // it sends a mouse press which alone would move the focus: held back, only
+  // the app could.
+  await page.evaluate(() =>
+    document.addEventListener('mousedown', (event) => event.preventDefault(), {
+      capture: true,
+      once: true,
+    }),
+  );
+  const session = await page.context().newCDPSession(page);
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [blank],
+  });
+  await page.waitForTimeout(600);
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  });
+  await expect(field(page)).toBeFocused();
   await page.touchscreen.tap(blank.x, blank.y);
   await expect(field(page)).not.toBeFocused();
   await expect(screen(page)).toBeVisible();
@@ -1374,9 +1394,7 @@ test('a touch outside the field puts the keyboard down, and keeps the search and
   await expect(screen(page)).toBeVisible();
 });
 
-test('scrolling the suggestions or selecting keeps the keyboard up', async ({
-  browser,
-}) => {
+test('scrolling the suggestions keeps the keyboard up', async ({ browser }) => {
   const page = await plan(browser, { size: { width: 360, height: 640 } });
   const keyboard = await onScreenKeyboard(page);
   await field(page).tap();
@@ -1394,17 +1412,19 @@ test('scrolling the suggestions or selecting keeps the keyboard up', async ({
   await swipe(page, { x: 180, y: 320 }, { x: 180, y: 180 });
   await expect.poll(scrolled).toBe(true);
   await expect(field(page)).toBeFocused();
-  // Held long, as to select text.
-  await field(page).fill('Ru');
-  const session = await page.context().newCDPSession(page);
-  await session.send('Input.dispatchTouchEvent', {
-    type: 'touchStart',
-    touchPoints: [{ x: 180, y: 320 }],
-  });
-  await page.waitForTimeout(600);
-  await session.send('Input.dispatchTouchEvent', {
-    type: 'touchEnd',
-    touchPoints: [],
-  });
-  await expect(field(page)).toBeFocused();
+});
+
+test('suggestions for a field left as the window widens say no more that they are sought', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  const release = await holdAnswers(page);
+  await field(page).tap();
+  await field(page).fill(TYPED);
+  await expect(message(page)).toHaveText('Searching…');
+  await field(page).blur();
+  await page.setViewportSize(COMPUTER);
+  await expect(screen(page)).toHaveCount(0);
+  release();
+  await expect(page.locator('#status')).toHaveText(EMPTY);
 });

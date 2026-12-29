@@ -25,6 +25,9 @@ interface FoundEntry {
   place: FoundPlace | null;
 }
 const searching = new RequestQueue(1100);
+/** The address search on its way to the server, ended if another is asked for
+ * once it was left. */
+let sent: { key: string; wanted: () => boolean; end: () => void } | null = null;
 /** Answers are kept as they came and ranked each time: the map moves, and the
  * device does. */
 const cache = new Map<string, FoundEntry[]>();
@@ -65,9 +68,10 @@ function geocode(
   kind: GeocodeKind,
   params: URLSearchParams,
   base: string,
+  signal?: AbortSignal,
 ): Promise<unknown> {
   const query = geocodeQuery(kind, params) ?? params;
-  return json(`${serverUrl(base)}/${kind}?${query}`, 'nominatim');
+  return json(`${serverUrl(base)}/${kind}?${query}`, 'nominatim', signal);
 }
 /** Half the side of the area an address search prefers, in degrees. */
 const AREA = 1;
@@ -89,8 +93,9 @@ function areaRound([lat, lon]: Coord): string {
 /**
  * The addresses Nominatim finds, asked for only by Enter or a button. What is
  * near `center` comes first; with `elsewhere`, the area is not sent and the
- * rest of the world comes first. A search still waiting its turn is dropped,
- * unsent, when `isCurrent` says it was left behind.
+ * rest of the world comes first. When `isCurrent` says it was left behind, a
+ * search still waiting its turn is dropped, unsent, and one already sent is
+ * ended as another is asked for. The spacing between requests stays.
  */
 export async function searchAddress(
   query: string,
@@ -101,6 +106,7 @@ export async function searchAddress(
 ): Promise<SearchResult[]> {
   const viewbox = center ? areaRound(center) : '';
   const key = JSON.stringify([base, searchText(query), viewbox, elsewhere]);
+  if (sent && sent.key !== key && !sent.wanted()) sent.end();
   const found =
     cache.get(key) ??
     (await nominatim(async () => {
@@ -112,7 +118,21 @@ export async function searchAddress(
         'accept-language': 'en',
         ...(viewbox && !elsewhere && { viewbox }),
       });
-      const d = await geocode('search', params, base);
+      const controller = new AbortController();
+      const flight = {
+        key,
+        wanted: isCurrent ?? (() => true),
+        end: () => controller.abort(),
+      };
+      sent = flight;
+      const d = await geocode(
+        'search',
+        params,
+        base,
+        controller.signal,
+      ).finally(() => {
+        if (sent === flight) sent = null;
+      });
       if (!Array.isArray(d))
         throw new Error('The search server returned an invalid response.');
       // Each entry is untrusted, as Photon's are: an incomplete one is

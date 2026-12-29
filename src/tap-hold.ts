@@ -30,7 +30,8 @@ export interface TouchAt {
   y: number;
   time: number;
 }
-const near = (a: TouchAt, b: TouchAt) =>
+/** Whether two touches are at one place, as a finger may land. */
+export const near = (a: TouchAt, b: TouchAt) =>
   Math.hypot(a.x - b.x, a.y - b.y) < DOUBLE_TAP.distance;
 /** A touch from `down` to `up` that was short and stayed in place. */
 export const isTap = (down: TouchAt, up: TouchAt) =>

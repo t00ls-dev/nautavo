@@ -1107,7 +1107,37 @@ describe('a search for a place', () => {
   });
 
   it.each([
+    ['Terminal 2', 'Terminal 2 Galeão', 'place'],
+    ['Posto 9 Ipanema', 'Posto 9 - Praia de Ipanema', 'place'],
+    ['75001 Paris', 'Paris', 'region'],
+    ['10115 Berlin', 'Berlin', 'region'],
+    ['New York 10001', 'New York', 'region'],
+  ] as const)('is found, not marked, for %s', (query, name, kind) => {
+    const [result] = rankPlaces(
+      query,
+      [place({ name, street: '', city: '', district: '', kind })],
+      RIO,
+    );
+    expect(result.approximate).toBe(false);
+  });
+
+  it.each([
+    ['Copacabana 370', 'Copacabana', 'region'],
+    ['Rua das Laranjeiras, 370', 'Cantina 370', 'place'],
+    ['Rua das Flores, 12345', 'Flores', 'region'],
+  ] as const)('stays marked for %s', (query, name, kind) => {
+    const [result] = rankPlaces(
+      query,
+      [place({ name, street: '', kind })],
+      RIO,
+    );
+    expect(result.approximate).toBe(true);
+  });
+
+  it.each([
     ['six digits', 'Ridge Road, 123456', ['123456']],
+    ['a postcode before its city', 'MG Road, 560001 Bangalore', []],
+    ['a postcode before its town', 'Orchard Road, 238801 Singapore', []],
     ['six digits beside the street', '123456 Ridge Road', ['123456']],
     ['a second letter', 'Rua das Laranjeiras, 12bis', ['12bis']],
     ['a spaced suffix', 'Rua das Laranjeiras, 12 ter', ['12ter']],
@@ -1146,6 +1176,13 @@ describe('places alike in name and area', () => {
     expect(count(shop('10', -22.95), shop('900', -22.94))).toBe(2);
     expect(count(shop('', -22.95), shop('', -22.94))).toBe(2);
     expect(count(shop('10', -22.95), shop('12', -22.9501))).toBe(2);
+  });
+
+  it('are each listed with a number of another street close by', () => {
+    const one = shop('10', -22.95);
+    const other = { ...shop('5', -22.9507), street: 'Rua Nova' };
+    expect(count(one, other)).toBe(2);
+    expect(count(one, { ...other, number: '10' })).toBe(2);
   });
 
   it('are one where they are the same', () => {

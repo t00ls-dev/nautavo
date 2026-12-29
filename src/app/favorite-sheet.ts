@@ -26,8 +26,14 @@ function open(edit: FavoriteEdit, show: ShowArea): void {
   sheet ??= favoriteDialog({
     base: () => defaultPhotonUrl,
     center: () => map.center(),
-    search: (query) =>
-      searchAddress(query, planner.current.state.nominatim, map.center()),
+    search: (query, isCurrent) =>
+      searchAddress(
+        query,
+        planner.current.state.nominatim,
+        map.center(),
+        false,
+        isCurrent,
+      ),
     locate: async () => {
       const at = gpsPoint(positionView(await getPosition()).center);
       setDevicePosition(at);
