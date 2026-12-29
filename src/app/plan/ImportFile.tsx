@@ -15,7 +15,6 @@ export function ImportFile() {
     <label className="file-button import-button">
       <Icon name="upload" />
       <span className="button-label">{label}</span>
-      <Icon name="chevron" className="action-chevron" />
       {/* No `accept`: the content says what a file is, and phones that do not
           know .fit or .gpx would not let it be chosen. */}
       <FileField

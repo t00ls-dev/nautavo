@@ -2569,7 +2569,7 @@ button:disabled .export-note {
   width: var(--control);
   padding: 0;
 }
-.import-button :is(.button-label, .action-chevron) {
+.import-button .button-label {
   display: none;
 }
 body.plan-empty .export-actions .import-button {
@@ -2579,7 +2579,7 @@ body.plan-empty .export-actions .import-button {
   border-radius: var(--radius-large);
   white-space: normal;
 }
-body.plan-empty .import-button :is(.button-label, .action-chevron) {
+body.plan-empty .import-button .button-label {
   display: block;
 }
 /* Guided navigation is offered in the phone layout only, in the summary
@@ -4159,6 +4159,8 @@ dialog.nav-notice.account-delete-sheet::after {
     text-overflow: ellipsis;
     white-space: nowrap;
     pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
   input:not(:placeholder-shown) ~ .point-hint {
     display: none;
@@ -7453,24 +7455,19 @@ body.plan-empty .import-button .button-label {
   width: 25px;
   height: 25px;
 }
-:is(.start-options button, body.plan-empty .import-button) .action-chevron {
+.start-options .action-chevron {
   grid-column: 3;
   width: 18px;
   height: 18px;
   color: var(--color-border-strong);
   transform: rotate(90deg);
 }
-/* In the bar, its icon and words are centered, with the chevron at the end
-   out of their way. */
+/* In the bar, its icon and words are centered, with no chevron: it opens the
+   device's files, not another place of the app. */
 body.plan-empty .export-actions .import-button {
   grid-template-columns: 25px minmax(0, auto);
   justify-content: center;
   padding-inline: 26px;
-}
-body.plan-empty .export-actions .import-button .action-chevron {
-  position: absolute;
-  top: calc(50% - 9px);
-  right: 8px;
 }
 /* Marked under a pointer that rests, or while pressed: a finger leaves no
    mark behind on the row it last touched. */
@@ -7490,8 +7487,7 @@ body.plan-empty .export-actions .import-button .action-chevron {
   background: var(--color-disabled);
   color: var(--color-text-disabled);
 }
-.start-options button:disabled :is(span, .action-chevron),
-body.plan-empty .import-button:has(input:disabled) .action-chevron {
+.start-options button:disabled :is(span, .action-chevron) {
   color: var(--color-text-disabled);
 }
 /* A file is one of its rows; the closed panel keeps the button. */

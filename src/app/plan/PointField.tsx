@@ -23,6 +23,7 @@ import { IconButton } from '../Icon';
 import { locale } from '../locale';
 import { adjustOnMap, chooseOnMap, favorites, map, planner } from '../sessions';
 import { useMedia } from '../use-store';
+import { openByTap } from './open-by-tap';
 
 /** Where the search's field has no room for all it takes, in words. */
 const NARROW = '(max-width: 374px)';
@@ -31,8 +32,8 @@ const COORDINATES_REST = 600;
 /** What the search says once it has places, which show: it is only heard. */
 const FOUND = 'Choose a place.';
 const SEARCHING = 'Searching…';
-/** A placeholder of no width. On an iPhone the caret of the search's empty field
- * showed at the end of its placeholder, so the hint there is text of its own. */
+/** A placeholder of no width: the hint of the search is text of its own, which
+ * the caret of its empty field never follows. */
 const NO_WIDTH = '\u200b';
 const NOTHING_SAID = { text: '', error: false };
 /** Why a search came to nothing, `otherwise` when the reason is not known. */
@@ -168,7 +169,9 @@ export function PointField({
     return !!form && !row.current!.contains(form);
   };
   const search = () => {
-    if (canSearch && !locked && compactLayout()) setSearching(true);
+    const opens = canSearch && !locked && compactLayout();
+    if (opens) setSearching(true);
+    return opens;
   };
   /** Closes the search, leaving the focus on its point. */
   const leave = () => {
@@ -219,6 +222,7 @@ export function PointField({
     past,
     leave,
     find,
+    search,
     searching,
   };
   const latest = useRef(now);
@@ -263,6 +267,10 @@ export function PointField({
   useLayoutEffect(() => {
     if (!canSearch) close.current?.();
   }, [canSearch]);
+  useLayoutEffect(
+    () => openByTap(input.current!, () => latest.current.search()),
+    [],
+  );
   // The menu is src/autocomplete.ts's, in a list React leaves empty. It listens
   // to the field for as long as that exists.
   useLayoutEffect(() => {

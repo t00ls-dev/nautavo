@@ -1523,6 +1523,82 @@ for (const [width, language] of [
     await expect(field(page)).toHaveAttribute('placeholder', native!);
   });
 
+for (const at of ['start', 'end'] as const)
+  test(`the first tap after loading, at the ${at} of the empty field, focuses it only once it is the search`, async ({
+    browser,
+  }) => {
+    const page = await plan(browser, { language: 'pt' });
+    await mapReady(page);
+    await page.evaluate(() => {
+      const heard: string[] = [];
+      Object.assign(window, { heard });
+      const field = document.querySelector<HTMLInputElement>('#location-0')!;
+      const place = () => {
+        const { x, y, width } = field.getBoundingClientRect();
+        return [x, y, width, field.selectionStart, field.selectionEnd].join();
+      };
+      field.addEventListener('focus', () => heard.push(`focus ${place()}`));
+      // Of the tap itself nothing is left, which could place the caret.
+      for (const type of ['mousedown', 'mouseup', 'click'])
+        document.addEventListener(type, () => heard.push(type), true);
+      Object.assign(window, { place });
+    });
+    const { x, y, width, height } = await box(field(page));
+    await page.touchscreen.tap(
+      at === 'start' ? x + 12 : x + width - 70,
+      y + height / 2,
+    );
+    await expect(screen(page)).toBeVisible();
+    await expect(field(page)).toBeFocused();
+    await expect(options(page)).toHaveCount(5);
+    await page.waitForTimeout(400);
+    // Where the focus found it is where it stays, with the caret at 0.
+    const [heard, place] = await page.evaluate(() => {
+      const { heard, place } = window as never as {
+        heard: string[];
+        place: () => string;
+      };
+      return [heard, place()] as const;
+    });
+    expect(heard).toEqual([`focus ${place}`]);
+    expect(place).toMatch(/,0,0$/);
+    await page.keyboard.type('Ru');
+    await expect(field(page)).toHaveValue('Ru');
+    // Left and come back to with text, the tap is the browser's own.
+    await page.locator('.point-back').tap();
+    await expect(screen(page)).toHaveCount(0);
+    await field(page).tap();
+    await expect(screen(page)).toBeVisible();
+    await expect(field(page)).toBeFocused();
+    expect(
+      await page.evaluate(() => (window as never as { heard: string[] }).heard),
+    ).toContain('mousedown');
+  });
+
+test('what is no tap on an empty field opens no search, and a click without touches does', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  await mapReady(page);
+  const { x, y, width, height } = await box(field(page));
+  const middle = { x: x + width / 2, y: y + height / 2 };
+  await swipe(page, middle, { x: middle.x, y: middle.y - 90 });
+  await page.waitForTimeout(200);
+  await expect(screen(page)).toHaveCount(0);
+  await expect(field(page)).not.toBeFocused();
+  // As a screen reader presses it.
+  await field(page).evaluate((input: HTMLInputElement) => {
+    input.focus();
+    input.click();
+  });
+  await expect(screen(page)).toBeVisible();
+  await expect(field(page)).toBeFocused();
+  await page.locator('.point-back').tap();
+  await pressMapTool(page, 'lock');
+  await field(page).tap();
+  await expect(screen(page)).toHaveCount(0);
+});
+
 test('a drag puts the keyboard down as it starts, before the page could move', async ({
   browser,
 }) => {
@@ -1674,10 +1750,7 @@ const offCenter = (button: Locator) =>
     const words = document.createRange();
     words.selectNodeContents(whole.querySelector('.button-label')!);
     const end = words.getBoundingClientRect().right;
-    const chevron = whole
-      .querySelector('.action-chevron')!
-      .getBoundingClientRect();
-    if (end > chevron.left + 5) return Infinity;
+    if (whole.querySelectorAll('svg').length !== 1) return Infinity;
     return Math.abs((icon.left + end) / 2 - (left + right) / 2);
   });
 

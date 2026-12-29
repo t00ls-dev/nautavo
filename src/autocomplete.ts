@@ -32,6 +32,11 @@ function scrolled(list: Element): number {
   return next.value ? Math.max(last, scrolls.get(document) ?? last) : last;
 }
 
+/** Whether `part` still moves with a scroll at `time`: a touch then only stops
+ * it. */
+export const stillScrolls = (part: Element, time: number) =>
+  time - scrolled(part) < SETTLED;
+
 /** A choice listed with the places: My location, Choose on map. */
 export interface SearchAction {
   label: string;
@@ -152,10 +157,7 @@ export function addressAutocomplete(
       event.preventDefault();
       pressed = at(event);
       refused = false;
-      if (
-        event.pointerType !== 'mouse' &&
-        pressed.time - scrolled(list) < SETTLED
-      )
+      if (event.pointerType !== 'mouse' && stillScrolls(list, pressed.time))
         refuse();
     };
     button.onpointermove = (event) => {

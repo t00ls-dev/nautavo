@@ -783,7 +783,7 @@ for (const language of ['en', 'pt'] as const)
     browser,
   }) => {
     const page = await failing(browser, [], { language });
-    const upload = page.locator('label:has(#import) svg:not(.action-chevron)');
+    const upload = page.locator('label:has(#import) svg');
     await expect(upload).toHaveClass(/icon-upload/);
     const uploadDrawing = await upload.innerHTML();
     await openArea(page, 'settings');

@@ -572,7 +572,7 @@ for (const [width, height] of [
             ? 'Defina o início e o destino.'
             : 'Set your start and destination.',
         );
-        await expect(action.locator('.action-chevron')).toBeVisible();
+        await expect(action.locator('.action-chevron')).toHaveCount(0);
         const closedBox = (await action.boundingBox())!;
         expect([closedBox.x, closedBox.width]).toEqual([
           openBox.x - 1,
