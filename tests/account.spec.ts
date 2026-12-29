@@ -334,7 +334,7 @@ for (const language of ['en', 'pt'])
     await page.locator('#nav-plan').click();
     await expect(page.locator('#account-area')).toBeHidden();
     await expect(page.locator('#account-out-check')).toBeEmpty();
-    // Settings hold no account: preferences, the backup and services.
+    // Settings hold no account: preferences and the backup.
     await openArea(page, 'settings');
     await expect(
       page.locator('#settings-area .settings-section > h2'),

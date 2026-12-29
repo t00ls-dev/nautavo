@@ -28,13 +28,16 @@ import {
   base,
   devBase,
   geocodeRoute,
+  mockRouting,
   openArea,
   osrmAnswer,
   pagePaths,
   parisRegion,
   previewBase,
+  routeReady,
   serverFailure,
   taken,
+  twoPointLink,
 } from './app-helpers';
 import { mockBasemap } from './map-helpers';
 
@@ -228,6 +231,42 @@ test('Settings ends with Services and Development, in both languages', async ({
       .toEqual(expected);
   }
   await expect(page.locator('.service-group')).toHaveCount(4);
+});
+
+test('Services count a usage limit down when Settings opened before their code came', async ({
+  page,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/dev-settings-[^/]*\.js$/, async (r) => {
+    await held;
+    await r.continue();
+  });
+  await page.route('https://api.open-meteo.com/**', (r) =>
+    r.fulfill({
+      status: 429,
+      headers: {
+        'Retry-After': '60',
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Expose-Headers': 'Retry-After',
+      },
+    }),
+  );
+  await mockRouting(page);
+  await page.goto(devBase + new URL(twoPointLink()).hash);
+  await routeReady(page);
+  await openArea(page, 'settings');
+  await expect(page.locator('#settings-services')).toHaveCount(0);
+  release();
+  const status = page
+    .locator('.service-group')
+    .nth(2)
+    .locator('summary .service-status');
+  await expect(status).toHaveText(/^Limit · \d+\ss$/);
+  // Several seconds: a late result of another service refreshes them once.
+  const left = async () => parseInt((await status.textContent())!.slice(8));
+  const first = await left();
+  await expect.poll(left).toBeLessThan(first - 2);
 });
 
 test('Settings shows the build loaded and a choice kept on this browser, off at first', async ({

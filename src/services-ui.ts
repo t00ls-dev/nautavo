@@ -292,11 +292,15 @@ export function setupServices(deps: ServicesDeps): void {
   onServiceChange(() => {
     if (!area.hidden && !frame) frame = requestAnimationFrame(refresh);
   });
-  new MutationObserver(() => {
+  const follow = () => {
     clearInterval(timer);
-    if (area.hidden) return;
     refresh();
-    timer = setInterval(refresh, 1000);
-  }).observe(area, { attributes: true, attributeFilter: ['hidden'] });
-  refresh();
+    if (!area.hidden) timer = setInterval(refresh, 1000);
+  };
+  new MutationObserver(follow).observe(area, {
+    attributes: true,
+    attributeFilter: ['hidden'],
+  });
+  // Settings may be open already: this module comes after the page.
+  follow();
 }
