@@ -40,22 +40,24 @@ const entries = headers.map(([, name, version, source, pkg, file], i) => {
 });
 const entryOf = (pkg: string) => entries.find((entry) => entry.pkg === pkg);
 
-/** The version of `pkg` installed, as `owner` finds it when it has its own. */
-const installed = (pkg: string, owner = '') => {
-  const own = `node_modules/${owner}/node_modules/${pkg}/package.json`;
-  return (
-    JSON.parse(
-      readRepoFile(
-        owner && existsSync(repoPath(own))
-          ? own
-          : `node_modules/${pkg}/package.json`,
-      ),
-    ) as { version: string }
-  ).version;
-};
 /** The package whose own copy of `pkg` is the bundled one: Vite's Rolldown
  * makes the build, whatever version Astro asks for. */
 const ownerOf = (pkg: string) => (pkg === 'rolldown' ? 'vite' : '');
+/** The text of a file of `pkg` as installed, from the copy `owner` finds when
+ * it has its own. */
+const installedFile = (pkg: string, file: string, owner = ownerOf(pkg)) => {
+  const own = `node_modules/${owner}/node_modules/${pkg}`;
+  return readRepoFile(
+    `${owner && existsSync(repoPath(own)) ? own : `node_modules/${pkg}`}/${file}`,
+  );
+};
+/** The version of `pkg` installed, as `owner` finds it when it has its own. */
+const installed = (pkg: string, owner?: string) =>
+  (
+    JSON.parse(installedFile(pkg, 'package.json', owner)) as {
+      version: string;
+    }
+  ).version;
 const words = (text: string) =>
   text
     .replace(/^[-=]+$/gm, '')
@@ -66,7 +68,7 @@ const words = (text: string) =>
 /** The license in an installed file: the whole file, but for a README, which
  * holds more than it. */
 function licenseText(pkg: string, file: string): string {
-  const text = readRepoFile(`node_modules/${pkg}/${file}`);
+  const text = installedFile(pkg, file);
   if (file === 'README.md') return text.split(/^## License.*$/m)[1];
   return text;
 }
@@ -216,9 +218,7 @@ it('lists every package in the browser and Worker bundles, and no other', () => 
 });
 it('names the installed version and its source', () => {
   for (const entry of entries) {
-    expect(entry.version, entry.name).toBe(
-      installed(entry.pkg, ownerOf(entry.pkg)),
-    );
+    expect(entry.version, entry.name).toBe(installed(entry.pkg));
     expect(entry.source, entry.name).toContain(entry.version);
   }
   // A package carried inside another may be of another version, with a

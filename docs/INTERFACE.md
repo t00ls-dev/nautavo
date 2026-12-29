@@ -44,11 +44,11 @@ What it proves:
 
 - Each npm package with code in a bundle, and each one the browser packages' source maps name inside them, has an entry with its version, source and license text as installed.
 - The copyright lines found in the bundled files' comments are in the notices.
-- The comments that say code came from elsewhere are the known ones (`DECLARED_ORIGINS`), and the fragments traced below are only in the files listed (`FRAGMENTS`). A new one fails until it is read. A package that `maplibre-gl` or `posthog-js` carries inside may have lost its comments when it was built, as `@maplibre/mlt` has since 1.5, so they are read from that package's own source map too.
+- The comments that say code came from elsewhere are the known ones (`DECLARED_ORIGINS`), and the fragments traced below are only in the files listed (`FRAGMENTS`). A new one fails until it is read. A package that `maplibre-gl` carries inside may have lost its comments when it was built, as `@maplibre/mlt` has since 1.5, so they are read from that package's own source map too, when it has one. PostHog's map does not say which package its sources belong to, so comments they lost that way are not looked for.
 
 What is read by hand:
 
-- Which version of a package another one carries inside. The notices name the installed one, and the carried one may be a little older (`maplibre-gl` 6.23.1 holds `@maplibre/mlt` 1.6.0, with 1.6.1 installed and the same license).
+- Which version of a package another one carries inside. The notices name the installed one, and the carried one may be a little older: for example, `maplibre-gl` 6.23.1 holds `@maplibre/mlt` 1.6.0, with 1.6.1 installed and the same license.
 - Whether the notice under a "Contains code from" line is the right one. The test sees only the name, so trace the origin and take the license of the revision copied, not of the origin's current version.
 - What the browser packages without a source map carry (`READ_BY_HAND`), at each new version.
 - The Worker's packages. None of them has a source map, so the test knows their names and their comments, not what they carry inside. Their comments were searched; their code was not read in full.

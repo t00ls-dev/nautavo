@@ -66,8 +66,12 @@ async function carriedSources(owner, name, file) {
     .map((copy) => `${copy}.map`)
     .find((copy) => existsSync(copy));
   if (!map) return [];
-  const { sourcesContent = [] } = JSON.parse(await readFile(map, 'utf8'));
-  return sourcesContent.filter(Boolean).map((text) => [name, text]);
+  const { sources, sourcesContent = [] } = JSON.parse(
+    await readFile(map, 'utf8'),
+  );
+  return sourcesContent
+    .map((text, i) => [packageOf(sources[i]) ?? name, text])
+    .filter(([, text]) => text);
 }
 
 /** The site's modules from packages: those with code left in a chunk, stylesheets,
