@@ -13,10 +13,12 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - On phones, the search for a point takes the whole screen, with your location, the map and your favorites one tap away. On wider screens it opens right below the field.
 - The search lists the address you type, with its number, first; the street and the number may come in either order. What is near you, where the browser allows location, or near the map comes before the rest, a city, state or country in the text goes before that, and Search in another region looks everywhere.
 - An address without a confirmed number is marked as approximate. Choose it to adjust the exact spot on the map in Plan or Favorite places.
+- On a phone, touching beside a field, or dragging what does not scroll, puts the keyboard down and keeps what you typed.
 
 ### Fixed
 
 - An address typed with the number first and a comma, such as 370, Main Street, is searched instead of being refused as wrong coordinates.
+- With editing locked, Choose on map and Import a file show as off, and closing the file chooser without a file returns to the button that opened it.
 
 ## 2026-12-28
 

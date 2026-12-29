@@ -7438,6 +7438,16 @@ body.plan-empty .import-button .button-label {
     background: var(--color-soft);
   }
 }
+/* With editing locked they are off, as any button is, and so is the Import
+   row of the closed panel. */
+.start-options button:disabled {
+  background: var(--color-disabled);
+  color: var(--color-text-disabled);
+}
+.start-options button:disabled :is(span, .action-chevron),
+body.plan-empty .import-button:has(input:disabled) .action-chevron {
+  color: var(--color-text-disabled);
+}
 /* A file is one of its rows; the closed panel keeps the button. */
 body.plan-empty:not(.panel-closed, .activity-open) .action-bar,
 body.plan-empty .points-section .inline-actions,

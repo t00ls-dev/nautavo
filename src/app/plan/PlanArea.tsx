@@ -147,6 +147,7 @@ function StatusRow({ past }: { past: boolean }) {
 
 /** The empty planner's ways to start. */
 function StartOptions() {
+  const locked = useStore(planner, (view) => view.locked);
   return (
     <section
       id="start-options"
@@ -156,13 +157,23 @@ function StartOptions() {
       <h2 id="start-title" className="sr-only">
         {t('Or start from')}
       </h2>
-      <button id="start-map" type="button" onClick={() => chooseOnMap(0)}>
+      <button
+        id="start-map"
+        type="button"
+        disabled={locked}
+        onClick={() => chooseOnMap(0)}
+      >
         <Icon name="map" />
         <strong>{t('Choose on map')}</strong>
         <span>{t('Place the start with the crosshair')}</span>
         <Icon name="chevron" className="action-chevron" />
       </button>
-      <button id="start-import" type="button" onClick={chooseFile}>
+      <button
+        id="start-import"
+        type="button"
+        disabled={locked}
+        onClick={chooseFile}
+      >
         <Icon name="upload" />
         <strong>{t('Import a file')}</strong>
         <span>{t('GPX, FIT or TCX')}</span>

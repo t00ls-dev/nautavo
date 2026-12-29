@@ -1258,3 +1258,27 @@ export async function onScreenKeyboard(page: Page) {
       window.visualViewport!.dispatchEvent(new Event('resize'));
     }, height);
 }
+
+/** One finger dragged from `from` to `to`, as a touch screen sends it. */
+export async function swipe(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+) {
+  const session = await page.context().newCDPSession(page);
+  const send = (
+    type: 'touchStart' | 'touchMove' | 'touchEnd',
+    touchPoints: { x: number; y: number }[],
+  ) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
+  await send('touchStart', [from]);
+  const steps = 10;
+  for (let i = 1; i <= steps; i++)
+    await send('touchMove', [
+      {
+        x: from.x + ((to.x - from.x) * i) / steps,
+        y: from.y + ((to.y - from.y) * i) / steps,
+      },
+    ]);
+  await send('touchEnd', []);
+  await session.detach();
+}

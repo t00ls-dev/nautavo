@@ -7,6 +7,7 @@ import {
 } from '../../account-words';
 import { t } from '../../i18n';
 import type { IconName } from '../../icons';
+import { pause } from '../../http';
 import { anotherTabSyncing, type OnlyHere } from '../../sync';
 import type { AccountSpace } from '../../sync-format';
 import { notOnAccount, spaceWords } from '../../sync-words';
@@ -128,6 +129,9 @@ function OnlyOnThisDevice({ entries }: { entries: readonly OnlyHere[] }) {
   );
 }
 
+/** How long the reread after another tab's sync holds its notice (ms). */
+const REREAD_WAIT = 2000;
+
 /** Web Locks has no change event. Check only while the card is in view. */
 function useAnotherTab(account: AccountStore, shown: boolean) {
   const [observed, setObserved] = useState({ shown, active: false });
@@ -144,7 +148,12 @@ function useAnotherTab(account: AccountStore, shown: boolean) {
       try {
         const held = await anotherTabSyncing().catch(() => false);
         if (!live || document.hidden || wasActive === held) return;
-        if (!held) await account.read();
+        // The notice does not wait for a reread that fails or never ends:
+        // one is made, and what it finds shows as it comes.
+        if (!held)
+          await Promise.race([account.read(), pause(REREAD_WAIT)]).catch(
+            () => undefined,
+          );
         if (!live || document.hidden) return;
         wasActive = held;
         setObserved({ shown, active: held });

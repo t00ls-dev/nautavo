@@ -1090,6 +1090,99 @@ describe('a search for a place', () => {
         .approximate,
     ).toBe(false);
   });
+
+  it.each([
+    [
+      'a district alone',
+      place({ name: 'Laranjeiras', street: '', kind: 'region' }),
+    ],
+    ['a named place', place({ name: 'Praia Mansa', street: '' })],
+    [
+      'a named place with another number',
+      place({ name: 'Praia Mansa', street: '', number: '10' }),
+    ],
+  ])('is not found in %s', (_, found) => {
+    const [result] = rankPlaces('Praia Mansa, Laranjeiras, 370', [found], RIO);
+    expect(result.approximate).toBe(true);
+  });
+
+  it.each([
+    ['six digits', 'Ridge Road, 123456', ['123456']],
+    ['six digits beside the street', '123456 Ridge Road', ['123456']],
+    ['a second letter', 'Rua das Laranjeiras, 12bis', ['12bis']],
+    ['a spaced suffix', 'Rua das Laranjeiras, 12 ter', ['12ter']],
+    ['a letter and a digit', 'Rua das Laranjeiras, 100-A1', ['100a1']],
+    ['a postcode after its city', 'MG Road, Bangalore 560001', []],
+    ['a postcode alone at the end', 'MG Road, Bangalore, 560001', []],
+    ['a postcode with a leading zero', 'Anson Road, 079903', []],
+    ['a long number in a road name', 'Rodovia 123456', []],
+    ['an ordinal', '5th Avenue', []],
+  ])('reads %s', (_, query, numbers) => {
+    expect(houseNumbers(query)).toEqual(numbers);
+  });
+
+  it('matches a suffix however the place writes it', () => {
+    for (const number of ['12bis', '12 bis', '12-BIS'])
+      expect(
+        rankPlaces('Rua das Laranjeiras, 12 bis', [
+          at('Rua das Laranjeiras', number),
+        ])[0].approximate,
+        number,
+      ).toBe(false);
+  });
+});
+
+describe('places alike in name and area', () => {
+  const shop = (number: string, lat: number) =>
+    place({
+      name: 'Padaria Aurora',
+      number,
+      coord: [lat, RIO[1]],
+    });
+  const count = (...found: FoundPlace[]) =>
+    rankPlaces('Padaria Aurora', found, RIO).length;
+
+  it('are each listed where they are apart', () => {
+    expect(count(shop('10', -22.95), shop('900', -22.94))).toBe(2);
+    expect(count(shop('', -22.95), shop('', -22.94))).toBe(2);
+    expect(count(shop('10', -22.95), shop('12', -22.9501))).toBe(2);
+  });
+
+  it('are one where they are the same', () => {
+    expect(count(shop('10', -22.95), shop('10', -22.9501))).toBe(1);
+    expect(count(shop('10', -22.95), shop('10', -22.94))).toBe(1);
+    expect(count(shop('', -22.95), shop('', -22.9501))).toBe(1);
+    expect(count(shop('10', -22.95), shop('', -22.9501))).toBe(1);
+  });
+});
+
+describe('another region', () => {
+  const far = at('Rua das Laranjeiras', '134', inSaoPaulo);
+  const here = at('Rua das Laranjeiras', '134');
+  const first = (query: string) =>
+    rankPlaces(query, [here, far], RIO, true)[0].detail;
+
+  it('comes before the map though the area typed is not found', () => {
+    expect(first('Rua das Laranjeiras, 134, Bahia')).toContain('São Paulo');
+  });
+
+  it('keeps the order of the service, not the map, among the far', () => {
+    const lisbon = at('Rua das Laranjeiras', '134', {
+      coord: [38.71, -9.14],
+      district: 'Baixa',
+      city: 'Lisboa',
+      state: 'Lisboa',
+      country: 'Portugal',
+      countryCode: 'PT',
+    });
+    const [result] = rankPlaces(
+      'Rua das Laranjeiras, 134',
+      [lisbon, far],
+      RIO,
+      true,
+    );
+    expect(result.detail).toContain('Lisboa');
+  });
 });
 
 describe('near the device', () => {

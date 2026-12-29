@@ -228,6 +228,20 @@ export function PointField({
     if (!searching) return;
     const giveBack = holdRest([row.current!]);
     const left = () => latest.current.leave();
+    // Escape with the focus out of the row, which has its own (below); over
+    // the search, a dialog's is the dialog's.
+    const escaped = (event: KeyboardEvent) => {
+      if (
+        event.key !== 'Escape' ||
+        event.isComposing ||
+        row.current!.contains(event.target as Node) ||
+        document.querySelector('dialog[open]')
+      )
+        return;
+      event.preventDefault();
+      left();
+    };
+    addEventListener('keydown', escaped);
     const wide = matchMedia(COMPACT);
     const widened = () => setSearching(false);
     const unwatch = closedBySystem(left);
@@ -238,6 +252,7 @@ export function PointField({
     return () => {
       giveBack();
       unwatch();
+      removeEventListener('keydown', escaped);
       removeEventListener('popstate', left, true);
       wide.removeEventListener('change', widened);
     };
@@ -433,6 +448,7 @@ export function PointField({
         planner.current.state.nominatim,
         map.center(),
         everywhere,
+        asked,
       );
       if (!asked()) return answered();
       elsewhere.current = everywhere;

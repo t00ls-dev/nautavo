@@ -25,6 +25,7 @@ import {
   requestsTo,
   safeArea,
   serverFailure,
+  swipe,
   twoPointLink,
   withoutFile,
 } from './app-helpers';
@@ -804,20 +805,7 @@ test('dragging the phone search keeps Back reachable and releases the page', asy
   const page = await plan(browser);
   await field(page).tap();
   await expect(screen(page)).toBeVisible();
-  const session = await page.context().newCDPSession(page);
-  await session.send('Input.dispatchTouchEvent', {
-    type: 'touchStart',
-    touchPoints: [{ x: 195, y: 295 }],
-  });
-  for (let y = 325; y <= 780; y += 30)
-    await session.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [{ x: 195, y }],
-    });
-  await session.send('Input.dispatchTouchEvent', {
-    type: 'touchEnd',
-    touchPoints: [],
-  });
+  await swipe(page, { x: 195, y: 295 }, { x: 195, y: 780 });
   await expect(page.locator('#route-panel')).toBeVisible();
   await page.getByRole('button', { name: 'Back', exact: true }).tap();
   await expect(screen(page)).toHaveCount(0);
@@ -1271,3 +1259,152 @@ for (const [width, height] of [
       await enlarge();
       expect(await cut()).toEqual([]);
     });
+
+test('suggestions that come with the keyboard put down show in the search', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  const release = await holdAnswers(page);
+  await field(page).tap();
+  await field(page).fill(TYPED);
+  await expect(message(page)).toHaveText('Searching…');
+  await field(page).blur();
+  release();
+  await expect(options(page)).toHaveCount(5);
+  await expect(message(page)).toHaveText('Choose a place.');
+  await expect(screen(page)).toBeVisible();
+});
+
+test('Escape ends the search with the focus out of its row, but not under a dialog', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  // As Safari and Firefox, which have no CloseWatcher to hear the key for it.
+  await page.addInitScript(() =>
+    Reflect.deleteProperty(window, 'CloseWatcher'),
+  );
+  await page.reload();
+  await mapReady(page);
+  await field(page).tap();
+  await field(page).blur();
+  await page.evaluate(() => {
+    const dialog = document.createElement('dialog');
+    dialog.id = 'over';
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#over')).not.toHaveAttribute('open');
+  await expect(screen(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(screen(page)).toHaveCount(0);
+  await expect(page.locator('.point-number').first()).toBeFocused();
+  await expect(page.locator('#sheet [inert], #sheet[inert]')).toHaveCount(0);
+});
+
+test('choosing no file gives the focus back to the button that asked for one', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  await mapReady(page);
+  page.on('filechooser', () => {});
+  // As Safari, which gives a pressed button no focus.
+  await page
+    .locator('#start-import')
+    .evaluate((button: HTMLButtonElement) => button.click());
+  await page.locator('#import').dispatchEvent('cancel');
+  await expect(page.locator('#start-import')).toBeFocused();
+});
+
+test('with editing locked the ways to start are off, and on again unlocked', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  await mapReady(page);
+  const ways = page.locator('#start-options button');
+  const colors = () =>
+    ways.evaluateAll((all) =>
+      all.flatMap((button) =>
+        [button, ...button.querySelectorAll('strong, span, svg')].map(
+          (part) => getComputedStyle(part).color,
+        ),
+      ),
+    );
+  const before = await colors();
+  await pressMapTool(page, 'lock');
+  for (const way of await ways.all()) await expect(way).toBeDisabled();
+  const off = await colors();
+  expect(new Set(off).size).toBe(1);
+  expect(off).not.toContain(before[0]);
+  await page.locator('#panel-toggle').click();
+  await expect(page.locator('.import-button input')).toBeDisabled();
+  await page.locator('#panel-toggle').click();
+  await page.locator('#unlock').click();
+  for (const way of await ways.all()) await expect(way).toBeEnabled();
+  expect(await colors()).toEqual(before);
+});
+
+test('a touch outside the field puts the keyboard down, and keeps the search and its text', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  const keyboard = await onScreenKeyboard(page);
+  await field(page).tap();
+  await field(page).fill('Ru');
+  // With no keyboard up, a touch is not one to put it down.
+  const blank = { x: 195, y: PHONE.height - 330 };
+  await page.touchscreen.tap(blank.x, blank.y);
+  await expect(field(page)).toBeFocused();
+  await keyboard(300);
+  // A control keeps its first touch, and the field its keyboard.
+  await page.locator('.searching .point-clear').tap();
+  await expect(field(page)).toHaveValue('');
+  await expect(field(page)).toBeFocused();
+  await field(page).fill('Ru');
+  await field(page).tap();
+  await expect(field(page)).toBeFocused();
+  await page.touchscreen.tap(blank.x, blank.y);
+  await expect(field(page)).not.toBeFocused();
+  await expect(screen(page)).toBeVisible();
+  await expect(field(page)).toHaveValue('Ru');
+  // A drag over what does not scroll, too.
+  await field(page).tap();
+  await swipe(page, blank, { x: blank.x, y: blank.y - 120 });
+  await expect(field(page)).not.toBeFocused();
+  await expect(screen(page)).toBeVisible();
+});
+
+test('scrolling the suggestions or selecting keeps the keyboard up', async ({
+  browser,
+}) => {
+  const page = await plan(browser, { size: { width: 360, height: 640 } });
+  const keyboard = await onScreenKeyboard(page);
+  await field(page).tap();
+  await keyboard(300);
+  await field(page).fill(TYPED);
+  await expect(options(page)).toHaveCount(5);
+  const scrolled = () =>
+    options(page)
+      .first()
+      .evaluate((option) => {
+        for (let e = option.parentElement; e; e = e.parentElement)
+          if (e.scrollTop > 0) return true;
+        return false;
+      });
+  await swipe(page, { x: 180, y: 320 }, { x: 180, y: 180 });
+  await expect.poll(scrolled).toBe(true);
+  await expect(field(page)).toBeFocused();
+  // Held long, as to select text.
+  await field(page).fill('Ru');
+  const session = await page.context().newCDPSession(page);
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: 180, y: 320 }],
+  });
+  await page.waitForTimeout(600);
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  });
+  await expect(field(page)).toBeFocused();
+});

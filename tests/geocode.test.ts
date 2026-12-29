@@ -444,6 +444,30 @@ describe('the page', () => {
     ).toEqual(['-44,-24,-42,-22', null]);
   });
 
+  it('never sends a search left behind while it waited its turn', async () => {
+    vi.useFakeTimers();
+    const ask = vi.fn<(url: string) => Promise<Response>>(async () =>
+      Response.json([]),
+    );
+    vi.stubGlobal('fetch', ask);
+    let current = true;
+    const left = ['Left one', 'Left two'].map((query) =>
+      searchAddress(query, NOMINATIM_URL, undefined, false, () => current),
+    );
+    current = false;
+    const dropped = left.map((search) =>
+      expect(search).rejects.toMatchObject({ name: 'AbortError' }),
+    );
+    const wanted = searchAddress('Wanted', NOMINATIM_URL);
+    await vi.runAllTimersAsync();
+    await Promise.all([...dropped, wanted]);
+    expect(
+      ask.mock.calls.map(([url]) =>
+        new URL(url, 'https://nautavo.example').searchParams.get('q'),
+      ),
+    ).toEqual(['wanted']);
+  });
+
   it('lists an address by its street and number, and says it is not exact', async () => {
     const entry = (number?: string) => ({
       display_name: 'As the service writes it',

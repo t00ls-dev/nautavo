@@ -181,8 +181,21 @@ interface Asked {
   words: string[];
 }
 
-/** One word of the text, or a number, with its letter: 100, 100a, 370-374. */
-const NUMBER = /^\d{1,5}[a-z]?(-\d{1,5}[a-z]?)?$/;
+/** What may follow the digits of a number: a, a1, bis, ter. */
+const SUFFIX = '(?:[a-z]\\d?|bis|ter|quater)';
+/** A number, with its suffix: 100, 100a, 12bis, 370-374, 123456. None starts
+ * with a zero and has six digits or more, which a postcode may. */
+const NUMBER = new RegExp(
+  `^(?!0\\d{5})\\d{1,7}${SUFFIX}?(-\\d{1,7}${SUFFIX}?)?$`,
+);
+/** 100-A, and 100 A or 12 bis where a part ends, as one word. */
+const DASHED = new RegExp(`\\b(\\d{1,7})-(${SUFFIX})\\b`, 'g');
+const SPACED = new RegExp(
+  `\\b(\\d{1,7}) (${SUFFIX})(?=\\s*(?:[,;/]|\\s-\\s|$))`,
+  'g',
+);
+/** A place's own number with its suffix apart: 12 bis, 100-A. */
+const APART = new RegExp(`^(\\d+)[\\s-]+(?=${SUFFIX}$)`);
 
 function readAddress(query: string): Asked {
   const text = fold(query)
@@ -196,8 +209,8 @@ function readAddress(query: string): Asked {
     // 100-A, or 100 A where a part ends.
     .replace(/\b(\d{1,3})\.(\d{3})\b/g, '$1$2')
     .replace(/^\s*(\d{1,3}),(\d{3})(?=\s\p{L})/u, '$1$2')
-    .replace(/\b(\d{1,5})-([a-z])\b/g, '$1$2')
-    .replace(/\b(\d{1,5}) ([a-z])(?=\s*(?:[,;/]|\s-\s|$))/g, '$1$2');
+    .replace(DASHED, '$1$2')
+    .replace(SPACED, '$1$2');
   const parts = text
     .split(/[,;/]|\s[-–]\s/)
     .map((part) => part.match(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*[ºª°]?/gu) ?? [])
@@ -208,6 +221,13 @@ function readAddress(query: string): Asked {
   /** A unit's word, but where it is a street's name: Rua da Torre. */
   const isUnit = (part: string[], i: number) =>
     UNIT.has(part[i]) && !STARTS.has(part[i - 1]) && !TIES.has(part[i - 1]);
+  const tellsStreet = (part: string[] = []) =>
+    part.some((word) => STARTS.has(word) || ENDS.has(word));
+  /** Six digits are a postcode in much of the world, but beside the street. */
+  const isPostcode = (p: number, i: number) =>
+    /^\d{6,}$/.test(parts[p][i]) &&
+    !tellsStreet(parts[p]) &&
+    !(i === 0 && tellsStreet(parts[p - 1]));
   const at: { part: number; i: number; number: string }[] = [];
   const houses: typeof at = [];
   parts.forEach((part, p) =>
@@ -216,6 +236,7 @@ function readAddress(query: string): Asked {
       if (
         !named ||
         !NUMBER.test(number) ||
+        isPostcode(p, i) ||
         NUMBERED.has(before) ||
         isUnit(part, i - 1) ||
         FLOOR.has(after) ||
@@ -322,7 +343,7 @@ export const coordinatesMeant = (text: string): boolean =>
 function sameNumber(own: string, asked: string): boolean {
   return fold(own)
     .split(/[;,/]/)
-    .map((part) => part.trim().replace(/^(\d+)[\s-]+(?=[a-z]$)/, '$1'))
+    .map((part) => part.trim().replace(APART, '$1'))
     .some((part) => {
       if (part === asked) return true;
       const [, from, to] = /^(\d+)\s*-\s*(\d+)$/.exec(part) ?? [];
@@ -802,11 +823,11 @@ export function rankPlaces(
       names(words, name);
     const complete =
       known || (isAsked && (hasNumber || (wanted === undefined && !number)));
+    // Whatever else was found, a district or a shop, has not the number.
     const approximate =
       numbers.length > 0 &&
       !(complete && (known || isSure)) &&
-      !(isSure && wanted === undefined) &&
-      (inStreet || isStreet || hasNumber || (!name && number !== ''));
+      !(isSure && wanted === undefined);
     const address = distinct([street, street && number]).join(', ');
     // An address asked for is listed as one, with the shop there below it.
     const byAddress =
@@ -853,6 +874,8 @@ export function rankPlaces(
     const note = byAddress ? (nameHasNumber ? '' : name) : address;
     return {
       order,
+      place,
+      apart: !byAddress && place.kind === 'place',
       away,
       plain: !name || isStreet,
       tier: !numbers.length ? 2 : complete ? 0 : inStreet ? 1 : 2,
@@ -908,10 +931,13 @@ export function rankPlaces(
         a.tier - b.tier ||
         a.fit - b.fit ||
         b.named - a.named ||
-        (drawn ? a.group - b.group : 0) ||
+        // Asked for elsewhere, the far stay first whatever the text names.
+        (drawn || elsewhere ? a.group - b.group : 0) ||
         (numbers.length ? Number(b.plain) - Number(a.plain) : 0) ||
         // Equal where neither is told, which no difference of Infinity is.
-        (numbers.length && drawn && a.away !== b.away ? a.away - b.away : 0) ||
+        (numbers.length && drawn && !elsewhere && a.away !== b.away
+          ? a.away - b.away
+          : 0) ||
         a.order - b.order,
     );
   // Another street of the same number is not what was asked for.
@@ -929,11 +955,18 @@ export function rankPlaces(
             fit < FIT.longer || named > 0 || result.near,
         )
       : best;
-  const seen = new Set<string>();
-  const once = wanted.filter(
-    ({ key, result }) =>
-      result.title !== '' && !seen.has(key) && Boolean(seen.add(key)),
-  );
+  // Streets and areas come in parts, and an address is listed once. A shop or
+  // a station of the same name as another is one only where it is the same.
+  const seen = new Map<string, FoundPlace[]>();
+  const once = wanted.filter(({ key, place, apart, result }) => {
+    if (result.title === '') return false;
+    const same = seen.get(key);
+    if (!same) seen.set(key, [place]);
+    else if (apart && !same.some((other) => samePlace(other, place)))
+      same.push(place);
+    else return false;
+    return true;
+  });
   const shown = once.slice(0, SHOWN);
   // What the service holds likeliest stays, however much there is near.
   const likeliest = once.reduce<(typeof once)[number] | undefined>(
@@ -948,6 +981,18 @@ export function rankPlaces(
       (a, b) => Number(b.named > 0) - Number(a.named > 0) || a.group - b.group,
     );
   return shown.map(({ result }) => result);
+}
+
+/** Two entries of one name this near each other are one place (meters). */
+const SAME_PLACE = 150;
+/**
+ * Whether two places of one name and area are the same one, found twice: at
+ * one address, or with no address telling them apart, close together.
+ */
+function samePlace(a: FoundPlace, b: FoundPlace): boolean {
+  if (a.number && b.number && fold(a.street) === fold(b.street))
+    return fold(a.number) === fold(b.number);
+  return meters(a.coord, b.coord) <= SAME_PLACE;
 }
 
 /** The headings of a list of places, by the place each comes before. */

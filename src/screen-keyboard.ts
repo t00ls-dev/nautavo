@@ -39,6 +39,89 @@ export function watchKeyboard(): void {
   };
   viewport.addEventListener('resize', update);
   update();
+  putDownByTouch();
+}
+
+/** What a touch is for: the field stays as the control's own action has it. */
+const TAKES =
+  'a, button, input, textarea, select, label, summary, [role="button"], ' +
+  '[role="option"], [contenteditable]';
+/** A finger held this long (ms) selects rather than taps. */
+const HELD = 500;
+
+/** Whether a drag from `target` has something to scroll, along `axis`. */
+function scrolls(target: Element | null, axis: 'x' | 'y'): boolean {
+  const [whole, shown, overflow] =
+    axis === 'y'
+      ? (['scrollHeight', 'clientHeight', 'overflowY'] as const)
+      : (['scrollWidth', 'clientWidth', 'overflowX'] as const);
+  for (let part = target; part; part = part.parentElement)
+    if (
+      part[whole] > part[shown] &&
+      (part === document.scrollingElement ||
+        /auto|scroll/.test(getComputedStyle(part)[overflow]))
+    )
+      return true;
+  return false;
+}
+
+/**
+ * Puts the keyboard down as a finger touches beside the field, or drags what
+ * cannot scroll. Only the field loses the focus: no touch is taken from the
+ * page, and its text and what it searches stay. A control, a scroll, a held
+ * finger and a selection keep the keyboard, and only a finger does this,
+ * never a change of the viewport.
+ */
+function putDownByTouch(): void {
+  let field: HTMLElement | null = null,
+    down: TouchAt | null = null;
+  const at = (event: TouchEvent): TouchAt => {
+    const { clientX: x, clientY: y } = event.changedTouches[0];
+    return { x, y, time: event.timeStamp };
+  };
+  const passive = { capture: true, passive: true };
+  document.addEventListener(
+    'touchstart',
+    (event) => {
+      const focused = document.activeElement;
+      field =
+        event.touches.length === 1 &&
+        document.body.classList.contains('keyboard-open') &&
+        focused instanceof HTMLElement &&
+        focused.matches(FIELD)
+          ? focused
+          : null;
+      down = field && at(event);
+    },
+    passive,
+  );
+  document.addEventListener('touchcancel', () => (field = null), passive);
+  document.addEventListener(
+    'touchend',
+    (event) => {
+      const typing = field,
+        from = down;
+      field = null;
+      if (!typing || !from || event.touches.length) return;
+      const target = event.target as Element;
+      if (target === typing || getSelection()?.type === 'Range') return;
+      const up = at(event);
+      if (isTap(from, up)) {
+        if (up.time - from.time >= HELD || target.closest(TAKES)) return;
+      } else {
+        // In a field, a drag moves the caret or the text.
+        if (target.closest('input, textarea, [contenteditable]')) return;
+        const axis =
+          Math.abs(up.y - from.y) >= Math.abs(up.x - from.x) ? 'y' : 'x';
+        if (scrolls(target, axis)) return;
+      }
+      // After the click of this touch, so nothing moves from under it.
+      setTimeout(() => {
+        if (document.activeElement === typing) typing.blur();
+      });
+    },
+    passive,
+  );
 }
 
 /**

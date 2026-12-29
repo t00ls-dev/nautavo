@@ -2737,6 +2737,49 @@ test('a press before the sync of the page opening takes its place only once it g
   expect(kinds(requests), 'another tab').toEqual(['read']);
 });
 
+for (const reading of ['fails', 'never ends'] as const)
+  test(`the other tab's notice goes once it lets go, though the reread ${reading}`, async ({
+    browser,
+  }) => {
+    const { page } = await boundDevice(browser, await signedIn());
+    await openAccount(page);
+    await expect(syncLine(page)).toHaveText(/^Synced at /);
+    await page.evaluate(
+      () =>
+        new Promise<void>((taken) => {
+          void navigator.locks.request(
+            'nautavo-sync',
+            () =>
+              new Promise<void>((free) => {
+                Object.assign(window, { free });
+                taken();
+              }),
+          );
+        }),
+    );
+    await expect(syncLine(page)).toHaveText('Sync active in another tab');
+    await page.evaluate((reading) => {
+      const opened = { count: 0 };
+      Object.assign(window, { opened });
+      IDBDatabase.prototype.transaction = () => {
+        opened.count++;
+        if (reading === 'fails') throw new DOMException('Broken');
+        const silent = {} as IDBRequest;
+        const store = new Proxy({}, { get: () => () => silent });
+        return { objectStore: () => store } as unknown as IDBTransaction;
+      };
+      (window as unknown as { free: () => void }).free();
+    }, reading);
+    await expect(syncLine(page)).toHaveText(/^(Last synced|Synced) at /);
+    const count = () =>
+      page.evaluate(
+        () => (window as unknown as { opened: { count: number } }).opened.count,
+      );
+    const read = await count();
+    await page.waitForTimeout(2000);
+    expect(await count()).toBe(read);
+  });
+
 for (const [language, words] of [
   [
     'en',

@@ -201,7 +201,13 @@ export class AccountStore extends Store<AccountView> {
     return (this.reading = this.readAs(++this.reads));
   }
   private async readAs(turn: number): Promise<void> {
-    const known = await syncAccount().catch(() => undefined);
+    let known;
+    try {
+      known = await syncAccount();
+    } catch {
+      // Unread, it is not signed out: what is shown stays.
+      if (accountOf(this.snapshot())) return;
+    }
     const outcome = this.shown
       ? await confirmedOutcome(known)
       : syncOutcome(known);

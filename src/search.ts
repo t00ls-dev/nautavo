@@ -89,13 +89,15 @@ function areaRound([lat, lon]: Coord): string {
 /**
  * The addresses Nominatim finds, asked for only by Enter or a button. What is
  * near `center` comes first; with `elsewhere`, the area is not sent and the
- * rest of the world comes first.
+ * rest of the world comes first. A search still waiting its turn is dropped,
+ * unsent, when `isCurrent` says it was left behind.
  */
 export async function searchAddress(
   query: string,
   base: string,
   center?: Coord,
   elsewhere = false,
+  isCurrent?: () => boolean,
 ): Promise<SearchResult[]> {
   const viewbox = center ? areaRound(center) : '';
   const key = JSON.stringify([base, searchText(query), viewbox, elsewhere]);
@@ -118,7 +120,7 @@ export async function searchAddress(
       const entries = d.flatMap(nominatimResult);
       keep(cache, key, entries);
       return entries;
-    }));
+    }, isCurrent));
   const places = found.flatMap(({ place }) => (place ? [place] : []));
   const bare = found.flatMap(({ result, place }) => (place ? [] : [result]));
   // A result without address parts cannot confirm a house number. Keep

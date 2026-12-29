@@ -249,7 +249,8 @@ export function addressAutocomplete(
             !config.valid() ||
             !input.isConnected ||
             input.value.trim() !== query ||
-            document.activeElement !== input
+            // The keyboard put down, the search of a phone goes on.
+            (document.activeElement !== input && !config.kept?.())
           )
             return;
           addPlaces(results);

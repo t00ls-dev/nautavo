@@ -28,6 +28,7 @@ import { t, type Language } from '../i18n';
 import {
   getPosition,
   gpsPoint,
+  setDevicePosition,
   locationError,
   positionView,
 } from '../location';
@@ -487,6 +488,7 @@ export class PlannerSession extends Store<PlannerView> {
     if (typeof found === 'number') return { error: locationError(found) };
     const index = this.state.points.findIndex((p) => this.keyOf(p) === key);
     const at = gpsPoint(positionView(found).center);
+    setDevicePosition(at);
     this.place(index, at, this.label(index));
     return { at };
   }

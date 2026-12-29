@@ -1,5 +1,10 @@
 import { favoriteDialog, type FavoriteEdit } from '../favorite-dialog';
-import { getPosition, gpsPoint, positionView } from '../location';
+import {
+  getPosition,
+  gpsPoint,
+  positionView,
+  setDevicePosition,
+} from '../location';
 import type { Favorite } from '../saved-routes';
 import { defaultPhotonUrl, searchAddress } from '../search';
 import { notify, say } from '../snackbar';
@@ -23,7 +28,11 @@ function open(edit: FavoriteEdit, show: ShowArea): void {
     center: () => map.center(),
     search: (query) =>
       searchAddress(query, planner.current.state.nominatim, map.center()),
-    locate: async () => gpsPoint(positionView(await getPosition()).center),
+    locate: async () => {
+      const at = gpsPoint(positionView(await getPosition()).center);
+      setDevicePosition(at);
+      return at;
+    },
     pick: (coord, done) => {
       // No map to go to: the place stays as it was found.
       if (!canAdjust()) return done(coord);
