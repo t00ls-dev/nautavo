@@ -19,6 +19,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 - An address typed with the number first and a comma, such as 370, Main Street, is searched instead of being refused as wrong coordinates.
 - With editing locked, Choose on map and Import a file show as off, and closing the file chooser without a file returns to the button that opened it.
+- On a phone or tablet, dragging over a search suggestion, or touching a list to stop it scrolling, no longer chooses a place.
 
 ## 2026-12-28
 

@@ -7319,6 +7319,15 @@ body.activity-open #fit {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* With no point yet, Import stays beside Play activity: equals where both
+   labels fit, else one over the other. */
+body.plan-empty.activity-open .export-actions {
+  flex-wrap: wrap;
+}
+body.plan-empty.activity-open .export-actions > :is(button, .import-button) {
+  flex: 1 1 0;
+  min-width: max-content;
+}
 #activity-replay {
   flex: 1 1 0;
 }

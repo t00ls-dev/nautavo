@@ -30,6 +30,11 @@ export interface TouchAt {
   y: number;
   time: number;
 }
+/** How far (px) a finger may move on a choice and still tap it. */
+const SLIP = 10;
+/** Whether a finger went from `a` to `b` further than a tap does. */
+export const dragged = (a: TouchAt, b: TouchAt) =>
+  Math.hypot(a.x - b.x, a.y - b.y) >= SLIP;
 /** Whether two touches are at one place, as a finger may land. */
 export const near = (a: TouchAt, b: TouchAt) =>
   Math.hypot(a.x - b.x, a.y - b.y) < DOUBLE_TAP.distance;

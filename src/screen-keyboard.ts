@@ -52,14 +52,34 @@ function scrolls(target: Element | null, axis: 'x' | 'y'): boolean {
     axis === 'y'
       ? (['scrollHeight', 'clientHeight', 'overflowY'] as const)
       : (['scrollWidth', 'clientWidth', 'overflowX'] as const);
-  for (let part = target; part; part = part.parentElement)
+  for (let part = target; part; part = part.parentElement) {
+    const style = getComputedStyle(part);
     if (
       part[whole] > part[shown] &&
       (part === document.scrollingElement ||
-        /auto|scroll/.test(getComputedStyle(part)[overflow]))
+        /auto|scroll/.test(style[overflow]))
     )
       return true;
+    // A fixed box lies over the page, as the search of a phone does: a drag
+    // on it scrolls nothing behind it.
+    if (style.position === 'fixed') break;
+  }
   return false;
+}
+
+/**
+ * Places the caret of an empty field in use again. iOS draws it apart from the
+ * page and does not always follow a field that moved, or changed its
+ * placeholder, as it took the focus: only a selection that changes moves it,
+ * so a character goes in and out. No event follows and the field stays empty.
+ */
+export function placeCaret(field: HTMLInputElement): void {
+  if (document.activeElement !== field || field.value) return;
+  field.value = ' ';
+  field.setSelectionRange(1, 1);
+  void field.offsetWidth;
+  field.value = '';
+  field.setSelectionRange(0, 0);
 }
 
 /**

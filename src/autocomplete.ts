@@ -3,7 +3,29 @@ import { photonSearch } from './search';
 import { parseCoordinates, type Coord } from './core';
 import { icon, type IconName } from './icons';
 import { t } from './i18n';
+import { dragged, type TouchAt } from './tap-hold';
 import { swallowNextClick } from './touch-click';
+
+/** Milliseconds a list has rested before a touch on it is a choice: the one
+ * that stops it moving is not. */
+const SETTLED = 100;
+/** What last scrolled on the page, and when: one listener for every list. */
+let scroll: { of: Node; time: number } | undefined;
+let watched = false;
+function watchScrolls(): void {
+  if (watched) return;
+  watched = true;
+  document.addEventListener(
+    'scroll',
+    (event) => (scroll = { of: event.target as Node, time: event.timeStamp }),
+    { capture: true, passive: true },
+  );
+}
+/** When `list`, or what holds it, last scrolled. */
+const scrolled = (list: Node) =>
+  scroll && (scroll.of.contains(list) || list.contains(scroll.of))
+    ? scroll.time
+    : -Infinity;
 
 /** A choice listed with the places: My location, Choose on map. */
 export interface SearchAction {
@@ -67,6 +89,7 @@ export function addressAutocomplete(
     // place suggested or found is never in it then.
     actionsOnly: { typing: boolean } | null = null,
     last: { text: string; places: SearchResult[] } | null = null;
+  watchScrolls();
   input.setAttribute('role', 'combobox');
   input.setAttribute('aria-autocomplete', 'list');
   input.setAttribute('aria-controls', list.id);
@@ -97,8 +120,20 @@ export function addressAutocomplete(
     button.setAttribute('role', 'option');
     button.setAttribute('aria-selected', 'false');
     button.tabIndex = -1;
-    let pressed = false,
+    let pressed: TouchAt | null = null,
+      // The last touch here dragged, scrolled or stopped a scroll: a click
+      // that follows it chooses nothing.
+      refused = false,
       done = false;
+    const at = (event: PointerEvent): TouchAt => ({
+      x: event.clientX,
+      y: event.clientY,
+      time: event.timeStamp,
+    });
+    const refuse = () => {
+      pressed = null;
+      refused = true;
+    };
     const choose = () => {
       if (done) return;
       done = true;
@@ -110,18 +145,40 @@ export function addressAutocomplete(
     // arrives, so a touch chooses when it lifts on the same option.
     button.onpointerdown = (event) => {
       event.preventDefault();
-      pressed = true;
+      pressed = at(event);
+      refused = false;
+      if (
+        event.pointerType !== 'mouse' &&
+        pressed.time - scrolled(list) < SETTLED
+      )
+        refuse();
     };
-    button.onpointerleave = () => (pressed = false);
+    button.onpointermove = (event) => {
+      if (
+        event.pointerType !== 'mouse' &&
+        pressed &&
+        dragged(pressed, at(event))
+      )
+        refuse();
+    };
+    button.onpointercancel = refuse;
+    button.onpointerleave = () => (pressed = null);
     button.onpointerup = (event) => {
       if (!pressed || event.pointerType === 'mouse') return;
+      if (scrolled(list) > pressed.time || dragged(pressed, at(event))) {
+        refuse();
+        return;
+      }
       event.preventDefault();
       choose();
       // The list is gone and the panel may move, so the click the browser
       // sends after this touch would press what is now under the finger (#256).
       swallowNextClick();
     };
-    button.onclick = choose;
+    // A keyboard's or a screen reader's press has no `detail`.
+    button.onclick = (event) => {
+      if (!refused || !event.detail) choose();
+    };
     list.append(button);
     return button;
   };

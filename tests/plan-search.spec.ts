@@ -1431,3 +1431,159 @@ test('suggestions for a field left as the window widens say no more that they ar
   release();
   await expect(page.locator('#status')).toHaveText(EMPTY);
 });
+
+test('a drag over a suggestion chooses nothing, and a single tap chooses it', async ({
+  browser,
+}) => {
+  const page = await plan(browser, { size: { width: 360, height: 640 } });
+  await field(page).tap();
+  await field(page).fill(TYPED);
+  await expect(options(page)).toHaveCount(5);
+  // The keyboard put down, as before the list is read.
+  await field(page).blur();
+  const first = await box(options(page).first());
+  const from = { x: first.x + 80, y: first.y + first.height / 2 };
+  // Short and long, down at the list's top, where nothing scrolls, and up.
+  for (const by of [14, 20, 120, -20, -150]) {
+    await swipe(page, from, { x: from.x, y: from.y + by });
+    await page.waitForTimeout(100);
+    await expect(screen(page)).toBeVisible();
+    await expect(field(page)).toHaveValue(TYPED);
+    await page
+      .locator('.searching .point-search')
+      .evaluate((list) => (list.scrollTop = 0));
+  }
+  // The touch that stops a list still moving chooses nothing either.
+  await page.waitForTimeout(200);
+  await page.evaluate(() =>
+    document
+      .querySelector('.searching .point-search')!
+      .dispatchEvent(new Event('scroll')),
+  );
+  await options(page).first().tap();
+  await expect(screen(page)).toBeVisible();
+  await page.waitForTimeout(200);
+  await options(page).first().tap();
+  await expect(screen(page)).toHaveCount(0);
+  await expect(field(page)).not.toHaveValue(TYPED);
+});
+
+test('the caret of an empty field is placed again once it is the search', async ({
+  browser,
+}) => {
+  const page = await plan(browser);
+  await mapReady(page);
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    const select = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      'setSelectionRange',
+    )!.value as HTMLInputElement['setSelectionRange'];
+    HTMLInputElement.prototype.setSelectionRange = function (...range) {
+      if (this.closest('li.searching')) seen.push(range.slice(0, 2).join());
+      select.apply(this, range);
+    };
+  });
+  await field(page).tap();
+  // Past a character and back: only a selection that changes moves it (iOS).
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as never as { seen: string[] }).seen),
+    )
+    .toEqual(expect.arrayContaining(['1,1', '0,0']));
+  await expect(field(page)).toHaveValue('');
+  await expect(field(page)).toBeFocused();
+  await expect(field(page)).toHaveAttribute(
+    'placeholder',
+    'Address, place or coordinates',
+  );
+  await expect(message(page)).toBeEmpty();
+  await field(page).pressSequentially('Ru');
+  await expect(field(page)).toHaveValue('Ru');
+});
+
+test('a drag puts the keyboard down though the panel behind the search scrolls', async ({
+  browser,
+}) => {
+  const page = await plan(browser, { size: { width: 360, height: 640 } });
+  const keyboard = await onScreenKeyboard(page);
+  await field(page).tap();
+  await keyboard(300);
+  // A short list, which has nothing to scroll.
+  await field(page).fill('Ca');
+  const scroller = page.locator('.searching .point-search');
+  expect(
+    await scroller.evaluate((list) => list.scrollHeight - list.clientHeight),
+  ).toBe(0);
+  expect(
+    await page
+      .locator('#route-panel')
+      .evaluate((panel) => panel.scrollHeight - panel.clientHeight),
+  ).toBeGreaterThan(0);
+  const results = await box(page.locator('.searching .point-search'));
+  const blank = { x: 180, y: results.y + results.height - 30 };
+  for (const to of [
+    { x: blank.x, y: blank.y - 120 },
+    { x: blank.x - 120, y: blank.y },
+  ]) {
+    await field(page).tap();
+    await expect(field(page)).toBeFocused();
+    await swipe(page, blank, to);
+    await expect(field(page)).not.toBeFocused();
+    await expect(screen(page)).toBeVisible();
+  }
+});
+
+for (const language of ['en', 'pt'] as const)
+  test(`the bar of an activity cuts neither of its buttons (${language})`, async ({
+    browser,
+  }) => {
+    const page = await plan(browser, { language });
+    await mapReady(page);
+    await page.locator('#import').setInputFiles({
+      name: 'ride.gpx',
+      mimeType: 'application/gpx+xml',
+      buffer: Buffer.from(activityGpx(ride())),
+    });
+    const replay = page.locator('#activity-replay');
+    const load = page.locator('#action-bar .import-button');
+    await expect(replay).toBeVisible();
+    for (const [width, height] of [
+      [320, 568],
+      [360, 640],
+      [390, 844],
+      [430, 932],
+      [700, 900],
+      [844, 390],
+      [1280, 800],
+    ]) {
+      await page.setViewportSize({ width, height });
+      const wide = `${width}x${height}`;
+      for (const button of [replay, load])
+        await expect
+          .poll(
+            () =>
+              button.evaluate((b) =>
+                [b, ...b.querySelectorAll('.button-label')].every(
+                  (part) => part.scrollWidth <= part.clientWidth + 1,
+                ),
+              ),
+            { message: wide },
+          )
+          .toBe(true);
+      const [a, b, bar] = await Promise.all([
+        box(replay),
+        box(load),
+        box(page.locator('#action-bar .export-actions')),
+      ]);
+      // Side by side as equals, or one over the other across the bar.
+      if (Math.abs(a.y - b.y) < 1)
+        expect(b.width, wide).toBeLessThan(a.width * 1.5);
+      else {
+        expect(a.y, wide).toBeLessThan(b.y);
+        for (const each of [a, b])
+          expect(Math.abs(each.width - bar.width), wide).toBeLessThan(1);
+      }
+    }
+  });

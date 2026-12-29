@@ -14,7 +14,7 @@ import { t } from '../../i18n';
 import { COMPACT, compactLayout } from '../../panel';
 import { holdRest } from '../../popup-menu';
 import { defaultPhotonUrl, searchAddress, shortName } from '../../search';
-import { finishTapAfterKeyboard } from '../../screen-keyboard';
+import { finishTapAfterKeyboard, placeCaret } from '../../screen-keyboard';
 import { notify } from '../../snackbar';
 import { distanceUnits } from '../../unit-preferences';
 import { stepDistanceLabel } from '../../units';
@@ -255,6 +255,19 @@ export function PointField({
       removeEventListener('keydown', escaped);
       removeEventListener('popstate', left, true);
       wide.removeEventListener('change', widened);
+    };
+  }, [searching]);
+  // The field moved as it became the search, and as the keyboard arrives.
+  useLayoutEffect(() => {
+    if (!searching) return;
+    const place = () => placeCaret(input.current!);
+    let frame = requestAnimationFrame(
+      () => (frame = requestAnimationFrame(place)),
+    );
+    window.visualViewport?.addEventListener('resize', place);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.visualViewport?.removeEventListener('resize', place);
     };
   }, [searching]);
   useLayoutEffect(() => {
