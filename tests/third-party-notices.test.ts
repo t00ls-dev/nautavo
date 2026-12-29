@@ -53,6 +53,9 @@ const installed = (pkg: string, owner = '') => {
     ) as { version: string }
   ).version;
 };
+/** The package whose own copy of `pkg` is the bundled one: Vite's Rolldown
+ * makes the build, whatever version Astro asks for. */
+const ownerOf = (pkg: string) => (pkg === 'rolldown' ? 'vite' : '');
 const words = (text: string) =>
   text
     .replace(/^[-=]+$/gm, '')
@@ -88,6 +91,7 @@ const READ_BY_HAND: Record<string, string[]> = {
  * which were traced to their source and which are still open.
  */
 const DECLARED_ORIGINS = [
+  '@maplibre/maplibre-gl-style-spec: This is taken from https://github.com/mapbox/cheap-ruler/ in order to take only the relevant parts',
   '@maplibre/mlt: Inspired by https://github.com/lemire/JavaFastPFOR/blob/master/src/main/java/me/lemire/integercompression/differential/Delta.java',
   '@maplibre/mlt: Ported from https://github.com/lemire/JavaFastPFOR/blob/master/src/main/java/me/lemire/integercompression/IntWrapper.java',
   '@maplibre/mlt: Ported from the Java reference implementation (`MapPropertyDecoder`).',
@@ -121,6 +125,10 @@ const DECLARED_ORIGINS = [
  * empty list is code that is only mentioned in a comment of its package. */
 const FRAGMENTS: Record<string, string[]> = {
   Wreck: ['browser assets/app-maplibre-gl.js'],
+  'cheap-ruler': [
+    'browser assets/app-maplibre-gl.js',
+    'browser assets/maplibre-gl-worker.mjs',
+  ],
   'JavaFastPFOR IntWrapper': [
     'browser assets/app-maplibre-gl.js',
     'browser assets/maplibre-gl-worker.mjs',
@@ -153,6 +161,7 @@ const FRAGMENTS: Record<string, string[]> = {
 /** The fragments' notices: the entry that holds them, and the origin. */
 const FRAGMENT_NOTICES: [string, string][] = [
   ['maplibre-gl', 'Wreck'],
+  ['@maplibre/maplibre-gl-style-spec', 'cheap-ruler'],
   ['@maplibre/mlt', 'JavaFastPFOR'],
   ['@maplibre/mlt', 'Bazel'],
   ['@maplibre/mlt', 'feross/buffer'],
@@ -207,7 +216,9 @@ it('lists every package in the browser and Worker bundles, and no other', () => 
 });
 it('names the installed version and its source', () => {
   for (const entry of entries) {
-    expect(entry.version, entry.name).toBe(installed(entry.pkg));
+    expect(entry.version, entry.name).toBe(
+      installed(entry.pkg, ownerOf(entry.pkg)),
+    );
     expect(entry.source, entry.name).toContain(entry.version);
   }
   // A package carried inside another may be of another version, with a

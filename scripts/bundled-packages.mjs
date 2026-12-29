@@ -16,7 +16,9 @@
 //                    some sources, whose comments are then not seen
 //   copyrights       the copyright lines of the bundled files' comments
 //   attributions     their comments that say code came from elsewhere, by
-//                    package; a file in a bundle may have that part left out
+//                    package; a file in a bundle may have that part left out.
+//                    Those a carried package lost when it was built are read
+//                    from its own source map, as installed
 //   snippets         the output files that hold the code of each snippet in
 //                    SNIPPETS, whatever the comments say
 // It finds what is declared. Code copied with no comment is not found.
@@ -41,6 +43,7 @@ function packageOf(id) {
  * minifier: where it came from and what each is are in docs/INTERFACE.md. */
 const SNIPPETS = {
   Wreck: /\(\?:\\=\(\?:\(\[\^\\x00-\\x20/,
+  'cheap-ruler': /pointOnLine\([\s\S]{1,900}\bindex:/,
   'JavaFastPFOR IntWrapper': /increment\(\)\s*\{\s*return this\.\w+\+\+/,
   'FastPFOR codec': /FastPFOR decode: /,
   'Bazel VarInt': /\|=\s*BigInt\(\w+\s*&\s*(?:127|0x7f)\)\s*<<\s*BigInt\(/i,
@@ -55,6 +58,18 @@ const SNIPPETS = {
  * a line that also has a link or a license. */
 const ATTRIBUTION =
   /\b(?:Adapted|Ported|Copied|Borrowed|Inlined|Taken) from\b|(?:\b(?:(?:adapted|ported|copied|borrowed|inlined|taken) from|[Bb]ased on|[Ii]nspired by|code below from)\b|[Ss]ource: (?=http)).*(?:https?:|github\.com|\bMIT\b|\bISC\b|\bBSD\b|Apache)/;
+/** The text of the sources of `file`, a file of `name` that `owner` carries
+ * inside, from the source map of the installed copy `owner` finds. */
+async function carriedSources(owner, name, file) {
+  const inside = file.slice(file.lastIndexOf(MODULES));
+  const map = [path.join(MODULES, owner, inside), inside]
+    .map((copy) => `${copy}.map`)
+    .find((copy) => existsSync(copy));
+  if (!map) return [];
+  const { sourcesContent = [] } = JSON.parse(await readFile(map, 'utf8'));
+  return sourcesContent.filter(Boolean).map((text) => [name, text]);
+}
+
 /** The site's modules from packages: those with code left in a chunk, stylesheets,
  * and files published whole. */
 async function browserModules(folder) {
@@ -153,14 +168,17 @@ try {
       const sources = [[owner, await readFile(file, 'utf8')]];
       if (existsSync(`${file}.map`)) {
         const map = JSON.parse(await readFile(`${file}.map`, 'utf8'));
-        map.sources.forEach((source, i) => {
+        for (const [i, source] of map.sources.entries()) {
           const name = packageOf(source) ?? owner;
-          if (name !== owner) (embedded[owner] ??= new Set()).add(name);
+          if (name !== owner) {
+            (embedded[owner] ??= new Set()).add(name);
+            sources.push(...(await carriedSources(owner, name, source)));
+          }
           const text = map.sourcesContent?.[i];
           if (text && !text.includes('source omitted'))
             sources.push([name, text]);
           else withoutSource.add(owner);
-        });
+        }
       } else unmapped[bundle].add(owner);
       for (const [name, source] of sources)
         for (const [comment] of source.matchAll(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g))
