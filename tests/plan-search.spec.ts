@@ -459,7 +459,9 @@ for (const [width, height] of [
     await page.goto(twoPointLink());
     await page.reload();
     await expect(page.locator('#download')).toBeEnabled();
-    await page.locator('#reverse').tap();
+    // Only for a step to undo: what arrives with the route still moves Reverse
+    // down, so a tap may miss it.
+    await page.locator('#reverse').dispatchEvent('click');
     await expect(page.locator('#undo')).toBeVisible();
     await turnMap(page, 40);
     await expect(page.locator('#compass')).toBeVisible();
