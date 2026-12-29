@@ -21,6 +21,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - With editing locked, Choose on map and Import a file show as off, and closing the file chooser without a file returns to the button that opened it.
 - On a phone or tablet, dragging over a search suggestion, or touching a list to stop it scrolling, no longer chooses a place.
 - On a phone, the bar at the bottom stays at the end of what shows as the browser's address bar folds away and comes back.
+- In the empty Plan, the arrow of Choose on map is at the end of its row instead of over the icon, and Import a file has its icon alone.
 
 ## 2026-12-28
 

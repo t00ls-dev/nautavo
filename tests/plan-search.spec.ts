@@ -228,7 +228,7 @@ test('the empty Plan is one box of two points with Reverse on their line, and th
     '1px',
   );
   const parts = (id: string) =>
-    page.locator(`${id} > *`).evaluateAll((all) =>
+    page.locator(`${id} > :not(.action-chevron)`).evaluateAll((all) =>
       all.map((e) => {
         const { x, width, height } = e.getBoundingClientRect();
         const { fontSize, fontWeight, color } = getComputedStyle(e);

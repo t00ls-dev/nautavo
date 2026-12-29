@@ -1868,6 +1868,19 @@ for (const width of [320, 390, 1280])
             .map((b) => b.id),
         );
       expect(await whole('.start-options button')).toEqual([]);
+      // The chevron of Choose on map ends its row, after the words and never
+      // over the icon; Import has its icon alone.
+      const map = page.locator('#start-map');
+      const row = (await map.boundingBox())!;
+      const words = (await map.locator('strong').boundingBox())!;
+      const end = (await map.locator('.action-chevron').boundingBox())!;
+      expect(end.width).toBe(18);
+      expect(end.x).toBeGreaterThanOrEqual(words.x + words.width);
+      expect(row.x + row.width - end.x - end.width).toBe(12);
+      await expect(page.locator('#start-import svg')).toHaveCount(1);
+      await expect(page.locator('#start-import .action-chevron')).toHaveCount(
+        0,
+      );
       await page.locator('#location-0').fill('-22.97, -43.18');
       await page.locator('#location-0').press('Tab');
       await page.locator('#location-1').fill('-23.02, -43.48');
