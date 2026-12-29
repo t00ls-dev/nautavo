@@ -10,8 +10,8 @@ import Earlier from './Earlier.astro';
     <a href="./help#help-pt" data-page-link>ajuda</a>.
   </p>
   <Earlier language="pt" />
-  <section data-release="2026-12-28">
-    <h2><time datetime="2026-12-28">28 de dezembro de 2026</time></h2>
+  <section data-release="2026-12-29">
+    <h2><time datetime="2026-12-29">29 de dezembro de 2026</time></h2>
     <h3 data-kind="Changed">Alterado</h3>
     <ul>
       <li>
@@ -40,6 +40,19 @@ import Earlier from './Earlier.astro';
         Quando a busca não confirma o número, o resultado é aproximado. Toque
         nele para ajustar o ponto no mapa em Planejar ou Lugares favoritos.
       </li>
+    </ul>
+    <h3 data-kind="Fixed">Corrigido</h3>
+    <ul>
+      <li>
+        Um endereço digitado com o número antes e uma vírgula, como 370, Rua
+        Principal, é buscado em vez de ser recusado como coordenadas erradas.
+      </li>
+    </ul>
+  </section>
+  <section data-release="2026-12-28">
+    <h2><time datetime="2026-12-28">28 de dezembro de 2026</time></h2>
+    <h3 data-kind="Changed">Alterado</h3>
+    <ul>
       <li>
         Uma rota aberta por um link é calculada na hora, quase um segundo antes.
       </li>
@@ -73,10 +86,6 @@ import Earlier from './Earlier.astro';
     </ul>
     <h3 data-kind="Fixed">Corrigido</h3>
     <ul>
-      <li>
-        Um endereço digitado com o número antes e uma vírgula, como 370, Rua
-        Principal, é buscado em vez de ser recusado como coordenadas erradas.
-      </li>
       <li>
         Antes de sair tem um botão de fechar, que volta ao planejamento sem
         iniciar a navegação. Fechado assim ou com Escape, não guarda mais as

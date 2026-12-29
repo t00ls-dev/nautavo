@@ -4,16 +4,24 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page and those of the months before it (`src/articles/changelog/` and its neighbors) show the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
-## 2026-12-28
+## 2026-12-29
 
 ### Changed
 
 - My account shows when another tab is syncing in the last-sync row and restores the time when it finishes.
-
 - Plan opens with the start and the destination in one box, with the button that trades them between the two, and two ways to start in a box below it: Choose on map and Import a file. The collapsed sheet keeps the prompt and a compact Import a file row.
 - On phones, the search for a point takes the whole screen, with your location, the map and your favorites one tap away. On wider screens it opens right below the field.
 - The search lists the address you type, with its number, first; the street and the number may come in either order. What is near you, where the browser allows location, or near the map comes before the rest, a city, state or country in the text goes before that, and Search in another region looks everywhere.
 - An address without a confirmed number is marked as approximate. Choose it to adjust the exact spot on the map in Plan or Favorite places.
+
+### Fixed
+
+- An address typed with the number first and a comma, such as 370, Main Street, is searched instead of being refused as wrong coordinates.
+
+## 2026-12-28
+
+### Changed
+
 - A route opened by a link is calculated at once, almost a second sooner.
 - Long GPX and TCX files open sooner, and Plan says Reading file… while a file is read.
 - Add favorite no longer replaces a favorite that has the same name without asking: choose Replace favorite or Use another name. Cancel keeps everything as it was.
@@ -24,7 +32,6 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
-- An address typed with the number first and a comma, such as 370, Main Street, is searched instead of being refused as wrong coordinates.
 - Before you go has a close button, which returns to planning without starting navigation. Closed that way or with Escape, it no longer keeps the options changed in it.
 - A route opened by a link shows its distance, times and speed in your units and at your speed from the start, instead of changing them a moment later.
 - With the phone sideways, the legend of the route's colors shows beside the open route panel.
