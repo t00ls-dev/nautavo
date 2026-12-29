@@ -134,6 +134,10 @@ test('the page not found reads and leads back without script', async ({
   );
   const back = page.getByRole('link', { name: 'Plan a route', exact: true });
   await expect(back).toHaveAttribute('href', '/plan');
+  await expect(page.locator('#not-found-pt .not-found-back')).toHaveAttribute(
+    'href',
+    '/plan?lang=pt',
+  );
   await back.click();
   await expect(page).toHaveURL(`${previewBase}plan`);
   await context.close();
@@ -144,7 +148,7 @@ test('the page not found reads and leads back without script', async ({
 test('valid pages keep their answers beside the page not found', async ({
   page,
 }) => {
-  for (const path of ['', 'help', 'privacy?lang=pt'])
+  for (const path of ['', 'plan', 'help', 'privacy?lang=pt'])
     expect((await page.request.get(previewBase + path)).status(), path).toBe(
       200,
     );
