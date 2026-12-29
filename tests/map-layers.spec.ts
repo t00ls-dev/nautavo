@@ -17,6 +17,7 @@ import { readFile } from 'node:fs/promises';
 import {
   base,
   boxSettled,
+  devBase,
   mockRegion,
   mockRouting,
   overlapping,
@@ -167,8 +168,8 @@ for (const [layer, attribute] of [
 const terrainTile = (url: string) => /(\d+\/\d+\/\d+)\.png/.exec(url)?.[1];
 
 /** Opens Topographic and waits for its tiles to settle. */
-async function showTopographic(page: Page) {
-  await page.goto(base);
+async function showTopographic(page: Page, site = base) {
+  await page.goto(site);
   await expect(canvas(page)).toBeVisible();
   await page.locator('#layers-toggle').click();
   await page
@@ -247,7 +248,8 @@ test('Services in Settings count the terrain requests of the contour worker, pro
   });
   // The proxy fails for the first tile, then S3 answers every one.
   await page.route(TERRAIN_TILES, (r) => r.fulfill({ status: 503 }));
-  await showTopographic(page);
+  // Only a development build shows them (dev-mode.spec.ts).
+  await showTopographic(page, devBase);
   await expect.poll(() => sent).toBeGreaterThan(3);
   await mapIdle(page);
   await page.waitForTimeout(500);

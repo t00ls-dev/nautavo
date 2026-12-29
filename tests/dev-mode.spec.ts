@@ -135,8 +135,10 @@ test("the site's own build has nothing of the development mode", async ({
   page.on('response', (response) => loaded.push(response.url()));
   await page.goto(previewBase);
   await openArea(page, 'settings');
-  await expect(page.locator('#settings-services')).toBeVisible();
-  await expect(page.locator('#settings-development')).toHaveCount(0);
+  await expect(page.locator('#backup-title')).toBeVisible();
+  await expect(
+    page.locator('#settings-services, #services-status, #settings-development'),
+  ).toHaveCount(0);
   await expect(page).toHaveTitle(/^Nautavo: /);
   expect(
     loaded.filter((url) => /dev-(midnight|settings|mode)/.test(url)),
@@ -208,6 +210,24 @@ test("the header is the site's at every width, but for its icon", async ({
     page.locator('img.brand-icon').first().getAttribute('src');
   expect(await icon(site)).toMatch(/\/icon-[^/]+\.svg$/);
   expect(await icon(dev)).toMatch(/\/icon-dev-midnight-[^/]+\.svg$/);
+});
+
+test('Settings ends with Services and Development, in both languages', async ({
+  page,
+}) => {
+  await page.goto(devBase);
+  await openArea(page, 'settings');
+  const titles = page.locator('#settings-area .settings-section > h2');
+  for (const [language, expected] of [
+    ['pt', ['Backup', 'Serviços', 'Desenvolvimento']],
+    ['en', ['Backup', 'Services', 'Development']],
+  ] as const) {
+    await page.locator('#language').selectOption(language);
+    await expect
+      .poll(async () => (await titles.allTextContents()).slice(-3))
+      .toEqual(expected);
+  }
+  await expect(page.locator('.service-group')).toHaveCount(4);
 });
 
 test('Settings shows the build loaded and a choice kept on this browser, off at first', async ({

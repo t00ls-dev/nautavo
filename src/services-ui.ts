@@ -11,7 +11,8 @@ import {
 import { withUnit } from './units';
 
 /**
- * Services in Settings (#51): each group of services with the worst status
+ * Services in Settings (#51), only in a development build
+ * (src/dev-settings.ts): each group of services with the worst status
  * among them, opened to show each service's address, last result, the
  * requests this page sent and the limit its terms publish. Only what the
  * page already observed: no request of its own, nothing stored.

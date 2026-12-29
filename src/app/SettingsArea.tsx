@@ -18,7 +18,6 @@ import {
 } from '../placement-mode';
 import { PREFERENCE, writePreference } from '../preferences';
 import { defaultPhotonUrl } from '../search';
-import { setupServices } from '../services-ui';
 import { exportFile, JSON_TYPES, sharesFirst } from '../share-file';
 import { notify } from '../snackbar';
 import { opensNearMe } from '../default-view';
@@ -297,7 +296,8 @@ function Backup() {
   );
 }
 
-/** The address a service is asked at, as Services shows it. */
+/** The address a service is asked at, as Services shows it in a development
+ * build. */
 function addressOf(service: ServiceId): string | null {
   const { state } = planner.current;
   switch (service) {
@@ -314,7 +314,7 @@ function addressOf(service: ServiceId): string | null {
   }
 }
 
-/** Settings: the choices of this device, its backup and the services used. */
+/** Settings: the choices of this device and its backup. */
 export function SettingsArea() {
   const shown = useArea().area === 'settings';
   const wired = useRef<ReturnType<typeof navigationSwitches>>(null);
@@ -333,11 +333,10 @@ export function SettingsArea() {
       field.dispatchEvent(new Event('change'));
     }
     wireSwitches(wired.current);
-    setupServices({ address: addressOf });
     // Only in a development build (src/dev-mode.ts).
     if (import.meta.env.PREVIEW)
       void import('../dev-settings').then(({ setupDevSettings }) =>
-        setupDevSettings(),
+        setupDevSettings({ address: addressOf }),
       );
   }, []);
   useEffect(() => {
@@ -355,13 +354,6 @@ export function SettingsArea() {
         </div>
       </Section>
       <Backup />
-      <Section
-        id="settings-services"
-        title="Services"
-        className="services-section"
-      >
-        <div id="services-status" className="settings-card" />
-      </Section>
     </>
   );
 }
