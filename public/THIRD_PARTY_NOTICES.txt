@@ -44,8 +44,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-MapLibre GL JS 6.22.0
-Source: https://github.com/maplibre/maplibre-gl-js/tree/v6.22.0
+MapLibre GL JS 6.23.1
+Source: https://github.com/maplibre/maplibre-gl-js/tree/v6.23.1
 License reproduced from the installed maplibre-gl/LICENSE.txt.
 
 Copyright (c) 2023, MapLibre contributors
@@ -420,8 +420,8 @@ THE SOFTWARE.
 
 ----------------------------------------------------------------------
 
-posthog-js 1.467.0
-Source: https://www.npmjs.com/package/posthog-js/v/1.467.0
+posthog-js 1.467.13
+Source: https://www.npmjs.com/package/posthog-js/v/1.467.13
 License reproduced from the installed posthog-js/LICENSE.
 Loaded only by builds with the usage analytics key (src/analytics.ts).
 
@@ -1027,8 +1027,8 @@ THIS SOFTWARE.
 
 ----------------------------------------------------------------------
 
-@maplibre/maplibre-gl-style-spec 27.2.0
-Source: https://www.npmjs.com/package/@maplibre/maplibre-gl-style-spec/v/27.2.0
+@maplibre/maplibre-gl-style-spec 27.7.0
+Source: https://www.npmjs.com/package/@maplibre/maplibre-gl-style-spec/v/27.7.0
 License reproduced from the installed @maplibre/maplibre-gl-style-spec/LICENSE.txt.
 Bundled by maplibre-gl.
 
@@ -1149,10 +1149,32 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+---
+
+Contains code from cheap-ruler https://github.com/mapbox/cheap-ruler
+(distances in the distance expression; license as of commit c34d08b,
+2022-04-12)
+
+ISC License
+
+Copyright (c) 2020, Mapbox
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+
 ----------------------------------------------------------------------
 
-@maplibre/mlt 1.4.0
-Source: https://www.npmjs.com/package/@maplibre/mlt/v/1.4.0
+@maplibre/mlt 1.6.1
+Source: https://www.npmjs.com/package/@maplibre/mlt/v/1.6.1
 License reproduced from the installed @maplibre/mlt/LICENSE.txt.
 Bundled by maplibre-gl.
 
@@ -1443,8 +1465,8 @@ THE SOFTWARE.
 
 ----------------------------------------------------------------------
 
-@maplibre/vt-pbf 4.3.3
-Source: https://www.npmjs.com/package/@maplibre/vt-pbf/v/4.3.3
+@maplibre/vt-pbf 4.3.5
+Source: https://www.npmjs.com/package/@maplibre/vt-pbf/v/4.3.5
 License reproduced from the installed @maplibre/vt-pbf/LICENSE.
 Bundled by maplibre-gl.
 
@@ -1536,8 +1558,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------
 
-earcut 3.2.4
-Source: https://www.npmjs.com/package/earcut/v/3.2.4
+earcut 3.3.0
+Source: https://www.npmjs.com/package/earcut/v/3.3.0
 License reproduced from the installed earcut/LICENSE.
 Bundled by maplibre-gl.
 
@@ -1809,28 +1831,28 @@ SOFTWARE.
 
 ----------------------------------------------------------------------
 
-@better-auth/core 1.7.30
-Source: https://www.npmjs.com/package/@better-auth/core/v/1.7.30
+@better-auth/core 1.7.32
+Source: https://www.npmjs.com/package/@better-auth/core/v/1.7.32
 License reproduced from the installed @better-auth/core/LICENSE.md.
 In the Worker's bundle only.
 
-@better-auth/kysely-adapter 1.7.30
-Source: https://www.npmjs.com/package/@better-auth/kysely-adapter/v/1.7.30
+@better-auth/kysely-adapter 1.7.32
+Source: https://www.npmjs.com/package/@better-auth/kysely-adapter/v/1.7.32
 License reproduced from the installed @better-auth/kysely-adapter/LICENSE.md.
 In the Worker's bundle only.
 
-@better-auth/memory-adapter 1.7.30
-Source: https://www.npmjs.com/package/@better-auth/memory-adapter/v/1.7.30
+@better-auth/memory-adapter 1.7.32
+Source: https://www.npmjs.com/package/@better-auth/memory-adapter/v/1.7.32
 License reproduced from the installed @better-auth/memory-adapter/LICENSE.md.
 In the Worker's bundle only.
 
-@better-auth/telemetry 1.7.30
-Source: https://www.npmjs.com/package/@better-auth/telemetry/v/1.7.30
+@better-auth/telemetry 1.7.32
+Source: https://www.npmjs.com/package/@better-auth/telemetry/v/1.7.32
 License reproduced from the installed @better-auth/telemetry/LICENSE.md.
 In the Worker's bundle only.
 
-better-auth 1.7.30
-Source: https://www.npmjs.com/package/better-auth/v/1.7.30
+better-auth 1.7.32
+Source: https://www.npmjs.com/package/better-auth/v/1.7.32
 License reproduced from the installed better-auth/LICENSE.md.
 In the Worker's bundle only.
 
@@ -1857,8 +1879,8 @@ DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------------------------------------
 
-@better-auth/utils 0.5.2
-Source: https://www.npmjs.com/package/@better-auth/utils/v/0.5.2
+@better-auth/utils 0.5.3
+Source: https://www.npmjs.com/package/@better-auth/utils/v/0.5.3
 License reproduced from the installed @better-auth/utils/LICENSE.
 In the Worker's bundle only.
 
@@ -2037,8 +2059,8 @@ SOFTWARE.
 
 ----------------------------------------------------------------------
 
-hono 5.0.3
-Source: https://www.npmjs.com/package/hono/v/5.0.3
+hono 5.0.5
+Source: https://www.npmjs.com/package/hono/v/5.0.5
 License reproduced from the installed hono/LICENSE.
 In the Worker's bundle only.
 
@@ -2066,8 +2088,8 @@ SOFTWARE.
 
 ----------------------------------------------------------------------
 
-jose 6.3.0
-Source: https://www.npmjs.com/package/jose/v/6.3.0
+jose 6.3.1
+Source: https://www.npmjs.com/package/jose/v/6.3.1
 License reproduced from the installed jose/LICENSE.md.
 In the Worker's bundle only.
 
@@ -2095,8 +2117,8 @@ SOFTWARE.
 
 ----------------------------------------------------------------------
 
-kysely 0.29.9
-Source: https://www.npmjs.com/package/kysely/v/0.29.9
+kysely 0.29.10
+Source: https://www.npmjs.com/package/kysely/v/0.29.10
 License reproduced from the installed kysely/LICENSE.
 In the Worker's bundle only.
 
@@ -2239,8 +2261,8 @@ SOFTWARE.
 
 ----------------------------------------------------------------------
 
-rolldown 1.5.1
-Source: https://www.npmjs.com/package/rolldown/v/1.5.1
+rolldown 1.6.0
+Source: https://www.npmjs.com/package/rolldown/v/1.6.0
 License reproduced from the installed rolldown/LICENSE.
 Only the helpers Rolldown adds to the browser build.
 

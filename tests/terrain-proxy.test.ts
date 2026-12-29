@@ -76,6 +76,16 @@ describe('the terrain proxy', () => {
     expect(upstream).toHaveBeenCalledOnce();
   });
 
+  it('keeps the whole tile of a HEAD, which is answered without it', async () => {
+    const { ask, upstream } = proxy();
+    const head = await ask('/12/1955/1545.png', { method: 'HEAD' });
+    expect(head.status).toBe(200);
+    expect(head.body).toBeNull();
+    const kept = await ask('/12/1955/1545.png');
+    expect(new Uint8Array(await kept.arrayBuffer())).toEqual(PNG);
+    expect(upstream).toHaveBeenCalledOnce();
+  });
+
   it('refuses another address or method without asking S3', async () => {
     const { ask, upstream } = proxy();
     for (const path of [

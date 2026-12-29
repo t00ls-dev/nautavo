@@ -227,6 +227,18 @@ describe('the proxy', () => {
     expect(stored.size).toBe(1);
   });
 
+  it("ends the server's answer to a HEAD nothing keeps", async () => {
+    const cancel = vi.fn();
+    const { ask } = proxy(() => new Response(new ReadableStream({ cancel })));
+    const head = await ask(`${OSRM_PATH}${OSRM_ROUTE}`, {
+      method: 'HEAD',
+      headers: UNKEPT,
+    });
+    expect(head.status).toBe(200);
+    expect(head.body).toBeNull();
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
   it('keeps a POST under the SHA-256 of its body, as a GET', async () => {
     const { trace, upstream, stored } = proxy();
     expect((await trace()).status).toBe(200);
