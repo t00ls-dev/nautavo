@@ -1145,8 +1145,7 @@ test('a wrong code is typed over with nothing selected, one spent stays as it is
     ['654322', 'TOO_MANY_ATTEMPTS', 'Too many tries. Ask for a new code.'],
   ]) {
     replies.signIn = () => ({ status: 403, json: { code } });
-    if (code === 'TOO_MANY_ATTEMPTS') await page.keyboard.press('Backspace');
-    await page.keyboard.type(code === 'OTP_EXPIRED' ? entered : '2');
+    await page.keyboard.type(entered);
     await expect(notice).toHaveText(says);
     await expect(otp).toBeFocused();
     await expect(otp).toHaveValue(entered);
@@ -1502,7 +1501,7 @@ test('a text with more than one code, or a longer number, fills the field and wa
     await simulatedSignIn(browser);
   await page.clock.install();
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-  const CHECK = 'Check the code, then type its last digit again.';
+  const CHECK = 'Check the code and type it again.';
   await send.click();
   for (const [how, enter] of [
     ['two codes', () => paste(page, '012345 987654')],
@@ -1555,7 +1554,8 @@ test('a text with more than one code, or a longer number, fills the field and wa
   await otp.fill('');
   // Checked, each of these sends it.
   for (const [how, checked, code] of [
-    ['its last digit again', () => page.keyboard.type('5'), '012345'],
+    ['typed again', () => page.keyboard.type('012345'), '012345'],
+    ['another one typed', () => page.keyboard.type('765432'), '765432'],
     ['Enter', () => page.keyboard.press('Enter'), '012345'],
     [
       'a digit corrected',
@@ -1570,12 +1570,6 @@ test('a text with more than one code, or a longer number, fills the field and wa
     await otp.focus();
     await paste(page, '012345 987654');
     await expect(notice, how).toHaveText(CHECK);
-    // A stray key is no check, nor with the last digit in one text.
-    await page.keyboard.type(' a');
-    await page.keyboard.insertText('a5');
-    await expect(otp, how).toHaveValue('012345');
-    await page.waitForTimeout(100);
-    expect(signIns, how).toEqual([]);
     await checked();
     await expect.poll(() => signIns, how).toEqual([code]);
     await expect(otp).toHaveAttribute('aria-invalid', 'true');
@@ -1588,12 +1582,12 @@ for (const { language, UNCHECKED } of [
   {
     language: 'en',
     UNCHECKED:
-      'Could not check the code. Check your connection and type its last digit again.',
+      'Could not check the code. Check your connection and type it again.',
   },
   {
     language: 'pt',
     UNCHECKED:
-      'Não foi possível verificar o código. Confira a conexão e digite de novo o último dígito.',
+      'Não foi possível verificar o código. Confira a conexão e digite-o de novo.',
   },
 ] as const)
   test(`a connection lost or a failing server keeps the code, no wrong one, sent again only when entered again (${language})`, async ({
@@ -1607,7 +1601,9 @@ for (const { language, UNCHECKED } of [
     await page.clock.install();
     await send.click();
     await expect(otp).toBeFocused();
-    const last = (await otp.locator('~ .code-box').nth(5).boundingBox())!;
+    await page
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write']);
     for (const [how, reply] of [
       ['lost', 'lost'],
       ['500', { status: 500, json: {} }],
@@ -1621,12 +1617,9 @@ for (const { language, UNCHECKED } of [
       for (const [i, enter] of [
         () => otp.fill('012345'),
         () => page.keyboard.press('Enter'),
-        // As the notice asks, after the last digit or over it.
-        () => page.keyboard.type('5'),
-        async () => {
-          await page.mouse.click(last.x + 10, last.y + 10);
-          await page.keyboard.type('5');
-        },
+        // As the notice asks.
+        () => page.keyboard.type('012345'),
+        () => paste(page, '012345'),
         () => fillIn(page),
       ].entries()) {
         await enter();
@@ -1647,9 +1640,8 @@ for (const { language, UNCHECKED } of [
         expect(signIns, how).toEqual(Array(i + 1).fill('012345'));
         await page.clock.runFor(REPEAT_MS);
       }
-      // Changed and typed back, it is no repeat, however soon.
-      await page.keyboard.press('Backspace');
-      await page.keyboard.type('5');
+      // Typed whole again, it is no repeat, however soon.
+      await page.keyboard.type('012345');
       await expect.poll(() => signIns.length, how).toBe(6);
       await expect(notice, how).toHaveText(UNCHECKED);
       // Nothing goes by itself later, nor as the connection comes back.
@@ -1663,64 +1655,106 @@ for (const { language, UNCHECKED } of [
     }
   });
 
-test('a digit corrected before the connection fails leaves the caret at the end, where the last digit sends the same code', async ({
+/** Enters `code` as keyboards do: by keys, or composing each digit or all of
+ * them, committed as they end. */
+const KEYBOARDS = ['by keys', 'digit by digit', 'as one composition'] as const;
+async function typeAs(
+  page: Page,
+  how: (typeof KEYBOARDS)[number],
+  code: string,
+) {
+  if (how === 'by keys') return page.keyboard.type(code);
+  const keyboard = await page.context().newCDPSession(page);
+  const compose = (text: string) =>
+    keyboard.send('Input.imeSetComposition', {
+      text,
+      selectionStart: text.length,
+      selectionEnd: text.length,
+    });
+  const commit = (text: string) => keyboard.send('Input.insertText', { text });
+  if (how === 'digit by digit')
+    for (const digit of code) {
+      await compose(digit);
+      await commit(digit);
+    }
+  else {
+    for (let i = 1; i <= code.length; i++) await compose(code.slice(0, i));
+    await commit(code);
+  }
+}
+for (const why of ['lost connection', 'paste in doubt', 'limit'] as const)
+  for (const how of KEYBOARDS)
+    test(`after a ${why}, what is typed takes the place of the code, and only it is sent (${how})`, async ({
+      browser,
+    }) => {
+      const { page, replies, signIns, send, otp, resend, notice } =
+        await simulatedSignIn(browser);
+      await page.clock.install();
+      await page
+        .context()
+        .grantPermissions(['clipboard-read', 'clipboard-write']);
+      await send.click();
+      await expect(otp).toBeFocused();
+      const limit = {
+        status: 429,
+        headers: { 'X-Retry-After': '90' },
+        json: {},
+      };
+      replies.signIn = () => (why === 'limit' ? limit : 'lost');
+      const doubt = why === 'paste in doubt';
+      await paste(page, doubt ? '512345 987654' : '512345');
+      await expect(notice).toBeVisible();
+      await expect(notice).toHaveText(
+        why === 'limit' ? /^Too many attempts/ : /type it again\.$/,
+      );
+      await expect(resend).not.toHaveAttribute('aria-disabled');
+      await expect(otp).not.toHaveAttribute('aria-invalid');
+      const sentNow = doubt ? [] : ['512345'];
+      expect(signIns).toEqual(sentNow);
+      replies.signIn = () => 'lost';
+      await page.clock.fastForward(91_000);
+      // The same one, whose first digit is also its last, then another.
+      for (const code of ['512345', '765432']) {
+        await typeAs(page, how, code);
+        await expect(otp).toHaveValue(code);
+        sentNow.push(code);
+        await expect.poll(() => signIns).toEqual(sentNow);
+        await expect(notice).toHaveText(/connection and type it again\.$/);
+        await page.clock.runFor(REPEAT_MS);
+      }
+      await page.waitForTimeout(200);
+      expect(signIns).toEqual(sentNow);
+      // Pasted again at once, it is one press; what is typed next still goes
+      // alone.
+      await paste(page, '512345');
+      await expect.poll(() => signIns).toHaveLength(sentNow.length + 1);
+      await expect(resend).not.toHaveAttribute('aria-disabled');
+      await paste(page, '512345');
+      await typeAs(page, how, '765432');
+      await expect
+        .poll(() => signIns)
+        .toEqual([...sentNow, '512345', '765432']);
+    });
+
+test('what is typed too much while a code is checked changes nothing, also sent again by Enter', async ({
   browser,
 }) => {
   const { page, replies, signIns, send, otp, notice } =
     await simulatedSignIn(browser);
   await page.clock.install();
-  await send.click();
-  await expect(otp).toBeFocused();
-  await page.keyboard.type('123956');
-  await expect(otp).toHaveAttribute('aria-invalid', 'true');
   replies.signIn = () => 'lost';
-  const box = (await otp.locator('~ .code-box').nth(3).boundingBox())!;
-  await page.mouse.click(box.x + 10, box.y + 10);
-  await page.keyboard.type('4');
-  await expect(notice).toHaveText(/type its last digit again\.$/);
-  await page.clock.runFor(REPEAT_MS);
-  await page.keyboard.type('6');
-  await expect.poll(() => signIns).toEqual(['123956', '123456', '123456']);
-  await expect(otp).toHaveValue('123456');
-});
-
-for (const why of ['a lost connection', 'a paste in doubt'])
-  test(`another code typed over the one ${why} left takes its place, and only it is sent`, async ({
-    browser,
-  }) => {
-    const { page, replies, signIns, send, otp, resend, notice } =
-      await simulatedSignIn(browser);
-    await page.clock.install();
-    await page
-      .context()
-      .grantPermissions(['clipboard-read', 'clipboard-write']);
-    await send.click();
-    await expect(otp).toBeFocused();
-    const lost = why === 'a lost connection';
-    replies.signIn = () => 'lost';
-    await paste(page, lost ? '012345' : '012345 987654');
-    await expect(notice).toHaveText(/type its last digit again\.$/);
-    await expect(resend).not.toHaveAttribute('aria-disabled');
-    const before = lost ? ['012345'] : [];
-    expect(signIns).toEqual(before);
-    await page.clock.runFor(REPEAT_MS);
-    // It has the last digit of the first one in it.
-    await page.keyboard.type('7');
-    await expect(otp).toHaveValue('7');
-    await page.keyboard.type('65432');
-    await expect(otp).toHaveValue('765432');
-    await expect.poll(() => signIns).toEqual([...before, '765432']);
-  });
-
-test('a digit too many while a code is checked changes nothing', async ({
-  browser,
-}) => {
-  const { page, signIns, send, otp } = await unansweredSignIn(browser);
   await send.click();
   await expect(otp).toBeFocused();
-  await page.keyboard.type('0123457');
+  await page.keyboard.type('012345');
+  await expect(notice).toHaveText(/type it again\.$/);
+  await page.clock.runFor(REPEAT_MS);
+  replies.signIn = () => new Promise<never>(() => undefined);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => signIns).toHaveLength(2);
+  await page.keyboard.type('7 a');
+  await page.keyboard.insertText('a5');
   await expect(otp).toHaveValue('012345');
-  expect(signIns).toEqual(['012345']);
+  expect(signIns).toEqual(['012345', '012345']);
 });
 
 test('a keyboard that ends its composition after a failure sends nothing more', async ({
@@ -1738,56 +1772,17 @@ test('a keyboard that ends its composition after a failure sends nothing more', 
     selectionStart: 6,
     selectionEnd: 6,
   });
-  await expect(notice).toHaveText(/type its last digit again\.$/);
+  await expect(notice).toHaveText(/type it again\.$/);
   await page.clock.runFor(REPEAT_MS);
   await keyboard.send('Input.insertText', { text: '012345' });
   await page.waitForTimeout(300);
   await expect(otp).toHaveValue('012345');
   expect(signIns).toEqual(['012345']);
-  await page.keyboard.type('5');
+  await page.keyboard.type('012345');
   await expect.poll(() => signIns).toEqual(['012345', '012345']);
 });
 
-for (const how of ['after the code', 'over the last box'])
-  test(`the last digit composed by the keyboard ${how} sends the same code again, each time`, async ({
-    browser,
-  }) => {
-    const { page, replies, signIns, send, otp, notice } =
-      await simulatedSignIn(browser);
-    await page.clock.install();
-    await send.click();
-    await expect(otp).toBeFocused();
-    replies.signIn = () => 'lost';
-    const keyboard = await page.context().newCDPSession(page);
-    const compose = (text: string) =>
-      keyboard.send('Input.imeSetComposition', {
-        text,
-        selectionStart: text.length,
-        selectionEnd: text.length,
-      });
-    // Over a box, the composition of the code itself is over.
-    if (how === 'over the last box') await page.keyboard.type('012345');
-    else
-      for (const text of ['0', '01', '012', '0123', '01234', '012345'])
-        await compose(text);
-    await expect.poll(() => signIns).toHaveLength(1);
-    const last = (await otp.locator('~ .code-box').nth(5).boundingBox())!;
-    for (const [i, enter] of [
-      () => compose(how === 'after the code' ? '0123455' : '5'),
-      () => compose('5'),
-      () => page.keyboard.type('5'),
-    ].entries()) {
-      await expect(notice).toHaveText(/connection and type its last digit/);
-      await page.clock.runFor(REPEAT_MS);
-      if (how === 'over the last box')
-        await page.mouse.click(last.x + 10, last.y + 10);
-      await enter();
-      await expect.poll(() => signIns).toEqual(Array(i + 2).fill('012345'));
-      await expect(otp).toHaveValue('012345');
-    }
-  });
-
-test('back in the field after a failure met elsewhere, the caret is at the end of the code', async ({
+test('back in the field after a failure met elsewhere, what is typed takes the place of the code', async ({
   browser,
 }) => {
   const { page, replies, signIns, send, otp, resend, notice } =
@@ -1804,13 +1799,12 @@ test('back in the field after a failure met elsewhere, the caret is at the end o
   await page.keyboard.type('4');
   await resend.focus();
   lost.give();
-  await expect(notice).toHaveText(/connection and type its last digit/);
+  await expect(notice).toHaveText(/connection and type it again/);
   await expect(resend).toBeFocused();
   await page.clock.runFor(REPEAT_MS);
   await page.getByRole('button', { name: 'Dismiss notification' }).click();
   await expect(otp).toBeFocused();
-  await expect.poll(() => boxesOf(otp)).toMatchObject({ caret: 'after 5' });
-  await page.keyboard.type('6');
+  await page.keyboard.type('123456');
   await expect.poll(() => signIns).toEqual(['123956', '123456', '123456']);
 });
 
@@ -5639,14 +5633,14 @@ for (const how of ['a failing server', 'no connection'])
     if (how === 'no connection') await page.context().setOffline(true);
     await otp.fill(lastCode());
     await expect(noticeOf(page)).toHaveText(
-      'Could not check the code. Check your connection and type its last digit again.',
+      'Could not check the code. Check your connection and type it again.',
     );
     await page.context().setOffline(false);
     await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(true);
     const failed = how === 'no connection' ? 0 : 1;
     expect(asked).toHaveLength(failed);
     await page.clock.runFor(REPEAT_MS);
-    await page.keyboard.type(lastCode().at(-1)!);
+    await page.keyboard.type(lastCode());
     await page.keyboard.press('Enter');
     await expect(page.locator('#account-in')).toBeVisible();
     expect(asked).toHaveLength(failed + 1);

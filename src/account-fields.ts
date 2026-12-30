@@ -17,9 +17,15 @@ const refused = new WeakSet<HTMLInputElement>();
  * the digits, which an iPhone draws over the page, where no cover hides it.
  */
 export function typeOver(input: HTMLInputElement): void {
-  caretAtEnd(input);
   refused.add(input);
+  // Without the focus, which this may take in WebKit, it is done as it comes.
+  if (document.activeElement === input) caretAtEnd(input);
   // The caret may be there already, which no event would tell.
+  input.dispatchEvent(new Event('select'));
+}
+/** The code in the field is being checked: nothing takes its place by itself. */
+export function keepTyped(input: HTMLInputElement): void {
+  refused.delete(input);
   input.dispatchEvent(new Event('select'));
 }
 /**
@@ -106,13 +112,10 @@ export function followSelection(
       },
       { signal },
     );
-  // Back in a refused code, WebKit leaves the caret at its start; in a kept
-  // one, a digit in the middle may still be selected.
+  // Back in a refused code, WebKit leaves the caret at its start.
   input.addEventListener(
     'focus',
-    () => {
-      if (kept.has(input) || refused.has(input)) caretAtEnd(input);
-    },
+    () => refused.has(input) && caretAtEnd(input),
     { signal },
   );
   // Not at an input: told before React has read it, React would undo it.
@@ -126,21 +129,6 @@ export function caretAtEnd(input: HTMLInputElement): void {
   const { length } = input.value;
   input.setSelectionRange(length, length);
 }
-/** The fields whose code stays to be entered again, until it is or changes. */
-const kept = new WeakSet<HTMLInputElement>();
-/** Goes after the last digit of a code that is to be entered again, whichever
- * was corrected, so the last one typed again changes no other: now, or once
- * the field has the focus, which moving its caret may take in WebKit. */
-export function endOfCode(input: HTMLInputElement): void {
-  kept.add(input);
-  if (document.activeElement !== input) return;
-  caretAtEnd(input);
-  // WebKit says nothing of a caret moved by code.
-  input.dispatchEvent(new Event('select'));
-}
-/** Whether the code in the field was one to be entered again: once, as what
- * comes now enters it or takes its place. */
-export const wasKept = (input: HTMLInputElement): boolean => kept.delete(input);
 /** A click in a code's field: the digit of the box under it is selected, or the
  * caret goes after the last one, also for a click on no box, such as a screen
  * reader's. A longer selection stays the browser's. */

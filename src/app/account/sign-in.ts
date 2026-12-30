@@ -7,7 +7,7 @@ import {
   TOO_MANY_CODES,
 } from '../../account-client';
 import { downloadAccountData } from '../../account-data';
-import { endOfCode, typeOver } from '../../account-fields';
+import { keepTyped, typeOver } from '../../account-fields';
 import { CODE_WAIT } from '../../account-format';
 import {
   isCode,
@@ -120,11 +120,11 @@ const WRONG_CODE = 'INVALID_OTP';
 /** Its errors for a code sent that takes no more tries. */
 const SPENT_CODE = ['OTP_EXPIRED', 'TOO_MANY_ATTEMPTS'];
 /** Why a sign-in failed. With no answer about the code, how to send it again,
- * as the last digit does it on a keyboard with no Enter, such as an iPhone's. */
+ * also on a keyboard with no Enter, such as an iPhone's. */
 const uncheckedReason = (error: unknown) =>
   error instanceof AccountError && error.status && error.status < 500
     ? reason(error)
-    : 'Could not check the code. Check your connection and type its last digit again.';
+    : 'Could not check the code. Check your connection and type it again.';
 /** How long what is said of a sync stays empty at each press, so the same
  * words are heard again. */
 const SAID_AGAIN_MS = 100;
@@ -428,12 +428,8 @@ export class AccountStore extends Store<AccountView> {
     if (clear) this.confirm();
     // It may be another number, and a code has few tries.
     else {
-      endOfCode(byId('account-otp'));
-      this.tell(
-        'info',
-        'Check the code, then type its last digit again.',
-        'account-otp',
-      );
+      this.codeOver();
+      this.tell('info', 'Check the code and type it again.', 'account-otp');
     }
   }
   /** Sends the code entered while the request that just failed was under way,
@@ -443,6 +439,11 @@ export class AccountStore extends Store<AccountView> {
     this.waiting = null;
     if (waiting && waiting !== tried && waiting === this.snapshot().code)
       this.confirm();
+  }
+  /** The code stays, neither sent nor wrong: Enter sends it, and what is typed
+   * next takes its place, so typing it again sends it, and another one alone. */
+  private codeOver(): void {
+    typeOver(byId<HTMLInputElement>('account-otp'));
   }
   /** Back to the code, which typing replaces. */
   private correctCode(): void {
@@ -590,7 +591,10 @@ export class AccountStore extends Store<AccountView> {
       this.waiting = isCode(code) ? code : null;
       return;
     }
-    if (this.held('account-otp')) return;
+    if (this.held('account-otp')) {
+      if (isCode(code)) this.codeOver();
+      return;
+    }
     if (!isCode(code) || !address) {
       this.correctCode();
       this.tell('error', 'Enter the 6-digit code.', 'account-otp');
@@ -602,8 +606,9 @@ export class AccountStore extends Store<AccountView> {
       this.tell('error', refusal(400, WRONG_CODE, null), 'account-otp');
       return;
     }
-    if (repeated) return;
+    if (repeated) return this.codeOver();
     this.pressed = { code, at };
+    keepTyped(byId<HTMLInputElement>('account-otp'));
     this.clearNotice();
     this.progress('account-otp', 'Signing in…');
     void signIn(address, code).then(
@@ -632,7 +637,7 @@ export class AccountStore extends Store<AccountView> {
         const kept = this.snapshot().code === code;
         if (why === WRONG_CODE) this.wrong.codes.add(code);
         if (why === WRONG_CODE && kept) this.correctCode();
-        else if (kept) endOfCode(byId('account-otp'));
+        else if (kept) this.codeOver();
         // The code sent is over: what is said of that is what matters.
         if (why && SPENT_CODE.includes(why)) this.waiting = null;
         this.refused('account-otp', error, address, uncheckedReason(error));

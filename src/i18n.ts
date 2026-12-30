@@ -359,10 +359,9 @@ const pt: Record<string, string> = {
   'Enter the code we sent to your email':
     'Digite o código que enviamos para seu e-mail',
   'Confirm code': 'Confirmar código',
-  'Check the code, then type its last digit again.':
-    'Confira o código e digite de novo o último dígito.',
-  'Could not check the code. Check your connection and type its last digit again.':
-    'Não foi possível verificar o código. Confira a conexão e digite de novo o último dígito.',
+  'Check the code and type it again.': 'Confira o código e digite-o de novo.',
+  'Could not check the code. Check your connection and type it again.':
+    'Não foi possível verificar o código. Confira a conexão e digite-o de novo.',
   'Too many attempts. Try again later.':
     'Pedidos demais. Tente de novo mais tarde.',
   'Too many codes were requested. Try again later.':
