@@ -1273,20 +1273,19 @@ for (const { language, width, deleting } of [
       .grantPermissions(['clipboard-read', 'clipboard-write']);
     const copy = (text: string) =>
       page.evaluate((text) => navigator.clipboard.writeText(text), text);
-    for (const other of [
-      '',
-      'A route',
-      '012345 or 678901',
-      '+55 21 99999-0000',
-    ]) {
+    const others = ['', 'A route', '012345 or 678901', '+55 21 99999-0000'];
+    for (const [i, other] of others.entries()) {
       await copy(other);
+      // What is typed takes away the notice of the tap before.
+      await otp.fill(`${i}`);
+      await expect(notice).toBeHidden();
       await paste.click();
       await expect(notice, other).toHaveText(
         pt
           ? 'O que você copiou não é um código.'
           : 'What you copied is not a code.',
       );
-      await expect(otp).toHaveValue('');
+      await expect(otp).toHaveValue(`${i}`);
     }
     // Any whole line of the email, over what was typed, which takes the notice.
     await otp.fill('98');
@@ -1358,7 +1357,7 @@ for (const { language, width, height } of [
     expect(await room()).toBeGreaterThanOrEqual(4);
   });
 
-test('what Paste code reads late enters nothing once another code was sent, and a limit is heard over it (#547)', async ({
+test('what Paste code reads late enters nothing once another code was sent or typed, and a limit is heard over it (#547)', async ({
   browser,
 }) => {
   const { page, replies, signIns, send, otp, notice } =
@@ -1385,6 +1384,13 @@ test('what Paste code reads late enters nothing once another code was sent, and 
   await page.waitForTimeout(300);
   await expect(otp).toHaveValue('');
   expect(signIns).toEqual([]);
+  // Over what was typed meanwhile.
+  await paste.click();
+  await otp.fill('98');
+  await allow('012345');
+  await page.waitForTimeout(300);
+  await expect(otp).toHaveValue('98');
+  expect(signIns).toEqual([]);
   // For another address.
   await paste.click();
   await page.getByRole('button', { name: 'Edit email' }).click();
@@ -1405,7 +1411,7 @@ test('what Paste code reads late enters nothing once another code was sent, and 
   await allow('012345');
   await expect(otp).toHaveValue('012345');
   await expect.poll(() => signIns).toEqual(['012345']);
-  expect(await reads()).toBe(3);
+  expect(await reads()).toBe(4);
   await expect(notice).toBeVisible();
   // The limit still on, another code is held back and why is what is heard.
   await page.locator('#account-resend').click();

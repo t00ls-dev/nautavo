@@ -3288,8 +3288,9 @@ input[aria-invalid='true'] ~ .code-box.current {
   margin: 4px 4px 0;
   font-size: 18px;
 }
-/* On a low phone, the whole step of the code stands over the navigation bar,
-   down to New code. */
+/* On a low phone, the sign-in is closer together, so the step of the code
+   shows down to New code over the navigation bar from some 560 px of height;
+   below that it scrolls. */
 @media (max-width: 759px) and (min-height: 501px) and (max-height: 633px) {
   .account-sign-in > h2 {
     margin-top: 0;

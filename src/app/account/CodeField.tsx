@@ -79,11 +79,11 @@ export function CodeField({
     } catch {
       text = null;
     }
-    // While the browser asked, the step may have gone, another code been sent
-    // or this one be under check: the tap was not for that.
+    // While the browser asked, the step may have gone, another code been sent,
+    // this one be typed or its deletion be under way: the tap was not for that.
     const box = input.current;
     if (!box?.getClientRects().length || box.readOnly) return;
-    if (current.current !== turn) return;
+    if (current.current !== turn || box.value !== value) return;
     if (text === null)
       return problem('Could not paste. Paste the code in its boxes.');
     if (!isClearCode(text)) return problem('What you copied is not a code.');
