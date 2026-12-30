@@ -9,6 +9,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 ### Fixed
 
 - In My account, the keyboard and screen readers keep their place: closing Delete account after the session ended goes to the title of the page, and the buttons that download the account's data or ask for another code keep the focus while they work.
+- On a phone, the list of points that share a pin no longer stays partly under the Nautavo name when the map is slow to move.
 
 ## 2026-12-29
 

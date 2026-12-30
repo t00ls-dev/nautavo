@@ -13,6 +13,7 @@ import {
   openArea,
   overlapping,
   setLanguage,
+  stepFrame,
 } from './app-helpers';
 import { chooseColoring, mapReady, mockBasemap, turnMap } from './map-helpers';
 import {
@@ -453,8 +454,8 @@ interface PeakRead {
   at: ({ x: number; y: number } | null)[];
 }
 /**
- * Puts `window.peakLabels` in the page: `read` checks the labels as drawn now,
- * `painted` as the next frame draws them. The labels take one font.
+ * Puts `window.peakLabels` in the page: `read` checks the labels as drawn now.
+ * The labels take one font.
  */
 function peakLabelsInPage() {
   type Point = { x: number; y: number };
@@ -563,19 +564,6 @@ function peakLabelsInPage() {
       ),
     };
   };
-  /** The labels as the next frame paints them, after the app's size observers. */
-  const painted = () =>
-    new Promise<PeakRead>((done) => {
-      const probe = document.createElement('i');
-      probe.style.cssText =
-        'position:fixed;visibility:hidden;width:1px;height:1px';
-      document.body.append(probe);
-      new ResizeObserver((_, observer) => {
-        observer.disconnect();
-        probe.remove();
-        done(read());
-      }).observe(probe);
-    });
   /** Where the middle one of the three points is. */
   const middle = () => {
     const map = box(document.querySelector('#map')!),
@@ -584,7 +572,7 @@ function peakLabelsInPage() {
       .gl()
       .unproject([point.left - map.left, point.top - map.top]);
   };
-  (window as unknown as PeakWindow).peakLabels = { read, painted, middle };
+  (window as unknown as PeakWindow).peakLabels = { read, middle };
   // One font, so the labels have the same width on every machine.
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(".map-label { font-family: 'DejaVu Sans' }");
@@ -611,7 +599,6 @@ interface PeakWindow {
   plannerMap: { gl(): GL };
   peakLabels: {
     read(): PeakRead;
-    painted(): Promise<PeakRead>;
     middle(): unknown;
   };
 }
@@ -621,8 +608,6 @@ interface PeakWindow {
  * wider, 33 or more when a label keeps only its side, not its place.
  */
 const PEAK_JUMPS = 16;
-/** A frame of the page's clock, as Playwright steps it, ms: 60 a second. */
-const FRAME = 16;
 /** When the page opens for `peakRide`, and when its clock stops, always. */
 const RIDE_OPENS = Date.parse('2026-11-20T09:00:00-03:00'),
   RIDE_STARTS = RIDE_OPENS + 60_000;
@@ -650,12 +635,15 @@ async function peakRide(page: Page, camera: object, duration: number) {
     [camera, duration] as const,
   );
   for (let moving = true; moving;) {
-    await page.clock.runFor(FRAME);
-    const now = await page.evaluate(async () => {
+    await stepFrame(page);
+    const now = await page.evaluate(() => {
       const { plannerMap, peakLabels } = window as unknown as PeakWindow;
-      const gl = plannerMap.gl(),
-        read = await peakLabels.painted();
-      return { ...read, zoom: gl.getZoom(), moving: gl.isMoving() };
+      const gl = plannerMap.gl();
+      return {
+        ...peakLabels.read(),
+        zoom: gl.getZoom(),
+        moving: gl.isMoving(),
+      };
     });
     for (const problem of now.problems)
       problems.add(`${problem} at zoom ${now.zoom.toFixed(1)}`);
