@@ -456,6 +456,31 @@ export async function pauseClock(page: Page, ahead = 1000) {
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + ahead);
 }
 
+/** A frame of the page's clock, as Playwright steps it, ms: 60 a second. */
+export const FRAME = 16;
+/**
+ * Moves the page's clock, paused, by one frame and waits until the browser has
+ * painted it, after the app's size observers: a movement stepped so shows the
+ * same frames on a slow machine as on a fast one.
+ */
+export async function stepFrame(page: Page) {
+  await page.clock.runFor(FRAME);
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const probe = document.createElement('i');
+        probe.style.cssText =
+          'position:fixed;visibility:hidden;width:1px;height:1px';
+        document.body.append(probe);
+        new ResizeObserver((_, observer) => {
+          observer.disconnect();
+          probe.remove();
+          done();
+        }).observe(probe);
+      }),
+  );
+}
+
 /** The page goes out of view, as behind another tab or app, or comes back. */
 export const setHidden = (page: Page, hidden: boolean) =>
   page.evaluate((hidden) => {

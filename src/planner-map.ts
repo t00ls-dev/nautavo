@@ -262,9 +262,19 @@ export class MapMarker {
       // Markers stay upright on a turned map.
       rotationAlignment: 'viewport',
       pitchAlignment: 'viewport',
-    })
-      .setLngLat(lngLat(this.coord))
-      .addTo(map);
+    });
+    this.place((marker) => marker.setLngLat(lngLat(this.coord)).addTo(map));
+  }
+  /**
+   * Puts it on the map or elsewhere on it. MapLibre stands on whole pixels
+   * every marker but those that move with the map: one that comes while it
+   * moves would be up to half a pixel off the others until the next frame.
+   */
+  private place(put: (marker: GLMarker) => void) {
+    if (!this.gl) return;
+    this.gl.setSubpixelPositioning(!!this.owner.gl()?.isMoving());
+    put(this.gl);
+    this.gl.setSubpixelPositioning(false);
   }
   /**
    * Dragging with pointer capture, so the drag follows the finger or mouse
@@ -334,7 +344,7 @@ export class MapMarker {
   }
   setCoord(coord: Coord) {
     this.coord = coord;
-    this.gl?.setLngLat(lngLat(coord));
+    this.place((marker) => marker.setLngLat(lngLat(coord)));
     if (this.options.apart) this.owner.apartChanged();
     return this;
   }

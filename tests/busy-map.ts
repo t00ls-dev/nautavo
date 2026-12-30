@@ -1,6 +1,14 @@
 import type { Page } from '@playwright/test';
 import { defaults, encodeState, type Coord } from '../src/core';
-import { base, closeNetwork, routeReady, traceOf } from './app-helpers';
+import {
+  base,
+  closeNetwork,
+  FRAME,
+  pauseClock,
+  routeReady,
+  stepFrame,
+  traceOf,
+} from './app-helpers';
 import { mapIdle, mapReady } from './map-helpers';
 import { weatherResponse } from './weather-fixture';
 
@@ -206,43 +214,56 @@ export async function hiddenMarks(page: Page): Promise<string[]> {
     (window as unknown as { hiddenMarks: () => string[] }).hiddenMarks(),
   );
 }
-/** Moves the camera over a while: what each frame hid and which pins it had. */
+/**
+ * Moves the camera over a while: what hid another mark on each frame, as
+ * painted, and which pins it had. The page's clock stops and moves only from
+ * one frame to the next (`stepFrame`), so every machine shows the same frames,
+ * and none takes time of the page: the marks are placed on each of them, as on
+ * a machine that keeps up (`FRAME` in src/map-arranger.ts).
+ */
 export async function watchMarks(
   page: Page,
   to: { zoom?: number; bearing?: number },
   duration = 1500,
 ) {
+  await pauseClock(page);
+  // The movement starts with a frame, not at any moment of one.
+  await page.clock.runFor(
+    await page.evaluate((frame) => frame - (performance.now() % frame), FRAME),
+  );
+  await mapIdle(page);
   await page.evaluate(marksInPage);
-  return page.evaluate(
+  await page.evaluate(
     ([to, duration]) =>
-      new Promise<{ hidden: string[]; pins: string[]; frames: number }>(
-        (resolve) => {
-          const { plannerMap, hiddenMarks } = window as unknown as {
-            plannerMap: {
-              gl(): {
-                easeTo(to: object): void;
-                on(type: string, fn: () => void): void;
-                once(type: string, fn: () => void): void;
-              };
-            };
-            hiddenMarks: () => string[];
-          };
-          const gl = plannerMap.gl(),
-            hidden: string[] = [],
-            pins: string[] = [];
-          let frames = 0;
-          gl.on('render', () => {
-            frames++;
-            hidden.push(...hiddenMarks());
-            const now = [...document.querySelectorAll('.route-group b')]
-              .map((e) => e.textContent)
-              .join();
-            if (pins.at(-1) !== now) pins.push(now);
-          });
-          gl.once('moveend', () => resolve({ hidden, pins, frames }));
-          gl.easeTo({ ...to, duration, essential: true });
-        },
-      ),
+      (
+        window as unknown as {
+          plannerMap: { gl(): { easeTo(to: object): void } };
+        }
+      ).plannerMap
+        .gl()
+        .easeTo({ ...to, duration, essential: true }),
     [to, duration] as const,
   );
+  const hidden: string[][] = [],
+    pins: string[] = [];
+  for (let moving = true; moving;) {
+    await stepFrame(page);
+    const now = await page.evaluate(() => {
+      const { plannerMap, hiddenMarks } = window as unknown as {
+        plannerMap: { gl(): { isMoving(): boolean } };
+        hiddenMarks: () => string[];
+      };
+      return {
+        hidden: hiddenMarks(),
+        pins: [...document.querySelectorAll('.route-group b')]
+          .map((e) => e.textContent)
+          .join(),
+        moving: plannerMap.gl().isMoving(),
+      };
+    });
+    hidden.push(now.hidden);
+    if (pins.at(-1) !== now.pins) pins.push(now.pins);
+    moving = now.moving;
+  }
+  return { hidden, pins };
 }

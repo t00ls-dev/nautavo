@@ -119,14 +119,15 @@ export function createRouteFit(map: PlannerMap, coords: () => Coord[]) {
   /**
    * Fits the same coordinates again once the sheet, the map's size or the
    * route's markers change, as long as the map still shows the last fit: a
-   * pan, zoom or any other move since then keeps the view, and an edited point
-   * never moves it. Marker changes only widen the padding, since the markers
-   * themselves change with the zoom (weather clusters), so the view settles
-   * instead of swinging.
+   * pan, zoom or any other move since then keeps the view, also one that has
+   * yet to draw its first frame (a popup being brought into view), and an
+   * edited point never moves it. Marker changes only widen the padding, since
+   * the markers themselves change with the zoom (weather clusters), so the
+   * view settles instead of swinging.
    */
   function refit(widenOnly: boolean) {
     if (!fitted) return;
-    if (fitted.view !== map.viewKey()) {
+    if (map.gl()?.isMoving() || fitted.view !== map.viewKey()) {
       fitted = null;
       return;
     }
