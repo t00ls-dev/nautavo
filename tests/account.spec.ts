@@ -1570,6 +1570,10 @@ test('a text with more than one code, or a longer number, fills the field and wa
     await otp.focus();
     await paste(page, '012345 987654');
     await expect(notice, how).toHaveText(CHECK);
+    // A stray key is no check.
+    await page.keyboard.type(' a7');
+    await expect(otp, how).toHaveValue('012345');
+    await page.waitForTimeout(100);
     expect(signIns, how).toEqual([]);
     await checked();
     await expect.poll(() => signIns, how).toEqual([code]);

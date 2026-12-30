@@ -104,8 +104,8 @@ export function CodeField({
             const over = enteredOver(target, value, inputType);
             const entered = over ?? target.value;
             const code = isCode(typed) ? typed : codeOf(entered);
-            // One digit after a whole code changes nothing, but for the last
-            // one typed again.
+            // One digit, a space or a letter after a whole code changes nothing,
+            // but for its last digit typed again.
             // A composition says all it holds, not the digit alone.
             const extra =
               isCode(value) &&
@@ -114,7 +114,7 @@ export function CodeField({
               entered.startsWith(value)
                 ? entered.slice(CODE_LENGTH)
                 : '';
-            if (onAgain && /^\d$/.test(extra)) {
+            if (onAgain && /^(\d|\D+)$/.test(extra)) {
               target.value = value;
               caretAtEnd(target);
               follow.current?.();
