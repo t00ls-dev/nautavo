@@ -1,6 +1,6 @@
 import { addressAutocomplete, placeOption, splitPlace } from './autocomplete';
 import { parseCoordinates, type Coord } from './core';
-import { byId as $, REPEAT_MS } from './dom';
+import { byId as $, ignoreHeldEnter, REPEAT_MS } from './dom';
 import { focusQuietly } from './focus-ring';
 import { t } from './i18n';
 import { icon, type IconName } from './icons';
@@ -296,9 +296,7 @@ export function favoriteDialog(services: {
   });
   replace.onclick = answers(store);
   // Nor is a key still held down, for however long, whatever the sheet shows.
-  dialog.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && event.repeat) event.preventDefault();
-  });
+  dialog.addEventListener('keydown', ignoreHeldEnter);
   return (edit: FavoriteEdit) => {
     current = edit;
     wait();

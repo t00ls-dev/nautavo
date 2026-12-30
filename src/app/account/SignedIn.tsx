@@ -5,6 +5,7 @@ import {
   syncedLine,
   syncNote,
 } from '../../account-words';
+import { ignoreHeldEnter } from '../../dom';
 import { t } from '../../i18n';
 import type { IconName } from '../../icons';
 import { pause } from '../../http';
@@ -294,6 +295,7 @@ export function SignedIn({
           id="account-export"
           icon="download"
           aria-disabled={exporting || undefined}
+          onKeyDown={ignoreHeldEnter}
           onClick={() => account.download()}
         >
           {t(exporting ? 'Exporting…' : 'Download my account data')}

@@ -230,11 +230,11 @@ export class AccountStore extends Store<AccountView> {
    * ended meanwhile took away: the title takes it then. */
   async sheetClosed(): Promise<void> {
     await this.read();
-    if (
-      this.shown &&
-      !accountOf(this.snapshot()) &&
-      document.activeElement === document.body
-    )
+    if (!this.shown || accountOf(this.snapshot())) return;
+    // Until it next lays the page out, a browser may still name what had the
+    // focus in the closed sheet.
+    const at = document.activeElement;
+    if (!at || at === document.body || !at.getClientRects().length)
       this.focusTitle();
   }
   async enter(): Promise<void> {

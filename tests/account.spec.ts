@@ -3654,18 +3654,22 @@ for (const language of ['en', 'pt'])
       const button = page.locator(id);
       for (refused of [false, true]) {
         await button.focus();
-        await page.keyboard.press('Enter');
+        await page.keyboard.down('Enter');
         await expect(button).toContainText(
           language === 'pt' ? 'Exportando…' : 'Exporting…',
         );
         await expect(button).toBeDisabled();
-        await page.keyboard.press('Enter');
+        await button.click({ force: true });
         await expect.poll(() => gates.length).toBe(++asked);
         await expect(button).toBeFocused();
         gates.at(-1)!.give();
         if (refused) await expect(page.locator(line)).not.toHaveText('');
         await expect(button).toBeEnabled();
         await expect(button).toBeFocused();
+        // Still held down, Enter asks for no other.
+        await page.keyboard.down('Enter');
+        await page.keyboard.up('Enter');
+        await expect(button).toBeEnabled();
         expect(gates).toHaveLength(asked);
       }
     }
@@ -3674,7 +3678,23 @@ for (const language of ['en', 'pt'])
     await expect(page.locator('#account-delete')).toBeFocused();
   });
 
-test("the deletion's check, once passed or failed, gives the focus back to the button that asked for it (#565)", async ({
+test('a check passed for New code gives the focus back to it in the sign-in (#565)', async ({
+  browser,
+}) => {
+  const { page, send, otp, notice, verify } = await simulatedSignIn(browser, {
+    challenge: true,
+  });
+  await send.click();
+  await verify.press('Enter');
+  await expect(otp).toBeFocused();
+  const again = page.locator('#account-resend');
+  await again.press('Enter');
+  await verify.press('Enter');
+  await expect(notice).toHaveText('Code sent.');
+  await expect(again).toBeFocused();
+});
+
+test("the deletion's check, its code sent or refused, gives the focus back to the button that asked for it (#565)", async ({
   browser,
 }) => {
   const { page } = await signedInDevice(browser, { challenge: true });

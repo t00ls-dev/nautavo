@@ -7922,7 +7922,10 @@ body.route-shown #itinerary ul {
   .switch-row input:checked::before {
     background: HighlightText;
   }
-  .account-who:has(> button[aria-disabled='true']) {
+  .account-who:has(> button[aria-disabled='true']),
+  :is(.account-flow, .account-delete-sheet)
+    :is(.account-action, .delete-download)[aria-disabled='true'],
+  .settings-row[aria-disabled='true'] {
     color: GrayText;
   }
   #map-controls:disabled .check input:checked {
