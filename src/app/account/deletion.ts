@@ -240,7 +240,7 @@ export class DeletionStore extends Store<DeletionView> {
       (doing) =>
         askDeletionCode(
           view.address,
-          { pass: () => turnstilePass(byId(check)) },
+          { pass: () => turnstilePass(byId(check), byId(button)) },
           () => doing('Sending code…'),
         ),
       (ms) => {
@@ -364,9 +364,9 @@ export class DeletionStore extends Store<DeletionView> {
     this.dropNotice();
     this.show({ open: false });
     this.followWait();
-    // Deleted, or not known: the area shows what the device knows now, and
-    // the button that opened the sheet may be gone.
+    // Deleted, or not known, or the session over: the area shows what the
+    // device knows now, and the button that opened the sheet may be gone.
     if (step === 'done') focusOn('account-title', { preventScroll: true });
-    else void this.account.read();
+    else void this.account.sheetClosed();
   }
 }

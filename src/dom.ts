@@ -6,12 +6,19 @@
  * `whenIdle` runs a task once the page has loaded and the browser is idle,
  * `painted` waits until what was just changed is on the screen,
  * `measureApart` measures a layout on a copy out of the page's flow,
- * `SVG_NS` is the namespace of every SVG element made in code and
- * `REPEAT_MS` tells one press repeated from another.
+ * `SVG_NS` is the namespace of every SVG element made in code,
+ * `REPEAT_MS` tells one press repeated from another and `ignoreHeldEnter`
+ * leaves a key held down as one press.
  */
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 /** Enter held down repeats well within this, as does a double tap. */
 export const REPEAT_MS = 1000;
+/** For `keydown`: Enter still held down presses nothing again. */
+export const ignoreHeldEnter = (
+  event: Pick<KeyboardEvent, 'key' | 'repeat' | 'preventDefault'>,
+) => {
+  if (event.key === 'Enter' && event.repeat) event.preventDefault();
+};
 export const byId = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 export const optionalById = <T extends HTMLElement = HTMLElement>(

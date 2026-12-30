@@ -5,6 +5,7 @@
 // only then (`turnstilePass`). Everywhere the widget shows only when
 // Cloudflare asks the person something (`appearance`).
 import { TURNSTILE_SCRIPT } from './account-format';
+import { focusQuietly } from './focus-ring';
 import { getLanguage } from './i18n';
 import { PREFERENCE, readPreference } from './preferences';
 /** How long a pass may take, the person's answer to a challenge included. */
@@ -113,9 +114,13 @@ let widget: { api: TurnstileApi; id: string; fail: () => void } | null = null;
  * A Turnstile pass for one code, from a widget in `container` (inside the
  * dialog that asks, so a challenge can be answered there). Each pass is
  * used once: the widget is removed after it. It takes the width of what
- * holds `container`, which has none of its own while empty.
+ * holds `container`, which has none of its own while empty. A focus it had,
+ * in what it asked, goes to `from`, the button that asked for the code.
  */
-export async function turnstilePass(container: HTMLElement): Promise<string> {
+export async function turnstilePass(
+  container: HTMLElement,
+  from: HTMLElement,
+): Promise<string> {
   const api = await loadScript();
   if (widget) widget.api.remove(widget.id);
   return new Promise<string>((resolve, reject) => {
@@ -127,8 +132,10 @@ export async function turnstilePass(container: HTMLElement): Promise<string> {
     const clear = () => {
       clearTimeout(timer);
       if (widget?.id === id) {
+        const focused = container.contains(document.activeElement);
         api.remove(id);
         widget = null;
+        if (focused) focusQuietly(from);
       }
     };
     const id = api.render(container, {
