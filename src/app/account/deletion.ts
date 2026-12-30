@@ -40,6 +40,8 @@ export interface DeletionView {
   /** The account's address, as the device knows it. */
   address: string;
   code: string;
+  /** Another object with each code sent. */
+  turn: object;
   /** The code typed was refused, until it is changed. */
   wrongCode: boolean;
   word: string;
@@ -61,6 +63,7 @@ const CLOSED: DeletionView = {
   step: 1,
   address: '',
   code: '',
+  turn: {},
   wrongCode: false,
   word: '',
   errors: {},
@@ -245,7 +248,7 @@ export class DeletionStore extends Store<DeletionView> {
         ),
       (ms) => {
         // The last code, replaced, is worth nothing now.
-        this.show({ code: '', wrongCode: false, spent: false });
+        this.show({ code: '', turn: {}, wrongCode: false, spent: false });
         this.startWait(ms);
         this.toCode(step, 'success', 'Code sent.');
       },

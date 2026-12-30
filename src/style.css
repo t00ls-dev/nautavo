@@ -3145,6 +3145,16 @@ input[aria-invalid='true'] ~ .code-box {
 input[aria-invalid='true'] ~ .code-box.current {
   outline-offset: -4px;
 }
+/* The code just copied, in one tap. */
+.code-paste {
+  justify-self: center;
+  min-height: 44px;
+  font-size: 15px;
+}
+.code-paste[aria-disabled='true'] {
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
+}
 /* Where the next digit goes. */
 .code-caret {
   flex: none;
@@ -3277,6 +3287,24 @@ input[aria-invalid='true'] ~ .code-box.current {
 .account-sign-in > h2 {
   margin: 4px 4px 0;
   font-size: 18px;
+}
+/* On a low phone, the sign-in is closer together, so the step of the code
+   shows down to New code over the navigation bar from some 560 px of height;
+   below that it scrolls. */
+@media (max-width: 759px) and (min-height: 501px) and (max-height: 633px) {
+  .account-sign-in > h2 {
+    margin-top: 0;
+  }
+  .account-sign-in > * + *,
+  .account-flow #account-code-step > * + * {
+    margin-top: 8px;
+  }
+  #account-code-step .code-field {
+    gap: 2px;
+  }
+  #account-code-step .code-box {
+    height: 48px;
+  }
 }
 #account-body {
   padding-inline: clamp(10px, calc((100vw - 300px) / 2), 12px);

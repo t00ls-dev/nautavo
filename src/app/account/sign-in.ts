@@ -61,6 +61,8 @@ export interface AccountView {
   /** The address a code was sent to, while the sign-in asks for it. */
   codeEmail: string | null;
   code: string;
+  /** Another object with each code sent. */
+  turn: object;
   /** The code typed was refused, until it is changed. */
   wrongCode: boolean;
   /** The code sent signs in by itself once whole: only its first try does, as
@@ -160,6 +162,7 @@ export class AccountStore extends Store<AccountView> {
       email: '',
       codeEmail: null,
       code: '',
+      turn: {},
       wrongCode: false,
       byItself: true,
       working: {},
@@ -384,6 +387,7 @@ export class AccountStore extends Store<AccountView> {
     this.show({
       codeEmail: address,
       code: '',
+      turn: {},
       wrongCode: false,
       byItself: !this.tried.has(address),
     });
@@ -518,7 +522,12 @@ export class AccountStore extends Store<AccountView> {
       (wait) =>
         settled(() => {
           this.tried.delete(address);
-          this.show({ code: '', wrongCode: false, byItself: true });
+          this.show({
+            code: '',
+            turn: {},
+            wrongCode: false,
+            byItself: true,
+          });
           this.spaceCodes(address, wait);
           this.tell('success', 'Code sent.', 'account-resend');
         }),
