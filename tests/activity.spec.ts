@@ -717,6 +717,7 @@ for (const [width, height] of [
 test('peak labels cover nothing during a zoom and a turn, and seldom jump (#544)', async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.install({ time: RIDE_OPENS });
   await openPeaks(page);

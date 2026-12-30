@@ -164,7 +164,7 @@ for (const [name, to] of [
     if ('zoom' in to) expect(new Set(seen.pins).size).toBe(seen.pins.length);
   });
 
-test('marks slow to place wait two frames at most, and end clear', async ({
+test('marks that take 20 ms to place wait two frames at most, and end clear', async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -172,7 +172,7 @@ test('marks slow to place wait two frames at most, and end clear', async ({
   await elevation(page);
   await closePanel(page);
   await mapIdle(page);
-  // Placing them takes 20 ms each time, more than a frame.
+  // More than a frame; what takes longer waits longer (src/map-arranger.ts).
   await page.evaluate(() => {
     const { plannerMap } = window as unknown as {
       plannerMap: { apart(): unknown; placed: number };
