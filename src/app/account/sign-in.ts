@@ -653,7 +653,10 @@ export class AccountStore extends Store<AccountView> {
         if (why === WRONG_CODE && kept) this.correctCode();
         else if (kept) this.codeOver();
         // The code sent is over: what is said of that is what matters.
-        if (why && SPENT_CODE.includes(why)) this.waiting = null;
+        if (why && SPENT_CODE.includes(why)) {
+          clearTimeout(this.correcting);
+          this.waiting = null;
+        }
         this.refused('account-otp', error, address, uncheckedReason(error));
         this.sendWaiting(code);
       },

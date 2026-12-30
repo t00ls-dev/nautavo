@@ -1936,24 +1936,32 @@ test('back in the field after a failure met elsewhere, what is typed takes the p
   await expect.poll(() => signIns).toEqual(['123956', '123456', '123456']);
 });
 
-test('a code sent that is over is what is said, not the code typed meanwhile', async ({
-  browser,
-}) => {
-  const { page, replies, signIns, send, otp, notice } =
-    await simulatedSignIn(browser);
-  const over = held({ status: 403, json: { code: 'TOO_MANY_ATTEMPTS' } });
-  replies.signIn = () => over.answer;
-  await send.click();
-  await expect(otp).toBeFocused();
-  await page.keyboard.type('111111');
-  await page.keyboard.press('Backspace');
-  await page.keyboard.type('2');
-  over.give();
-  await expect(notice).toHaveText('Too many tries. Ask for a new code.');
-  await page.waitForTimeout(300);
-  await expect(otp).toHaveValue('111112');
-  expect(signIns).toEqual(['111111']);
-});
+for (const [which, keys, typed] of [
+  ['last', ['Backspace', '2'], '111112'],
+  ['first', ['Home', '2'], '211111'],
+] as const)
+  test(`a code sent that is over is what is said, not the code with its ${which} digit changed meanwhile`, async ({
+    browser,
+  }) => {
+    const { page, replies, signIns, send, otp, notice } =
+      await simulatedSignIn(browser);
+    const over = held({ status: 403, json: { code: 'TOO_MANY_ATTEMPTS' } });
+    replies.signIn = () => over.answer;
+    await page.clock.install();
+    await send.click();
+    await expect(otp).toBeFocused();
+    await page.keyboard.type('111111');
+    await expect.poll(() => signIns).toEqual(['111111']);
+    for (const key of keys) await page.keyboard.press(key);
+    await expect(otp).toHaveValue(typed);
+    over.give();
+    await expect(notice).toHaveText('Too many tries. Ask for a new code.');
+    await page.clock.runFor(1500);
+    await page.waitForTimeout(300);
+    await expect(notice).toHaveText('Too many tries. Ask for a new code.');
+    await expect(otp).toHaveValue(typed);
+    expect(signIns).toEqual(['111111']);
+  });
 
 test('after a wrong code, the right one signs in by itself', async ({
   browser,
