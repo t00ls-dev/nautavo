@@ -1196,6 +1196,209 @@ const PASTED = [
   '012345 is your Nautavo verification code',
   'It expires in 10 minutes: 012345.',
 ];
+/** Counts the page's reads of the clipboard, the first one `refused`, or each
+ * `held` until `window.allowRead` is called, as the browser's question does. */
+async function countReads(
+  page: Page,
+  { refused = false, held = false } = {},
+): Promise<() => Promise<number>> {
+  await page.evaluate(
+    ({ refused, held }) => {
+      const { clipboard } = navigator;
+      const read = clipboard.readText.bind(clipboard);
+      const own = window as unknown as {
+        reads: number;
+        allowRead: (text: string) => void;
+      };
+      own.reads = 0;
+      clipboard.readText = () => {
+        if (own.reads++ === 0 && refused)
+          return Promise.reject(new DOMException('', 'NotAllowedError'));
+        return held
+          ? new Promise((resolve) => (own.allowRead = resolve))
+          : read();
+      };
+    },
+    { refused, held },
+  );
+  return () =>
+    page.evaluate(() => (window as unknown as { reads: number }).reads);
+}
+for (const { language, width, deleting } of [
+  { language: 'en', width: 320, deleting: false },
+  { language: 'pt', width: 390, deleting: true },
+  { language: 'pt', width: 320, deleting: false },
+  { language: 'en', width: 1280, deleting: true },
+] as const)
+  test(`Paste code enters only a clear code, when tapped (the ${deleting ? 'deletion' : 'sign-in'}, ${language}, ${width} px) (#547)`, async ({
+    browser,
+  }) => {
+    const pt = language === 'pt';
+    const options = { language, viewport: { width, height: 700 } };
+    let page: Page;
+    let signIns: string[] = [];
+    let asked: ReturnType<typeof requests> | undefined;
+    if (deleting) {
+      ({ page, asked } = await signedInDevice(browser, options));
+      await askForDeletion(page);
+    } else {
+      const signing = await simulatedSignIn(browser, options);
+      ({ page, signIns } = signing);
+      await signing.send.click();
+    }
+    const otp = page.locator(deleting ? '#account-delete-otp' : '#account-otp');
+    const paste = page
+      .locator('.code-field')
+      .filter({ has: otp })
+      .getByRole('button', { name: pt ? 'Colar código' : 'Paste code' });
+    const notice = noticeOf(page);
+    await hearSnackbar(page);
+    await expect(paste).toBeVisible();
+    expect((await paste.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await layoutProblems(page)).toEqual([]);
+
+    // Refused by the person or the browser: said, and nothing entered. Before
+    // the tap nothing was read.
+    const reads = await countReads(page, { refused: true });
+    await otp.focus();
+    expect(await reads()).toBe(0);
+    await paste.click();
+    await expect(notice).toHaveText(
+      pt
+        ? 'Não foi possível colar. Cole o código nas caixas.'
+        : 'Could not paste. Paste the code in its boxes.',
+    );
+    await page
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write']);
+    const copy = (text: string) =>
+      page.evaluate((text) => navigator.clipboard.writeText(text), text);
+    for (const other of [
+      '',
+      'A route',
+      '012345 or 678901',
+      '+55 21 99999-0000',
+    ]) {
+      await copy(other);
+      await paste.click();
+      await expect(notice, other).toHaveText(
+        pt
+          ? 'O que você copiou não é um código.'
+          : 'What you copied is not a code.',
+      );
+      await expect(otp).toHaveValue('');
+    }
+    // Any whole line of the email, over what was typed, which takes the notice.
+    await otp.fill('98');
+    await expect(notice).toBeHidden();
+    await copy('012345 is your Nautavo verification code\n');
+    await paste.click();
+    await expect(otp).toHaveValue('012345');
+    expect(await reads()).toBe(6);
+    if (deleting) {
+      await expect(notice).toBeHidden();
+      expect(await heard(page, pt ? 'Código colado.' : 'Code pasted.')).toEqual(
+        [expect.anything()],
+      );
+      await page.waitForTimeout(300);
+      expect(asked!.count(CONFIRM_PATH)).toBe(0);
+      await expect(paste).toBeFocused();
+      return;
+    }
+    await expect(notice).toHaveText(
+      pt
+        ? 'Código incorreto. Confira e tente de novo.'
+        : 'Wrong code. Check it and try again.',
+    );
+    // By itself once, as a paste; then only by Confirm code.
+    await paste.click();
+    await expect(otp).toHaveValue('012345');
+    await page.waitForTimeout(300);
+    expect(signIns).toEqual(['012345']);
+  });
+
+test('what Paste code reads late enters nothing once another code was sent, and a limit is heard over it (#547)', async ({
+  browser,
+}) => {
+  const { page, replies, signIns, send, otp, notice } =
+    await simulatedSignIn(browser);
+  await send.click();
+  await expect(otp).toBeFocused();
+  const reads = await countReads(page, { held: true });
+  const paste = page.getByRole('button', { name: 'Paste code' });
+  const allow = (text: string) =>
+    page.evaluate(
+      (text) =>
+        (window as unknown as { allowRead: (text: string) => void }).allowRead(
+          text,
+        ),
+      text,
+    );
+  await paste.click();
+  await page.locator('#account-resend').click();
+  await expect(notice).toHaveText('Code sent.');
+  await expect(page.locator('#account-resend')).not.toHaveAttribute(
+    'aria-disabled',
+  );
+  await allow('012345');
+  await page.waitForTimeout(300);
+  await expect(otp).toHaveValue('');
+  expect(signIns).toEqual([]);
+  // For another address.
+  await paste.click();
+  await page.getByRole('button', { name: 'Edit email' }).click();
+  await page.locator('#account-email').fill('other@example.com');
+  await send.click();
+  await expect(otp).toBeFocused();
+  await allow('012345');
+  await page.waitForTimeout(300);
+  await expect(otp).toHaveValue('');
+  expect(signIns).toEqual([]);
+  // The tap for this one.
+  replies.signIn = () => ({
+    status: 429,
+    headers: { 'Retry-After': '600' },
+    json: {},
+  });
+  await paste.click();
+  await allow('012345');
+  await expect(otp).toHaveValue('012345');
+  await expect.poll(() => signIns).toEqual(['012345']);
+  expect(await reads()).toBe(3);
+  await expect(notice).toBeVisible();
+  // The limit still on, another code is held back and why is what is heard.
+  await page.locator('#account-resend').click();
+  await expect(notice).toHaveText('Code sent.');
+  await hearSnackbar(page);
+  await paste.click();
+  await allow('678901');
+  await expect(otp).toHaveValue('678901');
+  await expect(notice).toContainText('Too many');
+  await expect(page.locator('#snackbar [role="status"]')).toContainText(
+    'Too many',
+  );
+  expect(signIns).toEqual(['012345']);
+});
+
+test('Paste code does not show where the browser cannot read the clipboard (#547)', async ({
+  browser,
+}) => {
+  const page = await device(browser);
+  await page.addInitScript(() => {
+    delete (Clipboard.prototype as Partial<Clipboard>).readText;
+  });
+  await mockTurnstile(page);
+  await page.reload();
+  await page.route(SEND_PATH, (route) =>
+    route.fulfill({ json: { success: true } }),
+  );
+  await openSignIn(page);
+  await page.locator('#account-email').fill(ADDRESS);
+  await page.locator('#account-send').click();
+  await expect(page.locator('#account-otp')).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Paste code' })).toHaveCount(0);
+});
+
 /** Pastes each of them in `otp`, which keeps the six digits, in an empty field
  * and over the first digit of a whole code. */
 async function pasteCodes(page: Page, otp: Locator) {

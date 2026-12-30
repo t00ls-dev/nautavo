@@ -3145,6 +3145,16 @@ input[aria-invalid='true'] ~ .code-box {
 input[aria-invalid='true'] ~ .code-box.current {
   outline-offset: -4px;
 }
+/* The code just copied, in one tap. */
+.code-paste {
+  justify-self: center;
+  min-height: 44px;
+  font-size: 15px;
+}
+.code-paste[aria-disabled='true'] {
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
+}
 /* Where the next digit goes. */
 .code-caret {
   flex: none;

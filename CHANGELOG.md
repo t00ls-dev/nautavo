@@ -6,6 +6,10 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ## 2026-12-30
 
+### Added
+
+- In My account, Paste code enters the code you just copied from the email in one tap.
+
 ### Fixed
 
 - In My account, the keyboard and screen readers keep their place: closing Delete account after the session ended goes to the title of the page, and the buttons that download the account's data or ask for another code keep the focus while they work.
