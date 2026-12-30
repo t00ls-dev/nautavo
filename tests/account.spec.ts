@@ -1708,6 +1708,72 @@ test('a keyboard that ends its composition after a failure sends nothing more', 
   await expect.poll(() => signIns).toEqual(['012345', '012345']);
 });
 
+for (const how of ['after the code', 'over the last box'])
+  test(`the last digit composed by the keyboard ${how} sends the same code again, each time`, async ({
+    browser,
+  }) => {
+    const { page, replies, signIns, send, otp, notice } =
+      await simulatedSignIn(browser);
+    await page.clock.install();
+    await send.click();
+    await expect(otp).toBeFocused();
+    replies.signIn = () => 'lost';
+    const keyboard = await page.context().newCDPSession(page);
+    const compose = (text: string) =>
+      keyboard.send('Input.imeSetComposition', {
+        text,
+        selectionStart: text.length,
+        selectionEnd: text.length,
+      });
+    // Over a box, the composition of the code itself is over.
+    if (how === 'over the last box') await page.keyboard.type('012345');
+    else
+      for (const text of ['0', '01', '012', '0123', '01234', '012345'])
+        await compose(text);
+    await expect.poll(() => signIns).toHaveLength(1);
+    const last = (await otp.locator('~ .code-box').nth(5).boundingBox())!;
+    for (const [i, enter] of [
+      () => compose(how === 'after the code' ? '0123455' : '5'),
+      () => compose('5'),
+      () => page.keyboard.type('5'),
+    ].entries()) {
+      await expect(notice).toHaveText(/connection and type its last digit/);
+      await page.clock.runFor(REPEAT_MS);
+      if (how === 'over the last box')
+        await page.mouse.click(last.x + 10, last.y + 10);
+      await enter();
+      await expect.poll(() => signIns).toEqual(Array(i + 2).fill('012345'));
+      await expect(otp).toHaveValue('012345');
+    }
+  });
+
+test('back in the field after a failure met elsewhere, the caret is at the end of the code', async ({
+  browser,
+}) => {
+  const { page, replies, signIns, send, otp, resend, notice } =
+    await simulatedSignIn(browser);
+  await page.clock.install();
+  await send.click();
+  await expect(otp).toBeFocused();
+  await page.keyboard.type('123956');
+  await expect(otp).toHaveAttribute('aria-invalid', 'true');
+  const lost = held('lost' as const);
+  replies.signIn = () => lost.answer;
+  const box = (await otp.locator('~ .code-box').nth(3).boundingBox())!;
+  await page.mouse.click(box.x + 10, box.y + 10);
+  await page.keyboard.type('4');
+  await resend.focus();
+  lost.give();
+  await expect(notice).toHaveText(/connection and type its last digit/);
+  await expect(resend).toBeFocused();
+  await page.clock.runFor(REPEAT_MS);
+  await page.getByRole('button', { name: 'Dismiss notification' }).click();
+  await expect(otp).toBeFocused();
+  await expect.poll(() => boxesOf(otp)).toMatchObject({ caret: 'after 5' });
+  await page.keyboard.type('6');
+  await expect.poll(() => signIns).toEqual(['123956', '123456', '123456']);
+});
+
 test('a code sent that is over is what is said, not the code typed meanwhile', async ({
   browser,
 }) => {

@@ -54,9 +54,10 @@ export function CodeField({
     onType(code, clear);
     follow.current?.();
   };
-  /** What a composition under way last left in the field, null at its start:
-   * the keyboard says it once more as it ends, which enters nothing. */
-  const composed = useRef<string | null>(undefined);
+  /** What the composition under way, or the last one, left in the field: a
+   * keyboard may say it once more as it ends it, which enters nothing. None
+   * once a key or a tap comes: what follows is entered. */
+  const composed = useRef<string>(null);
   const over = chosen?.over ?? false;
   const at = chosen && Math.min(chosen.start, CODE_LENGTH - 1);
   return (
@@ -84,9 +85,11 @@ export function CodeField({
           enterKeyHint="go"
           aria-invalid={wrong || undefined}
           value={value}
-          onInput={({ currentTarget: box }) => {
-            const said = composed.current === box.value;
-            if (composed.current !== undefined) composed.current = box.value;
+          onInput={({ currentTarget: box, nativeEvent }) => {
+            const { isComposing, inputType } = nativeEvent;
+            const composing = isComposing || /composition/i.test(inputType);
+            const said = composing && composed.current === box.value;
+            composed.current = composing ? box.value : null;
             // The last digit typed over itself, or the same code filled in:
             // no value changes for onChange.
             if (said || box.value !== value || !isCode(value)) return;
@@ -103,12 +106,19 @@ export function CodeField({
             const code = isCode(typed) ? typed : codeOf(entered);
             // One digit after a whole code changes nothing, but for the last
             // one typed again.
-            const extra = isCode(value) && entered === value + text;
-            if (onAgain && extra && /^\d$/.test(text)) {
+            // A composition says all it holds, not the digit alone.
+            const extra =
+              isCode(value) &&
+              over === null &&
+              /^insert(Composition)?Text$/.test(inputType) &&
+              entered.startsWith(value)
+                ? entered.slice(CODE_LENGTH)
+                : '';
+            if (onAgain && /^\d$/.test(extra)) {
               target.value = value;
               caretAtEnd(target);
               follow.current?.();
-              if (text === value.at(-1)) onAgain();
+              if (extra === value.at(-1)) onAgain();
               return;
             }
             const clear = isClearCode(isCode(typed) ? text : entered);
@@ -127,7 +137,6 @@ export function CodeField({
             composed.current = null;
             selectRefused(event.currentTarget);
           }}
-          onCompositionEnd={() => (composed.current = undefined)}
           onPaste={(event) => {
             const text = event.clipboardData.getData('text');
             const code = codeOf(text);
@@ -137,11 +146,13 @@ export function CodeField({
             write(code, CODE_LENGTH, isClearCode(text));
           }}
           onClick={(event) => {
+            composed.current = null;
             boxAt(event.currentTarget, event);
             // WebKit says nothing of a caret moved by code.
             follow.current?.();
           }}
           onKeyDown={(event) => {
+            composed.current = null;
             const { altKey, ctrlKey, metaKey, shiftKey } = event;
             selectForKey(event.currentTarget, event);
             if (event.key !== 'ArrowLeft') return;

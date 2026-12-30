@@ -7,7 +7,7 @@ import {
   TOO_MANY_CODES,
 } from '../../account-client';
 import { downloadAccountData } from '../../account-data';
-import { caretAtEnd, typeOver } from '../../account-fields';
+import { endOfCode, typeOver } from '../../account-fields';
 import { CODE_WAIT } from '../../account-format';
 import {
   isCode,
@@ -448,13 +448,6 @@ export class AccountStore extends Store<AccountView> {
     typeOver(focusOn('account-otp'));
   }
 
-  /** After its last digit, where that one typed again sends the code again: a
-   * digit corrected before it left the next one selected. */
-  private endOfCode(): void {
-    const field = byId<HTMLInputElement>('account-otp');
-    if (document.activeElement === field) caretAtEnd(field);
-  }
-
   /** Asks for the first code, for the address typed. */
   ask(): void {
     if (this.held('account-send')) return;
@@ -637,7 +630,7 @@ export class AccountStore extends Store<AccountView> {
         const kept = this.snapshot().code === code;
         if (why === WRONG_CODE) this.wrong.codes.add(code);
         if (why === WRONG_CODE && kept) this.correctCode();
-        else if (kept) this.endOfCode();
+        else if (kept) endOfCode(byId('account-otp'));
         // The code sent is over: what is said of that is what matters.
         if (why && SPENT_CODE.includes(why)) this.waiting = null;
         this.refused('account-otp', error, address, uncheckedReason(error));
