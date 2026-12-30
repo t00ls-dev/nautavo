@@ -2122,7 +2122,8 @@ for (const { language, width, touch } of [
     // By the keyboard, the ring every button has.
     await page.keyboard.press('Tab');
     await expect(resend).toBeFocused();
-    await expect(resend).toHaveCSS('outline', /solid 3px$/);
+    await expect(resend).toHaveCSS('outline-style', 'solid');
+    await expect(resend).toHaveCSS('outline-width', '3px');
     expect(await look()).toEqual([CLEAR, CLEAR]);
 
     const reply = held({ ...SENT });
