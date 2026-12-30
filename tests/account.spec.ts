@@ -1682,6 +1682,70 @@ async function typeAs(
     await commit(code);
   }
 }
+for (const how of ['by keys', 'digit by digit'] as const)
+  for (const { typed, from, refusedCode } of [
+    { typed: '59', from: 2, refusedCode: '116088' },
+    { typed: '115988', from: 0, refusedCode: '116088' },
+    { typed: '115988', from: 0, refusedCode: '775988' },
+  ])
+    test(`${typed} typed from box ${from + 1} of the wrong ${refusedCode} is one try, whole (${how})`, async ({
+      browser,
+    }) => {
+      const { page, signIns, send, otp } = await simulatedSignIn(browser);
+      await send.click();
+      await expect(otp).toBeFocused();
+      await page.keyboard.type(refusedCode);
+      await expect(otp).toHaveAttribute('aria-invalid', 'true');
+      const box = (await otp.locator('~ .code-box').nth(from).boundingBox())!;
+      await page.mouse.click(box.x + 10, box.y + 10);
+      for (const digit of typed) {
+        await typeAs(page, how, digit);
+        await page.waitForTimeout(250);
+      }
+      const code = '115988';
+      await expect(otp).toHaveValue(code);
+      await expect.poll(() => signIns).toEqual([refusedCode, code]);
+      await expect(otp).toHaveAttribute('aria-invalid', 'true');
+      await page.waitForTimeout(1200);
+      expect(signIns).toHaveLength(2);
+    });
+
+test('a digit corrected in the middle waits for others, and is dropped with its code', async ({
+  browser,
+}) => {
+  const { page, signIns, send, otp, resend, notice } =
+    await simulatedSignIn(browser);
+  await page.clock.install();
+  await send.click();
+  await expect(otp).toBeFocused();
+  await page.keyboard.type('116088');
+  await expect(otp).toHaveAttribute('aria-invalid', 'true');
+  const correct = async (digit: string) => {
+    await otp.press('Home');
+    await page.keyboard.type(digit);
+  };
+  await pauseClock(page);
+  await correct('2');
+  await page.clock.runFor(900);
+  expect(signIns).toHaveLength(1);
+  // Enter does not wait.
+  await page.keyboard.press('Enter');
+  await expect.poll(() => signIns).toEqual(['116088', '216088']);
+  await expect(otp).toHaveAttribute('aria-invalid', 'true');
+  await correct('3');
+  await page.clock.runFor(1000);
+  await expect.poll(() => signIns).toHaveLength(3);
+  await expect(otp).toHaveAttribute('aria-invalid', 'true');
+  // Another code sent, or another email: it goes with the field.
+  await correct('4');
+  await resend.click();
+  await page.clock.runFor(500);
+  await expect(notice).toHaveText('Code sent.');
+  await expect(otp).toHaveValue('');
+  await page.clock.runFor(2000);
+  expect(signIns).toEqual(['116088', '216088', '316088']);
+});
+
 for (const why of ['lost connection', 'paste in doubt', 'limit'] as const)
   for (const how of KEYBOARDS)
     test(`after a ${why}, what is typed takes the place of the code, and only it is sent (${how})`, async ({
@@ -1724,6 +1788,35 @@ for (const why of ['lost connection', 'paste in doubt', 'limit'] as const)
       }
       await page.waitForTimeout(200);
       expect(signIns).toEqual(sentNow);
+      // A tap on any box, to bring the keyboard back, changes none of it, with
+      // the field left before it or not.
+      for (const [box, leave] of [
+        [0, true],
+        [2, false],
+        [5, true],
+      ] as const) {
+        const { x, y } = (await otp
+          .locator('~ .code-box')
+          .nth(box)
+          .boundingBox())!;
+        if (leave) await otp.blur();
+        await page.mouse.click(x + 10, y + 10);
+        await typeAs(page, how, '765432');
+        sentNow.push('765432');
+        await expect.poll(() => signIns).toEqual(sentNow);
+        await expect(notice).toHaveText(/connection and type it again\.$/);
+        await expect(otp).toHaveValue('765432');
+        await page.clock.runFor(REPEAT_MS);
+      }
+      // Tapped twice, a box is corrected as in any other code.
+      const { x, y } = (await otp.locator('~ .code-box').nth(0).boundingBox())!;
+      await page.mouse.click(x + 10, y + 10);
+      await page.mouse.click(x + 10, y + 10);
+      await typeAs(page, how, '7');
+      sentNow.push('765432');
+      await expect.poll(() => signIns).toEqual(sentNow);
+      await expect(resend).not.toHaveAttribute('aria-disabled');
+      await page.clock.runFor(REPEAT_MS);
       // Pasted again at once, it is one press; what is typed next still goes
       // alone.
       await paste(page, '512345');

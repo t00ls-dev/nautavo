@@ -128,7 +128,8 @@ export function SignIn({ account }: { account: AccountStore }) {
           aria-describedby="account-sent account-code-email"
           value={view.code}
           wrong={view.wrongCode}
-          onType={(typed, clear) => account.typeCode(typed, clear)}
+          onType={(...typed) => account.typeCode(...typed)}
+          onAgain={(more) => account.typeCode(view.code, true, more)}
         />
         <Check id="account-code-check" />
         <WaitingButton

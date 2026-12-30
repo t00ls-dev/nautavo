@@ -22,6 +22,7 @@ export function CodeField({
   value,
   wrong,
   onType,
+  onAgain,
   ...field
 }: {
   id: string;
@@ -30,8 +31,11 @@ export function CodeField({
   value: string;
   /** The code was refused. */
   wrong: boolean;
-  /** `clear` when what was entered can be no other code (`isClearCode`). */
-  onType: (code: string, clear: boolean) => void;
+  /** `clear` when what was entered can be no other code (`isClearCode`), and
+   * `more` when a digit was typed before the last: others may follow it. */
+  onType: (code: string, clear: boolean, more: boolean) => void;
+  /** The whole code was entered again over itself, up to its end or not. */
+  onAgain?: (more: boolean) => void;
 } & React.ComponentProps<'input'>) {
   const input = useRef<HTMLInputElement>(null);
   const follow = useRef<() => void>(null);
@@ -44,10 +48,10 @@ export function CodeField({
   useLayoutEffect(() => follow.current?.(), [value]);
   /** Writes `code` with the caret at `at`: here, as the same code changes no
    * value for React to draw. */
-  const write = (code: string, at: number, clear: boolean) => {
+  const write = (code: string, at: number, clear: boolean, more = false) => {
     input.current!.value = code;
     input.current!.setSelectionRange(at, at);
-    onType(code, clear);
+    onType(code, clear, more);
     follow.current?.();
   };
   const over = chosen?.over ?? false;
@@ -78,13 +82,14 @@ export function CodeField({
           aria-invalid={wrong || undefined}
           value={value}
           onInput={({ currentTarget: box, nativeEvent }) => {
-            // The same code filled in again, in place of one kept after a
-            // failure: no value changes for onChange. Not a composition's end,
-            // which only says what is there.
+            // Digits typed over the same ones, or the same code filled in: no
+            // value changes for onChange.
+            if (!onAgain || box.value !== value || !isCode(value)) return;
             const { isComposing, inputType } = nativeEvent;
-            if (isComposing || /composition/i.test(inputType)) return;
-            if (wrong || box.value !== value || !isCode(value)) return;
-            if (enteredOver(box, value) !== null) onType(value, true);
+            // A composition ended after the request failed enters nothing.
+            if (over && (isComposing || /composition/i.test(inputType))) return;
+            enteredOver(box, value);
+            onAgain((box.selectionStart ?? CODE_LENGTH) < CODE_LENGTH);
           }}
           onChange={({ target, nativeEvent }) => {
             // A keyboard's suggestion is typed as one text, wherever the
@@ -95,10 +100,10 @@ export function CodeField({
             const over = enteredOver(target, value, inputType);
             const entered = over ?? target.value;
             const code = isCode(typed) ? typed : codeOf(entered);
+            const keyed = /^insert(Composition)?Text$/.test(inputType);
             // Typed after a whole code, less than another one changes nothing.
             const extra =
-              /^insert(Composition)?Text$/.test(inputType) &&
-              entered.startsWith(value)
+              keyed && entered.startsWith(value)
                 ? entered.slice(CODE_LENGTH)
                 : '';
             const whole = isCode(value) && over === null && !wrong;
@@ -109,7 +114,9 @@ export function CodeField({
               return;
             }
             const clear = isClearCode(isCode(typed) ? text : entered);
-            if (target.value === code) onType(code, clear);
+            const at = target.selectionStart ?? CODE_LENGTH;
+            const more = keyed && !isCode(typed) && at < CODE_LENGTH;
+            if (target.value === code) onType(code, clear, more);
             else if (over !== null) write(code, code.length, clear);
             else {
               const before = target.value.slice(0, target.selectionStart ?? 0);

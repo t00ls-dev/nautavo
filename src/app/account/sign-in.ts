@@ -125,6 +125,9 @@ const uncheckedReason = (error: unknown) =>
   error instanceof AccountError && error.status && error.status < 500
     ? reason(error)
     : 'Could not check the code. Check your connection and type it again.';
+/** A code corrected in its middle goes once no other digit follows for this
+ * long, as each one leaves six and there are few tries. */
+const CORRECTION_MS = 1000;
 /** How long what is said of a sync stays empty at each press, so the same
  * words are heard again. */
 const SAID_AGAIN_MS = 100;
@@ -148,6 +151,8 @@ export class AccountStore extends Store<AccountView> {
   private wrong = { address: '', codes: new Set<string>() };
   /** The whole code entered during another request, sent once it fails. */
   private waiting: string | null = null;
+  /** The wait of a code corrected before its last digit. */
+  private correcting: number | undefined;
   /** The code last sent, and when last entered. */
   private pressed: { code: string; at: number } | null = null;
   /** Takes the sign-in's last notice away, if it still shows. */
@@ -399,6 +404,7 @@ export class AccountStore extends Store<AccountView> {
 
   /** Another code went to `address`: what is known of the last one goes. */
   private newCode(address: string): void {
+    clearTimeout(this.correcting);
     this.wrong = { address, codes: new Set() };
     this.waiting = null;
     this.pressed = null;
@@ -418,14 +424,18 @@ export class AccountStore extends Store<AccountView> {
       this.clearNotice();
   }
   /** Types the code, and signs in with each one that gets whole, if it is
-   * `clear` that what was entered is that code. */
-  typeCode(code: string, clear: boolean): void {
+   * `clear` that what was entered is that code: at once, or in a moment when
+   * `more` digits may follow. */
+  typeCode(code: string, clear: boolean, more = false): void {
+    clearTimeout(this.correcting);
     this.show({ code, wrongCode: false });
     this.waiting = null;
     // Entered again after a change, it is no repeated press.
     if (this.pressed?.code !== code) this.pressed = null;
     if (!isCode(code)) return;
-    if (clear) this.confirm();
+    if (clear && more)
+      this.correcting = window.setTimeout(() => this.confirm(), CORRECTION_MS);
+    else if (clear) this.confirm();
     // It may be another number, and a code has few tries.
     else {
       this.codeOver();
@@ -443,7 +453,7 @@ export class AccountStore extends Store<AccountView> {
   /** The code stays, neither sent nor wrong: Enter sends it, and what is typed
    * next takes its place, so typing it again sends it, and another one alone. */
   private codeOver(): void {
-    typeOver(byId<HTMLInputElement>('account-otp'));
+    typeOver(byId<HTMLInputElement>('account-otp'), true);
   }
   /** Back to the code, which typing replaces. */
   private correctCode(): void {
@@ -567,6 +577,7 @@ export class AccountStore extends Store<AccountView> {
       dropPass();
       this.progress('account-resend');
     }
+    clearTimeout(this.correcting);
     this.clearNotice();
     this.show({ email: codeEmail, codeEmail: null });
     this.followLimits();
@@ -579,6 +590,7 @@ export class AccountStore extends Store<AccountView> {
   }
   /** Signs in with the code typed: once whole, or by Enter. */
   confirm(): void {
+    clearTimeout(this.correcting);
     const { code, codeEmail: address, working } = this.snapshot();
     // Enter held down, or pressed right after the sixth digit: one press with
     // it, even when the first request failed in between.
