@@ -1317,6 +1317,47 @@ for (const { language, width, deleting } of [
     expect(signIns).toEqual(['012345']);
   });
 
+for (const { language, width, height } of [
+  { language: 'pt', width: 320, height: 568 },
+  { language: 'en', width: 320, height: 568 },
+  { language: 'pt', width: 360, height: 560 },
+  { language: 'pt', width: 390, height: 664 },
+] as const)
+  test(`New code stays whole over the navigation bar, below Paste code (${language}, ${width}x${height}) (#547)`, async ({
+    browser,
+  }) => {
+    const { page, send, otp } = await simulatedSignIn(browser, {
+      language,
+      viewport: { width, height },
+    });
+    const resend = page.locator('#account-resend');
+    /** Px between it and the bar, the page as it stands. */
+    const room = async () => {
+      const button = (await resend.boundingBox())!,
+        bar = (await page.locator('#app-nav').boundingBox())!;
+      return bar.y - button.y - button.height;
+    };
+    await send.click();
+    await expect(otp).toBeFocused();
+    expect(await room()).toBeGreaterThanOrEqual(4);
+    // Every one of them stays a finger's size.
+    for (const button of [
+      page.getByRole('button', {
+        name: language === 'pt' ? 'Colar código' : 'Paste code',
+      }),
+      page.locator('#account-sign-in'),
+      resend,
+    ])
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await layoutProblems(page)).toEqual([]);
+    // Nothing moves it once a code is refused.
+    await otp.fill('123456');
+    await expect(noticeOf(page)).toContainText(
+      language === 'pt' ? 'Código incorreto' : 'Wrong code',
+    );
+    expect(await room()).toBeGreaterThanOrEqual(4);
+  });
+
 test('what Paste code reads late enters nothing once another code was sent, and a limit is heard over it (#547)', async ({
   browser,
 }) => {
