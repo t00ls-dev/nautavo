@@ -265,7 +265,7 @@ describe('the files of the versions replaced', () => {
     expect(await commits('site')).toEqual(['c', 'b', 'a'].map(commitOf));
   });
 
-  it('are of the version live as it was, when it is built with other keys', async () => {
+  it('are of the version live as it was, when it is built with other keys, also after a rollback', async () => {
     await publish('b');
     await publish('c');
     // One of C's files, by the name it had with the other key.
@@ -278,11 +278,19 @@ describe('the files of the versions replaced', () => {
         file === name ? old : file,
       );
     });
-    await publish('d', { OVER: 'true' });
-    const there = await readdir(at('site/assets'));
-    expect(there).toContain(old);
-    expect(there).toContain(name);
-    for (const letter of 'abd') expect(await has(letter)).toBe(true);
+    await prepare('d', { OVER: 'true' });
+    for (const folder of [BRIDGE, AFTER]) {
+      const there = await readdir(at(folder, 'assets'));
+      expect(there).toContain(old);
+      expect(there).toContain(name);
+    }
+    // D is taken out, or never came; and then published again.
+    await deploy(BRIDGE);
+    for (const next of 'ed') {
+      await publish(next);
+      expect(await readdir(at('site/assets'))).toContain(old);
+      for (const letter of 'abcd') expect(await has(letter)).toBe(true);
+    }
   });
 
   it('leave with a version withdrawn', async () => {
@@ -294,7 +302,7 @@ describe('the files of the versions replaced', () => {
     expect(stderr).not.toContain(commitOf('a').slice(0, 12));
     expect(await commits('site')).toEqual(['d', 'c', 'b'].map(commitOf));
     expect(await readdir(at('site/assets'))).not.toContain('print-aaaaaaaa.js');
-    await refuses('WITHDRAWN must be', 'e', { WITHDRAWN: 'all' });
+    await refuses('WITHDRAWN_VERSIONS must be', 'e', { WITHDRAWN: 'all' });
   });
 
   it('give way at the limit from the one replaced first', async () => {
@@ -310,9 +318,9 @@ describe('the files of the versions replaced', () => {
 
   it('give way at the limit of their number too', async () => {
     await publish('b');
-    // 1,994 more of A: with those of B and C, one too many.
+    // 1,993 more of A: with the 8 of the three, one too many.
     await change(({ versions, files }) => {
-      for (let i = 0; i < 1994; i++) {
+      for (let i = 0; i < 1993; i++) {
         const name = `part-${String(i).padStart(8, 'x')}.js`;
         files[name] = files['base-00000000.js'];
         versions[1].files.push(name);

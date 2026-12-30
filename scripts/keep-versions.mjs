@@ -40,18 +40,20 @@ const COMMIT = /^[0-9a-f]{40}$/;
 if (!origin || !COMMIT.test(previous) || !COMMIT.test(next))
   throw new Error('Name the site, the commit live and the next one.');
 const over = process.env.OVER === 'true';
-const withdrawn = (process.env.WITHDRAWN ?? '').split(/[\s,]+/).filter(Boolean);
-if (!withdrawn.every((commit) => /^[0-9a-f]{7,40}$/.test(commit)))
-  throw new Error('WITHDRAWN must be commits, of 7 digits or more.');
-
 /** Shown on the run, in a workflow. */
-const warn = (what) => console.error(`::warning::${what}`);
+const say = (kind, what) =>
+  console.error(`::${kind}::${what.replace(/\s+/g, ' ')}`);
+const warn = (what) => say('warning', what);
 process.on('uncaughtException', ({ message }) => {
-  console.error(
-    `::error::Nothing was published: ${message.replace(/\.?$/, '.')} If it goes on, PUBLISH_OVER publishes once without what cannot be kept, and WITHDRAWN_VERSIONS stops keeping a version (CONTRIBUTING.md, Publication).`,
+  say(
+    'error',
+    `Nothing was published: ${message.replace(/\.?$/, '.')} If it goes on, PUBLISH_OVER publishes once without what cannot be kept, and WITHDRAWN_VERSIONS stops keeping a version (CONTRIBUTING.md, Publication).`,
   );
   process.exit(1);
 });
+const withdrawn = (process.env.WITHDRAWN ?? '').split(/[\s,]+/).filter(Boolean);
+if (!withdrawn.every((commit) => /^[0-9a-f]{7,40}$/.test(commit)))
+  throw new Error('WITHDRAWN_VERSIONS must be commits, of 7 digits or more.');
 
 /** How long a version replaced keeps its files, in milliseconds: 24 hours, and
  * the minutes the next one takes to go live after this. */
@@ -81,9 +83,10 @@ const isDescription = (file) =>
   Number.isSafeInteger(file.bytes) &&
   file.bytes >= 0;
 
-/** Asks the site until `use` takes the answer, some times. */
-async function ask(address, use) {
+/** Asks the site until `use` takes the answer, some times; `before` each. */
+async function ask(address, use, before = () => {}) {
   for (let left = Number(tries); ; await wait(PAUSE)) {
+    before();
     try {
       const answer = await fetch(new URL(address, origin), {
         redirect: 'manual',
@@ -144,20 +147,25 @@ const recorded = await access(
 );
 /** The record of the version live; null for a site that has none yet. */
 async function liveRecord() {
+  /** What the last try had. */
   let none = false;
   try {
-    return await ask(RECORD, (answer, body) => {
-      // The Worker's answer for what is not there, never a page.
-      none =
-        answer.status === 404 &&
-        !!answer.headers.get('content-type')?.startsWith('text/plain');
-      if (answer.status !== 200) throw new Error(`${answer.status}.`);
-      const record = readRecord(String(body));
-      // A place the last deployment has yet to reach answers with an older one.
-      const { commit } = record.versions[0];
-      if (commit !== previous) throw new Error(`the record is of ${commit}.`);
-      return record;
-    });
+    return await ask(
+      RECORD,
+      (answer, body) => {
+        // The Worker's answer for what is not there, never a page.
+        none =
+          answer.status === 404 &&
+          !!answer.headers.get('content-type')?.startsWith('text/plain');
+        if (answer.status !== 200) throw new Error(`${answer.status}.`);
+        const record = readRecord(String(body));
+        // A place the last deployment has yet to reach answers with an older one.
+        const { commit } = record.versions[0];
+        if (commit !== previous) throw new Error(`the record is of ${commit}.`);
+        return record;
+      },
+      () => (none = false),
+    );
   } catch (error) {
     if (recorded || !none) throw error;
     warn('The site has no record yet: this one starts it.');
@@ -206,11 +214,12 @@ let kept = others
       now,
     ),
     files: version.files,
-    live: version === served,
   }))
   .filter(
-    ({ commit, replacedAt, live }) =>
-      (live || (commit !== previous && commit !== next)) &&
+    ({ commit, replacedAt, files }) =>
+      // Of the two built, only as they were with another key.
+      !(commit === previous && files.every((name) => own.has(name))) &&
+      !(commit === next && files.every((name) => after.has(name))) &&
       now - replacedAt < PERIOD &&
       !isWithdrawn({ commit }),
   )
