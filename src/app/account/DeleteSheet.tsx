@@ -305,7 +305,6 @@ export function DeleteSheet({
             aria-describedby="account-delete-sent account-delete-error-3"
             readOnly={working?.button === 'account-delete-check-code'}
             value={view.code}
-            turn={view.turn}
             wrong={view.wrongCode}
             onType={(typed) => deletion.typeCode(typed)}
           />

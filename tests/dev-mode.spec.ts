@@ -417,7 +417,7 @@ for (const { name, site, chosen } of [
       await passes(
         '#account-code-check',
         '#account-code-step .code-field',
-        '#account-sign-in',
+        '#account-resend',
         12,
       );
       await expect(otp).toHaveValue('');

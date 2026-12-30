@@ -14,7 +14,7 @@ import {
   heldBack,
   limitOf,
   type AccountStore,
-  type SignInButton,
+  type SignInControl,
 } from './sign-in';
 import { WaitingButton } from './WaitingButton';
 
@@ -42,9 +42,7 @@ function PageLink({ page, words }: { page: PageArea; words: string }) {
 export function SignIn({ account }: { account: AccountStore }) {
   const view = useStore(account, (all) => all);
   const { codeEmail, working } = view;
-  /** A whole code no longer goes by itself. */
-  const byButton = !view.byItself || limitOf(view, 'account-sign-in') !== null;
-  const button = (id: SignInButton) => {
+  const button = (id: SignInControl) => {
     const limit = limitOf(view, id);
     return {
       id,
@@ -110,7 +108,7 @@ export function SignIn({ account }: { account: AccountStore }) {
             className="account-edit"
             type="button"
             // The code being checked is of this address.
-            aria-disabled={working['account-sign-in'] ? true : undefined}
+            aria-disabled={working['account-otp'] ? true : undefined}
             onClick={() => account.editEmail()}
           >
             <span className="sr-only">{t('Edit email')}</span>{' '}
@@ -127,32 +125,21 @@ export function SignIn({ account }: { account: AccountStore }) {
         <CodeField
           id="account-otp"
           label="Enter the code we sent to your email"
-          aria-describedby={`account-sent account-code-email${byButton ? ' account-code-hint' : ''}`}
+          aria-describedby="account-sent account-code-email"
           value={view.code}
-          turn={view.turn}
           wrong={view.wrongCode}
           onType={(typed, clear) => account.typeCode(typed, clear)}
         />
         <Check id="account-code-check" />
         <WaitingButton
-          {...button('account-sign-in')}
-          className="primary"
-          type="submit"
-          words="Confirm code"
-        />
-        <WaitingButton
           {...button('account-resend')}
+          // Held while a code is checked, it says so: nothing else shows it.
+          doing={working['account-resend'] ?? working['account-otp']}
           className="account-secondary"
           type="button"
           words="New code"
           onClick={() => account.askAgain()}
         />
-        {/* Last, so nothing moves as it comes, right after an error. */}
-        {byButton && (
-          <p id="account-code-hint" className="hint account-code-hint">
-            {t('Confirm code signs you in.')}
-          </p>
-        )}
       </form>
       <p id="account-progress" className="sr-only" role="status">
         {t(Object.values(working)[0] ?? '')}

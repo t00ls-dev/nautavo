@@ -359,7 +359,10 @@ const pt: Record<string, string> = {
   'Enter the code we sent to your email':
     'Digite o código que enviamos para seu e-mail',
   'Confirm code': 'Confirmar código',
-  'Confirm code signs you in.': 'Confirmar código conclui a entrada.',
+  'Check the code, then type its last digit again.':
+    'Confira o código e digite de novo o último dígito.',
+  'Could not check the code. Check your connection and type its last digit again.':
+    'Não foi possível verificar o código. Confira a conexão e digite de novo o último dígito.',
   'Too many attempts. Try again later.':
     'Pedidos demais. Tente de novo mais tarde.',
   'Too many codes were requested. Try again later.':
@@ -453,11 +456,6 @@ const pt: Record<string, string> = {
   'Exporting…': 'Exportando…',
   'Deleting the account…': 'Excluindo a conta…',
   'Enter a valid email address.': 'Digite um e-mail válido.',
-  'Paste code': 'Colar código',
-  'Code pasted.': 'Código colado.',
-  'What you copied is not a code.': 'O que você copiou não é um código.',
-  'Could not paste. Paste the code in its boxes.':
-    'Não foi possível colar. Cole o código nas caixas.',
   'Enter the 6-digit code.': 'Digite o código de 6 dígitos.',
   'Your session ended. Sign in again.': 'Sua sessão terminou. Entre de novo.',
   'Signed out. Your routes stay on this device.':
