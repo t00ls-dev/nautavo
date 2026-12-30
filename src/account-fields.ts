@@ -111,7 +111,7 @@ export function followSelection(
   input.addEventListener(
     'focus',
     () => {
-      if (kept.delete(input) || refused.has(input)) caretAtEnd(input);
+      if (kept.has(input) || refused.has(input)) caretAtEnd(input);
     },
     { signal },
   );
@@ -126,17 +126,21 @@ export function caretAtEnd(input: HTMLInputElement): void {
   const { length } = input.value;
   input.setSelectionRange(length, length);
 }
-/** The codes to come back to after their last digit. */
+/** The fields whose code stays to be entered again, until it is or changes. */
 const kept = new WeakSet<HTMLInputElement>();
 /** Goes after the last digit of a code that is to be entered again, whichever
  * was corrected, so the last one typed again changes no other: now, or once
  * the field has the focus, which moving its caret may take in WebKit. */
 export function endOfCode(input: HTMLInputElement): void {
-  if (document.activeElement !== input) return void kept.add(input);
+  kept.add(input);
+  if (document.activeElement !== input) return;
   caretAtEnd(input);
   // WebKit says nothing of a caret moved by code.
   input.dispatchEvent(new Event('select'));
 }
+/** Whether the code in the field was one to be entered again: once, as what
+ * comes now enters it or takes its place. */
+export const wasKept = (input: HTMLInputElement): boolean => kept.delete(input);
 /** A click in a code's field: the digit of the box under it is selected, or the
  * caret goes after the last one, also for a click on no box, such as a screen
  * reader's. A longer selection stays the browser's. */

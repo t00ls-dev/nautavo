@@ -427,12 +427,14 @@ export class AccountStore extends Store<AccountView> {
     if (!isCode(code)) return;
     if (clear) this.confirm();
     // It may be another number, and a code has few tries.
-    else
+    else {
+      endOfCode(byId('account-otp'));
       this.tell(
         'info',
         'Check the code, then type its last digit again.',
         'account-otp',
       );
+    }
   }
   /** Sends the code entered while the request that just failed was under way,
    * unless it is the one `tried` in it or was changed since. */

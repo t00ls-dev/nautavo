@@ -7,6 +7,7 @@ import {
   previousBox,
   selectForKey,
   selectRefused,
+  wasKept,
   type Chosen,
 } from '../../account-fields';
 import { CODE_LENGTH, codeOf, isClearCode, isCode } from '../../account-words';
@@ -49,6 +50,7 @@ export function CodeField({
   /** Writes `code` with the caret at `at`: here, as the same code changes no
    * value for React to draw. */
   const write = (code: string, at: number, clear: boolean) => {
+    wasKept(input.current!);
     input.current!.value = code;
     input.current!.setSelectionRange(at, at);
     onType(code, clear);
@@ -104,8 +106,9 @@ export function CodeField({
             const over = enteredOver(target, value, inputType);
             const entered = over ?? target.value;
             const code = isCode(typed) ? typed : codeOf(entered);
-            // One digit, a space or a letter after a whole code changes nothing,
-            // but for its last digit typed again.
+            // What is typed after a whole code, another one aside, changes
+            // nothing, but for its last digit typed again and, in a code to be
+            // entered again, any other digit, which starts a new one.
             // A composition says all it holds, not the digit alone.
             const extra =
               isCode(value) &&
@@ -114,13 +117,17 @@ export function CodeField({
               entered.startsWith(value)
                 ? entered.slice(CODE_LENGTH)
                 : '';
-            if (onAgain && /^(\d|\D+)$/.test(extra)) {
+            if (onAgain && extra && !isCode(codeOf(extra))) {
+              const again = extra === value.at(-1);
+              if (/^\d$/.test(extra) && wasKept(target) && !again)
+                return write(extra, 1, false);
               target.value = value;
               caretAtEnd(target);
               follow.current?.();
-              if (extra === value.at(-1)) onAgain();
+              if (again) onAgain();
               return;
             }
+            wasKept(target);
             const clear = isClearCode(isCode(typed) ? text : entered);
             if (target.value === code) onType(code, clear);
             else if (over !== null) write(code, code.length, clear);

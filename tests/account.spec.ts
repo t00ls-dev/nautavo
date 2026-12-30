@@ -1570,8 +1570,9 @@ test('a text with more than one code, or a longer number, fills the field and wa
     await otp.focus();
     await paste(page, '012345 987654');
     await expect(notice, how).toHaveText(CHECK);
-    // A stray key is no check.
-    await page.keyboard.type(' a7');
+    // A stray key is no check, nor with the last digit in one text.
+    await page.keyboard.type(' a');
+    await page.keyboard.insertText('a5');
     await expect(otp, how).toHaveValue('012345');
     await page.waitForTimeout(100);
     expect(signIns, how).toEqual([]);
@@ -1678,13 +1679,48 @@ test('a digit corrected before the connection fails leaves the caret at the end,
   await page.keyboard.type('4');
   await expect(notice).toHaveText(/type its last digit again\.$/);
   await page.clock.runFor(REPEAT_MS);
-  // Another digit there is one too many.
-  await page.keyboard.type('7');
-  await expect(otp).toHaveValue('123456');
-  expect(signIns).toEqual(['123956', '123456']);
   await page.keyboard.type('6');
   await expect.poll(() => signIns).toEqual(['123956', '123456', '123456']);
   await expect(otp).toHaveValue('123456');
+});
+
+for (const why of ['a lost connection', 'a paste in doubt'])
+  test(`another code typed over the one ${why} left takes its place, and only it is sent`, async ({
+    browser,
+  }) => {
+    const { page, replies, signIns, send, otp, resend, notice } =
+      await simulatedSignIn(browser);
+    await page.clock.install();
+    await page
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write']);
+    await send.click();
+    await expect(otp).toBeFocused();
+    const lost = why === 'a lost connection';
+    replies.signIn = () => 'lost';
+    await paste(page, lost ? '012345' : '012345 987654');
+    await expect(notice).toHaveText(/type its last digit again\.$/);
+    await expect(resend).not.toHaveAttribute('aria-disabled');
+    const before = lost ? ['012345'] : [];
+    expect(signIns).toEqual(before);
+    await page.clock.runFor(REPEAT_MS);
+    // It has the last digit of the first one in it.
+    await page.keyboard.type('7');
+    await expect(otp).toHaveValue('7');
+    await page.keyboard.type('65432');
+    await expect(otp).toHaveValue('765432');
+    await expect.poll(() => signIns).toEqual([...before, '765432']);
+  });
+
+test('a digit too many while a code is checked changes nothing', async ({
+  browser,
+}) => {
+  const { page, signIns, send, otp } = await unansweredSignIn(browser);
+  await send.click();
+  await expect(otp).toBeFocused();
+  await page.keyboard.type('0123457');
+  await expect(otp).toHaveValue('012345');
+  expect(signIns).toEqual(['012345']);
 });
 
 test('a keyboard that ends its composition after a failure sends nothing more', async ({
