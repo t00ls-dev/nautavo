@@ -1014,6 +1014,8 @@ test('each control of the sign-in is off while a request runs, for double taps a
     color: 'rgb(88, 102, 115)',
     background: 'rgb(232, 237, 241)',
   };
+  // New code has no box, held or not.
+  const offAgain = { ...off, background: 'rgba(0, 0, 0, 0)' };
   expect((await look(send)).off).toBe(false);
   const enters = async () => {
     await page.keyboard.down('Enter');
@@ -1041,7 +1043,7 @@ test('each control of the sign-in is off while a request runs, for double taps a
   // New code, which would end the code being checked, says what goes on.
   await expect(resend).toHaveText('Signing in…');
   await expect(page.locator('#account-progress')).toHaveText('Signing in…');
-  expect(await look(resend)).toEqual(off);
+  expect(await look(resend)).toEqual(offAgain);
   await resend.dblclick({ force: true });
   await page.mouse.move(0, 0);
   checked.give();
@@ -1054,7 +1056,7 @@ test('each control of the sign-in is off while a request runs, for double taps a
   const again = held({ json: { success: true } });
   replies.code = () => again.answer;
   await resend.dblclick();
-  expect(await look(resend)).toEqual(off);
+  expect(await look(resend)).toEqual(offAgain);
   await otp.focus();
   await enters();
   await page.mouse.move(0, 0);
@@ -2084,6 +2086,71 @@ test('New code says its steps once whatever the taps, and why it failed', async 
   await expect(resend).not.toHaveAttribute('aria-disabled');
   await expect(resend).toHaveText('New code');
 });
+
+for (const { language, width, touch } of [
+  { language: 'pt', width: 320, touch: true },
+  { language: 'en', width: 390, touch: true },
+  { language: 'pt', width: 1280, touch: false },
+])
+  test(`New code shows no box but while it is pressed, in the same room whatever it says (${language}, ${width} px)`, async ({
+    browser,
+  }) => {
+    const { page, replies, send, otp, resend, notice } = await simulatedSignIn(
+      browser,
+      { language, viewport: { width, height: 700 }, touch },
+    );
+    const CLEAR = 'rgba(0, 0, 0, 0)';
+    const look = () =>
+      resend.evaluate((e) => {
+        const { backgroundColor, borderTopColor } = getComputedStyle(e);
+        return [backgroundColor, borderTopColor];
+      });
+    const press = async () => {
+      const { x, y, width, height } = (await resend.boundingBox())!;
+      await page.mouse.move(x + width / 2, y + height / 2);
+      await page.mouse.down();
+    };
+    const icon = resend.locator('svg');
+    await send.click();
+    await expect(otp).toBeFocused();
+    const place = (await resend.boundingBox())!;
+    const row = (await otp.locator('..').boundingBox())!;
+    expect([place.x, place.width]).toEqual([row.x, row.width]);
+    expect(place.height).toBe(48);
+    expect(await look()).toEqual([CLEAR, CLEAR]);
+    await expect(icon).toBeVisible();
+    // By the keyboard, the ring every button has.
+    await page.keyboard.press('Tab');
+    await expect(resend).toBeFocused();
+    await expect(resend).toHaveCSS('outline', /solid 3px$/);
+    expect(await look()).toEqual([CLEAR, CLEAR]);
+
+    const reply = held({ ...SENT });
+    replies.code = () => reply.answer;
+    await press();
+    const [pressed, edge] = await look();
+    expect(pressed).not.toBe(CLEAR);
+    expect(edge).toBe(CLEAR);
+    expect(await resend.boundingBox()).toEqual(place);
+    await page.mouse.up();
+    // At work and held, pressed or not, as a pointer stays over it.
+    const isHeld = async () => {
+      await expect(resend).toHaveAttribute('aria-disabled', 'true');
+      await press();
+      expect(await look()).toEqual([CLEAR, CLEAR]);
+      await page.mouse.up();
+      expect(await resend.boundingBox()).toEqual(place);
+      expect(await layoutProblems(page)).toEqual([]);
+    };
+    await expect(resend).toHaveClass(/working/);
+    await expect(icon).toHaveCount(0);
+    await isHeld();
+    reply.give();
+    await expect(notice).toBeVisible();
+    await expect(resend).toHaveText(/\d+s$/);
+    await expect(icon).toBeVisible();
+    await isHeld();
+  });
 
 /** A code sent, with the minute another one waits, as the Worker answers. */
 const SENT = {

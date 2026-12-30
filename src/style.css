@@ -3258,11 +3258,34 @@ input[aria-invalid='true'] ~ .code-box.current {
 #account-delete-resend-check > * {
   flex: 1;
 }
-/* New code, light with a quiet edge, also under the deletion's filled Confirm
-   code. Its countdown keeps its place as the digits change. */
-:is(.account-sign-in, .account-delete-sheet) .account-secondary {
-  border-color: var(--color-border);
+/* New code. Its countdown keeps its place as the digits change. */
+.account-secondary {
   font-variant-numeric: tabular-nums;
+}
+/* Light with a quiet edge, under the deletion's filled Confirm code. */
+.account-delete-sheet .account-secondary {
+  border-color: var(--color-border);
+}
+/* The sign-in's is its words alone, also held or at work, and shows its shape
+   under a pointer that rests or while pressed: a finger leaves no mark. */
+.account-sign-in .account-again {
+  background: none;
+  font-size: 15px;
+  font-weight: 550;
+}
+@media (hover: hover) {
+  .account-sign-in .account-again:hover {
+    background: var(--color-soft);
+  }
+}
+.account-sign-in .account-again:active {
+  background: color-mix(in srgb, var(--color-primary) 13%, transparent);
+  color: var(--color-primary-strong);
+}
+.account-sign-in .account-again[aria-disabled='true'] {
+  border-color: transparent;
+  background: none;
+  color: var(--color-text-disabled);
 }
 /* Signed out, My account's area holds the sign-in, under its title. At
    320 px its sides narrow to 10 px, so the field, Turnstile (300 px at
