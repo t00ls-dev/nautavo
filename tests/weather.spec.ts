@@ -987,6 +987,9 @@ test('the highest and lowest points are marked on the map while Elevation is ope
   await page.mouse.move(lowBox.x + lowBox.width / 2, lowBox.y + 60);
   await page.mouse.down();
   await page.mouse.move(mapBox.x + 4, lowBox.y + 60, { steps: 8 });
+  // Held still first: let go in motion, the map runs on and takes the point
+  // out of it, where it has no label.
+  await page.waitForTimeout(200);
   await page.mouse.up();
   // The new route waits its turn behind the road attributes the profile
   // asked for (routing queue), then its own profile.

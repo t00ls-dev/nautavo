@@ -19,6 +19,7 @@
     "test:worker": "playwright test --config tests/worker.config.ts",
     "test:switch": "playwright test --config tests/switch.config.ts",
     "test:publish": "playwright test --config tests/publish.config.ts",
+    "test:tabs": "playwright test --config tests/old-tabs.config.ts",
     "measure": "playwright test --config tests/measure.config.ts",
     "lighthouse": "node scripts/lighthouse.mjs",
     "deploy": "wrangler deploy",

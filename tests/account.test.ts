@@ -1741,6 +1741,7 @@ describe('the environments', () => {
       const order = [
         at('build-versions.mjs'),
         at('.publish.local/live\n'),
+        at('keep-versions.mjs "$SITE_ORIGIN" "$PREVIOUS" "$SHA"'),
         at('worker-config.mjs'),
         [sent],
         // The version just sent, then what is live by now.
@@ -1754,7 +1755,7 @@ describe('the environments', () => {
       expect(order.flat()).toEqual(order.flat().sort((a, b) => a - b));
       // The build without a name is prod's (dev-mode.test.ts).
       expect(steps[order[0][0]]).not.toContain('CLOUDFLARE_ENV');
-      expect(steps[order[2][0]]).toContain('CLOUDFLARE_ENV: prod');
+      expect(steps[order[3][0]]).toContain('CLOUDFLARE_ENV: prod');
       for (const step of [...at('npm run migrate'), sent, published]) {
         expect(steps[step]).toContain('CLOUDFLARE_ENV: prod');
         expect(steps[step]).toContain('--config .deploy.local/wrangler.json');
