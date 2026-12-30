@@ -1,12 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Coord } from '../src/core';
 import {
+  boxSettled,
   coveredControls,
   openArea,
   openTab,
   overlapping,
+  pauseClock,
   pressMapTool,
   setLanguage,
+  stepFrame,
 } from './app-helpers';
 import {
   camera,
@@ -145,6 +148,7 @@ for (const [name, to] of [
   test(`${name}, no frame hides a mark and no pin comes and goes`, async ({
     page,
   }) => {
+    test.setTimeout(60_000);
     await openBusyMap(page, { width: 390, height: 844, points: MANY_STOPS });
     await elevation(page);
     await closePanel(page);
@@ -153,11 +157,52 @@ for (const [name, to] of [
       ...to,
       ...('zoom' in to ? { zoom: (await zoomOf(page)) + to.zoom } : {}),
     });
-    expect(seen.frames).toBeGreaterThan(5);
-    expect(seen.hidden).toEqual([]);
+    // Every frame of the movement: 60 a second for a second and a half.
+    expect(seen.hidden.length).toBeGreaterThan(90);
+    expect(seen.hidden.flat()).toEqual([]);
     // The same pins never return once they changed.
     if ('zoom' in to) expect(new Set(seen.pins).size).toBe(seen.pins.length);
   });
+
+test('marks that take 20 ms to place wait two frames at most, and end clear', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await openBusyMap(page, { width: 390, height: 844, points: MANY_STOPS });
+  await elevation(page);
+  await closePanel(page);
+  await mapIdle(page);
+  // More than a frame; what takes longer waits longer (src/map-arranger.ts).
+  await page.evaluate(() => {
+    const { plannerMap } = window as unknown as {
+      plannerMap: { apart(): unknown; placed: number };
+    };
+    const now = performance.now.bind(performance),
+      apart = plannerMap.apart.bind(plannerMap);
+    plannerMap.placed = 0;
+    performance.now = () => now() + 20 * plannerMap.placed;
+    plannerMap.apart = () => {
+      plannerMap.placed++;
+      return apart();
+    };
+  });
+  const { hidden } = await watchMarks(page, {
+    zoom: (await zoomOf(page)) - 2.5,
+  });
+  const placed = await page.evaluate(
+    () =>
+      (window as unknown as { plannerMap: { placed: number } }).plannerMap
+        .placed,
+  );
+  expect(placed).toBeGreaterThanOrEqual(Math.floor(hidden.length / 3));
+  expect(placed).toBeLessThan(hidden.length / 2);
+  // What one frame left covered is clear by the third.
+  const row = hidden.map((_, i) =>
+    hidden.slice(i, i + 3).filter((marks) => marks.length),
+  );
+  expect(row.filter((marks) => marks.length > 2)).toEqual([]);
+  expect(hidden.at(-1)).toEqual([]);
+});
 
 for (const [how, width, height] of [
   ['mouse', 1280, 800],
@@ -442,6 +487,39 @@ for (const [width, height, language] of [
       });
     }, STOPS_TOGETHER.points);
     expect(Math.max(...off)).toBeLessThan(1);
+  });
+
+for (const [width, height, language] of [
+  [320, 568, 'pt'],
+  [390, 844, 'en'],
+] as const)
+  test(`the list of points shows whole on a map slow to move at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await openBusyMap(page, { width, height, language, ...STOPS_TOGETHER });
+    await pauseClock(page);
+    await group(page).first().click();
+    // The sheet leaves the map for the list, and the map starts to move.
+    await stepFrame(page);
+    await boxSettled(page, '#sheet');
+    const moving = () =>
+      page.evaluate(() =>
+        (
+          window as unknown as {
+            plannerMap: { gl(): { isMoving(): boolean } };
+          }
+        ).plannerMap
+          .gl()
+          .isMoving(),
+      );
+    for (let i = 0; i < 9 && !(await moving()); i++) await stepFrame(page);
+    expect(await moving()).toBe(true);
+    // Its first frame takes as long as the route waits to be framed again
+    // after the sheet (src/route-fit.ts).
+    await page.clock.fastForward(150);
+    await page.clock.resume();
+    await mapIdle(page);
+    await listClear(page);
   });
 
 test('the shared pin follows the language', async ({ page }) => {

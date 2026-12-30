@@ -4,6 +4,21 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page and those of the months before it (`src/articles/changelog/` and its neighbors) show the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
+## 2026-12-30
+
+### Added
+
+- In My account, Paste code enters the code you just copied from the email in one tap.
+
+### Changed
+
+- A tab left open while the site is updated goes on opening what it had not loaded yet, such as the printed route, for 24 hours after its version was replaced.
+
+### Fixed
+
+- In My account, the keyboard and screen readers keep their place: closing Delete account after the session ended goes to the title of the page, and the buttons that download the account's data or ask for another code keep the focus while they work.
+- On a phone, the list of points that share a pin no longer stays partly under the Nautavo name when the map is slow to move.
+
 ## 2026-12-29
 
 ### Added

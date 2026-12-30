@@ -61,6 +61,8 @@ export interface AccountView {
   /** The address a code was sent to, while the sign-in asks for it. */
   codeEmail: string | null;
   code: string;
+  /** Another object with each code sent. */
+  turn: object;
   /** The code typed was refused, until it is changed. */
   wrongCode: boolean;
   /** The code sent signs in by itself once whole: only its first try does, as
@@ -160,6 +162,7 @@ export class AccountStore extends Store<AccountView> {
       email: '',
       codeEmail: null,
       code: '',
+      turn: {},
       wrongCode: false,
       byItself: true,
       working: {},
@@ -224,6 +227,18 @@ export class AccountStore extends Store<AccountView> {
   /** The area's title takes the focus, with no keyboard. */
   private focusTitle(): void {
     focusOn(TITLE, { preventScroll: true });
+  }
+  /** The sheet over the area closed: reads the account again. The browser
+   * gives the focus back to the button that opened it, which a session that
+   * ended meanwhile took away: the title takes it then. */
+  async sheetClosed(): Promise<void> {
+    await this.read();
+    if (!this.shown || accountOf(this.snapshot())) return;
+    // Until it next lays the page out, a browser may still name what had the
+    // focus in the closed sheet.
+    const at = document.activeElement;
+    if (!at || at === document.body || !at.getClientRects().length)
+      this.focusTitle();
   }
   async enter(): Promise<void> {
     this.shown = true;
@@ -372,6 +387,7 @@ export class AccountStore extends Store<AccountView> {
     this.show({
       codeEmail: address,
       code: '',
+      turn: {},
       wrongCode: false,
       byItself: !this.tried.has(address),
     });
@@ -496,14 +512,22 @@ export class AccountStore extends Store<AccountView> {
       this.progress('account-resend');
       then();
     };
-    const check = { pass: () => turnstilePass(byId('account-code-check')) };
+    const check = {
+      pass: () =>
+        turnstilePass(byId('account-code-check'), byId('account-resend')),
+    };
     void askCode(address, check, () =>
       this.progress('account-resend', 'Sending code…'),
     ).then(
       (wait) =>
         settled(() => {
           this.tried.delete(address);
-          this.show({ code: '', wrongCode: false, byItself: true });
+          this.show({
+            code: '',
+            turn: {},
+            wrongCode: false,
+            byItself: true,
+          });
           this.spaceCodes(address, wait);
           this.tell('success', 'Code sent.', 'account-resend');
         }),
@@ -659,6 +683,7 @@ export class AccountStore extends Store<AccountView> {
     from = 'account-export',
     say = (message: string) => this.show({ message }),
   ): void {
+    if (this.snapshot().exporting) return;
     say('');
     this.show({ exporting: true });
     void downloadAccountData(() => this.show({ exporting: false })).then(

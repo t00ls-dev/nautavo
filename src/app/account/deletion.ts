@@ -40,6 +40,8 @@ export interface DeletionView {
   /** The account's address, as the device knows it. */
   address: string;
   code: string;
+  /** Another object with each code sent. */
+  turn: object;
   /** The code typed was refused, until it is changed. */
   wrongCode: boolean;
   word: string;
@@ -61,6 +63,7 @@ const CLOSED: DeletionView = {
   step: 1,
   address: '',
   code: '',
+  turn: {},
   wrongCode: false,
   word: '',
   errors: {},
@@ -240,12 +243,12 @@ export class DeletionStore extends Store<DeletionView> {
       (doing) =>
         askDeletionCode(
           view.address,
-          { pass: () => turnstilePass(byId(check)) },
+          { pass: () => turnstilePass(byId(check), byId(button)) },
           () => doing('Sending code…'),
         ),
       (ms) => {
         // The last code, replaced, is worth nothing now.
-        this.show({ code: '', wrongCode: false, spent: false });
+        this.show({ code: '', turn: {}, wrongCode: false, spent: false });
         this.startWait(ms);
         this.toCode(step, 'success', 'Code sent.');
       },
@@ -364,9 +367,9 @@ export class DeletionStore extends Store<DeletionView> {
     this.dropNotice();
     this.show({ open: false });
     this.followWait();
-    // Deleted, or not known: the area shows what the device knows now, and
-    // the button that opened the sheet may be gone.
+    // Deleted, or not known, or the session over: the area shows what the
+    // device knows now, and the button that opened the sheet may be gone.
     if (step === 'done') focusOn('account-title', { preventScroll: true });
-    else void this.account.read();
+    else void this.account.sheetClosed();
   }
 }

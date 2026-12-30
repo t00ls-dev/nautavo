@@ -453,6 +453,11 @@ const pt: Record<string, string> = {
   'Exporting…': 'Exportando…',
   'Deleting the account…': 'Excluindo a conta…',
   'Enter a valid email address.': 'Digite um e-mail válido.',
+  'Paste code': 'Colar código',
+  'Code pasted.': 'Código colado.',
+  'What you copied is not a code.': 'O que você copiou não é um código.',
+  'Could not paste. Paste the code in its boxes.':
+    'Não foi possível colar. Cole o código nas caixas.',
   'Enter the 6-digit code.': 'Digite o código de 6 dígitos.',
   'Your session ended. Sign in again.': 'Sua sessão terminou. Entre de novo.',
   'Signed out. Your routes stay on this device.':

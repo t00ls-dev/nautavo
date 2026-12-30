@@ -156,8 +156,9 @@ export async function mockTurnstile(
           verify.type = 'button';
           verify.textContent = 'Verify';
           verify.onclick = () => {
-            verify.remove();
+            // As the real one, still there, with the focus, as it passes.
             pass();
+            verify.remove();
           };
           box.style.display = '';
           box.replaceChildren(verify);

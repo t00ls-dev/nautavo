@@ -129,6 +129,7 @@ export function SignIn({ account }: { account: AccountStore }) {
           label="Enter the code we sent to your email"
           aria-describedby={`account-sent account-code-email${byButton ? ' account-code-hint' : ''}`}
           value={view.code}
+          turn={view.turn}
           wrong={view.wrongCode}
           onType={(typed, clear) => account.typeCode(typed, clear)}
         />

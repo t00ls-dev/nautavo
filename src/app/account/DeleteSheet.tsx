@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { STEPS } from '../../account-words';
 import { keepAboveKeyboard, keepStill } from '../../account-fields';
+import { ignoreHeldEnter } from '../../dom';
 import { t } from '../../i18n';
 import type { IconName } from '../../icons';
 import { useArea } from '../areas';
@@ -219,7 +220,8 @@ export function DeleteSheet({
             id="account-delete-download"
             className="delete-download"
             type="button"
-            disabled={exporting}
+            aria-disabled={exporting || undefined}
+            onKeyDown={ignoreHeldEnter}
             onClick={() =>
               account.download('account-delete-download', (message) =>
                 deletion.say(1, message),
@@ -303,6 +305,7 @@ export function DeleteSheet({
             aria-describedby="account-delete-sent account-delete-error-3"
             readOnly={working?.button === 'account-delete-check-code'}
             value={view.code}
+            turn={view.turn}
             wrong={view.wrongCode}
             onType={(typed) => deletion.typeCode(typed)}
           />

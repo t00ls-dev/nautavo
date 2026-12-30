@@ -11,6 +11,7 @@ import {
 import { readFile } from 'node:fs/promises';
 import {
   CookieJar,
+  anotherTab,
   closeDevices,
   deletionStep,
   deletionStepIs,
@@ -1195,6 +1196,256 @@ const PASTED = [
   '012345 is your Nautavo verification code',
   'It expires in 10 minutes: 012345.',
 ];
+/** Counts the page's reads of the clipboard, the first one `refused`, or each
+ * `held` until `window.allowRead` is called, as the browser's question does. */
+async function countReads(
+  page: Page,
+  { refused = false, held = false } = {},
+): Promise<() => Promise<number>> {
+  await page.evaluate(
+    ({ refused, held }) => {
+      const { clipboard } = navigator;
+      const read = clipboard.readText.bind(clipboard);
+      const own = window as unknown as {
+        reads: number;
+        allowRead: (text: string) => void;
+      };
+      own.reads = 0;
+      clipboard.readText = () => {
+        if (own.reads++ === 0 && refused)
+          return Promise.reject(new DOMException('', 'NotAllowedError'));
+        return held
+          ? new Promise((resolve) => (own.allowRead = resolve))
+          : read();
+      };
+    },
+    { refused, held },
+  );
+  return () =>
+    page.evaluate(() => (window as unknown as { reads: number }).reads);
+}
+for (const { language, width, deleting } of [
+  { language: 'en', width: 320, deleting: false },
+  { language: 'pt', width: 390, deleting: true },
+  { language: 'pt', width: 320, deleting: false },
+  { language: 'en', width: 1280, deleting: true },
+] as const)
+  test(`Paste code enters only a clear code, when tapped (the ${deleting ? 'deletion' : 'sign-in'}, ${language}, ${width} px) (#547)`, async ({
+    browser,
+  }) => {
+    const pt = language === 'pt';
+    const options = { language, viewport: { width, height: 700 } };
+    let page: Page;
+    let signIns: string[] = [];
+    let asked: ReturnType<typeof requests> | undefined;
+    if (deleting) {
+      ({ page, asked } = await signedInDevice(browser, options));
+      await askForDeletion(page);
+    } else {
+      const signing = await simulatedSignIn(browser, options);
+      ({ page, signIns } = signing);
+      await signing.send.click();
+    }
+    const otp = page.locator(deleting ? '#account-delete-otp' : '#account-otp');
+    const paste = page
+      .locator('.code-field')
+      .filter({ has: otp })
+      .getByRole('button', { name: pt ? 'Colar código' : 'Paste code' });
+    const notice = noticeOf(page);
+    await hearSnackbar(page);
+    await expect(paste).toBeVisible();
+    expect((await paste.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await layoutProblems(page)).toEqual([]);
+
+    // Refused by the person or the browser: said, and nothing entered. Before
+    // the tap nothing was read.
+    const reads = await countReads(page, { refused: true });
+    await otp.focus();
+    expect(await reads()).toBe(0);
+    await paste.click();
+    await expect(notice).toHaveText(
+      pt
+        ? 'Não foi possível colar. Cole o código nas caixas.'
+        : 'Could not paste. Paste the code in its boxes.',
+    );
+    await page
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write']);
+    const copy = (text: string) =>
+      page.evaluate((text) => navigator.clipboard.writeText(text), text);
+    const others = ['', 'A route', '012345 or 678901', '+55 21 99999-0000'];
+    for (const [i, other] of others.entries()) {
+      await copy(other);
+      // What is typed takes away the notice of the tap before.
+      await otp.fill(`${i}`);
+      await expect(notice).toBeHidden();
+      await paste.click();
+      await expect(notice, other).toHaveText(
+        pt
+          ? 'O que você copiou não é um código.'
+          : 'What you copied is not a code.',
+      );
+      await expect(otp).toHaveValue(`${i}`);
+    }
+    // Any whole line of the email, over what was typed, which takes the notice.
+    await otp.fill('98');
+    await expect(notice).toBeHidden();
+    await copy('012345 is your Nautavo verification code\n');
+    await paste.click();
+    await expect(otp).toHaveValue('012345');
+    expect(await reads()).toBe(6);
+    if (deleting) {
+      await expect(notice).toBeHidden();
+      expect(await heard(page, pt ? 'Código colado.' : 'Code pasted.')).toEqual(
+        [expect.anything()],
+      );
+      await page.waitForTimeout(300);
+      expect(asked!.count(CONFIRM_PATH)).toBe(0);
+      await expect(paste).toBeFocused();
+      return;
+    }
+    await expect(notice).toHaveText(
+      pt
+        ? 'Código incorreto. Confira e tente de novo.'
+        : 'Wrong code. Check it and try again.',
+    );
+    // By itself once, as a paste; then only by Confirm code.
+    await paste.click();
+    await expect(otp).toHaveValue('012345');
+    await page.waitForTimeout(300);
+    expect(signIns).toEqual(['012345']);
+  });
+
+for (const { language, width, height } of [
+  { language: 'pt', width: 320, height: 568 },
+  { language: 'en', width: 320, height: 568 },
+  { language: 'pt', width: 360, height: 560 },
+  { language: 'pt', width: 390, height: 664 },
+] as const)
+  test(`New code stays whole over the navigation bar, below Paste code (${language}, ${width}x${height}) (#547)`, async ({
+    browser,
+  }) => {
+    const { page, send, otp } = await simulatedSignIn(browser, {
+      language,
+      viewport: { width, height },
+    });
+    const resend = page.locator('#account-resend');
+    /** Px between it and the bar, the page as it stands. */
+    const room = async () => {
+      const button = (await resend.boundingBox())!,
+        bar = (await page.locator('#app-nav').boundingBox())!;
+      return bar.y - button.y - button.height;
+    };
+    await send.click();
+    await expect(otp).toBeFocused();
+    expect(await room()).toBeGreaterThanOrEqual(4);
+    // Every one of them stays a finger's size.
+    for (const button of [
+      page.getByRole('button', {
+        name: language === 'pt' ? 'Colar código' : 'Paste code',
+      }),
+      page.locator('#account-sign-in'),
+      resend,
+    ])
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await layoutProblems(page)).toEqual([]);
+    // Nothing moves it once a code is refused.
+    await otp.fill('123456');
+    await expect(noticeOf(page)).toContainText(
+      language === 'pt' ? 'Código incorreto' : 'Wrong code',
+    );
+    expect(await room()).toBeGreaterThanOrEqual(4);
+  });
+
+test('what Paste code reads late enters nothing once another code was sent or typed, and a limit is heard over it (#547)', async ({
+  browser,
+}) => {
+  const { page, replies, signIns, send, otp, notice } =
+    await simulatedSignIn(browser);
+  await send.click();
+  await expect(otp).toBeFocused();
+  const reads = await countReads(page, { held: true });
+  const paste = page.getByRole('button', { name: 'Paste code' });
+  const allow = (text: string) =>
+    page.evaluate(
+      (text) =>
+        (window as unknown as { allowRead: (text: string) => void }).allowRead(
+          text,
+        ),
+      text,
+    );
+  await paste.click();
+  await page.locator('#account-resend').click();
+  await expect(notice).toHaveText('Code sent.');
+  await expect(page.locator('#account-resend')).not.toHaveAttribute(
+    'aria-disabled',
+  );
+  await allow('012345');
+  await page.waitForTimeout(300);
+  await expect(otp).toHaveValue('');
+  expect(signIns).toEqual([]);
+  // Over what was typed meanwhile.
+  await paste.click();
+  await otp.fill('98');
+  await allow('012345');
+  await page.waitForTimeout(300);
+  await expect(otp).toHaveValue('98');
+  expect(signIns).toEqual([]);
+  // For another address.
+  await paste.click();
+  await page.getByRole('button', { name: 'Edit email' }).click();
+  await page.locator('#account-email').fill('other@example.com');
+  await send.click();
+  await expect(otp).toBeFocused();
+  await allow('012345');
+  await page.waitForTimeout(300);
+  await expect(otp).toHaveValue('');
+  expect(signIns).toEqual([]);
+  // The tap for this one.
+  replies.signIn = () => ({
+    status: 429,
+    headers: { 'Retry-After': '600' },
+    json: {},
+  });
+  await paste.click();
+  await allow('012345');
+  await expect(otp).toHaveValue('012345');
+  await expect.poll(() => signIns).toEqual(['012345']);
+  expect(await reads()).toBe(4);
+  await expect(notice).toBeVisible();
+  // The limit still on, another code is held back and why is what is heard.
+  await page.locator('#account-resend').click();
+  await expect(notice).toHaveText('Code sent.');
+  await hearSnackbar(page);
+  await paste.click();
+  await allow('678901');
+  await expect(otp).toHaveValue('678901');
+  await expect(notice).toContainText('Too many');
+  await expect(page.locator('#snackbar [role="status"]')).toContainText(
+    'Too many',
+  );
+  expect(signIns).toEqual(['012345']);
+});
+
+test('Paste code does not show where the browser cannot read the clipboard (#547)', async ({
+  browser,
+}) => {
+  const page = await device(browser);
+  await page.addInitScript(() => {
+    delete (Clipboard.prototype as Partial<Clipboard>).readText;
+  });
+  await mockTurnstile(page);
+  await page.reload();
+  await page.route(SEND_PATH, (route) =>
+    route.fulfill({ json: { success: true } }),
+  );
+  await openSignIn(page);
+  await page.locator('#account-email').fill(ADDRESS);
+  await page.locator('#account-send').click();
+  await expect(page.locator('#account-otp')).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Paste code' })).toHaveCount(0);
+});
+
 /** Pastes each of them in `otp`, which keeps the six digits, in an empty field
  * and over the first digit of a whole code. */
 async function pasteCodes(page: Page, otp: Locator) {
@@ -3529,6 +3780,201 @@ test('a session that ended meanwhile deletes nothing and asks to sign in', async
   expect(await count('user')).toBe(1);
 });
 
+/** How a session may end with the deletion's sheet open: what is done before
+ * it opens, and with it open. */
+const SESSION_ENDS = {
+  'its download is refused': {
+    open: async (page: Page) => {
+      await env.DB.prepare('DELETE FROM session').run();
+      await page.locator('#account-delete-download').click();
+      await expect(page.locator('#account-delete-error-1')).not.toHaveText('');
+      await expect(page.locator('#account-delete-download')).toBeFocused();
+    },
+  },
+  'an automatic sync is refused': { late: true },
+  'Sync now is refused': {
+    late: true,
+    before: (page: Page) => page.locator('#account-sync').click(),
+  },
+  'another tab signs out': {
+    open: async (page: Page, jar: CookieJar) => {
+      const tab = await anotherTab(page, jar);
+      await openAccount(tab);
+      await tab.locator('#account-sign-out').click();
+      await expect(tab.locator('#account-out')).toBeVisible();
+      await tab.close();
+      // As the person comes back to it, which a headless browser may not say.
+      await page.evaluate(() => dispatchEvent(new Event('focus')));
+    },
+  },
+} as const satisfies Record<
+  string,
+  {
+    /** Its sync is refused once the sheet is open. */
+    late?: boolean;
+    before?: (page: Page) => Promise<void>;
+    open?: (page: Page, jar: CookieJar) => Promise<void>;
+  }
+>;
+for (const [end, how] of Object.entries(SESSION_ENDS))
+  for (const { language, by } of [
+    { language: 'en', by: 'Cancel' },
+    { language: 'pt', by: 'Escape' },
+  ])
+    test(`the deletion's sheet closed by ${by} after ${end} leaves the focus on the title of My account (${language}) (#565)`, async ({
+      browser,
+    }) => {
+      const jar = new CookieJar(await signedIn(ADDRESS));
+      const gate = held(null);
+      const asked = 'before' in how;
+      let refusing = 'late' in how && !asked;
+      const page = await device(browser, {
+        jar,
+        language,
+        sync: {
+          active: true,
+          account: await userId(),
+          email: ADDRESS,
+          signedInAt: new Date().toISOString(),
+        },
+        answer: async (path, response) => {
+          if (path !== SYNC_PATH || !refusing) return response;
+          await gate.answer;
+          return Response.json({}, { status: 401 });
+        },
+      });
+      await openAccount(page);
+      if (asked) {
+        await expect
+          .poll(async () => (await syncState(page))?.lastSync)
+          .toBeTruthy();
+        refusing = true;
+        await how.before(page);
+      }
+      await hearSnackbar(page);
+      await page.locator('#account-delete').click();
+      await deletionStep(page, 1);
+      if ('open' in how) await how.open(page, jar);
+      gate.give();
+      await expect(page.locator('#account-in')).toBeHidden();
+      const sheet = page.locator('#account-delete-dialog');
+      if (by === 'Escape') await page.keyboard.press('Escape');
+      else await sheet.locator('.account-delete-cancel:visible').click();
+      await expect(sheet).toBeHidden();
+      await expect(page.locator('#account-title')).toBeFocused();
+      await expect(page.locator('#account-out')).toBeVisible();
+      const words =
+        language === 'pt'
+          ? 'Sua sessão terminou. Entre de novo.'
+          : 'Your session ended. Sign in again.';
+      // Only a sync asked for says it apart from what the area shows, once.
+      await expect
+        .poll(async () => (await heard(page, words)).length)
+        .toBe(asked ? 1 : 0);
+    });
+
+for (const language of ['en', 'pt'])
+  test(`the download of the account's data keeps the focus on its button, taken or refused, and asks once (${language}) (#565)`, async ({
+    browser,
+  }) => {
+    let refused = false;
+    const gates: ReturnType<typeof held<null>>[] = [];
+    const page = await device(browser, {
+      jar: new CookieJar(await signedIn(ADDRESS)),
+      sync: { active: true, email: ADDRESS },
+      language,
+      answer: async (path, response) => {
+        if (path !== EXPORT_PATH) return response;
+        const gate = held(null);
+        gates.push(gate);
+        await gate.answer;
+        return refused ? Response.json({}, { status: 500 }) : response;
+      },
+    });
+    await openAccount(page);
+    let asked = 0;
+    for (const [id, line] of [
+      ['#account-export', '#account-status'],
+      ['#account-delete-download', '#account-delete-error-1'],
+    ]) {
+      if (id !== '#account-export') {
+        await page.locator('#account-delete').click();
+        await deletionStep(page, 1);
+      }
+      const button = page.locator(id);
+      for (refused of [false, true]) {
+        await button.focus();
+        await page.keyboard.down('Enter');
+        await expect(button).toContainText(
+          language === 'pt' ? 'Exportando…' : 'Exporting…',
+        );
+        await expect(button).toBeDisabled();
+        await button.click({ force: true });
+        await expect.poll(() => gates.length).toBe(++asked);
+        await expect(button).toBeFocused();
+        gates.at(-1)!.give();
+        if (refused) await expect(page.locator(line)).not.toHaveText('');
+        await expect(button).toBeEnabled();
+        await expect(button).toBeFocused();
+        // Still held down, Enter asks for no other.
+        await page.keyboard.down('Enter');
+        await page.keyboard.up('Enter');
+        await expect(button).toBeEnabled();
+        expect(gates).toHaveLength(asked);
+      }
+    }
+    // The session still good, the sheet gives the focus back to its button.
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#account-delete')).toBeFocused();
+  });
+
+test('a check passed for New code gives the focus back to it in the sign-in (#565)', async ({
+  browser,
+}) => {
+  const { page, send, otp, notice, verify } = await simulatedSignIn(browser, {
+    challenge: true,
+  });
+  await send.click();
+  await verify.press('Enter');
+  await expect(otp).toBeFocused();
+  const again = page.locator('#account-resend');
+  await again.press('Enter');
+  await verify.press('Enter');
+  await expect(notice).toHaveText('Code sent.');
+  await expect(again).toBeFocused();
+});
+
+test("the deletion's check, its code sent or refused, gives the focus back to the button that asked for it (#565)", async ({
+  browser,
+}) => {
+  const { page } = await signedInDevice(browser, { challenge: true });
+  await page.clock.install();
+  const verify = page.getByRole('button', { name: 'Verify' });
+  await page.locator('#account-delete').click();
+  await page.locator('#account-delete-next').click();
+  // Refused after the check: the step stays.
+  await page.route(`**${CODE_PATH}`, (route) =>
+    route.fulfill({ status: 500, json: {} }),
+  );
+  const send = page.locator('#account-delete-send');
+  await send.click();
+  await verify.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#account-delete-error-2')).not.toHaveText('');
+  await expect(send).toBeFocused();
+  await page.unroute(`**${CODE_PATH}`);
+  await send.click();
+  await verify.press('Enter');
+  await deletionStep(page, 3);
+  await passCodeWait();
+  await page.clock.fastForward(61_000);
+  const again = page.locator('#account-delete-resend');
+  await again.click();
+  await verify.press('Enter');
+  await expect(noticeOf(page)).toHaveText('Code sent.');
+  await expect(again).toBeFocused();
+});
+
 test("a phone's keyboard leaves the deletion's field and buttons in view", async ({
   browser,
 }) => {
@@ -4492,6 +4938,9 @@ test("the deletion's Turnstile is as wide as the sign-in's, only while it checks
     expect((await look('#account-delete-resend'))[1]).toBe('none');
     await filled('#account-delete-3 .code-field');
     await verify.click();
+    // The countdown starts with the answer; the notice could be the one of the
+    // code before, still sliding out.
+    await expect(resend).toHaveText(/\d+s$/);
     await expect(noticeOf(page)).toHaveText('Code sent.');
     await expect(widgets).toHaveCount(0);
     await page.context().close();

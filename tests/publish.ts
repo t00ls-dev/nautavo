@@ -1,6 +1,14 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
-import { execFile } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { execFile, spawn } from 'node:child_process';
+import {
+  appendFile,
+  cp,
+  mkdtemp,
+  readFile,
+  rename,
+  rm,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -15,8 +23,10 @@ import {
   travelRoute,
 } from './app-helpers';
 import { documentMade, fields, reverse } from './kept-route';
+import { AFTER, publication, recordOf } from './publication';
 import type { Published, PublishedSites } from './publish.config';
 import { startSite } from './switch-server';
+import { workerServer } from './worker-server';
 
 // Every step of a publication, and the way back (CONTRIBUTING.md): a page left
 // open over it, with an edit nobody saved and files still to come, and pages
@@ -244,16 +254,17 @@ test('without the version between them, pages miss files, and never get a page f
     });
 });
 
+const check = ({ site }: { site: string }, origin = previewBase) =>
+  promisify(execFile)(
+    process.execPath,
+    // Once: it is so already.
+    ['scripts/check-site.mjs', origin, site, '1'],
+    { cwd: fileURLToPath(new URL('..', import.meta.url)) },
+  );
+
 test('each version serves its own pages, and every file of both as it was built', async ({
   request,
 }) => {
-  const check = ({ site }: { site: string }) =>
-    promisify(execFile)(
-      process.execPath,
-      // Once: it is so already.
-      ['scripts/check-site.mjs', previewBase, site, '1'],
-      { cwd: fileURLToPath(new URL('..', import.meta.url)) },
-    );
   const changed = !(await file('live', 'plan.html')).equals(
     await file('next', 'plan.html'),
   );
@@ -299,4 +310,79 @@ test('each version serves its own pages, and every file of both as it was built'
   }
   // The retired worker goes on being the same file, whichever is live.
   expect(await file('next', 'sw.js')).toEqual(await file('live', 'sw.js'));
+});
+
+/** Serves `site` on the real Worker, as the versions above, until stopped. */
+async function serveSite(site: string, state: string, port: number) {
+  const { command, cwd, env, url } = workerServer({ site, state, port });
+  const worker = spawn(command, {
+    cwd,
+    env: { ...process.env, ...env },
+    shell: true,
+    // With a group of its own, to stop what it starts too.
+    detached: true,
+    stdio: 'ignore',
+  });
+  const stop = () =>
+    new Promise((done) => {
+      worker.on('exit', done);
+      process.kill(-worker.pid!);
+    });
+  await expect
+    .poll(() => fetch(url).then(({ status }) => status, String), {
+      timeout: 60_000,
+    })
+    .toBe(200);
+  return { origin: new URL(url).origin, stop };
+}
+
+test('the files of a version replaced are taken from the site itself, two publications on', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'publish-'));
+  const [live, next, third] = ['1', '2', '3'].map((digit) => digit.repeat(40));
+  const builds = {
+    live: {
+      commit: live,
+      site: path.resolve(sites.live.site),
+      unrecorded: true,
+    },
+    // As it was built, without the files of the other.
+    next: { commit: next, site: path.resolve('.publish.local/next') },
+    third: { commit: third, site: path.join(dir, 'third') },
+  };
+  // The site live has no record yet, which the Worker must say as it does.
+  site.serve('live');
+  await publication(dir, previewBase, builds.live, builds.next);
+  const first = path.join(dir, 'first');
+  await rename(path.join(dir, AFTER), first);
+  const worker = await serveSite(first, path.join(dir, 'state'), 4232);
+  try {
+    await check({ site: first }, worker.origin);
+    // One more version, whose page and one file are others.
+    await cp(builds.next.site, builds.third.site, { recursive: true });
+    await appendFile(path.join(builds.third.site, 'plan.html'), '<!-- 3 -->');
+    const [name] = (await recordOf(first)).versions[0].files;
+    await rename(
+      path.join(builds.third.site, 'assets', name),
+      path.join(
+        builds.third.site,
+        'assets',
+        `third-00000000${path.extname(name)}`,
+      ),
+    );
+    const { stdout: said } = await publication(
+      ...([dir, worker.origin, builds.next, builds.third] as const),
+    );
+    expect(said).toContain('1 replaced in the last 24 hours');
+    const { versions } = await recordOf(path.join(dir, AFTER));
+    expect(versions.map(({ commit }) => commit)).toEqual([third, next, live]);
+    // What the first one had is there, byte by byte, with the third's pages.
+    for (const name of versions[2].files)
+      expect(
+        await readFile(path.join(dir, AFTER, 'assets', name)),
+        name,
+      ).toEqual(await file('live', path.join('assets', name)));
+  } finally {
+    await worker.stop();
+    await rm(dir, { recursive: true });
+  }
 });

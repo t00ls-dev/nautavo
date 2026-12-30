@@ -93,6 +93,19 @@ jobs:
         if: steps.live.outputs.publish == 'true'
         continue-on-error: ${{ steps.live.outputs.over == 'true' }}
         run: node scripts/check-site.mjs "$SITE_ORIGIN" .publish.local/live
+      # Both carry the files of the versions replaced in the last 24 hours too,
+      # for the tabs still open on them, taken from the site itself and checked
+      # one by one. What it cannot read or is not as it was built stops it
+      # here, with the site unchanged; PUBLISH_OVER leaves that out instead.
+      # WITHDRAWN_VERSIONS, a variable of the environment, names the commits of
+      # versions to keep no longer.
+      - name: Keep the files of the versions replaced in the last 24 hours
+        if: steps.live.outputs.publish == 'true'
+        run: node scripts/keep-versions.mjs "$SITE_ORIGIN" "$PREVIOUS" "$SHA"
+        env:
+          PREVIOUS: ${{ steps.live.outputs.previous }}
+          OVER: ${{ steps.live.outputs.over }}
+          WITHDRAWN: ${{ vars.WITHDRAWN_VERSIONS }}
       # prod has ACCOUNTS on (wrangler.jsonc): a build without the account's
       # section, as one without Turnstile's site key is, would publish a
       # Worker with accounts behind a page without them. Only a build with
