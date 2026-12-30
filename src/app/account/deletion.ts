@@ -16,7 +16,7 @@ import { stopSync, syncAccount } from '../../saved-routes';
 import { notify, type SnackbarKind } from '../../snackbar';
 import { dropPass, turnstilePass } from '../../turnstile';
 import { Store } from '../../session/store';
-import { CodeEntry, codeReason, isUnchecked, WRONG_CODE } from './code-entry';
+import { CodeEntry, codeReason, WRONG_CODE } from './code-entry';
 import { focusOn } from './focus-on';
 import { SAID_AGAIN_MS, type AccountStore } from './sign-in';
 
@@ -328,7 +328,11 @@ export class DeletionStore extends Store<DeletionView> {
         this.entry.refused(code, problem);
         if (problem.wait) this.limit = Date.now() + problem.wait;
         // Over; or, with no answer, maybe spent, which another try would say.
-        else if ((refused || isUnchecked(problem)) && refused !== WRONG_CODE)
+        // Offline it never left, and still works.
+        else if (
+          (refused && refused !== WRONG_CODE) ||
+          (problem.status ?? 0) >= 500
+        )
           this.show({ spent: true });
         this.saidAt = Date.now();
         this.say(3, codeReason(problem));

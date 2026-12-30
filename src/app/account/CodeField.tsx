@@ -35,7 +35,7 @@ export function CodeField({
    * `more` when a digit was typed before the last: others may follow it. */
   onType: (code: string, clear: boolean, more: boolean) => void;
   /** The whole code was entered again over itself, up to its end or not. */
-  onAgain?: (more: boolean) => void;
+  onAgain: (more: boolean) => void;
 } & React.ComponentProps<'input'>) {
   const input = useRef<HTMLInputElement>(null);
   const follow = useRef<() => void>(null);
@@ -84,7 +84,7 @@ export function CodeField({
           onInput={({ currentTarget: box, nativeEvent }) => {
             // Digits typed over the same ones, or the same code filled in: no
             // value changes for onChange.
-            if (!onAgain || box.value !== value || !isCode(value)) return;
+            if (box.value !== value || !isCode(value)) return;
             const { isComposing, inputType } = nativeEvent;
             // A composition ended after the request failed enters nothing.
             if (over && (isComposing || /composition/i.test(inputType))) return;
@@ -131,7 +131,7 @@ export function CodeField({
           onPaste={(event) => {
             const text = event.clipboardData.getData('text');
             const code = codeOf(text);
-            if (!isCode(code) || event.currentTarget.readOnly) return;
+            if (!isCode(code)) return;
             event.preventDefault();
             enteredOver(event.currentTarget, value);
             write(code, CODE_LENGTH, isClearCode(text));

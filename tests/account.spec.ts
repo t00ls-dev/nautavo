@@ -3874,6 +3874,27 @@ test('a code of the deletion entered during another request goes once that one f
   await expect.poll(() => confirms).toEqual(['012344', '012345', '678901']);
 });
 
+test('a code of the deletion typed offline was not spent: back from Cancel, it still works', async ({
+  browser,
+}) => {
+  const { page } = await signedInDevice(browser);
+  await askForDeletion(page);
+  const codes = sent.length;
+  const otp = page.locator('#account-delete-otp');
+  await page.context().setOffline(true);
+  await otp.fill(lastCode());
+  await expect(page.locator('#account-delete-error-3')).toHaveText(
+    'Could not check the code. Check your connection and type it again.',
+  );
+  await page.context().setOffline(false);
+  await page.locator('#account-delete-3 .account-delete-cancel').click();
+  // Within the minute, Send code goes back to that one.
+  await askForDeletion(page);
+  expect(sent).toHaveLength(codes);
+  await otp.fill(lastCode());
+  await deletionStep(page, 4);
+});
+
 for (const { why, answer, words } of [
   {
     why: 'a lost connection',

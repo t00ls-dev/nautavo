@@ -13,7 +13,7 @@ const SPENT_CODE = ['OTP_EXPIRED', 'TOO_MANY_ATTEMPTS'];
 const CORRECTION_MS = 1000;
 
 /** Whether a request failed with no answer about its code. */
-export const isUnchecked = (error: unknown) =>
+const isUnchecked = (error: unknown) =>
   !(error instanceof AccountError && error.status && error.status < 500);
 /** Why a code was not taken. With no answer about it, how to send it again,
  * also on a keyboard with no Enter, such as an iPhone's. */
