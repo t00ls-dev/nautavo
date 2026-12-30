@@ -70,6 +70,7 @@ export function CodeField({
    */
   const pasteCopied = async (from: HTMLElement) => {
     if (field.readOnly) return;
+    const before = input.current!.value;
     const problem = (message: string) => {
       settled.current = notify({ kind: 'info', message, from });
     };
@@ -83,7 +84,7 @@ export function CodeField({
     // this one be typed or its deletion be under way: the tap was not for that.
     const box = input.current;
     if (!box?.getClientRects().length || box.readOnly) return;
-    if (current.current !== turn || box.value !== value) return;
+    if (current.current !== turn || box.value !== before) return;
     if (text === null)
       return problem('Could not paste. Paste the code in its boxes.');
     if (!isClearCode(text)) return problem('What you copied is not a code.');

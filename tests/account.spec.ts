@@ -4938,6 +4938,9 @@ test("the deletion's Turnstile is as wide as the sign-in's, only while it checks
     expect((await look('#account-delete-resend'))[1]).toBe('none');
     await filled('#account-delete-3 .code-field');
     await verify.click();
+    // The countdown starts with the answer; the notice could be the one of the
+    // code before, still sliding out.
+    await expect(resend).toHaveText(/\d+s$/);
     await expect(noticeOf(page)).toHaveText('Code sent.');
     await expect(widgets).toHaveCount(0);
     await page.context().close();
