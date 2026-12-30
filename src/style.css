@@ -3165,8 +3165,6 @@ input[aria-invalid='true'] ~ .code-box.current {
 }
 .account-secondary {
   min-height: 48px;
-  color: var(--color-primary);
-  font-weight: 600;
 }
 /* Takes no tap for now (src/app/account/WaitingButton.tsx, the download of the
    account's data), as a disabled button looks, but keeps the focus. */
@@ -3258,31 +3256,26 @@ input[aria-invalid='true'] ~ .code-box.current {
 #account-delete-resend-check > * {
   flex: 1;
 }
-/* New code. Its countdown keeps its place as the digits change. */
-.account-secondary {
-  font-variant-numeric: tabular-nums;
-}
-/* Light with a quiet edge, under the deletion's filled Confirm code. */
-.account-delete-sheet .account-secondary {
-  border-color: var(--color-border);
-}
-/* The sign-in's is its words alone, also held or at work, and shows its shape
-   under a pointer that rests or while pressed: a finger leaves no mark. */
-.account-sign-in .account-again {
+/* New code: its words alone, also held or at work, with its shape only under a
+   pointer that rests or while pressed: a finger leaves no mark. Its countdown
+   keeps its place as the digits change. */
+:is(.account-sign-in, .account-delete-sheet) .account-secondary {
   background: none;
   font-size: 15px;
   font-weight: 550;
+  font-variant-numeric: tabular-nums;
 }
 @media (hover: hover) {
-  .account-sign-in .account-again:hover {
+  :is(.account-sign-in, .account-delete-sheet) .account-secondary:hover {
     background: var(--color-soft);
   }
 }
-.account-sign-in .account-again:active {
+:is(.account-sign-in, .account-delete-sheet) .account-secondary:active {
   background: color-mix(in srgb, var(--color-primary) 13%, transparent);
   color: var(--color-primary-strong);
 }
-.account-sign-in .account-again[aria-disabled='true'] {
+:is(.account-sign-in, .account-delete-sheet)
+  .account-secondary[aria-disabled='true'] {
   border-color: transparent;
   background: none;
   color: var(--color-text-disabled);
@@ -3524,6 +3517,10 @@ dialog.nav-notice.account-delete-sheet::after {
   min-width: 109px;
   border-color: var(--color-border);
   font-weight: 650;
+}
+/* Alone, in the step whose code goes by itself. */
+.delete-actions .account-delete-cancel:only-child {
+  flex: 1;
 }
 .delete-body .code-field {
   margin-top: 28px;

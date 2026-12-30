@@ -12,7 +12,7 @@ import { CodeField } from './CodeField';
 import {
   minuteOf,
   wordTyped,
-  type DeletionButton,
+  type DeletionControl,
   type DeletionStep,
   type DeletionStore,
 } from './deletion';
@@ -169,7 +169,7 @@ export function DeleteSheet({
     keepAboveKeyboard(sheet.current!);
     keepStill(sheet.current!);
   }, []);
-  const button = (id: DeletionButton) => {
+  const button = (id: DeletionControl) => {
     const minute = minuteOf(view, id);
     return {
       id,
@@ -303,30 +303,25 @@ export function DeleteSheet({
             id="account-delete-otp"
             label="6-digit code"
             aria-describedby="account-delete-sent account-delete-error-3"
-            readOnly={working?.button === 'account-delete-check-code'}
             value={view.code}
             wrong={view.wrongCode}
-            onType={(typed) => deletion.typeCode(typed)}
+            onType={(...typed) => deletion.typeCode(...typed)}
+            onAgain={(more) => deletion.typeCode(view.code, true, more)}
           />
           <StepError step={3} message={errors[3]} />
           <Check id="account-delete-resend-check" />
           <WaitingButton
             {...button('account-delete-resend')}
-            className="account-secondary"
+            // Held while a code is checked, it says so: nothing else shows it.
+            doing={working?.doing}
+            className="ghost account-secondary"
             type="button"
+            icon="refresh"
             words="Send a new code"
             onClick={() => deletion.ask(3)}
           />
         </Body>
-        <div className="delete-actions">
-          {cancel}
-          <WaitingButton
-            {...button('account-delete-check-code')}
-            className="primary"
-            type="submit"
-            words="Confirm code"
-          />
-        </div>
+        <div className="delete-actions">{cancel}</div>
       </form>
       <section id="account-delete-4" hidden={step !== 4}>
         <Body step={4} title="Delete account" shown={step === 4}>

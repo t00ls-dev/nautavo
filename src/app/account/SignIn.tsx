@@ -136,7 +136,7 @@ export function SignIn({ account }: { account: AccountStore }) {
           {...button('account-resend')}
           // Held while a code is checked, it says so: nothing else shows it.
           doing={working['account-resend'] ?? working['account-otp']}
-          className="ghost account-secondary account-again"
+          className="ghost account-secondary"
           type="button"
           icon="refresh"
           words="New code"

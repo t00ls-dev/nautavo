@@ -7,31 +7,26 @@ import {
   NO_ANSWER,
   refusal,
 } from '../../account-client';
-import { typeOver } from '../../account-fields';
 import { CODE_WAIT, DELETION_EXPIRED } from '../../account-format';
-import {
-  isCode,
-  newCodeIn,
-  nextSecond,
-  reason,
-  type Limit,
-} from '../../account-words';
+import { newCodeIn, nextSecond, reason, type Limit } from '../../account-words';
 import { track } from '../../analytics';
-import { byId } from '../../dom';
+import { byId, REPEAT_MS } from '../../dom';
 import { t } from '../../i18n';
 import { stopSync, syncAccount } from '../../saved-routes';
 import { notify, type SnackbarKind } from '../../snackbar';
 import { dropPass, turnstilePass } from '../../turnstile';
 import { Store } from '../../session/store';
+import { CodeEntry, codeReason, isUnchecked, WRONG_CODE } from './code-entry';
 import { focusOn } from './focus-on';
-import type { AccountStore } from './sign-in';
+import { SAID_AGAIN_MS, type AccountStore } from './sign-in';
 
 export type DeletionStep = 1 | 2 | 3 | 4 | 'done';
-/** The sheet's buttons that ask the Worker for something, by their ids. */
-export type DeletionButton =
+/** What asks the Worker for something in the sheet, by its id: its buttons,
+ * and the code's field, which confirms it. */
+export type DeletionControl =
   | 'account-delete-send'
   | 'account-delete-resend'
-  | 'account-delete-check-code'
+  | 'account-delete-otp'
   | 'account-delete-confirm';
 
 export interface DeletionView {
@@ -45,8 +40,8 @@ export interface DeletionView {
   word: string;
   /** What went wrong in a step, in English. */
   errors: Partial<Record<DeletionStep, string>>;
-  /** The request under way: its button and what it is doing, in English. */
-  working: { button: DeletionButton; doing: string } | null;
+  /** The request under way: its control and what it is doing, in English. */
+  working: { button: DeletionControl; doing: string } | null;
   /** The final button was pressed and its answer is awaited. */
   deleting: boolean;
   /** The minute after a code sent: another one waits, as in the sign-in. */
@@ -78,7 +73,7 @@ const wait = ({ waiting, address }: DeletionView) =>
     : null;
 /** The minute that holds `button`. Within it, Send code goes back to a code
  * that still works instead. */
-export const minuteOf = (view: DeletionView, button: DeletionButton) =>
+export const minuteOf = (view: DeletionView, button: DeletionControl) =>
   button === 'account-delete-resend' ||
   (button === 'account-delete-send' && view.spent)
     ? wait(view)
@@ -101,6 +96,27 @@ export const wordTyped = ({ word }: DeletionView) =>
 export class DeletionStore extends Store<DeletionView> {
   /** What a confirmed code gave, until it is spent, refused or dropped. */
   private authorization = '';
+  /** The code typed, which confirms itself but deletes nothing. */
+  private entry = new CodeEntry({
+    field: 'account-delete-otp',
+    code: () => {
+      const { open, step, code } = this.snapshot();
+      return open && step === 3 ? code : null;
+    },
+    markWrong: () => this.show({ wrongCode: true }),
+    busy: () => this.snapshot().working !== null,
+    held: () => this.limited(),
+    tell: (kind, message) => {
+      if (kind === 'error') return this.sayAgain(message);
+      this.say(3, '');
+      this.tell(kind, message, 'account-delete-otp');
+    },
+    send: (code) => this.checkCode(code),
+  });
+  /** When the limit on checking codes ends. */
+  private limit = 0;
+  /** When the code step last said why a code was not taken. */
+  private saidAt = 0;
   private waitTimer: number | undefined;
   /** Takes the sheet's last notice away, if it still shows. */
   private dropNotice: () => void = () => undefined;
@@ -110,11 +126,13 @@ export class DeletionStore extends Store<DeletionView> {
 
   async start(): Promise<void> {
     const known = await syncAccount().catch(() => undefined);
-    const { waiting, spent } = this.snapshot();
+    const { waiting, spent, address: last } = this.snapshot();
+    const address = known?.email ?? '';
+    if (address !== last) this.entry.renew();
     this.show({
       ...CLOSED,
       open: true,
-      address: known?.email ?? '',
+      address,
       waiting,
       spent,
     });
@@ -152,6 +170,21 @@ export class DeletionStore extends Store<DeletionView> {
   say(step: DeletionStep, message: string): void {
     this.show({ errors: { ...this.snapshot().errors, [step]: message } });
   }
+  /** Says why the code was not taken. The words already there go first for a
+   * moment, or a screen reader would not hear them again; Enter held down says
+   * them once. */
+  private sayAgain(message: string): void {
+    const at = Date.now();
+    const lately = at - this.saidAt < REPEAT_MS;
+    this.saidAt = at;
+    if (this.snapshot().errors[3] !== message) return this.say(3, message);
+    if (lately) return;
+    this.say(3, '');
+    setTimeout(() => {
+      const { errors, working } = this.snapshot();
+      if (!errors[3] && !working) this.say(3, message);
+    }, SAID_AGAIN_MS);
+  }
   private tell(kind: SnackbarKind, message: string, from: string): void {
     this.dropNotice = notify({ kind, message, from: byId(from) });
   }
@@ -168,7 +201,7 @@ export class DeletionStore extends Store<DeletionView> {
    */
   private async run<T>(
     step: DeletionStep,
-    button: DeletionButton,
+    button: DeletionControl,
     doing: string,
     task: (doing: (words: string) => void) => Promise<T>,
     done: (answer: T) => void | Promise<void>,
@@ -245,58 +278,63 @@ export class DeletionStore extends Store<DeletionView> {
         ),
       (ms) => {
         // The last code, replaced, is worth nothing now.
+        this.entry.renew();
         this.show({ code: '', wrongCode: false, spent: false });
         this.startWait(ms);
         this.toCode(step, 'success', 'Code sent.');
       },
       (refused, problem) => {
         if (refused !== CODE_WAIT) return false;
+        // Another one was sent from elsewhere meanwhile.
+        this.entry.wrong.clear();
         this.startWait(problem.wait);
         this.toCode(step, 'info', just);
         return true;
       },
-    );
+    ).then(() => this.entry.sendWaiting());
   }
 
-  typeCode(code: string): void {
+  /** Types the code, which is checked once whole (`CodeEntry`). */
+  typeCode(code: string, clear: boolean, more: boolean): void {
     this.show({ code, wrongCode: false });
+    this.entry.typed(code, clear, more);
   }
-  private correctCode(): void {
-    this.show({ wrongCode: true });
-    typeOver(focusOn('account-delete-otp'));
-  }
+  /** Checks the code typed, by Enter. */
   confirmCode(): void {
-    const { working, code } = this.snapshot();
-    if (working) return;
-    if (!isCode(code)) {
-      this.correctCode();
-      this.say(3, 'Enter the 6-digit code.');
-      return;
-    }
+    this.entry.enter();
+  }
+  /** Whether a limit on checking codes still lasts, which it says. */
+  private limited(): boolean {
+    const left = this.limit - Date.now();
+    if (left <= 0) return false;
+    this.sayAgain(refusal(429, undefined, left));
+    return true;
+  }
+  private checkCode(code: string): void {
     this.dropNotice();
     void this.run(
       3,
-      'account-delete-check-code',
+      'account-delete-otp',
       'Checking the code…',
       () => confirmDeletionCode(code),
       (given) => {
         this.authorization = given;
+        this.entry.stop();
         this.show({ spent: true, word: '', code: '' });
         this.say(4, '');
         this.go(4);
       },
-      (refused, { status }) => {
-        if (refused === NO_ANSWER || (status ?? 0) >= 500) {
-          // The code may have been spent: a new one is needed.
-          this.show({ spent: true, code: '' });
-          this.say(3, 'Could not check the code. Send a new one.');
-          return true;
-        }
-        if (refused === 'INVALID_OTP') this.correctCode();
-        else if (refused) this.show({ spent: true });
-        return false;
+      (refused, problem) => {
+        this.entry.refused(code, problem);
+        if (problem.wait) this.limit = Date.now() + problem.wait;
+        // Over; or, with no answer, maybe spent, which another try would say.
+        else if ((refused || isUnchecked(problem)) && refused !== WRONG_CODE)
+          this.show({ spent: true });
+        this.saidAt = Date.now();
+        this.say(3, codeReason(problem));
+        return true;
       },
-    );
+    ).then(() => this.entry.sendWaiting(code));
   }
 
   typeWord(word: string): void {
@@ -355,12 +393,12 @@ export class DeletionStore extends Store<DeletionView> {
     }
     if (working) {
       // A code whose confirmation is under way may be spent by it.
-      if (working.button === 'account-delete-check-code')
-        this.show({ spent: true });
+      if (working.button === 'account-delete-otp') this.show({ spent: true });
       this.show({ working: null });
       dropPass();
     }
     this.authorization = '';
+    this.entry.stop();
     this.dropNotice();
     this.show({ open: false });
     this.followWait();

@@ -110,7 +110,6 @@ async function askForDeletion(page: Page, afterSend?: () => Promise<void>) {
 async function confirmDeletion(page: Page, word = 'DELETE') {
   await askForDeletion(page);
   await page.locator('#account-delete-otp').fill(lastCode());
-  await page.locator('#account-delete-check-code').click();
   await deletionStep(page, 4);
   await expect(page.locator('#account-delete-confirm')).toBeDisabled();
   await page.locator('#account-delete-word').fill(word);
@@ -406,6 +405,21 @@ const spokenOnce = (words: string) => ({
   named: 1,
 });
 
+type Reply = NonNullable<Parameters<Route['fulfill']>[0]> | 'lost';
+/** Answers for a code asked for, sent with no minute to wait, and for one
+ * entered, refused; a test changes them. */
+const simulatedReplies = () => ({
+  code: (): Reply | Promise<Reply> => ({ json: { success: true } }),
+  signIn: (): Reply | Promise<Reply> => ({
+    status: 400,
+    json: { code: 'INVALID_OTP' },
+  }),
+});
+async function answerWith(route: Route, answer: Reply | Promise<Reply>) {
+  const reply = await answer;
+  if (reply === 'lost') await route.abort();
+  else await route.fulfill(reply);
+}
 const SEND_PATH = '**/send-verification-otp';
 const SIGN_IN_PATH = '**/sign-in/email-otp';
 
@@ -419,29 +433,16 @@ async function simulatedSignIn(
   const page = await device(browser, options);
   await mockTurnstile(page, undefined, { challenge: options.challenge });
   await page.reload();
-  type Reply = NonNullable<Parameters<Route['fulfill']>[0]>;
-  const replies = {
-    code: (): Reply | 'lost' | Promise<Reply | 'lost'> => ({
-      json: { success: true },
-    }),
-    signIn: (): Reply | 'lost' | Promise<Reply | 'lost'> => ({
-      status: 400,
-      json: { code: 'INVALID_OTP' },
-    }),
-  };
+  const replies = simulatedReplies();
   const codes: string[] = [];
   const signIns: string[] = [];
   await page.route(SEND_PATH, async (route) => {
     codes.push((route.request().postDataJSON() as { email: string }).email);
-    const reply = await replies.code();
-    if (reply === 'lost') await route.abort();
-    else await route.fulfill(reply);
+    await answerWith(route, replies.code());
   });
   await page.route(SIGN_IN_PATH, async (route) => {
     signIns.push((route.request().postDataJSON() as { otp: string }).otp);
-    const reply = await replies.signIn();
-    if (reply === 'lost') await route.abort();
-    else await route.fulfill(reply);
+    await answerWith(route, replies.signIn());
   });
   await openSignIn(page);
   await page.locator('#account-email').fill(ADDRESS);
@@ -1203,13 +1204,22 @@ for (const { language, width, height, deleting } of [
     if (deleting) {
       const { page } = await signedInDevice(browser, options);
       await askForDeletion(page);
-      // Its explicit confirmation stays.
       const sheet = page.locator('#account-delete-3');
       await expect(sheet.getByRole('button')).toHaveText([
         pt ? /^Novo código em \d+s$/ : /^New code in \d+s$/,
         pt ? 'Cancelar' : 'Cancel',
-        pt ? 'Confirmar código' : 'Confirm code',
       ]);
+      // Alone, Cancel is as wide as what is over it.
+      const [cancel, resend, field] = await Promise.all(
+        ['.account-delete-cancel', '#account-delete-resend', '.code-field'].map(
+          async (one) => (await sheet.locator(one).boundingBox())!,
+        ),
+      );
+      expect([cancel.x, cancel.width]).toEqual([field.x, field.width]);
+      expect([resend.x, resend.width]).toEqual([field.x, field.width]);
+      expect(cancel.height).toBe(48);
+      expect(cancel.y + cancel.height).toBeLessThanOrEqual(height);
+      expect(await layoutProblems(page)).toEqual([]);
       return;
     }
     const { page, send, otp, resend, notice } = await simulatedSignIn(
@@ -1982,14 +1992,32 @@ test('after a wrong code, the right one signs in by itself', async ({
   await expect(page.locator('#account-in')).toBeVisible();
 });
 
-test('the deletion takes a pasted code the same way, and also waits for Confirm code', async ({
+test('a pasted code is checked once in the deletion too, and one in doubt only when typed again', async ({
   browser,
 }) => {
-  const { page, asked } = await signedInDevice(browser);
-  await askForDeletion(page);
-  await pasteCodes(page, page.locator('#account-delete-otp'));
+  const { page, asked, replies, confirms, otp, said, notice } =
+    await simulatedDeletion(browser);
+  const checked = held({ status: 400, json: { code: 'INVALID_OTP' } });
+  replies.confirm = () => checked.answer;
+  await otp.focus();
+  await pasteCodes(page, otp);
+  checked.give();
+  await expect(said).toHaveText('Wrong code. Check it and try again.');
+  expect(confirms).toEqual(['012345']);
+  // Two codes, a longer number: in the boxes, not sent.
+  for (const doubt of ['512345 987654', '5123459']) {
+    await paste(page, doubt);
+    await expect(otp).toHaveValue('512345');
+    await expect(notice).toHaveText('Check the code and type it again.');
+    await expect(said).toBeHidden();
+    await expect(otp).not.toHaveAttribute('aria-invalid');
+  }
+  expect(confirms).toHaveLength(1);
+  await page.keyboard.type('512345');
+  await expect.poll(() => confirms).toEqual(['012345', '512345']);
+  await expect(said).toBeVisible();
   await deletionStepIs(page, 3);
-  expect(asked.count('/deletion/confirm')).toBe(0);
+  expect(asked.count(DELETE_PATH)).toBe(0);
 });
 
 for (const why of ['sign-in', 'deletion'] as const)
@@ -2087,18 +2115,18 @@ test('New code says its steps once whatever the taps, and why it failed', async 
   await expect(resend).toHaveText('New code');
 });
 
-for (const { language, width, touch } of [
+for (const { language, width, touch, deleting } of [
   { language: 'pt', width: 320, touch: true },
   { language: 'en', width: 390, touch: true },
   { language: 'pt', width: 1280, touch: false },
-])
-  test(`New code shows no box but while it is pressed, in the same room whatever it says (${language}, ${width} px)`, async ({
+].flatMap((each) => [false, true].map((deleting) => ({ ...each, deleting }))))
+  test(`New code shows no box but while it is pressed, in the same room whatever it says (the ${deleting ? 'deletion' : 'sign-in'}, ${language}, ${width} px)`, async ({
     browser,
   }) => {
-    const { page, replies, send, otp, resend, notice } = await simulatedSignIn(
-      browser,
-      { language, viewport: { width, height: 700 }, touch },
-    );
+    const options = { language, viewport: { width, height: 700 }, touch };
+    const { page, replies, otp, resend, notice } = deleting
+      ? await simulatedDeletion(browser, options)
+      : await simulatedSignIn(browser, options);
     const CLEAR = 'rgba(0, 0, 0, 0)';
     const look = () =>
       resend.evaluate((e) => {
@@ -2111,10 +2139,11 @@ for (const { language, width, touch } of [
       await page.mouse.down();
     };
     const icon = resend.locator('svg');
-    await send.click();
+    if (deleting) await otp.focus();
+    else await page.locator('#account-send').click();
     await expect(otp).toBeFocused();
     const place = (await resend.boundingBox())!;
-    const row = (await otp.locator('..').boundingBox())!;
+    const row = (await page.locator('.code-field:visible').boundingBox())!;
     expect([place.x, place.width]).toEqual([row.x, row.width]);
     expect(place.height).toBe(48);
     expect(await look()).toEqual([CLEAR, CLEAR]);
@@ -3620,6 +3649,44 @@ async function signedInDevice(
   return { page, asked };
 }
 
+/** The deletion at the step of its code, as `simulatedSignIn` has the
+ * sign-in's: the codes entered, each answered with no Worker and no email. */
+async function simulatedDeletion(
+  browser: Browser,
+  options: Parameters<typeof signedInDevice>[1] = {},
+) {
+  const { page, asked } = await signedInDevice(browser, options);
+  const { code, signIn } = simulatedReplies();
+  const replies = { code, confirm: signIn };
+  const confirms: string[] = [];
+  await page.route(`**${CODE_PATH}`, (route) =>
+    answerWith(route, replies.code()),
+  );
+  await page.route(`**${CONFIRM_PATH}`, async (route) => {
+    confirms.push((route.request().postDataJSON() as { code: string }).code);
+    await answerWith(route, replies.confirm());
+  });
+  await askForDeletion(page);
+  return {
+    page,
+    asked,
+    replies,
+    confirms,
+    otp: page.locator('#account-delete-otp'),
+    resend: page.locator('#account-delete-resend'),
+    cancel: page.locator('#account-delete-3 .account-delete-cancel'),
+    said: page.locator('#account-delete-error-3'),
+    notice: noticeOf(page),
+  };
+}
+async function unansweredDeletion(
+  ...args: Parameters<typeof simulatedDeletion>
+): ReturnType<typeof simulatedDeletion> {
+  const sheet = await simulatedDeletion(...args);
+  sheet.replies.confirm = () => new Promise<never>(() => undefined);
+  return sheet;
+}
+
 test('delete the account in four steps, from its final button only', async ({
   browser,
 }) => {
@@ -3664,24 +3731,24 @@ test('delete the account in four steps, from its final button only', async ({
     page.locator('#account-delete-3').getByText('Code sent.'),
   ).toHaveCount(0);
 
-  // Filled in with its spaces, the code waits for Confirm code or Enter, and
-  // confirming it deletes nothing.
+  // Filled in with its spaces, the code is checked by itself, which deletes
+  // nothing.
   const otp = page.locator('#account-delete-otp');
   await expect(otp).toHaveAttribute('autocomplete', 'one-time-code');
-  await page.locator('#account-delete-check-code').click();
+  await otp.press('Enter');
   await expect(page.locator('#account-delete-error-3')).toHaveText(
     'Enter the 6-digit code.',
   );
   await expect(otp).toBeFocused();
   await expect(page.locator('#account-delete-word')).toBeHidden();
-  await otp.fill(` ${lastCode().slice(0, 3)} ${lastCode().slice(3)} `);
-  await expect(otp).toHaveValue(lastCode());
   expect(asked.count(CONFIRM_PATH)).toBe(0);
-  await otp.press('Enter');
+  await otp.fill(` ${lastCode().slice(0, 3)} ${lastCode().slice(3)} `);
   await deletionStep(page, 4);
   // Its own step says the code was taken: no strip and no notice.
   await expect(page.locator('.snackbar-bar')).toHaveCount(0);
   await expect(dialog).not.toContainText('Code confirmed');
+  expect(asked.count(CONFIRM_PATH)).toBe(1);
+  expect(asked.count(DELETE_PATH)).toBe(0);
   expect(await count('user')).toBe(1);
 
   // Only the word turns the final button on, and only the button deletes:
@@ -3711,6 +3778,226 @@ test('delete the account in four steps, from its final button only', async ({
   expect(await libraryEntry(page, 'routes')).toHaveLength(1);
   await page.locator('#nav-account').click();
   await expect(page.locator('#account-out')).toBeVisible();
+});
+
+test('a code of the deletion goes once by itself, a wrong one never twice, and none deletes', async ({
+  browser,
+}) => {
+  const { page, asked, replies, confirms, otp, resend, said } =
+    await simulatedDeletion(browser);
+  await page.clock.install();
+  /** Each time the step says why, as an alert is read. */
+  await said.evaluate((line) => {
+    const told: string[] = [];
+    Object.assign(window, { told });
+    new MutationObserver(() => {
+      if (line.textContent) told.push(line.textContent);
+    }).observe(line, { childList: true, characterData: true, subtree: true });
+  });
+  const told = () =>
+    page.evaluate(() => (window as unknown as { told: string[] }).told);
+  const wrong = 'Wrong code. Check it and try again.';
+  const first = held({ status: 400, json: { code: 'INVALID_OTP' } });
+  replies.confirm = () => first.answer;
+  await otp.focus();
+  await page.keyboard.type('116088');
+  await expect(resend).toHaveText('Checking the code…');
+  await expect(resend).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('#account-delete-progress')).toHaveText(
+    'Checking the code…',
+  );
+  // Enter held down, right after the sixth digit.
+  await page.keyboard.down('Enter');
+  for (let i = 0; i < 4; i++) await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  first.give();
+  await expect(said).toHaveText(wrong);
+  await expect(otp).toBeFocused();
+  await expect(otp).toHaveAttribute('aria-invalid', 'true');
+  expect(confirms).toEqual(['116088']);
+  // The same one, typed or by Enter: refused here, and said again.
+  await page.clock.runFor(REPEAT_MS);
+  await page.keyboard.type('116088');
+  await expect.poll(told).toEqual([wrong, wrong]);
+  await expect(otp).toHaveAttribute('aria-invalid', 'true');
+  await page.clock.runFor(REPEAT_MS);
+  await page.keyboard.press('Enter');
+  await expect.poll(told).toEqual([wrong, wrong, wrong]);
+  await expect(said).toHaveText(wrong);
+  expect(confirms).toHaveLength(1);
+  // Two digits corrected in a row are one try.
+  await pauseClock(page);
+  await page.keyboard.press('Home');
+  await page.keyboard.type('22');
+  await expect(otp).toHaveValue('226088');
+  await page.clock.runFor(900);
+  expect(confirms).toHaveLength(1);
+  await page.clock.runFor(200);
+  await expect.poll(() => confirms).toEqual(['116088', '226088']);
+  await expect(said).toHaveText(wrong);
+  // Another code sent: nothing is known of it.
+  await resend.click();
+  await page.clock.runFor(500);
+  await expect(otp).toHaveValue('');
+  await otp.fill('116088');
+  await expect.poll(() => confirms).toHaveLength(3);
+  await deletionStepIs(page, 3);
+  expect(asked.count(DELETE_PATH)).toBe(0);
+  expect(await count('user')).toBe(1);
+});
+
+test('a code of the deletion entered during another request goes once that one fails', async ({
+  browser,
+}) => {
+  const { page, replies, confirms, otp, resend, said } =
+    await simulatedDeletion(browser);
+  const first = held({ status: 400, json: { code: 'INVALID_OTP' } });
+  replies.confirm = () => first.answer;
+  await otp.focus();
+  await page.keyboard.type('012344');
+  await expect.poll(() => confirms).toEqual(['012344']);
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('5');
+  expect(confirms).toHaveLength(1);
+  first.give();
+  await expect.poll(() => confirms).toEqual(['012344', '012345']);
+  await expect(said).toBeVisible();
+  // A new code not sent leaves the last one good, and what was typed goes.
+  const failed = held({ status: 503, json: {} });
+  replies.code = () => failed.answer;
+  await expect(resend).not.toHaveAttribute('aria-disabled');
+  await resend.click();
+  await expect(resend).toHaveText('Sending code…');
+  await otp.fill('678901');
+  expect(confirms).toHaveLength(2);
+  failed.give();
+  await expect.poll(() => confirms).toEqual(['012344', '012345', '678901']);
+});
+
+for (const { why, answer, words } of [
+  {
+    why: 'a lost connection',
+    answer: 'lost',
+    words: 'Could not check the code. Check your connection and type it again.',
+  },
+  {
+    why: 'a failing server',
+    answer: { status: 503, json: {} },
+    words: 'Could not check the code. Check your connection and type it again.',
+  },
+  {
+    why: 'a limit',
+    answer: { status: 429, headers: { 'X-Retry-After': '90' }, json: {} },
+    words: 'Too many attempts. Try again in 90s.',
+  },
+] satisfies { why: string; answer: Reply; words: string }[])
+  test(`the deletion's code stays after ${why} and goes when typed again, never later by itself`, async ({
+    browser,
+  }) => {
+    const { page, replies, confirms, otp, resend, said } =
+      await simulatedDeletion(browser);
+    await page.clock.install();
+    replies.confirm = () => answer;
+    await otp.focus();
+    await page.keyboard.type('512345');
+    await expect(said).toHaveText(words);
+    await expect(resend).not.toHaveAttribute('aria-disabled');
+    await expect(otp).toHaveValue('512345');
+    await expect(otp).not.toHaveAttribute('aria-invalid');
+    if (why === 'a limit') {
+      await page.keyboard.type('654321');
+      await expect(otp).toHaveValue('654321');
+      await expect(said).toHaveText(/^Too many attempts/);
+    }
+    await page.clock.fastForward(91_000);
+    await page.waitForTimeout(200);
+    expect(confirms).toEqual(['512345']);
+    replies.confirm = () => ({ json: { authorization: 'simulated' } });
+    await page.keyboard.type('512345');
+    await deletionStep(page, 4);
+    expect(confirms).toEqual(['512345', '512345']);
+    await expect(page.locator('#account-delete-confirm')).toBeDisabled();
+  });
+
+for (const when of ['before it goes', 'while it is checked'] as const)
+  test(`Cancel gives up a code of the deletion ${when}`, async ({
+    browser,
+  }) => {
+    const { page, asked, replies, confirms, otp, cancel, said } =
+      await simulatedDeletion(browser);
+    await page.clock.install();
+    await otp.focus();
+    await page.keyboard.type('116088');
+    await expect(said).toBeVisible();
+    const right = held({ json: { authorization: 'simulated' } });
+    replies.confirm = () => right.answer;
+    await page.keyboard.press('Home');
+    await page.keyboard.type('2');
+    if (when === 'while it is checked') {
+      await page.keyboard.press('Enter');
+      await expect.poll(() => confirms).toHaveLength(2);
+    }
+    const tried = confirms.length;
+    await cancel.click();
+    await expect(page.locator('#account-delete-dialog')).toBeHidden();
+    right.give();
+    await page.clock.runFor(2000);
+    await askForDeletion(page);
+    await expect(otp).toHaveValue('');
+    await expect(said).toBeHidden();
+    await page.clock.runFor(2000);
+    await page.waitForTimeout(200);
+    await deletionStepIs(page, 3);
+    expect(confirms).toHaveLength(tried);
+    expect(asked.count(DELETE_PATH)).toBe(0);
+  });
+
+test('a code of the deletion that is over is what is said, not the one corrected meanwhile', async ({
+  browser,
+}) => {
+  const { page, replies, confirms, otp, said } =
+    await simulatedDeletion(browser);
+  await page.clock.install();
+  const over = held({ status: 400, json: { code: 'TOO_MANY_ATTEMPTS' } });
+  replies.confirm = () => over.answer;
+  await otp.focus();
+  await page.keyboard.type('111111');
+  await expect.poll(() => confirms).toHaveLength(1);
+  await page.keyboard.press('Home');
+  await page.keyboard.type('2');
+  over.give();
+  await expect(said).toHaveText('Too many tries. Ask for a new code.');
+  await page.clock.runFor(1500);
+  await page.waitForTimeout(200);
+  await expect(said).toHaveText('Too many tries. Ask for a new code.');
+  await expect(otp).toHaveValue('211111');
+  expect(confirms).toEqual(['111111']);
+});
+
+test('the right code corrected as it is checked opens the last step, and says nothing after', async ({
+  browser,
+}) => {
+  const { page, asked, replies, confirms, otp } =
+    await simulatedDeletion(browser);
+  const right = held({ json: { authorization: 'simulated' } });
+  replies.confirm = () => right.answer;
+  await otp.focus();
+  await page.keyboard.type('111111');
+  await expect.poll(() => confirms).toHaveLength(1);
+  await page.keyboard.press('Home');
+  await page.keyboard.type('2');
+  right.give();
+  await deletionStep(page, 4);
+  await page.waitForTimeout(1500);
+  await expect(page.locator('#account-delete-title-4')).toBeFocused();
+  await expect(page.locator('#account-delete-error-4')).toBeHidden();
+  expect(confirms).toHaveLength(1);
+  // The word alone turns the button on.
+  const confirm = page.locator('#account-delete-confirm');
+  await expect(confirm).toBeDisabled();
+  await page.locator('#account-delete-word').fill('DELET');
+  await expect(confirm).toBeDisabled();
+  expect(asked.count(DELETE_PATH)).toBe(0);
 });
 
 test("Privacy's card holds two actions, each with its own name, focus and effect", async ({
@@ -3814,8 +4101,7 @@ test('Cancel and Escape keep the account in every step, and the next time starts
     await route.fallback();
   });
   await page.locator('#account-delete-otp').fill(lastCode());
-  await page.locator('#account-delete-check-code').click();
-  await expect(page.locator('#account-delete-check-code')).toHaveText(
+  await expect(page.locator('#account-delete-resend')).toHaveText(
     'Checking the code…',
   );
   await page.keyboard.press('Escape');
@@ -3844,7 +4130,6 @@ test('Cancel and Escape keep the account in every step, and the next time starts
   await deletionStep(page, 3);
   await expect(page.locator('#account-delete-otp')).toHaveValue('');
   await page.locator('#account-delete-otp').fill(lastCode());
-  await page.locator('#account-delete-check-code').click();
   await deletionStep(page, 4);
   await page.locator('#account-delete-word').fill('DELETE');
   await cancel.click();
@@ -3884,20 +4169,19 @@ test('the deletion says why a code was not sent, taken or replaced, and stays wh
   const otp = page.locator('#account-delete-otp');
   const first = lastCode();
   await otp.fill(otherCode());
-  await page.locator('#account-delete-check-code').click();
   await expect(said(3)).toHaveText('Wrong code. Check it and try again.');
   await expect(otp).toBeFocused();
   await expect(otp).toHaveAttribute('aria-invalid', 'true');
 
   // A new code not sent leaves what was typed, and the last code good.
-  await otp.fill(first);
+  await otp.fill(first.slice(0, 5));
   await nextMinute();
   mocks.resendStatus = 429;
   await page.locator('#account-delete-resend').click();
   await expect(said(3)).toHaveText(
     'The code could not be sent. Try again later.',
   );
-  await expect(otp).toHaveValue(first);
+  await expect(otp).toHaveValue(first.slice(0, 5));
   // Not sent, so it does not wait.
   await expect(page.locator('#account-delete-resend')).toHaveText(
     'Send a new code',
@@ -3916,13 +4200,15 @@ test('the deletion says why a code was not sent, taken or replaced, and stays wh
       .run();
   await expire();
   await otp.fill(lastCode());
-  await page.locator('#account-delete-check-code').click();
   await expect(said(3)).toHaveText('This code has expired. Ask for a new one.');
-  // Whether the code was spent is not known: another one.
+  // No answer about the code: it stays, to be sent again.
   await page.route(`**${CONFIRM_PATH}`, (route) => route.abort());
-  await page.locator('#account-delete-check-code').click();
-  await expect(said(3)).toHaveText('Could not check the code. Send a new one.');
-  await expect(otp).toHaveValue('');
+  await page.clock.fastForward(REPEAT_MS);
+  await otp.press('Enter');
+  await expect(said(3)).toHaveText(
+    'Could not check the code. Check your connection and type it again.',
+  );
+  await expect(otp).toHaveValue(lastCode());
   await page.unroute(`**${CONFIRM_PATH}`);
 
   // The confirmation expired: back to asking for a code, nothing deleted.
@@ -3931,7 +4217,6 @@ test('the deletion says why a code was not sent, taken or replaced, and stays wh
   await page.locator('#account-delete-resend').click();
   await expect(noticeOf(page)).toHaveText('Code sent.');
   await otp.fill(lastCode());
-  await page.locator('#account-delete-check-code').click();
   await deletionStep(page, 4);
   await expire();
   await page.locator('#account-delete-word').fill('DELETE');
@@ -4230,7 +4515,6 @@ test("a phone's keyboard leaves the deletion's field and buttons in view", async
     '#account-delete-title-3',
     '#account-delete-otp',
     '#account-delete-3 .account-delete-cancel',
-    '#account-delete-check-code',
   ]) {
     const box = (await page.locator(control).boundingBox())!;
     expect(box.y, control).toBeGreaterThanOrEqual(0);
@@ -4974,13 +5258,17 @@ for (const width of [320, 360, 390, 430, 1280])
       await verify.click();
       await deletionStep(page, 3);
       await fits('delete 3');
-      await atWork(
-        '#account-delete-check-code',
-        pt ? 'Conferindo o código…' : 'Checking the code…',
-        'delete 3 at work',
-      );
+      const checked = held(null);
+      await page.route(`**${CONFIRM_PATH}`, async (route) => {
+        await checked.answer;
+        await route.fallback();
+      });
       await page.locator('#account-delete-otp').fill(lastCode());
-      await page.locator('#account-delete-check-code').click();
+      await expect(page.locator('#account-delete-resend')).toHaveText(
+        pt ? 'Conferindo o código…' : 'Checking the code…',
+      );
+      await fits('delete 3 at work');
+      checked.give();
       await deletionStep(page, 4);
       await fits('delete 4');
       const row = (await page
@@ -5098,7 +5386,6 @@ for (const { language, width, words } of [
     expect(asked.count(CODE_PATH)).toBe(2);
 
     await page.locator('#account-delete-otp').fill(lastCode());
-    await page.locator('#account-delete-check-code').click();
     await deletionStep(page, 4);
   });
 
@@ -5151,21 +5438,14 @@ test("the deletion's Turnstile is as wide as the sign-in's, only while it checks
     const resend = page.locator('#account-delete-resend');
     await expect(resend).toHaveText('Send a new code');
     await page.mouse.move(0, 0);
-    expect((await look('#account-delete-check-code'))[0]).toBe(
-      'rgb(15, 122, 107)',
-    );
-    expect((await look('#account-delete-resend'))[0]).toBe(
-      'rgb(255, 255, 255)',
-    );
+    expect((await look('#account-delete-resend'))[0]).toBe('rgba(0, 0, 0, 0)');
     const at = async (id: string) => (await page.locator(id).boundingBox())!;
     const field = await at('#account-delete-3 .code-field');
     expect((await at('#account-delete-resend')).y).toBeGreaterThan(
       field.y + field.height,
     );
     const cancel = await at('#account-delete-3 .account-delete-cancel');
-    const confirm = await at('#account-delete-check-code');
-    expect(cancel.y).toBe(confirm.y);
-    expect(cancel.x + cancel.width).toBeLessThan(confirm.x);
+    expect([cancel.x, cancel.width]).toEqual([field.x, field.width]);
 
     await resend.click();
     await expect(resend).toHaveText('Wait for the check…');
@@ -5267,10 +5547,9 @@ for (const { width, deleting } of [320, 360, 390, 430, 1280].flatMap((width) =>
       touch: width < 1280,
     };
     const { page } = deleting
-      ? await signedInDevice(browser, options)
+      ? await unansweredDeletion(browser, options)
       : await unansweredSignIn(browser, options);
-    if (deleting) await askForDeletion(page);
-    else await page.locator('#account-send').click();
+    if (!deleting) await page.locator('#account-send').click();
     const form = page.locator(
       deleting ? '#account-delete-3' : '#account-code-step',
     );
@@ -5358,10 +5637,9 @@ for (const deleting of [false, true])
   }) => {
     const viewport = { width: 390, height: 700 };
     const { page } = deleting
-      ? await signedInDevice(browser, { viewport })
+      ? await unansweredDeletion(browser, { viewport })
       : await unansweredSignIn(browser, { viewport });
-    if (deleting) await askForDeletion(page);
-    else await page.locator('#account-send').click();
+    if (!deleting) await page.locator('#account-send').click();
     const otp = page.locator(deleting ? '#account-delete-otp' : '#account-otp');
     const tap = async (i: number) => {
       const box = (await otp.locator(`~ .code-box`).nth(i).boundingBox())!;
@@ -5480,31 +5758,17 @@ async function refusing(
   deleting: boolean,
   options: Parameters<typeof device>[1] = {},
 ) {
-  let page: Page;
-  if (deleting) {
-    ({ page } = await signedInDevice(browser, options));
-    await page.route('**/deletion/confirm', (route) =>
-      route.fulfill({ status: 400, json: { code: 'INVALID_OTP' } }),
-    );
-    await askForDeletion(page);
-  } else {
-    ({ page } = await simulatedSignIn(browser, options));
-    await page.locator('#account-send').click();
-  }
-  const otp = page.locator(deleting ? '#account-delete-otp' : '#account-otp');
-  const confirm = page.locator('#account-delete-check-code');
-  /** Held while a code is checked. */
-  const button = deleting ? confirm : page.locator('#account-resend');
-  /** Sends the code in the field again. */
-  const confirmAgain = () => (deleting ? confirm.click() : otp.press('Enter'));
+  const { page, otp, resend } = deleting
+    ? await simulatedDeletion(browser, options)
+    : await simulatedSignIn(browser, options);
+  if (!deleting) await page.locator('#account-send').click();
   await expect(otp).toBeVisible();
   await otp.focus();
   const refuse = async (code: string) => {
     await otp.fill('');
     await page.keyboard.type(code);
-    // The sign-in's goes by itself.
-    if (deleting) await confirm.click();
-    await expect(button).not.toHaveAttribute('aria-disabled');
+    // Held while a code is checked.
+    await expect(resend).not.toHaveAttribute('aria-disabled');
     await expect(otp).toHaveAttribute('aria-invalid', 'true');
     await expect(otp).toBeFocused();
     await expect(otp).toHaveValue(code);
@@ -5516,7 +5780,7 @@ async function refusing(
       .boundingBox())!;
     return [x + width / 2, y + height / 2] as const;
   };
-  return { page, otp, confirmAgain, refuse, box };
+  return { page, otp, refuse, box };
 }
 for (const { width, language, deleting } of [
   [320, 'pt'],
@@ -5542,12 +5806,12 @@ for (const { width, language, deleting } of [
       language,
       touch: width < 1280,
     });
-    const { page, otp, confirmAgain, refuse } = refused;
+    const { page, otp, refuse } = refused;
     const field = otp.locator('xpath=..');
     if (!deleting) await hearSnackbar(page);
     // Also when it is refused again, unchanged.
     for (const again of [false, true]) {
-      if (again) await confirmAgain();
+      if (again) await otp.press('Enter');
       else await refuse('012345');
       await expect(otp).toBeFocused();
       await expect
@@ -5680,8 +5944,8 @@ for (const deleting of [false, true])
       await refuse(code);
       await act();
       await expect(otp, how).toHaveValue(value ?? code);
-      // Whole, the sign-in sends it, and it is refused in turn.
-      if (value?.length === 6 && !deleting) {
+      // Whole, it is sent, and refused in turn.
+      if (value?.length === 6) {
         await expect(otp, how).toHaveAttribute('aria-invalid', 'true');
         continue;
       }

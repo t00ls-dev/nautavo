@@ -415,8 +415,6 @@ const pt: Record<string, string> = {
   Privacy: 'Privacidade',
   'Could not confirm whether the account was deleted.':
     'Não foi possível confirmar se a conta foi excluída.',
-  'Could not check the code. Send a new one.':
-    'Não foi possível conferir o código. Envie um novo.',
   'Syncing…': 'Sincronizando…',
   '1 item could not be read here and is in the file as stored.':
     '1 item não pôde ser lido aqui e está no arquivo como guardado.',

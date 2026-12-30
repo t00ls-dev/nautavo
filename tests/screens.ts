@@ -349,7 +349,6 @@ export async function* accountWalk(
   await deletionStep(page, 3);
   yield [page, 'Delete account, step 3'];
   await page.locator('#account-delete-otp').fill(lastCode());
-  await page.locator('#account-delete-check-code').click();
   await deletionStep(page, 4);
   yield [page, 'Delete account, step 4'];
 }
