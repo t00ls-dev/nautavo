@@ -219,7 +219,7 @@ export function DeleteSheet({
             id="account-delete-download"
             className="delete-download"
             type="button"
-            disabled={exporting}
+            aria-disabled={exporting || undefined}
             onClick={() =>
               account.download('account-delete-download', (message) =>
                 deletion.say(1, message),

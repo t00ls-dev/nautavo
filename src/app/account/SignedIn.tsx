@@ -293,7 +293,7 @@ export function SignedIn({
         <RowButton
           id="account-export"
           icon="download"
-          disabled={exporting}
+          aria-disabled={exporting || undefined}
           onClick={() => account.download()}
         >
           {t(exporting ? 'Exporting…' : 'Download my account data')}

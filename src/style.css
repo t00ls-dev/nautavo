@@ -2668,7 +2668,7 @@ body.plan-empty .import-button .button-label {
   transform: rotate(45deg);
   pointer-events: none;
 }
-.settings-card > button.settings-row:disabled {
+.settings-card > button.settings-row:is(:disabled, [aria-disabled='true']) {
   background: none;
 }
 /* A row that is a button: its icon, then its name. */
@@ -3168,10 +3168,11 @@ input[aria-invalid='true'] ~ .code-box.current {
   color: var(--color-primary);
   font-weight: 600;
 }
-/* Takes no tap for now (src/app/account/WaitingButton.tsx), as a disabled
-   button looks, but keeps the focus. */
+/* Takes no tap for now (src/app/account/WaitingButton.tsx, the download of the
+   account's data), as a disabled button looks, but keeps the focus. */
 :is(.account-flow, .account-delete-sheet)
-  .account-action[aria-disabled='true'] {
+  :is(.account-action, .delete-download)[aria-disabled='true'],
+.settings-row[aria-disabled='true'] {
   border-color: var(--color-border);
   background: var(--color-disabled);
   color: var(--color-text-disabled);

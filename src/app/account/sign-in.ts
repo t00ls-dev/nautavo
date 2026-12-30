@@ -225,6 +225,18 @@ export class AccountStore extends Store<AccountView> {
   private focusTitle(): void {
     focusOn(TITLE, { preventScroll: true });
   }
+  /** The sheet over the area closed: reads the account again. The browser
+   * gives the focus back to the button that opened it, which a session that
+   * ended meanwhile took away: the title takes it then. */
+  async sheetClosed(): Promise<void> {
+    await this.read();
+    if (
+      this.shown &&
+      !accountOf(this.snapshot()) &&
+      document.activeElement === document.body
+    )
+      this.focusTitle();
+  }
   async enter(): Promise<void> {
     this.shown = true;
     this.show({ message: '', syncSaid: '' });
@@ -496,7 +508,10 @@ export class AccountStore extends Store<AccountView> {
       this.progress('account-resend');
       then();
     };
-    const check = { pass: () => turnstilePass(byId('account-code-check')) };
+    const check = {
+      pass: () =>
+        turnstilePass(byId('account-code-check'), byId('account-resend')),
+    };
     void askCode(address, check, () =>
       this.progress('account-resend', 'Sending code…'),
     ).then(
@@ -659,6 +674,7 @@ export class AccountStore extends Store<AccountView> {
     from = 'account-export',
     say = (message: string) => this.show({ message }),
   ): void {
+    if (this.snapshot().exporting) return;
     say('');
     this.show({ exporting: true });
     void downloadAccountData(() => this.show({ exporting: false })).then(

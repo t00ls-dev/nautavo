@@ -11,6 +11,7 @@ import {
 import { readFile } from 'node:fs/promises';
 import {
   CookieJar,
+  anotherTab,
   closeDevices,
   deletionStep,
   deletionStepIs,
@@ -3527,6 +3528,181 @@ test('a session that ended meanwhile deletes nothing and asks to sign in', async
   await expect(page.locator('#account-out')).toBeVisible();
   await expect(noticeOf(page)).toHaveText('Your session ended. Sign in again.');
   expect(await count('user')).toBe(1);
+});
+
+/** How a session may end with the deletion's sheet open: what is done before
+ * it opens, and with it open. */
+const SESSION_ENDS = {
+  'its download is refused': {
+    open: async (page: Page) => {
+      await env.DB.prepare('DELETE FROM session').run();
+      await page.locator('#account-delete-download').click();
+      await expect(page.locator('#account-delete-error-1')).not.toHaveText('');
+      await expect(page.locator('#account-delete-download')).toBeFocused();
+    },
+  },
+  'an automatic sync is refused': { late: true },
+  'Sync now is refused': {
+    late: true,
+    before: (page: Page) => page.locator('#account-sync').click(),
+  },
+  'another tab signs out': {
+    open: async (page: Page, jar: CookieJar) => {
+      const tab = await anotherTab(page, jar);
+      await openAccount(tab);
+      await tab.locator('#account-sign-out').click();
+      await expect(tab.locator('#account-out')).toBeVisible();
+      await tab.close();
+      // As the person comes back to it, which a headless browser may not say.
+      await page.evaluate(() => dispatchEvent(new Event('focus')));
+    },
+  },
+} as const satisfies Record<
+  string,
+  {
+    /** Its sync is refused once the sheet is open. */
+    late?: boolean;
+    before?: (page: Page) => Promise<void>;
+    open?: (page: Page, jar: CookieJar) => Promise<void>;
+  }
+>;
+for (const [end, how] of Object.entries(SESSION_ENDS))
+  for (const { language, by } of [
+    { language: 'en', by: 'Cancel' },
+    { language: 'pt', by: 'Escape' },
+  ])
+    test(`the deletion's sheet closed by ${by} after ${end} leaves the focus on the title of My account (${language}) (#565)`, async ({
+      browser,
+    }) => {
+      const jar = new CookieJar(await signedIn(ADDRESS));
+      const gate = held(null);
+      const asked = 'before' in how;
+      let refusing = 'late' in how && !asked;
+      const page = await device(browser, {
+        jar,
+        language,
+        sync: {
+          active: true,
+          account: await userId(),
+          email: ADDRESS,
+          signedInAt: new Date().toISOString(),
+        },
+        answer: async (path, response) => {
+          if (path !== SYNC_PATH || !refusing) return response;
+          await gate.answer;
+          return Response.json({}, { status: 401 });
+        },
+      });
+      await openAccount(page);
+      if (asked) {
+        await expect
+          .poll(async () => (await syncState(page))?.lastSync)
+          .toBeTruthy();
+        refusing = true;
+        await how.before(page);
+      }
+      await hearSnackbar(page);
+      await page.locator('#account-delete').click();
+      await deletionStep(page, 1);
+      if ('open' in how) await how.open(page, jar);
+      gate.give();
+      await expect(page.locator('#account-in')).toBeHidden();
+      const sheet = page.locator('#account-delete-dialog');
+      if (by === 'Escape') await page.keyboard.press('Escape');
+      else await sheet.locator('.account-delete-cancel:visible').click();
+      await expect(sheet).toBeHidden();
+      await expect(page.locator('#account-title')).toBeFocused();
+      await expect(page.locator('#account-out')).toBeVisible();
+      const words =
+        language === 'pt'
+          ? 'Sua sessão terminou. Entre de novo.'
+          : 'Your session ended. Sign in again.';
+      // Only a sync asked for says it apart from what the area shows, once.
+      await expect
+        .poll(async () => (await heard(page, words)).length)
+        .toBe(asked ? 1 : 0);
+    });
+
+for (const language of ['en', 'pt'])
+  test(`the download of the account's data keeps the focus on its button, taken or refused, and asks once (${language}) (#565)`, async ({
+    browser,
+  }) => {
+    let refused = false;
+    const gates: ReturnType<typeof held<null>>[] = [];
+    const page = await device(browser, {
+      jar: new CookieJar(await signedIn(ADDRESS)),
+      sync: { active: true, email: ADDRESS },
+      language,
+      answer: async (path, response) => {
+        if (path !== EXPORT_PATH) return response;
+        const gate = held(null);
+        gates.push(gate);
+        await gate.answer;
+        return refused ? Response.json({}, { status: 500 }) : response;
+      },
+    });
+    await openAccount(page);
+    let asked = 0;
+    for (const [id, line] of [
+      ['#account-export', '#account-status'],
+      ['#account-delete-download', '#account-delete-error-1'],
+    ]) {
+      if (id !== '#account-export') {
+        await page.locator('#account-delete').click();
+        await deletionStep(page, 1);
+      }
+      const button = page.locator(id);
+      for (refused of [false, true]) {
+        await button.focus();
+        await page.keyboard.press('Enter');
+        await expect(button).toContainText(
+          language === 'pt' ? 'Exportando…' : 'Exporting…',
+        );
+        await expect(button).toBeDisabled();
+        await page.keyboard.press('Enter');
+        await expect.poll(() => gates.length).toBe(++asked);
+        await expect(button).toBeFocused();
+        gates.at(-1)!.give();
+        if (refused) await expect(page.locator(line)).not.toHaveText('');
+        await expect(button).toBeEnabled();
+        await expect(button).toBeFocused();
+        expect(gates).toHaveLength(asked);
+      }
+    }
+    // The session still good, the sheet gives the focus back to its button.
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#account-delete')).toBeFocused();
+  });
+
+test("the deletion's check, once passed or failed, gives the focus back to the button that asked for it (#565)", async ({
+  browser,
+}) => {
+  const { page } = await signedInDevice(browser, { challenge: true });
+  await page.clock.install();
+  const verify = page.getByRole('button', { name: 'Verify' });
+  await page.locator('#account-delete').click();
+  await page.locator('#account-delete-next').click();
+  // Refused after the check: the step stays.
+  await page.route(`**${CODE_PATH}`, (route) =>
+    route.fulfill({ status: 500, json: {} }),
+  );
+  const send = page.locator('#account-delete-send');
+  await send.click();
+  await verify.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#account-delete-error-2')).not.toHaveText('');
+  await expect(send).toBeFocused();
+  await page.unroute(`**${CODE_PATH}`);
+  await send.click();
+  await verify.press('Enter');
+  await deletionStep(page, 3);
+  await passCodeWait();
+  await page.clock.fastForward(61_000);
+  const again = page.locator('#account-delete-resend');
+  await again.click();
+  await verify.press('Enter');
+  await expect(noticeOf(page)).toHaveText('Code sent.');
+  await expect(again).toBeFocused();
 });
 
 test("a phone's keyboard leaves the deletion's field and buttons in view", async ({
