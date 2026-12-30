@@ -592,6 +592,8 @@ export class AccountStore extends Store<AccountView> {
   confirm(): void {
     clearTimeout(this.correcting);
     const { code, codeEmail: address, working } = this.snapshot();
+    // Signed in meanwhile, by the code as it was before a correction.
+    if (!address) return;
     // Enter held down, or pressed right after the sixth digit: one press with
     // it, even when the first request failed in between.
     const at = Date.now();
@@ -607,7 +609,7 @@ export class AccountStore extends Store<AccountView> {
       if (isCode(code)) this.codeOver();
       return;
     }
-    if (!isCode(code) || !address) {
+    if (!isCode(code)) {
       this.correctCode();
       this.tell('error', 'Enter the 6-digit code.', 'account-otp');
       return;

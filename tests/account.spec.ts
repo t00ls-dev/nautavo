@@ -1710,6 +1710,37 @@ for (const how of ['by keys', 'digit by digit'] as const)
       expect(signIns).toHaveLength(2);
     });
 
+test('a code corrected as it signs in says nothing once signed in', async ({
+  browser,
+}) => {
+  const page = await device(browser);
+  await mockTurnstile(page);
+  await page.reload();
+  await openSignIn(page);
+  await page.locator('#account-email').fill(ADDRESS);
+  await page.locator('#account-send').click();
+  const otp = page.locator('#account-otp');
+  await expect(otp).toBeFocused();
+  await hearSnackbar(page);
+  let answer = () => {};
+  const asked = new Promise<void>((resolve) => (answer = resolve));
+  let signIns = 0;
+  await page.route(SIGN_IN_PATH, async (route) => {
+    signIns++;
+    await asked;
+    await route.fallback();
+  });
+  await page.keyboard.type(lastCode());
+  await expect.poll(() => signIns).toBe(1);
+  await otp.press('Home');
+  await page.keyboard.type(lastCode().startsWith('9') ? '8' : '9');
+  answer();
+  await expect(page.locator('#account-in')).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(await heard(page, 'Enter the 6-digit code.')).toEqual([]);
+  expect(signIns).toBe(1);
+});
+
 test('a digit corrected in the middle waits for others, and is dropped with its code', async ({
   browser,
 }) => {
@@ -1783,6 +1814,8 @@ for (const why of ['lost connection', 'paste in doubt', 'limit'] as const)
         await expect(otp).toHaveValue(code);
         sentNow.push(code);
         await expect.poll(() => signIns).toEqual(sentNow);
+        // Answered: the notice before it had the same words.
+        await expect(resend).not.toHaveAttribute('aria-disabled');
         await expect(notice).toHaveText(/connection and type it again\.$/);
         await page.clock.runFor(REPEAT_MS);
       }
@@ -1804,6 +1837,8 @@ for (const why of ['lost connection', 'paste in doubt', 'limit'] as const)
         await typeAs(page, how, '765432');
         sentNow.push('765432');
         await expect.poll(() => signIns).toEqual(sentNow);
+        // Answered: the notice before it had the same words.
+        await expect(resend).not.toHaveAttribute('aria-disabled');
         await expect(notice).toHaveText(/connection and type it again\.$/);
         await expect(otp).toHaveValue('765432');
         await page.clock.runFor(REPEAT_MS);

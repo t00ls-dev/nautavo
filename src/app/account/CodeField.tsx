@@ -48,10 +48,10 @@ export function CodeField({
   useLayoutEffect(() => follow.current?.(), [value]);
   /** Writes `code` with the caret at `at`: here, as the same code changes no
    * value for React to draw. */
-  const write = (code: string, at: number, clear: boolean, more = false) => {
+  const write = (code: string, at: number, clear: boolean) => {
     input.current!.value = code;
     input.current!.setSelectionRange(at, at);
-    onType(code, clear, more);
+    onType(code, clear, false);
     follow.current?.();
   };
   const over = chosen?.over ?? false;
