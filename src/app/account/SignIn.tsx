@@ -129,6 +129,7 @@ export function SignIn({ account }: { account: AccountStore }) {
           value={view.code}
           wrong={view.wrongCode}
           onType={(typed, clear) => account.typeCode(typed, clear)}
+          onAgain={() => account.confirm()}
         />
         <Check id="account-code-check" />
         <WaitingButton

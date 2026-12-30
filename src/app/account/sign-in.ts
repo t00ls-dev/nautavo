@@ -7,7 +7,7 @@ import {
   TOO_MANY_CODES,
 } from '../../account-client';
 import { downloadAccountData } from '../../account-data';
-import { typeOver } from '../../account-fields';
+import { caretAtEnd, typeOver } from '../../account-fields';
 import { CODE_WAIT } from '../../account-format';
 import {
   isCode,
@@ -117,6 +117,8 @@ const rememberedEmail = (known: SyncAccount | undefined) =>
 const TITLE = 'account-title';
 /** Better Auth's error for a code that is not the one sent. */
 const WRONG_CODE = 'INVALID_OTP';
+/** Its errors for a code sent that takes no more tries. */
+const SPENT_CODE = ['OTP_EXPIRED', 'TOO_MANY_ATTEMPTS'];
 /** Why a sign-in failed. With no answer about the code, how to send it again,
  * as the last digit does it on a keyboard with no Enter, such as an iPhone's. */
 const uncheckedReason = (error: unknown) =>
@@ -418,8 +420,6 @@ export class AccountStore extends Store<AccountView> {
   /** Types the code, and signs in with each one that gets whole, if it is
    * `clear` that what was entered is that code. */
   typeCode(code: string, clear: boolean): void {
-    // One digit too many changes nothing.
-    if (!clear && isCode(code) && code === this.snapshot().code) return;
     this.show({ code, wrongCode: false });
     this.waiting = null;
     // Entered again after a change, it is no repeated press.
@@ -446,6 +446,13 @@ export class AccountStore extends Store<AccountView> {
   private correctCode(): void {
     this.show({ wrongCode: true });
     typeOver(focusOn('account-otp'));
+  }
+
+  /** After its last digit, where that one typed again sends the code again: a
+   * digit corrected before it left the next one selected. */
+  private endOfCode(): void {
+    const field = byId<HTMLInputElement>('account-otp');
+    if (document.activeElement === field) caretAtEnd(field);
   }
 
   /** Asks for the first code, for the address typed. */
@@ -564,7 +571,6 @@ export class AccountStore extends Store<AccountView> {
       dropPass();
       this.progress('account-resend');
     }
-    this.waiting = null;
     this.clearNotice();
     this.show({ email: codeEmail, codeEmail: null });
     this.followLimits();
@@ -627,10 +633,13 @@ export class AccountStore extends Store<AccountView> {
         this.progress('account-otp');
         // The field first: what is said after the focus moves is not cut.
         // One changed meanwhile was not refused, and stays as it is.
-        if (error instanceof AccountError && error.code === WRONG_CODE) {
-          this.wrong.codes.add(code);
-          if (this.snapshot().code === code) this.correctCode();
-        }
+        const why = error instanceof AccountError ? error.code : undefined;
+        const kept = this.snapshot().code === code;
+        if (why === WRONG_CODE) this.wrong.codes.add(code);
+        if (why === WRONG_CODE && kept) this.correctCode();
+        else if (kept) this.endOfCode();
+        // The code sent is over: what is said of that is what matters.
+        if (why && SPENT_CODE.includes(why)) this.waiting = null;
         this.refused('account-otp', error, address, uncheckedReason(error));
         this.sendWaiting(code);
       },

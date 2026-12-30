@@ -22,6 +22,7 @@ export function CodeField({
   value,
   wrong,
   onType,
+  onAgain,
   ...field
 }: {
   id: string;
@@ -32,6 +33,9 @@ export function CodeField({
   wrong: boolean;
   /** `clear` when what was entered can be no other code (`isClearCode`). */
   onType: (code: string, clear: boolean) => void;
+  /** The whole code is entered once more with no change: its last digit typed
+   * again, or the same code filled in. */
+  onAgain?: () => void;
 } & React.ComponentProps<'input'>) {
   const input = useRef<HTMLInputElement>(null);
   const follow = useRef<() => void>(null);
@@ -50,6 +54,9 @@ export function CodeField({
     onType(code, clear);
     follow.current?.();
   };
+  /** What a composition under way last left in the field, null at its start:
+   * the keyboard says it once more as it ends, which enters nothing. */
+  const composed = useRef<string | null>(undefined);
   const over = chosen?.over ?? false;
   const at = chosen && Math.min(chosen.start, CODE_LENGTH - 1);
   return (
@@ -78,11 +85,12 @@ export function CodeField({
           aria-invalid={wrong || undefined}
           value={value}
           onInput={({ currentTarget: box }) => {
+            const said = composed.current === box.value;
+            if (composed.current !== undefined) composed.current = box.value;
             // The last digit typed over itself, or the same code filled in:
-            // entered again, though no value changes for onChange.
-            const again = box.value === value && isCode(value);
-            if (again && box.selectionStart === CODE_LENGTH)
-              onType(value, true);
+            // no value changes for onChange.
+            if (said || box.value !== value || !isCode(value)) return;
+            if (box.selectionStart === CODE_LENGTH) onAgain?.();
           }}
           onChange={({ target, nativeEvent }) => {
             // A keyboard's suggestion is typed as one text, wherever the
@@ -93,9 +101,17 @@ export function CodeField({
             const over = enteredOver(target, value, inputType);
             const entered = over ?? target.value;
             const code = isCode(typed) ? typed : codeOf(entered);
-            // The last digit typed again after itself enters the code again.
-            const again = isCode(value) && entered === value + value.at(-1);
-            const clear = again || isClearCode(isCode(typed) ? text : entered);
+            // One digit after a whole code changes nothing, but for the last
+            // one typed again.
+            const extra = isCode(value) && entered === value + text;
+            if (onAgain && extra && /^\d$/.test(text)) {
+              target.value = value;
+              caretAtEnd(target);
+              follow.current?.();
+              if (text === value.at(-1)) onAgain();
+              return;
+            }
+            const clear = isClearCode(isCode(typed) ? text : entered);
             if (target.value === code) onType(code, clear);
             else if (over !== null) write(code, code.length, clear);
             else {
@@ -107,7 +123,11 @@ export function CodeField({
               );
             }
           }}
-          onCompositionStart={(event) => selectRefused(event.currentTarget)}
+          onCompositionStart={(event) => {
+            composed.current = null;
+            selectRefused(event.currentTarget);
+          }}
+          onCompositionEnd={() => (composed.current = undefined)}
           onPaste={(event) => {
             const text = event.clipboardData.getData('text');
             const code = codeOf(text);
