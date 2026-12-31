@@ -8,11 +8,14 @@ import {
   previewBase,
   mockRegion,
   setLanguage,
+  taken,
   overlapping,
   pagePaths,
   contentPages,
   openArea,
   closeNetwork,
+  COMPUTER,
+  PHONE,
 } from './app-helpers';
 test('SEO metadata stays localized and excludes private route state', async ({
   page,
@@ -110,11 +113,109 @@ test('an old link to a page of text opens it at its section, in the language of 
   await expect(page.locator('#elevation-en')).toBeInViewport();
   await expect(page.locator('#nav-plan')).toHaveAttribute(
     'href',
-    './plan#v2=abc',
+    './plan?ref=a#v2=abc',
   );
   await page.goto('about:blank');
   await page.goto(`${previewBase}help?lang=pt#elevation-pt`);
   await expect(page.locator('#elevation-en')).toBeInViewport();
+});
+// The address says what the device would not: English where Portuguese is
+// kept. Without a route no hash says it either, so each step and each reload
+// must find it in the address, with whatever else that has.
+for (const [size, how] of [
+  [PHONE, 'a phone'],
+  [COMPUTER, 'a computer'],
+] as const)
+  test(`English asked for by the address stays through the areas, Back and a reload, with the other parameters, on ${how}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await closeNetwork(page);
+    await page.addInitScript(() => localStorage.setItem('language', 'pt-BR'));
+    const at = async (area: string, step: string) => {
+      await expect(page.locator('html'), step).toHaveAttribute('lang', 'en-US');
+      await expect(page, step).toHaveURL(
+        ({ pathname, search }) =>
+          pathname + search === `/${area}?lang=en-US&ref=locale-test`,
+      );
+    };
+    await page.goto(`${previewBase}plan?lang=en-US&ref=locale-test`);
+    await expect(page.locator('html')).not.toHaveAttribute('data-first');
+    await at('plan', 'opened');
+    await page.reload();
+    await expect(page.locator('html')).not.toHaveAttribute('data-first');
+    await at('plan', 'reloaded');
+    expect(new URL(page.url()).hash).toBe('');
+    for (const area of ['settings', 'saved', 'help'] as const) {
+      await openArea(page, area);
+      await at(area, `to ${area}`);
+      // The link of each, for a new tab, says the same.
+      await expect(page.locator('#nav-plan')).toHaveAttribute(
+        'href',
+        /^\/plan\?lang=en-US&ref=locale-test(#|$)/,
+      );
+      await page.goBack();
+      await at(area === 'settings' ? 'plan' : 'settings', `back from ${area}`);
+      await page.goForward();
+      await at(area, `forward to ${area}`);
+      await page.reload();
+      await at(area, `reloaded in ${area}`);
+      if (area === 'saved') await page.goBack();
+    }
+    // Help, reloaded, is a page of its own: its links lead back the same way.
+    await page.locator('#nav-plan').click();
+    await at('plan', 'from Help on its own');
+    expect(await page.evaluate(() => localStorage.getItem('language'))).toBe(
+      'pt-BR',
+    );
+  });
+test('a route and the other parameters go through the areas and a reload in the language of the address', async ({
+  page,
+}) => {
+  await closeNetwork(page);
+  await page.addInitScript(() => localStorage.setItem('language', 'pt-BR'));
+  const link = encodeState(EDITED);
+  await page.goto(`${previewBase}plan?lang=en-US&ref=locale-test${link}`);
+  await taken(page);
+  const { hash } = new URL(page.url());
+  for (const area of ['saved', 'help', 'plan'] as const) {
+    await openArea(page, area);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+    await expect(page).toHaveURL(
+      `${previewBase}${area}?lang=en-US&ref=locale-test${hash}`,
+    );
+    if (area === 'help') await page.goBack();
+  }
+  expect(await fields(page)).toEqual(EDITED.points.map(({ name }) => name));
+});
+test('?lang=en is no other name of en-US: the language kept shows, with the other parameters', async ({
+  page,
+}) => {
+  await closeNetwork(page);
+  await page.addInitScript(() => localStorage.setItem('language', 'pt-BR'));
+  await page.goto(`${previewBase}plan?lang=en&ref=locale-test`);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+  await expect(page).toHaveURL(
+    ({ search }) => search === '?lang=pt-BR&ref=locale-test',
+  );
+});
+test('a language chosen in Settings takes the place of the one the address asked for', async ({
+  page,
+}) => {
+  await closeNetwork(page);
+  await page.goto(`${previewBase}settings?ref=locale-test`);
+  await page.evaluate(() => localStorage.setItem('language', 'pt-BR'));
+  await page.goto(`${previewBase}settings?lang=en-US&ref=locale-test`);
+  await setLanguage(page, 'pt-BR');
+  await expect(page).toHaveURL(
+    ({ search }) => search === '?lang=pt-BR&ref=locale-test',
+  );
+  await setLanguage(page, 'en-US');
+  // The device opens the bare address in it now.
+  await expect(page).toHaveURL(({ search }) => search === '?ref=locale-test');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
 });
 for (const [path, title] of [
   ['', 'h1'],

@@ -219,6 +219,9 @@ describe('the events that may leave the page', () => {
     expect(cleanUrl('https://nautavo.com/?lang=pt-BR&v=1#v1=abc')).toBe(
       'https://nautavo.com/?lang=pt-BR',
     );
+    expect(
+      cleanUrl('https://nautavo.com/plan?lang=en-US&ref=locale-test#v2=abc'),
+    ).toBe('https://nautavo.com/plan?lang=en-US');
     expect(cleanUrl('https://nautavo.com/help?lang=xx')).toBe(
       'https://nautavo.com/help',
     );

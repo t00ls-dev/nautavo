@@ -16,7 +16,7 @@ import { startAnalytics } from './analytics';
 import { waveOnce } from './navi-wave';
 import { AREA_LOOKS, navControl, opensElsewhere, setupMore } from './app-nav';
 import { watchInput } from './focus-ring';
-import { linkPages, openSection } from './page-links';
+import { linkPages, openSection, otherParameters } from './page-links';
 import { readPageWords } from './page-words';
 import './style.css';
 // Shared by the separate pages: help, What's new, the comparisons, the guides,
@@ -65,9 +65,6 @@ function namedPart(): string | undefined {
     ? name
     : undefined;
 }
-/** What else the address says (`others`), but the section it opens at, which
- * is only for the visit. */
-const others = location.search.replace(/([?&])section=[^&]*&?/, '$1');
 /** Shows the page in its language, with the route in `hash` in its address
  * and its links. */
 function apply(hash: string) {
@@ -83,7 +80,9 @@ function apply(hash: string) {
   history.replaceState(
     history.state,
     '',
-    location.pathname + withLanguage(others, pageQuery(lang)) + hash,
+    location.pathname +
+      withLanguage(otherParameters(location.search), pageQuery(lang)) +
+      hash,
   );
 }
 document.addEventListener('click', (event) => {

@@ -1,5 +1,6 @@
-import { isPage, type Area } from '../app-nav';
+import type { Area } from '../app-nav';
 import { getLanguage, languageQuery, pageQuery, withLanguage } from '../i18n';
+import { otherParameters } from '../page-links';
 import { areaOf } from './areas';
 import { Store } from '../session/store';
 
@@ -39,11 +40,15 @@ class Address extends Store<{ hash: string }> {
   firstOf(area: Area): string {
     return `/${area}${languageQuery(getLanguage())}`;
   }
-  /** The address of an area, or of a page of text, with the route and
-   * `others`, what else a query says. */
-  of(area: Area, hash = this.snapshot().hash, others = ''): string {
-    const query = isPage(area) ? pageQuery : languageQuery;
-    return `/${area}${withLanguage(others, query(getLanguage()))}${hash}`;
+  /** The address of an area, or of a page of text, with the route. It opens in
+   * the language shown even with no route to say it (`pageQuery`), and what
+   * else this one's query says, `others`, goes along. */
+  of(
+    area: Area,
+    hash = this.snapshot().hash,
+    others = otherParameters(location.search),
+  ): string {
+    return `/${area}${withLanguage(others, pageQuery(getLanguage()))}${hash}`;
   }
   /**
    * Puts the route in the address shown and in the links to the others, or

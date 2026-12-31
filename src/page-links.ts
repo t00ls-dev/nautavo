@@ -1,12 +1,17 @@
-import { pageQuery, partId, type Language } from './i18n';
+import { pageQuery, partId, withLanguage, type Language } from './i18n';
+
+/** What `search`, a page's query, has besides the language and the section it
+ * opened at, which is only for that visit: the site's own links keep it. */
+export const otherParameters = (search: string): string =>
+  withLanguage(search.replace(/([?&])section=[^&]*/, '$1'), '');
 
 /**
  * The links between the pages (`data-page-link`) and to the help's sections
- * (`data-section`), in `lang` and keeping the route in `hash` for the way
- * back to the planner.
+ * (`data-section`), in `lang` and keeping the other parameters of the address
+ * and, for the way back to the planner, the route in `hash`.
  */
 export function linkPages(lang: Language, hash: string): void {
-  const query = pageQuery(lang);
+  const query = withLanguage(otherParameters(location.search), pageQuery(lang));
   document
     .querySelectorAll<HTMLAnchorElement>('a[data-page-link]')
     .forEach((link) => {
