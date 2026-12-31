@@ -1,5 +1,7 @@
 import { newCodeIn, type Limit } from '../../account-words';
 import { t } from '../../i18n';
+import type { IconName } from '../../icons';
+import { Icon } from '../Icon';
 
 /**
  * A button of the account's steps. Held back or at work it is marked, not
@@ -9,6 +11,7 @@ import { t } from '../../i18n';
  */
 export function WaitingButton({
   words,
+  icon,
   doing,
   held,
   minute = null,
@@ -17,6 +20,8 @@ export function WaitingButton({
 }: {
   /** Its own words, in English. */
   words: string;
+  /** Before its words, where the ring turns while it works. */
+  icon?: IconName;
   /** What its request under way is doing, in English. */
   doing?: string | undefined;
   /** It takes no tap for now. */
@@ -24,6 +29,7 @@ export function WaitingButton({
   minute?: Limit | null;
 } & React.ComponentProps<'button'>) {
   const waits = !doing && minute;
+  const said = t(doing ?? (waits ? newCodeIn(waits) : words));
   return (
     <button
       {...button}
@@ -31,7 +37,8 @@ export function WaitingButton({
       aria-disabled={held || undefined}
       aria-label={waits ? t(words) : undefined}
     >
-      {t(doing ?? (waits ? newCodeIn(waits) : words))}
+      {icon && !doing && <Icon name={icon} />}
+      {icon ? <span className="button-label">{said}</span> : said}
     </button>
   );
 }

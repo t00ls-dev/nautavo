@@ -417,7 +417,7 @@ for (const { name, site, chosen } of [
       await passes(
         '#account-code-check',
         '#account-code-step .code-field',
-        '#account-sign-in',
+        '#account-resend',
         12,
       );
       await expect(otp).toHaveValue('');
@@ -457,9 +457,10 @@ for (const { name, site, chosen } of [
           page.locator('#account-delete-dialog .turnstile-stub'),
         ).toHaveCount(0);
         await expect(deletionOtp).toHaveValue('');
-        await deletionOtp.fill(lastCode());
+        await deletionOtp.fill(lastCode().slice(0, 5));
       }
-      await page.locator('#account-delete-check-code').click();
+      await deletionOtp.fill(lastCode());
+      await expect(page.locator('#account-delete-4')).toBeVisible();
       expect(await count('user')).toBe(1);
       await page.locator('#account-delete-word').fill('DELETE');
       await page.locator('#account-delete-confirm').click();

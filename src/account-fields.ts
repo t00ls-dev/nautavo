@@ -11,15 +11,28 @@ export interface Chosen {
 }
 /** The fields whose code was refused, until the person acts on them. */
 const refused = new WeakSet<HTMLInputElement>();
+/** Those of them whose code is no wrong one, to be typed again: the first tap
+ * only comes back to it, as to bring a phone's keyboard up. */
+const kept = new WeakSet<HTMLInputElement>();
 /**
  * A code refused: what is typed next takes the place of all of it, with
  * nothing selected. A selection the page made would show as a dark band on
  * the digits, which an iPhone draws over the page, where no cover hides it.
+ * `again` when the code is only to be entered once more.
  */
-export function typeOver(input: HTMLInputElement): void {
-  caretAtEnd(input);
+export function typeOver(input: HTMLInputElement, again = false): void {
   refused.add(input);
+  if (again) kept.add(input);
+  else kept.delete(input);
+  // Without the focus, which this may take in WebKit, it is done as it comes.
+  if (document.activeElement === input) caretAtEnd(input);
   // The caret may be there already, which no event would tell.
+  input.dispatchEvent(new Event('select'));
+}
+/** The code in the field is being checked: nothing takes its place by itself. */
+export function keepTyped(input: HTMLInputElement): void {
+  refused.delete(input);
+  kept.delete(input);
   input.dispatchEvent(new Event('select'));
 }
 /**
@@ -32,6 +45,7 @@ export function enteredOver(
   code: string,
   how = '',
 ): string | null {
+  kept.delete(input);
   if (!refused.delete(input)) return null;
   if (how.startsWith('delete')) return '';
   const { value } = input;
@@ -42,6 +56,7 @@ export function enteredOver(
  * place of it: a digit composed by the keyboard would enter twice in a field
  * written meanwhile. */
 export function selectRefused(input: HTMLInputElement): void {
+  kept.delete(input);
   if (refused.delete(input)) input.select();
 }
 /** The keys that go from a refused code, or copy it, need it selected first:
@@ -130,8 +145,10 @@ export function boxAt(
   input: HTMLInputElement,
   click: Pick<MouseEvent, 'clientX' | 'clientY' | 'detail'>,
 ): void {
+  const back = kept.delete(input);
   refused.delete(input);
   if (input.selectionEnd! - input.selectionStart! > 1) return;
+  if (back) return typeOver(input);
   const boxes = [...input.parentElement!.querySelectorAll('.code-box')];
   const { length } = input.value;
   const { left, top, bottom } = input.getBoundingClientRect();
