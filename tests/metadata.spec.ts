@@ -12,6 +12,7 @@ import {
   overlapping,
   pagePaths,
   separatePages,
+  routeReady,
   contentPages,
   openArea,
   closeNetwork,
@@ -173,7 +174,7 @@ for (const size of [PHONE, COMPUTER])
         );
       }
       await logo.click();
-      await taken(page);
+      await routeReady(page);
       await expect(page.locator('html')).toHaveAttribute('lang', shows);
       await expect(page).toHaveURL(
         (url) =>

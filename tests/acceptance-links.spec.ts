@@ -12,7 +12,6 @@ import {
   routeReady,
   ROUTERS,
   separatePages,
-  taken,
 } from './app-helpers';
 import { fields } from './kept-route';
 import { readFile } from 'node:fs/promises';
@@ -610,7 +609,7 @@ for (const [version, hash] of Object.entries(LINKS))
       );
     }
     await page.locator('header .brand').click();
-    await taken(page);
+    await routeReady(page);
     await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
     expect(await fields(page)).toEqual(ROUTE.points.map(({ name }) => name));
   });
