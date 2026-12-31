@@ -26,7 +26,7 @@ For large or architectural changes, [open an issue](https://github.com/t00ls-dev
 
 ## Setup and validation
 
-The [Local development](README.md#local-development) and [Validation](README.md#validation) sections of the README list the install and check commands. The supported Node.js versions are set by the `engines` field in [`package.json`](package.json). Before opening a pull request, run the static checks, unit tests, build and the browser specs that cover the change, and report the real results; the pull request's CI runs the complete unit and browser suites. If you also tested by hand, say what was checked and the result; no specific device is required.
+The [Development](README.md#development) section of the README lists the supported Node.js versions and the commands to install and serve the app. Before opening a pull request, run the [local validation](docs/TESTING.md#local-validation) (static checks, build and the unit test files and browser specs that cover the change) and report the real results; the pull request's CI runs the complete suites. If you also tested by hand, say what was checked and the result; no specific device is required.
 
 ## Workflow
 

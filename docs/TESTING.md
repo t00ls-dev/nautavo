@@ -4,7 +4,7 @@ Part of the instructions for coding agents. [`AGENTS.md`](../AGENTS.md) holds th
 
 ## Local validation
 
-Use Node.js 22 LTS 22.23.4 or newer, Node 24.15 or newer in the 24 line, or Node 26+ (CI, Deploy and Lighthouse read the exact version from `.nvmrc` through `node-version-file`; change it there only), and `npm ci` for a reproducible install. The 24.15 minimum comes from jsdom 31 (unit-test environment), which requires Node `^22.22.2 || ^24.15.0 || >=26.0.0`; keep the `engines` field in `package.json` within the ranges required by the development dependencies, and update the README when it changes. Keep `@types/node` on the 22 line so type checks match the minimum supported runtime (Dependabot ignores its major updates). `npm run dev` serves the site at `http://localhost:5173/` with Astro's development server (`config/dev-server.ts`), and `npm run preview` the last `npm run build` on the real Worker at `http://localhost:4173/`.
+Use Node.js 22 LTS 22.23.4 or newer, Node 24.15 or newer in the 24 line, or Node 26+ (CI, Deploy and Lighthouse read the exact version from `.nvmrc` through `node-version-file`; change it there only), and `npm ci` for a reproducible install. The 24.15 minimum comes from jsdom 31 (unit-test environment), which requires Node `^22.22.2 || ^24.15.0 || >=26.0.0`; keep the `engines` field in `package.json` within the ranges required by the development dependencies, and update the README when it or `.nvmrc` changes. Keep `@types/node` on the 22 line so type checks match the minimum supported runtime (Dependabot ignores its major updates). `npm run dev` serves the site at `http://localhost:5173/` with Astro's development server (`config/dev-server.ts`), and `npm run preview` the last `npm run build` on the real Worker at `http://localhost:4173/`.
 
 For application changes, run the static checks and build, and the unit test files and browser specs that cover the change:
 
@@ -41,8 +41,6 @@ Keep the existing minimatch override while upstream tools resolve vulnerable 10.
 Keep the `css-select` and `css-what` overrides, which reach only `svgo` (brought in by Astro, for a feature the site does not use), until the lockfile holds a release of `svgo` that asks for those versions or newer ones itself, as svg/svgo#2357 proposes; then remove them, as they would hold the two packages back, and verify with `npm audit`.
 
 `npm run knip`, the unused code check (files, exports and dependencies), runs in CI's static checks; `knip.json` declares the two documented manual scripts and the `openssl` that `npm run measure` runs. Remove what it reports, or make it module-local, except migrations and legacy state/backup compatibility: keep those even when static analysis suggests otherwise, marking a deliberate export with a `/** @public */` JSDoc tag. Generated reports and local acceptance files belong in the ignored output directories.
-
-Before reporting a task as finished, run this validation and report the real results; report the pull request's CI result before asking to merge. Report commands actually executed, failures and skipped/live checks accurately. Do not create tests that merely duplicate prose or implementation details.
 
 ## Acceptance
 
