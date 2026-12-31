@@ -35,7 +35,7 @@ Deploy uploads the Worker's secrets with the version itself (`scripts/worker-sec
 ### Addresses, the 404 and caching
 
 - `html_handling: auto-trailing-slash` serves pages without extension (`/help.html` and `/help/` redirect to `/help`), so links, canonicals, sitemap and manifest use the bare paths. `public/_redirects` serves the app at `/saved`, `/account` and `/settings` (200, from `areas/`); the development server reads it too. The static home page is `index.html`; the publication check verifies it at `/` and still accepts the old redirect for a build without it.
-- The Worker's 404 (with `no-store` and `noindex`, since `_headers` does not reach Worker answers) gives a page address (no extension, or `.html`) the `404.html` page at the address asked, never a redirect; other requests get plain text.
+- The Worker's 404 carries `no-store` and `noindex`, since `_headers` does not reach Worker answers. Only a GET or HEAD of a page address (no extension, or `.html`, outside `/api/`) gets the `404.html` page, with status 404 at the address asked, never a redirect. The API, missing files and other methods get plain text.
 - `public/_headers` makes `/assets/*` immutable for a year (content hashes). The rest revalidates every request, and each sitemap page adds `no-transform` so Cloudflare never rewrites the HTML (a test checks one rule per page).
 - Self-hosted copies build with `SITE_URL` set to their host root ([Self-hosting](SELF-HOSTING.md)); the site's own builds leave it unset. Keep the `/` base, pages as files (`build.format`) and the app, help and What's new pages. A hosting path change also reviews the manifest `id`, `start_url` and `scope`, canonical and social URLs, sitemap and docs.
 

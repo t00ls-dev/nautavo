@@ -17,7 +17,7 @@ Guided navigation is experimental (2026-11, the maintainer's decision): planning
 
 ## Location
 
-- `watchPosition` starts only after Start navigation (or on the planner map by `src/user-location.ts`: with the page when permission is already granted, else after a tap on Use my location; startup never calls geolocation without permission). It shows an indicator, stops on End or when the page is hidden, and the planner's watch pauses during navigation and never changes the route.
+- `watchPosition` starts only after Start navigation (or on the planner map by `src/user-location.ts`: with the page when permission is already granted, else after a tap on Use my location; startup never calls geolocation without permission). It shows an indicator and stops on End or when the page is hidden. The planner's location has no off switch: it pauses while the page is hidden and during navigation, ends when the permission is revoked and never changes the route.
 - Positions stay in page memory only: never in links, saved routes, backups, storage or requests, except the reroute request.
 - **Which pass** (#191): a live start on a road the route uses more than once (`PASS_GAP`, 500 m) asks Which way are you going?, one button per pass; never within 300 m of the route's start, and a GPS course within 60 degrees of one pass answers by itself. Local only.
 - **Continue after a reload** (#138): the route kept in this tab's `navigation` sessionStorage entry shows without routing and asks Continue navigation or Not now; location and compass start only after Continue, from the distance travelled. A different address hash, malformed data or an entry older than 30 minutes is discarded.
