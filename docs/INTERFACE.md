@@ -48,12 +48,29 @@ The maintainer's criteria (2026-12) for every page the site serves, now and in l
 
 **Price and account** are not selling points: no page, metadata, structured data, sharing image, manifest or `llms.txt`, nor the README's introduction, promises that Nautavo is free, needs no account or has an optional one. In their place goes something Nautavo does, such as route weather, elevation profiles, road surface or GPX export. What the account does, who it is for and what is kept only after signing in stay stated as facts in the help, the terms and the privacy page. The limits of the services' own free plans may be named where they explain what the app does.
 
+### Main navigation and areas
+
+- Wide screens have a rail on the left: the four areas, with Help and What's new at its foot. Phones have a bottom bar with Plan, Saved, My account (only in builds with accounts) and More (Settings, Help, What's new); from 600 px the bar has Settings too. No place shows twice. Held sideways the bar is compact, with 44 px targets.
+- The bar hides only while an on-screen keyboard is open (`keyboard-open`, from the visual viewport), never for focus alone. The first tap after a keyboard that left its field focused is finished on release, only when it is a tap. With the keyboard open, a tap beside the field, or a drag of what cannot scroll, puts it down without preventing any touch (#511, `src/screen-keyboard.ts`). `#app` is the browser's fixed area, as the bar is.
+- Every point of the bar answers to a control for a screen reader, without enlarging what a tap presses.
+- Plan stays laid out under the other areas, inert, so route, view and scroll stay and nothing is routed again. Every map control is inside one `fieldset` (`MapControls`) that disables them all: a new one belongs in it, and a tool's own state is styled with `[disabled]`.
+- Focus returns to where it was in each area, except to a field, then to the area's title; an area shown as the page opens takes none. Rings show only when the keyboard was used last (`focusQuietly`, `src/focus-ring.ts`).
+- An area shows its title at once; what loads holds its place (`.skeleton`), drawn after 250 ms. A modal menu (More) makes the page inert and closes on any outside press.
+
+### Panel and map
+
+- The panel is a side panel on wide screens and a bottom sheet on phones (closed, half, full; toggled or dragged); in phone landscape it is a panel at the left. Order: summary, Trip options, route tabs, points. Opening an analysis tab is the explicit choice that loads its data.
+- Actions: Save route, Export (one route file in the last format, then Copy link, Route image and Print route) and Import last. Simulate and Navigate never show words alone (`fitRouteActions`).
+- Map tools are three groups (Use my location and Layers; Undo and Redo; Full screen, Fit route and Lock editing), folded into More map tools where they do not fit; the compass shows only on a turned map, which never tilts. A popup pans the map only as much as needed to be clear of the interface.
+- Marks never hide each other: close points share a pin, forecasts take a clear side or are counted, labels go where there is room, and crossings together are one mark.
+
 ### Plan and the search of a point
 
 The maintainer's drawings of 2026-12-28 are the reference; `tests/plan-search.spec.ts` measures them.
 
 - Start and destination are rows of one box (`.point-box`), 55 px each, with a line between; with two points, Reverse is on that line, and with more it is a tile below, never both, while each row has its grip and its x. The empty Plan has the ways to start below the box and no favorites (those are in the search): Choose on map and Import a file, two rows alike in one box drawn as that of the points, with a line between them. Choose on map ends with the chevron; Import a file has none, there or in the collapsed phone sheet, as it opens the device's files. That sheet keeps its prompt and a compact Import a file row with the same outline and icon.
 - The header, its brand, the map tools and the main bar are not part of this design: they stay as the rest of the app draws them.
+- A point's row and its search are one listbox. On phones the field's row takes the whole screen with the same field, so the keyboard stays; Back and Escape close it and no history step is added. A finger chooses only by a tap that stayed in place on a list at rest. Enter commits valid coordinates; on wide screens the list opens under the row and covers nothing.
 - The search is a list of rows: an icon, a name in bold, a second line, a line below. My location and Choose on map come first, then Favorites; once something is typed, the matching favorites, the places found, Choose on map with its second line, and Search in another region in a border of its own. A choice that goes on elsewhere ends with the chevron. Each row is pressed, and marked, over the whole width of the list, its words and line keeping the edge of 16 px; it is marked under a pointer that hovers or a finger that presses, never left marked after a touch.
 - A place without the number asked for, or with it in another street, even one of a similar name, has "Number not found" under it, in the warning color, in its accessible name too. It shows its own street and number, in the list and as the point's name, never the ones typed.
 - Leaving the search ends it: Plan says of its points what it said before, and no late answer opens anything. On a computer, the places Enter asked for still show when the field was left before they came.
@@ -96,7 +113,7 @@ Still open, declared in comments and not traced: cookie-es in `better-call`, pol
 
 All repository documentation, templates, code comments, commit messages, pull request titles and bodies, and GitHub repository text must be in English only. Portuguese is supported only in the website interface, including `src/i18n.ts`, help and localized metadata. Preserve tests and acceptance scripts that exercise Portuguese UI text, language options that describe the website interface, and user-provided names and required attribution.
 
-Maintain a single English `README.md`. Keep the README focused on project purpose, main features, quick start, essential behavior/limitations and privacy, local development, validation, deployment overview and credits/license. Link to the help page or dedicated documentation for detailed instructions and infrastructure tutorials rather than expanding the README into a manual. Keep public introductions neutral as described above.
+Maintain a single, short English `README.md`: what Nautavo is, its main features, the link to the app, the essential limits and privacy, development, links to the documents, and the complete credits and licenses. Detail belongs in the help or in the document of its subject. Keep public introductions neutral.
 
 When editing the README, check local links, documented paths, commands and npm script names against the repository, and run `npm run format:check`.
 

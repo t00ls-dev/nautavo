@@ -33,7 +33,7 @@ This is the setup the [Deploy workflow](../.github/workflows/deploy.yml) runs fo
 - **A Resend account** with your sending [domain verified](https://resend.com/docs/dashboard/domains/introduction), and an API key. Until a domain is verified, Resend sends only to your own address.
 - **Four Worker secrets**: `TURNSTILE_SECRET_KEY` and `RESEND_API_KEY`, from the two services, and `BETTER_AUTH_SECRET` and `RATE_LIMIT_KEY`, two different long random values. The step below generates those two once and keeps the four in an ignored file; a new `BETTER_AUTH_SECRET` ends the sessions, so keep the file for the next deployments.
 
-The Durable Object of the proxies' pace, the Rate Limiting bindings and the daily Cron Trigger are in `wrangler.jsonc` and are created on publishing. The free plans' limits are in [services and privacy](SERVICES.md).
+The Durable Object of the proxies' pace, the Rate Limiting bindings and the daily Cron Trigger are in `wrangler.jsonc` and are created on publishing. The free plans' limits are in [services, terms and limits](SERVICES.md).
 
 ### Publish
 
@@ -98,4 +98,4 @@ To run the region and the proxies only, set `ACCOUNTS` to `off` in the `prod` va
 ## In both
 
 - Usage analytics run only in a build with a PostHog key (`VITE_PUBLIC_POSTHOG_KEY`; nautavo.com's is a Deploy secret); a copy built without it loads and sends nothing, and its security headers leave the analytics' address out.
-- The default routing, search, weather and elevation servers are public services with usage policies ([services and privacy](SERVICES.md)); for more than light use, run your own and change the defaults in the source (`defaults` in `src/core.ts`, `src/search.ts` and `src/weather.ts`) and their addresses in `connect-src` (`src/security-headers.ts`), which `npm test` checks.
+- The default routing, search, weather and elevation servers are public services with usage policies ([services, terms and limits](SERVICES.md)); for more than light use, run your own and change the defaults in the source (`defaults` in `src/core.ts`, `src/search.ts` and `src/weather.ts`) and their addresses in `connect-src` (`src/security-headers.ts`), which `npm test` checks.

@@ -2,6 +2,10 @@
 
 What the code no longer says of how it came to be. Nothing here is a rule or describes the site as it is: that is in [Architecture](ARCHITECTURE.md).
 
+## The name
+
+The project was called route-gpx (on GitHub Pages at `route-gpx.t00ls.dev`, retired without a redirect) until 2026-11; the repository is now `t00ls-dev/nautavo` and GitHub redirects the old address. The identifiers stored in browsers and backups (the IndexedDB database, the backup format, the storage key, the lock and the cache prefix) were renamed then without migration, while the app had no users: saved data and backups under the former names do not carry over.
+
 ## Before React and Astro
 
 Until 2026-12-25 (last commit `05eea17`) the app was one page of HTML written by hand, `plan.html`, wired by modules of plain TypeScript (`src/main.ts` and the `*-ui.ts` ones beside it), and every other page an `.html` file at the root, all built by Vite. `git show 05eea17:<file>` reads any of them.

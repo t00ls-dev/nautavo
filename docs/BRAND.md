@@ -10,8 +10,6 @@ The mark is a compass whose needle is a route: a curve from an orange start poin
 | Navy        | Wordmark                                    | `#102a43` |
 | Signal      | The start point of the mark, never for text | `#e8603c` |
 
-The project was called route-gpx until 2026-11; identifiers stored in browsers and backups took the new name later that month, without migration (see `docs/ARCHITECTURE.md`).
-
 | Role                    | Token                    | Color     |
 | ----------------------- | ------------------------ | --------- |
 | Primary / route mark    | `--color-primary`        | `#0f7a6b` |
@@ -48,7 +46,7 @@ The planner is a 400px side panel next to the map on wide screens and a bottom s
 
 Brand files live in `src/brand/`. Use `icon.svg` (the simplified mark) for the favicon and the header, and `wordmark.svg` for the name. `icon-detail.svg` (the full mark) is the source of the larger PNG exports: Apple home-screen and browser metadata icons, and the maskable Android icon, which the script scales into the safe zone; the 32 px tab icon comes from `icon.svg`. `social-card.svg` is the editable source of the sharing preview.
 
-The pages import these files, and the manifest names them by their `/src/brand/` path. The build gives each a hashed URL (`/assets/icon-180-<hash>.png`), the absolute social image in the sharing metadata included; `config/site-files.ts` puts those of the icons in the manifest. A redrawn icon therefore has a URL no browser, proxy or home-screen icon cache has seen; an icon already on someone's home screen keeps the image it was added with. Only files that must keep one address stay in `public/` (manifest, sitemap, robots, notices, and the sign-in email's pictures, which an email names from outside the build). `public/email/logo.png` is the email's logo, the header's mark and wordmark side by side, exported by `scripts/generate-brand.mjs` at three times its 32 px display height, since email clients do not show SVG; its `alt` is Nautavo, so the name reads with images blocked. The email is light only (`color-scheme: light only`; the maintainer's decision, 2026-12-14).
+The pages import these files, and the manifest names them by their `/src/brand/` path. The build gives each a hashed URL (`/assets/icon-180-<hash>.png`), the absolute social image in the sharing metadata included; `config/site-files.ts` puts those of the icons in the manifest. A redrawn icon therefore has a URL no browser, proxy or home-screen icon cache has seen; an icon already on someone's home screen keeps the image it was added with. Only files that must keep one address stay in `public/` (manifest, sitemap, robots, notices, and the sign-in email's pictures, which an email names from outside the build). `public/email/logo.png` is the email's logo, the header's mark and wordmark side by side, exported by `scripts/generate-brand.mjs` at three times its 32 px display height, since email clients do not show SVG; its `alt` is Nautavo, so the name reads with images blocked. The README shows the same file on a light theme and `src/brand/logo-dark.png` on a dark one, the same lockup with the name in white, both linking to the home page. The email is light only (`color-scheme: light only`; the maintainer's decision, 2026-12-14).
 
 Regenerate PNG files with `node scripts/generate-brand.mjs` (requires Chromium installed through Playwright). These assets are generated locally from repository SVGs; Navi's pictures below are the one exception.
 
@@ -76,13 +74,13 @@ Navi, a capybara with a sea-green and white scarf and the Nautavo mark as her pe
 
 The manifest supplies browser metadata and uses browser display mode. Its `theme_color` and `background_color` match the HTML `theme-color` (`#ffffff`), so the browser bar blends with the white header of the light theme; the primary green stays in the icons and route mark. This is a web tool with no install prompt and no service worker beyond the retired one (`docs/NAVIGATION.md`): the site needs a connection to open, and routing, search and map tiles require one.
 
-SEO metadata is present in the initial HTML, with localized titles and descriptions after a language change. Canonical URLs and sharing images never include a route hash or user coordinates. The application, help and What's new have one canonical URL per language, English at the bare path (also `x-default`) and Portuguese with `?lang=pt`; `src/seo.ts` sets that canonical at runtime, so their raw HTML carries only the `hreflang` alternates. The sitemap lists each of these canonical URLs with its `lastmod` and the same alternates. Pages are published without their extension (`/plan`, `/help`, `/changelog`). `public/robots.txt` and the sitemap target the custom-domain root, https://nautavo.com/, which Cloudflare Workers serves over HTTPS (see `docs/HOSTING.md`).
+SEO metadata, canonical URLs and the sitemap are described in [Interface](INTERFACE.md#repository-language-and-readme-scope). Canonical URLs and sharing images never include a route hash or user coordinates.
 
 A copy published at another domain root needs no edit: build it with `SITE_URL` set to that address ([self-hosting](SELF-HOSTING.md)), and the canonical and sharing URLs, `hreflang` alternates, sitemap and robots.txt name it. Changing the default domain means changing `DEFAULT_SITE_URL` in `src/site.ts` and the same URLs in `public/`; a path other than the root also needs Astro's base and the manifest `id`/`start_url`/`scope`.
 
 ## Name and writing
 
-The name is **Nautavo**, a proper noun with a capital N in every text: page titles, metadata, help, What's new, README, documentation, alternative text, accessible names and the GPX `creator`. Only the drawn wordmark is lowercase (it is a logo, not text), and so are the domain, URLs and identifiers (`nautavo.com`, the npm package, the Workers). Names stored in browsers and backups use `nautavo` too (see `docs/ARCHITECTURE.md`).
+The name is **Nautavo**, a proper noun with a capital N in every text: page titles, metadata, help, What's new, README, documentation, alternative text, accessible names and the GPX `creator`. Only the drawn wordmark is lowercase (it is a logo, not text), and so are the domain, URLs and identifiers (`nautavo.com`, the npm package, the Workers). Names stored in browsers and backups use `nautavo` too.
 
 Page titles read `Nautavo: <subject>` in both languages (`Nautavo: Route Planner & GPX Export`, `Nautavo: Novidades`), the same in the initial HTML and `src/seo.ts`.
 
