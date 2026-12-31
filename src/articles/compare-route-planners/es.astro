@@ -1,0 +1,234 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="es" id="compare-es">
+  <h1>Comparativa de planificadores de rutas</h1>
+  <p>
+    Nautavo, Komoot, Strava, Ride with GPS y Plotaroute crean rutas en un mapa,
+    pero cada uno está pensado para algo distinto. Nautavo está hecho para
+    planificar: funciona en el navegador, muestra el clima a la hora en que
+    pasas por cada lugar y entrega la ruta en archivos GPX, TCX y FIT o en un
+    cuadernillo impreso. La tabla compara los cinco, y las secciones siguientes
+    explican para qué sirve mejor cada uno. Para aprender a usar Nautavo,
+    consulta la <a href="./help" data-page-link>ayuda</a>.
+  </p>
+  <h2>Tabla comparativa</h2>
+  <div
+    class="compare-table"
+    tabindex="0"
+    role="region"
+    aria-label="Comparación de planificadores de rutas"
+  >
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Función</th>
+          <th scope="col">Nautavo</th>
+          <th scope="col">Komoot</th>
+          <th scope="col">Strava</th>
+          <th scope="col">Ride with GPS</th>
+          <th scope="col">Plotaroute</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Clima a lo largo de la ruta</th>
+          <td>Pronóstico a la hora en que pasas por cada lugar</td>
+          <td>Sí</td>
+          <td></td>
+          <td>Pronóstico del viento y alertas</td>
+          <td>Pronóstico de un lugar</td>
+        </tr>
+        <tr>
+          <th scope="row">Exportar archivos</th>
+          <td>
+            Trazado completo en GPX, recorridos TCX y FIT con los giros cuando
+            están disponibles
+          </td>
+          <td>GPX</td>
+          <td>GPX, TCX</td>
+          <td>GPX, recorridos TCX y FIT, KML, CSV</td>
+          <td>GPX, TCX, KML</td>
+        </tr>
+        <tr>
+          <th scope="row">Impresión</th>
+          <td>
+            Cuadernillo en PDF con el mapa y, cuando están disponibles, el
+            perfil, los giros y el clima
+          </td>
+          <td></td>
+          <td></td>
+          <td>Mapas y hojas de indicaciones en PDF</td>
+          <td>Guías de la ruta</td>
+        </tr>
+        <tr>
+          <th scope="row">Dónde funciona</th>
+          <td>Cualquier navegador, sin instalar nada</td>
+          <td>Apps y sitio web</td>
+          <td>App y sitio web</td>
+          <td>App y sitio web</td>
+          <td>Sitio web y app</td>
+        </tr>
+        <tr>
+          <th scope="row">Importar archivos</th>
+          <td>GPX, FIT, TCX, ajustados a las vías cuando lo pides</td>
+          <td>GPX, FIT, TCX</td>
+          <td>GPX</td>
+          <td>GPX, FIT, TCX, KML, KMZ</td>
+          <td>GPX, FIT, TCX, KML</td>
+        </tr>
+        <tr>
+          <th scope="row">Detalles de la vía</th>
+          <td>Superficie, puentes, túneles, ferris y peajes</td>
+          <td>Tipos de vía y de superficie</td>
+          <td>Preferencia por pavimento o tierra</td>
+          <td>Tipos de superficie</td>
+          <td>Superficie</td>
+        </tr>
+        <tr>
+          <th scope="row">Perfil de elevación</th>
+          <td>Sí, con las subidas</td>
+          <td>Sí</td>
+          <td></td>
+          <td>Sí</td>
+          <td>Sí</td>
+        </tr>
+        <tr>
+          <th scope="row">Planificación</th>
+          <td>
+            Por vías reales, con Preferir vías principales y Evitar vías sin
+            pavimentar
+          </td>
+          <td>Por deporte</td>
+          <td>Por deporte, pavimento o tierra</td>
+          <td>Para ciclismo, según la superficie</td>
+          <td>Caminata, carrera y ciclismo</td>
+        </tr>
+        <tr>
+          <th scope="row">Navegación por voz</th>
+          <td>Experimental, en el navegador</td>
+          <td>Sí</td>
+          <td>Carrera, caminata y senderismo</td>
+          <td>Sí</td>
+          <td>Sí, en fase beta</td>
+        </tr>
+        <tr>
+          <th scope="row">Mapas sin conexión</th>
+          <td>No</td>
+          <td>Sí</td>
+          <td>Rutas sin conexión</td>
+          <td>Sí</td>
+          <td></td>
+        </tr>
+        <tr>
+          <th scope="row">Comunidad</th>
+          <td>No</td>
+          <td>Highlights</td>
+          <td>Segmentos, rutas de la comunidad</td>
+          <td>Clubes, biblioteca de rutas</td>
+          <td>Clubes, foros, rutas públicas</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>En qué destaca Nautavo</h2>
+  <ul>
+    <li>
+      El clima a la hora en que pasas por cada lugar, a partir de la salida y la
+      velocidad media que eliges.
+    </li>
+    <li>
+      El trazado completo en GPX, además de recorridos TCX y FIT con un punto en
+      cada giro.
+    </li>
+    <li>
+      Un cuadernillo impreso en PDF con el mapa, el perfil, las indicaciones
+      giro a giro y el clima.
+    </li>
+    <li>
+      Nada que instalar: funciona en el navegador de cualquier teléfono o
+      computadora.
+    </li>
+    <li>
+      Importación de GPX, FIT y TCX, con el trazado importado ajustado a las
+      vías cuando lo pides.
+    </li>
+    <li>
+      La superficie y los puentes, túneles, ferris, peajes y fronteras de la
+      ruta.
+    </li>
+    <li>
+      Actividades grabadas que se reproducen con la velocidad, la frecuencia
+      cardíaca, la cadencia y la potencia.
+    </li>
+    <li>Rutas compartidas con un enlace.</li>
+  </ul>
+  <p>
+    No tiene mapas sin conexión ni comunidad, y su navegación es experimental.
+    Consulta
+    <a href="./komoot-alternative" data-page-link
+      >Nautavo y Komoot frente a frente</a
+    >.
+  </p>
+  <h2>Komoot</h2>
+  <p>
+    Una app de actividades al aire libre para iOS y Android, con un sitio web
+    para planificar. Planifica por deporte, muestra los tipos de vía y de
+    superficie, el perfil de elevación y el clima a lo largo de la ruta, y tiene
+    navegación por voz con mapas sin conexión. Su comunidad comparte Highlights.
+    Importa GPX, FIT y TCX y exporta GPX, solo con el trazado.
+  </p>
+  <h2>Strava</h2>
+  <p>
+    Una plataforma de entrenamiento y red social, con un creador de rutas en el
+    sitio web y en la app. Planifica por deporte, sigue caminos populares o
+    directos, prefiere pavimento o tierra y muestra su mapa de calor y los
+    segmentos. Crea rutas a partir de archivos GPX y exporta GPX y TCX. Sus
+    indicaciones de audio giro a giro sirven para carrera, caminata y
+    senderismo, y las rutas se pueden guardar para usarlas sin conexión.
+  </p>
+  <h2>Ride with GPS y Plotaroute</h2>
+  <p>
+    Ride with GPS está hecho para el ciclismo. Su planificador muestra los tipos
+    de superficie y el perfil de elevación, crea hojas de indicaciones, imprime
+    mapas en PDF y exporta recorridos TCX y FIT. Su app tiene navegación por voz
+    y mapas sin conexión, y Route Conditions muestra el pronóstico del viento y
+    alertas meteorológicas para una ruta. Los clubes comparten una biblioteca de
+    rutas.
+  </p>
+  <p>
+    Plotaroute es un sitio web de rutas para caminar, correr e ir en bicicleta,
+    con muchas herramientas de edición, superficie, estadísticas de elevación y
+    guías impresas de la ruta. Su app para el teléfono sigue la ruta con
+    navegación por voz en fase beta, y sus clubes y foros comparten rutas
+    públicas.
+  </p>
+  <h2>Cómo elegir</h2>
+  <ul>
+    <li>
+      Para planificar en el navegador, ver el clima, la elevación, la superficie
+      y los puntos de cruce a lo largo de la ruta y llevártela como archivo,
+      impresa o en un enlace: Nautavo.
+    </li>
+    <li>
+      Para navegar con voz y mapas sin conexión en el teléfono: Komoot o Ride
+      with GPS.
+    </li>
+    <li>Para entrenar y seguir una red social: Strava.</li>
+    <li>
+      Para disponer de muchas herramientas de edición en un sitio web:
+      Plotaroute.
+    </li>
+  </ul>
+  <h2>Cómo hicimos la comparación</h2>
+  <p>
+    Cada función se comprobó en el sitio oficial y en las páginas de ayuda de
+    cada servicio en diciembre de 2026. Las funciones cambian, así que
+    compruébalas en el propio servicio antes de elegir. Esta comparativa la
+    escribió Nautavo.
+  </p>
+  <h2>Preguntas frecuentes</h2>
+  <Faq questions={faq.es} />
+</article>

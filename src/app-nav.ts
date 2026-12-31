@@ -23,6 +23,12 @@ export const AREA_LOOKS: Record<NavArea, { icon: IconName; label: string }> = {
   help: { icon: 'help', label: 'Help' },
   changelog: { icon: 'news', label: "What's new" },
 };
+/** All the navigation says, in English. */
+export const NAV_WORDS = [
+  ...Object.values(AREA_LOOKS).map(({ label }) => label),
+  'More',
+  'Main',
+];
 /** Whether the navigation has a place for `area`. */
 export const inNav = (area: string): area is NavArea =>
   Object.hasOwn(AREA_LOOKS, area);

@@ -15,8 +15,8 @@ Related issue: <!-- #123, or "none" -->
 
 - [ ] UI text changes are in `src/translations/`, checked in both language directions (or not applicable).
 - [ ] The README is updated and the help (`src/articles/help/`) reflects any behavior change (or not applicable).
-- [ ] User-visible changes have an entry in `CHANGELOG.md`, and those that meet the criteria of `docs/INTERFACE.md` (What the public site says) also one in both languages of What's new (`src/articles/changelog/`) (or not applicable).
-- [ ] SEO checked: metadata in both languages, `src/seo.ts`, sitemap entries and `lastmod`, still accurate for this change (or not applicable; say why it changed or not).
+- [ ] User-visible changes have an entry in `CHANGELOG.md`, and those that meet the criteria of `docs/INTERFACE.md` (What the public site says) also one in every language of What's new (`src/articles/changelog/`) (or not applicable).
+- [ ] SEO checked: metadata in every language, `src/seo.ts`, sitemap entries and `lastmod`, still accurate for this change (or not applicable; say why it changed or not).
 - [ ] Service, privacy and credit texts are updated for new or changed external services (or not applicable).
 - [ ] Consistency reviewed on the diff: no copied blocks, no names borrowed from another feature, no duplicated test helpers; findings and fixes listed above.
 - [ ] No UI screenshots, temporary build output or test reports are committed (screenshots may be attached here; official assets the project generates and versions are allowed).

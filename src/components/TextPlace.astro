@@ -1,0 +1,41 @@
+---
+import type { TranslatedLanguage } from '../languages';
+import { partId } from '../languages';
+import { PLACE } from '../page-text';
+import { pageTexts, type SeoPage } from '../seo';
+
+// The place of a page's article in another language, whose text is in a file
+// of its own (PageText.astro) that src/help.ts puts here. It shows as it is
+// only at the article's address without JavaScript (src/style.css), and in the
+// app of a tab opened before the texts were apart, which reads this page.
+interface Props {
+  page: SeoPage;
+  language: TranslatedLanguage;
+}
+const { page, language } = Astro.props;
+/** What says how to read it: the text before the link, the link and the rest. */
+const HOW: Record<TranslatedLanguage, [string, string, string]> = {
+  'pt-BR': [
+    'Para ler este texto em português, ',
+    'abra a página em uma nova aba',
+    ', com o JavaScript do navegador ativado.',
+  ],
+  es: [
+    'Para leer este texto en español, ',
+    'abre la página en una pestaña nueva',
+    ', con el JavaScript del navegador activado.',
+  ],
+};
+const [before, open, after] = HOW[language];
+const title = pageTexts(page, language)[0].replace(/^Nautavo: /, '');
+---
+
+<article
+  lang={language}
+  id={partId(page, language)}
+  {...{ [PLACE]: '' }}
+  hidden
+>
+  <h1>{title}</h1>
+  <p>{before}<a href="" target="_blank" rel="noopener">{open}</a>{after}</p>
+</article>

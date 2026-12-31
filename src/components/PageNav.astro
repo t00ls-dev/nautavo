@@ -1,9 +1,9 @@
 ---
 import type { SeoPage } from '../seo';
-import PageWords from './PageWords.astro';
 
 // The app's main navigation (src/app-nav.ts) on the pages opened on their own,
 // its areas as links to their addresses, with the page's own place marked.
+// src/help.ts writes its words (`NAV_WORDS`) in the page's language.
 interface Props {
   page: SeoPage;
 }
@@ -12,16 +12,6 @@ const { page } = Astro.props;
 const here = (area: string) => (area === page ? 'page' : undefined);
 // On phones both are in More.
 const inMore = page === 'help' || page === 'changelog';
-/** The words below, which src/help.ts writes in the page's language. */
-const words = [
-  'Plan',
-  'Saved',
-  'My account',
-  'Settings',
-  'Help',
-  "What's new",
-  'More',
-];
 ---
 
 <nav id="app-nav" class="app-nav" aria-label="Main">
@@ -59,4 +49,3 @@ const words = [
     >What's new</a
   >
 </div>
-<PageWords page={page} sources={words} />

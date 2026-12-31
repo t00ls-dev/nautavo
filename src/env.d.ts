@@ -20,6 +20,8 @@ interface ImportMetaEnv {
   readonly TESTED: boolean;
   /** The address of the app's page's own script (src/app/first.ts). */
   readonly FIRST_SCRIPT: string;
+  /** The address of the other pages' own (src/text-first.ts). */
+  readonly TEXT_SCRIPT: string;
 }
 declare module 'jsdom' {
   export class JSDOM {

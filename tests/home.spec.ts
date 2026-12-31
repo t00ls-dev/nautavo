@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { defaults, encodeState, encodeStateV1, decodeState } from '../src/core';
+import { languageQuery, languages } from '../src/languages';
 import { closeNetwork, previewBase, routeReady } from './app-helpers';
 
 test('the home works without JavaScript and links straight to Plan', async ({
@@ -75,7 +76,7 @@ for (const [query, carried] of [
   });
 
 for (const width of [320, 360, 390, 430, 1440]) {
-  for (const language of ['en-US', 'pt-BR'] as const) {
+  for (const language of languages) {
     test(`home fits at ${width}px in ${language} and loads only its own files`, async ({
       page,
     }) => {
@@ -89,15 +90,10 @@ for (const width of [320, 360, 390, 430, 1440]) {
       });
       page.on('request', (request) => requests.push(request.url()));
       await page.goto(`${previewBase}?lang=${language}`);
-      await expect(page.locator('html')).toHaveAttribute(
-        'lang',
-        language === 'pt-BR' ? 'pt-BR' : 'en-US',
-      );
+      await expect(page.locator('html')).toHaveAttribute('lang', language);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         'href',
-        language === 'pt-BR'
-          ? 'https://nautavo.com/?lang=pt-BR'
-          : 'https://nautavo.com/',
+        `https://nautavo.com/${languageQuery(language)}`,
       );
       for (const tab of ['plan', 'grade', 'weather', 'surface']) {
         await page.locator(`#tab-${tab}`).click();

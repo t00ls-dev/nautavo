@@ -47,6 +47,13 @@ const WORDS = {
     plan: ['Nautavo: Planejador de rotas e exportação GPX', 'Planeje uma rota'],
     saved: ['Nautavo: Salvos', 'Salvos'],
   },
+  es: {
+    plan: [
+      'Nautavo: Planificador de rutas y exportación GPX',
+      'Planifica una ruta',
+    ],
+    saved: ['Nautavo: Guardados', 'Guardados'],
+  },
 } as const;
 type Language = keyof typeof WORDS;
 /** What a part of the page that cannot load says. */
@@ -130,6 +137,8 @@ for (const { how, language, locale, query, kept } of [
     query: '?lang=pt-BR',
   },
   { how: 'of the device', language: 'pt-BR', locale: 'pt-BR', query: '' },
+  { how: 'of its address', language: 'es', locale: 'en-US', query: '?lang=es' },
+  { how: 'of the device', language: 'es', locale: 'es-MX', query: '' },
   {
     how: 'chosen before',
     language: 'en-US',
@@ -166,10 +175,7 @@ for (const { how, language, locale, query, kept } of [
           await expect(page.locator(TITLE[area])).toHaveText(heading);
           await expect(page.locator(TITLE[area])).toBeInViewport();
           await expect(page).toHaveTitle(title);
-          await expect(page.locator('html')).toHaveAttribute(
-            'lang',
-            language === 'pt-BR' ? 'pt-BR' : 'en-US',
-          );
+          await expect(page.locator('html')).toHaveAttribute('lang', language);
           await page.evaluate(() => document.fonts.ready);
           const look = async () => ({
             words: await page.locator('#app-nav, #sheet').allInnerTexts(),

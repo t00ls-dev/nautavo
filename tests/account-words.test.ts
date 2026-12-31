@@ -68,20 +68,30 @@ describe("the sync's line", () => {
 });
 
 describe("Sync now's note", () => {
-  it('says why a sync left something unconfirmed, in both languages', () => {
+  it('says why a sync left something unconfirmed, in every language', () => {
     const words = {
-      failed: ['Did not finish. Try again.', 'Não terminou. Tente de novo.'],
+      failed: [
+        'Did not finish. Try again.',
+        'Não terminou. Tente de novo.',
+        'No terminó. Inténtalo de nuevo.',
+      ],
       limited: [
         'Too many requests. Try later.',
         'Muitos pedidos. Tente depois.',
+        'Demasiadas solicitudes. Inténtalo más tarde.',
       ],
       'other-tab': [
         'Another tab was syncing',
         'Outra aba estava sincronizando',
+        'Otra pestaña estaba sincronizando',
       ],
-      changes: ['Some changes not synced', 'Há alterações não sincronizadas'],
-    } satisfies Record<SyncReason, [string, string]>;
-    for (const [reason, [en, pt]] of Object.entries(words)) {
+      changes: [
+        'Some changes not synced',
+        'Há alterações não sincronizadas',
+        'Hay cambios sin sincronizar',
+      ],
+    } satisfies Record<SyncReason, [string, string, string]>;
+    for (const [reason, [en, pt, es]] of Object.entries(words)) {
       const note = syncNote(
         account(EARLIER),
         ended(reason as SyncReason),
@@ -89,6 +99,7 @@ describe("Sync now's note", () => {
       );
       expect(note).toBe(en);
       expect(translate(en, 'pt-BR')).toBe(pt);
+      expect(translate(en, 'es')).toBe(es);
     }
   });
 

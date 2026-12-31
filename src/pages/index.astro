@@ -4,14 +4,20 @@ import style from '../home/home.css?url';
 import icon from '../brand/icon.svg?url';
 import wordmark from '../brand/wordmark.svg?url';
 import { homeImage } from '../home/images';
-import PageWords from '../components/PageWords.astro';
-import { DEFAULT_LANGUAGE, type TranslatedLanguage } from '../languages';
+import PageText from '../components/PageText.astro';
+import {
+  DEFAULT_LANGUAGE,
+  translatedLanguages,
+  type TranslatedLanguage,
+} from '../languages';
+import { home as es } from '../translations/es/home';
 import { home as ptBR } from '../translations/pt-BR/home';
 
 /** What the page says, by language: its own words, which the app does not
  * have, or has with another meaning. */
 const words: Record<TranslatedLanguage, Record<string, string>> = {
   'pt-BR': ptBR,
+  es,
 };
 const terrain = (format: string) =>
   [1800, 2600, 3600]
@@ -23,6 +29,8 @@ const terrain = (format: string) =>
 <html lang={DEFAULT_LANGUAGE}>
   <head>
     <meta charset="utf-8" />
+    {/* Before the stylesheet, which it would wait for. */}
+    <script is:inline src={import.meta.env.TEXT_SCRIPT}></script>
     <Head page="home" type="website" />
     <link rel="stylesheet" href={style} />
     <script src="../home/home.ts"></script>
@@ -428,6 +436,8 @@ const terrain = (format: string) =>
         </nav>
       </div>
     </footer>
-    <PageWords page="home" words={words} />
+    {translatedLanguages.map((language) => (
+      <PageText page="home" language={language} words={words[language]} />
+    ))}
   </body>
 </html>

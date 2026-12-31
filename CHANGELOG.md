@@ -2,7 +2,7 @@
 
 All notable user-visible changes to [Nautavo](https://nautavo.com/) are documented in this file, by the date of their merge and by kind, as in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Internal changes (CI, dependencies, tests and repository documentation) are not listed.
 
-The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page and those of the months before it (`src/articles/changelog/` and its neighbors) show only the new features and improvements among them that matter most to who uses the site, in short words, in English and Portuguese (`docs/INTERFACE.md`, What the public site says). This file keeps the complete record.
+The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page and those of the months before it (`src/articles/changelog/` and its neighbors) show only the new features and improvements among them that matter most to who uses the site, in short words, in each language of the site (`docs/INTERFACE.md`, What the public site says). This file keeps the complete record.
 
 ## 2026-12-31
 
@@ -10,8 +10,11 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 - The new home page introduces route planning with an example map and screenshots. Select Plan a route to open the planner.
 
+- Nautavo is in Spanish too, neutral for every country: the whole app, its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Español, and a device in Spanish opens in it by itself; its addresses end in `?lang=es`. Units go on following the device, not the language.
+
 ### Changed
 
+- Each page of text loads its text in the language in use alone, so Help is about half its earlier size. Without JavaScript, these pages are now in English only: an address of a part in Portuguese (`help#help-pt`) then shows a line in Portuguese with the way to the page.
 - The addresses in Portuguese now end in `?lang=pt-BR`, and English is `?lang=en-US` where an address needs to say it. `?lang=pt` and `?lang=en` no longer choose the language: those links open the same page and the same route, in the language of the route's link, of your Settings or of your device. The language you chose stays.
 - When signing in, every whole code signs you in at its sixth digit, typed or pasted, also after one was refused. Confirm code left the sign-in, and Paste code left My account; pasting in the boxes works as before. New code has an icon, and no box around it until it is pressed.
 - When deleting the account, a whole code is checked by itself too, with no Confirm code. It only opens the last step: nothing is deleted before you type DELETE and tap Delete account.

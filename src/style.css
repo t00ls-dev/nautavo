@@ -4855,19 +4855,20 @@ dialog.nav-notice.account-delete-sheet::after {
 .help-page article {
   scroll-margin-top: 160px;
 }
-/* Without JavaScript, Help, What's new and its months show the article the
-   address names, or a part of it (`#help-pt`), and English otherwise. The
-   language itself is chosen only in Settings. */
+/* The words in English wait for those of the page's language
+   (src/text-first.ts). */
+html[data-text] .help-page :is(main, .app-nav) {
+  visibility: hidden;
+}
+/* Without JavaScript, the address of a text in another language (`#help-pt`)
+   shows what holds its place (src/components/TextPlace.astro), and any other
+   shows the English. The language itself is chosen only in Settings. */
 @media (scripting: none) {
   @supports selector(:has(a)) {
-    :is([data-page='help'], [data-page^='changelog'])
-      > main:has(> [hidden]:target, > [hidden] :target)
-      > article:not([hidden]) {
+    .help-page > main:has(> [data-place]:target) > article:not([data-place]) {
       display: none;
     }
-    :is([data-page='help'], [data-page^='changelog'])
-      > main
-      > article[hidden]:is(:target, :has(:target)) {
+    .help-page > main > [data-place]:target {
       display: block !important;
     }
   }

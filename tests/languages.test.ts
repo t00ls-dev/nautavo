@@ -32,6 +32,10 @@ describe('the control of the language', () => {
     '<button>PT / EN</button>',
     '<button>Change language</button>',
     '<a href="./help">Ver em português</a>',
+    '<a href="./help">Leer en español</a>',
+    '<button>Cambiar idioma</button>',
+    '<button>EN / PT / ES</button>',
+    '<a href="./help#help-es">Ayuda</a>',
     '<select aria-label="Language"><option>Auto</option></select>',
   ])('is found in %s', (html) => {
     expect(controls(html)).toHaveLength(1);
@@ -42,6 +46,7 @@ describe('the control of the language', () => {
     '<a href="#import-en">Import a file</a>',
     '<button>Center on Portugal</button>',
     '<article lang="pt-BR"><a href="./help#help-pt">Ajuda</a></article>',
+    '<article lang="es"><a href="./help#help-es">Ayuda</a></article>',
     '<select><option>Kilometers</option><option>Miles</option></select>',
   ])('is not taken for %s', (html) => {
     expect(controls(html)).toEqual([]);

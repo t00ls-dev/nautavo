@@ -5,12 +5,12 @@ import { REGION_PATH } from '../src/region.ts';
 import { OSRM_PATH, VALHALLA_PATH } from '../src/routing-proxy-format.ts';
 import { devSecurityHeaders } from '../src/security-headers.ts';
 import { TERRAIN_PATH } from '../src/terrain-format.ts';
-import { firstScript } from './pages.ts';
+import { FIRST_SCRIPTS, firstScript } from './pages.ts';
 import type { SiteProfile } from './profile.ts';
 
-/** Where the development server has the script of the app's page
- * (src/app/first.ts), which a build names by its contents. */
-export const FIRST_SCRIPT = '/first.js';
+/** Where the development server has the first script of each page, which a
+ * build names by its contents. */
+export const DEV_SCRIPTS = { app: '/first.js', text: '/text-first.js' };
 
 /** The rules of public/_redirects, which Cloudflare applies before its files. */
 const redirects = () =>
@@ -77,11 +77,18 @@ export function developmentServer(
     res.end();
   };
   const first: Connect.NextHandleFunction = (req, res, next) => {
-    if (address(req).pathname !== FIRST_SCRIPT) return next();
-    firstScript({ define, mode: 'development' }).then(({ code }) => {
-      res.setHeader('Content-Type', 'text/javascript');
-      res.end(code);
-    }, next);
+    const { pathname } = address(req);
+    const name = (['app', 'text'] as const).find(
+      (name) => DEV_SCRIPTS[name] === pathname,
+    );
+    if (!name) return next();
+    firstScript(FIRST_SCRIPTS[name], { define, mode: 'development' }).then(
+      ({ code }) => {
+        res.setHeader('Content-Type', 'text/javascript');
+        res.end(code);
+      },
+      next,
+    );
   };
   const headers: Connect.NextHandleFunction = (_, res, next) => {
     for (const [name, value] of Object.entries(devSecurityHeaders(sources)))

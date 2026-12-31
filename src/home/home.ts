@@ -7,12 +7,12 @@ import {
   t,
   withLanguage,
 } from '../language';
-import { readPageWords } from '../page-words';
+import { pageText, showText } from '../page-text';
 import { updateSeo } from '../seo';
 import W from './world';
 import { homeImage } from './images';
 
-function home() {
+async function home() {
   const $ = <T extends Element = HTMLElement>(selector: string) =>
     document.querySelector<T>(selector)!;
   const all = <T extends Element = HTMLElement>(selector: string) => [
@@ -24,8 +24,7 @@ function home() {
     return;
   }
   const asked = askedLanguage();
-  const lang = asked ?? preferredLanguage();
-  readPageWords(lang);
+  const { shown: lang } = await pageText('home', asked ?? preferredLanguage());
   updateSeo(lang, 'home');
   all<HTMLAnchorElement>('a[href^="/"]').forEach((link) => {
     link.search = withLanguage(
@@ -40,6 +39,7 @@ function home() {
       e.src = homeImage(`${e.dataset.img}-${lang}.webp`);
     });
   }
+  showText();
   const names = ['Station', 'Viewpoint', 'Lake', 'Lighthouse'].map(t);
   const world = $('#world'),
     hero = $('.hero'),
@@ -207,4 +207,4 @@ function home() {
   choose(tabs[0]);
 }
 
-home();
+void home();

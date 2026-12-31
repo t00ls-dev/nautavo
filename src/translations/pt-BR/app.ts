@@ -56,8 +56,8 @@ const pt: Record<string, string> = {
   Navigate: 'Navegar',
   'Start navigation': 'Iniciar navegação',
   'End navigation': 'Sair da navegação',
-  End: 'Sair',
-  Stop: 'Parar',
+  End: 'Sair', // A waypoint of a file without a name.
+  Stop: 'Parada',
   Navigation: 'Navegação',
   'Before you go': 'Antes de sair',
   'Navigation is still being tested and can go wrong, especially without signal. For long trips, you can':

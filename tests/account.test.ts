@@ -177,6 +177,20 @@ describe('account routes', () => {
     expect(await count('session')).toBe(0);
   });
 
+  it('write the email in Spanish for any country that speaks it', async () => {
+    await ask('/api/auth/email-otp/send-verification-otp', {
+      body: { email: 'ana@example.com', type: 'sign-in' },
+      headers: {
+        [TURNSTILE_HEADER]: PASS,
+        'Accept-Language': 'es-MX,es;q=0.9',
+      },
+    });
+    expect(sent[0].subject).toBe(
+      `${lastCode()} es tu código de verificación de Nautavo`,
+    );
+    expect(sent[0].html).toContain('lang="es"');
+  });
+
   it('write the email in Portuguese when the request asks for it', async () => {
     await ask('/api/auth/email-otp/send-verification-otp', {
       body: { email: 'ana@example.com', type: 'sign-in' },
@@ -192,15 +206,28 @@ describe('account routes', () => {
   });
 
   it('write the email to read whole with images blocked, without links, scripts or tracking', async () => {
-    for (const [language, accept, expiry] of [
-      ['en-US', 'en-US', 'It expires in 10 minutes and works once.'],
-      ['pt-BR', 'pt-BR', 'Ele vale por 10 minutos e funciona uma vez.'],
+    for (const [language, expiry, ignore] of [
+      [
+        'en-US',
+        'It expires in 10 minutes and works once.',
+        'If you did not ask for it, ignore this email.',
+      ],
+      [
+        'pt-BR',
+        'Ele vale por 10 minutos e funciona uma vez.',
+        'Se você não pediu, ignore este e-mail.',
+      ],
+      [
+        'es',
+        'Caduca en 10 minutos y sirve una sola vez.',
+        'Si no lo pediste, ignora este correo.',
+      ],
     ] as const) {
       sent.length = 0;
       await passCodeWait();
       await ask('/api/auth/email-otp/send-verification-otp', {
         body: { email: 'ana@example.com', type: 'sign-in' },
-        headers: { [TURNSTILE_HEADER]: PASS, 'Accept-Language': accept },
+        headers: { [TURNSTILE_HEADER]: PASS, 'Accept-Language': language },
       });
       const { html, text } = sent[0];
       const code = lastCode();
@@ -210,11 +237,7 @@ describe('account routes', () => {
       expect(text).toContain(`\n${code}\n`);
       for (const body of [html, text]) {
         expect(body).toContain(expiry);
-        expect(body).toContain(
-          language === 'pt-BR'
-            ? 'Se você não pediu, ignore este e-mail.'
-            : 'If you did not ask for it, ignore this email.',
-        );
+        expect(body).toContain(ignore);
       }
       expect(html).toContain(`lang="${language}"`);
       // The logo, named by its alt, and Navi, decorative: the site's own
@@ -276,6 +299,28 @@ describe('account routes', () => {
       share: 'Não compartilhe este código.',
       ignore:
         'Se você não pediu, ignore este e-mail: sua conta continua como está.',
+    },
+    {
+      why: 'sign-in',
+      language: 'es',
+      subject: '012345 es tu código de verificación de Nautavo',
+      purpose: 'Tu código de verificación para iniciar sesión en Nautavo:',
+      lead: 'Escribe este código en la pantalla de inicio de sesión de Nautavo.',
+      expiry: 'Caduca en 10 minutos y sirve una sola vez.',
+      share: 'No compartas este código.',
+      ignore: 'Si no lo pediste, ignora este correo.',
+    },
+    {
+      why: 'deletion',
+      language: 'es',
+      subject:
+        '012345 es tu código de verificación para eliminar tu cuenta de Nautavo',
+      purpose: 'Tu código de verificación para eliminar tu cuenta de Nautavo:',
+      lead: 'Escribe este código en Nautavo. La cuenta solo se elimina en el último paso.',
+      expiry: 'Caduca en 10 minutos y sirve una sola vez.',
+      share: 'No compartas este código.',
+      ignore:
+        'Si no lo pediste, ignora este correo: tu cuenta sigue como está.',
     },
   ] as const)(
     'give the six digits alone in both parts of the $why email, in $language',

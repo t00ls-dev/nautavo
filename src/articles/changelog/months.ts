@@ -7,9 +7,11 @@ export const MONTHS: ({ page: string } & Record<Language, string>)[] = [
     page: 'changelog-2026-11',
     'en-US': 'November 2026',
     'pt-BR': 'novembro de 2026',
+    es: 'noviembre de 2026',
   },
 ];
 export const EARLIER: Record<Language, string> = {
   'en-US': 'Earlier changes:',
   'pt-BR': 'Mudanças anteriores:',
+  es: 'Cambios anteriores:',
 };

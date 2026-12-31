@@ -1,7 +1,8 @@
 import {
   askedLanguage,
+  DEFAULT_LANGUAGE,
+  isTranslated,
   type Language,
-  languages,
   otherParameters,
   pageQuery,
   partId,
@@ -18,7 +19,7 @@ import { waveOnce } from './navi-wave';
 import { AREA_LOOKS, navControl, opensElsewhere, setupMore } from './app-nav';
 import { watchInput } from './focus-ring';
 import { linkPages, openSection } from './page-links';
-import { readPageWords } from './page-words';
+import { pageText, showText } from './page-text';
 import './style.css';
 // Shared by the separate pages: help, What's new, the comparisons, the guides,
 // privacy and terms, each named by its body's data-page.
@@ -37,6 +38,9 @@ const page =
   PAGES.find((name) => name === document.body.dataset.page) ?? 'help';
 /** The address's language, or the one chosen in Settings. */
 const language: Language = askedLanguage() ?? preferredLanguage();
+/** The one the page shows: English until the text in `language` came, and
+ * still if it could not. The address and the links keep `language`. */
+let shown: Language = DEFAULT_LANGUAGE;
 /** The words of the main navigation, in English, with where each shows. */
 const navWords: [HTMLElement, string][] = [];
 /**
@@ -62,32 +66,44 @@ function setupNav() {
  */
 function namedPart(): string | undefined {
   const name = partOf(location.hash);
-  return name && optionalById(partId(name, language))?.closest('article')
+  return name && optionalById(partId(name, shown))?.closest('article')
     ? name
     : undefined;
+}
+/** Puts in the page its article in `shown` and what it tells search engines,
+ * in place of those of its HTML. */
+function putText(content: DocumentFragment) {
+  const schema = content.querySelector('script');
+  if (schema)
+    document
+      .querySelector('script[type="application/ld+json"]')!
+      .replaceWith(schema);
+  document
+    .querySelector('main')!
+    .replaceChildren(content.querySelector('article')!);
 }
 /** Shows the page in its language, with the route in `hash` in its address
  * and its links. */
 function apply(hash: string) {
-  const lang = language;
-  document.documentElement.lang = lang;
-  for (const other of languages) $(partId(page, other)).hidden = other !== lang;
-  updateSeo(lang, page);
+  document.documentElement.lang = shown;
+  updateSeo(shown, page);
   for (const [label, word] of navWords) {
-    label.textContent = translate(word, lang);
+    label.textContent = translate(word, shown);
     label.closest('a, button')?.setAttribute('aria-label', label.textContent);
   }
-  linkPages(lang, hash);
+  $('app-nav').ariaLabel = translate('Main', shown);
+  $('more-menu').ariaLabel = translate('More', shown);
+  linkPages(language, hash);
   history.replaceState(
     history.state,
     '',
     location.pathname +
-      withLanguage(otherParameters(location.search), pageQuery(lang)) +
+      withLanguage(otherParameters(location.search), pageQuery(language)) +
       hash,
   );
 }
 document.addEventListener('click', (event) => {
-  if (!opensElsewhere(event)) openSection(event, language);
+  if (!opensElsewhere(event)) openSection(event, shown);
 });
 // `?section=elevation` opens the help at that section in the chosen language;
 // the hash is reserved for the route the way back to the planner keeps.
@@ -95,34 +111,47 @@ const section = new URLSearchParams(location.search).get('section');
 // Reloaded where the planner had shown it (src/app-pages.ts), this page has the
 // planner's entries of the history as its own: going to one loads it.
 const address = location.pathname;
-// A hash typed in the address, or Back from a section opened before this script
-// ran, keeps the page: its links take the hash the address has now.
-addEventListener('popstate', () => {
-  if (location.pathname !== address) {
-    location.reload();
-    return;
-  }
-  const part = namedPart();
-  apply(part ? '' : location.hash);
-  if (part) $(partId(part, language)).scrollIntoView();
-});
-const named = namedPart();
+/** Shows the page once its text is here. */
+function start() {
+  // A hash typed in the address, or Back from a section opened before this
+  // script ran, keeps the page: its links take the hash the address has now.
+  addEventListener('popstate', () => {
+    if (location.pathname !== address) {
+      location.reload();
+      return;
+    }
+    const part = namedPart();
+    apply(part ? '' : location.hash);
+    if (part) $(partId(part, shown)).scrollIntoView();
+  });
+  const named = namedPart();
+  apply(named ? '' : location.hash);
+  showText();
+  startAnalytics();
+  document
+    .querySelectorAll<HTMLImageElement>('img[data-wave]')
+    .forEach(waveOnce);
+  const opened =
+    named ?? (section && /^[a-z-]{1,40}$/.test(section) ? section : undefined);
+  const showOpened = () =>
+    opened && optionalById(partId(opened, shown))?.scrollIntoView();
+  if (opened) showOpened();
+  // After a tap before this script ran, the browser goes back to the top at the
+  // end of the document, before its next frame. It is put right in that frame,
+  // not once the page has loaded, when the reader may be elsewhere.
+  if (named)
+    requestAnimationFrame(() => {
+      if (scrollY === 0) showOpened();
+    });
+}
 setupNav();
-readPageWords(language);
-apply(named ? '' : location.hash);
 markHomeScreenApp();
 removeServiceWorker();
-startAnalytics();
-document.querySelectorAll<HTMLImageElement>('img[data-wave]').forEach(waveOnce);
-const opened =
-  named ?? (section && /^[a-z-]{1,40}$/.test(section) ? section : undefined);
-const showOpened = () =>
-  opened && optionalById(partId(opened, language))?.scrollIntoView();
-if (opened) showOpened();
-// After a tap before this script ran, the browser goes back to the top at the
-// end of the document, before its next frame. It is put right in that frame,
-// not once the page has loaded, when the reader may be elsewhere.
-if (named)
-  requestAnimationFrame(() => {
-    if (scrollY === 0) showOpened();
+// In the language of its HTML the page waits for nothing.
+if (isTranslated(language))
+  void pageText(page, language).then((text) => {
+    ({ shown } = text);
+    if (text.content) putText(text.content);
+    start();
   });
+else start();

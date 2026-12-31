@@ -1,3 +1,8 @@
+/* The words in English wait for those of the page's language
+   (src/text-first.ts). */
+html[data-text] body {
+  visibility: hidden;
+}
 /* The tokens, the navigation and the brand are those of src/style.css. */
 :root {
   font-family:

@@ -1,0 +1,695 @@
+---
+import navi from '../../brand/navi.webp?url';
+---
+
+<article lang="es" id="help-es" class="help-article">
+  <h1>Ayuda</h1>
+  <p>
+    En la página de inicio, selecciona Planificar ruta para abrir el
+    planificador.
+  </p>
+  <p>
+    Consulta las <a href="./changelog" data-page-link>Novedades</a> para ver los
+    cambios recientes.
+  </p>
+  <nav class="help-index" aria-label="Contenido">
+    <ul>
+      <li>
+        <a href="#start-es" data-section="start">Empieza aquí</a>
+        <ul>
+          <li><a href="#create-es" data-section="create">Crear una ruta</a></li>
+          <li><a href="#saved-es" data-section="saved">Rutas guardadas</a></li>
+          <li>
+            <a href="#gpx-es" data-section="gpx"
+              >Exportar y compartir una ruta</a
+            >
+          </li>
+          <li>
+            <a href="#import-es" data-section="import">Importar un archivo</a>
+          </li>
+          <li>
+            <a href="#account-es" data-section="account"
+              >Cuenta y sincronización</a
+            >
+          </li>
+        </ul>
+      </li>
+      <li>
+        <a href="#tasks-es" data-section="tasks">Tareas comunes</a>
+        <ul>
+          <li>
+            <a href="#main-roads-es" data-section="main-roads"
+              >Elegir vías principales</a
+            >
+          </li>
+          <li><a href="#time-es" data-section="time">Tiempo de viaje</a></li>
+          <li>
+            <a href="#weather-es" data-section="weather">Salida y clima</a>
+          </li>
+          <li>
+            <a href="#elevation-es" data-section="elevation">Elevación</a>
+          </li>
+          <li><a href="#navigate-es" data-section="navigate">Navegar</a></li>
+          <li>
+            <a href="#travel-es" data-section="travel">Simular recorrido</a>
+          </li>
+          <li>
+            <a href="#activities-es" data-section="activities"
+              >Actividades grabadas</a
+            >
+          </li>
+          <li>
+            <a href="#image-es" data-section="image">Compartir una imagen</a>
+          </li>
+          <li>
+            <a href="#print-es" data-section="print">Imprimir una ruta</a>
+          </li>
+        </ul>
+      </li>
+      <li>
+        <a href="#analyses-es" data-section="analyses">La ruta en detalle</a>
+        <ul>
+          <li>
+            <a href="#layers-es" data-section="layers">Capas y análisis</a>
+          </li>
+          <li><a href="#attention-es" data-section="attention">Atención</a></li>
+          <li><a href="#surface-es" data-section="surface">Superficie</a></li>
+          <li>
+            <a href="#crossings-es" data-section="crossings">Puntos de cruce</a>
+          </li>
+          <li><a href="#shoulder-es" data-section="shoulder">Arcén</a></li>
+          <li>
+            <a href="#daylight-es" data-section="daylight">Luz del día</a>
+          </li>
+        </ul>
+      </li>
+      <li>
+        <a href="#controls-es" data-section="controls">Controles y ajustes</a>
+        <ul>
+          <li><a href="#map-es" data-section="map">Mapa y ubicación</a></li>
+          <li>
+            <a href="#touch-es" data-section="touch"
+              >Pantalla táctil y sugerencias</a
+            >
+          </li>
+          <li>
+            <a href="#units-es" data-section="units">Unidades y deshacer</a>
+          </li>
+          <li><a href="#lock-es" data-section="lock">Bloquear edición</a></li>
+          <li><a href="#settings-es" data-section="settings">Ajustes</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="#about-es" data-section="about">Servicios y privacidad</a>
+        <ul>
+          <li>
+            <a href="#privacy-es" data-section="privacy"
+              >Servicios públicos y privacidad</a
+            >
+          </li>
+          <li>
+            <a href="#credits-es" data-section="credits"
+              >Créditos y licencias</a
+            >
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
+  <h2 id="start-es">Empieza aquí</h2>
+  <div class="help-navi">
+    <div>
+      <p class="help-navi-hello">Hola, soy Navi</p>
+      <h3 id="create-es">Crear una ruta</h3>
+      <p class="help-navi-lead">
+        Marca el inicio y el destino. Después, ajusta el camino a tu manera.
+      </p>
+    </div>
+    <img
+      class="help-navi-art"
+      src={navi}
+      width="288"
+      height="362"
+      alt=""
+      data-wave
+    />
+  </div>
+  <p>
+    Escribe una dirección o coordenadas en Inicio y Destino y elige una
+    sugerencia, o presiona Enter para buscar. La ruta se calcula sola, y de
+    nuevo después de cada cambio. Si un cálculo falla, toca Intentar de nuevo.
+  </p>
+  <p>
+    El campo que estás usando también ofrece Mi ubicación, Elegir en el mapa y
+    tus lugares favoritos. En una computadora, un clic en el mapa define el
+    siguiente punto vacío.
+  </p>
+  <ul>
+    <li>Mover un punto: arrastra su marcador.</li>
+    <li>
+      Pasar por otra vía: arrastra la línea de la ruta; en pantallas táctiles,
+      toca antes la línea. Así se agrega una parada en ese lugar.
+    </li>
+    <li>Agregar una parada: toca Agregar parada.</li>
+    <li>
+      Cambiar el orden: con tres puntos o más, arrastra el control ≡ que está
+      junto al campo.
+    </li>
+    <li>
+      Quitar una parada: toca la × que está junto al campo, o arrastra el
+      marcador hasta la papelera del mapa.
+    </li>
+    <li>
+      Volver al inicio: Ida y vuelta agrega el camino de regreso. Invertir
+      cambia el sentido.
+    </li>
+    <li>
+      Cambiar de idea: Deshacer y Rehacer están en las herramientas del mapa.
+    </li>
+  </ul>
+  <p>
+    Número no encontrado significa que la búsqueda no confirmó el número. Elige
+    el lugar y marca el punto exacto en el mapa.
+  </p>
+  <p>
+    Los puntos muy cercanos comparten un marcador. Tócalo para elegir uno de
+    ellos.
+  </p>
+  <h3 id="saved-es">Rutas guardadas</h3>
+  <p>
+    Toca Guardar ruta y ponle un nombre. Ninguna ruta se guarda sola: después de
+    cambiar una ruta guardada, toca Actualizar ruta.
+  </p>
+  <p>
+    Guardados tiene dos pestañas, Rutas y Lugares favoritos. Toca un nombre para
+    abrir la ruta o para ver el lugar en el mapa. La papelera elimina, y durante
+    unos segundos puedes usar Deshacer.
+  </p>
+  <p>
+    Para un lugar que usas a menudo, toca Agregar favorito en Lugares favoritos.
+    A partir de entonces aparece en la búsqueda de todos los puntos.
+  </p>
+  <p>
+    Las rutas y los lugares guardados se quedan en este navegador, y borrar sus
+    datos puede eliminarlos. Guardar copia, en Ajustes, guarda todo en una copia
+    de seguridad, un archivo que Importar copia lee en este dispositivo o en
+    otro. Una <a href="#account-es" data-section="account">cuenta</a> mantiene
+    los datos sincronizados entre los dispositivos.
+  </p>
+  <p>
+    Nautavo necesita conexión para abrirse. Si la pierdes con la página abierta,
+    aún puedes abrir una ruta guardada y descargarla en GPX.
+  </p>
+  <h3 id="gpx-es">Exportar y compartir una ruta</h3>
+  <p>
+    Para abrir un archivo, consulta
+    <a href="#import-es" data-section="import">Importar un archivo</a>. Para el
+    regreso, consulta Ida y vuelta en
+    <a href="#create-es" data-section="create">Crear una ruta</a>.
+  </p>
+  <p>Toca Exportar y elige lo que necesitas:</p>
+  <ul>
+    <li>
+      GPX: el trazado completo y tus paradas, para la mayoría de las apps y los
+      dispositivos.
+    </li>
+    <li>
+      TCX o FIT: el trazado con los giros, para ciclocomputadores y relojes que
+      los anuncian.
+    </li>
+    <li>
+      Copiar enlace: quien lo abre ve tus puntos, y la ruta se calcula de nuevo.
+    </li>
+    <li>
+      Imagen de la ruta: consulta
+      <a href="#image-es" data-section="image">Compartir una imagen</a>.
+    </li>
+    <li>
+      Imprimir ruta: consulta
+      <a href="#print-es" data-section="print">Imprimir una ruta</a>.
+    </li>
+  </ul>
+  <p>
+    Envía el archivo en lugar del enlace cuando importa el trazado exacto, como
+    el de un archivo importado, o cuando la ruta es demasiado larga para un
+    enlace.
+  </p>
+  <p>
+    Para incluir la elevación en el archivo, abre Elevación antes de exportar.
+  </p>
+  <p>
+    En los teléfonos que pueden compartir archivos, Compartir abre la ventana
+    del sistema para enviar o guardar el archivo.
+  </p>
+  <h3 id="import-es">Importar un archivo</h3>
+  <p>
+    Importar lee archivos GPX, FIT y TCX de hasta 10 MB, también dentro de un
+    .gz o .zip, como los que exportan Strava y Garmin Connect.
+  </p>
+  <p>
+    Un archivo con horas grabadas se abre como
+    <a href="#activities-es" data-section="activities">actividad grabada</a>.
+    Para planificar con él, toca Usar como ruta.
+  </p>
+  <p>
+    El trazado se queda como se grabó, y sus puntos de paso se convierten en
+    paradas, hasta 48. Editar un punto recalcula solo el trazado cercano.
+  </p>
+  <p>
+    Calcular ruta ajusta el trazado a las vías y elimina el ruido del GPS donde
+    ambos coinciden. Mantener el trazado grabado, o Deshacer, lo recupera. Los
+    tramos que no siguen ninguna vía quedan resaltados en el mapa.
+  </p>
+  <h3 id="account-es">Cuenta y sincronización</h3>
+  <p>
+    La cuenta sincroniza las rutas guardadas y los lugares favoritos entre tus
+    dispositivos. Las preferencias se quedan en cada dispositivo. Es para
+    personas de 18 años o más.
+  </p>
+  <p>
+    Para entrar, abre Mi cuenta, escribe tu correo electrónico y toca Iniciar
+    sesión. Después escribe o pega el código de 6 dígitos que recibiste; no hay
+    contraseña. Si el código no llega, Nuevo código envía otro después de 60
+    segundos.
+  </p>
+  <p>
+    Los cambios se sincronizan solos mientras tienes conexión. Para sincronizar
+    al momento, por ejemplo antes de cambiar de dispositivo, toca la fila del
+    correo.
+  </p>
+  <p>
+    Un aviso indica cuando una ruta o un lugar está solo en este dispositivo, y
+    Ver rutas explica por qué. La cuenta tiene espacio para 2000 KB; Guardar
+    copia conserva lo que no quepa.
+  </p>
+  <p>
+    En Privacidad, dentro de Mi cuenta, Descargar los datos de mi cuenta guarda
+    una copia de todo lo que contiene. Eliminar cuenta pide un código enviado a
+    tu correo y después la palabra ELIMINAR. Eliminar la cuenta o cerrar sesión
+    conserva las rutas en tus dispositivos.
+  </p>
+  <p>
+    La página de <a href="./privacy" data-page-link>privacidad</a> dice qué
+    guarda la cuenta.
+  </p>
+  <h2 id="tasks-es">Tareas comunes</h2>
+  <h3 id="main-roads-es">Elegir vías principales</h3>
+  <p>
+    En Opciones del viaje, Preferir vías principales favorece las carreteras y
+    Evitar vías sin pavimentar esquiva las que figuran así en el mapa. Las dos
+    vienen activadas, y cambiar una de ellas calcula la ruta de nuevo.
+  </p>
+  <p>
+    Ninguna de las dos es una garantía: una vía local puede ser el único acceso,
+    y una vía sin pavimentar puede no estar marcada en el mapa. Un aviso debajo
+    de la fila del viaje indica cuando la ruta puede pasar por vías sin
+    pavimentar, usa un ferri o se alarga mucho.
+  </p>
+  <p>
+    Las rutas y las indicaciones están pensadas para automóviles. A pie o en
+    bicicleta, comprueba si puedes usar cada vía.
+  </p>
+  <p>
+    Para pasar por una vía concreta, agrega una parada en ella o arrastra hasta
+    allí la línea de la ruta.
+  </p>
+  <h3 id="time-es">Tiempo de viaje</h3>
+  <p>
+    El tiempo y la llegada se calculan con la distancia y tu Velocidad media, en
+    Opciones del viaje. No incluyen paradas ni tráfico.
+  </p>
+  <p>
+    La velocidad empieza en 20 km/h (13 mph) y se queda en este dispositivo. Los
+    enlaces y las rutas guardadas no la incluyen.
+  </p>
+  <p>
+    Itinerario enumera los giros y las vías con sus distancias. Toca un paso
+    para verlo en el mapa.
+  </p>
+  <h3 id="weather-es">Salida y clima</h3>
+  <p>
+    Elige la Salida en Opciones del viaje, o deja activada Salida automática
+    para usar la próxima media hora. Clima muestra entonces el pronóstico para
+    la hora en que pasas por cada lugar, hasta 16 días, contando hoy. Para los
+    últimos 90 días, muestra estimaciones del tiempo que hizo.
+  </p>
+  <p>
+    Cada tarjeta muestra la hora, la temperatura, la lluvia y el viento respecto
+    a tu dirección, con el índice UV durante el día. Una etiqueta de color
+    indica el riesgo principal, como Lluvia fuerte. Toca una tarjeta para ver el
+    lugar en el mapa.
+  </p>
+  <p>
+    En el mapa, la flecha apunta hacia donde sopla el viento. El color indica la
+    fuerza: gris para ligero, ámbar para moderado y rojo para fuerte. Donde no
+    caben los iconos, uno de ellos muestra una cantidad +N: tócala o acerca el
+    mapa para verlos todos.
+  </p>
+  <p>
+    El pronóstico puede no captar chubascos locales, y las horas dependen de tus
+    paradas. Las alertas ayudan a planificar; no son avisos oficiales.
+  </p>
+  <h3 id="elevation-es">Elevación</h3>
+  <p>
+    Abre Elevación, una pestaña en el teléfono y un botón al pie del mapa en la
+    computadora, para ver el perfil y el desnivel positivo y negativo. Recorre
+    el gráfico para ver cada punto en el mapa.
+  </p>
+  <p>
+    Subidas enumera las subidas largas con su longitud, desnivel y pendiente.
+    Toca una para verla en el mapa; el icono de cumbre señala la más difícil.
+  </p>
+  <p>
+    Para consultar cualquier lugar, mantenlo presionado en el mapa, o haz clic
+    en él con el botón derecho, y elige Elevación aquí.
+  </p>
+  <p>
+    Un archivo importado con elevación usa la suya. El resto sale de un modelo
+    del terreno y es una estimación: puede fallar cerca de acantilados,
+    edificios, agua, túneles y puentes.
+  </p>
+  <h3 id="navigate-es">Navegar</h3>
+  <p>
+    La navegación es experimental y puede fallar, sobre todo sin señal. Los
+    navegadores dejan de seguirte con la pantalla apagada o la pestaña en
+    segundo plano, en especial Safari en iOS. Para trayectos largos, o lugares
+    con poca señal, exporta la ruta y síguela en una app o un dispositivo de
+    navegación. Apps de código abierto como OsmAnd y Organic Maps importan GPX y
+    funcionan sin conexión con mapas descargados.
+  </p>
+  <p>
+    En el teléfono, toca Navegar en el resumen de la ruta. Revisa la ruta antes
+    de salir, coloca el teléfono en un soporte a la vista, deja la pestaña
+    abierta y la pantalla encendida, y no uses el teléfono en movimiento.
+  </p>
+  <ul>
+    <li>Ver los próximos giros: toca la barra inferior.</li>
+    <li>Volver a seguir tu posición después de mover el mapa: toca Centrar.</li>
+    <li>
+      Escuchar las indicaciones: toca el botón del altavoz. En el iPhone,
+      desactiva el modo silencio; la voz pausa la música y los pódcasts. La voz
+      es la del navegador o la del sistema, y algunas voces se procesan en un
+      servicio remoto.
+    </li>
+    <li>
+      Volver a la ruta: una flecha apunta hacia ella en línea recta, no por las
+      vías; sigue las vías que llevan hasta allí. Con conexión, se calcula un
+      nuevo camino de vuelta después de 15 segundos; para seguir exactamente el
+      trayecto planificado, desactiva Recalcular fuera de la ruta en Ajustes.
+    </li>
+    <li>
+      Corregir la brújula: mueve el teléfono en forma de 8, lejos de metales e
+      imanes.
+    </li>
+    <li>
+      Continuar después de recargar la página: toca Continuar navegación antes
+      de que pasen 30 minutos.
+    </li>
+  </ul>
+  <p>La llegada se ajusta a tu ritmo real. No hay tráfico en tiempo real.</p>
+  <p>
+    Durante la navegación, tu posición nunca se guarda. Solo se envía para
+    calcular el camino de vuelta a la ruta.
+  </p>
+  <h3 id="travel-es">Simular recorrido</h3>
+  <p>
+    Simular recorrido, o Simular en el teléfono, muestra cómo se verá la
+    navegación antes de salir. Toca Reproducir y elige la velocidad, o arrastra
+    el control. No usa tu ubicación.
+  </p>
+  <h3 id="activities-es">Actividades grabadas</h3>
+  <p>
+    Un archivo GPX, FIT o TCX con horas grabadas se abre como actividad,
+    separada de la ruta que estás planificando. Muestra la distancia, los
+    tiempos y la velocidad, además de la frecuencia cardíaca, la cadencia, la
+    potencia y la temperatura que contenga el archivo.
+  </p>
+  <p>
+    Recorre los Gráficos para ver los valores en cada punto. Reproducir
+    actividad repite el recorrido en el mapa, y Datos visibles elige qué aparece
+    en la tarjeta. Colorear la ruta, en Capas y análisis, colorea el trazado
+    según la velocidad, la frecuencia cardíaca, la potencia o la pendiente.
+  </p>
+  <p>
+    Usar como ruta la convierte en una ruta. Cerrar actividad vuelve a la ruta
+    que estabas planificando. La actividad se lee solo en este dispositivo: no
+    se guarda ni se envía.
+  </p>
+  <h3 id="image-es">Compartir una imagen</h3>
+  <p>
+    Imagen de la ruta, en Exportar, crea una imagen de la ruta con el mapa, las
+    horas, la distancia, el clima y las subidas. Compartir imagen, en una
+    actividad grabada, hace lo mismo con sus valores.
+  </p>
+  <p>
+    Elige Feed 4:5 o Stories 9:16 y qué mostrar. Para el clima y las subidas,
+    abre antes Clima y Elevación.
+  </p>
+  <p>
+    Para ocultar de dónde sales y adónde llegas, desmarca Inicio y destino: la
+    imagen omite los nombres y la línea a menos de 500 m de cada uno. El mensaje
+    sugerido deja entonces fuera el enlace, que mostraría todos los puntos.
+  </p>
+  <h3 id="print-es">Imprimir una ruta</h3>
+  <p>Imprimir ruta, en Exportar, crea un PDF para papel A4.</p>
+  <ul>
+    <li>
+      Cuadernillo: imprime a doble cara, apila las hojas y dóblalas todas juntas
+      por la mitad.
+    </li>
+    <li>
+      Bolsillo: imprime una hoja por una sola cara, dóblala en ocho, ábrela,
+      corta la línea gruesa del centro y dóblala en forma de librito. Caben unas
+      veinte indicaciones.
+    </li>
+  </ul>
+  <p>
+    El mapa puede ser Gris, Línea o Color. Antes de imprimir, abre Elevación,
+    Clima y Atención, y elige los colores de Superficie, Puntos de cruce o
+    Arcén, para incluir lo que muestran; la ventana de impresión indica lo que
+    aún no se ha cargado. La contraportada tiene un código QR con el enlace de
+    la ruta.
+  </p>
+  <h2 id="analyses-es">La ruta en detalle</h2>
+  <h3 id="layers-es">Capas y análisis</h3>
+  <p>
+    Elige el mapa Estándar, Topográfico o Satélite. Satélite es un mosaico de
+    imágenes, no una vista en tiempo real.
+  </p>
+  <p>
+    Colorear la ruta pinta la línea según un tema a la vez, con una leyenda en
+    el mapa. Pendiente usa azul en las bajadas, gris en los tramos llanos,
+    naranja en las subidas y rojo a partir del 8%. Los demás temas se explican
+    abajo.
+  </p>
+  <p>
+    Marcas de la ruta activa o desactiva las flechas de dirección y los iconos
+    del clima en el mapa. El botón i del mapa abre sus créditos y licencias.
+  </p>
+  <h3 id="attention-es">Atención</h3>
+  <p>
+    La fila Atención, debajo de la fila del viaje, señala lo que conviene
+    revisar antes de salir: pendientes del 8% o más, vías sin pavimentar, tramos
+    a oscuras y tramos sin datos de superficie. La oscuridad aparece al momento.
+    Toca la fila para revisar también las pendientes y la superficie, y ver los
+    tramos en el mapa.
+  </p>
+  <h3 id="surface-es">Superficie</h3>
+  <p>
+    Elige Superficie en Colorear la ruta para ver qué tramos están pavimentados
+    y cuáles no, y qué parte de la ruta ocupa cada uno.
+  </p>
+  <p>
+    Los datos vienen de OpenStreetMap. Una vía común sin superficie registrada
+    cuenta como pavimentada, así que un camino de tierra puede aparecer como
+    Pavimentado. Sin datos significa que el tramo no coincidió con ninguna vía.
+    Compruébalo antes de salir.
+  </p>
+  <h3 id="crossings-es">Puntos de cruce</h3>
+  <p>
+    Elige Puntos de cruce en Colorear la ruta para ver los puentes, los túneles,
+    los ferris, los peajes, los portones y las fronteras. Toca uno en la leyenda
+    para encontrarlo en el mapa. Un icono con una cantidad +N reúne varios:
+    tócalo para ver la lista.
+  </p>
+  <p>Un punto de cruce que no está en OpenStreetMap no aparece.</p>
+  <h3 id="shoulder-es">Arcén</h3>
+  <p>
+    Elige Arcén en Colorear la ruta para ver, en verde, dónde hay arcén
+    registrado, también llamado berma, banquina o acotamiento. No indicado no
+    significa que la vía no lo tenga: en la mayoría de las vías falta esa
+    información.
+  </p>
+  <h3 id="daylight-es">Luz del día</h3>
+  <p>
+    Elige Luz del día en Colorear la ruta para ver por qué tramos pasas de día,
+    en el crepúsculo o a oscuras, según tu salida y tu velocidad media.
+  </p>
+  <p>
+    Cuando parte del viaje queda a oscuras, la fila Atención sugiere una salida
+    que lo evita, si la hay. Las montañas, las nubes y el alumbrado cambian la
+    luz real.
+  </p>
+  <h2 id="controls-es">Controles y ajustes</h2>
+  <h3 id="map-es">Mapa y ubicación</h3>
+  <p>
+    Nautavo tiene cuatro áreas: Planificar, Guardados, Ajustes y Mi cuenta. En
+    el teléfono, Más contiene Ayuda y Novedades, y también Ajustes cuando no
+    cabe en la barra. Puedes ir a otra área y volver sin perder la ruta que
+    estás editando.
+  </p>
+  <p>
+    En el teléfono, arrastra el panel de la ruta hacia arriba o hacia abajo para
+    ver más del panel o del mapa. Ver ruta muestra la ruta completa y, junto con
+    Pantalla completa y Bloquear edición, puede estar en Más herramientas del
+    mapa (…).
+  </p>
+  <p>
+    Usa dos dedos o un doble toque para el zoom. Gira dos dedos para girar el
+    mapa, o arrástralo con el botón derecho del ratón; la brújula vuelve a poner
+    el norte arriba.
+  </p>
+  <p>
+    Usar mi ubicación centra el mapa en ti. Si no funciona, permite la ubicación
+    para este sitio en los ajustes del navegador; para desactivarla, bloquéala
+    allí. Tu posición solo entra en una ruta cuando eliges Mi ubicación en el
+    campo de un punto.
+  </p>
+  <p>
+    Sin tu ubicación, el mapa se abre donde lo dejaste la última vez o cerca de
+    tu región aproximada, que se obtiene de tu conexión. Para no usar la región,
+    desactiva Abrir cerca de mí en Ajustes.
+  </p>
+  <h3 id="touch-es">Pantalla táctil y sugerencias</h3>
+  <p>
+    Las sugerencias aparecen después de 3 caracteres. Escribe la calle y el
+    número en cualquier orden; los lugares cerca de ti o del mapa aparecen
+    primero. Para un lugar lejano, incluye la ciudad o elige Buscar en otra
+    región. Si las sugerencias fallan, presiona Enter para buscar.
+  </p>
+  <p>
+    Si te cuesta arrastrar los marcadores, elige Mira en Mover puntos, en
+    Ajustes: toca un marcador, mueve el mapa debajo del marcador fijo y toca
+    Confirmar.
+  </p>
+  <h3 id="units-es">Unidades y deshacer</h3>
+  <p>
+    Distancia y Temperatura, en Ajustes, empiezan en Auto, que sigue la zona
+    horaria del dispositivo. Una ruta compartida se abre en las unidades de
+    quien la abre.
+  </p>
+  <p>
+    Deshacer recupera hasta 50 cambios en esta pestaña. Las teclas son Ctrl+Z o
+    ⌘Z para deshacer, y Ctrl+Shift+Z, Ctrl+Y o ⇧⌘Z para rehacer.
+  </p>
+  <h3 id="lock-es">Bloquear edición</h3>
+  <p>
+    El candado de las herramientas del mapa evita cambios accidentales. Mientras
+    está activado, la ruta no se puede editar ni reemplazar, pero sí ver,
+    guardar, exportar y compartir. Sigue activado hasta que desbloqueas la
+    edición o recargas la página.
+  </p>
+  <h3 id="settings-es">Ajustes</h3>
+  <p>
+    Ajustes, en la navegación principal o en Más en el teléfono, contiene el
+    idioma, las unidades, el mapa y los puntos, la navegación y la copia de
+    seguridad. Los cambios se aplican al momento.
+  </p>
+  <h2 id="about-es">Servicios y privacidad</h2>
+  <h3 id="privacy-es">Servicios públicos y privacidad</h3>
+  <p>
+    Para funcionar, la app consulta servicios públicos según lo que usas, con
+    una capacidad limitada y compartida entre todos. Esto es lo que recibe cada
+    uno:
+  </p>
+  <ul>
+    <li>
+      Rutas: OSRM y Valhalla reciben los puntos y las opciones de la ruta, un
+      trazado importado cuando lo calculas o pides sus indicaciones, y tu
+      posición cuando la navegación calcula el camino de vuelta.
+    </li>
+    <li>
+      Superficie, puntos de cruce y arcén: Valhalla recibe la línea de la ruta
+      cuando eliges uno de ellos, Pendiente o Atención, abres Elevación o
+      muestras el ascenso.
+    </li>
+    <li>
+      Búsqueda: Photon recibe la dirección mientras escribes y el centro
+      aproximado del mapa. Nominatim la recibe cuando presionas Enter o buscas
+      en otra región, y recibe el lugar de un punto que moviste.
+    </li>
+    <li>
+      Clima: Open-Meteo recibe lugares a lo largo de la ruta y las horas en que
+      pasas por ellos, cuando hay una salida.
+    </li>
+    <li>
+      Elevación: Open-Meteo recibe lugares a lo largo de la ruta cuando abres
+      Elevación, muestras el ascenso o coloreas por Pendiente o Atención, y un
+      solo lugar cuando eliges Elevación aquí.
+    </li>
+    <li>
+      Mapa: OpenFreeMap recibe la zona visible. Topográfico añade el relieve de
+      Terrain Tiles, y Satélite, las imágenes de EOX.
+    </li>
+  </ul>
+  <p>
+    Las rutas, los datos de las vías, el relieve y lo que va a Nominatim pasan
+    por el servidor de Nautavo, que los solicita sin tu dirección IP; si falla,
+    la app consulta el servicio directamente. Los demás servicios reciben tu
+    dirección IP, y cualquiera de ellos puede llevar sus propios registros.
+  </p>
+  <p>
+    El enlace de una ruta contiene sus puntos, así que quien tiene el enlace los
+    ve. La página de <a href="./privacy" data-page-link>privacidad</a> explica
+    el resto: qué se queda en tu dispositivo, qué guarda la cuenta y cómo se
+    cuentan las visitas.
+  </p>
+  <p>
+    Términos y políticas:
+    <a href="https://operations.osmfoundation.org/policies/nominatim/"
+      >Nominatim</a
+    >
+    · <a href="https://openfreemap.org/tos/">OpenFreeMap</a> ·
+    <a href="https://open-meteo.com/en/terms">Open-Meteo</a> ·
+    <a href="https://routing.openstreetmap.de/about.html"
+      >servidores de rutas de FOSSGIS</a
+    >
+  </p>
+  <h3 id="credits-es">
+    <span id="open-source-es">Créditos y licencias</span>
+  </h3>
+  <p>
+    Datos del mapa ©
+    <a href="https://www.openstreetmap.org/copyright"
+      >OpenStreetMap y sus colaboradores</a
+    >, bajo la ODbL. Mapa con MapLibre GL JS y OpenFreeMap, © OpenMapTiles;
+    relieve de Terrain Tiles (Mapzen) e imágenes de satélite de EOX (Sentinel-2
+    cloudless 2025, CC BY-NC-SA 4.0). El botón i del mapa tiene los enlaces y
+    las licencias de cada capa.
+  </p>
+  <p>
+    Datos del clima de <a href="https://open-meteo.com/">Open-Meteo</a>, bajo
+    <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; horas
+    de paso y resúmenes de riesgo calculados por Nautavo. Datos de elevación de
+    Copernicus DEM GLO-90 vía Open-Meteo. La brújula se corrige al norte
+    verdadero con el World Magnetic Model (NOAA NCEI y BGS, dominio público).
+  </p>
+  <p>
+    Hecho con MapLibre GL JS, OSRM, Valhalla, Nominatim y Photon. MapLibre GL JS
+    y maplibre-contour usan la licencia BSD de 3 cláusulas y fflate la MIT;
+    consulta el
+    <a href="./THIRD_PARTY_NOTICES.txt">aviso completo de terceros</a>.
+  </p>
+  <p>
+    Para comparar Nautavo con otros planificadores, consulta
+    <a href="./komoot-alternative" data-page-link>Nautavo y Komoot</a> y la
+    <a href="./compare-route-planners" data-page-link
+      >comparativa de planificadores de rutas</a
+    >. Las guías muestran cómo
+    <a href="./create-a-gpx-file" data-page-link>crear un archivo GPX</a> y
+    <a href="./plan-a-cycling-route" data-page-link
+      >planificar una ruta en bicicleta</a
+    >. Los <a href="./terms" data-page-link>términos de uso</a> explican cómo se
+    ofrece Nautavo.
+  </p>
+</article>
