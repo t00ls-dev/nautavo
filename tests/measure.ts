@@ -60,7 +60,7 @@ const VISITS: Visit[] = [
   { name: 'Plan', path: 'plan', moments: PLAN },
   {
     name: 'Plan in Portuguese',
-    path: 'plan?lang=pt',
+    path: 'plan?lang=pt-BR',
     // Its title in Portuguese, where the first text may be in English.
     moments: { ...PLAN, words: 'html[lang^="pt"] #plan-title' },
   },

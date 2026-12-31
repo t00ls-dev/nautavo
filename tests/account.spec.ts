@@ -8,6 +8,7 @@ import {
   type Response,
   type Route,
 } from '@playwright/test';
+import type { Language } from '../src/languages';
 import { readFile } from 'node:fs/promises';
 import {
   CookieJar,
@@ -141,7 +142,7 @@ test('sign in with a code, sync the routes here, then sign out keeping them', as
 }) => {
   const page = await device(browser, {
     rows: { routes: [record()] },
-    language: 'pt',
+    language: 'pt-BR',
   });
   const turnstile = await mockTurnstile(page);
   await page.reload();
@@ -282,7 +283,7 @@ test('a notice that shows as the sign-in comes into view stays reachable by tap 
   await page.context().close();
 });
 
-for (const language of ['en', 'pt'])
+for (const language of ['en-US', 'pt-BR'])
   test(`My account is the third area of the main navigation, shown only by a tap (${language})`, async ({
     browser,
   }) => {
@@ -294,7 +295,7 @@ for (const language of ['en', 'pt'])
     await page.reload();
     const button = page.locator('#nav-account');
     await expect(button).toHaveAccessibleName(
-      language === 'pt' ? 'Minha conta' : 'My account',
+      language === 'pt-BR' ? 'Minha conta' : 'My account',
     );
     // Nothing shows by itself on a first visit, and Turnstile is not asked.
     await page.waitForTimeout(1500);
@@ -339,7 +340,7 @@ for (const language of ['en', 'pt'])
     await expect(
       page.locator('#settings-area .settings-section > h2'),
     ).toHaveText(
-      language === 'pt'
+      language === 'pt-BR'
         ? ['Geral', 'Mapa e pontos', 'Navegação', 'Backup']
         : ['General', 'Map and points', 'Navigation', 'Backup'],
     );
@@ -479,7 +480,7 @@ async function unansweredSignIn(
 
 for (const { language, width, words } of [
   {
-    language: 'pt',
+    language: 'pt-BR',
     width: 320,
     words: {
       start: 'Entrar',
@@ -493,7 +494,7 @@ for (const { language, width, words } of [
     },
   },
   {
-    language: 'en',
+    language: 'en-US',
     width: 390,
     words: {
       start: 'Sign in',
@@ -631,8 +632,8 @@ for (const width of [320, 390, 402, 430])
   });
 
 for (const { language, name, start } of [
-  { language: 'pt', name: 'Editar e-mail', start: 'Entrar' },
-  { language: 'en', name: 'Edit email', start: 'Sign in' },
+  { language: 'pt-BR', name: 'Editar e-mail', start: 'Entrar' },
+  { language: 'en-US', name: 'Edit email', start: 'Sign in' },
 ])
   test(`the address a code was sent to opens the email to correct it, sending nothing until Sign in (${language}, 320 px)`, async ({
     browser,
@@ -846,14 +847,14 @@ test('a limit says when to try again only when the answer does, and names the co
 
 for (const { language, width, says, refused, dismiss } of [
   {
-    language: 'pt',
+    language: 'pt-BR',
     width: 320,
     says: 'Você saiu. Suas rotas continuam neste aparelho.',
     refused: 'Algo deu errado. Tente de novo.',
     dismiss: 'Dispensar aviso',
   },
   {
-    language: 'en',
+    language: 'en-US',
     width: 1280,
     says: 'Signed out. Your routes stay on this device.',
     refused: 'Something went wrong. Try again.',
@@ -1187,19 +1188,19 @@ const PASTED = [
   'It expires in 10 minutes: 012345.',
 ];
 for (const { language, width, height, deleting } of [
-  { language: 'pt', width: 320, height: 568, deleting: false },
-  { language: 'en', width: 320, height: 568, deleting: false },
-  { language: 'pt', width: 360, height: 560, deleting: false },
-  { language: 'pt', width: 390, height: 664, deleting: false },
-  { language: 'en', width: 430, height: 932, deleting: false },
-  { language: 'pt', width: 1280, height: 800, deleting: false },
-  { language: 'en', width: 320, height: 568, deleting: true },
-  { language: 'pt', width: 1280, height: 800, deleting: true },
+  { language: 'pt-BR', width: 320, height: 568, deleting: false },
+  { language: 'en-US', width: 320, height: 568, deleting: false },
+  { language: 'pt-BR', width: 360, height: 560, deleting: false },
+  { language: 'pt-BR', width: 390, height: 664, deleting: false },
+  { language: 'en-US', width: 430, height: 932, deleting: false },
+  { language: 'pt-BR', width: 1280, height: 800, deleting: false },
+  { language: 'en-US', width: 320, height: 568, deleting: true },
+  { language: 'pt-BR', width: 1280, height: 800, deleting: true },
 ] as const)
   test(`the step of the code has its boxes and only the buttons it needs, all in view (the ${deleting ? 'deletion' : 'sign-in'}, ${language}, ${width}x${height})`, async ({
     browser,
   }) => {
-    const pt = language === 'pt';
+    const pt = language === 'pt-BR';
     const options = { language, viewport: { width, height } };
     if (deleting) {
       const { page } = await signedInDevice(browser, options);
@@ -1595,12 +1596,12 @@ test('a text with more than one code, or a longer number, fills the field and wa
 
 for (const { language, UNCHECKED } of [
   {
-    language: 'en',
+    language: 'en-US',
     UNCHECKED:
       'Could not check the code. Check your connection and type it again.',
   },
   {
-    language: 'pt',
+    language: 'pt-BR',
     UNCHECKED:
       'Não foi possível verificar o código. Confira a conexão e digite-o de novo.',
   },
@@ -2024,7 +2025,7 @@ test('a pasted code is checked once in the deletion too, and one in doubt only w
 });
 
 for (const why of ['sign-in', 'deletion'] as const)
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`the ${why} email in ${language} fits a phone and gives the six digits alone to a click`, async ({
       browser,
     }) => {
@@ -2119,9 +2120,9 @@ test('New code says its steps once whatever the taps, and why it failed', async 
 });
 
 for (const { language, width, touch, deleting } of [
-  { language: 'pt', width: 320, touch: true },
-  { language: 'en', width: 390, touch: true },
-  { language: 'pt', width: 1280, touch: false },
+  { language: 'pt-BR', width: 320, touch: true },
+  { language: 'en-US', width: 390, touch: true },
+  { language: 'pt-BR', width: 1280, touch: false },
 ].flatMap((each) => [false, true].map((deleting) => ({ ...each, deleting }))))
   test(`New code shows no box but while it is pressed, in the same room whatever it says (the ${deleting ? 'deletion' : 'sign-in'}, ${language}, ${width} px)`, async ({
     browser,
@@ -2199,7 +2200,7 @@ const tooSoon = (left: number) => ({
 
 for (const { language, width, words } of [
   {
-    language: 'pt',
+    language: 'pt-BR',
     width: 320,
     words: {
       again: 'Novo código',
@@ -2208,7 +2209,7 @@ for (const { language, width, words } of [
     },
   },
   {
-    language: 'en',
+    language: 'en-US',
     width: 1280,
     words: {
       again: 'New code',
@@ -2816,10 +2817,10 @@ test('drop on a sign-in to another account the warnings the first one answered, 
 });
 
 for (const { language, width } of [
-  { language: 'en', width: 320 },
-  { language: 'en', width: 390 },
-  { language: 'pt', width: 320 },
-  { language: 'pt', width: 390 },
+  { language: 'en-US', width: 320 },
+  { language: 'en-US', width: 390 },
+  { language: 'pt-BR', width: 320 },
+  { language: 'pt-BR', width: 390 },
 ]) {
   test(`keep every Saved routes card one height with its warnings, ${language} at ${width} px`, async ({
     browser,
@@ -2862,14 +2863,15 @@ for (const { language, width } of [
     });
     await openSavedRoutes(page);
     await expect(page.locator('#saved-list .library-sync')).toHaveCount(3);
-    const label = language === 'pt' ? 'Aviso de sincronização' : 'Sync warning';
+    const label =
+      language === 'pt-BR' ? 'Aviso de sincronização' : 'Sync warning';
     await expect(warningOf(page, 'Travessia')).toHaveAccessibleName(
       `${label}: ${onlyHereName}`,
     );
     await expect(
       savedRows(page).filter({ hasText: 'Contorno' }).locator('.library-open'),
     ).toHaveAccessibleName(
-      `${language === 'pt' ? 'Abrir rota salva' : 'Open saved route'}: ${longName}`,
+      `${language === 'pt-BR' ? 'Abrir rota salva' : 'Open saved route'}: ${longName}`,
     );
     const layout = () =>
       savedRows(page).evaluateAll((rows) =>
@@ -2920,7 +2922,7 @@ for (const { language, width } of [
 
     // Each detail below its own card, which keeps its height.
     const words =
-      language === 'pt'
+      language === 'pt-BR'
         ? [
             'A conta tem uma versão anterior. Sem espaço para sincronizar as alterações.',
             'Esta rota está só neste aparelho. Sem espaço na conta.',
@@ -3026,7 +3028,7 @@ const shownSpace = (page: Page) =>
 /** `bytes` as My account writes them in English: whole kilobytes, cut
  * down, of the account's 2,000, and "< 1 KB" under one. */
 const inKilobytes = (bytes: number) =>
-  `${bytes > 0 && bytes < 1_000 ? '< 1' : Math.floor(bytes / 1_000).toLocaleString('en')} KB of 2,000 KB`;
+  `${bytes > 0 && bytes < 1_000 ? '< 1' : Math.floor(bytes / 1_000).toLocaleString('en-US')} KB of 2,000 KB`;
 /** The fills of the space's bar: green, orange from 70%, red from 90%. */
 const FILL = {
   normal: 'rgb(15, 122, 107)',
@@ -3046,10 +3048,10 @@ const withSpace =
   };
 
 for (const { language, width } of [
-  { language: 'en', width: 320 },
-  { language: 'en', width: 390 },
-  { language: 'pt', width: 320 },
-  { language: 'pt', width: 390 },
+  { language: 'en-US', width: 320 },
+  { language: 'en-US', width: 390 },
+  { language: 'pt-BR', width: 320 },
+  { language: 'pt-BR', width: 390 },
 ]) {
   test(`show the account's space as a meter, green, orange from 70% and red from 90%, full only at the limit, ${language} at ${width} px`, async ({
     browser,
@@ -3064,7 +3066,7 @@ for (const { language, width } of [
       sync: { active: true, account, email: LONG_ADDRESS },
       answer: withSpace(() => ({ used, limit: ACCOUNT_BYTES })),
     });
-    const pt = language === 'pt';
+    const pt = language === 'pt-BR';
     const of = pt ? 'de 2.000 KB' : 'of 2,000 KB';
     const under = pt ? `menos de 1 KB ${of}` : `less than 1 KB ${of}`;
     for (const [bytes, words, spoken, level] of [
@@ -3211,7 +3213,7 @@ test("keep the account's last space while a sync runs and offline, with a dash a
   let offline = false;
   const page = await device(browser, {
     jar: new CookieJar(cookie),
-    language: 'pt',
+    language: 'pt-BR',
     sync: {
       active: true,
       account,
@@ -3252,7 +3254,7 @@ test("keep the account's last space while a sync runs and offline, with a dash a
   // readers.
   const none = await device(browser, {
     jar: new CookieJar(cookie),
-    language: 'pt',
+    language: 'pt-BR',
     sync: { active: true, account, email: ADDRESS },
     beforeReload: (page) =>
       void page.route(
@@ -4362,8 +4364,8 @@ const SESSION_ENDS = {
 >;
 for (const [end, how] of Object.entries(SESSION_ENDS))
   for (const { language, by } of [
-    { language: 'en', by: 'Cancel' },
-    { language: 'pt', by: 'Escape' },
+    { language: 'en-US', by: 'Cancel' },
+    { language: 'pt-BR', by: 'Escape' },
   ])
     test(`the deletion's sheet closed by ${by} after ${end} leaves the focus on the title of My account (${language}) (#565)`, async ({
       browser,
@@ -4408,7 +4410,7 @@ for (const [end, how] of Object.entries(SESSION_ENDS))
       await expect(page.locator('#account-title')).toBeFocused();
       await expect(page.locator('#account-out')).toBeVisible();
       const words =
-        language === 'pt'
+        language === 'pt-BR'
           ? 'Sua sessão terminou. Entre de novo.'
           : 'Your session ended. Sign in again.';
       // Only a sync asked for says it apart from what the area shows, once.
@@ -4417,7 +4419,7 @@ for (const [end, how] of Object.entries(SESSION_ENDS))
         .toBe(asked ? 1 : 0);
     });
 
-for (const language of ['en', 'pt'])
+for (const language of ['en-US', 'pt-BR'])
   test(`the download of the account's data keeps the focus on its button, taken or refused, and asks once (${language}) (#565)`, async ({
     browser,
   }) => {
@@ -4450,7 +4452,7 @@ for (const language of ['en', 'pt'])
         await button.focus();
         await page.keyboard.down('Enter');
         await expect(button).toContainText(
-          language === 'pt' ? 'Exportando…' : 'Exporting…',
+          language === 'pt-BR' ? 'Exportando…' : 'Exporting…',
         );
         await expect(button).toBeDisabled();
         await button.click({ force: true });
@@ -4796,7 +4798,7 @@ for (const width of [320, 360, 390, 430])
   test(`the account's section and sheets fit at ${width}px in both languages`, async ({
     browser,
   }) => {
-    for (const language of ['en', 'pt']) {
+    for (const language of ['en-US', 'pt-BR']) {
       await passCodeWait();
       const page = await device(browser, {
         language,
@@ -4840,7 +4842,7 @@ for (const width of [320, 360, 390, 430])
             )
             .join('');
         },
-        language === 'pt'
+        language === 'pt-BR'
           ? ([
               'Última sincronização em 14 de dez. às 16:05',
               '2 lugares só neste aparelho',
@@ -4915,7 +4917,7 @@ for (const width of [320, 360, 390, 430])
 
 /** The sync status and reasons at their longest, in each language. */
 const SYNC_WORDS = {
-  en: {
+  'en-US': {
     lines: [
       'Syncing…',
       'Synced at 04:05 PM',
@@ -4933,7 +4935,7 @@ const SYNC_WORDS = {
       'Some changes not synced',
     ],
   },
-  pt: {
+  'pt-BR': {
     lines: [
       'Sincronizando…',
       'Sincronizado às 16:05',
@@ -4956,7 +4958,7 @@ for (const width of [320, 360, 390, 430, 768, 1024, 1280, 1440])
   test(`The email and sync row is 80 px tall and grows with what it says at ${width}px in both languages`, async ({
     browser,
   }) => {
-    for (const language of ['en', 'pt'] as const) {
+    for (const language of ['en-US', 'pt-BR'] as const) {
       const { page } = await signedInDevice(browser, {
         email: LONG_ADDRESS,
         language,
@@ -5016,7 +5018,7 @@ for (const width of [320, 360, 390, 430, 768, 1024, 1280, 1440])
         return now[0].height;
       };
       await grows('synced');
-      const action = language === 'en' ? 'Sync now' : 'Sincronizar agora';
+      const action = language === 'en-US' ? 'Sync now' : 'Sincronizar agora';
       await expect(button).toHaveAccessibleName(`${LONG_ADDRESS}: ${action}`);
       const email = page.locator('#account-in-email');
       await expect(email).toHaveText(LONG_ADDRESS);
@@ -5082,7 +5084,7 @@ for (const width of [320, 360, 390, 430, 768, 1024, 1280, 1440])
           expect(await layoutProblems(page), what).toEqual([]);
           const height = await grows(what);
           // The longest words, on their two lines, need more than 80 px.
-          if (width === 320 && language === 'pt' && line.includes('dez.'))
+          if (width === 320 && language === 'pt-BR' && line.includes('dez.'))
             expect(height, what).toBeGreaterThan(80);
         }
       }
@@ -5126,10 +5128,10 @@ test('The email row keeps keyboard focus during sync and shows a motion-aware st
     }, name);
   await expect(page.locator('#account-synced')).toHaveText(/^Synced at /);
   await expect(button).toHaveAccessibleName(`${ADDRESS}: Sync now`);
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await expect(button).toHaveAccessibleName(`${ADDRESS}: Sincronizar agora`);
   await expect(button).toHaveAccessibleDescription(/^Sincronizado às /);
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await expect(button).toHaveAccessibleName(`${ADDRESS}: Sync now`);
   await expect(button).toHaveAccessibleDescription(/^Synced at /);
   const idleColor = await email.evaluate((el) => getComputedStyle(el).color);
@@ -5181,7 +5183,7 @@ for (const width of [320, 360, 390, 430, 1280])
     browser,
   }) => {
     const height = width === 320 ? 568 : 800;
-    for (const language of ['en', 'pt']) {
+    for (const language of ['en-US', 'pt-BR']) {
       const { page } = await signedInDevice(browser, {
         email: LONG_ADDRESS,
         language,
@@ -5225,7 +5227,7 @@ for (const width of [320, 360, 390, 430, 1280])
         await fits(step);
         await set(idle!, false);
       };
-      const pt = language === 'pt';
+      const pt = language === 'pt-BR';
       // The way in: the second row of Privacy's card, as the account's card
       // has its own, in red and on one line.
       const way = page.locator('#account-delete');
@@ -5341,7 +5343,7 @@ for (const width of [320, 360, 390, 430, 1280])
 // countdown; the code received works meanwhile.
 for (const { language, width, words } of [
   {
-    language: 'pt',
+    language: 'pt-BR',
     width: 320,
     words: {
       again: 'Enviar novo código',
@@ -5351,7 +5353,7 @@ for (const { language, width, words } of [
     },
   },
   {
-    language: 'en',
+    language: 'en-US',
     width: 1280,
     words: {
       again: 'Send a new code',
@@ -5567,7 +5569,7 @@ for (const { width, deleting } of [320, 360, 390, 430, 1280].flatMap((width) =>
     const options = {
       viewport: { width, height: 700 },
       // Both languages, the longer labels at the narrowest width.
-      language: width === 1280 ? 'en' : 'pt',
+      language: width === 1280 ? 'en-US' : 'pt-BR',
       touch: width < 1280,
     };
     const { page } = deleting
@@ -5807,18 +5809,18 @@ async function refusing(
   return { page, otp, refuse, box };
 }
 for (const { width, language, deleting } of [
-  [320, 'pt'],
-  [320, 'en'],
-  [360, 'pt'],
-  [390, 'en'],
-  [430, 'pt'],
-  [844, 'pt'],
-  [1280, 'pt'],
-  [1280, 'en'],
+  [320, 'pt-BR'],
+  [320, 'en-US'],
+  [360, 'pt-BR'],
+  [390, 'en-US'],
+  [430, 'pt-BR'],
+  [844, 'pt-BR'],
+  [1280, 'pt-BR'],
+  [1280, 'en-US'],
 ].flatMap(([width, language]) =>
   [false, true].map((deleting) => ({
     width: width as number,
-    language: language as 'en' | 'pt',
+    language: language as Language,
     deleting,
   })),
 ))
@@ -5849,7 +5851,7 @@ for (const { width, language, deleting } of [
     }
     await expect(otp).toHaveAttribute('aria-invalid', 'true');
     const words =
-      language === 'pt'
+      language === 'pt-BR'
         ? 'Código incorreto. Confira e tente de novo.'
         : 'Wrong code. Check it and try again.';
     if (deleting) {
@@ -6028,9 +6030,9 @@ for (const deleting of [false, true])
   });
 
 for (const [width, language] of [
-  [320, 'pt'],
-  [390, 'en'],
-  [1280, 'pt'],
+  [320, 'pt-BR'],
+  [390, 'en-US'],
+  [1280, 'pt-BR'],
 ] as const)
   test(`the sign-in says nothing of the sixth digit, and what it says after an error moves nothing (${width} px, ${language})`, async ({
     browser,
@@ -6139,10 +6141,10 @@ for (const how of ['a failing server', 'no connection'])
   });
 
 for (const { language, width } of [
-  { language: 'pt', width: 320 },
-  { language: 'en', width: 1280 },
+  { language: 'pt-BR', width: 320 },
+  { language: 'en-US', width: 1280 },
 ] as const) {
-  const pt = language === 'pt';
+  const pt = language === 'pt-BR';
   test(`the account's data says that its download started, from My account and from the deletion (${language}, ${width} px) (#563)`, async ({
     browser,
   }) => {

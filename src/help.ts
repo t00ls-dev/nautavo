@@ -1,9 +1,13 @@
 import {
+  askedLanguage,
   type Language,
-  isLanguage,
+  languages,
   pageQuery,
+  partId,
+  partOf,
   preferredLanguage,
   translate,
+  withLanguage,
 } from './i18n';
 import { updateSeo } from './seo';
 import { markHomeScreenApp, removeServiceWorker } from './offline';
@@ -13,6 +17,7 @@ import { waveOnce } from './navi-wave';
 import { AREA_LOOKS, navControl, opensElsewhere, setupMore } from './app-nav';
 import { watchInput } from './focus-ring';
 import { linkPages, openSection } from './page-links';
+import { readPageWords } from './page-words';
 import './style.css';
 // Shared by the separate pages: help, What's new, the comparisons, the guides,
 // privacy and terms, each named by its body's data-page.
@@ -29,9 +34,8 @@ const PAGES = [
 ] as const;
 const page =
   PAGES.find((name) => name === document.body.dataset.page) ?? 'help';
-const linked = new URLSearchParams(location.search).get('lang');
 /** The address's language, or the one chosen in Settings. */
-const language: Language = isLanguage(linked) ? linked : preferredLanguage();
+const language: Language = askedLanguage() ?? preferredLanguage();
 /** The words of the main navigation, in English, with where each shows. */
 const navWords: [HTMLElement, string][] = [];
 /**
@@ -56,18 +60,20 @@ function setupNav() {
  * other hash is the route's.
  */
 function namedPart(): string | undefined {
-  const name = /^#([a-z\d-]{1,40})-(?:en|pt)$/.exec(location.hash)?.[1];
-  return name && optionalById(`${name}-${language}`)?.closest('article')
+  const name = partOf(location.hash);
+  return name && optionalById(partId(name, language))?.closest('article')
     ? name
     : undefined;
 }
+/** What else the address says (`others`), but the section it opens at, which
+ * is only for the visit. */
+const others = location.search.replace(/([?&])section=[^&]*&?/, '$1');
 /** Shows the page in its language, with the route in `hash` in its address
  * and its links. */
 function apply(hash: string) {
   const lang = language;
-  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
-  $(`${page}-en`).hidden = lang !== 'en';
-  $(`${page}-pt`).hidden = lang !== 'pt';
+  document.documentElement.lang = lang;
+  for (const other of languages) $(partId(page, other)).hidden = other !== lang;
   updateSeo(lang, page);
   for (const [label, word] of navWords) {
     label.textContent = translate(word, lang);
@@ -77,7 +83,7 @@ function apply(hash: string) {
   history.replaceState(
     history.state,
     '',
-    location.pathname + pageQuery(lang) + hash,
+    location.pathname + withLanguage(others, pageQuery(lang)) + hash,
   );
 }
 document.addEventListener('click', (event) => {
@@ -98,10 +104,11 @@ addEventListener('popstate', () => {
   }
   const part = namedPart();
   apply(part ? '' : location.hash);
-  if (part) $(`${part}-${language}`).scrollIntoView();
+  if (part) $(partId(part, language)).scrollIntoView();
 });
 const named = namedPart();
 setupNav();
+readPageWords(language);
 apply(named ? '' : location.hash);
 markHomeScreenApp();
 removeServiceWorker();
@@ -110,7 +117,7 @@ document.querySelectorAll<HTMLImageElement>('img[data-wave]').forEach(waveOnce);
 const opened =
   named ?? (section && /^[a-z-]{1,40}$/.test(section) ? section : undefined);
 const showOpened = () =>
-  optionalById(`${opened}-${language}`)?.scrollIntoView();
+  opened && optionalById(partId(opened, language))?.scrollIntoView();
 if (opened) showOpened();
 // After a tap before this script ran, the browser goes back to the top at the
 // end of the document, before its next frame. It is put right in that frame,

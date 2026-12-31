@@ -1,47 +1,67 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { decodeState, defaults, encodeState } from '../src/core';
 import {
+  askedLanguage,
+  DEFAULT_LANGUAGE,
   detectLanguage,
+  isLanguage,
+  KEPT_AHEAD,
+  languageQuery,
+  languages,
+  ofShortCode,
   pageQuery,
+  partId,
+  partOf,
   preferredLanguage,
   rememberLanguage,
   setLanguage,
+  shortCode,
   storedLanguage,
   t,
+  translatedLanguages,
   translate,
   translateDocument,
+  withLanguage,
 } from '../src/i18n';
-import { readPage, readRepoFile as read, sourceFiles } from './repo-files';
+import { PAGE_WORDS, type PageWords } from '../src/page-words';
+import { pageTexts, type SeoPage } from '../src/seo';
+import {
+  builtPages,
+  readPage,
+  readRepoFile as read,
+  sourceFiles,
+} from './repo-files';
 afterEach(() => {
-  setLanguage('en');
+  setLanguage('en-US');
   document.body.replaceChildren();
 });
 it('translates native UI labels and dynamic messages in both directions', () => {
-  setLanguage('pt');
+  setLanguage('pt-BR');
   expect(t('Download GPX')).toBe('Baixar GPX');
   expect(t('7 points')).toBe('7 pontos');
-  setLanguage('en');
+  setLanguage('en-US');
   expect(t('Download GPX')).toBe('Download GPX');
 });
 it('leaves empty text as it is, whatever part of a message may be missing', () => {
   for (const text of ['', ' ', '\n  '])
-    expect(translate(text, 'pt')).toBe(text);
+    expect(translate(text, 'pt-BR')).toBe(text);
 });
 it('keeps the no-break space between a number and its unit', () => {
   // Other runs of white space become one space before matching.
   expect(
-    translate('Min 100\u00a0m · Max 2,500\u00a0m · Avg 1,308\u00a0m', 'pt'),
+    translate('Min 100\u00a0m · Max 2,500\u00a0m · Avg 1,308\u00a0m', 'pt-BR'),
   ).toBe('Mín 100\u00a0m · Máx 2,500\u00a0m · Média 1,308\u00a0m');
-  expect(translate('  Download\n  GPX ', 'pt')).toBe('Baixar GPX');
+  expect(translate('  Download\n  GPX ', 'pt-BR')).toBe('Baixar GPX');
 });
 it('switches existing content and placeholders without overwriting typed place names', () => {
   document.body.innerHTML =
     '<h1>Plan your route</h1><input placeholder="My road trip" value="Postinho do Alto">';
-  setLanguage('pt');
+  setLanguage('pt-BR');
   translateDocument();
   expect(document.querySelector('h1')?.textContent).toBe('Criar rota');
   expect(document.querySelector('input')?.value).toBe('Postinho do Alto');
   expect(document.querySelector('input')?.placeholder).toBe('Minha viagem');
-  setLanguage('en');
+  setLanguage('en-US');
   expect(document.querySelector('h1')?.textContent).toBe('Plan your route');
   expect(document.querySelector('input')?.placeholder).toBe('My road trip');
 });
@@ -49,7 +69,7 @@ it('keeps a label the code sets later and translates it on a language switch', (
   document.body.innerHTML =
     '<button aria-label="Calculate route" title="Calculate route"></button>';
   const button = document.querySelector('button')!;
-  setLanguage('pt');
+  setLanguage('pt-BR');
   expect(button.getAttribute('aria-label')).toBe('Calcular rota');
   // The code sets a new English label: translating keeps it, in Portuguese.
   button.setAttribute('aria-label', 'Try again');
@@ -57,7 +77,7 @@ it('keeps a label the code sets later and translates it on a language switch', (
   translateDocument();
   expect(button.getAttribute('aria-label')).toBe('Tentar novamente');
   expect(button.title).toBe('Tentar novamente');
-  setLanguage('en');
+  setLanguage('en-US');
   expect(button.getAttribute('aria-label')).toBe('Try again');
   expect(button.title).toBe('Try again');
   // Set while in English, it stays and switches the same way.
@@ -65,29 +85,29 @@ it('keeps a label the code sets later and translates it on a language switch', (
   button.title = 'Calculate route';
   translateDocument();
   expect(button.getAttribute('aria-label')).toBe('Calculate route');
-  setLanguage('pt');
+  setLanguage('pt-BR');
   expect(button.getAttribute('aria-label')).toBe('Calcular rota');
   expect(button.title).toBe('Calcular rota');
 });
 
 it('translates the weather card rain and an automatic stop by its place', () => {
-  setLanguage('pt');
+  setLanguage('pt-BR');
   expect(t('Rain')).toBe('Chuva');
   expect(t('Stop · km 1,2')).toBe('Parada · km 1,2');
-  setLanguage('en');
+  setLanguage('en-US');
   expect(t('Stop · km 1.2')).toBe('Stop · km 1.2');
 });
 it('translates the map hint for each kind of point', () => {
-  setLanguage('pt');
+  setLanguage('pt-BR');
   expect(t('Set the start on the map')).toBe('Defina o início no mapa');
   expect(t('Set the destination on the map')).toBe('Defina o destino no mapa');
   expect(t('Set stop 2 on the map')).toBe('Defina a parada 2 no mapa');
-  setLanguage('en');
+  setLanguage('en-US');
   expect(t('Set stop 2 on the map')).toBe('Set stop 2 on the map');
 });
 
 it('translates generated stop names and short status messages', () => {
-  setLanguage('pt');
+  setLanguage('pt-BR');
   expect(
     t(
       'Could not calculate the route right now. Check the points or try again.',
@@ -102,41 +122,164 @@ it('translates generated stop names and short status messages', () => {
   expect(
     t('Off the road: point 2 (150 m). The route uses the nearest road.'),
   ).toBe('Fora da via: ponto 2 (150 m). A rota usa a via mais próxima.');
-  setLanguage('en');
+  setLanguage('en-US');
   expect(t('Stop 2')).toBe('Stop 2');
+});
+
+describe('the registry of languages', () => {
+  it('offers only the languages whose texts are all there', () => {
+    expect(languages).toEqual(['en-US', 'pt-BR']);
+    expect(DEFAULT_LANGUAGE).toBe('en-US');
+    expect(translatedLanguages).toEqual(['pt-BR']);
+    // Planned, or from before the variants, or an object's own names.
+    for (const code of [
+      'es',
+      'de-DE',
+      'ja-JP',
+      'pt',
+      'en',
+      'PT-BR',
+      'toString',
+    ])
+      expect(isLanguage(code), code).toBe(false);
+  });
+  it('has every code in the form that Intl and `lang` take', () => {
+    expect(Intl.getCanonicalLocales(languages)).toEqual(languages);
+  });
+  it('reads from the address no code but its own', () => {
+    expect(askedLanguage('?lang=pt-BR')).toBe('pt-BR');
+    expect(askedLanguage('?a=1&lang=en-US')).toBe('en-US');
+    for (const search of ['', '?lang=pt', '?lang=en', '?lang=de-DE', '?lang='])
+      expect(askedLanguage(search), search).toBeUndefined();
+  });
+  it('changes only the language of a query', () => {
+    const pt = languageQuery('pt-BR');
+    expect(languageQuery('en-US')).toBe('');
+    expect(withLanguage('', pt)).toBe('?lang=pt-BR');
+    expect(withLanguage('?lang=pt', pt)).toBe('?lang=pt-BR');
+    expect(withLanguage('?lang=pt', '')).toBe('');
+    expect(withLanguage('?utm=a%20b&lang=pt-BR&langs=2&x', '')).toBe(
+      '?utm=a%20b&langs=2&x',
+    );
+    expect(withLanguage('?utm=a%20b&x', pt)).toBe('?lang=pt-BR&utm=a%20b&x');
+  });
+  it('keeps the addresses of the parts of a page', () => {
+    expect(partId('help', 'pt-BR')).toBe('help-pt');
+    expect(partOf('#open-source-en')).toBe('open-source');
+    for (const hash of ['', '#help', '#help-de', '#v2=ab-pt', '#top-xpt'])
+      expect(partOf(hash), hash).toBeUndefined();
+  });
+  it('has different parts of a page in each language', () => {
+    const ids = languages.map((language) => partId('help', language));
+    expect(new Set(ids).size).toBe(languages.length);
+  });
+  it('writes and reads the language of a route link as every version did', () => {
+    expect(shortCode('pt-BR')).toBe('pt');
+    expect(shortCode('en-US')).toBe('en');
+    for (const code of ['pt', 'en'] as const) {
+      expect(shortCode(ofShortCode(code)!)).toBe(code);
+      const link = encodeState({ ...defaults(), language: code });
+      expect(decodeState(link).language).toBe(code);
+    }
+    expect(ofShortCode('de')).toBeUndefined();
+    expect(ofShortCode('toString')).toBeUndefined();
+  });
+  it('brings ahead of need Portuguese alone', () => {
+    // Every other language must not weigh on each visit.
+    expect(KEPT_AHEAD).toEqual(['pt-BR']);
+  });
+});
+
+describe('the words in the HTML of the pages beside the app', () => {
+  it('are there for each language, the title and description included', () => {
+    let read = 0;
+    for (const file of builtPages()) {
+      const doc = new DOMParser().parseFromString(readPage(file), 'text/html');
+      const held = doc.getElementById(PAGE_WORDS);
+      // The app loads its own dictionary, and the page not found needs none.
+      if (!held) {
+        expect(['plan.html', '404.html']).toContain(file);
+        continue;
+      }
+      read++;
+      const { sources, words } = JSON.parse(held.textContent) as PageWords;
+      expect(Object.keys(words), file).toEqual(translatedLanguages);
+      const page = (doc.body.dataset.page ?? 'home') as SeoPage;
+      for (const text of pageTexts(page)) expect(sources, file).toContain(text);
+      for (const language of translatedLanguages) {
+        expect(words[language], file).toHaveLength(sources.length);
+        expect(words[language].every(Boolean), file).toBe(true);
+        for (const text of pageTexts(page))
+          expect(words[language][sources.indexOf(text)], text).not.toBe(text);
+      }
+    }
+    expect(read).toBeGreaterThan(5);
+  });
+});
+
+it('no page loads the words of a language before its first screen, whatever that is', () => {
+  const pages = [...builtPages(), 'areas/saved.html', 'areas/settings.html'];
+  for (const page of pages) {
+    const doc = new DOMParser().parseFromString(readPage(page), 'text/html');
+    const files = [...doc.querySelectorAll('link[href], script[src]')].map(
+      (e) => e.getAttribute('href') ?? e.getAttribute('src')!,
+    );
+    expect(files.length, page).toBeGreaterThan(0);
+    expect(
+      files.filter((file) => file.includes('i18n')),
+      page,
+    ).toEqual([]);
+  }
 });
 
 describe('language preference', () => {
   afterEach(() => localStorage.clear());
   it('detects the first supported browser language by prefix', () => {
-    expect(detectLanguage(['es-ES', 'pt-BR'])).toBe('pt');
-    expect(detectLanguage(['EN-gb', 'pt'])).toBe('en');
+    expect(detectLanguage(['es-ES', 'pt-BR'])).toBe('pt-BR');
+    expect(detectLanguage(['EN-gb', 'pt-BR'])).toBe('en-US');
   });
   it('falls back to English when no browser language is supported', () => {
-    expect(detectLanguage(['es-ES', 'fr'])).toBe('en');
-    expect(detectLanguage([])).toBe('en');
+    expect(detectLanguage(['es-ES', 'fr'])).toBe('en-US');
+    expect(detectLanguage([])).toBe('en-US');
+  });
+  it('takes the very variant before another of its language', () => {
+    expect(detectLanguage(['pt-PT'])).toBe('pt-BR');
+    expect(detectLanguage(['PT'])).toBe('pt-BR');
+    expect(detectLanguage(['de-DE', 'pt-PT', 'en-US'])).toBe('pt-BR');
+  });
+  it('moves a choice from before the variants to its code', () => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['pt-BR']);
+    for (const [before, after] of [
+      ['en', 'en-US'],
+      ['pt', 'pt-BR'],
+    ]) {
+      localStorage.setItem('language', before);
+      expect(preferredLanguage()).toBe(after);
+      expect(localStorage.getItem('language')).toBe(after);
+    }
+    vi.restoreAllMocks();
   });
   it('prefers the stored choice over the browser languages', () => {
     vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-US']);
-    rememberLanguage('pt');
-    expect(storedLanguage()).toBe('pt');
-    expect(preferredLanguage()).toBe('pt');
+    rememberLanguage('pt-BR');
+    expect(storedLanguage()).toBe('pt-BR');
+    expect(preferredLanguage()).toBe('pt-BR');
     vi.restoreAllMocks();
   });
-  it('leaves ?lang=en out of page links only where the bare URL opens in English', () => {
+  it('leaves ?lang=en-US out of page links only where the bare URL opens in English', () => {
     vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['pt-BR']);
-    expect(pageQuery('en')).toBe('?lang=en');
-    expect(pageQuery('pt')).toBe('?lang=pt');
-    rememberLanguage('en');
-    expect(pageQuery('en')).toBe('');
-    expect(pageQuery('pt')).toBe('?lang=pt');
+    expect(pageQuery('en-US')).toBe('?lang=en-US');
+    expect(pageQuery('pt-BR')).toBe('?lang=pt-BR');
+    rememberLanguage('en-US');
+    expect(pageQuery('en-US')).toBe('');
+    expect(pageQuery('pt-BR')).toBe('?lang=pt-BR');
     vi.restoreAllMocks();
   });
   it('ignores invalid stored values', () => {
     vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['pt-BR']);
     localStorage.setItem('language', 'xx');
     expect(storedLanguage()).toBeUndefined();
-    expect(preferredLanguage()).toBe('pt');
+    expect(preferredLanguage()).toBe('pt-BR');
     vi.restoreAllMocks();
   });
 });
@@ -204,7 +347,7 @@ describe('translation coverage', () => {
         /[a-z]{2}/i.test(text) &&
         !sameInBothLanguages.has(text) &&
         !internalErrors.has(text) &&
-        translate(text, 'pt') === text,
+        translate(text, 'pt-BR') === text,
     );
 
   it('translates every interface text and attribute of the app in HTML', () => {
@@ -250,7 +393,9 @@ describe('translation coverage', () => {
   });
 
   it('translates literal status and error messages shown to users', () => {
-    const files = sourceFiles().filter((file) => file !== 'src/i18n.ts');
+    const files = sourceFiles().filter(
+      (file) => !file.startsWith('src/translations/'),
+    );
     const messages = files.flatMap((file) =>
       Array.from(
         read(file).matchAll(
@@ -264,7 +409,7 @@ describe('translation coverage', () => {
   });
 
   it('uses singular forms', () => {
-    setLanguage('pt');
+    setLanguage('pt-BR');
     expect(t('1 local road section · 0.8 km')).toBe(
       '1 trecho em via local · 0.8 km',
     );
@@ -278,7 +423,7 @@ describe('translation coverage', () => {
 });
 
 it('translates the daylight phrases', () => {
-  setLanguage('pt');
+  setLanguage('pt-BR');
   expect(t('Sunrise')).toBe('Nascer do sol');
   expect(t('Sunset')).toBe('Pôr do sol');
   expect(t('12 km in the dark')).toBe('12 km no escuro');
@@ -292,15 +437,17 @@ it('translates the daylight phrases', () => {
 
 it('translates usage-limit waits for weather and elevation', () => {
   expect(
-    translate('Elevation usage limit reached. Try again in 30s.', 'pt'),
+    translate('Elevation usage limit reached. Try again in 30s.', 'pt-BR'),
   ).toBe('Limite de uso da elevação atingido. Tente em 30s.');
   expect(
-    translate('Weather usage limit reached. Try again in 2 min.', 'pt'),
+    translate('Weather usage limit reached. Try again in 2 min.', 'pt-BR'),
   ).toBe('Limite de uso do clima atingido. Tente em 2 min.');
 });
 it('calls elevation Elevação in Portuguese, never altitude (#298)', () => {
   const entries = [
-    ...read('src/i18n.ts').matchAll(/'([^']*levation[^']*)':\s*'([^']*)'/g),
+    ...read('src/translations/pt-BR/app.ts').matchAll(
+      /'([^']*levation[^']*)':\s*'([^']*)'/g,
+    ),
   ];
   expect(entries.length).toBeGreaterThan(5);
   expect(

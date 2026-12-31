@@ -2,13 +2,14 @@
 import navi from '../brand/navi.webp?url';
 import Brand from '../components/Brand.astro';
 import Head from '../components/Head.astro';
+import { DEFAULT_LANGUAGE, languageQuery } from '../languages';
 
 // Served with status 404 by the Worker for page addresses no file matches
 // (src/worker.ts); never indexed, never in the sitemap.
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={DEFAULT_LANGUAGE}>
   <head>
     <meta charset="UTF-8" />
     <Head title="Nautavo: Page not found" />
@@ -61,7 +62,7 @@ import Head from '../components/Head.astro';
           </svg>
         </span>
       </div>
-      <div lang="en" id="not-found-en">
+      <div lang="en-US" id="not-found-en">
         <h1>Page not found</h1>
         <p>This address does not exist or was mistyped.</p>
         <a class="not-found-back" href="/plan">Plan a route</a>
@@ -69,7 +70,9 @@ import Head from '../components/Head.astro';
       <div lang="pt-BR" id="not-found-pt" hidden>
         <h1>Página não encontrada</h1>
         <p>Esse endereço não existe ou foi digitado incorretamente.</p>
-        <a class="not-found-back" href="/plan?lang=pt">Planejar uma rota</a>
+        <a class="not-found-back" href={`/plan${languageQuery('pt-BR')}`}
+          >Planejar uma rota</a
+        >
       </div>
     </main>
   </body>

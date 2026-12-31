@@ -1,71 +1,61 @@
-import { updateSeo } from './seo';
+import { translate } from './dictionary';
+import {
+  DEFAULT_LANGUAGE,
+  detectLanguage,
+  isLanguage,
+  isTranslated,
+  languageQuery,
+  ofShortCode,
+  type Language,
+} from './languages';
 import { PREFERENCE, readPreference, writePreference } from './preferences';
-/**
- * The language of the page and the way to it: everything of src/i18n.ts, which
- * is what the rest of the code imports, but the words themselves. They are by
- * far the longest part of it, and only Portuguese needs them.
- */
-export type Language = 'en' | 'pt';
-let language: Language = 'en';
-/** What `translate` reads: the words of src/i18n.ts, which says them here. */
-export interface Words {
-  words: Readonly<Record<string, string>>;
-  patterns: readonly [RegExp, (...args: string[]) => string][];
-}
-let portuguese: Words = { words: {}, patterns: [] };
-export function setWords(given: Words): void {
-  portuguese = given;
-}
-export function isLanguage(value: unknown): value is Language {
-  return value === 'en' || value === 'pt';
-}
+import { updateSeo } from './seo';
+
+export * from './dictionary';
+export * from './languages';
+
+// The language of the page and the way to it: everything of src/i18n.ts but
+// the words themselves, by far the longest part of it.
+
+let language: Language = DEFAULT_LANGUAGE;
 export function getLanguage(): Language {
   return language;
 }
-export function detectLanguage(
-  langs: readonly string[] = navigator.languages,
-): Language {
-  for (const lang of langs) {
-    const prefix = lang.toLowerCase().split('-')[0];
-    if (isLanguage(prefix)) return prefix;
-  }
-  return 'en';
-}
+/** The page's language as `Intl` takes it, for numbers, dates and speech. */
+export const locale = (): string => language;
+
+/** The language chosen in Settings. One kept by its short code, from before
+ * the variants, is kept by its new one from now on. */
 export function storedLanguage(): Language | undefined {
   const value = readPreference(PREFERENCE.language);
-  return isLanguage(value) ? value : undefined;
+  if (value === null || isLanguage(value)) return value ?? undefined;
+  const chosen = ofShortCode(value);
+  if (chosen) rememberLanguage(chosen);
+  return chosen;
 }
 export function rememberLanguage(lang: Language): void {
-  if (!isLanguage(lang)) return;
   writePreference(PREFERENCE.language, lang);
 }
 export function preferredLanguage(): Language {
-  return storedLanguage() ?? detectLanguage();
+  return storedLanguage() ?? detectLanguage(navigator.languages);
+}
+/** The language an address asks for, `?lang=` in `search`. */
+export function askedLanguage(search = location.search): Language | undefined {
+  const asked = new URLSearchParams(search).get('lang');
+  return isLanguage(asked) ? asked : undefined;
 }
 /**
- * The query that keeps a page in `lang`: `?lang=pt` for Portuguese and, for
- * English, nothing (the canonical bare URL) unless this device would open the
- * bare URL in Portuguese.
+ * The query that keeps a page in `lang`: its own (`languageQuery`), and for
+ * the default language, whose address is the bare one, its code only where
+ * this device would open that in another.
  */
 export function pageQuery(lang: Language): string {
-  if (lang === 'pt') return '?lang=pt';
-  return preferredLanguage() === 'en' ? '' : '?lang=en';
+  return isTranslated(lang) || preferredLanguage() === lang
+    ? languageQuery(lang)
+    : `?lang=${lang}`;
 }
 export function t(value: string): string {
   return translate(value, language);
-}
-/** Translates English source text into `lang` without changing the page language. */
-export function translate(value: string, lang: Language): string {
-  if (lang === 'en') return value;
-  // Runs of spaces and line breaks become one space; the no-break space
-  // between a number and its unit (`withUnit`) stays.
-  const normalized = value.trim().replace(/[^\S\u00a0]+/g, ' ');
-  if (portuguese.words[normalized]) return portuguese.words[normalized];
-  for (const [pattern, replace] of portuguese.patterns) {
-    const m = normalized.match(pattern);
-    if (m) return replace(...m.slice(1));
-  }
-  return value;
 }
 /**
  * A text's English source and the translation written for it: a value the
@@ -122,7 +112,7 @@ export function translateDocument(root: Document | Element = document): void {
 /** The language of `t` and of the page, whose text whoever wrote it changes. */
 export function speakLanguage(lang: Language): void {
   language = lang;
-  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
+  document.documentElement.lang = lang;
   updateSeo(lang);
 }
 export function setLanguage(lang: Language): void {

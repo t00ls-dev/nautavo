@@ -364,7 +364,7 @@ export async function device(
     options.answer,
   );
   await page.goto(`${options.site ?? base}plan`);
-  await setLanguage(page, options.language ?? 'en');
+  await setLanguage(page, options.language ?? 'en-US');
   await libraryReady(page);
   // This page never syncs what is written past it: its own sync may start
   // only now, and what it leaves would pass for the next page's.

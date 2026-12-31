@@ -10,6 +10,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import { URL } from 'node:url';
 import { chromium } from '@playwright/test';
+import { inEveryLanguage } from '../src/sitemap.ts';
 
 // Pinned so runs are comparable; Dependabot does not see versions run through
 // npx, so the summary says when a newer release exists (see latestLighthouse).
@@ -26,7 +27,9 @@ const traceError = (stderr) =>
     stderr ?? '',
   )?.[1];
 // Sitemap URLs name the published site; the same paths are audited on TARGET_URL.
-const sitemap = await fs.readFile('public/sitemap.xml', 'utf8');
+const sitemap = inEveryLanguage(
+  await fs.readFile('public/sitemap.xml', 'utf8'),
+);
 const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => {
   const url = new URL(loc.replaceAll('&amp;', '&'));
   return url.pathname.slice(1) + url.search;
@@ -34,7 +37,7 @@ const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => {
 /** The app's path, Plan's. */
 const APP = 'plan';
 if (!paths.includes(APP)) throw new Error('The sitemap must list the app.');
-// `help?lang=pt` becomes `help-pt`; Plan is `app`.
+// `help?lang=pt-BR` becomes `help-pt-BR`; Plan is `app`.
 const pageName = (path) => {
   const url = new URL(path, 'https://site.invalid/');
   const name = (url.pathname === '/' ? '/home' : url.pathname)

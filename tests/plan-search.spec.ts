@@ -5,6 +5,7 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test';
+import type { Language } from '../src/languages';
 import { closeDevices, device } from './account-browser';
 import { activityGpx, ride } from './activity-fixture';
 import {
@@ -110,11 +111,11 @@ async function plan(
   browser: Browser,
   {
     size = PHONE,
-    language = 'en',
+    language = 'en-US',
     touch = size.width < 760 || size.height <= 500,
   }: {
     size?: { width: number; height: number };
-    language?: 'en' | 'pt';
+    language?: Language;
     touch?: boolean;
   } = {},
 ): Promise<Page> {
@@ -183,7 +184,7 @@ const badlyLaid = (page: Page, scope: string) =>
 test('the empty Plan is one box of two points with Reverse on their line, and the ways to start', async ({
   browser,
 }) => {
-  const page = await plan(browser, { language: 'pt' });
+  const page = await plan(browser, { language: 'pt-BR' });
   const points = await box(page.locator('.point-box'));
   // The drawing's measures at 390 px (docs/INTERFACE.md).
   expect(points.x).toBe(16);
@@ -431,7 +432,7 @@ for (const [width, height] of [
   }) => {
     const page = await plan(browser, {
       size: { width, height },
-      language: 'pt',
+      language: 'pt-BR',
     });
     await mockRouting(page);
     await mapReady(page);
@@ -603,14 +604,14 @@ test('Tab goes by a field and changes nothing; typing or an arrow opens its sear
 });
 
 for (const [size, language] of [
-  [PHONE, 'pt'],
-  [COMPUTER, 'en'],
+  [PHONE, 'pt-BR'],
+  [COMPUTER, 'en-US'],
 ] as const)
   test(`the address asked for comes first, the street without it says so, at ${size.width} px (${language})`, async ({
     browser,
   }) => {
     const page = await plan(browser, { size, language });
-    const pt = language === 'pt';
+    const pt = language === 'pt-BR';
     await field(page).click();
     await field(page).pressSequentially(TYPED);
     const mark = pt ? 'Número não localizado' : 'Number not found';
@@ -868,13 +869,13 @@ test('a city in the text is never passed over for what is near', async ({
   await expect(options(page).first()).toContainText('Campinas');
 });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`waiting, nothing found, failures, a limit and no connection say so in the search (${language})`, async ({
     browser,
   }) => {
     const page = await plan(browser, { language });
     const say = (en: string, pt: string) =>
-      expect(message(page)).toHaveText(language === 'pt' ? pt : en);
+      expect(message(page)).toHaveText(language === 'pt-BR' ? pt : en);
     const after = () => expect(options(page)).toHaveCount(2);
     let release = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
@@ -893,7 +894,7 @@ for (const language of ['en', 'pt'] as const)
     ] as const;
     await say(...none);
     await after();
-    await heardOnce(page, none[language === 'pt' ? 1 : 0]);
+    await heardOnce(page, none[language === 'pt-BR' ? 1 : 0]);
     await page.route(geocodeRoute('search'), (r) => r.fulfill({ json: [] }));
     await page.keyboard.press('Enter');
     await say(
@@ -1170,7 +1171,7 @@ for (const [width, height] of [
   [1280, 800],
   [1440, 900],
 ])
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`Plan and its search fit at ${width}x${height} (${language})`, async ({
       browser,
     }) => {
@@ -1199,7 +1200,7 @@ for (const [width, height] of [
           }),
         ).toBeGreaterThanOrEqual(0);
       await expect(page.locator('.point-search').first()).toHaveAccessibleName(
-        language === 'pt' ? 'Busca do ponto 1' : 'Search of point 1',
+        language === 'pt-BR' ? 'Busca do ponto 1' : 'Search of point 1',
       );
       expect(await badlyLaid(page, '#points li')).toEqual([]);
       await field(page).fill(TYPED);
@@ -1221,7 +1222,7 @@ for (const [width, height] of [
     }) => {
       const page = await plan(browser, {
         size: { width, height },
-        language: 'pt',
+        language: 'pt-BR',
       });
       /** As a device's text setting: every text larger, and nothing else. */
       const enlarge = () =>
@@ -1473,10 +1474,10 @@ test('a drag over a suggestion chooses nothing, and a single tap chooses it', as
 });
 
 for (const [width, language] of [
-  [320, 'en'],
-  [360, 'pt'],
-  [375, 'pt'],
-  [390, 'pt'],
+  [320, 'en-US'],
+  [360, 'pt-BR'],
+  [375, 'pt-BR'],
+  [390, 'pt-BR'],
 ] as const)
   test(`the search's empty field has a hint where its text starts, and no placeholder for the caret to follow, at ${width} px (${language})`, async ({
     browser,
@@ -1528,7 +1529,7 @@ for (const at of ['start', 'end'] as const)
   test(`the first tap after loading, at the ${at} of the empty field, focuses it only once it is the search`, async ({
     browser,
   }) => {
-    const page = await plan(browser, { language: 'pt' });
+    const page = await plan(browser, { language: 'pt-BR' });
     await mapReady(page);
     await page.evaluate(() => {
       const heard: string[] = [];
@@ -1755,7 +1756,7 @@ const offCenter = (button: Locator) =>
     return Math.abs((icon.left + end) / 2 - (left + right) / 2);
   });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`Import is centered in the closed sheet (${language})`, async ({
     browser,
   }) => {
@@ -1771,7 +1772,7 @@ for (const language of ['en', 'pt'] as const)
     }
   });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`the bar of an activity cuts neither of its buttons (${language})`, async ({
     browser,
   }) => {
@@ -1866,7 +1867,7 @@ for (const index of [0, 1])
     test(`on iOS the empty field of point ${index + 1} has its caret at the text start on the first tap ${early ? 'before' : 'after'} the map loads`, async ({
       browser,
     }) => {
-      const page = await plan(browser, { language: 'pt' });
+      const page = await plan(browser, { language: 'pt-BR' });
       await asOnIos(page);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       const release = early ? await withoutFile(page, MAPLIBRE_FILE) : null;

@@ -1,4 +1,5 @@
 import { mockBasemap } from './map-helpers';
+import type { Language } from '../src/languages';
 import { defaults, encodeState } from '../src/core';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { base, boxSettled, setLanguage, pressMapTool } from './app-helpers';
@@ -14,7 +15,7 @@ async function expectCommands(options: Locator) {
   await expect(options.nth(0)).toHaveAccessibleName('My location');
   await expect(options.nth(1)).toHaveAccessibleName('Choose on map');
 }
-async function setup(page: Page, lang: 'en' | 'pt' = 'en') {
+async function setup(page: Page, lang: Language = 'en-US') {
   await mockBasemap(page);
   await page.route('https://photon.komoot.io/**', (r) =>
     r.fulfill({
@@ -57,9 +58,9 @@ async function setup(page: Page, lang: 'en' | 'pt' = 'en') {
     { name: 'Destination', coord: null },
   ];
   await page.goto(
-    `${base}${lang === 'pt' ? '?lang=pt' : ''}${encodeState(state)}`,
+    `${base}${lang === 'pt-BR' ? '?lang=pt-BR' : ''}${encodeState(state)}`,
   );
-  if (lang === 'en') await setLanguage(page, 'en');
+  if (lang === 'en-US') await setLanguage(page, 'en-US');
   await expect(page.locator('#location-0')).toHaveValue(start);
 }
 
@@ -121,7 +122,7 @@ test('My location sets the point to the exact position', async ({
     longitude: -43.176543,
     accuracy: 10,
   });
-  await setup(page, 'pt');
+  await setup(page, 'pt-BR');
   await page.locator('#location-1').focus();
   await page
     .locator('#suggestions-1')
@@ -229,7 +230,7 @@ test.describe('phone', () => {
     await setup(page);
     // A new route: Start is empty and the sheet starts low, as on a first visit.
     await page.goto(`${base}plan`);
-    await setLanguage(page, 'en');
+    await setLanguage(page, 'en-US');
     const field = page.locator('#location-0');
     await field.tap();
     await field.pressSequentially('posto');
@@ -289,7 +290,7 @@ test.describe('phone', () => {
   test('the clear button empties the field and keeps the point', async ({
     page,
   }) => {
-    await setup(page, 'pt');
+    await setup(page, 'pt-BR');
     const field = page.locator('#location-0');
     const clear = page.getByRole('button', { name: 'Limpar local do ponto 1' });
     // Offered by the search, inside the field.
@@ -361,7 +362,7 @@ for (const [width, height] of [
   [320, 568],
   [568, 320],
 ] as const)
-  for (const lang of ['en', 'pt'] as const)
+  for (const lang of ['en-US', 'pt-BR'] as const)
     test(`place names stay whole in the field's menu at ${width}x${height} in ${lang}`, async ({
       page,
     }) => {

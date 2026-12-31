@@ -2,7 +2,7 @@ import type { Faq } from '../../components/schema';
 
 /** The questions of the page, shown in it and told to search engines. */
 export const faq: Faq = {
-  en: [
+  'en-US': [
     {
       question: 'Can Nautavo plan a cycling route?',
       answer:
@@ -34,7 +34,7 @@ export const faq: Faq = {
         'Yes, with Navigate, which is experimental today: it runs in the browser and needs the screen on and the tab open. For long rides, export the route to a navigation app.',
     },
   ],
-  pt: [
+  'pt-BR': [
     {
       question: 'O Nautavo planeja rotas de ciclismo?',
       answer:

@@ -1,4 +1,5 @@
 import { mockBasemap } from './map-helpers';
+import type { Language } from '../src/languages';
 import { defaults, encodeState } from '../src/core';
 import { test, expect, type Page } from '@playwright/test';
 import { base, boxSettled, setLanguage, pressMapTool } from './app-helpers';
@@ -13,7 +14,7 @@ const coords = [
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
 });
-async function setup(page: Page, lang: 'en' | 'pt' = 'en') {
+async function setup(page: Page, lang: Language = 'en-US') {
   await mockBasemap(page);
   await page.route('**/route/v1/driving/**', async (r) => {
     const part = new URL(r.request().url()).pathname.split('/driving/')[1];
@@ -39,9 +40,9 @@ async function setup(page: Page, lang: 'en' | 'pt' = 'en') {
     coord: c.split(', ').map(Number) as [number, number],
   }));
   await page.goto(
-    `${base}${lang === 'pt' ? '?lang=pt' : ''}${encodeState(state)}`,
+    `${base}${lang === 'pt-BR' ? '?lang=pt-BR' : ''}${encodeState(state)}`,
   );
-  if (lang === 'en') await setLanguage(page, 'en');
+  if (lang === 'en-US') await setLanguage(page, 'en-US');
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
 }
 const values = (page: Page) =>
@@ -187,7 +188,7 @@ test.describe('phone', () => {
   test('a touch drag reorders without scrolling the panel, in Portuguese', async ({
     page,
   }) => {
-    await setup(page, 'pt');
+    await setup(page, 'pt-BR');
     await expect(page.locator('.point-grip').first()).toHaveAccessibleName(
       'Mover ponto 1',
     );
@@ -233,12 +234,14 @@ test.describe('phone', () => {
   });
 });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`empty fields name their role and fit at 320 px in ${language}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    await page.goto(language === 'pt' ? `${base}plan?lang=pt` : `${base}plan`);
+    await page.goto(
+      language === 'pt-BR' ? `${base}plan?lang=pt-BR` : `${base}plan`,
+    );
     // Add stop shows from the first point on (#306).
     await page.locator('#location-0').fill('-22.93, -43.24');
     await page.locator('#location-0').press('Tab');
@@ -267,7 +270,7 @@ for (const language of ['en', 'pt'] as const)
       }),
     );
     expect(fields).toEqual(
-      (language === 'pt'
+      (language === 'pt-BR'
         ? ['Início', 'Adicionar parada', 'Destino']
         : ['Starting point', 'Add a stop', 'Destination']
       ).map((text) => ({ text, fits: true })),

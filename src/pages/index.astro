@@ -4,6 +4,15 @@ import style from '../home/home.css?url';
 import icon from '../brand/icon.svg?url';
 import wordmark from '../brand/wordmark.svg?url';
 import { homeImage } from '../home/images';
+import PageWords from '../components/PageWords.astro';
+import { DEFAULT_LANGUAGE, type TranslatedLanguage } from '../languages';
+import { home as ptBR } from '../translations/pt-BR/home';
+
+/** What the page says, by language: its own words, which the app does not
+ * have, or has with another meaning. */
+const words: Record<TranslatedLanguage, Record<string, string>> = {
+  'pt-BR': ptBR,
+};
 const terrain = (format: string) =>
   [1800, 2600, 3600]
     .map((width) => `${homeImage(`terrain-${width}.${format}`)} ${width}w`)
@@ -11,7 +20,7 @@ const terrain = (format: string) =>
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={DEFAULT_LANGUAGE}>
   <head>
     <meta charset="utf-8" />
     <Head page="home" type="website" />
@@ -19,9 +28,7 @@ const terrain = (format: string) =>
     <script src="../home/home.ts"></script>
   </head>
   <body class="home">
-    <a class="skip" href="#conteudo" data-pt="Ir para o conteúdo"
-      >Skip to content</a
-    >
+    <a class="skip" href="#conteudo">Skip to content</a>
     <header>
       <a class="brand" href="#conteudo" aria-label="Nautavo"
         ><img class="brand-icon" src={icon} width="28" height="28" alt="" /><img
@@ -31,7 +38,7 @@ const terrain = (format: string) =>
           height="20"
           alt=""
       /></a
-      ><a class="primary" href="/plan" data-pt="Planejar rota">Plan a route</a>
+      ><a class="primary" href="/plan">Plan a route</a>
     </header>
     <main id="conteudo">
       <section class="hero" aria-labelledby="titulo">
@@ -62,13 +69,8 @@ const terrain = (format: string) =>
           <div id="pins"></div>
         </div>
         <div class="hero-text">
-          <h1 id="titulo" data-pt="Veja a rota inteira antes de sair">
-            See the whole route before you leave
-          </h1>
-          <p
-            data-pt="Monte o caminho no mapa e saiba antes como são as subidas, o clima e
-            as condições das vias."
-          >
+          <h1 id="titulo">See the whole route before you leave</h1>
+          <p>
             Plan your way on the map and know the climbs, the weather and the
             road conditions beforehand.
           </p>
@@ -89,25 +91,16 @@ const terrain = (format: string) =>
                 <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2Z" />
                 <path d="M9 4v14M15 6v14" />
               </svg
-              ><span data-pt="Planejar rota">Plan a route</span></a
-            ><a class="quiet" href="#planejar" data-pt="Ver um exemplo"
-              >See an example</a
-            >
+              ><span>Plan a route</span></a
+            ><a class="quiet" href="#planejar">See an example</a>
           </div>
         </div>
-        <p class="place" data-pt="Lugar fictício: da estação ao farol, 33,5 km">
-          Fictional place: station to lighthouse, 20.8 mi
-        </p>
+        <p class="place">Fictional place: station to lighthouse, 20.8 mi</p>
       </section>
       <section class="see" id="planejar" aria-labelledby="ver">
         <div class="wrap">
-          <h2 id="ver" data-pt="Saiba o que vem pela frente">
-            Know what is ahead of you
-          </h2>
-          <p
-            class="lead"
-            data-pt="Confira em um só lugar, enquanto ainda dá para mudar o plano."
-          >
+          <h2 id="ver">Know what is ahead of you</h2>
+          <p class="lead">
             Check it in one place, while you can still change the plan.
           </p>
           <div class="views" role="tablist" aria-labelledby="ver">
@@ -119,12 +112,9 @@ const terrain = (format: string) =>
               aria-selected="true"
               data-view="plan"
               data-alt="Plan: the points and the route on the map"
-              data-alt-pt="Planejar: os pontos e a rota no mapa"
             >
-              <b data-pt="Percurso">Route</b
+              <b>Route</b
               ><span
-                data-pt="Escolha a partida e o destino. Para passar por outro lugar,
-                arraste a linha no mapa."
                 >Choose the start and the destination. To go through another
                 place, drag the line on the map.</span
               >
@@ -138,12 +128,9 @@ const terrain = (format: string) =>
               tabindex="-1"
               data-view="grade"
               data-alt="Plan: the route colored by grade and the elevation profile"
-              data-alt-pt="Planejar: a rota colorida pela inclinação e o perfil de elevação"
             >
-              <b data-pt="Subidas">Climbs</b
+              <b>Climbs</b
               ><span
-                data-pt="Veja onde elas estão e o quanto inclinam, para se
-                preparar."
                 >See where they are and how steep they get, so you can
                 prepare.</span
               >
@@ -157,12 +144,9 @@ const terrain = (format: string) =>
               tabindex="-1"
               data-view="weather"
               data-alt="Plan: the forecast at each place of the route, with time, temperature, rain and wind"
-              data-alt-pt="Planejar: a previsão em cada lugar da rota, com hora, temperatura, chuva e vento"
             >
-              <b data-pt="Clima">Weather</b
+              <b>Weather</b
               ><span
-                data-pt="Chuva, vento e temperatura na hora em que você passa por cada
-                lugar."
                 >Rain, wind and temperature at the time you pass each
                 place.</span
               >
@@ -176,12 +160,9 @@ const terrain = (format: string) =>
               tabindex="-1"
               data-view="surface"
               data-alt="Plan: the unpaved stretches marked on the route and the Attention notice"
-              data-alt-pt="Planejar: os trechos sem asfalto destacados na rota e o aviso Atenção"
             >
-              <b data-pt="Vias">Roads</b
+              <b>Roads</b
               ><span
-                data-pt="Saiba onde há trechos sem asfalto, muito inclinados ou no
-                escuro."
                 >Know where there are unpaved, very steep or dark
                 stretches.</span
               >
@@ -193,11 +174,7 @@ const terrain = (format: string) =>
             role="tabpanel"
             aria-labelledby="tab-plan"
           >
-            <p
-              class="view-text"
-              data-pt="Escolha a partida e o destino. Para passar por outro lugar,
-              arraste a linha no mapa."
-            >
+            <p class="view-text">
               Choose the start and the destination. To go through another place,
               drag the line on the map.
             </p>
@@ -210,7 +187,7 @@ const terrain = (format: string) =>
                 media="(max-width: 759px)"
                 width="750"
                 height="1400"
-                srcset={homeImage('phone-plan-en.avif')}
+                srcset={homeImage(`phone-plan-${DEFAULT_LANGUAGE}.avif`)}
               />
               <source
                 class="shot"
@@ -219,28 +196,25 @@ const terrain = (format: string) =>
                 media="(max-width: 759px)"
                 width="750"
                 height="1400"
-                srcset={homeImage('phone-plan-en.webp')}
+                srcset={homeImage(`phone-plan-${DEFAULT_LANGUAGE}.webp`)}
               />
               <source
                 class="shot"
                 data-as="desk"
                 data-type="avif"
                 type="image/avif"
-                srcset={homeImage('desk-plan-en.avif')}
+                srcset={homeImage(`desk-plan-${DEFAULT_LANGUAGE}.avif`)}
               />
               <img
                 id="shot"
-                src={homeImage('desk-plan-en.webp')}
+                src={homeImage(`desk-plan-${DEFAULT_LANGUAGE}.webp`)}
                 width="2080"
                 height="1400"
-                alt="Planejar: os pontos e a rota no mapa"
+                alt="Plan: the points and the route on the map"
                 loading="lazy"
             /></picture>
           </div>
-          <p
-            class="note"
-            data-pt="Telas reais do Nautavo, com lugar e dados fictícios."
-          >
+          <p class="note">
             Real Nautavo screens, with a fictional place and data.
           </p>
         </div>
@@ -248,35 +222,29 @@ const terrain = (format: string) =>
       <section class="take" aria-labelledby="levar">
         <div class="wrap">
           <div class="take-text">
-            <h2 id="levar" data-pt="Leve a rota com você">
-              Take the route with you
-            </h2>
+            <h2 id="levar">Take the route with you</h2>
           </div>
           <figure class="gps">
             <div class="device" aria-hidden="true">
               <svg id="screen" viewBox="0 0 3 4"></svg>
             </div>
             <figcaption>
-              <b data-pt="No seu GPS">On your GPS</b
-              ><span data-pt="Siga pelo aparelho ou app que você já usa."
-                >Follow it on the device or app you already use.</span
-              >
+              <b>On your GPS</b
+              ><span>Follow it on the device or app you already use.</span>
             </figcaption>
           </figure>
           <figure class="image">
             <img
               data-img="image"
-              src={homeImage('image-en.webp')}
+              src={homeImage(`image-${DEFAULT_LANGUAGE}.webp`)}
               width="760"
               height="950"
               alt="Route image: departure, arrival, distance, weather and climbs"
-              data-alt-pt="Imagem da rota: partida, chegada, distância, clima e subidas"
               loading="lazy"
             />
             <figcaption>
-              <b data-pt="Na conversa">In the chat</b
+              <b>In the chat</b
               ><span
-                data-pt="Mande a quem vai junto os horários, o clima e as subidas."
                 >Send whoever is coming the times, the weather and the
                 climbs.</span
               >
@@ -286,34 +254,30 @@ const terrain = (format: string) =>
             <div>
               <img
                 data-img="print-1"
-                src={homeImage('print-1-en.webp')}
+                src={homeImage(`print-1-${DEFAULT_LANGUAGE}.webp`)}
                 width="760"
                 height="1077"
                 alt="First page of the booklet, with the map and the route's numbers"
-                data-alt-pt="Primeira página do livreto, com o mapa e os números da rota"
                 loading="lazy"
               /><img
                 data-img="print-2"
-                src={homeImage('print-2-en.webp')}
+                src={homeImage(`print-2-${DEFAULT_LANGUAGE}.webp`)}
                 width="760"
                 height="1077"
                 alt="Second page, with the profile, the points and the times"
-                data-alt-pt="Segunda página, com o perfil, os pontos e os horários"
                 loading="lazy"
               />
             </div>
             <figcaption>
-              <b data-pt="No papel">On paper</b
-              ><span data-pt="Imprima o mapa, os pontos e os horários."
-                >Print the map, the points and the times.</span
-              >
+              <b>On paper</b
+              ><span>Print the map, the points and the times.</span>
             </figcaption>
           </figure>
         </div>
       </section>
       <section class="also" aria-labelledby="tambem">
         <div class="wrap">
-          <h2 id="tambem" data-pt="Também no Nautavo">Also in Nautavo</h2>
+          <h2 id="tambem">Also in Nautavo</h2>
           <ul>
             <li>
               <svg
@@ -332,13 +296,8 @@ const terrain = (format: string) =>
                   d="M7 8V5a2 2 0 0 1 2-2h6l5 5v11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-3M14.5 3.5V9H20M2 12h11m0 0-3.5-3.5M13 12l-3.5 3.5"
                 />
               </svg>
-              <h3 data-pt="Comece de uma rota pronta">
-                Start from a route you have
-              </h3>
-              <p
-                data-pt="Abra o arquivo que você recebeu ou gravou e confira o percurso e
-                as subidas."
-              >
+              <h3>Start from a route you have</h3>
+              <p>
                 Open the file you received or recorded and check the way and the
                 climbs.
               </p>
@@ -359,10 +318,8 @@ const terrain = (format: string) =>
                 <path d="M4 18a8 8 0 1 1 16 0" />
                 <path d="m12 18 4-6" />
               </svg>
-              <h3 data-pt="Reveja como foi">Look back at how it went</h3>
-              <p
-                data-pt="Acompanhe no mapa uma atividade gravada, do começo ao fim."
-              >
+              <h3>Look back at how it went</h3>
+              <p>
                 Replay a recorded activity on the map, from start to finish.
               </p>
             </li>
@@ -381,10 +338,8 @@ const terrain = (format: string) =>
               >
                 <path d="M6 3h12v18l-6-4-6 4Z" />
               </svg>
-              <h3 data-pt="Guarde para a próxima">Keep it for next time</h3>
-              <p
-                data-pt="Salve rotas e lugares favoritos e use uma conta para levá-los aos seus outros aparelhos."
-              >
+              <h3>Keep it for next time</h3>
+              <p>
                 Save routes and favorite places, and use an account to take them
                 to your other devices.
               </p>
@@ -400,12 +355,8 @@ const terrain = (format: string) =>
           aria-hidden="true"
         ></svg>
         <div class="wrap">
-          <h2 id="comecar" data-pt="Planeje sua próxima rota">
-            Plan your next route
-          </h2>
-          <p
-            data-pt="Abra o mapa e veja o clima, as subidas e o pavimento antes de sair."
-          >
+          <h2 id="comecar">Plan your next route</h2>
+          <p>
             Open the map and see the weather, climbs and surface before you
             leave.
           </p>
@@ -425,7 +376,7 @@ const terrain = (format: string) =>
               <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2Z" />
               <path d="M9 4v14M15 6v14" />
             </svg
-            ><span data-pt="Planejar rota">Plan a route</span></a
+            ><span>Plan a route</span></a
           >
         </div>
       </section>
@@ -447,43 +398,36 @@ const terrain = (format: string) =>
             alt=""
         /></a>
         <nav aria-labelledby="rodape-1">
-          <h2 id="rodape-1" data-pt="Nautavo">Nautavo</h2>
+          <h2 id="rodape-1">Nautavo</h2>
           <ul>
-            <li><a href="/plan" data-pt="Planejar rota">Plan a route</a></li>
-            <li><a href="/changelog" data-pt="Novidades">What's new</a></li>
+            <li><a href="/plan">Plan a route</a></li>
+            <li><a href="/changelog">What's new</a></li>
             <li>
-              <a href="/compare-route-planners" data-pt="Comparar planejadores"
-                >Compare route planners</a
-              >
+              <a href="/compare-route-planners">Compare route planners</a>
             </li>
           </ul>
         </nav>
         <nav aria-labelledby="rodape-2">
-          <h2 id="rodape-2" data-pt="Ajuda">Help</h2>
+          <h2 id="rodape-2">Help</h2>
           <ul>
-            <li><a href="/help" data-pt="Central de ajuda">Help page</a></li>
+            <li><a href="/help">Help page</a></li>
             <li>
-              <a href="/create-a-gpx-file" data-pt="Criar um arquivo GPX"
-                >Create a GPX file</a
-              >
+              <a href="/create-a-gpx-file">Create a GPX file</a>
             </li>
             <li>
-              <a
-                href="/plan-a-cycling-route"
-                data-pt="Planejar uma rota de ciclismo"
-                >Plan a cycling route</a
-              >
+              <a href="/plan-a-cycling-route">Plan a cycling route</a>
             </li>
           </ul>
         </nav>
         <nav aria-labelledby="rodape-3">
-          <h2 id="rodape-3" data-pt="Informações legais">Legal</h2>
+          <h2 id="rodape-3">Legal</h2>
           <ul>
-            <li><a href="/privacy" data-pt="Privacidade">Privacy</a></li>
-            <li><a href="/terms" data-pt="Termos">Terms</a></li>
+            <li><a href="/privacy">Privacy</a></li>
+            <li><a href="/terms">Terms</a></li>
           </ul>
         </nav>
       </div>
     </footer>
+    <PageWords page="home" words={words} />
   </body>
 </html>

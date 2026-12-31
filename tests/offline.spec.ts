@@ -50,7 +50,7 @@ async function goOffline(context: BrowserContext, offline: boolean) {
 
 /** A routed pair of points, ready to download. */
 async function routedPair(page: Page) {
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await page.locator('#location-0').fill(start);
   await page.locator('#location-1').fill(end);
   await page.locator('#location-1').press('Tab');
@@ -62,7 +62,7 @@ test('the preview redirects .html and trailing-slash pages to their public URL, 
 }) => {
   for (const [from, to] of [
     ['plan.html', base + 'plan'],
-    ['help.html?lang=pt', base + 'help?lang=pt'],
+    ['help.html?lang=pt-BR', base + 'help?lang=pt-BR'],
     ['changelog.html', base + 'changelog'],
     ['help/', base + 'help'],
   ]) {
@@ -196,7 +196,7 @@ for (const width of [320, 1280])
     await mockServices(context);
     await page.goto(`${base}plan`);
     await context.setOffline(true);
-    for (const language of ['en', 'pt']) {
+    for (const language of ['en-US', 'pt-BR']) {
       await setLanguage(page, language);
       const notice = page.locator('#offline-notice');
       await expect(notice).toBeVisible();

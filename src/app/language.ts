@@ -1,11 +1,11 @@
 import { byId } from '../dom';
-import { speakLanguage, type Language } from '../i18n';
+import { speakLanguage, speaks, type Language } from '../i18n';
 import { notify } from '../snackbar';
 import { address } from './address';
 import { OFFLINE_PART } from './on-demand';
 import { device, planner } from './sessions';
 import { translateDrawn } from './translate';
-import { loadWords, speaks } from './words';
+import { loadWords } from './words';
 
 /** The language last asked for, whose words may still be to come. */
 let asked: Language;
@@ -25,7 +25,7 @@ export function speak(language: Language, keep: boolean): void {
     const still = (then: () => void) => () => {
       if (asked === language) then();
     };
-    loadWords().then(
+    loadWords(language).then(
       still(() => speak(language, keep)),
       still(() => {
         // Said where it was asked for: over Settings, or in Plan for a link.

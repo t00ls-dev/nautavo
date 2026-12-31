@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { languages, partId } from '../src/i18n';
 import { canonicalUrl, updateSeo } from '../src/seo';
 import { builtPages, readPage, readRepoFile as read } from './repo-files';
 
@@ -17,7 +18,6 @@ const pages = [
 ] as const;
 /** Pages with an Article but no FAQ. */
 const WITHOUT_FAQ: readonly string[] = ['privacy', 'terms'];
-const languages = ['en', 'pt'] as const;
 const content = (selector: string) =>
   document.querySelector(selector)?.getAttribute('content');
 const canonical = () =>
@@ -68,11 +68,11 @@ describe('SEO metadata', () => {
       expect(content('meta[name="twitter:description"]')).toBe(
         initial.description,
       );
-      expect(initial.url).toBe(canonicalUrl('en', page));
-      updateSeo('en', page);
+      expect(initial.url).toBe(canonicalUrl('en-US', page));
+      updateSeo('en-US', page);
       expect(document.title).toBe(initial.title);
       expect(content('meta[name="description"]')).toBe(initial.description);
-      expect(canonical()).toBe(canonicalUrl('en', page));
+      expect(canonical()).toBe(canonicalUrl('en-US', page));
     },
   );
 
@@ -94,15 +94,17 @@ describe('SEO metadata', () => {
       // The raw HTML must not declare the English URL canonical for Portuguese.
       expect(canonical()).toBeUndefined();
       expect(alternates()).toEqual([
-        ['en', canonicalUrl('en', page)],
-        ['pt-BR', canonicalUrl('pt', page)],
-        ['x-default', canonicalUrl('en', page)],
+        ['en-US', canonicalUrl('en-US', page)],
+        ['pt-BR', canonicalUrl('pt-BR', page)],
+        ['x-default', canonicalUrl('en-US', page)],
       ]);
-      updateSeo('pt', page);
-      expect(canonical()).toBe(canonicalUrl('pt', page));
-      expect(content('meta[property="og:url"]')).toBe(canonicalUrl('pt', page));
-      updateSeo('en', page);
-      expect(canonical()).toBe(canonicalUrl('en', page));
+      updateSeo('pt-BR', page);
+      expect(canonical()).toBe(canonicalUrl('pt-BR', page));
+      expect(content('meta[property="og:url"]')).toBe(
+        canonicalUrl('pt-BR', page),
+      );
+      updateSeo('en-US', page);
+      expect(canonical()).toBe(canonicalUrl('en-US', page));
       expect(document.querySelectorAll('link[rel=canonical]')).toHaveLength(1);
     },
   );
@@ -114,12 +116,12 @@ describe('SEO metadata', () => {
       ['account', 'My account', 'Minha conta'],
       ['settings', 'Settings', 'Ajustes'],
     ] as const) {
-      updateSeo('en', area);
+      updateSeo('en-US', area);
       expect(document.title).toBe(`Nautavo: ${en}`);
-      expect(canonical()).toBe(canonicalUrl('en', 'app'));
-      updateSeo('pt');
+      expect(canonical()).toBe(canonicalUrl('en-US', 'app'));
+      updateSeo('pt-BR');
       expect(document.title).toBe(`Nautavo: ${pt}`);
-      expect(canonical()).toBe(canonicalUrl('pt', 'app'));
+      expect(canonical()).toBe(canonicalUrl('pt-BR', 'app'));
       expect(read('public/sitemap.xml')).not.toContain(`/${area}<`);
     }
   });
@@ -130,7 +132,7 @@ describe('SEO metadata', () => {
       document.querySelector('script[type="application/ld+json"]')!.textContent,
     ) as { description: string; url: string };
     expect(schema.description).toBe(content('meta[name="description"]'));
-    expect(schema.url).toBe(canonicalUrl('en', 'app'));
+    expect(schema.url).toBe(canonicalUrl('en-US', 'app'));
   });
 
   it.each(
@@ -154,15 +156,13 @@ describe('SEO metadata', () => {
         ) as { '@graph': Record<string, unknown>[] }
       )['@graph'];
       for (const language of languages) {
-        const inLanguage = language === 'pt' ? 'pt-BR' : 'en';
         updateSeo(language, page);
         const article = graph.find(
-          (node) =>
-            node['@type'] === 'Article' && node.inLanguage === inLanguage,
+          (node) => node['@type'] === 'Article' && node.inLanguage === language,
         );
-        expect(article, inLanguage).toBeDefined();
-        const h1 = document.querySelector(`#${page}-${language} h1`);
-        expect(h1, `#${page}-${language} h1`).not.toBeNull();
+        expect(article, language).toBeDefined();
+        const h1 = document.querySelector(`#${partId(page, language)} h1`);
+        expect(h1, `#${partId(page, language)} h1`).not.toBeNull();
         expect(article).toMatchObject({
           headline: clean(h1!.textContent),
           description: content('meta[name="description"]'),
@@ -171,21 +171,22 @@ describe('SEO metadata', () => {
         if (WITHOUT_FAQ.includes(page)) {
           expect(graph.some((node) => node['@type'] === 'FAQPage')).toBe(false);
           expect(
-            document.querySelector(`#${page}-${language} [data-faq]`),
+            document.querySelector(`#${partId(page, language)} [data-faq]`),
           ).toBeNull();
           continue;
         }
         const faq = graph.find(
-          (node) =>
-            node['@type'] === 'FAQPage' && node.inLanguage === inLanguage,
+          (node) => node['@type'] === 'FAQPage' && node.inLanguage === language,
         ) as {
           url: string;
           mainEntity: { name: string; acceptedAnswer: { text: string } }[];
         };
-        expect(faq, inLanguage).toBeDefined();
+        expect(faq, language).toBeDefined();
         expect(faq.url).toBe(canonicalUrl(language, page));
         const visible = [
-          ...document.querySelectorAll(`#${page}-${language} [data-faq] h3`),
+          ...document.querySelectorAll(
+            `#${partId(page, language)} [data-faq] h3`,
+          ),
         ].map((question) => ({
           name: clean(question.textContent),
           text: clean(question.nextElementSibling!.textContent),
@@ -203,7 +204,7 @@ describe('SEO metadata', () => {
 
   it('sitemap lists every canonical URL with a valid lastmod and the page alternates', () => {
     const sitemap = new DOMParser().parseFromString(
-      read('public/sitemap.xml'),
+      readPage('sitemap.xml'),
       'application/xml',
     );
     expect(sitemap.getElementsByTagName('parsererror')).toHaveLength(0);

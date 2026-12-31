@@ -6,7 +6,14 @@ import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { startAnalytics } from '../analytics';
 import { whenIdle } from '../dom';
-import { getLanguage, isLanguage, preferredLanguage } from '../i18n';
+import {
+  askedLanguage,
+  DEFAULT_LANGUAGE,
+  getLanguage,
+  isLanguage,
+  isTranslated,
+  preferredLanguage,
+} from '../i18n';
 import { resumableNavigation } from '../navigation-resume';
 import {
   markHomeScreenApp,
@@ -62,20 +69,19 @@ async function start() {
   if (import.meta.env.TESTED) Object.assign(window, { savedRoutes, planner });
 
   // `?lang=` first, then the link's language, then the device's.
-  const asked = new URLSearchParams(location.search).get('lang');
   const page = document.documentElement;
   const { hash: link } = location;
   const opensOnPlan = areaOf(location.pathname) === 'plan';
   // What Saved shows; the others ask for it after their first screen.
   if (!opensOnPlan) readKept();
-  let language = isLanguage(asked)
-    ? asked
-    : (planner.linkLanguage ?? preferredLanguage());
+  let language = askedLanguage() ?? planner.linkLanguage ?? preferredLanguage();
   // What the first screen shows, where the app's own file is not all of it.
   // Without it that screen is drawn anew, with what there is.
   let whole = true;
-  if (language !== 'en') {
-    const words = loadWords().catch(() => (language = 'en'));
+  if (isTranslated(language)) {
+    const words = loadWords(language).catch(
+      () => (language = DEFAULT_LANGUAGE),
+    );
     await Promise.all([firstWords(), words]);
   }
   if (!opensOnPlan) await rest.load().catch(() => (whole = false));
@@ -87,7 +93,7 @@ async function start() {
   // 1. The interface.
   /** The language of the page's HTML, as src/app/first.ts chose it. */
   const shown = page.lang;
-  device.open(shown === 'pt-BR' ? 'pt' : 'en');
+  device.open(isLanguage(shown) ? shown : DEFAULT_LANGUAGE);
   speak(language, false);
   followDrawn();
   keepPageScale();

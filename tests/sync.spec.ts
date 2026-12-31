@@ -261,7 +261,7 @@ async function boundDevice(
   browser: Browser,
   cookie: string | CookieJar,
   rows: { routes?: LibraryRow[]; favorites?: LibraryRow[] } = {},
-  language = 'en',
+  language = 'en-US',
 ) {
   const requests: string[] = [];
   const page = await device(browser, {
@@ -1120,10 +1120,10 @@ test('a deletion made here comes back with a backup on a device with no account'
 for (const [width, language, message] of [
   [
     320,
-    'pt',
+    'pt-BR',
     '1 rota importada. Os nomes existentes foram mantidos. Alterações mais recentes da conta, inclusive exclusões, prevalecem.',
   ],
-  [1280, 'en', IMPORTED_SYNCED],
+  [1280, 'en-US', IMPORTED_SYNCED],
 ] as const)
   test(`the import says that the account's newer changes prevail, and it fits at ${width}px in ${language}`, async ({
     browser,
@@ -2782,7 +2782,7 @@ for (const reading of ['fails', 'never ends'] as const)
 
 for (const [language, words] of [
   [
-    'en',
+    'en-US',
     {
       syncing: 'Syncing…',
       last: /^Last synced at /,
@@ -2792,7 +2792,7 @@ for (const [language, words] of [
     },
   ],
   [
-    'pt',
+    'pt-BR',
     {
       syncing: 'Sincronizando…',
       last: /^Última sincronização às /,

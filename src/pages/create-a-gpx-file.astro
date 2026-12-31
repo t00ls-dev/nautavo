@@ -1,6 +1,4 @@
 ---
-import English from '../articles/create-a-gpx-file/en.astro';
-import Portuguese from '../articles/create-a-gpx-file/pt.astro';
 import { faq } from '../articles/create-a-gpx-file/faq';
 import TextLayout from '../layouts/TextLayout.astro';
 ---
@@ -10,14 +8,11 @@ import TextLayout from '../layouts/TextLayout.astro';
   class="help-page content-page"
   article={{
     headline: {
-      en: 'How to create a GPX file',
-      pt: 'Como criar um arquivo GPX',
+      'en-US': 'How to create a GPX file',
+      'pt-BR': 'Como criar um arquivo GPX',
     },
     datePublished: '2026-12-05',
     dateModified: '2026-12-31',
     faq,
   }}
->
-  <English />
-  <Portuguese />
-</TextLayout>
+/>

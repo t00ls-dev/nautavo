@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import type { Language } from '../src/languages';
 import { defaults, encodeState } from '../src/core';
 import { activityGpx, ride } from './activity-fixture';
 import {
@@ -40,7 +41,7 @@ async function setup(page: Page) {
 }
 async function openRoute(
   page: Page,
-  lang: 'en' | 'pt' = 'en',
+  lang: Language = 'en-US',
   edit: (state: ReturnType<typeof defaults>) => void = () => undefined,
 ) {
   const state = defaults();
@@ -51,9 +52,9 @@ async function openRoute(
   ];
   edit(state);
   await page.goto(
-    `${base}${lang === 'pt' ? '?lang=pt' : ''}${encodeState(state)}`,
+    `${base}${lang === 'pt-BR' ? '?lang=pt-BR' : ''}${encodeState(state)}`,
   );
-  if (lang === 'en') await setLanguage(page, 'en');
+  if (lang === 'en-US') await setLanguage(page, 'en-US');
   await expect(page.locator('#share-image')).toBeEnabled({ timeout: 15000 });
   await mapReady(page);
 }
@@ -204,7 +205,7 @@ test('Share image of an activity offers each recorded value on its own (#45)', a
 }) => {
   const requests = await setup(page);
   await page.goto(`${base}plan`);
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await mapReady(page);
   await page.locator('#import').setInputFiles({
     name: 'ride.gpx',
@@ -239,8 +240,8 @@ test('Share image of an activity offers each recorded value on its own (#45)', a
 
 /** A hill whose summit and the start of a higher, flat segment share a distance. */
 for (const [lang, width] of [
-  ['en', 1200],
-  ['pt', 390],
+  ['en-US', 1200],
+  ['pt-BR', 390],
 ] as const)
   test(`the summit at a GPX break stays on its own segment in ${lang} (#448)`, async ({
     page,
@@ -384,7 +385,7 @@ test('hidden ends leave their names, the link and the whole line out (#438)', as
   await setup(page);
   await recordText(page);
   // No name of its own: the automatic title would name both ends.
-  await openRoute(page, 'en', (state) => (state.name = ''));
+  await openRoute(page, 'en-US', (state) => (state.name = ''));
   await exportAs(page, 'share-image');
   await imageDrawn(page);
   const message = page.locator('#share-image-message');
@@ -422,7 +423,7 @@ test('hidden ends on a short route draw no line and no map (#438)', async ({
 }) => {
   await setup(page);
   // About 330 m: every part of it is within 500 m of an end.
-  await openRoute(page, 'en', (state) => {
+  await openRoute(page, 'en-US', (state) => {
     state.points = [
       { name: 'Town square', coord: [48.85, 2.35] },
       { name: 'Bakery', coord: [48.853, 2.35] },
@@ -465,7 +466,7 @@ test('hidden ends on a short route draw no line and no map (#438)', async ({
   expect(room.align).toBe('center');
 });
 
-for (const lang of ['en', 'pt'] as const)
+for (const lang of ['en-US', 'pt-BR'] as const)
   test(`the share sheet fits a 320 px phone with one-line labels (${lang})`, async ({
     page,
   }) => {
@@ -501,7 +502,7 @@ for (const lang of ['en', 'pt'] as const)
     for (const height of fit.formats) expect(height).toBeLessThan(30);
   });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   for (const missing of ['style', 'tiles'] as const)
     test(`the share image says that its map is missing or incomplete without its ${missing}, in ${language} (#563)`, async ({
       page,
@@ -523,7 +524,7 @@ for (const language of ['en', 'pt'] as const)
         page.locator('#share-image-download').click(),
       ]);
       const words =
-        language === 'pt'
+        language === 'pt-BR'
           ? 'Download da imagem iniciado. O mapa dela não aparece ou está incompleto.'
           : 'Image download started. Its map is missing or incomplete.';
       await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
@@ -540,7 +541,7 @@ for (const language of ['en', 'pt'] as const)
       }
     });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`a share image with its map whole says only that its download started, in ${language} (#563)`, async ({
     page,
   }) => {
@@ -554,7 +555,7 @@ for (const language of ['en', 'pt'] as const)
       page.locator('#share-image-download').click(),
     ]);
     await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
-      language === 'pt'
+      language === 'pt-BR'
         ? 'Download da imagem iniciado.'
         : 'Image download started.',
     );

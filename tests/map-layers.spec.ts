@@ -356,7 +356,7 @@ test('without the style or WebGL the route still draws with a notice', async ({
     page.locator('.route-marker:not(.grouped), .route-group').first(),
   ).toBeVisible();
   // The longer Portuguese notice stays clear of the hint and the map tools.
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   const notice = (await page.locator('#map-no-style').boundingBox())!;
   // The hint itself hides once every point is set (#295).
   await expect(page.locator('#map-note')).toBeHidden();
@@ -368,7 +368,7 @@ test('without the style or WebGL the route still draws with a notice', async ({
         notice.y + notice.height <= other.y,
     ).toBe(true);
   }
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
@@ -389,7 +389,7 @@ test('without the style or WebGL the route still draws with a notice', async ({
   await expect(page.locator('#undo')).toBeHidden();
   await page.locator('#reverse').click();
   await expect(page.locator('#undo')).toBeVisible();
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await expect(page.locator('#map-no-gl')).toContainText(
     'Este navegador não consegue desenhar o mapa',
   );
@@ -454,11 +454,11 @@ test('menu works by keyboard, closes outside and translates both ways', async ({
   await page.locator('#layers-toggle').click();
   await page.locator('#route-panel').click({ position: { x: 5, y: 5 } });
   await expect(page.locator('#layers-menu')).toBeHidden();
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await expect(page.locator('#layers-toggle')).toContainText(
     'Camadas e análises',
   );
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await expect(page.locator('#layers-toggle')).toContainText(
     'Layers and analyses',
   );
@@ -538,7 +538,7 @@ test.describe('phones in landscape (#252)', () => {
     [568, 320],
     [844, 390],
   ] as const)
-    for (const language of ['en', 'pt'] as const)
+    for (const language of ['en-US', 'pt-BR'] as const)
       for (const panel of ['open', 'closed'] as const)
         test(`Layers and analyses opens whole beside the ${panel} panel at ${width}x${height} in ${language}`, async ({
           page,
@@ -625,13 +625,13 @@ test.describe('phones in landscape (#252)', () => {
         });
 });
 for (const width of [320, 430])
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`the route colorings fill two columns with no empty slot, names whole, at ${width}px in ${language} (#50, #43)`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(
-        language === 'pt' ? `${base}plan?lang=pt` : `${base}plan`,
+        language === 'pt-BR' ? `${base}plan?lang=pt-BR` : `${base}plan`,
       );
       await taken(page);
       await page.locator('#layers-toggle').click();

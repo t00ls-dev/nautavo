@@ -2,10 +2,8 @@ import { track } from '../analytics';
 import type { Activity } from '../activity';
 import { filename } from '../core';
 import { whenIdle } from '../dom';
-import { getLanguage } from '../i18n';
+import { getLanguage, KEPT_AHEAD, languageQuery, locale } from '../i18n';
 import type { navigationSwitches } from '../navigation-settings';
-import { languageQuery } from '../seo';
-import { locale } from './locale';
 import { rest } from './rest';
 import { ownName, pointName, routeTitle } from './route-words';
 import { activity, analyses, device, map, planner, weather } from './sessions';
@@ -88,7 +86,7 @@ export function prepareParts(): void {
   const failed = () => undefined;
   whenIdle(() => {
     void rest.load().catch(failed);
-    void loadWords().catch(failed);
+    for (const language of KEPT_AHEAD) void loadWords(language).catch(failed);
   });
   afterMap(() => void navigation(true));
   // Only an imported track is ever compared with the roads.

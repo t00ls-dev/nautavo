@@ -2,7 +2,7 @@ import type { Faq } from '../../components/schema';
 
 /** The questions of the page, shown in it and told to search engines. */
 export const faq: Faq = {
-  en: [
+  'en-US': [
     {
       question: 'Which route planner is best?',
       answer:
@@ -29,7 +29,7 @@ export const faq: Faq = {
         'Komoot, Ride with GPS and Plotaroute (in beta) in their apps, and Strava for runs, walks and hikes. In Nautavo it is experimental and runs in the browser.',
     },
   ],
-  pt: [
+  'pt-BR': [
     {
       question: 'Qual é o melhor planejador de rotas?',
       answer:

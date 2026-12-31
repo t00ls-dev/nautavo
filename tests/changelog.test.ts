@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { partId, type Language } from '../src/languages';
 import { builtPages, readPage, readRepoFile } from './repo-files';
 
 const KINDS = [
@@ -74,8 +75,8 @@ describe("changelog and What's new pages", () => {
   const earlier = pages.slice(1).map(({ name }) => name);
   const daysOf = (
     { name, document }: (typeof pages)[number],
-    language: 'en' | 'pt',
-  ) => pageDays(document.getElementById(`${name}-${language}`)!);
+    language: Language,
+  ) => pageDays(document.getElementById(partId(name, language))!);
 
   it('has one section for each date, newest first, with entries by kind', () => {
     const dates = days.map((day) => day.date);
@@ -101,14 +102,14 @@ describe("changelog and What's new pages", () => {
 
   it('has the same dates, kinds and number of entries in both languages', () => {
     for (const page of pages)
-      expect(daysOf(page, 'pt'), page.name).toEqual(daysOf(page, 'en'));
+      expect(daysOf(page, 'pt-BR'), page.name).toEqual(daysOf(page, 'en-US'));
   });
 
   it('has one month on each page, newest first, with no month left out of order', () => {
     const months = pages.map((page) => {
-      const dates = daysOf(page, 'en').map(({ date }) => date);
+      const dates = daysOf(page, 'en-US').map(({ date }) => date);
       expect(dates, page.name).toEqual([...new Set(dates)].sort().reverse());
-      const own = [...new Set(daysOf(page, 'en').map(monthOf))];
+      const own = [...new Set(daysOf(page, 'en-US').map(monthOf))];
       expect(own, page.name).toHaveLength(1);
       if (page.name !== 'changelog')
         expect(page.name).toBe(`changelog-${own[0]}`);
@@ -121,7 +122,7 @@ describe("changelog and What's new pages", () => {
   it('selects from CHANGELOG.md: its dates, no more entries than it has, and only its kinds of features and improvements', () => {
     const recorded = new Map(days.map((day) => [day.date, day]));
     for (const page of pages)
-      for (const day of daysOf(page, 'en')) {
+      for (const day of daysOf(page, 'en-US')) {
         const source = recorded.get(day.date);
         expect(source, `${day.date} is not in CHANGELOG.md`).toBeDefined();
         expect(total(day), day.date).toBeGreaterThan(0);
@@ -145,9 +146,9 @@ describe("changelog and What's new pages", () => {
   it("links every earlier month above and below the latest changes, and What's new from each", () => {
     const months = earlier.map((name) => `./${name}`);
     const [whatsNew, ...others] = pages;
-    for (const language of ['en', 'pt']) {
+    for (const language of ['en-US', 'pt-BR'] as const) {
       const article = whatsNew.document.getElementById(
-        `changelog-${language}`,
+        partId('changelog', language),
       )!;
       const links = (part: Element) =>
         [...part.querySelectorAll('a[href^="./changelog-"]')].map((link) =>
@@ -162,7 +163,7 @@ describe("changelog and What's new pages", () => {
       for (const { name, document } of others)
         expect(
           document.querySelector(
-            `#${name}-${language} > p a[href^="./changelog"]`,
+            `#${partId(name, language)} > p a[href^="./changelog"]`,
           ),
           `${name} ${language}`,
         ).not.toBeNull();

@@ -70,16 +70,16 @@ const watchFrames = (page: Page) =>
   });
 
 for (const [width, height, language] of [
-  [320, 568, 'pt'],
-  [360, 740, 'en'],
-  [390, 844, 'pt'],
-  [430, 932, 'en'],
-  [568, 320, 'pt'],
-  [844, 390, 'en'],
-  [768, 1024, 'pt'],
-  [1024, 768, 'en'],
-  [1280, 800, 'pt'],
-  [1440, 900, 'en'],
+  [320, 568, 'pt-BR'],
+  [360, 740, 'en-US'],
+  [390, 844, 'pt-BR'],
+  [430, 932, 'en-US'],
+  [568, 320, 'pt-BR'],
+  [844, 390, 'en-US'],
+  [768, 1024, 'pt-BR'],
+  [1024, 768, 'en-US'],
+  [1280, 800, 'pt-BR'],
+  [1440, 900, 'en-US'],
 ] as const)
   test(`outside Plan every control of the map is disabled and gray, where it was, at ${width}x${height} in ${language}`, async ({
     page,
@@ -107,7 +107,7 @@ for (const [width, height, language] of [
         );
     const picture = await markers();
     const names = await reachedControls(page);
-    const locate = language === 'pt' ? 'Usar minha localização' : undefined;
+    const locate = language === 'pt-BR' ? 'Usar minha localização' : undefined;
     await watchFrames(page);
 
     for (const area of [
@@ -206,7 +206,7 @@ for (const [toggle, menu, choice, sizes] of [
       page,
     }) => {
       await page.setViewportSize({ width, height });
-      await routed(page, 'en');
+      await routed(page, 'en-US');
       await openArea(page, 'saved');
       await openArea(page, 'plan');
       await page.locator(toggle).click();
@@ -261,7 +261,7 @@ for (const [toggle, menu, choice, sizes] of [
     });
 
 test('the focus comes back to the tool it was on', async ({ page }) => {
-  await routed(page, 'en');
+  await routed(page, 'en-US');
   await openArea(page, 'saved');
   await openArea(page, 'plan');
   await page.locator('#fit').focus();

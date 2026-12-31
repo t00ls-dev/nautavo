@@ -18,10 +18,10 @@ async function check(page: Page, screen: Screen, view: View) {
 }
 
 for (const view of [
-  { ...PHONE, language: 'en' },
-  { ...PHONE, language: 'pt' },
-  { ...COMPUTER, language: 'en' },
-  { ...COMPUTER, language: 'pt' },
+  { ...PHONE, language: 'en-US' },
+  { ...PHONE, language: 'pt-BR' },
+  { ...COMPUTER, language: 'en-US' },
+  { ...COMPUTER, language: 'pt-BR' },
 ] satisfies View[]) {
   const where = `on a ${isPhone(view) ? 'phone' : 'computer'} (${view.language})`;
   for (const [what, walk] of Object.entries(WALKS))

@@ -7,6 +7,7 @@ import {
   overlayFeatures,
   overlayLines,
 } from './map-helpers';
+import type { Language } from '../src/languages';
 import {
   decodeState,
   defaults,
@@ -95,7 +96,7 @@ async function setup(page: Page) {
   await mockBasemap(page);
   await mockRouting(page, ROUTE);
   await page.goto(`${base}plan`);
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await mapReady(page);
 }
 async function fillPair(page: Page) {
@@ -365,7 +366,7 @@ test('route marks: arrows by default, a round trip on one road as one line with 
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
   await mapReady(page);
   expect(await arrows()).toBe(0);
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await page.locator('#layers-toggle').click();
   await expect(page.locator('#marks-heading')).toHaveText('Marcas da rota');
   await expect(page.locator('label:has(#marks-arrows)')).toHaveText(
@@ -526,9 +527,9 @@ test('a failed route says so in plain words and offers Try again', async ({
   };
   await says('Try again');
   // Switching language translates the new label, both ways.
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await says('Tentar novamente');
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await says('Try again');
   fail = false;
   await calculate.click();
@@ -538,7 +539,7 @@ test('a failed route says so in plain words and offers Try again', async ({
   // A route ready again needs no button (#296), and its label is back.
   await expect(calculate).toBeHidden();
   await expect(calculate).toHaveAttribute('aria-label', 'Calculate route');
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await expect(calculate).toHaveAttribute('aria-label', 'Calcular rota');
   await expect(calculate).toHaveAttribute('title', 'Calcular rota');
 });
@@ -555,7 +556,7 @@ test('the status names the point still to set', async ({ page }) => {
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
   await page.locator('#add').click();
   await expect(page.locator('#status')).toHaveText('Set point 2.');
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await expect(page.locator('#status')).toHaveText('Defina o ponto 2.');
 });
 test('undo restores a moved marker and a removed stop', async ({ page }) => {
@@ -629,10 +630,10 @@ test('redo brings back an undone move and its route without a request', async ({
   await expect(redo).toBeDisabled();
 });
 for (const [width, height, language] of [
-  [320, 568, 'pt'],
-  [390, 664, 'en'],
-  [568, 320, 'pt'],
-  [1366, 800, 'en'],
+  [320, 568, 'pt-BR'],
+  [390, 664, 'en-US'],
+  [568, 320, 'pt-BR'],
+  [1366, 800, 'en-US'],
 ] as const)
   test(`map tools are whole at ${width}x${height}, in More map tools on phones`, async ({
     page,
@@ -813,13 +814,13 @@ test('the itinerary shows turn directions in both languages', async ({
     'aria-hidden',
     'true',
   );
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await expect(items.nth(1)).toContainText('Vire à esq. R. B');
   await expect(items.nth(2)).toContainText('Rotatória, 2ª saída');
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await expect(items.nth(1)).toContainText('Turn left R. B');
 });
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`itinerary steps keep their instruction and length whole at 320px in ${language}`, async ({
     page,
   }) => {
@@ -858,7 +859,7 @@ for (const language of ['en', 'pt'] as const)
     );
     expect(cut).toEqual([]);
     await expect(page.locator('#itinerary .step-length').first()).toHaveText(
-      language === 'pt' ? '0,6 mi' : '0.6 mi',
+      language === 'pt-BR' ? '0,6 mi' : '0.6 mi',
     );
   });
 test('imports FIT and TCX files by content and reports damaged files', async ({
@@ -902,7 +903,7 @@ test('imports FIT and TCX files by content and reports damaged files', async ({
   expect(requests).toEqual([]);
 
   // TCX detected by content even with another extension, in Portuguese.
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   const point = (lon: number) =>
     `<Trackpoint><Position><LatitudeDegrees>-22.95</LatitudeDegrees><LongitudeDegrees>${lon}</LongitudeDegrees></Position></Trackpoint>`;
   await page.locator('#import').setInputFiles({
@@ -1071,11 +1072,11 @@ test('editing an imported track reroutes only the track around the edit', async 
   for (const stop of stops) expect(stop).toMatch(/^Stop · km\s\d+\.\d$/);
   const kms = stops.map((s) => Number(s.split('km ')[1]));
   expect(kms).toEqual([...kms].sort((a, b) => a - b));
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await expect(page.locator('#location-1')).toHaveValue(
     /^Parada · km\s\d+,\d$/,
   );
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
 
   await page.locator('#route-name').fill('Renamed spur');
   await page.locator('#route-name').blur();
@@ -1343,7 +1344,7 @@ test.describe('a browser set to American English', () => {
     await page.locator('#distance-units').selectOption('metric');
     await page.locator('#nav-plan').click();
     await expect(page.locator('#summary')).toContainText('42 km');
-    await setLanguage(page, 'pt');
+    await setLanguage(page, 'pt-BR');
     await openArea(page, 'settings');
     await expect(page.locator('#distance-units option[value=auto]')).toHaveText(
       'Auto (mi)',
@@ -1415,13 +1416,16 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
   }
   const route = longNames();
   const LINK_TOO_LONG = {
-    en: 'This route is too long for a link. Share the file instead.',
-    pt: 'Esta rota é longa demais para um link. Compartilhe o arquivo.',
+    'en-US': 'This route is too long for a link. Share the file instead.',
+    'pt-BR': 'Esta rota é longa demais para um link. Compartilhe o arquivo.',
   };
-  const DISMISS = { en: 'Dismiss notification', pt: 'Dispensar aviso' };
+  const DISMISS = {
+    'en-US': 'Dismiss notification',
+    'pt-BR': 'Dispensar aviso',
+  };
   const NOT_COPIED = {
-    en: 'Link not copied: route too long. Share the file instead.',
-    pt: 'Link não copiado: rota longa demais. Compartilhe o arquivo.',
+    'en-US': 'Link not copied: route too long. Share the file instead.',
+    'pt-BR': 'Link não copiado: rota longa demais. Compartilhe o arquivo.',
   };
   /** The planner shows the whole route, its 50 points and its name. */
   async function shown(page: Page) {
@@ -1449,8 +1453,8 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
     await expect(page.locator('#address-notice')).toBeHidden();
     await page.reload();
     await shown(page);
-    await setLanguage(page, 'pt');
-    await expect(page).toHaveURL(/\?lang=pt#v2=/);
+    await setLanguage(page, 'pt-BR');
+    await expect(page).toHaveURL(/\?lang=pt-BR#v2=/);
     await page.reload();
     await shown(page);
     // Help and What's new opened on their own, from their links' address.
@@ -1464,7 +1468,7 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
     }
   });
 
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`offers no link past 8,000 characters, only its files (${language})`, async ({
       page,
       context,
@@ -1473,7 +1477,7 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
       await setup(page);
       await page.goto(
-        `${base}${language === 'pt' ? '?lang=pt' : ''}${encodeStateV1(route)}`,
+        `${base}${language === 'pt-BR' ? '?lang=pt-BR' : ''}${encodeStateV1(route)}`,
       );
       await shown(page);
       // Time moves on when the test says, so the snackbar shows for as long
@@ -1664,7 +1668,7 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
       );
     });
 
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`a short route still copies its link and closes Export (${language})`, async ({
       page,
       context,
@@ -1679,7 +1683,7 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
         await page.evaluate(() => navigator.clipboard.writeText('before'));
         await exportAs(page, 'share');
         await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
-          language === 'pt' ? 'Link copiado.' : 'Link copied.',
+          language === 'pt-BR' ? 'Link copiado.' : 'Link copied.',
         );
         await expect(page.locator('#export-menu')).toBeHidden();
         await page
@@ -1692,16 +1696,18 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
       }
     });
 
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`a copy that fails says so, with or without a clipboard, and one that worked never does (${language})`, async ({
       page,
       context,
     }) => {
       const failed = {
-        en: 'Link not copied. Copy it from your address bar.',
-        pt: 'Link não copiado. Copie-o na barra de endereços.',
+        'en-US': 'Link not copied. Copy it from your address bar.',
+        'pt-BR': 'Link não copiado. Copie-o na barra de endereços.',
       }[language];
-      const copied = { en: 'Link copied.', pt: 'Link copiado.' }[language];
+      const copied = { 'en-US': 'Link copied.', 'pt-BR': 'Link copiado.' }[
+        language
+      ];
       const errors: string[] = [];
       page.on('pageerror', ({ message }) => errors.push(message));
       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -1767,7 +1773,7 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
    * links lowered to just above it: the editor's limits keep every route
    * within the real one, and naming the route then passes the lowered one.
    */
-  async function belowLoweredLimit(page: Page, language: 'en' | 'pt') {
+  async function belowLoweredLimit(page: Page, language: Language) {
     const unnamed = longNames(false);
     const limit = encodeState(unnamed).length + 60;
     expect(encodeState(route).length).toBeGreaterThan(limit);
@@ -1778,7 +1784,7 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
     );
     await setup(page);
     await page.goto(
-      `${base}${language === 'pt' ? '?lang=pt' : ''}${encodeState(unnamed)}`,
+      `${base}${language === 'pt-BR' ? '?lang=pt-BR' : ''}${encodeState(unnamed)}`,
     );
     await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
     expect(swap.done).toBe(true);
@@ -1789,7 +1795,7 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
     await page.locator('#route-name').press('Enter');
   }
 
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`past what links can hold, keeps the edit and says how (${language})`, async ({
       page,
       context,
@@ -1804,18 +1810,20 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
       await expect(callout).toBeHidden();
       await nameRoute(page, route.name);
       const text = {
-        en: 'This route is too large for the page address. Reloading the page may lose your changes',
-        pt: 'Esta rota é grande demais para o endereço da página. Recarregar a página pode perder suas alterações',
+        'en-US':
+          'This route is too large for the page address. Reloading the page may lose your changes',
+        'pt-BR':
+          'Esta rota é grande demais para o endereço da página. Recarregar a página pode perder suas alterações',
       }[language];
       const keep = {
-        en: ': save the route or export a file.',
-        pt: ': salve a rota ou exporte um arquivo.',
+        'en-US': ': save the route or export a file.',
+        'pt-BR': ': salve a rota ou exporte um arquivo.',
       }[language];
       await expect(notice).toHaveText(text + keep);
       await expect(callout).toHaveText(
         {
-          en: 'Reloading may lose this route',
-          pt: 'Recarregar pode perder esta rota',
+          'en-US': 'Reloading may lose this route',
+          'pt-BR': 'Recarregar pode perder esta rota',
         }[language],
       );
       // The edit stays on screen; the address holds no route, so none
@@ -1888,7 +1896,7 @@ test.describe('a route with the longest names the editor allows (#445)', () => {
     test.setTimeout(90000);
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: -22.93, longitude: -43.24 });
-    await belowLoweredLimit(page, 'en');
+    await belowLoweredLimit(page, 'en-US');
     const prompt = page.getByRole('dialog', { name: 'Continue navigation?' });
     const navigate = async () => {
       await page.setViewportSize({ width: 390, height: 844 });
@@ -2031,14 +2039,14 @@ test('the edit lock disables and enables opening saved routes, however the list 
   await pressMapTool(page, 'lock');
   await expect(open).toBeDisabled();
   // A language change while locked draws the list again, still disabled.
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await expect(page.locator('#saved-list .library-open')).toBeDisabled();
   await page.locator('#unlock').click();
   await expect(page.locator('#saved-list .library-open')).toBeEnabled();
 });
 
 const saveTexts = {
-  en: {
+  'en-US': {
     saved: 'Route saved on this device.',
     ready: 'Route ready.',
     delete: 'Delete saved route: Weekend route',
@@ -2046,7 +2054,7 @@ const saveTexts = {
     undo: 'Undo',
     restored: 'Saved route restored.',
   },
-  pt: {
+  'pt-BR': {
     saved: 'Rota salva neste dispositivo.',
     ready: 'Rota pronta.',
     delete: 'Excluir rota salva: Weekend route',
@@ -2055,7 +2063,7 @@ const saveTexts = {
     restored: 'Rota salva restaurada.',
   },
 };
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`a deleted saved route comes back exactly with Undo, at 320 px in ${language}`, async ({
     page,
   }) => {
@@ -2111,18 +2119,18 @@ for (const language of ['en', 'pt'] as const)
   });
 
 const openTexts = {
-  en: {
+  'en-US': {
     open: 'Open saved route: Weekend route',
     opened: 'Saved route opened.',
     dismiss: 'Dismiss notification',
   },
-  pt: {
+  'pt-BR': {
     open: 'Abrir rota salva: Weekend route',
     opened: 'Rota salva aberta.',
     dismiss: 'Dispensar aviso',
   },
 };
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`a saved route opens with no bar, said once and leaving a notice showing, in ${language}`, async ({
     page,
   }) => {
@@ -2181,7 +2189,7 @@ async function twoSavedRoutes(
   page: Page,
   width: number,
   height: number,
-  language: 'en' | 'pt',
+  language: Language,
 ) {
   await page.setViewportSize({ width, height });
   await setup(page);
@@ -2197,7 +2205,7 @@ async function twoSavedRoutes(
 }
 
 for (const width of [320, 360, 390, 430, 1280])
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`opening a saved route with the keyboard goes to the title of Plan, its panel as it was, at ${width} px in ${language}`, async ({
       page,
     }) => {
@@ -2237,7 +2245,7 @@ for (const width of [320, 360, 390, 430, 1280])
 // pixel in each, so each one ends within its time on a slow machine.
 const SCROLL_GROUPS = 4;
 for (const width of [390, 1280])
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     for (let group = 0; group < SCROLL_GROUPS; group++)
       test(`opening a saved route keeps the panel's scroll from every position by the summary at ${width} px in ${language}, positions ${group} mod ${SCROLL_GROUPS}`, async ({
         page,
@@ -2542,7 +2550,7 @@ test('the save sheet keeps each button on one line at 320 px', async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await setup(page);
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await fillPair(page);
   await saveRoute(page, 'Volta longa pela orla e pelas montanhas da cidade');
   await expectSaved(page, { routes: 1 });
@@ -2672,7 +2680,7 @@ test('saved routes and favorites of database version 1 keep everything, each wit
     [LIBRARY_DATABASE, { routes: route, favorites: favorite }] as const,
   );
   await page.goto(`${base}plan`);
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await expectSaved(page, { routes: 1 });
   await expectSaved(page, { places: 1 });
   const id = expect.stringMatching(
@@ -3057,7 +3065,7 @@ test('a course waits for directions the Itinerary is already asking for (#452)',
   await expect(page.locator('#status')).not.toContainText('without turns');
   expect(matches).toHaveLength(3);
 });
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`a course whose route changed while its directions came says that there is no file, in ${language} (#563)`, async ({
     page,
   }) => {
@@ -3075,7 +3083,7 @@ for (const language of ['en', 'pt'] as const)
     page.on('download', (file) => files.push(file.suggestedFilename()));
     await page.goto(`${base}plan`);
     await importRide(page);
-    if (language === 'pt') await setLanguage(page, 'pt');
+    if (language === 'pt-BR') await setLanguage(page, 'pt-BR');
     await exportAs(page, 'download-tcx');
     await expect.poll(() => asked).toBeGreaterThan(0);
     await page.keyboard.press('Escape');
@@ -3083,7 +3091,7 @@ for (const language of ['en', 'pt'] as const)
     await page.locator('#reverse').click();
     release();
     const words =
-      language === 'pt'
+      language === 'pt-BR'
         ? 'Não exportada: a rota mudou enquanto isso. Exporte de novo.'
         : 'Not exported: the route changed meanwhile. Export it again.';
     const bar = page.locator('#snackbar .snackbar-bar');
@@ -3254,7 +3262,7 @@ test('Export shows keyboard focus on the chosen format and returns it on Escape'
   await expect(menu).toBeHidden();
   await expect(toggle).toBeFocused();
 });
-for (const lang of ['en', 'pt'] as const)
+for (const lang of ['en-US', 'pt-BR'] as const)
   test(`the Export menu fits a 320 px phone and keeps the chosen format (${lang})`, async ({
     page,
   }) => {
@@ -3372,27 +3380,27 @@ test('the chosen language survives the logo link, reloads and shared links', asy
   await setup(page);
   await fillPair(page);
   const routeStart = await page.locator('#location-0').inputValue();
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   await page.locator('a.brand').click();
   await expect(page.locator('#location-0')).toHaveValue('');
-  await expect(page.locator('#language')).toHaveValue('pt');
+  await expect(page.locator('#language')).toHaveValue('pt-BR');
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   await page.locator('#undo').click();
   await expect(page.locator('#location-0')).toHaveValue(routeStart);
-  await expect(page.locator('#language')).toHaveValue('pt');
+  await expect(page.locator('#language')).toHaveValue('pt-BR');
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   await page.goto(`${base}plan`);
-  await expect(page.locator('#language')).toHaveValue('pt');
+  await expect(page.locator('#language')).toHaveValue('pt-BR');
   await page.goto(base + encodeState({ ...defaults(), language: 'en' }));
-  await expect(page.locator('#language')).toHaveValue('en');
+  await expect(page.locator('#language')).toHaveValue('en-US');
   await page.goto(`${base}plan`);
-  await expect(page.locator('#language')).toHaveValue('pt');
+  await expect(page.locator('#language')).toHaveValue('pt-BR');
   await page.goto(base + 'help');
   await expect(page.locator('#help-pt')).toBeVisible();
 });
 
-for (const language of ['en', 'pt'] as const) {
+for (const language of ['en-US', 'pt-BR'] as const) {
   test(`the first notice of a page comes to a region already there, in ${language} (#563)`, async ({
     page,
   }) => {
@@ -3404,7 +3412,7 @@ for (const language of ['en', 'pt'] as const) {
     await hearPage(page);
     await exportAs(page, 'download');
     const words =
-      language === 'pt'
+      language === 'pt-BR'
         ? 'Download iniciado, sem elevação.'
         : 'Download started, without elevation.';
     await expect(page.locator('#snackbar .snackbar-message')).toHaveText(words);
@@ -3433,12 +3441,12 @@ for (const language of ['en', 'pt'] as const) {
       const state = osrmFirstState();
       state.points = COAST_LOOP.points.slice(0, 2);
       await page.goto(
-        `${base}${language === 'pt' ? '?lang=pt' : ''}${encodeState(state)}`,
+        `${base}${language === 'pt-BR' ? '?lang=pt-BR' : ''}${encodeState(state)}`,
       );
       await routeReady(page);
       await hearPage(page);
       const words =
-        language === 'pt'
+        language === 'pt-BR'
           ? {
               off: 'Rota pronta. Fora da via: ponto 1.',
               ready: 'Rota pronta.',

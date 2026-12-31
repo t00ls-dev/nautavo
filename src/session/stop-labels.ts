@@ -1,5 +1,5 @@
 import type { Coord, Point, Route } from '../core';
-import { getLanguage } from '../i18n';
+import { locale } from '../i18n';
 import { legPositions } from '../track-position';
 import { distanceUnits } from '../unit-preferences';
 import { milepostLabel } from '../units';
@@ -42,7 +42,6 @@ export class StopLabels {
       };
     const at = this.measured.at[placed.indexOf(point)] ?? null;
     if (at === null) return null;
-    const locale = getLanguage() === 'pt' ? 'pt-BR' : 'en';
-    return milepostLabel(at, distanceUnits(), locale);
+    return milepostLabel(at, distanceUnits(), locale());
   }
 }

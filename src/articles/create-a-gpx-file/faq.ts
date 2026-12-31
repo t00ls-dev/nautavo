@@ -2,7 +2,7 @@ import type { Faq } from '../../components/schema';
 
 /** The questions of the page, shown in it and told to search engines. */
 export const faq: Faq = {
-  en: [
+  'en-US': [
     {
       question: 'What is a GPX file?',
       answer:
@@ -34,7 +34,7 @@ export const faq: Faq = {
         'No. A link keeps the route points and options, and the route is calculated again when it opens. To keep an imported track, save the route or export the file.',
     },
   ],
-  pt: [
+  'pt-BR': [
     {
       question: 'O que é um arquivo GPX?',
       answer:

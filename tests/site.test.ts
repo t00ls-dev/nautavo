@@ -18,7 +18,7 @@ describe('site address', () => {
       'routes.example.org',
       'ftp://example.org/',
       'https://example.org/nautavo/',
-      'https://example.org/?lang=pt',
+      'https://example.org/?lang=pt-BR',
       'https://example.org/#top',
     ])
       expect(() => siteUrl(value), value).toThrow(/SITE_URL/);
@@ -27,7 +27,7 @@ describe('site address', () => {
   it('replaces every site URL in pages, sitemap and robots.txt, not prose', () => {
     const site = 'https://routes.example.org/';
     const text = [
-      '<link rel="alternate" hreflang="pt-BR" href="https://nautavo.com/help?lang=pt" />',
+      '<link rel="alternate" hreflang="pt-BR" href="https://nautavo.com/help?lang=pt-BR" />',
       '"image": "https://nautavo.com/src/brand/social-card.png",',
       '<loc>https://nautavo.com/changelog</loc>',
       'Sitemap: https://nautavo.com/sitemap.xml',
@@ -35,7 +35,7 @@ describe('site address', () => {
     ].join('\n');
     expect(withSite(text, site)).toBe(
       [
-        '<link rel="alternate" hreflang="pt-BR" href="https://routes.example.org/help?lang=pt" />',
+        '<link rel="alternate" hreflang="pt-BR" href="https://routes.example.org/help?lang=pt-BR" />',
         '"image": "https://routes.example.org/src/brand/social-card.png",',
         '<loc>https://routes.example.org/changelog</loc>',
         'Sitemap: https://routes.example.org/sitemap.xml',
@@ -46,7 +46,9 @@ describe('site address', () => {
   });
 
   it('gives the runtime canonical URLs the build address', () => {
-    expect(canonicalUrl('pt', 'help')).toBe(`${DEFAULT_SITE_URL}help?lang=pt`);
+    expect(canonicalUrl('pt-BR', 'help')).toBe(
+      `${DEFAULT_SITE_URL}help?lang=pt-BR`,
+    );
   });
 
   it('names the site URL in code only in src/site.ts', () => {

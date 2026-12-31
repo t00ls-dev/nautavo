@@ -39,8 +39,8 @@ test.afterEach(async ({ page }) => {
 });
 
 for (const setting of [
-  { ...PHONE, language: 'pt' },
-  { ...COMPUTER, language: 'en' },
+  { ...PHONE, language: 'pt-BR' },
+  { ...COMPUTER, language: 'en-US' },
 ])
   test(`Plan and Saved, Back and Forward keep the document, the map, its view and the route being edited, at ${setting.width} px`, async ({
     page,
@@ -67,8 +67,8 @@ test('a route restored from a backup, in Settings, opens from Saved by its own r
   opensByItsOwnRoad(page, COMPUTER, (page) => restoreBackup(page, 'settings')));
 
 for (const setting of [
-  { ...PHONE, language: 'pt' },
-  { ...COMPUTER, language: 'en' },
+  { ...PHONE, language: 'pt-BR' },
+  { ...COMPUTER, language: 'en-US' },
 ])
   test(`a saved route opened over the one being edited shows its own road on the same map, and Undo brings the edit back, at ${setting.width} px`, async ({
     page,
@@ -140,7 +140,7 @@ test('a route link followed in the page opens its route, and Back the one before
   page,
 }) => {
   await closeNetwork(page, { distance: 8000, duration: 600 });
-  await page.goto(`${previewBase}plan?lang=pt${encodeState(EDITED)}`);
+  await page.goto(`${previewBase}plan?lang=pt-BR${encodeState(EDITED)}`);
   await routeReady(page);
   await reverse(page);
   const kept = await fields(page);
@@ -165,7 +165,7 @@ test('Saved opened at its address with a link has the route ready in Plan, asked
   await closeNetwork(page, { distance: 8000, duration: 600 });
   await putSaved(page);
   await page.goto('about:blank');
-  await page.goto(`${previewBase}saved?lang=pt${encodeState(EDITED)}`);
+  await page.goto(`${previewBase}saved?lang=pt-BR${encodeState(EDITED)}`);
   await routeReady(page);
   await expect(page.locator('#saved-list .library-open')).toBeVisible();
   // Its own forecast comes half a second later, the first of its service.

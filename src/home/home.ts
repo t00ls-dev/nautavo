@@ -1,4 +1,11 @@
-import { isLanguage, preferredLanguage } from '../language';
+import {
+  askedLanguage,
+  isTranslated,
+  preferredLanguage,
+  setLanguage,
+  t,
+} from '../language';
+import { readPageWords } from '../page-words';
 import { updateSeo } from '../seo';
 import W from './world';
 import { homeImage } from './images';
@@ -14,28 +21,23 @@ function home() {
     window.location.replace('/plan' + address.search + address.hash);
     return;
   }
-  const asked = address.searchParams.get('lang');
-  const lang = isLanguage(asked) ? asked : preferredLanguage();
+  const asked = askedLanguage();
+  const lang = asked ?? preferredLanguage();
+  readPageWords(lang);
   updateSeo(lang, 'home');
   all<HTMLAnchorElement>('a[href^="/"]').forEach((link) => {
     const target = new URL(link.href);
-    if (isLanguage(asked)) target.searchParams.set('lang', asked);
+    if (asked) target.searchParams.set('lang', asked);
     link.href = target.href;
   });
-  if (lang === 'pt') {
-    document.documentElement.lang = 'pt-BR';
-    all('[data-pt]').forEach((e) => (e.textContent = e.dataset.pt ?? ''));
-    all<HTMLImageElement>('[data-alt-pt]:not(button)').forEach(
-      (e) => (e.alt = e.dataset.altPt ?? ''),
-    );
-    all<HTMLImageElement>('[data-img]').forEach(
-      (e) => (e.src = homeImage(`${e.dataset.img}-pt.webp`)),
-    );
+  if (isTranslated(lang)) {
+    setLanguage(lang);
+    all<HTMLImageElement>('[data-img]').forEach((e) => {
+      e.alt = t(e.alt);
+      e.src = homeImage(`${e.dataset.img}-${lang}.webp`);
+    });
   }
-  const names = {
-    pt: ['Estação', 'Mirante', 'Lago', 'Farol'],
-    en: ['Station', 'Viewpoint', 'Lake', 'Lighthouse'],
-  }[lang];
+  const names = ['Station', 'Viewpoint', 'Lake', 'Lighthouse'].map(t);
   const world = $('#world'),
     hero = $('.hero'),
     line = 'M' + W.route.join('L');
@@ -52,10 +54,7 @@ function home() {
     ['route-edge', line],
     ['route', line],
   ]);
-  const towns = {
-    pt: ['Porto', 'Vila do Vale', 'Praia'],
-    en: ['Harbour', 'Valley', 'Beach'],
-  }[lang];
+  const towns = ['Harbour', 'Valley', 'Beach'].map(t);
   $('#towns').innerHTML = [
     [1590, 1100],
     [2960, 1900],
@@ -183,8 +182,7 @@ function home() {
         )),
     );
     $<HTMLImageElement>('#shot').src = homeImage(`desk-${v}-${lang}.webp`);
-    $<HTMLImageElement>('#shot').alt =
-      (lang === 'pt' ? tab.dataset.altPt : tab.dataset.alt) ?? '';
+    $<HTMLImageElement>('#shot').alt = t(tab.dataset.alt ?? '');
     $('.view-text').textContent = tab.querySelector('span')!.textContent;
   }
   tabs.forEach((t, i) => {

@@ -1,5 +1,6 @@
 import {
   getLanguage,
+  isTranslated,
   retranslate,
   translateDocument,
   type Translated,
@@ -39,12 +40,12 @@ function translateIn(element: Element): void {
   names.set(element, now);
   if (name !== now.words) element.setAttribute('aria-label', now.words);
 }
-/** Whether some of it was ever written in Portuguese: until then it is all in
+/** Whether some of it was ever translated: until then it is all in
  * English as it was drawn, with nothing to look for in it. */
 let translated = false;
 /** Translates all of it, as the page opens and on another language. */
 export function translateDrawn(): void {
-  translated ||= getLanguage() !== 'en';
+  translated ||= isTranslated(getLanguage());
   if (!translated) return;
   for (const element of document.querySelectorAll(DRAWN)) translateIn(element);
 }

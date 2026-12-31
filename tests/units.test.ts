@@ -30,7 +30,7 @@ it('shows a recorded speed with one decimal in the distance units', () => {
 });
 it('keeps every number with its unit, so a line never breaks between them', () => {
   // A no-break space: "1,308 m" never ends a line at "1,308".
-  expect(distanceLabel(1308, 'metric', 'en', 2)).toBe('1.31\u00a0km');
+  expect(distanceLabel(1308, 'metric', 'en-US', 2)).toBe('1.31\u00a0km');
   expect(durationLabel(18 * 60)).toBe('18\u00a0min');
   // A line may break between the hours and the minutes.
   expect(durationLabel(108 * 60)).toBe('1h 48\u00a0min');

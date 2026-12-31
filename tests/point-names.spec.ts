@@ -27,7 +27,7 @@ async function setup(page: Page, name = PLACE) {
     { name: 'Destination', coord: [-22.95, -43.28] },
   ];
   await page.goto(base + encodeState(state));
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await mapReady(page);
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
 }
@@ -253,7 +253,7 @@ async function importLine(page: Page) {
   await mockBasemap(page);
   await mockRouting(page, { legs: [{ steps: [] }] });
   await page.goto(`${base}plan`);
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await mapReady(page);
   const track = Array.from({ length: 300 }, (_, i) => [
     -22.9,

@@ -6,7 +6,7 @@
 // Cloudflare asks the person something (`appearance`).
 import { TURNSTILE_SCRIPT } from './account-format';
 import { focusQuietly } from './focus-ring';
-import { getLanguage } from './i18n';
+import { getLanguage, type Language } from './i18n';
 import { PREFERENCE, readPreference } from './preferences';
 /** How long a pass may take, the person's answer to a challenge included. */
 const PASS_MS = 120_000;
@@ -99,13 +99,18 @@ export function followCheck(container: HTMLElement): void {
   }).observe(container);
 }
 
+/** What Turnstile calls each language. */
+const WIDGET_LANGUAGES: Record<Language, string> = {
+  'en-US': 'en',
+  'pt-BR': 'pt-br',
+};
 /** What every widget of the page is rendered with. */
 const common = () => ({
   sitekey: import.meta.env.VITE_PUBLIC_TURNSTILE_SITE_KEY,
   appearance: appearance(),
   // The app is light, whatever the system's scheme.
   theme: 'light' as const,
-  language: getLanguage() === 'pt' ? 'pt-br' : 'en',
+  language: WIDGET_LANGUAGES[getLanguage()],
 });
 
 let widget: { api: TurnstileApi; id: string; fail: () => void } | null = null;

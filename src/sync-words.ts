@@ -1,11 +1,8 @@
 // How the page words what the account's sync left on this device, shared by
 // My account (src/app/account/) and Saved routes (src/app/SavedArea.tsx).
-import { getLanguage } from './i18n';
+import { locale } from './i18n';
 import type { NotOnAccount, Refusal } from './saved-routes';
 import type { AccountSpace, SyncKind } from './sync-format';
-
-/** The page's locale for times and numbers. */
-const locale = () => (getLanguage() === 'pt' ? 'pt-BR' : 'en');
 
 /** "14:05", with the date before it when it was not today. */
 export function when(iso: string): { time: string; date?: string } {

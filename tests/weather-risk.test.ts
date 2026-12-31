@@ -124,12 +124,12 @@ it.each([
   expect(uvCategory(uv)).toBe(category),
 );
 it('translates the UV card line and alerts in both directions', () => {
-  setLanguage('pt');
+  setLanguage('pt-BR');
   expect(t('UV 9 · Very high')).toBe('UV 9 · muito alto');
   expect(t('UV 3 · Moderate')).toBe('UV 3 · moderado');
   expect(t('Very high UV')).toBe('UV muito alto');
   expect(t('Extreme UV')).toBe('UV extremo');
-  setLanguage('en');
+  setLanguage('en-US');
   expect(t('UV 9 · Very high')).toBe('UV 9 · Very high');
 });
 it('maps all published WMO codes to translated text and icons in both directions', () => {
@@ -139,9 +139,9 @@ it('maps all published WMO codes to translated text and icons in both directions
   ]) {
     const desc = weatherDescription(code);
     expect(desc.icon).not.toBe('help');
-    setLanguage('pt');
+    setLanguage('pt-BR');
     expect(t(desc.text)).not.toBe(desc.text);
-    setLanguage('en');
+    setLanguage('en-US');
     expect(t(desc.text)).toBe(desc.text);
   }
   expect(weatherDescription(null).icon).toBe('help');

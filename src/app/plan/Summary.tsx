@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { Coord } from '../../core';
 import { fitLines } from '../../field-place';
-import { t } from '../../i18n';
+import { locale, t } from '../../i18n';
 import { compactLayout, fitRouteActions } from '../../panel';
 import { pointsOffRoad, summaryFigures } from '../../summary-words';
 import {
@@ -11,7 +11,6 @@ import {
   shortDistanceLabel,
 } from '../../units';
 import { Icon, IconButton } from '../Icon';
-import { locale } from '../locale';
 import { navigate, simulate } from '../on-demand';
 import { titleName } from '../route-words';
 import { analyses, clearMap, device, map, planner } from '../sessions';

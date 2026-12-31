@@ -54,7 +54,7 @@ describe("the sync's line", () => {
     });
     expect(syncedLine(account(AT), outcome, true, true).text).toBe('Syncing…');
     expect(line(account(AT), outcome)).toMatch(/^Last synced at /);
-    expect(translate('Sync active in another tab', 'pt')).toBe(
+    expect(translate('Sync active in another tab', 'pt-BR')).toBe(
       'Sincronização ativa em outra aba',
     );
   });
@@ -88,7 +88,7 @@ describe("Sync now's note", () => {
         false,
       );
       expect(note).toBe(en);
-      expect(translate(en, 'pt')).toBe(pt);
+      expect(translate(en, 'pt-BR')).toBe(pt);
     }
   });
 

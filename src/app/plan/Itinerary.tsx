@@ -6,7 +6,7 @@ import {
   type Route,
   type Step,
 } from '../../core';
-import { t } from '../../i18n';
+import { locale, t } from '../../i18n';
 import {
   maneuverIcon,
   maneuverPositions,
@@ -18,7 +18,6 @@ import {
 import { distanceLabel, milepostLabel, stepDistanceLabel } from '../../units';
 import { isImportedRoute } from '../../track-legs';
 import { Icon } from '../Icon';
-import { locale } from '../locale';
 import { clearMap, device, map, panel, planner } from '../sessions';
 import { useStore } from '../use-store';
 

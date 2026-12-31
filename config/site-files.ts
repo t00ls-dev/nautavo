@@ -9,6 +9,7 @@ import {
 import { devBrandFile, devIcons, profileLine } from '../src/dev-mode.ts';
 import { headersFile } from '../src/security-headers.ts';
 import { withSite } from '../src/site.ts';
+import { inEveryLanguage } from '../src/sitemap.ts';
 import type { SiteProfile } from './profile.ts';
 
 // The site's files besides its pages and what they load. They are written once,
@@ -27,7 +28,7 @@ export function publicFiles(profile: SiteProfile, tested: boolean): Plugin {
   const { name, site, sources, development } = profile;
   const address = (text: string) => withSite(text, site);
   const files: Record<string, (text: string) => string> = {
-    'sitemap.xml': address,
+    'sitemap.xml': (text) => address(inEveryLanguage(text)),
     'robots.txt': address,
     'llms.txt': address,
     _headers: (text) =>

@@ -35,7 +35,8 @@ export function takeChosen(id: string): Chosen | undefined {
   return value;
 }
 
-/** Resolves once it is: at once, but for a page in Portuguese. */
+/** Resolves once it is: at once, but for a page in another language than the
+ * one of its HTML. */
 export const firstWords = (): Promise<void> =>
   new Promise((resolve) => {
     if (!document.documentElement.dataset.first) resolve();
@@ -44,8 +45,8 @@ export const firstWords = (): Promise<void> =>
   });
 
 /** Said by src/app/first.ts once what the app does without a connection
- * from its first instant on came, or did not: the words in Portuguese and the
- * other areas. */
+ * from its first instant on came, or did not: the words of the languages kept
+ * ahead and the other areas. */
 export const KEPT = 'kept';
 /** Milliseconds the app waits for them, asked for well before it runs. */
 export const KEPT_WAIT = 200;

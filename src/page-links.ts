@@ -1,4 +1,4 @@
-import { pageQuery, type Language } from './i18n';
+import { pageQuery, partId, type Language } from './i18n';
 
 /**
  * The links between the pages (`data-page-link`) and to the help's sections
@@ -29,7 +29,7 @@ export function openSection(event: MouseEvent, lang: Language): boolean {
     'a[data-section]',
   );
   const section =
-    link && document.getElementById(`${link.dataset.section}-${lang}`);
+    link && document.getElementById(partId(link.dataset.section!, lang));
   if (!section) return false;
   event.preventDefault();
   section.scrollIntoView();

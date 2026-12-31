@@ -23,7 +23,7 @@ page.on('response', async (r) => {
   }
 });
 await page.goto(plan);
-await page.locator('#language').selectOption('en');
+await page.locator('#language').selectOption('en-US');
 // Build the acceptance itinerary from the GPX fixture through the validated editor.
 const fixtureXml = await fs.readFile('docs/example.gpx', 'utf8');
 const fixturePoints = await page.evaluate((xml) => {
@@ -82,10 +82,10 @@ await page.locator('aside').evaluate((el) => {
   el.scrollTop = 0;
 });
 await page.screenshot({ path: `${artifacts}/screenshot.png` });
-await page.locator('#language').selectOption('pt');
+await page.locator('#language').selectOption('pt-BR');
 await page.getByRole('heading', { name: 'Criar rota' }).waitFor();
 await page.screenshot({ path: `${artifacts}/screenshot.pt-BR.png` });
-await page.locator('#language').selectOption('en');
+await page.locator('#language').selectOption('en-US');
 await page.locator('#download').scrollIntoViewIfNeeded();
 const [download] = await Promise.all([
   page.waitForEvent('download'),
@@ -99,7 +99,7 @@ if (geometryPoints) assert.equal(trackPoints, geometryPoints);
 assert.equal((xml.match(/<wpt /g) || []).length, 7);
 const shared = page.url();
 assert.ok(shared.includes('#v2='));
-await page.locator('#language').selectOption('pt');
+await page.locator('#language').selectOption('pt-BR');
 await page.getByRole('heading', { name: 'Criar rota' }).waitFor();
 assert.equal(await page.locator('html').getAttribute('lang'), 'pt-BR');
 assert.match(await page.locator('#download').innerText(), /Baixar/);
@@ -121,7 +121,7 @@ const mobile = await browser.newPage({
 });
 // Exercise the exact reported failure with real routing, not just the example.
 await mobile.goto(plan);
-await mobile.locator('#language').selectOption('en');
+await mobile.locator('#language').selectOption('en-US');
 await mobile.locator('#location-0').fill('-22.930929, -43.238286');
 await mobile.locator('#location-1').fill('-23.050160, -43.535240');
 await mobile.locator('#location-1').press('Tab');
@@ -135,7 +135,7 @@ await mobile.locator('#undo').click();
 assert.equal(await mobile.locator('#location-1').inputValue(), '');
 assert.equal(await mobile.locator('#download').isDisabled(), true);
 await mobile.goto(shared);
-await mobile.locator('#language').selectOption('pt');
+await mobile.locator('#language').selectOption('pt-BR');
 await mobile.getByRole('heading', { name: 'Criar rota' }).waitFor();
 assert.ok(
   await mobile.evaluate(
@@ -147,7 +147,7 @@ await mobile.waitForFunction(
   {},
   { timeout: 80000 },
 );
-await mobile.locator('#language').selectOption('en');
+await mobile.locator('#language').selectOption('en-US');
 await mobile.getByRole('heading', { name: 'Plan your route' }).waitFor();
 await mobile.evaluate(() => window.scrollTo(0, 0));
 await mobile.locator('aside').evaluate((el) => {
@@ -180,7 +180,7 @@ assert.equal(
   new URL(page.url()).hash,
 );
 await help.getByRole('heading', { name: 'Ajuda', exact: true }).waitFor();
-await help.locator('#language').selectOption('en');
+await help.locator('#language').selectOption('en-US');
 await help.getByRole('heading', { name: 'Help', exact: true }).waitFor();
 assert.deepEqual(errors, []);
 await fs.writeFile(

@@ -83,6 +83,7 @@ Before changing anything, read the documents of every subject the task touches; 
 - Guided navigation, live location, compass, voice and the retired service worker: [`docs/NAVIGATION.md`](docs/NAVIGATION.md).
 - The optional account, its sync, D1 and migrations: [`docs/ACCOUNTS.md`](docs/ACCOUNTS.md) and [`docs/HOSTING.md`](docs/HOSTING.md).
 - Interface, text, translations, icons, assets, README, help, What's new, SEO and the GitHub About section: [`docs/INTERFACE.md`](docs/INTERFACE.md) and [`docs/BRAND.md`](docs/BRAND.md).
+- Languages, `?lang=`, detection, dictionaries and anything that depends on the language: [`docs/INTERNATIONALIZATION.md`](docs/INTERNATIONALIZATION.md).
 - Tests, CI, Lighthouse and the opt-in scripts: [`docs/TESTING.md`](docs/TESTING.md).
 - Accessibility: the checks of every screen, the known problems and what only a person or a device can tell: [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md).
 - Deployment, Wrangler, security headers, workflows, Cloudflare and the preview: [`docs/HOSTING.md`](docs/HOSTING.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md) (Publication); self-hosted copies: [`docs/SELF-HOSTING.md`](docs/SELF-HOSTING.md).
@@ -112,7 +113,8 @@ Before a change is reported as done or its PR is opened, review its own diff for
 
 [`docs/INTERFACE.md`](docs/INTERFACE.md) and [`docs/BRAND.md`](docs/BRAND.md) hold the detail; these always apply:
 
-- All repository documentation, templates, code comments, commit messages, pull request titles and bodies and GitHub repository text are in English only; Portuguese is supported only in the website interface (`src/i18n.ts`, help and localized metadata). Keep English source keys and Portuguese translations together in `src/i18n.ts` and check both language directions.
+- All repository documentation, templates, code comments, commit messages, pull request titles and bodies and GitHub repository text are in English only; Portuguese is supported only in the website interface (`src/translations/`, help and localized metadata). Keep each translation beside its English source key in `src/translations/<code>/` and check both language directions.
+- The languages are the registry in `src/languages.ts`, by one code everywhere (`en-US`, `pt-BR`), with no aliases in `?lang=`; add one only whole, never load the words of all at once, and never let the language decide units ([`docs/INTERNATIONALIZATION.md`](docs/INTERNATIONALIZATION.md)).
 - Write the name as Nautavo and follow `docs/BRAND.md` (Name and writing) in everything the project ships or keeps: no em dash, straight quotes, page titles as `Nautavo: <subject>`, no filler or hype. Never use emoji as interface icons or decoration; use the inline SVG system in `src/icons.ts`. Do not add project UI screenshots to the repository or the README.
 - Check every interface change at its extremes before it is called done or offered for approval: 320 px through 360, 390 and 430 px phones to wide desktop, both languages, the longest realistic values and fonts wider than the local one (CI renders with DejaVu Sans); fix what wraps, overflows, overlaps or is clipped, then keep the case in a browser test that measures it.
 - Update the README and help when user-visible behavior changes, and add the change to `CHANGELOG.md`, the complete record, under the date of the merge; internal changes get no entry. What's new (`src/articles/changelog/`) gets, in both languages, only the new features and improvements that significantly change how the site is used.

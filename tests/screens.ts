@@ -1,4 +1,5 @@
 import { expect, type Browser, type Page } from '@playwright/test';
+import { partId, type Language } from '../src/languages';
 import { encodeState } from '../src/core';
 import { deletionStep, device, mockTurnstile } from './account-browser';
 import { lastCode } from './account-harness';
@@ -72,7 +73,7 @@ export type Screen =
 export interface View {
   width: number;
   height: number;
-  language: 'en' | 'pt';
+  language: Language;
 }
 export const isPhone = ({ width }: Pick<View, 'width'>) => width < 760;
 
@@ -284,10 +285,14 @@ export const WALKS: Record<string, Walk> = {
     await expect(page.locator('#account-email')).toBeVisible();
     yield 'My account';
     await openArea(page, 'help');
-    await expect(page.locator(`#help-${view.language}`)).toBeVisible();
+    await expect(
+      page.locator(`#${partId('help', view.language)}`),
+    ).toBeVisible();
     yield 'Help in the app';
     await openArea(page, 'changelog');
-    await expect(page.locator(`#changelog-${view.language}`)).toBeVisible();
+    await expect(
+      page.locator(`#${partId('changelog', view.language)}`),
+    ).toBeVisible();
     yield "What's new in the app";
   },
   async *'an activity'(page, view) {

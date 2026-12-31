@@ -46,7 +46,7 @@ test.describe('on a phone', () => {
     await closeNetwork(page, { distance: 8000, duration: 600 });
     await putSaved(page);
     await page.goto('about:blank');
-    await page.goto(`${previewBase}plan?lang=pt`);
+    await page.goto(`${previewBase}plan?lang=pt-BR`);
     const asked = requestsTo(page, ROUTERS);
     // Start and destination by their fields, a stop with the crosshair.
     await page.locator('#location-0').fill('-22.93, -43.24');
@@ -115,7 +115,7 @@ test('a failed calculation says so and Try again asks once more', async ({
   await page.route(ROUTERS, (route) =>
     fail ? route.fulfill(serverFailure) : route.fallback(),
   );
-  await page.goto(`${previewBase}plan?lang=pt${encodeState(EDITED)}`);
+  await page.goto(`${previewBase}plan?lang=pt-BR${encodeState(EDITED)}`);
   const status = page.locator('#status');
   await expect(status).toHaveText(
     'Não foi possível calcular a rota agora. Confira os pontos ou tente de novo.',
@@ -182,7 +182,7 @@ test('Plan opened from Settings is this one, with the route and the language cho
   await page.goto(`${previewBase}plan${encodeState(EDITED)}`);
   await routeReady(page);
   await openArea(page, 'settings');
-  await page.locator('#language').selectOption('pt');
+  await page.locator('#language').selectOption('pt-BR');
   await openArea(page, 'plan');
   await expect(page.locator('#plan-title')).toHaveText('Planeje uma rota');
   await routeReady(page);
@@ -222,7 +222,7 @@ for (const [width, height] of [
   [1280, 800],
   [1920, 1080],
 ])
-  for (const language of ['en', 'pt'])
+  for (const language of ['en-US', 'pt-BR'])
     test(`the panel, its notices and the map's tools fit at ${width}x${height} in ${language}`, async ({
       page,
       context,
@@ -299,7 +299,7 @@ test('the note of the map asks for the next point and says when the route is loc
 }) => {
   await page.setViewportSize(COMPUTER);
   await closeNetwork(page);
-  await page.goto(`${previewBase}plan?lang=pt`);
+  await page.goto(`${previewBase}plan?lang=pt-BR`);
   await mapReady(page);
   const note = page.locator('#map-note');
   await expect(note).toHaveText('Defina o início no mapa');

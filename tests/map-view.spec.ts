@@ -394,11 +394,11 @@ for (const mobile of [false, true]) {
       page.viewportSize()!.width,
     );
     await pressMapTool(page, 'fullscreen');
-    await setLanguage(page, 'pt');
+    await setLanguage(page, 'pt-BR');
     await expect(page.locator('#locate')).toHaveAccessibleName(
       'Usar minha localização',
     );
-    await setLanguage(page, 'en');
+    await setLanguage(page, 'en-US');
     await expect(page.locator('#locate')).toHaveAccessibleName(
       'Use my location',
     );
@@ -769,13 +769,13 @@ for (const width of [320, 390, 1280])
       }),
     );
     await page.goto(`${base}plan`);
-    for (const language of ['en', 'pt']) {
+    for (const language of ['en-US', 'pt-BR']) {
       await setLanguage(page, language);
       await locate(page);
       const notice = page.locator('#snackbar .snackbar-bar');
       await expect(notice).toBeVisible();
       await expect(page.locator('#location-notice')).toBeHidden();
-      if (language === 'pt')
+      if (language === 'pt-BR')
         await expect(notice).toContainText('Permissão de localização negada');
       const box = (await notice.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(8);

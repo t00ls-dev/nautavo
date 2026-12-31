@@ -42,7 +42,7 @@ The [Development](README.md#development) section of the README lists the support
 
 Repository documentation, templates, code comments, commit messages, pull request titles and bodies, and GitHub repository text must be in English. Preserve Portuguese website interface text and tests, localized metadata, user-provided names and required attribution.
 
-- UI text changes update [`src/i18n.ts`](src/i18n.ts) with the English key and the Portuguese translation; check switching languages in both directions.
+- UI text changes update [`src/translations/`](src/translations/) with the English key and the Portuguese translation ([Internationalization](docs/INTERNATIONALIZATION.md)); check switching languages in both directions.
 - User-visible behavior changes update the README ([`README.md`](README.md)) and the help page ([`src/articles/help/`](src/articles/help/)).
 - User-visible changes add an entry to [`CHANGELOG.md`](CHANGELOG.md), the complete record, under the date of the merge, in the matching section (Added, Changed, Deprecated, Removed, Fixed or Security); internal changes (CI, dependencies, tests, repository documentation) have no entry.
 - Only new features and improvements that significantly change how the site is used also go, shorter and in English and Portuguese, to the What's new page ([`src/articles/changelog/`](src/articles/changelog/)). [What the public site says](docs/INTERFACE.md#what-the-public-site-says) has the criteria for it, the help and the other public pages.

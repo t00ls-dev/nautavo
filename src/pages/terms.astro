@@ -1,6 +1,4 @@
 ---
-import English from '../articles/terms/en.astro';
-import Portuguese from '../articles/terms/pt.astro';
 import TextLayout from '../layouts/TextLayout.astro';
 ---
 
@@ -8,11 +6,8 @@ import TextLayout from '../layouts/TextLayout.astro';
   page="terms"
   class="help-page content-page"
   article={{
-    headline: { en: 'Terms of use', pt: 'Termos de uso' },
+    headline: { 'en-US': 'Terms of use', 'pt-BR': 'Termos de uso' },
     datePublished: '2026-12-05',
     dateModified: '2026-12-31',
   }}
->
-  <English />
-  <Portuguese />
-</TextLayout>
+/>

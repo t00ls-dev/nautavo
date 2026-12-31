@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { shortCode, type Language } from '../src/languages';
 import { mapCanvas, turnMap } from './map-helpers';
 import { chooseUnits } from './unit-settings';
 import { decodeState, defaults, encodeState } from '../src/core';
@@ -94,11 +95,11 @@ test('Avoid unpaved roads is on by default, asks Valhalla to exclude them, and o
   await expect(page.locator('#trip-line > span').nth(1)).toHaveText(
     'Avoid unpaved',
   );
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await expect(page.locator('#trip-line > span').nth(1)).toHaveText(
     'Evitar sem asfalto',
   );
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   // Valhalla avoided them: the Attention row only says what it would check,
   // without amber, until a tap loads it.
   await expect(page.locator('#attention-alert')).toHaveText(
@@ -147,7 +148,7 @@ test('a route that could not avoid unpaved roads says so in the Attention row, w
   );
 });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   for (const router of ['Valhalla', 'OSRM'] as const)
     test(`a ${router} route with a ferry says so and shows the crossings at 320px in ${language}`, async ({
       page,
@@ -178,14 +179,16 @@ for (const language of ['en', 'pt'] as const)
       await setLanguage(page, language);
       const alert = page.locator('#ferry-alert');
       await expect(alert).toHaveText(
-        language === 'en' ? 'This route uses a ferry.' : 'Esta rota usa balsa.',
+        language === 'en-US'
+          ? 'This route uses a ferry.'
+          : 'Esta rota usa balsa.',
         { timeout: 15000 },
       );
       expect(await alert.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
         true,
       );
       await expect(page.locator('#itinerary')).toContainText(
-        language === 'en' ? 'Take the ferry' : 'Pegue a balsa',
+        language === 'en-US' ? 'Take the ferry' : 'Pegue a balsa',
       );
       await alert.click();
       await page.locator('#layers-toggle').click();
@@ -247,7 +250,7 @@ test('a route avoiding unpaved roads with no real detour shows no notice', async
   await expect(page.locator('#detour-alert')).toBeHidden();
 });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`the detour notice fits at 320px in ${language}`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await mockDetour(page, 4000);
@@ -255,7 +258,7 @@ for (const language of ['en', 'pt'] as const)
     await setLanguage(page, language);
     const alert = page.locator('#detour-alert');
     await expect(alert).toBeVisible();
-    if (language === 'pt')
+    if (language === 'pt-BR')
       await expect(alert).toContainText(
         'Evitar vias sem asfalto acrescenta 36\u00a0km.',
       );
@@ -265,7 +268,7 @@ for (const language of ['en', 'pt'] as const)
   });
 
 for (const width of [320, 360, 390, 430])
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`the trip line keeps its lines whole, and its parts at any speed, at ${width}px in ${language} (#38)`, async ({
       page,
     }) => {
@@ -277,7 +280,7 @@ for (const width of [320, 360, 390, 430])
       );
       // A departure weeks ahead, the longest form: with the day and month.
       state.departure = '2026-11-25T23:30:00.000Z';
-      state.language = language;
+      state.language = shortCode(language)!;
       const oneLine = (selector: string) =>
         page
           .locator(selector)
@@ -362,7 +365,7 @@ test('a speed chosen before the first route stays where the browser keeps nothin
 });
 
 for (const width of [320, 390, 430])
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`the trip options' switches keep their names whole beside the switch at ${width}px in ${language}`, async ({
       page,
     }) => {
@@ -371,14 +374,14 @@ for (const width of [320, 390, 430])
       const state = decodeState(
         new URL(roadOptionsLink({ prefer: true })).hash,
       );
-      state.language = language;
+      state.language = shortCode(language)!;
       await page.goto(base + encodeState(state));
       await expect(page.locator('#download')).toBeEnabled();
       await openTripOptions(page);
       const rows = page.locator('#trip-options .switch-row');
       await expect(rows).toHaveCount(3);
       await expect(page.locator('#route-options-heading')).toHaveText(
-        language === 'pt' ? 'Vias' : 'Roads',
+        language === 'pt-BR' ? 'Vias' : 'Roads',
       );
       const card = (await page.locator('#trip-options').boundingBox())!;
       for (const row of await rows.all()) {
@@ -397,7 +400,7 @@ for (const width of [320, 390, 430])
     });
 
 for (const width of [320, 390])
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`Services in Settings show each result and keep every row on one line at ${width}px in ${language} (#51)`, async ({
       page,
     }) => {
@@ -408,7 +411,7 @@ for (const width of [320, 390])
       const state = decodeState(
         new URL(roadOptionsLink({ prefer: true })).hash,
       );
-      state.language = language;
+      state.language = shortCode(language)!;
       // Only a development build shows them (dev-mode.spec.ts).
       await page.goto(devBase + encodeState(state));
       await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
@@ -427,7 +430,7 @@ for (const width of [320, 390])
         'HTTP 502',
       );
       await expect(routes.locator('.service-note')).toHaveText(
-        language === 'pt'
+        language === 'pt-BR'
           ? 'A última rota veio do OSRM, a reserva.'
           : 'The last route came from OSRM, the fallback.',
       );
@@ -477,14 +480,14 @@ test('settings are an area of the main navigation, left only for another one', a
   await expect(area).toBeVisible();
   await page.locator('#nav-plan').click();
   await expect(area).toBeHidden();
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await expect(page.locator('#nav-settings')).toHaveAccessibleName('Ajustes');
 });
 
 for (const [width, language] of [
-  [320, 'pt'],
-  [320, 'en'],
-  [1280, 'en'],
+  [320, 'pt-BR'],
+  [320, 'en-US'],
+  [1280, 'en-US'],
 ] as const)
   test(`settings come in sections, without servers or JSON, at ${width}px in ${language}`, async ({
     page,
@@ -496,7 +499,7 @@ for (const [width, language] of [
     const dialog = page.locator('#settings-area');
     // What applies at once comes first, in sections (#211).
     await expect(dialog.locator('.settings-section > h2')).toHaveText(
-      language === 'pt'
+      language === 'pt-BR'
         ? ['Geral', 'Mapa e pontos', 'Navegação', 'Backup']
         : ['General', 'Map and points', 'Navigation', 'Backup'],
     );
@@ -701,7 +704,7 @@ test.describe('bottom sheet', () => {
       context,
     }) => {
       await mockRouting(page);
-      await page.goto(route ? twoPointLink('pt') : `${base}plan?lang=pt`);
+      await page.goto(route ? twoPointLink('pt-BR') : `${base}plan?lang=pt-BR`);
       await taken(page);
       if (route)
         await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
@@ -876,14 +879,14 @@ test.describe('phones in landscape (#252)', () => {
     [852, 393],
     [932, 430],
   ] as const)
-    for (const language of ['en', 'pt'] as const)
+    for (const language of ['en-US', 'pt-BR'] as const)
       test(`the panel is beside the map, with the summary and Navigate, at ${width}x${height} in ${language}`, async ({
         page,
       }) => {
         await page.setViewportSize({ width, height });
         await mockRouting(page);
         await page.goto(
-          language === 'pt' ? `${base}plan?lang=pt` : `${base}plan`,
+          language === 'pt-BR' ? `${base}plan?lang=pt-BR` : `${base}plan`,
         );
         await page.locator('#location-0').fill('-22.93, -43.24');
         await page.locator('#location-0').press('Tab');
@@ -1090,7 +1093,7 @@ test.describe('phones in landscape (#252)', () => {
     [568, 320],
     [844, 390],
   ] as const)
-    for (const language of ['en', 'pt'] as const)
+    for (const language of ['en-US', 'pt-BR'] as const)
       test(`Export shows Download in view beside the panel at ${width}x${height} in ${language}`, async ({
         page,
       }) => {
@@ -1188,7 +1191,7 @@ test.describe('phone summary', () => {
     });
     await page.addInitScript(() => localStorage.setItem('average-speed', '25'));
     await page.goto(`${base}plan`);
-    await setLanguage(page, 'pt');
+    await setLanguage(page, 'pt-BR');
     await page.locator('#location-0').fill('-22.591897, -43.416001');
     await page.locator('#location-0').press('Enter');
     await page.locator('#location-1').fill('-22.692000, -43.459000');
@@ -1260,7 +1263,7 @@ for (const width of [320, 390, 1280])
     // below does not shift on load; it must follow the rows' real height.
     await page.setViewportSize({ width, height: 800 });
     await page.goto(`${base}plan`);
-    for (const language of ['en', 'pt']) {
+    for (const language of ['en-US', 'pt-BR']) {
       await setLanguage(page, language);
       await expect(page.locator('#points > li')).toHaveCount(2);
       const [rendered, reserved] = await page.evaluate(() => {
@@ -1542,7 +1545,7 @@ for (const width of [320, 390])
     await session.send('Page.setFontSizes', {
       fontSizes: { standard: 24, fixed: 20 },
     });
-    await page.goto(twoPointLink('pt'));
+    await page.goto(twoPointLink('pt-BR'));
     await expect(page.locator('#download')).toBeEnabled();
     expect(
       await page.locator('#save-route').evaluate((button) => {
@@ -1566,17 +1569,19 @@ test('in the browser the status strip takes no room', async ({ page }) => {
 });
 
 for (const [width, language] of [
-  [760, 'en'],
-  [760, 'pt'],
-  [1280, 'en'],
-  [1280, 'pt'],
+  [760, 'en-US'],
+  [760, 'pt-BR'],
+  [1280, 'en-US'],
+  [1280, 'pt-BR'],
 ] as const)
   test(`sidebar actions keep their labels on one line at ${width}px in ${language}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 });
     await mockRouting(page);
-    await page.goto(language === 'pt' ? `${base}plan?lang=pt` : `${base}plan`);
+    await page.goto(
+      language === 'pt-BR' ? `${base}plan?lang=pt-BR` : `${base}plan`,
+    );
     // The route's actions show once there is a route (#306).
     await page.locator('#location-0').fill('-22.97, -43.18');
     await page.locator('#location-0').press('Tab');
@@ -1623,7 +1628,7 @@ for (const [width, language] of [
     });
     await page.locator('#export').click();
     await expect(page.locator('#share')).toHaveAccessibleName(
-      language === 'pt' ? 'Copiar link' : 'Copy link',
+      language === 'pt-BR' ? 'Copiar link' : 'Copy link',
     );
   });
 
@@ -1637,7 +1642,7 @@ async function aboveActionBar(page: Page, selector: string) {
   return box.y + box.height <= bar.y;
 }
 for (const width of [320, 390])
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`on the sheet the route's numbers come first, on one row, at ${width}px in ${language}`, async ({
       page,
     }) => {
@@ -1646,7 +1651,7 @@ for (const width of [320, 390])
       await page.clock.setFixedTime(new Date('2026-11-28T23:20:00'));
       await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
       await mockRouting(page, { distance: 44000, duration: 9000 });
-      if (language === 'en')
+      if (language === 'en-US')
         await page.addInitScript(() =>
           localStorage.setItem('distance-units', 'imperial'),
         );
@@ -1820,7 +1825,7 @@ test('the Export menu stays on a phone held sideways, its choices whole (#301)',
 }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await mockRouting(page);
-  await page.goto(`${base}plan?lang=pt`);
+  await page.goto(`${base}plan?lang=pt-BR`);
   // Export shows once there is a route (#306).
   await page.locator('#location-0').fill('-22.97, -43.18');
   await page.locator('#location-0').press('Tab');
@@ -1844,7 +1849,7 @@ test('the Export menu stays on a phone held sideways, its choices whole (#301)',
 });
 
 for (const width of [320, 390, 1280])
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`the empty planner's ways to start and the route's tabs fit at ${width}px in ${language} (#305, #306)`, async ({
       page,
     }) => {
@@ -1929,7 +1934,7 @@ for (const [width, height] of [
   [1024, 768],
   [1920, 1080],
 ])
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`Simulate route sits beside the route's name at ${width}x${height} in ${language}`, async ({
       page,
     }) => {
@@ -1938,7 +1943,7 @@ for (const [width, height] of [
       const state = decodeState(
         new URL(roadOptionsLink({ prefer: true })).hash,
       );
-      state.language = language;
+      state.language = shortCode(language)!;
       for (const name of [
         '',
         'A very long route name from Sao Sebastiao do Rio de Janeiro to the mountains and all the way back home',
@@ -1959,11 +1964,11 @@ for (const [width, height] of [
         await expect(page.locator('#navigate')).toBeHidden();
         // Its icon and whole name, as before the phones' fits.
         await expect(travel).toHaveAccessibleName(
-          language === 'pt' ? 'Simular percurso' : 'Simulate route',
+          language === 'pt-BR' ? 'Simular percurso' : 'Simulate route',
         );
         await expect(travel.locator('.button-icon')).toBeVisible();
         await expect(travel.locator('.button-label')).toHaveText(
-          language === 'pt' ? 'Simular percurso' : 'Simulate route',
+          language === 'pt-BR' ? 'Simular percurso' : 'Simulate route',
         );
         await expect(travel.locator('.button-label-short')).toBeHidden();
         await expect(page.locator('.summary-head')).not.toHaveAttribute(
@@ -2031,20 +2036,20 @@ test("an unnamed route's title shows its generated ends in the page's language",
   page,
 }) => {
   await mockRouting(page);
-  await page.goto(twoPointLink('pt'));
+  await page.goto(twoPointLink('pt-BR'));
   const name = page.locator('.summary-head #route-name');
   await expect(name).toHaveAttribute('placeholder', 'Início → Destino');
   await page.locator('#roundtrip').click();
   await expect(name).toHaveAttribute('placeholder', 'Início → Volta ao início');
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await expect(name).toHaveAttribute('placeholder', 'Start → Return to start');
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await expect(name).toHaveAttribute('placeholder', 'Início → Volta ao início');
 });
 /** A route of two points with short or long names, in `language`. */
-function namedRouteLink(language: 'en' | 'pt', long: boolean) {
+function namedRouteLink(language: Language, long: boolean) {
   const state = defaults();
-  state.language = language;
+  state.language = shortCode(language)!;
   state.points = [
     {
       name: long
@@ -2117,8 +2122,8 @@ async function openRouteBand(page: Page, link: string) {
   await expect(travel).toBeVisible();
   await expect(page.locator('.summary-head')).toHaveAttribute('data-fit', /./);
 }
-const routeActionNames = (language: 'en' | 'pt') =>
-  language === 'pt'
+const routeActionNames = (language: Language) =>
+  language === 'pt-BR'
     ? { travel: 'Simular percurso', navigate: 'Navegar' }
     : { travel: 'Simulate route', navigate: 'Navigate' };
 
@@ -2128,7 +2133,7 @@ for (const [width, height] of [
   [568, 320],
   [844, 390],
 ])
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     for (const long of [false, true])
       test(`Simulate and Navigate leave the route's ${long ? 'long' : 'short'} name readable at ${width}x${height} in ${language}`, async ({
         page,
@@ -2172,22 +2177,22 @@ test('Simulate and Navigate get their words back when the band widens', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 480, height: 950 });
-  await openRouteBand(page, namedRouteLink('en', false));
+  await openRouteBand(page, namedRouteLink('en-US', false));
   const band = page.locator('.summary-head'),
     travel = page.locator('#travel-route'),
     navigate = page.locator('#navigate');
-  const words = async (language: 'en' | 'pt') => {
+  const words = async (language: Language) => {
     await expect(band).toHaveAttribute('data-fit', 'words');
     await expect(travel.locator('.button-label-short')).toHaveText(
-      language === 'pt' ? 'Simular' : 'Simulate',
+      language === 'pt-BR' ? 'Simular' : 'Simulate',
     );
     await expect(navigate.locator('.button-label')).toBeVisible();
     // Never words alone: each keeps its icon.
     for (const icon of await band.locator('button .button-icon').all())
       await expect(icon).toBeVisible();
   };
-  for (const language of ['en', 'pt'] as const) {
-    if (language === 'pt') await setLanguage(page, 'pt');
+  for (const language of ['en-US', 'pt-BR'] as const) {
+    if (language === 'pt-BR') await setLanguage(page, 'pt-BR');
     const names = routeActionNames(language);
     for (const [width, height] of [
       [480, 950],
@@ -2221,7 +2226,7 @@ for (const [width, height] of [
   [1024, 768],
   [1920, 1080],
 ])
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`the open Elevation leaves the whole route in view at ${width}x${height} in ${language}`, async ({
       page,
     }) => {
@@ -2240,7 +2245,7 @@ for (const [width, height] of [
       const state = decodeState(
         new URL(roadOptionsLink({ prefer: true })).hash,
       );
-      state.language = language;
+      state.language = shortCode(language)!;
       // A tall route, so the smaller map needs another zoom.
       state.points[0].coord = [-22.9, -43.2];
       state.points[1].coord = [-23.1, -43.2];
@@ -2310,7 +2315,7 @@ for (const [width, height] of [
     });
 
 for (const width of [320, 359, 360, 390])
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`Save route and Export keep their words whole at ${width}px in ${language}`, async ({
       page,
     }) => {
@@ -2319,7 +2324,7 @@ for (const width of [320, 359, 360, 390])
       const state = decodeState(
         new URL(roadOptionsLink({ prefer: true })).hash,
       );
-      state.language = language;
+      state.language = shortCode(language)!;
       await page.goto(base + encodeState(state));
       for (const id of ['save-route', 'export']) {
         const button = page.locator(`#${id}`);
@@ -2408,7 +2413,7 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await mockRouting(page, { distance: 2100 });
     await page.goto(roadOptionsLink({ prefer: true }));
-    await setLanguage(page, 'pt');
+    await setLanguage(page, 'pt-BR');
     await expect(page.locator('#save-route')).toHaveText('Salvar rota');
     for (const id of ['save-route', 'export'])
       expect(
@@ -2422,7 +2427,7 @@ for (const [width, height] of [
       ).toBeGreaterThanOrEqual(6);
   });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`the Attention row keeps each of its longest findings on one line at 320px in ${language}`, async ({
     page,
   }) => {
@@ -2434,7 +2439,7 @@ for (const language of ['en', 'pt'] as const)
     await expect(row).toBeVisible({ timeout: 15000 });
     // Every kind found, in miles, with the longest advice: the row's own
     // markup, filled as TripCard fills it.
-    const pt = language === 'pt';
+    const pt = language === 'pt-BR';
     await row.evaluate((element, pt) => {
       const facts = pt
         ? [
@@ -2484,12 +2489,12 @@ for (const language of ['en', 'pt'] as const)
     ).toEqual([true, true, true, true, true]);
   });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`the closed panel's status is heard once, and not again as it opens, in ${language} (#563)`, async ({
     page,
   }) => {
     const say =
-      language === 'pt'
+      language === 'pt-BR'
         ? {
             locked:
               'Rota bloqueada. Mapa, exportação e compartilhamento continuam funcionando.',

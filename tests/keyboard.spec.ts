@@ -46,8 +46,8 @@ const ROUND = knownTo(
 );
 
 for (const view of [
-  { ...PHONE, language: 'pt' },
-  { ...COMPUTER, language: 'en' },
+  { ...PHONE, language: 'pt-BR' },
+  { ...COMPUTER, language: 'en-US' },
 ] satisfies View[]) {
   const where = `on a ${isPhone(view) ? 'phone' : 'computer'}`;
   for (const [what, walk] of Object.entries(WALKS))

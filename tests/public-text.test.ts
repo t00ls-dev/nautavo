@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { partId } from '../src/languages';
 import { builtPages, readPage, readRepoFile } from './repo-files';
 
 // What the public site says of the project itself (docs/INTERFACE.md, What the
@@ -55,8 +56,8 @@ describe('public site', () => {
       readPage('help.html'),
       'text/html',
     );
-    for (const language of ['en', 'pt']) {
-      const article = page.getElementById(`help-${language}`)!;
+    for (const language of ['en-US', 'pt-BR'] as const) {
+      const article = page.getElementById(partId('help', language))!;
       const text = article.textContent.replace(/\s+/g, ' ');
       for (const credit of [
         'OpenStreetMap',

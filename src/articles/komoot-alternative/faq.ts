@@ -2,7 +2,7 @@ import type { Faq } from '../../components/schema';
 
 /** The questions of the page, shown in it and told to search engines. */
 export const faq: Faq = {
-  en: [
+  'en-US': [
     {
       question: 'Is Nautavo a Komoot alternative?',
       answer:
@@ -34,7 +34,7 @@ export const faq: Faq = {
         'No. Nautavo needs a connection to open. A page that is already open keeps your saved routes, and what needs the network loads again when the connection returns.',
     },
   ],
-  pt: [
+  'pt-BR': [
     {
       question: 'O Nautavo é uma alternativa ao Komoot?',
       answer:

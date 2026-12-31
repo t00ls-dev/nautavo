@@ -3,7 +3,7 @@ import Faq from '../../components/Faq.astro';
 import { faq } from './faq';
 ---
 
-<article lang="en" id="cycling-en">
+<article lang="en-US" id="cycling-en">
   <h1>How to plan a cycling route</h1>
   <p>
     Nautavo plans a route on real roads and shows what you will meet along it:
@@ -97,5 +97,5 @@ import { faq } from './faq';
     shows how Nautavo fits beside other apps.
   </p>
   <h2>Frequently asked questions</h2>
-  <Faq questions={faq.en} />
+  <Faq questions={faq['en-US']} />
 </article>

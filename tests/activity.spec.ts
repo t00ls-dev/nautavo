@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import type { Language } from '../src/languages';
 import {
   base,
   boxSettled,
@@ -24,7 +25,7 @@ import {
 } from './activity-fixture';
 
 /** Requests to the routing, search, weather and elevation services. */
-async function setup(page: Page, lang: 'en' | 'pt' = 'en') {
+async function setup(page: Page, lang: Language = 'en-US') {
   const services: string[] = [];
   await page.route('https://**/*', (r) => {
     services.push(r.request().url());
@@ -36,8 +37,8 @@ async function setup(page: Page, lang: 'en' | 'pt' = 'en') {
     localStorage.setItem('distance-units', 'metric');
     localStorage.setItem('temperature-units', 'celsius');
   });
-  await page.goto(`${base}plan${lang === 'pt' ? '?lang=pt' : ''}`);
-  if (lang === 'en') await setLanguage(page, 'en');
+  await page.goto(`${base}plan${lang === 'pt-BR' ? '?lang=pt-BR' : ''}`);
+  if (lang === 'en-US') await setLanguage(page, 'en-US');
   await mapReady(page);
   return services;
 }
@@ -243,7 +244,7 @@ for (const [width, height] of [
   [390, 844],
   [1280, 800],
 ] as const)
-  for (const lang of ['en', 'pt'] as const)
+  for (const lang of ['en-US', 'pt-BR'] as const)
     test(`the activity view and its replay fit at ${width} px in ${lang} (#156)`, async ({
       page,
     }) => {
@@ -836,7 +837,7 @@ test('peak labels keep clear after a pan, the sheet, a turned phone and other un
   await page.setViewportSize({ width: 390, height: 844 });
   await clear('phone turned back');
   // Longer values in place, with no movement of the map.
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await clear('Portuguese');
   await openArea(page, 'settings');
   await page.locator('#distance-units').selectOption('imperial');
@@ -979,7 +980,7 @@ for (const [width, height] of [
   [667, 375],
   [1440, 900],
 ] as const)
-  for (const lang of ['en', 'pt'] as const)
+  for (const lang of ['en-US', 'pt-BR'] as const)
     test(`the charts of a long recording fit at ${width}x${height} in ${lang} (#156)`, async ({
       page,
     }) => {
@@ -995,7 +996,7 @@ for (const [width, height] of [
       // Four-digit values grouped as every other label, here and in the
       // power chart alike.
       await expect(page.locator('#activity-values')).toContainText(
-        lang === 'pt' ? '1.290 W, máx. 1.700' : '1,290 W, max. 1,700',
+        lang === 'pt-BR' ? '1.290 W, máx. 1.700' : '1,290 W, max. 1,700',
       );
       const row = page.locator('#activity-charts-row');
       // Closed on a phone, where the summary fills the half sheet; open on a
@@ -1087,7 +1088,7 @@ test.describe('activity replay notices', () => {
   });
 });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   for (const altitude of [true, false])
     test(`an activity ${altitude ? 'with' : 'without'} altitude opened over a Grade that failed says nothing of it, in ${language} (#563)`, async ({
       page,
@@ -1113,9 +1114,11 @@ for (const language of ['en', 'pt'] as const)
       await expect(page.locator('#activity')).toBeVisible();
       await page.waitForTimeout(500);
       const loaded =
-        language === 'pt' ? 'Inclinação carregada.' : 'Grade loaded.';
+        language === 'pt-BR' ? 'Inclinação carregada.' : 'Grade loaded.';
       const failed =
-        language === 'pt' ? 'Elevação indisponível.' : 'Elevation unavailable.';
+        language === 'pt-BR'
+          ? 'Elevação indisponível.'
+          : 'Elevation unavailable.';
       expect(await said(page)).not.toContain(loaded);
       // Closed, the legend is as it was, which was said.
       await page.locator('#activity-close').click();
@@ -1126,7 +1129,7 @@ for (const language of ['en', 'pt'] as const)
       expect(heard).not.toContain(failed);
     });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`an activity opened while Grade's usage limit counts down does not say the wait again, in ${language} (#563)`, async ({
     page,
   }) => {
@@ -1137,7 +1140,7 @@ for (const language of ['en', 'pt'] as const)
     await routeReady(page);
     await chooseColoring(page, 'grade');
     const legend = page.locator('.route-legend-status');
-    const wait = language === 'pt' ? 'Limite de uso' : 'usage limit';
+    const wait = language === 'pt-BR' ? 'Limite de uso' : 'usage limit';
     await expect(legend).toContainText(wait);
     // Seconds go by after the one that was said.
     const first = await legend.textContent();

@@ -53,7 +53,7 @@ function cards(
         end: DEPARTURE + HOUR * hours.length,
       },
     },
-    'en',
+    'en-US',
   ).cards;
 }
 afterEach(() => localStorage.clear());

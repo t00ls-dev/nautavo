@@ -97,7 +97,7 @@ function demonstrate(kind: SnackbarKind) {
       () =>
         notify({
           kind,
-          message: document.documentElement.lang.startsWith('pt') ? pt : en,
+          message: document.documentElement.lang.startsWith('pt-BR') ? pt : en,
         }),
       600,
     );

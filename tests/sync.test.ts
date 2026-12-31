@@ -181,11 +181,11 @@ describe("the account's space", () => {
   });
 
   it('reads in Portuguese with its thousands dot', () => {
-    setLanguage('pt');
+    setLanguage('pt-BR');
     try {
       const pt = (used: number) => {
         const { text, spoken } = spaceWords({ used, limit: ACCOUNT_BYTES });
-        return [translate(text, 'pt'), translate(spoken, 'pt')];
+        return [translate(text, 'pt-BR'), translate(spoken, 'pt-BR')];
       };
       expect(pt(0)).toEqual(['0 KB de 2.000 KB', '0 KB de 2.000 KB']);
       expect(pt(999)).toEqual([
@@ -196,7 +196,7 @@ describe("the account's space", () => {
       expect(pt(1_999_999)[0]).toBe('1.999 KB de 2.000 KB');
       expect(pt(ACCOUNT_BYTES)[0]).toBe('2.000 KB de 2.000 KB');
     } finally {
-      setLanguage('en');
+      setLanguage('en-US');
     }
   });
 

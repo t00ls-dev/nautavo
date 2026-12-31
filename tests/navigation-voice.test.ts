@@ -50,7 +50,7 @@ function approach(from: number, speed: number, step: Step = turn) {
   const voice = createVoiceSchedule();
   const said: string[] = [];
   for (let d = from; d >= 0; d -= 5) {
-    const text = voice.next(at(d, step), speed, 'metric', 'en');
+    const text = voice.next(at(d, step), speed, 'metric', 'en-US');
     if (text) said.push(text);
   }
   return said;
@@ -69,7 +69,7 @@ describe('voice announcements', () => {
     const said = approach(2000, (60 / 3.6) * 2); // 120 km/h
     const far = VOICE_THRESHOLDS.far.seconds * ((60 / 3.6) * 2);
     expect(said[0]).toBe(
-      `In ${spokenDistance(Math.floor(far / 5) * 5, 'metric', 'en')}, turn right onto Rua Uruguai.`,
+      `In ${spokenDistance(Math.floor(far / 5) * 5, 'metric', 'en-US')}, turn right onto Rua Uruguai.`,
     );
     expect(said).toHaveLength(3);
   });
@@ -83,23 +83,23 @@ describe('voice announcements', () => {
 
   it('announces the destination, and the arrival once', () => {
     const voice = createVoiceSchedule();
-    expect(voice.next(at(90, arrive), 5, 'metric', 'en')).toBe(
+    expect(voice.next(at(90, arrive), 5, 'metric', 'en-US')).toBe(
       'In 90 meters, you will arrive.',
     );
     const arrived = at(5, arrive, { arrived: true });
-    expect(voice.next(arrived, 5, 'metric', 'en')).toBe('You have arrived.');
-    expect(voice.next(arrived, 5, 'metric', 'en')).toBeNull();
+    expect(voice.next(arrived, 5, 'metric', 'en-US')).toBe('You have arrived.');
+    expect(voice.next(arrived, 5, 'metric', 'en-US')).toBeNull();
   });
 
   it('names an intermediate stop instead of the arrival', () => {
     const voice = createVoiceSchedule();
-    expect(voice.next(at(90, arrive), 5, 'metric', 'en', 'Lagoa')).toBe(
+    expect(voice.next(at(90, arrive), 5, 'metric', 'en-US', 'Lagoa')).toBe(
       'In 90 meters, you reach Lagoa.',
     );
-    expect(translate('In 90 meters, you reach Lagoa.', 'pt')).toBe(
+    expect(translate('In 90 meters, you reach Lagoa.', 'pt-BR')).toBe(
       'Em 90 metros, você chega a Lagoa.',
     );
-    expect(translate('In 90 meters, you reach Stop 2.', 'pt')).toBe(
+    expect(translate('In 90 meters, you reach Stop 2.', 'pt-BR')).toBe(
       'Em 90 metros, você chega a Parada 2.',
     );
   });
@@ -107,27 +107,31 @@ describe('voice announcements', () => {
   it('says once when the route is left and when it is rejoined', () => {
     const voice = createVoiceSchedule();
     const off = at(800, turn, { offRoute: true });
-    expect(voice.next(off, 5, 'metric', 'en')).toBe('You are off the route.');
-    expect(voice.next(off, 5, 'metric', 'en')).toBeNull();
-    expect(voice.next(at(800), 5, 'metric', 'en')).toBe('Back on the route.');
+    expect(voice.next(off, 5, 'metric', 'en-US')).toBe(
+      'You are off the route.',
+    );
+    expect(voice.next(off, 5, 'metric', 'en-US')).toBeNull();
+    expect(voice.next(at(800), 5, 'metric', 'en-US')).toBe(
+      'Back on the route.',
+    );
   });
 
   it('speaks distances in the chosen units, as words', () => {
-    expect(spokenDistance(420, 'metric', 'en')).toBe('400 meters');
+    expect(spokenDistance(420, 'metric', 'en-US')).toBe('400 meters');
     expect(spokenDistance(1500, 'metric', 'pt-BR')).toBe('1,5 kilometers');
-    expect(spokenDistance(2000, 'imperial', 'en')).toBe('1.2 miles');
-    expect(spokenDistance(100, 'imperial', 'en')).toBe('350 feet');
+    expect(spokenDistance(2000, 'imperial', 'en-US')).toBe('1.2 miles');
+    expect(spokenDistance(100, 'imperial', 'en-US')).toBe('350 feet');
   });
 
   it('speaks Portuguese, without the banner abbreviations', () => {
-    expect(translate('In 400 meters, turn right onto Rua Uruguai.', 'pt')).toBe(
-      'Em 400 metros, vire à direita na Rua Uruguai.',
-    );
-    expect(translate('Turn left now.', 'pt')).toBe('Vire à esquerda agora.');
-    expect(translate('In 1,5 kilometers, you will arrive.', 'pt')).toBe(
+    expect(
+      translate('In 400 meters, turn right onto Rua Uruguai.', 'pt-BR'),
+    ).toBe('Em 400 metros, vire à direita na Rua Uruguai.');
+    expect(translate('Turn left now.', 'pt-BR')).toBe('Vire à esquerda agora.');
+    expect(translate('In 1,5 kilometers, you will arrive.', 'pt-BR')).toBe(
       'Em 1,5 quilômetros, você chega ao destino.',
     );
-    expect(translate('You are off the route.', 'pt')).toBe(
+    expect(translate('You are off the route.', 'pt-BR')).toBe(
       'Você saiu da rota.',
     );
   });
@@ -147,17 +151,17 @@ describe('sunset ahead', () => {
   });
   it('is quiet off the route', () => {
     const voice = createVoiceSchedule();
-    voice.next(at(5000, turn, { offRoute: true }), 0, 'metric', 'en');
+    voice.next(at(5000, turn, { offRoute: true }), 0, 'metric', 'en-US');
     expect(voice.sunset(10)).toBeNull();
   });
   it('is said and shown in Portuguese', () => {
-    expect(translate('Sunset in 30 minutes.', 'pt')).toBe(
+    expect(translate('Sunset in 30 minutes.', 'pt-BR')).toBe(
       'O sol se põe em 30 minutos.',
     );
-    expect(translate('Sunset in 1 minute.', 'pt')).toBe(
+    expect(translate('Sunset in 1 minute.', 'pt-BR')).toBe(
       'O sol se põe em 1 minuto.',
     );
-    expect(translate('Sunset in 40 min', 'pt')).toBe('Sol se põe em 40 min');
-    expect(translate('Sunrise in 60 min', 'pt')).toBe('Sol nasce em 60 min');
+    expect(translate('Sunset in 40 min', 'pt-BR')).toBe('Sol se põe em 40 min');
+    expect(translate('Sunrise in 60 min', 'pt-BR')).toBe('Sol nasce em 60 min');
   });
 });

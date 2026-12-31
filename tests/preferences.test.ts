@@ -34,7 +34,7 @@ it('works without storage: reads give null and writes are dropped', () => {
     removeItem: blocked,
   });
   expect(readPreference(PREFERENCE.language)).toBeNull();
-  expect(() => writePreference(PREFERENCE.language, 'pt')).not.toThrow();
+  expect(() => writePreference(PREFERENCE.language, 'pt-BR')).not.toThrow();
   expect(() => writePreference(PREFERENCE.language, null)).not.toThrow();
 });
 it('keeps every stored key distinct', () => {

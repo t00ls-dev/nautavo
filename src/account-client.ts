@@ -164,7 +164,7 @@ async function askCodeAt(
     body,
     {
       [TURNSTILE_HEADER]: token,
-      'Accept-Language': getLanguage() === 'pt' ? 'pt-BR' : 'en',
+      'Accept-Language': getLanguage(),
     },
     TOO_MANY_CODES,
   );

@@ -495,7 +495,7 @@ test('text typed before React stays with a press that follows it', async ({
  * the page anew. */
 const ANEW: State = { ...EDITED, language: 'pt' };
 for (const [page_, path, anew] of [
-  ['in Portuguese', 'plan?lang=pt', false],
+  ['in Portuguese', 'plan?lang=pt-BR', false],
   ['drawn anew for its link', `plan${encodeState(ANEW)}`, true],
 ] as const) {
   test(`More opened before React stays as it is in a page ${page_}`, async ({
@@ -608,7 +608,7 @@ test('the blank under the bar presses nothing before React', async ({
   await showsMore(page, false);
 });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`axe-core finds nothing in More opened before React, nor as it takes it over (${language})`, async ({
     page,
   }) => {

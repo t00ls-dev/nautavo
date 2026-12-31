@@ -2,7 +2,8 @@
 import icon from '../brand/icon.svg?url';
 import icon32 from '../brand/icon-32.png?url';
 import icon180 from '../brand/icon-180.png?url';
-import { canonicalUrl, texts, type SeoPage } from '../seo';
+import { DEFAULT_LANGUAGE, languages, socialLocale } from '../languages';
+import { canonicalUrl, pageTexts, type SeoPage } from '../seo';
 import { socialCard } from './schema';
 
 // What every page says of itself in its head. Only one that search engines may
@@ -18,9 +19,10 @@ type Props =
   | { page?: undefined; title: string };
 const props = Astro.props;
 const [title, description] = props.page
-  ? texts[props.page].en
+  ? pageTexts(props.page)
   : [props.title, ''];
-const english = props.page && canonicalUrl('en', props.page);
+/** Its address without a language. */
+const bare = props.page && canonicalUrl(DEFAULT_LANGUAGE, props.page);
 const { PREVIEW, BEHIND_ACCESS, HEADERS_STAMP } = import.meta.env;
 const alt =
   'Nautavo: Choose your roads. Download every turn. Route planning, full GPX tracks, route weather and elevation profiles.';
@@ -49,13 +51,14 @@ const alt =
 <meta name="application-name" content="Nautavo" />
 {props.page && (
   <>
-    <link rel="alternate" hreflang="en" href={english} />
-    <link
-      rel="alternate"
-      hreflang="pt-BR"
-      href={canonicalUrl('pt', props.page)}
-    />
-    <link rel="alternate" hreflang="x-default" href={english} />
+    {languages.map((language) => (
+      <link
+        rel="alternate"
+        hreflang={language}
+        href={canonicalUrl(language, props.page)}
+      />
+    ))}
+    <link rel="alternate" hreflang="x-default" href={bare} />
     {/* Cloudflare Access needs the site's cookies, which a browser leaves
           out of a manifest's request by default. */}
     <link
@@ -74,8 +77,8 @@ const alt =
     <meta property="og:site_name" content="Nautavo" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={english} />
-    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content={bare} />
+    <meta property="og:locale" content={socialLocale(DEFAULT_LANGUAGE)} />
     <meta property="og:image" content={socialCard} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />

@@ -416,7 +416,7 @@ export async function editedInPlace(
   await page.addInitScript(countContexts);
   await closeNetwork(page, { distance: 8000, duration: 600 });
   await page.setViewportSize(size);
-  const query = language === 'pt' ? '?lang=pt' : '';
+  const query = language === 'pt-BR' ? '?lang=pt-BR' : '';
   await page.goto(`${previewBase}plan${query}${encodeState(EDITED)}`);
   await routeReady(page);
   await mapCanvas(page).waitFor();

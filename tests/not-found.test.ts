@@ -34,7 +34,7 @@ describe('the page not found', () => {
   });
 
   it('answers a page address with the page, status 404 and no redirect, never indexed', async () => {
-    const response = await ask('/no-such-page?lang=pt');
+    const response = await ask('/no-such-page?lang=pt-BR');
     expect(response.status).toBe(404);
     expect(response.headers.get('Location')).toBeNull();
     expect(response.headers.get('Content-Type')).toBe(

@@ -2,7 +2,7 @@ import type { Activity } from '../activity';
 import { setupActivityCharts } from '../activity-charts';
 import { ACTIVITY_GROUP, setupActivityMap } from '../activity-map';
 import type { Coord, Route } from '../core';
-import { t } from '../i18n';
+import { locale, t } from '../i18n';
 import { routeLineColor, setupMapLayers } from '../map-layers';
 import { compactLayout } from '../panel';
 import { highlightLayers, PlannerMap, type MapMarker } from '../planner-map';
@@ -25,7 +25,6 @@ import { createRouteFit } from '../route-fit';
 import { startView } from '../start-view';
 import type { WeatherMark } from '../weather-cards';
 import { setupWeatherMarkers } from '../weather-markers';
-import { locale } from '../app/locale';
 import type { AnalysesStore } from './analyses-store';
 import type { MapEvents, MapPoints, MapPort, MapRoute } from './port';
 

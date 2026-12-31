@@ -1,6 +1,6 @@
-/* Before React (src/app/first.ts): the words in English wait for those in
-   Portuguese, and a link's route for React, with nothing said of an empty one. */
-html[data-first='pt'] #app,
+/* Before React (src/app/first.ts): the words in English wait for those of the
+   page's language, and a link's route for React, with nothing said of an empty one. */
+html[data-first]:not([data-first=''], [data-first='en-US']) #app,
 html[data-first][data-route] :is(#start-options, #peek-status, #map-note) {
   visibility: hidden;
 }

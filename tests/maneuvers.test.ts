@@ -33,12 +33,12 @@ describe('the sign at a maneuver (#135)', () => {
     ).toBe('Ilha do Governador');
     expect(stepToward(step('Centro;Niterói'))).toBe('Centro');
     expect(stepToward(step())).toBe('');
-    expect(translate(towardText('Jacarepaguá'), 'pt')).toBe(
+    expect(translate(towardText('Jacarepaguá'), 'pt-BR')).toBe(
       'em direção a Jacarepaguá',
     );
-    expect(translate('Exit 12A', 'pt')).toBe('Saída 12A');
+    expect(translate('Exit 12A', 'pt-BR')).toBe('Saída 12A');
     // The instruction "Exit left" keeps its own translation.
-    expect(translate('Exit left', 'pt')).toBe('Saída à esq.');
+    expect(translate('Exit left', 'pt-BR')).toBe('Saída à esq.');
   });
 });
 
@@ -101,9 +101,11 @@ describe('maneuver instructions', () => {
       'Roundabout',
       'Leave roundabout',
     ];
-    for (const text of texts) expect(translate(text, 'pt')).not.toBe(text);
-    expect(translate('Roundabout, exit 3', 'pt')).toBe('Rotatória, 3ª saída');
-    expect(translate('Turn left', 'pt')).toBe('Vire à esq.');
+    for (const text of texts) expect(translate(text, 'pt-BR')).not.toBe(text);
+    expect(translate('Roundabout, exit 3', 'pt-BR')).toBe(
+      'Rotatória, 3ª saída',
+    );
+    expect(translate('Turn left', 'pt-BR')).toBe('Vire à esq.');
   });
 
   it('chooses arrows, mirroring right-hand turns', () => {
@@ -215,12 +217,12 @@ describe('maneuver positions', () => {
   });
 
   it('formats compact step lengths', () => {
-    expect(stepDistanceLabel(537, 'metric', 'en')).toBe('540\u00a0m');
-    expect(stepDistanceLabel(3, 'metric', 'en')).toBe('10\u00a0m');
+    expect(stepDistanceLabel(537, 'metric', 'en-US')).toBe('540\u00a0m');
+    expect(stepDistanceLabel(3, 'metric', 'en-US')).toBe('10\u00a0m');
     expect(stepDistanceLabel(2049, 'metric', 'pt-BR')).toBe('2\u00a0km');
     expect(stepDistanceLabel(2149, 'metric', 'pt-BR')).toBe('2,1\u00a0km');
-    expect(stepDistanceLabel(100, 'imperial', 'en')).toBe('330\u00a0ft');
-    expect(stepDistanceLabel(1609.344, 'imperial', 'en')).toBe('1\u00a0mi');
+    expect(stepDistanceLabel(100, 'imperial', 'en-US')).toBe('330\u00a0ft');
+    expect(stepDistanceLabel(1609.344, 'imperial', 'en-US')).toBe('1\u00a0mi');
   });
 
   it('never places a step before the maneuver before it (#455)', () => {
@@ -254,9 +256,9 @@ describe('maneuver positions', () => {
   });
 
   it('formats positions like road markers', () => {
-    expect(milepostLabel(12345, 'metric', 'en')).toBe('km\u00a012.3');
+    expect(milepostLabel(12345, 'metric', 'en-US')).toBe('km\u00a012.3');
     expect(milepostLabel(12345, 'metric', 'pt-BR')).toBe('km\u00a012,3');
-    expect(milepostLabel(0, 'metric', 'en')).toBe('km\u00a00.0');
-    expect(milepostLabel(16093.44, 'imperial', 'en')).toBe('mi\u00a010.0');
+    expect(milepostLabel(0, 'metric', 'en-US')).toBe('km\u00a00.0');
+    expect(milepostLabel(16093.44, 'imperial', 'en-US')).toBe('mi\u00a010.0');
   });
 });

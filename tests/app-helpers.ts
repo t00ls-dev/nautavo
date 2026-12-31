@@ -5,6 +5,7 @@ import {
   type Page,
   type Route,
 } from '@playwright/test';
+import type { Language } from '../src/languages';
 import {
   defaults,
   encodeState,
@@ -309,14 +310,14 @@ export const COAST_LOOP: State = {
 };
 /** The app with no points and OSRM routing first (`osrmFirstState`). */
 export const osrmFirst = () => base + encodeState(osrmFirstState());
-/** The app with a route of two points, in English or with `?lang=pt`. */
-export function twoPointLink(language: 'en' | 'pt' = 'en') {
+/** The app with a route of two points, in English or with `?lang=pt-BR`. */
+export function twoPointLink(language: Language = 'en-US') {
   const state = defaults();
   state.points = [
     { name: 'Start', coord: [-22.93, -43.24] },
     { name: 'Destination', coord: [-22.97, -43.19] },
   ];
-  return `${base}${language === 'pt' ? '?lang=pt' : ''}${encodeState(state)}`;
+  return `${base}${language === 'pt-BR' ? '?lang=pt-BR' : ''}${encodeState(state)}`;
 }
 /** The number of points of an OSRM or Valhalla route request, else null. */
 export function routedPoints(url: string): number | null {
@@ -673,9 +674,9 @@ export async function saveRoute(page: Page, name?: string) {
 }
 
 /** A routed pair of points from a link, in `language`. */
-export async function routed(page: Page, language: 'en' | 'pt' = 'en') {
+export async function routed(page: Page, language: Language = 'en-US') {
   await page.goto(twoPointLink(language));
-  if (language === 'en') await setLanguage(page, 'en');
+  if (language === 'en-US') await setLanguage(page, 'en-US');
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
   await mapIdle(page);
 }
