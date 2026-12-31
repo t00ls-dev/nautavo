@@ -53,8 +53,8 @@ import Earlier from './Earlier.astro';
         você pode marcar o local exato no mapa.
       </li>
       <li>
-        Para mostrar primeiro o que está perto, a busca agora envia a área
-        aproximada do mapa, nunca a sua posição. A página de
+        Para mostrar primeiro o que está perto, a busca feita com Enter agora
+        também envia a área aproximada do mapa, nunca a sua posição. A página de
         <a href="./privacy" data-page-link>privacidade</a> traz os detalhes.
       </li>
       <li>
@@ -147,11 +147,11 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Changed">Alterado</h3>
     <ul>
       <li>
-        Mais privacidade: as rotas, as buscas feitas com Enter e o relevo do
-        mapa Topográfico agora passam pelo servidor do Nautavo, que consulta os
-        serviços sem o seu endereço IP, ou direto se ele falhar. O servidor
-        guarda rotas por até 6 horas e buscas por até 7 dias, sem nada sobre
-        quem pediu.
+        Mais privacidade: as rotas, as buscas com Enter e o relevo do mapa
+        Topográfico agora passam pelo servidor do Nautavo, que não passa o seu
+        endereço IP aos serviços. Se ele falhar, o app os consulta diretamente.
+        O servidor guarda rotas por até 6 horas e buscas por até 7 dias, sem
+        nada sobre quem pediu.
       </li>
     </ul>
   </section>
