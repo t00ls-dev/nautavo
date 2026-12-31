@@ -33,8 +33,6 @@ export const appSchema = () => ({
   applicationCategory: 'TravelApplication',
   operatingSystem: 'Any',
   browserRequirements: 'Requires JavaScript and an internet connection.',
-  isAccessibleForFree: true,
-  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   featureList: [
     'Route planning with addresses, coordinates and map points',
     'GPX, FIT and TCX import',
@@ -47,7 +45,6 @@ export const appSchema = () => ({
     'Recorded activity replay at its own pace with heart rate, cadence and power',
     'Route links, saved routes and backups',
   ],
-  license: 'https://opensource.org/license/mit',
   image: socialCard,
   softwareHelp: { '@type': 'WebPage', url: canonicalUrl('en', 'help') },
 });

@@ -24,11 +24,6 @@ export const faq: Faq = {
         'All five plan routes on a website. Nautavo runs entirely in the browser, navigation included; the others navigate in their mobile apps.',
     },
     {
-      question: 'Is Nautavo open source?',
-      answer:
-        'Yes. Its code is open source under the MIT license and published on GitHub.',
-    },
-    {
       question: 'Which route planners have voice navigation?',
       answer:
         'Komoot, Ride with GPS and Plotaroute (in beta) in their apps, and Strava for runs, walks and hikes. In Nautavo it is experimental and runs in the browser.',
@@ -54,11 +49,6 @@ export const faq: Faq = {
       question: 'Quais funcionam sem instalar aplicativo?',
       answer:
         'Os cinco planejam rotas num site. O Nautavo roda inteiro no navegador, inclusive a navegação; os outros navegam nos aplicativos para celular.',
-    },
-    {
-      question: 'O Nautavo tem código aberto?',
-      answer:
-        'Sim. O código é aberto, sob a licença MIT, e publicado no GitHub.',
     },
     {
       question: 'Quais planejadores têm navegação por voz?',

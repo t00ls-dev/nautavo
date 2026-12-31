@@ -5,10 +5,11 @@ import Earlier from './Earlier.astro';
 <article lang="en" id="changelog-en">
   <h1>What's new</h1>
   <p>
-    Visible changes to Nautavo, newest first. The site is updated continuously.
-    For instructions, see the <a href="./help" data-page-link>help</a>.
+    The main new features and improvements in Nautavo, newest first. For
+    instructions, see the <a href="./help" data-page-link>help</a>.
   </p>
   <Earlier language="en" />
+
   <section data-release="2026-12-31">
     <h2><time datetime="2026-12-31">December 31, 2026</time></h2>
     <h3 data-kind="Added">Added</h3>
@@ -21,46 +22,13 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Changed">Changed</h3>
     <ul>
       <li>
-        When signing in, every whole code signs you in at its sixth digit, typed
-        or pasted, also after one was refused. Confirm code left the sign-in,
-        and Paste code left My account; pasting in the boxes works as before.
-        New code has an icon, and no box around it until it is pressed.
+        Signing in is quicker: type or paste the 6-digit code and you are in,
+        with no other button to tap.
       </li>
       <li>
-        When deleting the account, a whole code is checked by itself too, with
-        no Confirm code. It only opens the last step: nothing is deleted before
-        you type DELETE and tap Delete account.
-      </li>
-    </ul>
-  </section>
-  <section data-release="2026-12-30">
-    <h2><time datetime="2026-12-30">December 30, 2026</time></h2>
-    <h3 data-kind="Added">Added</h3>
-    <ul>
-      <li>
-        In My account, Paste code enters the code you just copied from the email
-        in one tap.
-      </li>
-    </ul>
-    <h3 data-kind="Changed">Changed</h3>
-    <ul>
-      <li>
-        A tab left open while the site is updated goes on opening what it had
-        not loaded yet, such as the printed route, for 24 hours after its
-        version was replaced.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Fixed</h3>
-    <ul>
-      <li>
-        In My account, the keyboard and screen readers keep their place: closing
-        Delete account after the session ended goes to the title of the page,
-        and the buttons that download the account's data or ask for another code
-        keep the focus while they work.
-      </li>
-      <li>
-        On a phone, the list of points that share a pin no longer stays partly
-        under the Nautavo name when the map is slow to move.
+        The <a href="./terms" data-page-link>terms of use</a> and the
+        <a href="./privacy" data-page-link>privacy</a> page were revised. The
+        account's rules and what the app keeps and sends stay the same.
       </li>
     </ul>
   </section>
@@ -69,99 +37,29 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Changed">Changed</h3>
     <ul>
       <li>
-        My account shows when another tab is syncing in the last-sync row and
-        restores the time when it finishes.
-      </li>
-      <li>
-        Plan opens with the start and the destination in one box, with the
-        button that trades them between the two, and two ways to start in a box
-        below it: Choose on map and Import a file. The collapsed sheet keeps the
-        prompt and a compact Import a file row.
+        Starting a route is simpler: Plan opens with the start and the
+        destination in one box, and Choose on map and Import a file right below
+        it.
       </li>
       <li>
         On phones, the search for a point takes the whole screen, with your
-        location, the map and your favorites one tap away. On wider screens it
-        opens right below the field.
+        location, the map and your favorites one tap away.
       </li>
       <li>
-        The search lists the address you type, with its number, first; the
-        street and the number may come in either order. What is near you, where
-        the browser allows location, or near the map comes before the rest, a
-        city, state or country in the text goes before that, and Search in
-        another region looks everywhere.
+        The search finds addresses better: type the street and the number in
+        either order, see what is near you first, and choose Search in another
+        region to look everywhere. When the number is not confirmed, you can set
+        the exact spot on the map.
       </li>
       <li>
-        An address without a confirmed number is marked as approximate. Choose
-        it to adjust the exact spot on the map in Plan or Favorite places.
+        To show near places first, a search made with Enter now also sends the
+        approximate area of the map, never your position. The
+        <a href="./privacy" data-page-link>privacy</a> page has the details.
       </li>
       <li>
-        On a phone, touching beside a field, or dragging what does not scroll,
-        puts the keyboard down and keeps what you typed.
-      </li>
-      <li>
-        Points of a route at the same place, as on a round trip, or too close
-        together share one pin with their numbers. Tap it to list them and
-        choose one, or to zoom in until those at different places have their
-        own.
-      </li>
-      <li>
-        On the map, the weather icons and the highest and lowest altitudes no
-        longer cover the points, each other or the map's tools: each stands on a
-        clear side of its place, an altitude with a line to it where it has to
-        go farther, and stays steady as the map moves.
-      </li>
-      <li>
-        Crossings too close together show as one icon with a count; tap it to
-        list them.
-      </li>
-    </ul>
-    <h3 data-kind="Removed">Removed</h3>
-    <ul>
-      <li>
-        Settings no longer shows Services, the diagnostics of the servers behind
-        routes, search, weather and the map. How the app uses them does not
-        change.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Fixed</h3>
-    <ul>
-      <li>
-        An address typed with the number first and a comma, such as 370, Main
-        Street, is searched instead of being refused as wrong coordinates.
-      </li>
-      <li>
-        With editing locked, Choose on map and Import a file show as off, and
-        closing the file chooser without a file returns to the button that
-        opened it.
-      </li>
-      <li>
-        On a phone or tablet, dragging over a search suggestion, or touching a
-        list to stop it scrolling, no longer chooses a place.
-      </li>
-      <li>
-        On a phone, the bar at the bottom stays at the end of what shows as the
-        browser's address bar folds away and comes back.
-      </li>
-      <li>
-        In the empty Plan, the arrow of Choose on map is at the end of its row
-        instead of over the icon, and Import a file has its icon alone.
-      </li>
-      <li>
-        The popup of a point moves the map until it is whole and clear of the
-        map's tools, and on a small phone the route panel makes room for it.
-      </li>
-      <li>
-        With Elevation open on a computer, every map tool can be reached: the
-        ones that do not fit are in More map tools, and the map credits no
-        longer cover the zoom buttons.
-      </li>
-      <li>
-        With the keyboard, the map brings into view the point or weather icon
-        that takes the focus.
-      </li>
-      <li>
-        A chosen climb is shown whole, clear of what is over the map, and the
-        trash for a dragged point is no longer under the Elevation button.
+        The map is easier to read: weather icons no longer cover the points of
+        the route, and points close together share one pin, which you tap to
+        choose one.
       </li>
     </ul>
   </section>
@@ -169,103 +67,7 @@ import Earlier from './Earlier.astro';
     <h2><time datetime="2026-12-28">December 28, 2026</time></h2>
     <h3 data-kind="Changed">Changed</h3>
     <ul>
-      <li>
-        A route opened by a link is calculated at once, almost a second sooner.
-      </li>
-      <li>
-        Long GPX and TCX files open sooner, and Plan says Reading file… while a
-        file is read.
-      </li>
-      <li>
-        Add favorite no longer replaces a favorite that has the same name
-        without asking: choose Replace favorite or Use another name. Cancel
-        keeps everything as it was.
-      </li>
-      <li>
-        Undo, after deleting a saved route or a favorite place, waits while the
-        page is hidden, such as when you switch apps, and its 8 seconds go on
-        when you return.
-      </li>
-      <li>
-        Favorite places deleted one after another share one Undo, which brings
-        them all back, for 8 seconds after the last one. If one cannot come
-        back, such as when its name is in use again, the message says which.
-      </li>
-      <li>
-        Open another route? has its two buttons side by side, of the same width.
-      </li>
-      <li>
-        In My account, the email row is a little shorter and grows only when its
-        message needs more room.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Fixed</h3>
-    <ul>
-      <li>
-        Before you go has a close button, which returns to planning without
-        starting navigation. Closed that way or with Escape, it no longer keeps
-        the options changed in it.
-      </li>
-      <li>
-        A route opened by a link shows its distance, times and speed in your
-        units and at your speed from the start, instead of changing them a
-        moment later.
-      </li>
-      <li>
-        With the phone sideways, the legend of the route's colors shows beside
-        the open route panel.
-      </li>
-      <li>
-        A wrong code is marked by the red border of its boxes alone, no longer
-        by a dark band over the digits. Typing still replaces it.
-      </li>
-      <li>
-        Screen readers now say what they missed: Plan's status while the route
-        panel is closed, how Grade, Surface, Crossings, Shoulder and Attention
-        load or fail on the map, the points of a route that are off the road,
-        and each answer of Elevation here. The wait for the weather's usage
-        limit is no longer read again every second.
-      </li>
-      <li>
-        Grade says on the map that its elevation is loading, or that it failed,
-        with Try again, instead of showing its scale with no colors on the
-        route. Elevation here has Try again too.
-      </li>
-      <li>
-        The notice of an imported route says how many points of the file were
-        left out. Plan no longer says that something needs a connection when
-        nobody asked for it.
-      </li>
-      <li>
-        A file, an image or a PDF now says when something is missing: a TCX or
-        FIT asked for while its route changes says that there is no file, and an
-        image or a PDF says that its map is missing or incomplete.
-      </li>
-      <li>
-        The sheet of a favorite says that it searches or finds your location,
-        and an import of a backup keeps its result when a list cannot be read
-        right after it.
-      </li>
-      <li>
-        Download my account data says that the download started. Signing out
-        without a connection says that the account's session still has to end,
-        with the page open.
-      </li>
-      <li>
-        On a slow phone or connection, a button pressed while the page is still
-        starting is no longer ignored. More and Import open at once, and the
-        others do their work as soon as the page can.
-      </li>
-      <li>
-        On a phone with a keyboard, a link reached with Tab in Help, What's new
-        and the other pages of text no longer stays hidden behind the bar at the
-        bottom.
-      </li>
-      <li>
-        Beside Saved, My account, Settings and Help, the map's tools are gray,
-        menus and hint included, since the map answers only in Plan. They come
-        back as they were there.
-      </li>
+      <li>Long GPX and TCX files, and routes opened by a link, load faster.</li>
     </ul>
   </section>
   <section data-release="2026-12-27">
@@ -273,133 +75,24 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Added">Added</h3>
     <ul>
       <li>
-        Each route in Saved shows a small drawing of its own line, to find it at
-        a glance. It is made on your device from the saved route, with no map
-        and no request, so it works offline and without an account.
+        Each route in Saved shows a small drawing of its line, so you can find
+        it at a glance.
+      </li>
+      <li>
+        In My account, tap the email row to sync your routes and favorites at
+        once, for example before changing devices.
       </li>
     </ul>
     <h3 data-kind="Changed">Changed</h3>
     <ul>
       <li>
-        In My account, tap the email row to sync saved routes and favorites now.
+        The color of the wind on the map shows how strong it is: gray for light,
+        amber for moderate and red for strong. The arrow shows the direction.
       </li>
       <li>
-        What's new shows the latest month and loads less; each earlier month has
-        a page of its own, linked at the top and the bottom of What's new.
-      </li>
-      <li>
-        Help starts with what most people look for: creating, saving, exporting
-        and importing a route, and the account. Its index has five groups, long
-        paragraphs are now shorter ones, and importing a file has a section of
-        its own.
-      </li>
-      <li>
-        Help and What's new can also be read in Portuguese with JavaScript off.
-      </li>
-      <li>
-        The language is chosen only in Settings. The page not found follows that
-        choice, unless its address names a language, and has no language menu of
-        its own. With JavaScript off, Help and What's new no longer show links
-        to the other language; the address of a text in Portuguese, such as
-        /help#help-pt, still opens it.
-      </li>
-      <li>
-        The color of the wind on the map shows how strong it is, no longer its
-        direction: gray for calm and light, amber for moderate and red for
-        strong and very strong wind. The arrow and the words tell the direction,
-        and the cards say both, such as Light headwind. Wind with no direction
-        or no speed in the forecast has a dashed border.
-      </li>
-      <li>
-        Printed route: the wind arrows on the map are thicker the stronger the
-        wind and, in color, use the same colors.
-      </li>
-      <li>
-        The email with the code to sign in or to delete the account shows the
-        code sooner, right after its title, and fits small phones in email apps
-        that drop part of its styles. With a mouse, where the email app allows
-        it, one click selects the six digits.
-      </li>
-      <li>
-        My account fills in the email you last signed in with in this browser,
-        until you delete that account here; you can type another one.
-      </li>
-      <li>
-        The code to sign in or to delete the account has a box for each of its
-        six digits. Pasting the code fills them all, also when it comes with the
-        words around it, and tapping a box corrects its digit alone.
-      </li>
-      <li>
-        When signing in, the last digit of the code signs you in, with no other
-        tap. If the code is refused, correct it and tap Confirm code. Deleting
-        the account still asks for Confirm code.
-      </li>
-      <li>
-        The email with that code calls it a verification code beside the digits,
-        in its subject and its text, the usual name for such codes, which may
-        help email apps and phones offer to copy or fill it in. Whether they do
-        is up to each app.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Fixed</h3>
-    <ul>
-      <li>
-        If you sign in to another account while the earlier one is still
-        syncing, your saved routes and favorites are no longer taken as already
-        synced with the new account, and those of the earlier account no longer
-        show up in the new one.
-      </li>
-      <li>
-        The share image and the PDF of Print route are made as soon as they are
-        drawn. In Chrome and similar browsers, a change such as from Feed to
-        Stories could wait almost 7 seconds with nothing left to do.
-      </li>
-    </ul>
-  </section>
-  <section data-release="2026-12-26">
-    <h2><time datetime="2026-12-26">December 26, 2026</time></h2>
-    <h3 data-kind="Added">Added</h3>
-    <ul>
-      <li>
-        Sync now, in My account, syncs saved routes and favorites at once, such
-        as before you change device. When a sync does not finish, My account
-        says so.
-      </li>
-    </ul>
-    <h3 data-kind="Changed">Changed</h3>
-    <ul>
-      <li>
-        Import backup, in Settings, has an icon of its own: a page with an arrow
-        going into it, no longer nearly the one of Save backup.
-      </li>
-      <li>
-        Changing a favorite place no longer shows a notice over the screen, as
-        its row already shows the change; screen readers still say it was saved.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Fixed</h3>
-    <ul>
-      <li>
-        Actions say how they went where it was missing or lost: Save backup says
-        that its download started, a link that could not be copied says so, a
-        deleted route or favorite place keeps its Undo in view in a long list,
-        and an answer that comes late to the sheet of a favorite place no longer
-        changes the one opened after it.
-      </li>
-      <li>
-        My account says Synced at only when everything saved on this device is
-        on the account. It could say so with a change still to be sent.
-      </li>
-      <li>
-        While navigating or simulating, on a road the route uses both ways, the
-        way travelled and the way ahead both show at every zoom, the green
-        inside a wider gray line on the road itself.
-      </li>
-      <li>
-        On the map of a recorded activity, the labels of the top speed, the
-        highest heart rate and the highest point no longer cover one another,
-        the start or the end; one with no room beside its point stands farther,
-        with a thin line to it.
+        My account remembers the email you last signed in with, in this browser
+        only. The <a href="./privacy" data-page-link>privacy</a> page says when
+        it goes away.
       </li>
     </ul>
   </section>
@@ -408,62 +101,8 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Changed">Changed</h3>
     <ul>
       <li>
-        An imported track stays as it was recorded. Aligning it to the roads
-        starts only with Calculate route, as a step of its own that Undo takes
-        back, and no longer by itself after the import.
-      </li>
-      <li>
-        On a first visit over a slow connection, Plan shows its text sooner,
-        above all in Portuguese, while the rest of the page still loads.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Fixed</h3>
-    <ul>
-      <li>
-        Going to another area before the page of a route link has finished
-        loading keeps the route.
-      </li>
-      <li>
-        A file chosen in Import before the page has finished loading is
-        imported.
-      </li>
-      <li>
-        On an imported track, Try again after an edit that could not be
-        calculated keeps the rest of the track as it was, instead of calculating
-        the whole route anew.
-      </li>
-      <li>
-        The weather icons on the map are centered also when the forecast comes
-        before the map.
-      </li>
-    </ul>
-  </section>
-  <section data-release="2026-12-22">
-    <h2><time datetime="2026-12-22">December 22, 2026</time></h2>
-    <h3 data-kind="Fixed">Fixed</h3>
-    <ul>
-      <li>
-        On wide screens, Plan with no point set no longer shows an empty green
-        strip below Import.
-      </li>
-    </ul>
-  </section>
-  <section data-release="2026-12-21">
-    <h2><time datetime="2026-12-21">December 21, 2026</time></h2>
-    <h3 data-kind="Fixed">Fixed</h3>
-    <ul>
-      <li>
-        On phones, Saved, My account and Settings show the logo in the same
-        place and size as Plan, and never twice.
-      </li>
-      <li>
-        With the system's high contrast on, switches can be seen again and show
-        whether they are on or off: filled when on, only an outline when off.
-      </li>
-      <li>
-        From the keyboard, the ring round the chosen file format in Export, and
-        round the chosen format in Route image, is white over the green, where
-        the blue one could barely be seen.
+        An imported track stays as it was recorded. It is aligned to the roads
+        only when you tap Calculate route, and Undo takes that back.
       </li>
     </ul>
   </section>
@@ -472,58 +111,9 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Changed">Changed</h3>
     <ul>
       <li>
-        Deleting the account now takes four steps: what leaves the account and
-        what stays, a code sent to your email, that code, and the word DELETE
-        typed before the red button, the only one that deletes. The code is
-        always asked for, also right after signing in, works only for the
-        deletion, and confirming it only moves on; Cancel works in every step
-        before the end. The first step also offers a copy of your data. A
-        receipt says Account deleted only once the server confirms it.
-      </li>
-      <li>
-        Plan, Saved, My account and Settings now have their own addresses
-        (/plan, /saved, /account and /settings), which a reload, a bookmark or a
-        new tab opens, and the browser's Back and Forward go over the areas you
-        opened, keeping the route you are editing. The old address goes to Plan
-        for now, and the links you have shared keep working.
-      </li>
-      <li>
-        The terms, the privacy page, the comparisons and the guides have the
-        main navigation, as Help does, in place of Back to map and the language
-        menu; the language is chosen in Settings. From Sign in, the terms and
-        the privacy page open in the same tab, and the browser's Back returns to
-        the form with the email you typed.
-      </li>
-      <li>
-        In My account, the icon of Delete account is red too, as its name.
-      </li>
-      <li>
-        After each code sent, to sign in or to delete the account, asking for
-        another one waits 60 seconds and says how long is left; the code already
-        sent keeps working meanwhile.
-      </li>
-      <li>
-        Cloudflare Turnstile's check in My account now shows only when it needs
-        you to answer something: signing in, asking for a new code and deleting
-        the account check in the background otherwise, with no box and no empty
-        room.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Fixed</h3>
-    <ul>
-      <li>
-        Going from one area to another by touch no longer draws a blue outline
-        round the area's title or a button of the navigation; it shows only for
-        who uses a keyboard.
-      </li>
-      <li>
-        On phones, dragging the route panel down stops at its closed height;
-        before, it went on over the navigation at the bottom and cut off Save
-        route, Export and Import until it was let go.
-      </li>
-      <li>
-        Reloading the page in Settings in Portuguese no longer shows Move points
-        and the units in English.
+        Plan, Saved, My account and Settings have their own addresses: you can
+        bookmark them, and the browser's Back and Forward move between them and
+        keep the route you are editing.
       </li>
     </ul>
   </section>
@@ -532,44 +122,9 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Changed">Changed</h3>
     <ul>
       <li>
-        Nautavo now has four areas: Plan, Saved, Settings and My account. Phones
-        have a bar at the bottom with Plan, Saved, My account and More, whose
-        menu holds Settings, Help and What's new; wide screens have a rail on
-        the left with the four areas, Help and What's new. Saved shows your
-        routes and favorite places in two tabs, Routes and Favorite places,
-        which are no longer listed in Plan; Settings and My account, where you
-        sign in, open as areas of their own instead of over the planner. Going
-        to another area and back leaves the route, its points, the map and the
-        panel as they were. Opening a saved route while the route on screen has
-        unsaved changes first asks, and Undo brings that route back.
-      </li>
-      <li>
-        Help and What's new open in the same tab, as part of the main
-        navigation: Plan, or the browser's Back, returns to the route you were
-        editing, with what you had typed. Opened from their own address, they
-        have the same navigation in place of Back to map and the language menu;
-        the language is chosen in Settings.
-      </li>
-      <li>
-        Reloading the page in Saved, My account or Settings opens the same area
-        again.
-      </li>
-      <li>
-        Signing in says what it is doing: Wait for the check, then Sending code,
-        also to a screen reader. The code can be pasted with spaces, a wrong one
-        is selected to type over, a tap on the address it was sent to lets you
-        correct it, and after too many requests the time to wait shows only when
-        it is known. A code sent, a wrong one, a limit, a failure, signing out
-        and deleting the account are said in a notice at the top, which moves
-        nothing in the form.
-      </li>
-      <li>
-        On the map, a road the route uses both ways, as on a round trip, is now
-        one line with two-way arrows instead of two parallel lines; the two
-        carriageways of a divided road show where they run, each with arrows its
-        own way, and arrows no longer crowd in tight bends. With a route
-        coloring, each pass colors its own half of a road used both ways, at
-        every zoom.
+        Nautavo has four areas, Plan, Saved, Settings and My account, in a bar
+        on phones and a rail on wide screens. Going to another one and back, or
+        to Help and What's new, keeps the route as you left it.
       </li>
     </ul>
   </section>
@@ -578,330 +133,8 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Added">Added</h3>
     <ul>
       <li>
-        My account shows the account's space, such as "100 KB of 2,000 KB", with
-        a bar that turns orange from 70% and red from 90%. It is the space the
-        account itself confirmed for its saved routes and places, kept while a
-        sync runs and with no connection, and a dash until the account first
-        answers.
-      </li>
-      <li>
-        In Saved routes, a route the account did not take shows a warning sign
-        beside its name; tapping it says, below the route, whether the account
-        has an earlier version of it or the route is only on this device, and
-        why. The warning stays after a reload, also with no connection, with the
-        time it was last checked, until the account takes that route.
-      </li>
-    </ul>
-    <h3 data-kind="Changed">Changed</h3>
-    <ul>
-      <li>
-        Every route in Saved routes takes the same height, with up to two lines
-        of name and its distance below; the list no longer shows each route's
-        date, which still orders it.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Fixed</h3>
-    <ul>
-      <li>
-        Opening a saved route no longer moves the route panel a few pixels up or
-        down, which happened in Portuguese at some scroll positions, on wide
-        screens and in the sheet on phones.
-      </li>
-    </ul>
-  </section>
-  <section data-release="2026-12-17">
-    <h2><time datetime="2026-12-17">December 17, 2026</time></h2>
-    <h3 data-kind="Fixed">Fixed</h3>
-    <ul>
-      <li>
-        A route with many points and long names opens again after a reload, a
-        change of language or a return from Help or What's new, instead of
-        saying its link is invalid; when its link is too long to share, Copy
-        link, Route image and Print route leave it out and say to share its GPX,
-        TCX or FIT file instead.
-      </li>
-      <li>
-        Copy link on a route too long for a link now says Link not copied in a
-        bar at the top of the screen, over Export, which stays open on the files
-        to share.
-      </li>
-      <li>
-        Notices of the planner, Export, Settings, saved routes, favorites and
-        location now show in one bar floating at the top of the screen,
-        centered, without moving, scrolling or resizing what is under it, in one
-        dark look for every kind: its words say what happened, such as Link
-        copied or Backup not saved, and it stays 8 seconds or until its ×
-        dismisses it.
-      </li>
-      <li>
-        The closed route panel shows the route's name on one line and its
-        distance and time on the next.
-      </li>
-      <li>
-        Print route no longer says Printed without turns when its download or
-        share is cancelled, and downloads say they started rather than that the
-        file was saved.
-      </li>
-      <li>
-        Opening a saved route no longer shows a notice at the top of the screen,
-        as the route on the map shows it: screen readers still say Saved route
-        opened, once, and a notice already showing stays.
-      </li>
-      <li>
-        On a track in separate segments, the elevation cursor, the chosen climb
-        on the map and the climbs in Route image stay on their own segment, and
-        exports and repaired tracks keep each segment's own elevation at a
-        break.
-      </li>
-      <li>
-        Opening a saved route keeps keyboard focus on that route so the next Tab
-        reaches its Delete button.
-      </li>
-      <li>
-        In Print route, the elevation profile of a track in separate segments
-        fills each segment down to its own base, with no slope joining them.
-      </li>
-      <li>
-        In Print route, a climb that ends where the next segment of a track
-        starts is highlighted up to its summit, without a line climbing to the
-        next segment.
-      </li>
-      <li>
-        Saving the edit of a favorite that another tab deleted no longer says
-        Favorite saved: the edit stays open and says the favorite was deleted in
-        another tab, and the favorite leaves the list without being saved again.
-      </li>
-      <li>
-        In Chrome on an iPhone, dragging in Sign in, Edit favorite, Save route
-        or any other window that opens from the bottom of the screen while the
-        keyboard is open no longer leaves a blank band at the bottom of the
-        screen after the keyboard closes.
-      </li>
-    </ul>
-  </section>
-  <section data-release="2026-12-16">
-    <h2><time datetime="2026-12-16">December 16, 2026</time></h2>
-    <h3 data-kind="Fixed">Fixed</h3>
-    <ul>
-      <li>
-        In Chrome on an iPhone, editing the message of Share image no longer
-        leaves a blank band at the bottom of the screen after the keyboard
-        closes.
-      </li>
-      <li>
-        On iPhones, the page with a route is no longer wider than the screen, so
-        it can no longer be left shifted to the side with a blank strip at the
-        right edge.
-      </li>
-    </ul>
-  </section>
-  <section data-release="2026-12-15">
-    <h2><time datetime="2026-12-15">December 15, 2026</time></h2>
-    <h3 data-kind="Fixed">Fixed</h3>
-    <ul>
-      <li>
-        Save backup no longer saves a file missing saved routes or places when
-        they could not be read: Settings says so at once beside the button, the
-        lists keep the last ones shown instead of looking empty, and a tap shows
-        Backup not saved at the bottom of the screen and reads them again, so
-        the next tap saves.
-      </li>
-      <li>
-        Import backup keeps the date each saved route and place has in the
-        backup, so with an account an older backup no longer overwrites a newer
-        change or brings back an entry deleted on another device, also when you
-        sign in after importing; with a sign-in, the import says that newer
-        changes on the account prevail.
-      </li>
-      <li>
-        My account no longer says Synced at when the account did not take some
-        saved routes or places, or for a sync from before this visit: a notice
-        says how many are only on this device and lists each with why, such as
-        over the size limit or no room on the account.
-      </li>
-      <li>
-        Download my account data keeps an entry this version cannot read in the
-        file as stored, and says how many, instead of leaving it out.
-      </li>
-      <li>
-        A saved route or place on the account that this version cannot read is
-        no longer passed over for good: the copy on this device stays, My
-        account says how many, and Nautavo tries again each time the app is
-        reopened, as after an update.
-      </li>
-      <li>
-        Navigation keeps an unvisited stop as the recalculation target after
-        returning to the route beyond it.
-      </li>
-      <li>
-        Navigation no longer announces the arrival from an imprecise position
-        beside the destination, and a recalculated route no longer skips a stop
-        that was only passed on another road.
-      </li>
-      <li>
-        Without a departure, the Attention row no longer says the route has no
-        stretch in the dark, which it could not check.
-      </li>
-      <li>
-        The automatic departure stays the next half hour also in the hour that
-        repeats when daylight saving time ends.
-      </li>
-      <li>
-        A TCX or FIT course exported while the Itinerary is still finding
-        directions waits for them, directions that failed are asked again the
-        next time you open the Itinerary or export a course, and a cancelled
-        share of a course no longer says it was exported.
-      </li>
-      <li>
-        An address search shows its complete results even when the search server
-        sends an incomplete one, instead of saying search is unavailable, and a
-        search the site could not keep in its cache is no longer asked again
-        directly.
-      </li>
-      <li>
-        Very long tracks, such as a recording of more than 100,000 points, open
-        as an activity and draw in the route image, the printed route and the
-        navigation overview instead of failing, and the Grade coloring and
-        Attention stay quick on long recorded profiles.
-      </li>
-      <li>
-        Elevation stays within each part of a route made of separate segments:
-        exported files and the profile no longer show a climb or drop across the
-        break between them.
-      </li>
-      <li>
-        A turn the router gives without a location no longer appears before the
-        turn ahead of it in the Itinerary, navigation and TCX and FIT courses.
-      </li>
-      <li>
-        Importing a file keeps up to 48 of its waypoints as stops, as many as a
-        route may have, and the summary counts those left out past the limit;
-        FIT courses keep their separate segments, and a blank coordinate in a
-        TCX file is skipped instead of read as 0.
-      </li>
-      <li>
-        The privacy page, the help and the comparison pages and guides now say
-        exactly what is kept and sent: no saved route on the server without an
-        account, every choice that asks for road attributes, the browser details
-        counted with visits, and which exports need directions, elevation or a
-        forecast.
-      </li>
-      <li>
-        Route image with Start and destination hidden leaves out everything
-        within 500 m of each end, also where the route passes near them again,
-        and no longer falls back to the whole line on a short or sparse route;
-        its title no longer names the ends, and the suggested message leaves out
-        the link.
-      </li>
-    </ul>
-  </section>
-  <section data-release="2026-12-14">
-    <h2><time datetime="2026-12-14">December 14, 2026</time></h2>
-    <h3 data-kind="Added">Added</h3>
-    <ul>
-      <li>
-        An address that does not exist on the site shows a page not found, with
-        Navi holding a map and Plan a route, in English or Portuguese, instead
-        of a plain text line.
-      </li>
-      <li>
-        The help opens Create a route with Navi, Nautavo's mascot, who waves
-        once when she comes into view and then keeps still; with reduced motion
-        she does not move.
-      </li>
-      <li>
-        Saved routes with none saved show Navi with what the section is for.
-      </li>
-    </ul>
-    <h3 data-kind="Changed">Changed</h3>
-    <ul>
-      <li>
-        The sign-in code email shows the code in a large box with Navi beside
-        its title, and reads whole with images blocked.
-      </li>
-    </ul>
-  </section>
-  <section data-release="2026-12-13">
-    <h2><time datetime="2026-12-13">December 13, 2026</time></h2>
-    <h3 data-kind="Changed">Changed</h3>
-    <ul>
-      <li>
-        Travel the route is now Simulate route, and on phones Simulate and
-        Navigate show their icons with their names beside the route's name while
-        they fit, then Navigate's icon and name with Simulate's icon, then both
-        icons, without taking room from the route's name. A simulation says as
-        it opens that it uses no location.
-      </li>
-      <li>
-        On phones, the map tools take less room: held sideways too, More map
-        tools (…) holds Full screen, Fit route and Lock editing, and Undo and
-        Redo show only when there is a change to undo or redo, without moving
-        the other tools.
-      </li>
-      <li>
-        On phones, Undo and Redo appear only when available, between Layers and
-        analyses and More map tools. The compass appears last on a turned map.
-        More map tools holds Full screen, Fit route and Lock editing.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Fixed</h3>
-    <ul>
-      <li>
-        On phones held upright, the map credits button stays at the right edge
-        just above the route panel and follows it as it moves, stepping beside
-        the map tools only where it would come too close to them; with the panel
-        open it stood beside them even with room to spare.
-      </li>
-      <li>
-        With the keyboard, Undo or Redo pressed for the last time hands focus to
-        the other one, or to Lock editing or a point field when neither is left,
-        instead of losing it.
-      </li>
-      <li>
-        On phones held sideways, Export opens as a card over the route panel
-        with its title and Close, so Download is in view on the shortest
-        screens; the other exports scroll below it.
-      </li>
-      <li>
-        On phones held sideways, a point's field stays in view while you type or
-        paste into it, instead of moving up under the top of the panel when the
-        route summary steps aside.
-      </li>
-      <li>
-        Place suggestions in a point's menu show the whole name, on the full
-        width of the menu, with the distance beside the address below it; long
-        names were cut to a few letters on narrow phones and beside the route
-        panel of a phone held sideways.
-      </li>
-      <li>
-        My account shows the profile icon of the Account button beside your
-        address instead of its first letter.
-      </li>
-      <li>
-        On a computer, an unnamed route's title shows its generated ends in the
-        page's language (Início → Volta ao início in Portuguese) instead of in
-        English.
-      </li>
-      <li>
-        A kind's share of the route in the Surface and Shoulder legends and in
-        the printed route shows 100% or 0% only when it covers all or none of
-        the route: nearly all of it shows >99%, a short stretch &lt;1%, the same
-        on paper as on the map.
-      </li>
-      <li>
-        On phones held sideways, the map tools keep clear of the open route
-        panel: where the map beside it is too narrow for one row, they take two,
-        and the map's notices and Layers and analyses move below them.
-      </li>
-      <li>
-        On phones held sideways, Layers and analyses opens whole beside the
-        route panel, open or closed, instead of partly behind it or off the
-        screen, and scrolls to its last option on short screens.
-      </li>
-      <li>
-        On phones, the map credits button no longer crosses the map tools or
-        hides behind the route panel for an instant while the panel opens or
-        closes.
+        My account shows how much of its space you use, and Saved routes marks
+        each route that is only on this device and says why.
       </li>
     </ul>
   </section>
@@ -910,45 +143,11 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Changed">Changed</h3>
     <ul>
       <li>
-        The Topographic map's relief and contour tiles now come through
-        Nautavo's server too, which asks Amazon S3 for them without your IP
-        address and keeps them in Cloudflare's cache, with nothing about who
-        asked. If that server fails, or has served its share of tiles for the
-        day, the app asks Amazon S3 directly for the rest of the visit.
-      </li>
-      <li>
-        Routes, the check of imported tracks against the roads, road data and
-        the way back while navigating now go through Nautavo's server too, which
-        asks OSRM and Valhalla without your IP address, at most once a second
-        for everyone together, and keeps each route request and its answer up to
-        6 hours, with nothing about who asked; the way back from your position
-        is never kept. If that server fails, the app asks the routing server
-        directly once.
-      </li>
-      <li>
-        Address searches and the names of moved points now go through Nautavo's
-        server, which asks Nominatim without your IP address and keeps each
-        answer up to 7 days, with nothing about who asked, so the same search is
-        not asked again. If that server fails, the app asks Nominatim directly
-        once.
-      </li>
-    </ul>
-  </section>
-  <section data-release="2026-12-10">
-    <h2><time datetime="2026-12-10">December 10, 2026</time></h2>
-    <h3 data-kind="Changed">Changed</h3>
-    <ul>
-      <li>
-        On a computer, Sign in opens as a window in the middle of the screen.
-        Phones and tablets keep it at the bottom.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Fixed</h3>
-    <ul>
-      <li>
-        On a computer, filling the email field in Sign in with a mouse or
-        trackpad no longer raises an alert that disabled the suggestions of a
-        password manager such as Bitwarden.
+        More privacy: routes, searches made with Enter and the Topographic map's
+        relief now go through Nautavo's server, which hides your IP address from
+        the services. If it fails, the app asks them directly. The server keeps
+        routes for up to 6 hours and searches for up to 7 days, with nothing
+        about who asked.
       </li>
     </ul>
   </section>
@@ -957,26 +156,16 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Added">Added</h3>
     <ul>
       <li>
-        An optional account, behind a profile icon beside Settings, syncs your
-        saved routes and favorite places between your devices. You sign in with
-        a code sent to your email, with no password; preferences stay on each
-        device.
-      </li>
-      <li>
-        Download my account data downloads what the account keeps as a backup
-        file, and Delete account removes it after two confirmations.
+        An account syncs your saved routes and favorite places between your
+        devices. You sign in with a code sent to your email, with no password,
+        and can download your data or delete the account at any time.
       </li>
     </ul>
     <h3 data-kind="Changed">Changed</h3>
     <ul>
       <li>
-        The privacy page says what the optional account keeps and how to ask
-        about your data; the terms add the account's rules, for people 18 or
-        older.
-      </li>
-      <li>
-        Saved routes keep only Open and Delete: an opened route's files come
-        from Export. Export backup is now Save backup.
+        The privacy page says what the account keeps, and the terms have its
+        rules, for people 18 or older.
       </li>
     </ul>
   </section>
@@ -984,93 +173,18 @@ import Earlier from './Earlier.astro';
     <h2><time datetime="2026-12-07">December 7, 2026</time></h2>
     <h3 data-kind="Added">Added</h3>
     <ul>
-      <li>The help starts with an index of its sections.</li>
       <li>
-        Settings says what Backup and Services are for, in a line under each
-        title.
-      </li>
-      <li>
-        Attention while navigating: a chip over the map names a steep or unpaved
-        stretch within 1 km ahead, and what is left of it while on it, from the
-        grades and surface the planner already loaded. It is not spoken and
-        leaves the directions as they are.
-      </li>
-      <li>
-        Attention in the printed route: its stretches in route order, with where
-        each starts, its length and passage time, from what is already loaded.
-        The print sheet says when surface, crossings and shoulders are not
-        loaded yet.
-      </li>
-      <li>
-        Attention in Map layers: steep grades, unpaved roads, the dark and
-        stretches with no surface data in one route coloring, from the Grade,
-        Surface and Daylight analyses, with each kind counted and framed on the
-        map.
+        Attention shows in one place what deserves a look before you leave:
+        steep grades, unpaved roads, stretches in the dark and stretches with no
+        surface data. It is in the route panel, on the map and in the printed
+        route, and navigation names the steep and unpaved stretches ahead.
       </li>
     </ul>
     <h3 data-kind="Changed">Changed</h3>
     <ul>
       <li>
-        Import GPX, FIT or TCX is always the last button of the action bar,
-        before and after a route is planned; it left Saved routes and the
-        phone's More actions menu.
-      </li>
-      <li>
-        On a computer, the route's name is the summary's title: click it to edit
-        it. Unnamed, it shows the route's start and destination.
-      </li>
-      <li>On a phone, Travel the route is a play button beside Navigate.</li>
-      <li>
-        The Export menu says beforehand when the file will go without elevation.
-      </li>
-      <li>
-        A saved route's download button reads GPX, the format of its file.
-      </li>
-      <li>
-        TCX and FIT courses are timed from the departure, as the planner's times
-        are, rather than from the moment of the download.
-      </li>
-      <li>
-        Attention has a row in the route panel, below the trip line, with what
-        is known of the route's steep grades, unpaved roads and dark stretches;
-        a tap shows them on the map. It takes the place of the dark and unpaved
-        road notices.
-      </li>
-      <li>
-        Map layers is now Layers and analyses, since the route colorings live
-        there too.
-      </li>
-      <li>
-        In Portuguese, the Crossings coloring is called Travessias (it was
-        Passagens, also the word for passage times), and Backup keeps one name.
-      </li>
-      <li>
-        The help no longer says that the weather server can be changed in
-        Settings, and names the Settings sections as they are.
-      </li>
-      <li>
-        Weather samples where conditions change: where two neighbouring samples
-        have different alerts, up to 20 more samples between them show where the
-        change happens. Nothing more is asked where the alerts are the same all
-        along.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Fixed</h3>
-    <ul>
-      <li>
-        Imported tracks are aligned to the roads in more of their length: where
-        the map matching lost the track for a moment, the rest of it no longer
-        keeps its GPS noise.
-      </li>
-      <li>
-        Travel the route and Play activity run more smoothly on very long
-        tracks: the map no longer receives the whole track again as the replay
-        moves.
-      </li>
-      <li>
-        On an iPhone, a pinch no longer zooms the planner page instead of the
-        map, and a page left zoomed, even after a reload, can be pinched back
-        out.
+        The weather has more detail where it changes along the route, so you can
+        see where a risk starts and ends.
       </li>
     </ul>
   </section>
@@ -1079,57 +193,12 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Added">Added</h3>
     <ul>
       <li>
-        A × inside a point's field clears its text; the × beside the field still
-        removes the point.
+        The privacy page and the terms of use say what stays on your device,
+        what the app sends to its services and how Nautavo is offered.
       </li>
       <li>
-        Two comparison pages: Nautavo and Komoot side by side, and route
-        planners compared (Nautavo, Komoot, Strava, Ride with GPS and
-        Plotaroute). The help links to both.
-      </li>
-      <li>
-        Two guides: how to create a GPX file and how to plan a cycling route.
-        The help links to both.
-      </li>
-      <li>
-        Privacy and Terms of use pages, linked from the help: what stays on your
-        device, what the app sends to its services and how visits are counted.
-      </li>
-      <li>
-        Visits and how often each feature is used are counted with PostHog, in
-        the European Union, without cookies and without identifying anyone. Page
-        addresses are sent without the route; places, routes and what you type
-        never are.
-      </li>
-    </ul>
-    <h3 data-kind="Changed">Changed</h3>
-    <ul>
-      <li>
-        Once you type in a point's field, My location and Choose on map give way
-        to the suggestions, and come back when the field is empty. The field's
-        menu is now as wide as the field, with a line between its two choices.
-      </li>
-      <li>
-        Save as favorite is no longer in a point's field menu: add favorites
-        with Add favorite in Favorite places.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Fixed</h3>
-    <ul>
-      <li>
-        On iPhones, the first tap on Start or Destination no longer opens the
-        field's menu cut off above the screen.
-      </li>
-      <li>
-        A slow server answering for the surface, crossings or shoulders of a
-        route no longer holds up the next route, import or track check once the
-        route changes.
-      </li>
-      <li>
-        Buttons whose label changes now give screen readers and tooltips the new
-        label too: Try again after a failed route, Play and Pause in a replay
-        and Recalculate route while navigating, as does the legend of the route
-        coloring.
+        Visits and the use of each feature are now counted without cookies and
+        without identifying you, never with places or routes.
       </li>
     </ul>
   </section>
@@ -1138,75 +207,7 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Added">Added</h3>
     <ul>
       <li>
-        When the routing server is slow, the status says so after 8 seconds and
-        offers Cancel; the answer is still awaited.
-      </li>
-      <li>
-        Redo, beside Undo in the map tools, brings back a change taken back with
-        Undo.
-      </li>
-    </ul>
-    <h3 data-kind="Changed">Changed</h3>
-    <ul>
-      <li>
-        On phones held upright, Full screen, Fit route and Lock editing are in a
-        … button of the map tools, which makes room for Redo.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Fixed</h3>
-    <ul>
-      <li>
-        A change to the route while the routing server is slow no longer waits
-        for the slow answer to the route's calculation.
-      </li>
-      <li>
-        A slow server no longer holds up the next route after a new import or
-        route change, whether it was answering the track check, the directions
-        of an imported track, the detour comparison or the directions update of
-        an older saved route; ending navigation no longer leaves a slow
-        recalculation in the way either.
-      </li>
-      <li>Travel the route plays long tracks more smoothly.</li>
-      <li>
-        An imported file keeps the names of its start and end, so a route
-        exported and imported again shows them instead of coordinates, and gets
-        no stops it did not have.
-      </li>
-      <li>
-        A stop without a name shows its coordinates, also after Undo and Redo;
-        only the automatic stops of an imported track show their place on the
-        route.
-      </li>
-      <li>
-        A compressed file with more than 10 MB inside is refused at once, even
-        when it states a smaller size; a valid one stating the wrong size now
-        opens whole.
-      </li>
-      <li>
-        A long recorded activity opens in seconds less: its speed coloring no
-        longer holds up the page.
-      </li>
-      <li>
-        A long imported track with recorded elevation no longer holds up the
-        page for seconds after it shows.
-      </li>
-      <li>
-        The map's point menu no longer closes on its own when the map finishes
-        loading.
-      </li>
-      <li>
-        The highest heart rate, cadence and power of a recorded activity leave
-        out the readings taken while stopped, as their averages do.
-      </li>
-      <li>Save route fits its button on phones in landscape.</li>
-      <li>
-        The speed of a recording with more than 10 seconds between its points is
-        no longer 0.
-      </li>
-      <li>Screen readers are told when the route is ready.</li>
-      <li>
-        GPX routes made by Garmin programs follow their detailed path instead of
-        straight lines between the stops.
+        Redo, beside Undo in the map tools, brings back a change you took back.
       </li>
     </ul>
   </section>
@@ -1215,93 +216,9 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Added">Added</h3>
     <ul>
       <li>
-        A notice below the trip line when avoiding unpaved roads makes the route
-        much longer: it says by how much, and a tap allows them.
-      </li>
-      <li>
-        A notice when the route takes a ferry, which a tap shows on the map, and
-        Take the ferry in the directions.
-      </li>
-    </ul>
-    <h3 data-kind="Changed">Changed</h3>
-    <ul>
-      <li>
-        Names on the map are easier to read: white with a dark edge on
-        Satellite, and darker rivers, lakes, seas and paths on the other maps,
-        including while navigating.
-      </li>
-      <li>
-        The notes about estimated elevation and about a file saved without
-        elevation are shorter.
-      </li>
-      <li>
-        On computers, the open Elevation makes the map smaller instead of
-        covering it, so the whole route stays in view, with a taller profile and
-        the numbers beside it.
-      </li>
-      <li>
-        On computers, Travel the route is a button beside the route's name,
-        instead of loose text above Route name.
-      </li>
-      <li>
-        Routes take a short ferry instead of a long way around by road more
-        often.
-      </li>
-      <li>
-        The first route of a page is framed on the map once calculated, when its
-        points were typed or searched. Points placed on the map keep the view,
-        unless part of the route is hidden. Later edits never move it.
-      </li>
-      <li>
-        Settings has a new look: each group is a card, with every name on the
-        left and its choice or switch on the right. Navigation comes right above
-        Backup, the region option is in Map and points as Open near me, and the
-        explanations are gone.
-      </li>
-    </ul>
-    <h3 data-kind="Removed">Removed</h3>
-    <ul>
-      <li>
-        Settings no longer has Advanced: the app chooses its servers and
-        satellite imagery, always EOX 2025, the most recent, and the JSON editor
-        is gone. A link or a saved route that names other servers opens with the
-        app's own.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Fixed</h3>
-    <ul>
-      <li>
-        The values shown while an activity plays fill every line evenly, and a
-        time with AM or PM fits its place.
-      </li>
-      <li>
-        On the narrowest phones, Save route no longer runs past its button.
-      </li>
-      <li>
-        Waypoints of an imported file become stops in the order the track passes
-        them, instead of the file's order. Those more than 1 km from the track
-        are left out, and the summary says how many.
-      </li>
-      <li>
-        Services, in Settings, says Refused, and why, when a service works but
-        could not answer what it was asked, such as a route with a point away
-        from any road. It said Failed, as if the service were down.
-      </li>
-      <li>
-        An imported GPX is named after its file or track, never after its first
-        waypoint, and a point with empty coordinates is refused instead of
-        landing at 0, 0.
-      </li>
-      <li>
-        Moving a point with a place's name, by its marker or on the map, no
-        longer keeps the old name: the point shows its new coordinates at once,
-        then the name of the street or place it is now on, when there is one.
-        The list, the link, the saved route and the exported files agree.
-      </li>
-      <li>
-        Files of a route that was reversed, reordered or made a round trip call
-        its ends Start and Destination by their place now, instead of by where
-        they began.
+        The route says when it takes a ferry, and when avoiding unpaved roads
+        makes it much longer. Tap the notice to see the ferry on the map, or to
+        allow those roads.
       </li>
     </ul>
   </section>

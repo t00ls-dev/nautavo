@@ -48,22 +48,34 @@ function pageDays(article: Element): Day[] {
   );
 }
 
+/** What's new tells of features and improvements alone (docs/INTERFACE.md):
+ * fixes and maintenance stay in CHANGELOG.md. */
+const PUBLIC_KINDS = ['Added', 'Changed', 'Removed'];
+/** The longest entry, in characters: what changed for the reader, no more. */
+const LONGEST = 320;
+
 const monthOf = ({ date }: Day) => date.slice(0, 7);
+const total = ({ kinds }: Day) =>
+  Object.values(kinds).reduce((sum, entries) => sum + entries, 0);
 const parse = (file: string) =>
   new DOMParser().parseFromString(readPage(file), 'text/html');
 
 describe("changelog and What's new pages", () => {
   const days = markdownDays(readRepoFile('CHANGELOG.md'));
-  // By CHANGELOG.md, never by today's date: What's new has the newest month
-  // with an entry, and each one before it a page of its own.
-  const [latest, ...earlier] = [...new Set(days.map(monthOf))];
-  const pages = [
-    { name: 'changelog', month: latest },
-    ...earlier.map((month) => ({ name: `changelog-${month}`, month })),
-  ]
-    // A missing one fails the test of the pages there are, not all of them.
-    .filter(({ name }) => builtPages().includes(`${name}.html`))
-    .map((page) => ({ ...page, document: parse(`${page.name}.html`) }));
+  // What's new, with the newest month that has an entry in it, then a page for
+  // each month before, newest first.
+  const pages = builtPages()
+    .filter((file) => /^changelog(-|\.)/.test(file))
+    .map((file) => file.replace(/\.html$/, ''))
+    .sort((a, b) =>
+      a === 'changelog' ? -1 : b === 'changelog' ? 1 : b.localeCompare(a),
+    )
+    .map((name) => ({ name, document: parse(`${name}.html`) }));
+  const earlier = pages.slice(1).map(({ name }) => name);
+  const daysOf = (
+    { name, document }: (typeof pages)[number],
+    language: 'en' | 'pt',
+  ) => pageDays(document.getElementById(`${name}-${language}`)!);
 
   it('has one section for each date, newest first, with entries by kind', () => {
     const dates = days.map((day) => day.date);
@@ -87,26 +99,51 @@ describe("changelog and What's new pages", () => {
     }
   });
 
-  it('lists the dates, kinds and entries of its month alone in both languages of each page', () => {
-    for (const { name, month, document } of pages)
-      for (const language of ['en', 'pt'])
-        expect(
-          pageDays(document.getElementById(`${name}-${language}`)!),
-          `${name} ${language}`,
-        ).toEqual(days.filter((day) => monthOf(day) === month));
+  it('has the same dates, kinds and number of entries in both languages', () => {
+    for (const page of pages)
+      expect(daysOf(page, 'pt'), page.name).toEqual(daysOf(page, 'en'));
   });
 
-  it('has a page for each earlier month and no other', () => {
-    expect(
-      builtPages()
-        .filter((file) => file.startsWith('changelog-'))
-        .sort()
-        .reverse(),
-    ).toEqual(earlier.map((month) => `changelog-${month}.html`));
+  it('has one month on each page, newest first, with no month left out of order', () => {
+    const months = pages.map((page) => {
+      const dates = daysOf(page, 'en').map(({ date }) => date);
+      expect(dates, page.name).toEqual([...new Set(dates)].sort().reverse());
+      const own = [...new Set(daysOf(page, 'en').map(monthOf))];
+      expect(own, page.name).toHaveLength(1);
+      if (page.name !== 'changelog')
+        expect(page.name).toBe(`changelog-${own[0]}`);
+      return own[0];
+    });
+    expect(months.length).toBeGreaterThan(1);
+    expect(months).toEqual([...new Set(months)].sort().reverse());
+  });
+
+  it('selects from CHANGELOG.md: its dates, no more entries than it has, and only its kinds of features and improvements', () => {
+    const recorded = new Map(days.map((day) => [day.date, day]));
+    for (const page of pages)
+      for (const day of daysOf(page, 'en')) {
+        const source = recorded.get(day.date);
+        expect(source, `${day.date} is not in CHANGELOG.md`).toBeDefined();
+        expect(total(day), day.date).toBeGreaterThan(0);
+        expect(total(day), day.date).toBeLessThanOrEqual(total(source!));
+        for (const [kind, entries] of Object.entries(day.kinds)) {
+          expect(PUBLIC_KINDS, day.date).toContain(kind);
+          expect(Object.keys(source!.kinds), day.date).toContain(kind);
+          expect(entries, `${day.date} ${kind}`).toBeGreaterThan(0);
+        }
+      }
+  });
+
+  it('keeps each entry short, in both languages', () => {
+    for (const { name, document } of pages)
+      for (const entry of document.querySelectorAll('[data-release] li')) {
+        const text = entry.textContent.replace(/\s+/g, ' ').trim();
+        expect(text.length, `${name}: ${text}`).toBeLessThanOrEqual(LONGEST);
+      }
   });
 
   it("links every earlier month above and below the latest changes, and What's new from each", () => {
-    const months = earlier.map((month) => `./changelog-${month}`);
+    const months = earlier.map((name) => `./${name}`);
     const [whatsNew, ...others] = pages;
     for (const language of ['en', 'pt']) {
       const article = whatsNew.document.getElementById(

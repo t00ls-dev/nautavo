@@ -5,14 +5,15 @@ import Earlier from './Earlier.astro';
 <article lang="pt-BR" id="changelog-pt" hidden>
   <h1>Novidades</h1>
   <p>
-    Mudanças visíveis no Nautavo, das mais novas às mais antigas. O site é
-    atualizado continuamente. Para instruções de uso, veja a
+    Os principais recursos novos e melhorias do Nautavo, dos mais novos aos mais
+    antigos. Para instruções de uso, veja a
     <a href="./help#help-pt" data-page-link>ajuda</a>.
   </p>
   <Earlier language="pt" />
+
   <section data-release="2026-12-31">
     <h2><time datetime="2026-12-31">31 de dezembro de 2026</time></h2>
-    <h3 data-kind="Added">Adicionado</h3>
+    <h3 data-kind="Added">Novo</h3>
     <ul>
       <li>
         A nova página inicial apresenta o planejamento com um mapa de exemplo e
@@ -22,47 +23,13 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Changed">Alterado</h3>
     <ul>
       <li>
-        Ao entrar, todo código completo conclui a entrada no sexto dígito,
-        digitado ou colado, também depois de um recusado. Confirmar código saiu
-        da entrada, e Colar código saiu de Minha conta; colar nas caixas
-        funciona como antes. Novo código tem um ícone e fica sem caixa em volta
-        até ser pressionado.
+        Entrar na conta ficou mais rápido: digite ou cole o código de 6 dígitos
+        e pronto, sem tocar em outro botão.
       </li>
       <li>
-        Ao excluir a conta, um código completo também é conferido sozinho, sem
-        Confirmar código. Ele só abre a última etapa: nada é excluído antes de
-        você digitar EXCLUIR e tocar em Excluir conta.
-      </li>
-    </ul>
-  </section>
-  <section data-release="2026-12-30">
-    <h2><time datetime="2026-12-30">30 de dezembro de 2026</time></h2>
-    <h3 data-kind="Added">Adicionado</h3>
-    <ul>
-      <li>
-        Em Minha conta, Colar código preenche com um toque o código que você
-        acabou de copiar do e-mail.
-      </li>
-    </ul>
-    <h3 data-kind="Changed">Alterado</h3>
-    <ul>
-      <li>
-        Uma aba deixada aberta enquanto o site é atualizado continua a abrir o
-        que ainda não tinha carregado, como a rota impressa, por 24 horas depois
-        que a versão dela foi substituída.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Corrigido</h3>
-    <ul>
-      <li>
-        Em Minha conta, o teclado e os leitores de tela não perdem o lugar:
-        fechar Excluir conta depois que a sessão terminou leva ao título da
-        página, e os botões que baixam os dados da conta ou pedem outro código
-        mantêm o foco enquanto trabalham.
-      </li>
-      <li>
-        No celular, a lista dos pontos que dividem um marcador não fica mais em
-        parte sob o nome Nautavo quando o mapa demora a se mover.
+        Os <a href="./terms" data-page-link>termos de uso</a> e a página de
+        <a href="./privacy" data-page-link>privacidade</a> foram revisados. As
+        regras da conta e o que o app guarda e envia continuam iguais.
       </li>
     </ul>
   </section>
@@ -71,100 +38,29 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Changed">Alterado</h3>
     <ul>
       <li>
-        Minha conta mostra quando outra aba está sincronizando na linha de
-        última sincronização e volta a exibir o horário quando ela termina.
+        Começar uma rota ficou mais simples: Planejar abre com o início e o
+        destino em uma só caixa, e Escolher no mapa e Importar arquivo logo
+        abaixo.
       </li>
       <li>
-        Planejar abre com o início e o destino em uma só caixa, com o botão que
-        troca os dois entre eles, e dois jeitos de começar em outra caixa logo
-        abaixo: Escolher no mapa e Importar arquivo. A folha recolhida mantém a
-        orientação e uma linha compacta de Importar arquivo.
+        No celular, a busca de um ponto ocupa a tela inteira, com a sua
+        localização, o mapa e os favoritos a um toque.
       </li>
       <li>
-        No celular, a busca de um ponto ocupa a tela inteira, com sua
-        localização, o mapa e os favoritos a um toque. Em telas maiores, ela
-        abre logo abaixo do campo.
+        A busca encontra melhor os endereços: digite a rua e o número em
+        qualquer ordem, veja primeiro o que está perto e escolha Buscar em outra
+        região para procurar em todo lugar. Quando o número não é confirmado,
+        você pode marcar o local exato no mapa.
       </li>
       <li>
-        A busca mostra primeiro o endereço que você digita, com o número; a rua
-        e o número podem vir em qualquer ordem. O que está perto de você, com a
-        localização permitida, ou do mapa vem antes do resto, uma cidade, estado
-        ou país no texto vem antes disso, e Buscar em outra região procura em
-        todo lugar.
+        Para mostrar primeiro o que está perto, a busca feita com Enter agora
+        também envia a área aproximada do mapa, nunca a sua posição. A página de
+        <a href="./privacy" data-page-link>privacidade</a> traz os detalhes.
       </li>
       <li>
-        Quando a busca não confirma o número, o resultado é aproximado. Toque
-        nele para ajustar o ponto no mapa em Planejar ou Lugares favoritos.
-      </li>
-      <li>
-        No celular, tocar fora de um campo, ou arrastar o que não rola, abaixa o
-        teclado e mantém o que você digitou.
-      </li>
-      <li>
-        Pontos da rota no mesmo lugar, como numa ida e volta, ou próximos demais
-        dividem um marcador com os seus números. Toque nele para ver a lista e
-        escolher um, ou para aproximar o mapa até os que estão em lugares
-        diferentes terem o seu.
-      </li>
-      <li>
-        No mapa, os ícones do clima e as altitudes máxima e mínima não cobrem
-        mais os pontos, uns aos outros nem as ferramentas do mapa: cada um fica
-        num lado livre do seu lugar, a altitude com uma linha até ele quando
-        precisa ir mais longe, e permanece estável enquanto o mapa se move.
-      </li>
-      <li>
-        Travessias muito próximas aparecem num só ícone com uma contagem; toque
-        nele para ver a lista.
-      </li>
-    </ul>
-    <h3 data-kind="Removed">Removido</h3>
-    <ul>
-      <li>
-        Ajustes não mostra mais Serviços, o diagnóstico dos servidores de rotas,
-        busca, clima e mapa. O uso que o app faz deles não muda.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Corrigido</h3>
-    <ul>
-      <li>
-        Um endereço digitado com o número antes e uma vírgula, como 370, Rua
-        Principal, é buscado em vez de ser recusado como coordenadas erradas.
-      </li>
-      <li>
-        Com a edição bloqueada, Escolher no mapa e Importar arquivo aparecem
-        desativados, e fechar a escolha de arquivo sem escolher volta ao botão
-        que a abriu.
-      </li>
-      <li>
-        No celular ou no tablet, arrastar sobre uma sugestão da busca, ou tocar
-        na lista para parar a rolagem, não escolhe mais um lugar.
-      </li>
-      <li>
-        No celular, a barra inferior fica no fim da área visível quando a barra
-        de endereço do navegador se recolhe e reaparece.
-      </li>
-      <li>
-        Em Planejar, sem nenhum ponto, a seta de Escolher no mapa fica no fim da
-        linha, e não sobre o ícone, e Importar arquivo tem só o seu ícone.
-      </li>
-      <li>
-        A janela de um ponto move o mapa até aparecer inteira, sem ficar sob as
-        ferramentas do mapa, e num celular pequeno o painel da rota abre espaço
-        para ela.
-      </li>
-      <li>
-        Com Elevação aberta no computador, todas as ferramentas do mapa ficam ao
-        alcance: as que não cabem ficam em Mais ferramentas do mapa, e os
-        créditos do mapa não cobrem mais os botões de zoom.
-      </li>
-      <li>
-        Pelo teclado, o mapa traz para a vista o ponto ou ícone do clima que
-        recebe o foco.
-      </li>
-      <li>
-        Uma subida escolhida aparece inteira, sem ficar sob o que está sobre o
-        mapa, e a lixeira de um ponto arrastado não fica mais sob o botão
-        Elevação.
+        O mapa ficou mais fácil de ler: os ícones do clima não cobrem mais os
+        pontos da rota, e pontos muito próximos dividem um marcador, em que você
+        toca para escolher um.
       </li>
     </ul>
   </section>
@@ -173,241 +69,34 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Changed">Alterado</h3>
     <ul>
       <li>
-        Uma rota aberta por um link é calculada na hora, quase um segundo antes.
-      </li>
-      <li>
-        Arquivos GPX e TCX longos abrem mais rápido, e Planejar diz Lendo
-        arquivo… enquanto um arquivo é lido.
-      </li>
-      <li>
-        Adicionar favorito não substitui mais um favorito com o mesmo nome sem
-        perguntar: escolha Substituir favorito ou Usar outro nome. Cancelar
-        mantém tudo como estava.
-      </li>
-      <li>
-        O Desfazer, depois de excluir uma rota salva ou um lugar favorito,
-        espera enquanto a página está oculta, por exemplo quando você troca de
-        app, e os 8 segundos continuam quando você volta.
-      </li>
-      <li>
-        Lugares favoritos excluídos um depois do outro têm um só Desfazer, que
-        traz todos de volta, por 8 segundos depois do último. Se um não puder
-        voltar, por exemplo porque o nome dele está em uso de novo, a mensagem
-        diz qual.
-      </li>
-      <li>
-        Abrir outra rota? tem os dois botões lado a lado, com a mesma largura.
-      </li>
-      <li>
-        Em Minha conta, a linha do e-mail está um pouco mais baixa e só cresce
-        quando a mensagem precisa de mais espaço.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Corrigido</h3>
-    <ul>
-      <li>
-        Antes de sair tem um botão de fechar, que volta ao planejamento sem
-        iniciar a navegação. Fechado assim ou com Escape, não guarda mais as
-        opções mudadas nele.
-      </li>
-      <li>
-        Uma rota aberta por um link já mostra a distância, os horários e a
-        velocidade nas suas unidades e na sua velocidade, em vez de mudar logo
-        depois.
-      </li>
-      <li>
-        Com o celular na horizontal, a legenda das cores da rota aparece ao lado
-        do painel da rota aberto.
-      </li>
-      <li>
-        Um código incorreto é marcado só pela borda vermelha das caixas, sem a
-        faixa escura sobre os dígitos. Digitar continua substituindo o código.
-      </li>
-      <li>
-        Leitores de tela agora dizem o que deixavam passar: a mensagem de
-        Planejar com o painel da rota fechado, como Inclinação, Pavimento,
-        Travessias, Acostamento e Atenção carregam ou falham no mapa, os pontos
-        da rota fora da via e cada resposta de Elevação aqui. A espera pelo
-        limite de uso do clima não é mais lida de novo a cada segundo.
-      </li>
-      <li>
-        Inclinação diz no mapa que a elevação está carregando, ou que falhou,
-        com Tentar novamente, em vez de mostrar a escala sem cores na rota.
-        Elevação aqui também tem Tentar novamente.
-      </li>
-      <li>
-        O aviso de uma rota importada diz quantos pontos do arquivo ficaram de
-        fora. Planejar não diz mais que algo precisa de conexão quando ninguém
-        pediu.
-      </li>
-      <li>
-        Um arquivo, uma imagem ou um PDF agora diz quando falta algo: um TCX ou
-        FIT pedido enquanto a rota muda diz que não há arquivo, e uma imagem ou
-        um PDF diz que o mapa não aparece ou está incompleto.
-      </li>
-      <li>
-        A janela de um favorito diz que está buscando o lugar ou a sua
-        localização, e a importação de um backup mantém o resultado quando uma
-        lista não pode ser lida logo depois.
-      </li>
-      <li>
-        Baixar meus dados da conta diz que o download começou. Sair sem conexão
-        diz que a sessão da conta ainda precisa terminar, com a página aberta.
-      </li>
-      <li>
-        Num celular ou numa conexão lenta, um botão tocado enquanto a página
-        ainda está abrindo não é mais ignorado. Mais e Importar abrem na hora, e
-        os outros fazem o que devem assim que a página pode.
-      </li>
-      <li>
-        Num celular com teclado, um link alcançado com Tab na Ajuda, em
-        Novidades e nas outras páginas de texto não fica mais escondido atrás da
-        barra de baixo.
-      </li>
-      <li>
-        Ao lado de Salvos, Minha conta, Ajustes e Ajuda, as ferramentas do mapa
-        ficam cinza, com os menus e a dica, já que o mapa só responde em
-        Planejar. Lá elas voltam como estavam.
+        Arquivos GPX e TCX longos, e rotas abertas por um link, carregam mais
+        rápido.
       </li>
     </ul>
   </section>
   <section data-release="2026-12-27">
     <h2><time datetime="2026-12-27">27 de dezembro de 2026</time></h2>
-    <h3 data-kind="Added">Adicionado</h3>
+    <h3 data-kind="Added">Novo</h3>
     <ul>
       <li>
-        Cada rota em Salvos mostra um pequeno desenho do próprio traçado, para
-        ser reconhecida de relance. Ele é feito no seu aparelho a partir da rota
-        salva, sem mapa e sem nenhum pedido à internet, então funciona offline e
-        sem conta.
+        Cada rota em Salvos mostra um pequeno desenho do traçado, para você
+        achá-la de relance.
+      </li>
+      <li>
+        Em Minha conta, toque na linha do e-mail para sincronizar as rotas e os
+        favoritos na hora, por exemplo antes de trocar de aparelho.
       </li>
     </ul>
     <h3 data-kind="Changed">Alterado</h3>
     <ul>
       <li>
-        Em Minha conta, toque na linha do e-mail para sincronizar as rotas
-        salvas e os favoritos na hora.
+        A cor do vento no mapa mostra a força: cinza para fraco, âmbar para
+        moderado e vermelho para forte. A seta mostra a direção.
       </li>
       <li>
-        Novidades mostra o mês mais recente e carrega menos; cada mês anterior
-        tem a sua própria página, com links no início e no fim de Novidades.
-      </li>
-      <li>
-        A Ajuda começa pelo que mais se procura: criar, salvar, exportar e
-        importar uma rota, e a conta. O índice tem cinco grupos, os parágrafos
-        longos foram divididos, e importar um arquivo tem uma seção própria.
-      </li>
-      <li>
-        A Ajuda e as Novidades também podem ser lidas em português com o
-        JavaScript desligado.
-      </li>
-      <li>
-        O idioma é escolhido apenas em Ajustes. A página de endereço não
-        encontrado segue essa escolha, a não ser que o endereço indique um
-        idioma, e não tem mais um menu de idioma próprio. Com o JavaScript
-        desligado, a Ajuda e as Novidades não mostram mais links para o outro
-        idioma; o endereço de um texto em português, como /help#help-pt,
-        continua abrindo esse texto.
-      </li>
-      <li>
-        A cor do vento no mapa mostra a força, e não mais a direção: cinza para
-        vento calmo e fraco, âmbar para moderado e vermelho para forte e muito
-        forte. A seta e as palavras dizem a direção, e os cards trazem as duas
-        coisas, como Vento contra fraco. O vento sem direção ou sem velocidade
-        na previsão tem a borda tracejada.
-      </li>
-      <li>
-        Rota impressa: as setas de vento no mapa ficam mais grossas quanto mais
-        forte o vento e, em cores, usam as mesmas cores.
-      </li>
-      <li>
-        O e-mail com o código para entrar ou para excluir a conta mostra o
-        código antes, logo depois do título, e cabe em celulares pequenos nos
-        apps de e-mail que descartam parte do estilo. Com o mouse, onde o app de
-        e-mail permite, um clique seleciona os seis dígitos.
-      </li>
-      <li>
-        Minha conta já mostra o e-mail da última entrada feita neste navegador,
-        até você excluir essa conta nele; dá para digitar outro.
-      </li>
-      <li>
-        O código para entrar ou para excluir a conta tem uma caixa para cada um
-        dos seis dígitos. Colar o código preenche todas, mesmo que ele venha com
-        as palavras em volta, e tocar numa caixa corrige só o dígito dela.
-      </li>
-      <li>
-        Ao entrar, o último dígito do código já conclui a entrada, sem outro
-        toque. Se o código for recusado, corrija-o e toque em Confirmar código.
-        Excluir a conta continua pedindo Confirmar código.
-      </li>
-      <li>
-        O e-mail com esse código o chama de código de verificação ao lado dos
-        dígitos, no assunto e no texto, o nome usual desses códigos, o que pode
-        ajudar apps de e-mail e celulares a oferecer copiá-lo ou preenchê-lo.
-        Oferecer ou não depende de cada app.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Corrigido</h3>
-    <ul>
-      <li>
-        Se você entra em outra conta enquanto a anterior ainda está
-        sincronizando, as suas rotas salvas e os seus favoritos não são mais
-        dados como já sincronizados com a conta nova, e os da conta anterior não
-        aparecem mais nela.
-      </li>
-      <li>
-        A imagem para compartilhar e o PDF de Imprimir rota ficam prontos assim
-        que são desenhados. No Chrome e em navegadores parecidos, uma mudança
-        como a de Feed para Stories podia esperar quase 7 segundos sem mais nada
-        a fazer.
-      </li>
-    </ul>
-  </section>
-  <section data-release="2026-12-26">
-    <h2><time datetime="2026-12-26">26 de dezembro de 2026</time></h2>
-    <h3 data-kind="Added">Adicionado</h3>
-    <ul>
-      <li>
-        Sincronizar agora, em Minha conta, sincroniza na hora as rotas salvas e
-        os favoritos, por exemplo antes de trocar de aparelho. Quando uma
-        sincronização não termina, Minha conta avisa.
-      </li>
-    </ul>
-    <h3 data-kind="Changed">Alterado</h3>
-    <ul>
-      <li>
-        Importar backup, em Ajustes, tem um ícone próprio: uma página com uma
-        seta entrando nela, e não mais um quase igual ao de Salvar backup.
-      </li>
-      <li>
-        Alterar um favorito não mostra mais um aviso sobre a tela, pois a linha
-        dele já mostra a mudança; leitores de tela ainda dizem que foi salvo.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Corrigido</h3>
-    <ul>
-      <li>
-        As ações dizem como terminaram onde isso faltava ou se perdia: Salvar
-        backup diz que o download começou, um link que não pôde ser copiado diz
-        isso, uma rota ou um favorito excluído mantém Desfazer à vista numa
-        lista longa, e uma resposta que chega tarde à janela de um favorito não
-        altera mais o que foi aberto depois dele.
-      </li>
-      <li>
-        Minha conta só diz Sincronizado às quando tudo o que foi salvo neste
-        aparelho está na conta. Ela podia dizer isso com uma alteração ainda por
-        enviar.
-      </li>
-      <li>
-        Ao navegar ou simular, numa via que a rota usa nos dois sentidos, a
-        parte percorrida e o caminho à frente aparecem os dois em qualquer zoom,
-        o verde dentro de uma linha cinza mais larga, sobre a própria via.
-      </li>
-      <li>
-        No mapa de uma atividade gravada, os rótulos da velocidade máxima, da
-        maior frequência cardíaca e do ponto mais alto não cobrem mais uns aos
-        outros, a partida nem a chegada; um rótulo sem espaço ao lado do seu
-        ponto fica mais longe, com uma linha fina até ele.
+        Minha conta lembra o e-mail da sua última entrada, só neste navegador. A
+        página de <a href="./privacy" data-page-link>privacidade</a> diz quando
+        ele some.
       </li>
     </ul>
   </section>
@@ -416,63 +105,8 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Changed">Alterado</h3>
     <ul>
       <li>
-        Uma trilha importada fica como foi gravada. O alinhamento às ruas só
-        começa com Calcular rota, como um passo próprio que Desfazer retira, e
-        não mais sozinho depois da importação.
-      </li>
-      <li>
-        Na primeira visita com conexão lenta, Planejar mostra o texto mais cedo,
-        principalmente em português, enquanto o resto da página ainda carrega.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Corrigido</h3>
-    <ul>
-      <li>
-        Ao ir para outra área antes de a página de um link de rota terminar de
-        carregar, a rota é mantida.
-      </li>
-      <li>
-        Um arquivo escolhido em Importar antes de a página terminar de carregar
-        é importado.
-      </li>
-      <li>
-        Numa trilha importada, Tentar novamente depois de uma edição que não
-        pôde ser calculada mantém o resto da trilha como estava, em vez de
-        calcular a rota inteira de novo.
-      </li>
-      <li>
-        Os ícones do clima no mapa ficam centrados também quando a previsão
-        chega antes do mapa.
-      </li>
-    </ul>
-  </section>
-  <section data-release="2026-12-22">
-    <h2><time datetime="2026-12-22">22 de dezembro de 2026</time></h2>
-    <h3 data-kind="Fixed">Corrigido</h3>
-    <ul>
-      <li>
-        Em telas largas, Planejar sem nenhum ponto definido não mostra mais uma
-        faixa verde vazia abaixo de Importar.
-      </li>
-    </ul>
-  </section>
-  <section data-release="2026-12-21">
-    <h2><time datetime="2026-12-21">21 de dezembro de 2026</time></h2>
-    <h3 data-kind="Fixed">Corrigido</h3>
-    <ul>
-      <li>
-        No celular, Salvos, Minha conta e Ajustes mostram o logo no mesmo lugar
-        e tamanho que em Planejar, e nunca duas vezes.
-      </li>
-      <li>
-        Com o alto contraste do sistema ligado, os interruptores voltam a
-        aparecer e mostram se estão ligados ou desligados: preenchidos quando
-        ligados, só com o contorno quando desligados.
-      </li>
-      <li>
-        Pelo teclado, o anel em volta do formato de arquivo escolhido em
-        Exportar, e do formato escolhido em Imagem da rota, é branco sobre o
-        verde, onde o azul mal aparecia.
+        Uma trilha importada fica como foi gravada. Ela só é alinhada às ruas
+        quando você toca em Calcular rota, e Desfazer volta atrás.
       </li>
     </ul>
   </section>
@@ -481,59 +115,9 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Changed">Alterado</h3>
     <ul>
       <li>
-        Excluir a conta agora tem quatro etapas: o que sai da conta e o que
-        fica, um código enviado ao seu e-mail, esse código e a palavra EXCLUIR
-        digitada antes do botão vermelho, o único que exclui. O código é sempre
-        pedido, mesmo logo depois de entrar, só serve para a exclusão, e
-        confirmá-lo só avança; Cancelar funciona em todas as etapas antes do
-        fim. A primeira etapa também oferece uma cópia dos seus dados. Um
-        comprovante só diz Conta excluída depois que o servidor confirma.
-      </li>
-      <li>
-        Planejar, Salvos, Minha conta e Ajustes agora têm endereços próprios
-        (/plan, /saved, /account e /settings), que recarregar a página, um
-        favorito do navegador ou uma nova aba abre, e o Voltar e o Avançar do
-        navegador passam pelas áreas que você abriu, mantendo a rota em edição.
-        O endereço antigo leva a Planejar por enquanto, e os links que você já
-        compartilhou continuam funcionando.
-      </li>
-      <li>
-        Os termos, a página de privacidade, os comparativos e os guias têm a
-        navegação principal, como a Ajuda, no lugar de Voltar ao mapa e do menu
-        de idioma; o idioma é escolhido em Ajustes. Em Entrar, os termos e a
-        página de privacidade abrem na mesma aba, e Voltar do navegador retorna
-        ao formulário com o e-mail digitado.
-      </li>
-      <li>
-        Em Minha conta, o ícone de Excluir conta também é vermelho, como o nome.
-      </li>
-      <li>
-        Depois de cada código enviado, para entrar ou para excluir a conta,
-        pedir outro espera 60 segundos e diz quanto falta; o código já enviado
-        continua valendo enquanto isso.
-      </li>
-      <li>
-        A verificação do Cloudflare Turnstile em Minha conta agora só aparece
-        quando precisa que você responda a algo: entrar, pedir um novo código e
-        excluir a conta verificam em segundo plano no resto das vezes, sem caixa
-        nem espaço vazio.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Corrigido</h3>
-    <ul>
-      <li>
-        Trocar de área por toque não desenha mais um contorno azul no título da
-        área nem em um botão da navegação; ele só aparece para quem usa o
-        teclado.
-      </li>
-      <li>
-        No celular, arrastar o painel da rota para baixo termina na altura dele
-        fechado; antes, ele passava por cima da navegação de baixo e cortava
-        Salvar rota, Exportar e Importar até ser solto.
-      </li>
-      <li>
-        Recarregar a página em Ajustes em português não mostra mais Mover pontos
-        e as unidades em inglês.
+        Planejar, Salvos, Minha conta e Ajustes têm endereços próprios: você
+        pode guardá-los nos favoritos do navegador, e Voltar e Avançar passam de
+        um a outro sem perder a rota que você está editando.
       </li>
     </ul>
   </section>
@@ -542,45 +126,9 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Changed">Alterado</h3>
     <ul>
       <li>
-        O Nautavo agora tem quatro áreas: Planejar, Salvos, Ajustes e Minha
-        conta. O celular tem uma barra embaixo com Planejar, Salvos, Minha conta
-        e Mais, cujo menu traz Ajustes, Ajuda e Novidades; telas largas têm um
-        trilho à esquerda com as quatro áreas, Ajuda e Novidades. Salvos mostra
-        as suas rotas e lugares favoritos em duas abas, Rotas e Lugares
-        favoritos, que não aparecem mais em Planejar; Ajustes, o novo nome de
-        Configurações, e Minha conta, onde você entra na conta, abrem como áreas
-        próprias em vez de sobre o planejador. Ir a outra área e voltar deixa a
-        rota, os pontos, o mapa e o painel como estavam. Abrir uma rota salva
-        quando a rota na tela tem mudanças não salvas pergunta antes, e Desfazer
-        traz essa rota de volta.
-      </li>
-      <li>
-        Ajuda e Novidades abrem na mesma aba, como parte da navegação principal:
-        Planejar, ou o Voltar do navegador, leva de volta à rota que você estava
-        editando, com o que você tinha digitado. Abertas pelo endereço próprio,
-        têm a mesma navegação no lugar de Voltar ao mapa e do seletor de idioma;
-        o idioma é escolhido em Ajustes.
-      </li>
-      <li>
-        Recarregar a página em Salvos, Minha conta ou Ajustes abre a mesma área
-        de novo.
-      </li>
-      <li>
-        Entrar na conta diz o que está fazendo: Aguarde a verificação, depois
-        Enviando código, também para o leitor de tela. O código pode ser colado
-        com espaços, um código errado fica selecionado para digitar por cima, um
-        toque no endereço para onde foi enviado permite corrigi-lo, e depois de
-        pedidos demais o tempo de espera só aparece quando é conhecido. Código
-        enviado, código errado, limite, falha, a saída e a exclusão da conta são
-        ditos em um aviso no topo, que não move nada no formulário.
-      </li>
-      <li>
-        No mapa, uma estrada que a rota usa nos dois sentidos, como numa ida e
-        volta, agora é uma só linha com setas de dois sentidos em vez de duas
-        linhas paralelas; as duas pistas de uma estrada duplicada aparecem onde
-        passam, cada uma com setas no seu sentido, e as setas não se amontoam
-        mais em curvas fechadas. Ao colorir a rota, cada passagem pinta a sua
-        metade da estrada usada nos dois sentidos, em qualquer zoom.
+        O Nautavo tem quatro áreas, Planejar, Salvos, Ajustes e Minha conta,
+        numa barra no celular e numa barra lateral em telas largas. Ir a outra e
+        voltar, ou abrir Ajuda e Novidades, mantém a rota como você a deixou.
       </li>
     </ul>
   </section>
@@ -589,334 +137,8 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Added">Novo</h3>
     <ul>
       <li>
-        Minha conta mostra o espaço da conta, como "100 KB de 2.000 KB", com uma
-        barra que fica laranja a partir de 70% e vermelha a partir de 90%. É o
-        espaço que a própria conta confirmou para as rotas salvas e os lugares,
-        mantido durante a sincronização e sem conexão, e um traço até a conta
-        responder pela primeira vez.
-      </li>
-      <li>
-        Em Rotas salvas, uma rota que a conta não aceitou mostra um sinal de
-        aviso ao lado do nome; ao tocar nele, aparece abaixo da rota se a conta
-        tem uma versão anterior dela ou se a rota está só neste aparelho, e o
-        motivo. O aviso continua depois de recarregar, também sem conexão, com a
-        hora da última verificação, até a conta aceitar essa rota.
-      </li>
-    </ul>
-    <h3 data-kind="Changed">Alterado</h3>
-    <ul>
-      <li>
-        Todas as rotas em Rotas salvas têm a mesma altura, com até duas linhas
-        de nome e a distância abaixo; a lista não mostra mais a data de cada
-        rota, que continua definindo a ordem.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Corrigido</h3>
-    <ul>
-      <li>
-        Abrir uma rota salva não move mais o painel da rota alguns pixels para
-        cima ou para baixo, o que acontecia em português em algumas posições de
-        rolagem, em telas largas e na folha nos celulares.
-      </li>
-    </ul>
-  </section>
-  <section data-release="2026-12-17">
-    <h2><time datetime="2026-12-17">17 de dezembro de 2026</time></h2>
-    <h3 data-kind="Fixed">Corrigido</h3>
-    <ul>
-      <li>
-        Uma rota com muitos pontos e nomes longos abre de novo depois de
-        recarregar, trocar de idioma ou voltar da Ajuda ou das Novidades, em vez
-        de dizer que o link é inválido; quando o link é longo demais para
-        compartilhar, Copiar link, Imagem da rota e Imprimir rota o deixam de
-        fora e sugerem compartilhar o arquivo GPX, TCX ou FIT.
-      </li>
-      <li>
-        Copiar link numa rota longa demais para um link agora diz Link não
-        copiado numa barra no topo da tela, sobre Exportar, que continua aberto
-        nos arquivos para compartilhar.
-      </li>
-      <li>
-        Os avisos do planejador, de Exportar, de Configurações, das rotas
-        salvas, dos favoritos e da localização agora aparecem numa barra que
-        flutua no topo da tela, centralizada, sem mover, rolar nem redimensionar
-        o que está embaixo, com um só visual escuro para todos os tipos: o texto
-        diz o que aconteceu, como Link copiado ou Backup não salvo, e ela fica 8
-        segundos ou até o seu × dispensá-la.
-      </li>
-      <li>
-        O painel da rota fechado mostra o nome da rota numa linha e a distância
-        e o tempo na seguinte.
-      </li>
-      <li>
-        Imprimir rota não diz mais Impresso sem o passo a passo quando o
-        download ou o compartilhamento é cancelado, e os downloads dizem que
-        começaram em vez de dizer que o arquivo foi salvo.
-      </li>
-      <li>
-        Abrir uma rota salva não mostra mais um aviso no topo da tela, pois a
-        rota no mapa já mostra isso: leitores de tela ainda dizem Rota salva
-        aberta, uma vez, e um aviso que já aparece fica.
-      </li>
-      <li>
-        Em uma trilha com segmentos separados, o cursor de elevação, a subida
-        escolhida no mapa e as subidas na Imagem da rota ficam no próprio
-        segmento, e as exportações e as trilhas corrigidas mantêm a elevação de
-        cada segmento na quebra.
-      </li>
-      <li>
-        Ao abrir uma rota salva, o foco do teclado continua nessa rota, e a
-        próxima tecla Tab leva ao botão Excluir.
-      </li>
-      <li>
-        Em Imprimir rota, o perfil de elevação de uma trilha com segmentos
-        separados preenche cada segmento até a própria base, sem uma rampa
-        ligando os dois.
-      </li>
-      <li>
-        Em Imprimir rota, uma subida que termina onde começa o segmento seguinte
-        de uma trilha fica destacada até o cume, sem uma linha subindo até o
-        segmento seguinte.
-      </li>
-      <li>
-        Salvar a edição de um favorito que outra aba excluiu não diz mais
-        Favorito salvo: a edição fica aberta e diz que o favorito foi excluído
-        em outra aba, e o favorito sai da lista sem ser salvo de novo.
-      </li>
-      <li>
-        No Chrome do iPhone, arrastar em Entrar, Editar favorito, Salvar rota ou
-        qualquer outra janela que abre da parte de baixo da tela com o teclado
-        aberto não deixa mais uma faixa vazia na parte de baixo da tela depois
-        que o teclado fecha.
-      </li>
-    </ul>
-  </section>
-  <section data-release="2026-12-16">
-    <h2><time datetime="2026-12-16">16 de dezembro de 2026</time></h2>
-    <h3 data-kind="Fixed">Corrigido</h3>
-    <ul>
-      <li>
-        No Chrome do iPhone, editar a mensagem de Compartilhar imagem não deixa
-        mais uma faixa em branco na parte de baixo da tela depois que o teclado
-        fecha.
-      </li>
-      <li>
-        No iPhone, a página com uma rota não fica mais larga que a tela, então
-        não pode mais ficar deslocada para o lado com uma faixa em branco na
-        borda direita.
-      </li>
-    </ul>
-  </section>
-  <section data-release="2026-12-15">
-    <h2><time datetime="2026-12-15">15 de dezembro de 2026</time></h2>
-    <h3 data-kind="Fixed">Corrigido</h3>
-    <ul>
-      <li>
-        Salvar backup não salva mais um arquivo sem rotas salvas ou lugares
-        quando eles não puderam ser lidos: as Configurações avisam na hora junto
-        ao botão, as listas mantêm as últimas mostradas em vez de parecerem
-        vazias, e um toque mostra Backup não salvo no pé da tela e as lê de
-        novo, para que o toque seguinte salve.
-      </li>
-      <li>
-        Importar backup mantém a data que cada rota salva e lugar tem no backup,
-        então, com uma conta, um backup mais antigo não sobrescreve mais uma
-        alteração mais recente nem traz de volta um item excluído em outro
-        aparelho, também se você entrar depois de importar; com a conta
-        conectada, a importação avisa que as alterações mais recentes da conta
-        prevalecem.
-      </li>
-      <li>
-        Minha conta não diz mais Sincronizado quando a conta não aceitou algumas
-        rotas salvas ou lugares, nem por uma sincronização de antes desta
-        visita: um aviso diz quantos estão só neste aparelho e lista cada um com
-        o motivo, como acima do limite de tamanho ou sem espaço na conta.
-      </li>
-      <li>
-        Baixar meus dados da conta mantém no arquivo, como guardado, um item que
-        esta versão não consegue ler, e diz quantos, em vez de deixá-lo de fora.
-      </li>
-      <li>
-        Uma rota salva ou um lugar da conta que esta versão não consegue ler não
-        fica mais esquecido: a cópia deste aparelho continua, Minha conta diz
-        quantos, e o Nautavo tenta de novo a cada vez que o app é reaberto, como
-        depois de uma atualização.
-      </li>
-      <li>
-        A navegação mantém uma parada não visitada como alvo do recálculo ao
-        voltar à rota depois dela.
-      </li>
-      <li>
-        A navegação não anuncia mais a chegada por uma posição imprecisa ao lado
-        do destino, e uma rota recalculada não pula mais uma parada que só foi
-        passada por outra via.
-      </li>
-      <li>
-        Sem partida, a linha Atenção não diz mais que a rota não tem trecho no
-        escuro, o que ela não tinha como conferir.
-      </li>
-      <li>
-        A partida automática continua sendo a próxima meia hora também na hora
-        que se repete quando termina o horário de verão.
-      </li>
-      <li>
-        Um percurso TCX ou FIT exportado enquanto o Itinerário ainda busca as
-        instruções espera por elas, instruções que falharam são pedidas de novo
-        na próxima vez que você abre o Itinerário ou exporta um percurso, e um
-        compartilhamento cancelado de um percurso não diz mais que foi
-        exportado.
-      </li>
-      <li>
-        Uma busca de endereço mostra os resultados completos mesmo quando o
-        servidor de busca manda um incompleto, em vez de dizer que a busca está
-        indisponível, e uma busca que o site não conseguiu guardar no cache não
-        é mais pedida de novo diretamente.
-      </li>
-      <li>
-        Trilhas muito longas, como uma gravação de mais de 100.000 pontos, abrem
-        como atividade e aparecem na imagem da rota, na rota impressa e na visão
-        geral da navegação em vez de falhar, e a coloração Inclinação e a
-        Atenção continuam rápidas em perfis gravados longos.
-      </li>
-      <li>
-        A elevação fica dentro de cada parte de uma rota feita de segmentos
-        separados: os arquivos exportados e o perfil não mostram mais uma subida
-        ou descida na quebra entre eles.
-      </li>
-      <li>
-        Uma curva que o roteador manda sem localização não aparece mais antes da
-        curva anterior no Itinerário, na navegação e nos percursos TCX e FIT.
-      </li>
-      <li>
-        Importar um arquivo mantém até 48 dos seus pontos de interesse como
-        paradas, o máximo que uma rota pode ter, e o resumo conta os deixados de
-        fora pelo limite; percursos FIT mantêm os segmentos separados, e uma
-        coordenada em branco num arquivo TCX é ignorada em vez de lida como 0.
-      </li>
-      <li>
-        A página de privacidade, a ajuda e as páginas de comparação e guias
-        agora dizem exatamente o que é guardado e enviado: nenhuma rota salva no
-        servidor sem conta, todas as escolhas que pedem os dados das vias, os
-        dados do navegador contados nas visitas e quais exportações precisam de
-        instruções, elevação ou previsão.
-      </li>
-      <li>
-        A Imagem da rota com Início e destino ocultos deixa de fora tudo a até
-        500 m de cada ponta, também onde a rota volta a passar perto delas, e
-        não mostra mais a linha inteira numa rota curta ou com poucos pontos; o
-        título não nomeia mais as pontas, e a mensagem sugerida deixa o link de
-        fora.
-      </li>
-    </ul>
-  </section>
-  <section data-release="2026-12-14">
-    <h2><time datetime="2026-12-14">14 de dezembro de 2026</time></h2>
-    <h3 data-kind="Added">Adicionado</h3>
-    <ul>
-      <li>
-        Um endereço que não existe no site mostra uma página não encontrada, com
-        a Navi segurando um mapa e Planejar uma rota, em português ou inglês, em
-        vez de uma linha de texto.
-      </li>
-      <li>
-        A ajuda abre Criar uma rota com a Navi, a mascote do Nautavo, que acena
-        uma vez quando aparece na tela e depois fica parada; com movimento
-        reduzido, ela não se mexe.
-      </li>
-      <li>
-        Rotas salvas sem nenhuma rota mostram a Navi e para que serve a seção.
-      </li>
-    </ul>
-    <h3 data-kind="Changed">Alterado</h3>
-    <ul>
-      <li>
-        O e-mail do código de entrada mostra o código em uma caixa grande, com a
-        Navi ao lado do título, e fica legível com imagens bloqueadas.
-      </li>
-    </ul>
-  </section>
-  <section data-release="2026-12-13">
-    <h2><time datetime="2026-12-13">13 de dezembro de 2026</time></h2>
-    <h3 data-kind="Changed">Alterado</h3>
-    <ul>
-      <li>
-        Percorrer a rota agora é Simular percurso, e no celular Simular e
-        Navegar mostram o ícone com o nome ao lado do nome da rota enquanto
-        cabem, depois o ícone e o nome de Navegar com o ícone de Simular, depois
-        os dois ícones, sem tirar espaço do nome da rota. Uma simulação avisa ao
-        abrir que não usa a localização.
-      </li>
-      <li>
-        No celular, as ferramentas do mapa ocupam menos espaço: também com o
-        celular deitado, Mais ferramentas do mapa (…) reúne Tela cheia, Ver rota
-        e Bloquear edição, e Desfazer e Refazer só aparecem quando há uma
-        alteração para desfazer ou refazer, sem mover as outras ferramentas.
-      </li>
-      <li>
-        No celular, Desfazer e Refazer só aparecem quando disponíveis, entre
-        Camadas e análises e Mais ferramentas do mapa. A bússola aparece por
-        último quando o mapa está girado. Mais ferramentas do mapa reúne Tela
-        cheia, Ver rota e Bloquear edição.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Corrigido</h3>
-    <ul>
-      <li>
-        No celular em pé, o botão de créditos do mapa fica na borda direita,
-        logo acima do painel da rota, e o acompanha quando ele se move, passando
-        para o lado das ferramentas do mapa só onde ficaria perto demais delas;
-        com o painel aberto, ficava ao lado delas mesmo com espaço sobrando.
-      </li>
-      <li>
-        Pelo teclado, Desfazer ou Refazer usado pela última vez passa o foco
-        para o outro, ou para Bloquear edição ou um campo de ponto quando nenhum
-        dos dois sobra, em vez de perdê-lo.
-      </li>
-      <li>
-        No celular deitado, Exportar abre como um cartão sobre o painel da rota,
-        com título e Fechar, e Baixar fica à vista mesmo nas telas mais baixas;
-        as outras opções rolam abaixo dele.
-      </li>
-      <li>
-        No celular deitado, o campo de um ponto continua à vista enquanto você
-        digita ou cola nele, em vez de subir para baixo do topo do painel quando
-        o resumo da rota sai.
-      </li>
-      <li>
-        As sugestões de lugares no menu de um ponto mostram o nome inteiro, na
-        largura toda do menu, com a distância ao lado do endereço logo abaixo;
-        nomes longos ficavam reduzidos a poucas letras em celulares estreitos e
-        ao lado do painel da rota com o celular deitado.
-      </li>
-      <li>
-        Minha conta mostra o ícone de perfil do botão Conta ao lado do seu
-        endereço, em vez da primeira letra dele.
-      </li>
-      <li>
-        No computador, o título de uma rota sem nome mostra as pontas geradas no
-        idioma da página (Início → Volta ao início), em vez de em inglês.
-      </li>
-      <li>
-        A parte da rota de cada tipo nas legendas de Pavimento e Acostamento e
-        na rota impressa só mostra 100% ou 0% quando cobre a rota toda ou nada
-        dela: quase toda aparece como >99%, um trecho curto como &lt;1%, igual
-        no papel e no mapa.
-      </li>
-      <li>
-        No celular deitado, as ferramentas do mapa não encostam mais no painel
-        da rota aberto: onde o mapa ao lado dele é estreito demais para uma
-        fileira, elas ocupam duas, e os avisos do mapa e Camadas e análises
-        passam para baixo delas.
-      </li>
-      <li>
-        No celular deitado, Camadas e análises abre inteiro ao lado do painel da
-        rota, aberto ou recolhido, em vez de ficar em parte atrás dele ou fora
-        da tela, e rola até a última opção em telas baixas.
-      </li>
-      <li>
-        No celular, o botão de créditos do mapa não atravessa mais as
-        ferramentas do mapa nem some atrás do painel da rota por um instante ao
-        abrir ou recolher o painel.
+        Minha conta mostra quanto do espaço dela você usa, e Rotas salvas marca
+        cada rota que está só neste aparelho e diz por quê.
       </li>
     </ul>
   </section>
@@ -925,45 +147,11 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Changed">Alterado</h3>
     <ul>
       <li>
-        Os tiles de relevo e curvas de nível do mapa Topográfico agora também
-        vêm pelo servidor do Nautavo, que os pede ao Amazon S3 sem o seu
-        endereço IP e os guarda no cache da Cloudflare, sem nada de quem pediu.
-        Se esse servidor falhar, ou já tiver servido a sua cota de tiles do dia,
-        o app pede os tiles diretamente ao Amazon S3 pelo resto da visita.
-      </li>
-      <li>
-        As rotas, a conferência de trilhas importadas com as vias, os dados das
-        vias e o caminho de volta durante a navegação agora também passam pelo
-        servidor do Nautavo, que consulta o OSRM e o Valhalla sem o seu endereço
-        IP, no máximo uma vez por segundo para todos juntos, e guarda cada
-        pedido de rota e a resposta por até 6 horas, sem nada de quem pediu; o
-        caminho de volta a partir da sua posição nunca é guardado. Se esse
-        servidor falhar, o app consulta o servidor de rotas diretamente uma vez.
-      </li>
-      <li>
-        As buscas de endereço e os nomes de pontos movidos agora passam pelo
-        servidor do Nautavo, que consulta o Nominatim sem o seu endereço IP e
-        guarda cada resposta por até 7 dias, sem nada de quem buscou, para não
-        repetir a mesma consulta. Se esse servidor falhar, o app consulta o
-        Nominatim diretamente uma vez.
-      </li>
-    </ul>
-  </section>
-  <section data-release="2026-12-10">
-    <h2><time datetime="2026-12-10">10 de dezembro de 2026</time></h2>
-    <h3 data-kind="Changed">Alterado</h3>
-    <ul>
-      <li>
-        No computador, Entrar abre numa janela no centro da tela. Em celulares e
-        tablets, continua na parte de baixo.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Corrigido</h3>
-    <ul>
-      <li>
-        No computador, preencher o e-mail em Entrar com mouse ou trackpad não
-        causa mais um alerta que desativava as sugestões de um gerenciador de
-        senhas, como o Bitwarden.
+        Mais privacidade: as rotas, as buscas com Enter e o relevo do mapa
+        Topográfico agora passam pelo servidor do Nautavo, que não passa o seu
+        endereço IP aos serviços. Se ele falhar, o app os consulta diretamente.
+        O servidor guarda rotas por até 6 horas e buscas por até 7 dias, sem
+        nada sobre quem pediu.
       </li>
     </ul>
   </section>
@@ -972,26 +160,17 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Added">Novo</h3>
     <ul>
       <li>
-        Uma conta opcional, num ícone de perfil ao lado das Configurações,
-        sincroniza as suas rotas salvas e lugares favoritos entre os seus
-        aparelhos. Você entra com um código enviado para o seu e-mail, sem
-        senha; as preferências ficam em cada aparelho.
-      </li>
-      <li>
-        Baixar meus dados da conta baixa o que a conta guarda como um arquivo de
-        backup, e Excluir conta apaga a conta depois de duas confirmações.
+        Uma conta sincroniza as suas rotas salvas e lugares favoritos entre os
+        seus aparelhos. Você entra com um código enviado ao seu e-mail, sem
+        senha, e pode baixar os seus dados ou excluir a conta a qualquer
+        momento.
       </li>
     </ul>
     <h3 data-kind="Changed">Alterado</h3>
     <ul>
       <li>
-        A página de privacidade diz o que a conta opcional guarda e como pedir
-        informações sobre os seus dados; os termos trazem as regras da conta,
-        para maiores de 18 anos.
-      </li>
-      <li>
-        Rotas salvas ficam só com Abrir e Excluir: os arquivos de uma rota
-        aberta saem de Exportar. Exportar backup agora se chama Salvar backup.
+        A página de privacidade diz o que a conta guarda, e os termos trazem as
+        regras dela, para maiores de 18 anos.
       </li>
     </ul>
   </section>
@@ -999,95 +178,18 @@ import Earlier from './Earlier.astro';
     <h2><time datetime="2026-12-07">7 de dezembro de 2026</time></h2>
     <h3 data-kind="Added">Novo</h3>
     <ul>
-      <li>A ajuda começa com um índice das seções.</li>
       <li>
-        As Configurações dizem para que servem Backup e Serviços, numa linha
-        abaixo de cada título.
-      </li>
-      <li>
-        Atenção na navegação: um chip sobre o mapa avisa um trecho íngreme ou
-        sem asfalto a menos de 1 km à frente, e quanto falta dele enquanto você
-        está nele, a partir das inclinações e do pavimento que o planejador já
-        carregou. Ele não é falado e não muda as instruções.
-      </li>
-      <li>
-        Atenção na rota impressa: os trechos na ordem da rota, com onde cada um
-        começa, a extensão e o horário de passagem, a partir do que já foi
-        carregado. A folha de impressão avisa quando pavimento, travessias e
-        acostamento ainda não foram carregados.
-      </li>
-      <li>
-        Atenção em Camadas do mapa: inclinações fortes, vias sem asfalto, o
-        escuro e trechos sem dados de pavimento numa só coloração da rota, a
-        partir das análises de Inclinação, Pavimento e Luz do dia, com cada tipo
-        contado e enquadrado no mapa.
+        Atenção reúne o que merece um olhar antes de sair: inclinações fortes,
+        vias sem asfalto, trechos no escuro e trechos sem dados de pavimento.
+        Ela está no painel da rota, no mapa e na rota impressa, e a navegação
+        avisa os trechos íngremes e sem asfalto à frente.
       </li>
     </ul>
     <h3 data-kind="Changed">Alterado</h3>
     <ul>
       <li>
-        Importar GPX, FIT ou TCX é sempre o último botão da barra de ações,
-        antes e depois de planejar uma rota; saiu de Rotas salvas e do menu Mais
-        ações do celular.
-      </li>
-      <li>
-        No computador, o nome da rota é o título do resumo: clique nele para
-        editar. Sem nome, ele mostra o início e o destino da rota.
-      </li>
-      <li>
-        No celular, Percorrer a rota é um botão de reproduzir ao lado de
-        Navegar.
-      </li>
-      <li>O menu Exportar avisa antes quando o arquivo vai sem elevação.</li>
-      <li>
-        O botão de baixar de uma rota salva diz GPX, o formato do arquivo.
-      </li>
-      <li>
-        Os cursos TCX e FIT têm horários a partir da saída, como os do
-        planejador, e não do momento do download.
-      </li>
-      <li>
-        Atenção ganhou uma linha no painel da rota, abaixo da linha da viagem,
-        com o que se sabe das inclinações fortes, vias sem asfalto e trechos no
-        escuro da rota; um toque os mostra no mapa. Ela substitui os avisos de
-        escuro e de vias sem asfalto.
-      </li>
-      <li>
-        Camadas do mapa agora se chama Camadas e análises, já que as colorações
-        da rota também ficam ali.
-      </li>
-      <li>
-        A coloração de pontes, túneis e balsas agora se chama Travessias (era
-        Passagens, a mesma palavra dos horários de passagem), e Backup tem um
-        nome só.
-      </li>
-      <li>
-        A ajuda não diz mais que o servidor de clima pode ser trocado nas
-        Configurações, e nomeia as seções das Configurações como elas são.
-      </li>
-      <li>
-        Amostras de clima onde as condições mudam: onde duas amostras vizinhas
-        têm alertas diferentes, até 20 amostras a mais entre elas mostram onde a
-        mudança acontece. Nada mais é pedido onde os alertas são os mesmos ao
-        longo de toda a rota.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Corrigido</h3>
-    <ul>
-      <li>
-        Trilhas importadas ficam alinhadas às ruas em mais da sua extensão: onde
-        o map matching perdeu a trilha por um momento, o resto dela não fica
-        mais com o ruído do GPS.
-      </li>
-      <li>
-        Percorrer a rota e Reproduzir atividade ficam mais fluidos em trilhas
-        muito longas: o mapa não recebe mais a trilha inteira de novo enquanto a
-        reprodução avança.
-      </li>
-      <li>
-        No iPhone, a pinça não amplia mais a página do planejador em vez do
-        mapa, e uma página que ficou ampliada, mesmo depois de recarregar, volta
-        ao normal com a pinça.
+        O clima tem mais detalhe onde muda ao longo da rota, para você ver onde
+        um risco começa e termina.
       </li>
     </ul>
   </section>
@@ -1096,58 +198,12 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Added">Novo</h3>
     <ul>
       <li>
-        Um × dentro do campo de um ponto apaga o texto; o × ao lado do campo
-        continua removendo o ponto.
+        A página de privacidade e os termos de uso dizem o que fica no seu
+        aparelho, o que o app envia aos serviços e como o Nautavo é oferecido.
       </li>
       <li>
-        Duas páginas de comparação: Nautavo e Komoot lado a lado, e o
-        comparativo de planejadores de rotas (Nautavo, Komoot, Strava, Ride with
-        GPS e Plotaroute). A ajuda leva às duas.
-      </li>
-      <li>
-        Dois guias: como criar um arquivo GPX e como planejar uma rota de
-        ciclismo. A ajuda leva aos dois.
-      </li>
-      <li>
-        Páginas de Privacidade e Termos de uso, com links na ajuda: o que fica
-        no aparelho, o que o app envia aos serviços e como as visitas são
-        contadas.
-      </li>
-      <li>
-        As visitas e o uso de cada recurso são contados com o PostHog, na União
-        Europeia, sem cookies e sem identificar ninguém. Os endereços das
-        páginas vão sem a rota; lugares, rotas e o que você digita nunca vão.
-      </li>
-    </ul>
-    <h3 data-kind="Changed">Alterado</h3>
-    <ul>
-      <li>
-        Quando você digita no campo de um ponto, Minha localização e Escolher no
-        mapa dão lugar às sugestões e voltam quando o campo fica vazio. O menu
-        do campo agora tem a largura do campo, com uma linha entre as duas
-        opções.
-      </li>
-      <li>
-        Salvar como favorito não está mais no menu do campo de um ponto:
-        adicione favoritos com Adicionar favorito em Lugares favoritos.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Corrigido</h3>
-    <ul>
-      <li>
-        No iPhone, o primeiro toque em Início ou Destino não abre mais o menu do
-        campo cortado acima da tela.
-      </li>
-      <li>
-        Um servidor lento respondendo sobre a superfície, as travessias ou os
-        acostamentos de uma rota não atrasa mais a próxima rota, importação ou
-        conferência da trilha depois que a rota muda.
-      </li>
-      <li>
-        Botões cujo rótulo muda agora passam o novo rótulo também aos leitores
-        de tela e às dicas: Tentar novamente depois de uma rota que falhou,
-        Reproduzir e Pausar numa reprodução e Recalcular rota durante a
-        navegação, assim como a legenda da coloração da rota.
+        As visitas e o uso de cada recurso agora são contados sem cookies e sem
+        identificar você, nunca com lugares ou rotas.
       </li>
     </ul>
   </section>
@@ -1156,76 +212,8 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Added">Novo</h3>
     <ul>
       <li>
-        Quando o servidor de rotas está lento, o status avisa depois de 8
-        segundos e oferece Cancelar; a resposta continua sendo esperada.
-      </li>
-      <li>
-        Refazer, junto de Desfazer nas ferramentas do mapa, traz de volta uma
-        alteração desfeita.
-      </li>
-    </ul>
-    <h3 data-kind="Changed">Alterado</h3>
-    <ul>
-      <li>
-        No celular em pé, Tela cheia, Ver rota e Bloquear edição ficam no botão
-        … das ferramentas do mapa, o que abre espaço para Refazer.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Corrigido</h3>
-    <ul>
-      <li>
-        Uma mudança na rota enquanto o servidor de rotas está lento não espera
-        mais a resposta lenta do cálculo da rota.
-      </li>
-      <li>
-        Um servidor lento não atrasa mais a próxima rota depois de uma nova
-        importação ou mudança de rota, seja na conferência da trilha, nas
-        direções de uma trilha importada, na comparação de desvio ou na
-        atualização das direções de uma rota salva antiga; encerrar a navegação
-        também não deixa mais um recálculo lento no caminho.
-      </li>
-      <li>Percorrer a rota reproduz trilhas longas com mais fluidez.</li>
-      <li>
-        Um arquivo importado mantém os nomes do início e do fim, então uma rota
-        exportada e importada de novo os mostra no lugar das coordenadas e não
-        ganha paradas que não tinha.
-      </li>
-      <li>
-        Uma parada sem nome mostra suas coordenadas, também depois de Desfazer e
-        Refazer; só as paradas automáticas de uma trilha importada mostram seu
-        lugar na rota.
-      </li>
-      <li>
-        Um arquivo compactado com mais de 10 MB dentro é recusado na hora, mesmo
-        quando declara um tamanho menor; um válido que declara o tamanho errado
-        agora abre inteiro.
-      </li>
-      <li>
-        Uma atividade gravada longa abre segundos mais rápido: a coloração por
-        velocidade não deixa mais a página parada.
-      </li>
-      <li>
-        Uma trilha longa importada com elevação gravada não deixa mais a página
-        parada por segundos depois de aparecer.
-      </li>
-      <li>
-        O menu do ponto no mapa não fecha mais sozinho quando o mapa termina de
-        carregar.
-      </li>
-      <li>
-        A maior frequência cardíaca, cadência e potência de uma atividade
-        gravada não contam mais as leituras feitas com você parado, como as
-        médias.
-      </li>
-      <li>Salvar rota cabe no botão com o celular deitado.</li>
-      <li>
-        A velocidade de uma gravação com mais de 10 segundos entre os pontos não
-        fica mais em 0.
-      </li>
-      <li>O leitor de tela avisa quando a rota fica pronta.</li>
-      <li>
-        Rotas GPX criadas por programas da Garmin seguem o caminho detalhado, em
-        vez de linhas retas entre as paradas.
+        Refazer, ao lado de Desfazer nas ferramentas do mapa, traz de volta uma
+        mudança desfeita.
       </li>
     </ul>
   </section>
@@ -1234,96 +222,9 @@ import Earlier from './Earlier.astro';
     <h3 data-kind="Added">Novo</h3>
     <ul>
       <li>
-        Um aviso abaixo da linha da viagem quando evitar vias sem asfalto deixa
-        a rota muito mais longa: diz quanto, e um toque permite essas vias.
-      </li>
-      <li>
-        Um aviso quando a rota usa balsa, que um toque mostra no mapa, e Pegue a
-        balsa nas instruções.
-      </li>
-    </ul>
-    <h3 data-kind="Changed">Alterado</h3>
-    <ul>
-      <li>
-        Os nomes no mapa ficaram mais fáceis de ler: brancos com contorno escuro
-        no Satélite, e rios, lagos, mares e trilhas mais escuros nos outros
-        mapas, também na navegação.
-      </li>
-      <li>
-        Os avisos de elevação estimada e de arquivo salvo sem elevação ficaram
-        mais curtos.
-      </li>
-      <li>
-        No computador, a Elevação aberta diminui o mapa em vez de cobri-lo,
-        então a rota inteira continua à vista, com um gráfico mais alto e os
-        números ao lado.
-      </li>
-      <li>
-        No computador, Percorrer a rota é um botão ao lado do nome da rota, em
-        vez de um texto solto acima de Nome da rota.
-      </li>
-      <li>
-        As rotas usam mais vezes uma balsa curta em vez de uma volta longa pela
-        estrada.
-      </li>
-      <li>
-        A primeira rota da página é enquadrada no mapa assim que é calculada,
-        quando os pontos foram digitados ou buscados. Pontos marcados no mapa
-        mantêm a vista, a não ser que parte da rota fique escondida. Edições
-        seguintes não movem o mapa.
-      </li>
-      <li>
-        As Configurações têm novo visual: cada grupo é um cartão, com o nome à
-        esquerda e a escolha ou a chave à direita. Navegação fica logo acima de
-        Cópia de segurança, a opção de região está em Mapa e pontos como Abrir
-        perto de mim, e as explicações saíram.
-      </li>
-    </ul>
-    <h3 data-kind="Removed">Removido</h3>
-    <ul>
-      <li>
-        As Configurações não têm mais Avançado: o app escolhe os servidores e as
-        imagens de satélite, sempre as EOX 2025, as mais recentes, e o editor
-        JSON saiu. Um link ou uma rota salva que indica outros servidores abre
-        com os do app.
-      </li>
-    </ul>
-    <h3 data-kind="Fixed">Corrigido</h3>
-    <ul>
-      <li>
-        Os valores mostrados ao reproduzir uma atividade preenchem cada linha
-        por igual, e a hora com AM ou PM cabe no lugar.
-      </li>
-      <li>
-        Nos celulares mais estreitos, Salvar rota não passa mais das bordas do
-        botão.
-      </li>
-      <li>
-        Os pontos de interesse de um arquivo importado viram paradas na ordem em
-        que a trilha passa por eles, em vez da ordem do arquivo. Os que ficam a
-        mais de 1 km da trilha são deixados de fora, e o resumo diz quantos.
-      </li>
-      <li>
-        Serviços, nas Configurações, mostra Recusada, e o motivo, quando o
-        serviço funciona mas não pôde atender ao pedido, como uma rota com um
-        ponto longe de qualquer via. Antes mostrava Falhou, como se o serviço
-        estivesse fora do ar.
-      </li>
-      <li>
-        Um GPX importado recebe o nome do arquivo ou da trilha, nunca o do
-        primeiro ponto de interesse, e um ponto com coordenadas vazias é
-        recusado em vez de cair em 0, 0.
-      </li>
-      <li>
-        Mover um ponto com nome de lugar, pelo marcador ou no mapa, não mantém
-        mais o nome antigo: o ponto mostra as novas coordenadas na hora e,
-        depois, o nome da rua ou do lugar em que está agora, quando houver. A
-        lista, o link, a rota salva e os arquivos exportados concordam.
-      </li>
-      <li>
-        Os arquivos de uma rota invertida, reordenada ou transformada em ida e
-        volta chamam as pontas de Início e Destino pela posição atual, em vez de
-        pela posição em que começaram.
+        A rota avisa quando usa balsa, e quando evitar vias sem asfalto a deixa
+        muito mais longa. Toque no aviso para ver a balsa no mapa, ou para
+        permitir essas vias.
       </li>
     </ul>
   </section>

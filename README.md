@@ -2,7 +2,7 @@
 
 Plan routes and export the complete track as GPX.
 
-A static web tool that turns addresses, coordinates and map points into a GPX 1.1 file with the complete track and named waypoints, with no API key and no account needed (an optional account syncs saved routes and favorite places).
+A static web tool that turns addresses, coordinates and map points into a GPX 1.1 file with the complete track and named waypoints, and shows the weather, elevation and road surface along the way. An account syncs saved routes and favorite places between devices.
 
 Open the [home page](https://nautavo.com/) for an example, or go straight to [Plan](https://nautavo.com/plan).
 
@@ -18,7 +18,7 @@ Open the [home page](https://nautavo.com/) for an example, or go straight to [Pl
 - **Layers and analyses:** standard, topographic and satellite, with route coloring by daylight, grade, surface, crossings (bridges, tunnels, ferries, tolls, gates and borders), mapped shoulders or attention (steep, unpaved and dark stretches in one view).
 - **Share an image** of a route as a boarding pass (departure, arrival, weather on the way and climbs) or of a recorded activity with its zones, for messages and social media.
 - **Print a route** as a PDF made on the device: an A5 booklet from A4 sheets folded in half, or an 8-page pocket book from one sheet, with the map, numbers, profile, turn by turn, weather on the way and a QR code of the route's link.
-- **Save and share:** route links, saved routes and favorite places in this browser, in **Saved**, synced between devices with an optional account, and backups.
+- **Save and share:** route links, saved routes and favorite places in this browser, in **Saved**, synced between devices with an account, and backups.
 - Available in English and Portuguese.
 
 ## Quick start
@@ -34,7 +34,7 @@ Choose an approximate address result in **Plan** or **Favorite places** to adjus
 
 In **My account**, tap the email row to sync saved routes and favorite places now. The row indicates when another tab is syncing.
 
-Gestures, shortcuts and every control are explained on the [Help page](https://nautavo.com/help). Recent changes are listed on [What's new](https://nautavo.com/changelog) and in the [changelog](CHANGELOG.md).
+The [Help page](https://nautavo.com/help) says how to use each part. [What's new](https://nautavo.com/changelog) has the main new features and improvements, and the [changelog](CHANGELOG.md) every change.
 
 ## Good to know
 
@@ -46,20 +46,20 @@ Gestures, shortcuts and every control are explained on the [Help page](https://n
 - Nautavo needs a connection to open. A page already open keeps working without one: saved routes open and download, but map tiles, routing, search, weather, elevation and surface need a connection; what could not load is fetched once when it returns.
 - Navigation is experimental: before a reload, a recalculation keeps a stop passed only during a deviation. It needs the tab open and the screen on (iOS Safari is the strictest) and can lose the route without signal; for long trips, export the route to a navigation app. Weather risks are a review aid, not an official warning.
 
-Every control, gesture and limit is explained on the [Help page](https://nautavo.com/help).
+The [Help page](https://nautavo.com/help) says how to use them.
 
 ## Privacy
 
 - Without an account, no cookies and no saved route stored on the site's own server (route and search requests stay only in Cloudflare's cache, as below); besides the files, it only answers the approximate region by IP, which can be turned off.
-- The optional account (18 or older, sign-in by email code) keeps the email address and the synced saved routes and favorite places on the site's server (Cloudflare D1, not end-to-end encrypted), with one session cookie; Resend sends the code and Cloudflare Turnstile checks the browser when My account shows its sign-in or sends a code. My account exports or deletes the account at any time; privacy requests go to privacy@nautavo.com.
+- The account (18 or older, sign-in by email code) keeps the email address and the synced saved routes and favorite places on the site's server (Cloudflare D1, not end-to-end encrypted), with one session cookie; Resend sends the code and Cloudflare Turnstile checks the browser when My account shows its sign-in or sends a code. My account exports or deletes the account at any time; privacy requests go to privacy@nautavo.com.
 - Visits and how often each feature is used are counted with PostHog (EU cloud) without cookies or browser storage and without identifying anyone: a fixed list of events, page addresses without the route, never places, routes, typed text or the account's email. Builds without the project key (local and self-hosted ones) send nothing. The [privacy page](https://nautavo.com/privacy) lists what is counted.
-- Routing, search, map, weather, elevation and surface providers receive the locations each request needs, and those the page asks directly your IP address. Moving a point that has a place's name asks Nominatim for the name of its new place. Address searches (on Enter, with the region of the map in whole degrees, or by Search in another region) and those names go through the site's server, which asks Nominatim without your IP address and keeps each answer up to 7 days in Cloudflare's cache, with nothing about who asked; if that server fails, the page asks Nominatim directly once. Route requests to OSRM and Valhalla (routes, imported tracks, road data and navigation's way back) go through it the same way, kept up to 6 hours, except the way back from your position, which is never kept. The Topographic map's terrain tiles go through it too, kept in Cloudflare's cache, and the page asks Amazon S3 directly for the rest of the visit when that server fails or has served its daily share of tiles. Weather is asked for the route's departure (by default the next half hour, which can be turned off); elevation only when you open it or choose its route coloring or Attention, and surface, crossings and shoulders only when you choose their route colorings or Attention, or open Elevation (to level its profile through tunnels and over bridges). A track imported as a route goes to the Valhalla server once, to align it to the roads; a recorded activity is opened on the device only.
+- Routing, search, map, weather, elevation and surface providers receive the locations each request needs, and those the page asks directly your IP address. Moving a point that has a place's name asks Nominatim for the name of its new place. Address searches (on Enter, with the region of the map in whole degrees, or by Search in another region) and those names go through the site's server, which asks Nominatim without your IP address and keeps each answer up to 7 days in Cloudflare's cache, with nothing about who asked; if that server fails, the page asks Nominatim directly once. Route requests to OSRM and Valhalla (routes, imported tracks, road data and navigation's way back) go through it the same way, kept up to 6 hours, except the way back from your position, which is never kept. The Topographic map's terrain tiles go through it too, kept in Cloudflare's cache, and the page asks Amazon S3 directly for the rest of the visit when that server fails or has served its daily share of tiles. Weather is asked for the route's departure (by default the next half hour, which can be turned off); elevation only when you open it or choose its route coloring or Attention, and surface, crossings and shoulders only when you choose their route colorings or Attention, or open Elevation (to level its profile through tunnels and over bridges). An imported track is aligned to the roads, through the Valhalla server, only when you tap Calculate route; a recorded activity is opened on the device only.
 - Your location is used only after the browser allows it and stays on the device, except when you add it as a route point or a navigation recalculation sends the current position.
 - Saved routes, favorite places and preferences stay in this browser, unless an account syncs the routes and places.
 - Spoken directions, off by default, use the browser's speech synthesis. The browser and the system choose the voice, and some voices are processed by a remote service, so Nautavo does not guarantee that the speech is processed on the device.
 - A recorded activity's times, heart rate and other sensor values are read on the device, kept only while the page is open and never saved or sent.
 
-The [Help page](https://nautavo.com/help) and [services and privacy](docs/SERVICES.md) detail each request, provider, limit and term.
+The [Help page](https://nautavo.com/help) says what each service receives and when, and [services and privacy](docs/SERVICES.md) has each request, provider, limit and term.
 
 ## Local development
 

@@ -14,15 +14,39 @@ Use at least 16px text in editable touch controls to avoid iOS focus zoom. On ph
 
 Keep English source keys and Portuguese translations together in `src/i18n.ts`; check both language directions. Keep redistributed dependency notices in `public/THIRD_PARTY_NOTICES.txt` and link them from the README and help; when a redistributed dependency's version or license changes, update its entry in the same change (what the test checks and what is read by hand is in [Third-party notices](#third-party-notices)). Adding or changing an external service requires updating the README, help, privacy disclosures and required source/license credits.
 
-When changing English UI text, update its exact key or dynamic pattern in `src/i18n.ts` and verify switching back and forth. Translation caches original DOM text and selected attributes (`placeholder`, `aria-label`, `title`); an attribute the code sets later to another value becomes its new source instead of turning back into the old one; do not replace this mechanism casually. Update the README and help instructions when user-visible behavior changes, and add the change to `CHANGELOG.md` and both languages of What's new (`src/articles/changelog/`) under the date of the merge, newest first, in the matching Keep a Changelog section; internal changes get no entry.
+When changing English UI text, update its exact key or dynamic pattern in `src/i18n.ts` and verify switching back and forth. Translation caches original DOM text and selected attributes (`placeholder`, `aria-label`, `title`); an attribute the code sets later to another value becomes its new source instead of turning back into the old one; do not replace this mechanism casually. Update the README and help instructions when user-visible behavior changes, and add the change to `CHANGELOG.md` under the date of the merge, newest first, in the matching Keep a Changelog section; internal changes get no entry. What's new and the help take only what [What the public site says](#what-the-public-site-says) asks for.
 
 The language is chosen in Settings and nowhere else (2026-12, the maintainer's decision): no page, header, menu or text offers another control or link for it, with JavaScript or without, the page not found included. A page opens in the language of its address (`?lang=`), else the one chosen in Settings, else the device's. `tests/languages.spec.ts` and `tests/languages.test.ts` look every screen and every built page over for such a control.
 
-What's new (`/changelog`) has only the newest month with an entry; each month before it has a page of its own (`/changelog-2026-11`), which stays at that address. The first entry of a new month moves the month before out, in the same change (`tests/changelog.test.ts` and `tests/seo.test.ts` fail until it is done, by the dates of `CHANGELOG.md`, never by today's):
+What's new (`/changelog`) has only the newest month with an entry of its own; each month before it has a page of its own (`/changelog-2026-11`), which stays at that address. The first entry of a new month in What's new moves the month before out, in the same change (`tests/changelog.test.ts` and `tests/seo.test.ts` fail until it is done, by the dates of the entries, never by today's):
 
 1. Move its `<section data-release>` blocks, as they are, from `src/articles/changelog/` to `src/articles/changelog-<year>-<month>/`, in both languages, with the title and the line of the months already there. In Portuguese, a link to Help or to What's new names that text (`./changelog#changelog-pt`), so its reader without JavaScript stays in Portuguese (`tests/help.test.ts`).
 2. Add its page (`src/pages/`), its name in `src/help.ts`, its texts and path in `src/seo.ts`, its two entries in `public/sitemap.xml`, its lines in `public/llms.txt` and its rule in `public/_headers`.
 3. Put it first in `MONTHS` (`src/articles/changelog/Earlier.astro`), and in `separatePages` (`tests/app-helpers.ts`) and `pages` (`tests/seo.test.ts`).
+
+### What the public site says
+
+The maintainer's criteria (2026-12) for every page the site serves, now and in later changes. `tests/public-text.test.ts`, `tests/changelog.test.ts` and `tests/help.test.ts` check what a test can tell; the choice of what matters is made by a person, in review.
+
+**Help** answers how to do something, for who is planning a route:
+
+- Each section says what the part is for, how to use it and what to be careful with, in a few short paragraphs, or a list when the reader picks one of several actions. One paragraph, one subject.
+- What the screen already shows by itself stays out, as do layout, colors with no meaning, icon styles, request counts, caches, thresholds, formulas and fallbacks. Those are in `docs/` for who works on the code.
+- A limit is there when it changes what a person does: a file of up to 10 MB, a forecast of up to 16 days, a dirt road that may show as Paved.
+- It keeps the warnings about safety and about estimates, what each service receives and when, the links the privacy page promises, and the credits and licenses.
+- The address of a section stays when its title changes (`open-source` still opens Credits and licenses), and both languages have the same sections, paragraphs, lists and links.
+
+**What's new** tells who uses the site what is worth knowing, not everything that changed:
+
+- In: a new feature, or an improvement that significantly changes how something is done or what can be done.
+- Out: fixes, small visual adjustments, changed words, maintenance, dependencies, performance nobody would notice, and technical detail. They stay in `CHANGELOG.md`, which is complete and is never cut to match.
+- In as well: what the terms of use and the privacy page promise to announce there, which are changes to those pages and the end of the account service.
+- An entry says what the person can do now, in one to three short sentences (320 characters at most), with no internals. Changes of one feature on one day are one entry, and one replaced soon after leaves the page.
+- A day with nothing to tell has no section. Every date is one of `CHANGELOG.md`, and both languages have the same dates, kinds and entries.
+
+**Nautavo's own code** is not a subject of the public site: no page, footer, metadata, structured data, sharing image, manifest or `llms.txt` links to Nautavo's repository or presents Nautavo as open source. The repository, its README and its license are not affected. The credits, attributions and licenses of others are required and stay whole: the help's Credits and licenses, the map credits and `THIRD_PARTY_NOTICES.txt`, links to their repositories included.
+
+**Price and account** are not selling points: no page, metadata, structured data, sharing image, manifest or `llms.txt`, nor the README's introduction, promises that Nautavo is free, needs no account or has an optional one. In their place goes something Nautavo does, such as route weather, elevation profiles, road surface or GPX export. What the account does, who it is for and what is kept only after signing in stay stated as facts in the help, the terms and the privacy page. The limits of the services' own free plans may be named where they explain what the app does.
 
 ### Plan and the search of a point
 

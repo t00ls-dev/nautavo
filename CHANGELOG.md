@@ -2,7 +2,7 @@
 
 All notable user-visible changes to [Nautavo](https://nautavo.com/) are documented in this file, by the date of their merge and by kind, as in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Internal changes (CI, dependencies, tests and repository documentation) are not listed.
 
-The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page and those of the months before it (`src/articles/changelog/` and its neighbors) show the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
+The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page and those of the months before it (`src/articles/changelog/` and its neighbors) show only the new features and improvements among them that matter most to who uses the site, in short words, in English and Portuguese (`docs/INTERFACE.md`, What the public site says). This file keeps the complete record.
 
 ## 2026-12-31
 
@@ -14,6 +14,10 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 - When signing in, every whole code signs you in at its sixth digit, typed or pasted, also after one was refused. Confirm code left the sign-in, and Paste code left My account; pasting in the boxes works as before. New code has an icon, and no box around it until it is pressed.
 - When deleting the account, a whole code is checked by itself too, with no Confirm code. It only opens the last step: nothing is deleted before you type DELETE and tap Delete account.
+- Help is about a quarter of its earlier length: what each part does and how to use it, in short answers and lists. Its addresses are the same, and Open source is now Credits and licenses.
+- What's new and the page of November 2026 show the main new features and improvements alone, in short entries.
+- The pages of text, their descriptions and the sharing image no longer speak of the project's code and license. The terms of use and the privacy page were revised for it: Map data and services takes the place of Open source in the terms, and the privacy page adds the time of the last search to what stays on the device, which the help said before. The credits and licenses of others are the same.
+- The home page, the descriptions of the pages and the sharing image speak of what Nautavo does, such as route weather and elevation profiles, and no longer of price or of using it without an account. How the account works is the same.
 
 ## 2026-12-30
 

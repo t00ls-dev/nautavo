@@ -4896,6 +4896,10 @@ dialog.nav-notice.account-delete-sheet::after {
   font-size: 17px;
   scroll-margin-top: 72px;
 }
+/* A section's earlier address, kept on its title. */
+.help-article h3 > [id] {
+  scroll-margin-top: 72px;
+}
 /* The pages on their own (reloaded, or by their address) look as the planner's
    area of the same text (`.page-area`). */
 .help-page:has(> .app-nav) h1 {
