@@ -45,8 +45,7 @@ const CSP: Record<string, string[]> = {
 /**
  * Browser features this site may use, its own origin only (geolocation for
  * the location dot and navigation, the screen wake lock and the compass's
- * motion sensors while navigating, full screen, copying a link and Paste code
- * in My account),
+ * motion sensors while navigating, full screen and copying a link),
  * and powerful ones it never uses, refused for every origin. Only feature
  * names Chromium knows everywhere: an unknown one is logged as a console
  * error (desktop Chromium on Linux does not know `web-share`, which is
@@ -59,7 +58,6 @@ const PERMISSIONS: Record<string, string> = {
   gyroscope: '(self)',
   magnetometer: '(self)',
   fullscreen: '(self)',
-  'clipboard-read': '(self)',
   'clipboard-write': '(self)',
   camera: '()',
   microphone: '()',

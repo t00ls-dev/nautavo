@@ -11,8 +11,6 @@ import {
 } from '../../account-fields';
 import { CODE_LENGTH, codeOf, isClearCode, isCode } from '../../account-words';
 import { t } from '../../i18n';
-import { notify, say } from '../../snackbar';
-import { Icon } from '../Icon';
 
 /**
  * A code's field, the same in the sign-in and the deletion: one text field,
@@ -22,21 +20,22 @@ import { Icon } from '../Icon';
 export function CodeField({
   label,
   value,
-  turn,
   wrong,
   onType,
+  onAgain,
   ...field
 }: {
   id: string;
   /** English source text. */
   label: string;
   value: string;
-  /** Another object with each code sent. */
-  turn: object;
   /** The code was refused. */
   wrong: boolean;
-  /** `clear` when what was entered can be no other code (`isClearCode`). */
-  onType: (code: string, clear: boolean) => void;
+  /** `clear` when what was entered can be no other code (`isClearCode`), and
+   * `more` when a digit was typed before the last: others may follow it. */
+  onType: (code: string, clear: boolean, more: boolean) => void;
+  /** The whole code was entered again over itself, up to its end or not. */
+  onAgain: (more: boolean) => void;
 } & React.ComponentProps<'input'>) {
   const input = useRef<HTMLInputElement>(null);
   const follow = useRef<() => void>(null);
@@ -52,47 +51,8 @@ export function CodeField({
   const write = (code: string, at: number, clear: boolean) => {
     input.current!.value = code;
     input.current!.setSelectionRange(at, at);
-    onType(code, clear);
+    onType(code, clear, false);
     follow.current?.();
-  };
-  const current = useRef(turn);
-  useLayoutEffect(() => {
-    current.current = turn;
-  }, [turn]);
-  /** Takes away what the last tap on Paste code said went wrong. */
-  const settled = useRef<() => void>(null);
-  // Whatever way a code enters.
-  useLayoutEffect(() => settled.current?.(), [value]);
-  /**
-   * Fills the field with the code just copied, only from a tap on its button:
-   * the browser may ask first, or show its own Paste. What is no clear code
-   * enters nothing, and nothing of it is kept or sent.
-   */
-  const pasteCopied = async (from: HTMLElement) => {
-    if (field.readOnly) return;
-    const before = input.current!.value;
-    const problem = (message: string) => {
-      settled.current = notify({ kind: 'info', message, from });
-    };
-    let text;
-    try {
-      text = await navigator.clipboard.readText();
-    } catch {
-      text = null;
-    }
-    // While the browser asked, the step may have gone, another code been sent,
-    // this one be typed or its deletion be under way: the tap was not for that.
-    const box = input.current;
-    if (!box?.getClientRects().length || box.readOnly) return;
-    if (current.current !== turn || box.value !== before) return;
-    if (text === null)
-      return problem('Could not paste. Paste the code in its boxes.');
-    if (!isClearCode(text)) return problem('What you copied is not a code.');
-    settled.current?.();
-    // First, so what the code brings, such as a limit, is what is heard.
-    say('Code pasted.');
-    enteredOver(box, value);
-    write(codeOf(text), CODE_LENGTH, true);
   };
   const over = chosen?.over ?? false;
   const at = chosen && Math.min(chosen.start, CODE_LENGTH - 1);
@@ -121,6 +81,16 @@ export function CodeField({
           enterKeyHint="go"
           aria-invalid={wrong || undefined}
           value={value}
+          onInput={({ currentTarget: box, nativeEvent }) => {
+            // Digits typed over the same ones, or the same code filled in: no
+            // value changes for onChange.
+            if (box.value !== value || !isCode(value)) return;
+            const { isComposing, inputType } = nativeEvent;
+            // A composition ended after the request failed enters nothing.
+            if (over && (isComposing || /composition/i.test(inputType))) return;
+            enteredOver(box, value);
+            onAgain((box.selectionStart ?? CODE_LENGTH) < CODE_LENGTH);
+          }}
           onChange={({ target, nativeEvent }) => {
             // A keyboard's suggestion is typed as one text, wherever the
             // caret is: a whole code takes the place of what was there.
@@ -130,8 +100,23 @@ export function CodeField({
             const over = enteredOver(target, value, inputType);
             const entered = over ?? target.value;
             const code = isCode(typed) ? typed : codeOf(entered);
+            const keyed = /^insert(Composition)?Text$/.test(inputType);
+            // Typed after a whole code, less than another one changes nothing.
+            const extra =
+              keyed && entered.startsWith(value)
+                ? entered.slice(CODE_LENGTH)
+                : '';
+            const whole = isCode(value) && over === null && !wrong;
+            if (whole && extra && !isCode(codeOf(extra))) {
+              target.value = value;
+              caretAtEnd(target);
+              follow.current?.();
+              return;
+            }
             const clear = isClearCode(isCode(typed) ? text : entered);
-            if (target.value === code) onType(code, clear);
+            const at = target.selectionStart ?? CODE_LENGTH;
+            const more = keyed && !isCode(typed) && at < CODE_LENGTH;
+            if (target.value === code) onType(code, clear, more);
             else if (over !== null) write(code, code.length, clear);
             else {
               const before = target.value.slice(0, target.selectionStart ?? 0);
@@ -146,7 +131,7 @@ export function CodeField({
           onPaste={(event) => {
             const text = event.clipboardData.getData('text');
             const code = codeOf(text);
-            if (!isCode(code) || event.currentTarget.readOnly) return;
+            if (!isCode(code)) return;
             event.preventDefault();
             enteredOver(event.currentTarget, value);
             write(code, CODE_LENGTH, isClearCode(text));
@@ -183,18 +168,6 @@ export function CodeField({
           );
         })}
       </span>
-      {/* Not where a browser, or a page with no secure address, has none. */}
-      {'readText' in ((navigator as Partial<Navigator>).clipboard ?? {}) && (
-        <button
-          type="button"
-          className="ghost code-paste"
-          aria-disabled={field.readOnly || undefined}
-          onClick={({ currentTarget }) => void pasteCopied(currentTarget)}
-        >
-          <Icon name="paste" />
-          <span className="button-label">{t('Paste code')}</span>
-        </button>
-      )}
     </div>
   );
 }
