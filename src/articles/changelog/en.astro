@@ -52,6 +52,11 @@ import Earlier from './Earlier.astro';
         the exact spot on the map.
       </li>
       <li>
+        To show near places first, the search now sends the approximate area of
+        the map, never your position. The
+        <a href="./privacy" data-page-link>privacy</a> page has the details.
+      </li>
+      <li>
         The map is easier to read: weather icons no longer cover the points of
         the route, and points close together share one pin, which you tap to
         choose one.
@@ -83,6 +88,11 @@ import Earlier from './Earlier.astro';
       <li>
         The color of the wind on the map shows how strong it is: gray for light,
         amber for moderate and red for strong. The arrow shows the direction.
+      </li>
+      <li>
+        My account remembers the email you last signed in with, in this browser
+        only. The <a href="./privacy" data-page-link>privacy</a> page says when
+        it goes away.
       </li>
     </ul>
   </section>
@@ -135,8 +145,9 @@ import Earlier from './Earlier.astro';
       <li>
         More privacy: routes, searches made with Enter and the relief of the
         Topographic map now go through Nautavo's server, which asks the services
-        for them without your IP address. If it fails, the app asks the service
-        directly.
+        for them without your IP address, or directly if it fails. The server
+        keeps routes for up to 6 hours and searches for up to 7 days, with
+        nothing about who asked.
       </li>
     </ul>
   </section>

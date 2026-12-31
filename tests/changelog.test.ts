@@ -118,7 +118,7 @@ describe("changelog and What's new pages", () => {
     expect(months).toEqual([...new Set(months)].sort().reverse());
   });
 
-  it('selects from CHANGELOG.md: its dates, no more entries than it has, and neither fixes nor maintenance', () => {
+  it('selects from CHANGELOG.md: its dates, no more entries than it has, and only its kinds of features and improvements', () => {
     const recorded = new Map(days.map((day) => [day.date, day]));
     for (const page of pages)
       for (const day of daysOf(page, 'en')) {
@@ -128,6 +128,7 @@ describe("changelog and What's new pages", () => {
         expect(total(day), day.date).toBeLessThanOrEqual(total(source!));
         for (const [kind, entries] of Object.entries(day.kinds)) {
           expect(PUBLIC_KINDS, day.date).toContain(kind);
+          expect(Object.keys(source!.kinds), day.date).toContain(kind);
           expect(entries, `${day.date} ${kind}`).toBeGreaterThan(0);
         }
       }

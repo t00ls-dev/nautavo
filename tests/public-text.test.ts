@@ -30,21 +30,22 @@ describe('public site', () => {
       /open[- ]source(?! apps such as OsmAnd|-(en|pt)\b)|código aberto(?! como OsmAnd)|código[^.<]{0,20} é aberto/i,
     );
     expect(text).not.toMatch(
-      /opensource\.org|(under the|sob a|,) (MIT license|licença MIT)/i,
+      /opensource\.org|(under the|sob a|,) (MIT license|licença MIT)|MIT[- ]licensed|licensed under (the )?MIT|(source code|código-fonte) (on|no) GitHub|software livre/i,
     );
   });
 
   it.each(texts)(
     '%s promises no price and no use without account',
     (_, text) => {
+      // Facts of the account (what is kept only after signing in) are allowed.
       expect(text).not.toMatch(
-        /\bfree (to use|of charge|forever|route|planner|app)\b|\bfor free\b|\bit is free\b|isAccessibleForFree|"price"|priceCurrency|gr[aá]tis|gratuit[oa]/i,
+        /\bfree (to use|of charge|forever|route|planner|app)\b|\b(for|100%|is|always|completely) free\b|\bat no cost\b|isAccessibleForFree|"price"|priceCurrency|gr[aá]tis|gratuit[oa]|\bde graça\b|\bsem custos?\b/i,
       );
       expect(text).not.toMatch(
-        /\bno (account|sign-?up|login)\b|without (an account|signing)|optional account|account[^.<]{0,20} optional/i,
+        /\bno (account|sign-?up|login|registration)\b|\b(works?|use it|usable|plan) without (an account|signing in)|(not|n't) need an account|optional account|account[^.<]{0,20} optional/i,
       );
       expect(text).not.toMatch(
-        /sem (precisar de |criar )?(uma )?(conta|cadastro)\b|(não precisa|precisar) de conta|conta[^.<]{0,15} opcional/i,
+        /(funciona|use|usar|planeje) sem (uma )?conta\b|sem (precisar de |criar )(uma )?conta\b|\bsem (cadastro|login)\b|precis[ao] (de|ter|criar) (uma )?conta|conta[^.<]{0,15} opcional/i,
       );
     },
   );

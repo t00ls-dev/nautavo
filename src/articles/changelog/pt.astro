@@ -53,6 +53,11 @@ import Earlier from './Earlier.astro';
         você pode marcar o local exato no mapa.
       </li>
       <li>
+        Para mostrar primeiro o que está perto, a busca agora envia a área
+        aproximada do mapa, nunca a sua posição. A página de
+        <a href="./privacy" data-page-link>privacidade</a> traz os detalhes.
+      </li>
+      <li>
         O mapa ficou mais fácil de ler: os ícones do clima não cobrem mais os
         pontos da rota, e pontos muito próximos dividem um marcador, em que você
         toca para escolher um.
@@ -88,6 +93,11 @@ import Earlier from './Earlier.astro';
         A cor do vento no mapa mostra a força: cinza para fraco, âmbar para
         moderado e vermelho para forte. A seta mostra a direção.
       </li>
+      <li>
+        Minha conta lembra o e-mail da sua última entrada, só neste navegador. A
+        página de <a href="./privacy" data-page-link>privacidade</a> diz quando
+        ele some.
+      </li>
     </ul>
   </section>
   <section data-release="2026-12-25">
@@ -117,8 +127,8 @@ import Earlier from './Earlier.astro';
     <ul>
       <li>
         O Nautavo tem quatro áreas, Planejar, Salvos, Ajustes e Minha conta,
-        numa barra no celular e num trilho em telas largas. Ir a outra e voltar,
-        ou abrir Ajuda e Novidades, mantém a rota como você a deixou.
+        numa barra no celular e numa barra lateral em telas largas. Ir a outra e
+        voltar, ou abrir Ajuda e Novidades, mantém a rota como você a deixou.
       </li>
     </ul>
   </section>
@@ -139,8 +149,9 @@ import Earlier from './Earlier.astro';
       <li>
         Mais privacidade: as rotas, as buscas feitas com Enter e o relevo do
         mapa Topográfico agora passam pelo servidor do Nautavo, que consulta os
-        serviços sem o seu endereço IP. Se ele falhar, o app consulta o serviço
-        diretamente.
+        serviços sem o seu endereço IP, ou direto se ele falhar. O servidor
+        guarda rotas por até 6 horas e buscas por até 7 dias, sem nada sobre
+        quem pediu.
       </li>
     </ul>
   </section>
