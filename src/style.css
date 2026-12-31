@@ -3145,16 +3145,6 @@ input[aria-invalid='true'] ~ .code-box {
 input[aria-invalid='true'] ~ .code-box.current {
   outline-offset: -4px;
 }
-/* The code just copied, in one tap. */
-.code-paste {
-  justify-self: center;
-  min-height: 44px;
-  font-size: 15px;
-}
-.code-paste[aria-disabled='true'] {
-  color: var(--color-text-disabled);
-  cursor: not-allowed;
-}
 /* Where the next digit goes. */
 .code-caret {
   flex: none;
@@ -3175,8 +3165,6 @@ input[aria-invalid='true'] ~ .code-box.current {
 }
 .account-secondary {
   min-height: 48px;
-  color: var(--color-primary);
-  font-weight: 600;
 }
 /* Takes no tap for now (src/app/account/WaitingButton.tsx, the download of the
    account's data), as a disabled button looks, but keeps the focus. */
@@ -3234,10 +3222,6 @@ input[aria-invalid='true'] ~ .code-box.current {
   font-size: 13px;
   text-align: center;
 }
-.account-flow .account-code-hint {
-  font-size: 13px;
-  text-align: center;
-}
 /* The address a code went to, all of it the way back to correct it. */
 .account-flow .account-edit-label {
   margin: 0 4px 6px;
@@ -3272,11 +3256,29 @@ input[aria-invalid='true'] ~ .code-box.current {
 #account-delete-resend-check > * {
   flex: 1;
 }
-/* New code, under the filled Confirm code: light, with a quiet edge. Its
-   countdown keeps its place as the digits change. */
+/* New code: its words alone, also held or at work, with its shape only under a
+   pointer that rests or while pressed: a finger leaves no mark. Its countdown
+   keeps its place as the digits change. */
 :is(.account-sign-in, .account-delete-sheet) .account-secondary {
-  border-color: var(--color-border);
+  background: none;
+  font-size: 15px;
+  font-weight: 550;
   font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) {
+  :is(.account-sign-in, .account-delete-sheet) .account-secondary:hover {
+    background: var(--color-soft);
+  }
+}
+:is(.account-sign-in, .account-delete-sheet) .account-secondary:active {
+  background: color-mix(in srgb, var(--color-primary) 13%, transparent);
+  color: var(--color-primary-strong);
+}
+:is(.account-sign-in, .account-delete-sheet)
+  .account-secondary[aria-disabled='true'] {
+  border-color: transparent;
+  background: none;
+  color: var(--color-text-disabled);
 }
 /* Signed out, My account's area holds the sign-in, under its title. At
    320 px its sides narrow to 10 px, so the field, Turnstile (300 px at
@@ -3287,24 +3289,6 @@ input[aria-invalid='true'] ~ .code-box.current {
 .account-sign-in > h2 {
   margin: 4px 4px 0;
   font-size: 18px;
-}
-/* On a low phone, the sign-in is closer together, so the step of the code
-   shows down to New code over the navigation bar from some 560 px of height;
-   below that it scrolls. */
-@media (max-width: 759px) and (min-height: 501px) and (max-height: 633px) {
-  .account-sign-in > h2 {
-    margin-top: 0;
-  }
-  .account-sign-in > * + *,
-  .account-flow #account-code-step > * + * {
-    margin-top: 8px;
-  }
-  #account-code-step .code-field {
-    gap: 2px;
-  }
-  #account-code-step .code-box {
-    height: 48px;
-  }
 }
 #account-body {
   padding-inline: clamp(10px, calc((100vw - 300px) / 2), 12px);
@@ -3533,6 +3517,10 @@ dialog.nav-notice.account-delete-sheet::after {
   min-width: 109px;
   border-color: var(--color-border);
   font-weight: 650;
+}
+/* Alone, in the step whose code goes by itself. */
+.delete-actions .account-delete-cancel:only-child {
+  flex: 1;
 }
 .delete-body .code-field {
   margin-top: 28px;
