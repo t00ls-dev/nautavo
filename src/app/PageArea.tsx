@@ -49,7 +49,7 @@ export function PageArea({ area: page }: { area: AppArea }) {
   // Its language, and the route its links to the other pages keep.
   useEffect(() => {
     if (!shown || state !== 'read') return;
-    linkPages(getLanguage(), hash);
+    linkPages(address.language, hash);
     for (const article of host.current!.children)
       article.toggleAttribute(
         'hidden',

@@ -330,6 +330,36 @@ for (const query of ['', '?lang=pt-BR'])
     await expect(html).toHaveAttribute('lang', 'pt-BR');
     await expect(page.locator('#settings-title')).toHaveText('Ajustes');
   });
+test('a language that did not load stays in the address through a new route, Back and the links of Help', async ({
+  page,
+}) => {
+  await closeNetwork(page);
+  await page.addInitScript(() => localStorage.setItem('language', 'pt-BR'));
+  const words = await withoutWords(page);
+  const state = defaults();
+  state.points[0].coord = [-22.9, -43.1];
+  await page.goto(`${previewBase}plan?lang=pt-BR${encodeState(state)}`);
+  await taken(page);
+  const wanted = (step: string) =>
+    expect(page, step).toHaveURL(({ search }) => search === '?lang=pt-BR');
+  await wanted('opened');
+  await page.locator('.brand').click();
+  await expect(page.locator('#location-0')).toHaveValue('');
+  await wanted('a new route');
+  await page.goBack();
+  await expect(page.locator('#location-0')).toHaveValue(/-22\.9/);
+  await wanted('Back');
+  await openArea(page, 'help');
+  await expect(
+    page.locator('#help-en a[data-page-link]:visible').first(),
+  ).toHaveAttribute('href', /\?lang=pt-BR/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+  await words();
+  await openArea(page, 'plan');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+  await expect(page.locator('#location-0')).toHaveValue(/-22[.,]9/);
+});
 test('a link in a language that cannot load says so in Plan alone', async ({
   page,
 }) => {

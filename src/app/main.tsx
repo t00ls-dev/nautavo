@@ -135,12 +135,11 @@ async function start() {
     (followed, back) => {
       if (!planner.openLink(followed, getLanguage(), back)) return;
       library.forget();
-      const { linkLanguage } = planner;
-      speak(
-        linkLanguage ?? getLanguage(),
-        false,
-        linkLanguage ?? address.language,
-      );
+      const language = planner.linkLanguage ?? getLanguage();
+      // One that changes nothing leaves the address the language it wants: a
+      // route written meanwhile says the one shown.
+      const same = language === getLanguage();
+      speak(language, false, same ? address.language : language);
     },
   );
   if (opensOnPlan) readKept();
