@@ -4,6 +4,13 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page and those of the months before it (`src/articles/changelog/` and its neighbors) show the same entries in English and Portuguese, without issue or pull request references, and must stay in sync with this file.
 
+## 2026-12-31
+
+### Changed
+
+- When signing in, every whole code signs you in at its sixth digit, typed or pasted, also after one was refused. Confirm code left the sign-in, and Paste code left My account; pasting in the boxes works as before. New code has an icon, and no box around it until it is pressed.
+- When deleting the account, a whole code is checked by itself too, with no Confirm code. It only opens the last step: nothing is deleted before you type DELETE and tap Delete account.
+
 ## 2026-12-30
 
 ### Added
@@ -13,8 +20,6 @@ The site is deployed from `main` after every merge, so there are no versions: an
 ### Changed
 
 - A tab left open while the site is updated goes on opening what it had not loaded yet, such as the printed route, for 24 hours after its version was replaced.
-- When signing in, every whole code signs you in at its sixth digit, typed or pasted, also after one was refused. Confirm code left the sign-in, and Paste code left My account; pasting in the boxes works as before. New code has an icon, and no box around it until it is pressed.
-- When deleting the account, a whole code is checked by itself too, with no Confirm code. It only opens the last step: nothing is deleted before you type DELETE and tap Delete account.
 
 ### Fixed
 
