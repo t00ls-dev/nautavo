@@ -24,6 +24,10 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 - Nautavo's server no longer counts how it answers route, search and elevation tile requests in Cloudflare Workers Analytics Engine, and the privacy page no longer describes those counts. How visits are counted is the same.
 
+### Fixed
+
+- On the pages of text opened on their own, such as Help and the guides, the Nautavo logo opens the planner in the language of the page and with the route and the other parameters of its address, as Plan does.
+
 ## 2026-12-30
 
 ### Added

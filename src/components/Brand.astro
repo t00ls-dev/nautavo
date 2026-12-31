@@ -5,10 +5,13 @@ import name from '../brand/wordmark.svg?url';
 // The brand at the head of a page of text, a link to the planner.
 interface Props {
   href: string;
+  /** Whether src/page-links.ts keeps it in the page's language and route. */
+  pageLink?: boolean;
 }
+const { href, pageLink } = Astro.props;
 ---
 
-<a aria-label="Nautavo" class="brand" href={Astro.props.href}
+<a aria-label="Nautavo" class="brand" data-page-link={pageLink} href={href}
   ><img
     class="brand-icon"
     src={icon}
