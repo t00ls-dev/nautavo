@@ -47,7 +47,6 @@ export const appSchema = () => ({
     'Recorded activity replay at its own pace with heart rate, cadence and power',
     'Route links, saved routes and backups',
   ],
-  license: 'https://opensource.org/license/mit',
   image: socialCard,
   softwareHelp: { '@type': 'WebPage', url: canonicalUrl('en', 'help') },
 });

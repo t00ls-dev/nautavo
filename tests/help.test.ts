@@ -15,9 +15,9 @@ describe('help page', () => {
   /** Without its language, as `?section=` names it. */
   const nameOf = (id: string) => id.replace(/-(en|pt)$/, '');
 
-  it('has the same groups, sections, paragraphs and links in both languages', () => {
+  it('has the same groups, sections, paragraphs, lists and links in both languages', () => {
     const [en, pt] = articles.map(({ article }) =>
-      [...article.querySelectorAll('h2, h3, p, a, img')].map((part) => {
+      [...article.querySelectorAll('h2, h3, p, li, a, img')].map((part) => {
         const link = part.getAttribute('href');
         // The privacy policy and other sites are the same address in both.
         // A link to another page may name its Portuguese text.
@@ -54,6 +54,13 @@ describe('help page', () => {
         expect(link.getAttribute('href')).toBe(`#${id}`);
         expect(article.querySelector(`#${id}`), id).not.toBeNull();
       }
+  });
+
+  it('keeps the earlier address of the credits', () => {
+    for (const { language, article } of articles)
+      expect(
+        article.querySelector(`#open-source-${language}`)?.closest('h3')?.id,
+      ).toBe(`credits-${language}`);
   });
 
   it('leads from the old section of files to what moved out of it', () => {

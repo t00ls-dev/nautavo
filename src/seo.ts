@@ -38,21 +38,21 @@ export const texts = {
   changelog: {
     en: [
       "Nautavo: What's New",
-      'See what changed lately in Nautavo: new features, changes and fixes in the route planner and GPX export, newest first, with the earlier months.',
+      'See what changed lately in Nautavo: the main new features and improvements in the route planner and GPX export, newest first, with the earlier months.',
     ],
     pt: [
       'Nautavo: Novidades',
-      'Veja o que mudou há pouco no Nautavo: novos recursos, mudanças e correções no planejador de rotas e na exportação GPX, com os meses anteriores.',
+      'Veja o que mudou há pouco no Nautavo: os principais recursos novos e melhorias no planejador de rotas e na exportação GPX, com os meses anteriores.',
     ],
   },
   'changelog-2026-11': {
     en: [
       "Nautavo: What's New in November 2026",
-      'What changed in Nautavo in November 2026: the first version, navigation, favorite places, recorded activities, the printed route, crossings and more.',
+      'The main changes in Nautavo in November 2026: the first version, navigation, favorite places, recorded activities, the printed route, crossings and more.',
     ],
     pt: [
       'Nautavo: Novidades de novembro de 2026',
-      'O que mudou no Nautavo em novembro de 2026: a primeira versão, navegação, lugares favoritos, atividades gravadas, rota impressa, travessias e mais.',
+      'As principais mudanças no Nautavo em novembro de 2026: a primeira versão, navegação, lugares favoritos, atividades gravadas, rota impressa, travessias e mais.',
     ],
   },
   komoot: {
@@ -108,11 +108,11 @@ export const texts = {
   terms: {
     en: [
       'Nautavo: Terms of Use',
-      'The terms for using Nautavo: open source under the MIT license, offered as it is, an optional account for adults, and the traffic rules on the way.',
+      'The terms for using Nautavo: a route planner offered as it is, an optional account for adults, map data and services, and the traffic rules on the way.',
     ],
     pt: [
       'Nautavo: Termos de uso',
-      'Os termos de uso do Nautavo: código aberto sob a licença MIT, oferecido como está, uma conta opcional para adultos e as regras de trânsito no caminho.',
+      'Os termos de uso do Nautavo: oferecido como está, uma conta opcional para adultos, os dados do mapa e serviços, e as regras de trânsito no caminho.',
     ],
   },
 } as const;

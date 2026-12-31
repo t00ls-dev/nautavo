@@ -225,14 +225,16 @@ const SECTIONS = [
   'lock',
   'settings',
   'privacy',
-  'open-source',
   'import',
   'start',
   'tasks',
   'analyses',
   'controls',
   'about',
+  'credits',
 ];
+/** Earlier names of sections, which links may still give. */
+const EARLIER_SECTIONS = ['open-source'];
 for (const language of ['en', 'pt'] as const)
   test(`?section= opens Help at each of its sections and keeps the route for the planner, in ${language}`, async ({
     page,
@@ -258,7 +260,7 @@ for (const language of ['en', 'pt'] as const)
       ]);
       expect(top, address).toBeGreaterThanOrEqual(header - 1);
     };
-    for (const section of SECTIONS)
+    for (const section of [...SECTIONS, ...EARLIER_SECTIONS])
       await opens(`help?lang=${language}&section=${section}`, section);
     // Through a redirect, which the browser follows with the route.
     await opens(`help.html?lang=${language}&section=attention`, 'attention');

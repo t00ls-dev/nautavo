@@ -34,7 +34,7 @@ Choose an approximate address result in **Plan** or **Favorite places** to adjus
 
 In **My account**, tap the email row to sync saved routes and favorite places now. The row indicates when another tab is syncing.
 
-Gestures, shortcuts and every control are explained on the [Help page](https://nautavo.com/help). Recent changes are listed on [What's new](https://nautavo.com/changelog) and in the [changelog](CHANGELOG.md).
+The [Help page](https://nautavo.com/help) says how to use each part. [What's new](https://nautavo.com/changelog) has the main new features and improvements, and the [changelog](CHANGELOG.md) every change.
 
 ## Good to know
 
@@ -46,7 +46,7 @@ Gestures, shortcuts and every control are explained on the [Help page](https://n
 - Nautavo needs a connection to open. A page already open keeps working without one: saved routes open and download, but map tiles, routing, search, weather, elevation and surface need a connection; what could not load is fetched once when it returns.
 - Navigation is experimental: before a reload, a recalculation keeps a stop passed only during a deviation. It needs the tab open and the screen on (iOS Safari is the strictest) and can lose the route without signal; for long trips, export the route to a navigation app. Weather risks are a review aid, not an official warning.
 
-Every control, gesture and limit is explained on the [Help page](https://nautavo.com/help).
+The [Help page](https://nautavo.com/help) says how to use them.
 
 ## Privacy
 
@@ -59,7 +59,7 @@ Every control, gesture and limit is explained on the [Help page](https://nautavo
 - Spoken directions, off by default, use the browser's speech synthesis. The browser and the system choose the voice, and some voices are processed by a remote service, so Nautavo does not guarantee that the speech is processed on the device.
 - A recorded activity's times, heart rate and other sensor values are read on the device, kept only while the page is open and never saved or sent.
 
-The [Help page](https://nautavo.com/help) and [services and privacy](docs/SERVICES.md) detail each request, provider, limit and term.
+The [Help page](https://nautavo.com/help) says what each service receives and when, and [services and privacy](docs/SERVICES.md) has each request, provider, limit and term.
 
 ## Local development
 
