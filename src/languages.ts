@@ -67,13 +67,28 @@ export const languageQuery = (language: Language): string =>
  * `search`, a page's query, in the language `query` names (`languageQuery` or
  * `pageQuery`): only `lang` changes, whatever else the address says stays.
  */
-export function withLanguage(search: string, query: string): string {
-  const others = search
+export const withLanguage = (search: string, query: string): string =>
+  joined([query.slice(1), ...partsBut(search, 'lang')]);
+/** What `search`, a page's query, has besides the language and the section it
+ * opened at, which is only for that visit: the site's own links keep it. */
+export const otherParameters = (search: string): string =>
+  joined(partsBut(search, 'lang', 'section'));
+
+/** The parts of a query as they are written, but for those of `names`, by the
+ * name the page reads in each (`l%61ng` is `lang`). */
+const partsBut = (search: string, ...names: string[]): string[] =>
+  search
     .replace(/^\?/, '')
     .split('&')
-    .filter((part) => part && !/^lang(?:=|$)/.test(part));
-  const all = [...(query ? [query.slice(1)] : []), ...others];
-  return all.length ? `?${all.join('&')}` : '';
+    .filter(
+      (part) =>
+        ![...new URLSearchParams(`?${part}`).keys()].some((name) =>
+          names.includes(name),
+        ),
+    );
+function joined(parts: string[]): string {
+  const query = parts.filter(Boolean).join('&');
+  return query && `?${query}`;
 }
 
 /**

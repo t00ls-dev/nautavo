@@ -1,9 +1,11 @@
 import {
   askedLanguage,
   languages,
+  otherParameters,
   pageQuery,
   partId,
   preferredLanguage,
+  withLanguage,
 } from './i18n';
 import { byId as $ } from './dom';
 import './style.css';
@@ -23,7 +25,8 @@ function apply() {
     $(partId('not-found', other)).hidden = other !== lang;
   document.title = $(partId('not-found', lang)).dataset.title!;
   // The hash may hold a route, which the planner then opens.
-  const planner = `/plan${pageQuery(lang)}${location.hash}`;
+  const query = withLanguage(otherParameters(location.search), pageQuery(lang));
+  const planner = `/plan${query}${location.hash}`;
   document
     .querySelectorAll<HTMLAnchorElement>('.brand, .not-found-back')
     .forEach((link) => (link.href = planner));

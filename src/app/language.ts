@@ -16,9 +16,14 @@ let refused: () => void = () => undefined;
  * Puts the whole page in `language`: React's text, the route's link, the
  * address and what is drawn apart from React. `keep` when it was chosen here,
  * and not the link's. Its words are there by then (`prepareParts`), or come
- * first.
+ * first. `wanted` is the language of the address, where the page shows another
+ * only because the words of that one did not come.
  */
-export function speak(language: Language, keep: boolean): void {
+export function speak(
+  language: Language,
+  keep: boolean,
+  wanted = language,
+): void {
   asked = language;
   if (!speaks(language)) {
     // Another chosen meanwhile stays.
@@ -26,7 +31,7 @@ export function speak(language: Language, keep: boolean): void {
       if (asked === language) then();
     };
     loadWords(language).then(
-      still(() => speak(language, keep)),
+      still(() => speak(language, keep, wanted)),
       still(() => {
         // Said where it was asked for: over Settings, or in Plan for a link.
         if (keep)
@@ -43,6 +48,7 @@ export function speak(language: Language, keep: boolean): void {
   refused();
   // The words and the route first: what follows the device reads both.
   speakLanguage(language);
+  address.language = wanted;
   planner.speak(language);
   device.speak(language, keep);
   address.write();

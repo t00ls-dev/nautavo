@@ -574,6 +574,30 @@ test('a link of More pressed before React opens its area, with the route of the 
   await expect(page.locator('#settings-title')).toBeVisible();
 });
 
+for (const [what, hash] of [
+  ['no route', ''],
+  ['a route', encodeState(EDITED)],
+])
+  test(`a link of More pressed before React keeps the language and the parameters of the address, with ${what}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await page.addInitScript(() => localStorage.setItem('language', 'pt-BR'));
+    const react = await openHeld(
+      page,
+      `plan?lang=en-US&ref=locale-test${hash}`,
+    );
+    await page.locator('#nav-more').click();
+    await page.locator('#more-settings').click({ noWaitAfter: true });
+    await expect(page).toHaveURL(
+      `${previewBase}settings?lang=en-US&ref=locale-test${hash}`,
+    );
+    react();
+    await taken(page);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+    await expect(page.locator('#settings-title')).toBeVisible();
+  });
+
 test('a press on a point before React is not done to the point a link brings', async ({
   page,
 }) => {

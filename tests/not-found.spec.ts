@@ -95,6 +95,13 @@ for (const { kept, device, query, shows, plan } of [
     plan: '/plan?lang=en-US',
   },
   { device: 'en-US', query: '?lang=xx', shows: 'en-US', plan: '/plan' },
+  {
+    kept: 'pt-BR',
+    device: 'en-US',
+    query: '?ref=a%20b&lang=en-US&section=gpx',
+    shows: 'en-US',
+    plan: '/plan?lang=en-US&ref=a%20b',
+  },
   // A code from before the variants is no language of an address.
   { device: 'en-US', query: '?lang=pt', shows: 'en-US', plan: '/plan' },
 ] satisfies {

@@ -1,7 +1,14 @@
 import { pressesBlank } from '../app-nav';
 import { byId, optionalById } from '../dom';
 import { focusQuietly, watchInput } from '../focus-ring';
-import { askedLanguage, isTranslated, preferredLanguage } from '../language';
+import {
+  askedLanguage,
+  isTranslated,
+  otherParameters,
+  pageQuery,
+  preferredLanguage,
+  withLanguage,
+} from '../language';
 import { lastPress } from '../last-press';
 import { popupMenu } from '../popup-menu';
 import { webglSupported } from '../webgl';
@@ -158,7 +165,8 @@ const bring = (files: string, low = false) => {
 };
 
 if (import.meta.env.DEV ? !document.body : words) {
-  const language = askedLanguage() ?? preferredLanguage();
+  const asked = askedLanguage();
+  const language = asked ?? preferredLanguage();
   page.dataset.first = language;
   if (isTranslated(language) && !import.meta.env.DEV) {
     /** The file of the page's language in `files`, one of each. */
@@ -196,17 +204,26 @@ if (import.meta.env.DEV ? !document.body : words) {
       true,
     );
   // A link pressed before React listens is followed by the browser itself, to
-  // an address of the page's HTML, which knows no route: it takes this one's.
-  addEventListener(
-    'click',
-    ({ target }) => {
-      if (!('first' in page.dataset && 'route' in page.dataset)) return;
-      const link = (target as Element).closest('a');
-      if (link?.origin === location.origin && !link.hash)
-        link.hash = location.hash;
-    },
-    true,
-  );
+  // an address of the page's HTML, which knows nothing of this one: it takes
+  // its route, its other parameters and the language it asks for. Without one
+  // asked for, the area finds it again, in the route or on the device.
+  for (const type of ['click', 'auxclick'])
+    addEventListener(
+      type,
+      ({ target }) => {
+        if (!('first' in page.dataset)) return;
+        const link = (target as Element).closest('a');
+        if (link?.origin !== location.origin) return;
+        // Not the brand's, which is a part of this page (`#`).
+        if (link.getAttribute('href')!.startsWith('/'))
+          link.search = withLanguage(
+            otherParameters(location.search),
+            asked ? pageQuery(asked) : '',
+          );
+        if ('route' in page.dataset && !link.hash) link.hash = location.hash;
+      },
+      true,
+    );
 } else {
   /** The page's HTML in its language, where that is not the one it is in. */
   const template = () =>

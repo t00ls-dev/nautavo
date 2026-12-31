@@ -9,6 +9,7 @@ import {
   languageQuery,
   languages,
   ofShortCode,
+  otherParameters,
   pageQuery,
   partId,
   partOf,
@@ -23,7 +24,6 @@ import {
   translateDocument,
   withLanguage,
 } from '../src/i18n';
-import { otherParameters } from '../src/page-links';
 import { PAGE_WORDS, type PageWords } from '../src/page-words';
 import { pageTexts, type SeoPage } from '../src/seo';
 import {
@@ -163,6 +163,8 @@ describe('the registry of languages', () => {
       '?utm=a%20b&langs=2&x',
     );
     expect(withLanguage('?utm=a%20b&x', pt)).toBe('?lang=pt-BR&utm=a%20b&x');
+    // Read as `lang` too, so it must not stay beside the new one.
+    expect(withLanguage('?l%61ng=pt-BR&%zz=1', '')).toBe('?%zz=1');
   });
   it('carries to the next page all but the language and the section', () => {
     for (const [search, carried] of [
@@ -171,6 +173,7 @@ describe('the registry of languages', () => {
       ['?section=gpx', ''],
       ['?lang=en-US&section=gpx&ref=a%20b&x', '?ref=a%20b&x'],
       ['?ref=a&section=gpx', '?ref=a'],
+      ['?section=gpx&section=tcx', ''],
       ['?subsection=1&section=gpx&b=2', '?subsection=1&b=2'],
     ])
       expect(otherParameters(search), search).toBe(carried);

@@ -2,6 +2,7 @@ import {
   askedLanguage,
   type Language,
   languages,
+  otherParameters,
   pageQuery,
   partId,
   partOf,
@@ -16,7 +17,7 @@ import { startAnalytics } from './analytics';
 import { waveOnce } from './navi-wave';
 import { AREA_LOOKS, navControl, opensElsewhere, setupMore } from './app-nav';
 import { watchInput } from './focus-ring';
-import { linkPages, openSection, otherParameters } from './page-links';
+import { linkPages, openSection } from './page-links';
 import { readPageWords } from './page-words';
 import './style.css';
 // Shared by the separate pages: help, What's new, the comparisons, the guides,

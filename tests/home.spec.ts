@@ -53,6 +53,27 @@ for (const [language, encode] of [
   });
 }
 
+for (const [query, carried] of [
+  ['?ref=a%20b', '?ref=a%20b'],
+  ['?ref=a%20b&lang=en-US', '?lang=en-US&ref=a%20b'],
+  ['?lang=pt&ref=a', '?ref=a'],
+])
+  test(`the links of home opened at "${query}" keep its parameters`, async ({
+    page,
+  }) => {
+    await closeNetwork(page);
+    await page.goto(previewBase + query);
+    await expect(page.locator('#world.placed')).toHaveCount(1);
+    // Not those to a part of this page.
+    const links = await page.evaluate(() =>
+      [...document.links]
+        .filter((a) => a.origin === location.origin && a.pathname !== '/')
+        .map((a) => a.search),
+    );
+    expect(links.length).toBeGreaterThan(5);
+    expect([...new Set(links)]).toEqual([carried]);
+  });
+
 for (const width of [320, 360, 390, 430, 1440]) {
   for (const language of ['en-US', 'pt-BR'] as const) {
     test(`home fits at ${width}px in ${language} and loads only its own files`, async ({

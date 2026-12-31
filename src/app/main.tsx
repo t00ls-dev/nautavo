@@ -74,7 +74,8 @@ async function start() {
   const opensOnPlan = areaOf(location.pathname) === 'plan';
   // What Saved shows; the others ask for it after their first screen.
   if (!opensOnPlan) readKept();
-  let language = askedLanguage() ?? planner.linkLanguage ?? preferredLanguage();
+  const wanted = askedLanguage() ?? planner.linkLanguage ?? preferredLanguage();
+  let language = wanted;
   // What the first screen shows, where the app's own file is not all of it.
   // Without it that screen is drawn anew, with what there is.
   let whole = true;
@@ -94,7 +95,7 @@ async function start() {
   /** The language of the page's HTML, as src/app/first.ts chose it. */
   const shown = page.lang;
   device.open(isLanguage(shown) ? shown : DEFAULT_LANGUAGE);
-  speak(language, false);
+  speak(language, false, wanted);
   followDrawn();
   keepPageScale();
   stopTapHoldLoupe();
@@ -134,7 +135,12 @@ async function start() {
     (followed, back) => {
       if (!planner.openLink(followed, getLanguage(), back)) return;
       library.forget();
-      speak(planner.linkLanguage ?? getLanguage(), false);
+      const { linkLanguage } = planner;
+      speak(
+        linkLanguage ?? getLanguage(),
+        false,
+        linkLanguage ?? address.language,
+      );
     },
   );
   if (opensOnPlan) readKept();

@@ -309,6 +309,27 @@ test('a language that cannot load says so in Settings, where it was chosen, and 
   await expect(language).toHaveValue('pt-BR');
   await expect(bar).toHaveCount(0);
 });
+for (const query of ['', '?lang=pt-BR'])
+  test(`a language that did not load as the page opened at "${query}" comes with a reload`, async ({
+    page,
+  }) => {
+    await closeNetwork(page);
+    await page.addInitScript(() => localStorage.setItem('language', 'pt-BR'));
+    const words = await withoutWords(page);
+    await page.goto(`${previewBase}plan${query}`);
+    await taken(page);
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('lang', 'en-US');
+    await openArea(page, 'settings');
+    await expect(html).toHaveAttribute('lang', 'en-US');
+    await expect(page).toHaveURL(
+      ({ pathname, search }) => pathname + search === '/settings?lang=pt-BR',
+    );
+    await words();
+    await page.reload();
+    await expect(html).toHaveAttribute('lang', 'pt-BR');
+    await expect(page.locator('#settings-title')).toHaveText('Ajustes');
+  });
 test('a link in a language that cannot load says so in Plan alone', async ({
   page,
 }) => {

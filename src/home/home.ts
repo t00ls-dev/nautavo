@@ -1,9 +1,11 @@
 import {
   askedLanguage,
   isTranslated,
+  otherParameters,
   preferredLanguage,
   setLanguage,
   t,
+  withLanguage,
 } from '../language';
 import { readPageWords } from '../page-words';
 import { updateSeo } from '../seo';
@@ -26,9 +28,10 @@ function home() {
   readPageWords(lang);
   updateSeo(lang, 'home');
   all<HTMLAnchorElement>('a[href^="/"]').forEach((link) => {
-    const target = new URL(link.href);
-    if (asked) target.searchParams.set('lang', asked);
-    link.href = target.href;
+    link.search = withLanguage(
+      otherParameters(address.search),
+      asked ? `?lang=${asked}` : '',
+    );
   });
   if (isTranslated(lang)) {
     setLanguage(lang);
