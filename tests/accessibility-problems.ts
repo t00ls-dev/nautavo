@@ -15,7 +15,7 @@ interface Expected {
   rule: string;
   /** A selector of the elements that have it, and no other. */
   control: string;
-  /** Their accessible name, where the name is what is wrong. */
+  /** Their accessible name in each language, where the name is what is wrong. */
   name?: RegExp;
   /** What the check says of it, where the rule alone says too little. */
   why?: RegExp;
@@ -39,7 +39,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '.library-open',
-    name: /^(Open saved route|Abrir rota salva): Coast loop$|^(Show on map|Mostrar no mapa): Bakery$/,
+    name: /^(Open saved route|Abrir rota salva|Abrir ruta guardada): Coast loop$|^(Show on map|Mostrar no mapa|Mostrar en el mapa): Bakery$/,
     screens: ['Saved routes', 'Favorite places'],
     context:
       'A route shows "Coast loop 42 km" and is named "Open saved route: Coast loop"; a favorite shows its place and is named "Show on map: Bakery". A screen reader says neither the distance nor the place, and a voice command with all the row shows does not open it. The second line should be in the name too.',
@@ -49,7 +49,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '#share, #share-image, #print-route',
-    name: /^(Copy link|Route image|Print route|Copiar link|Imagem da rota|Imprimir rota)$/,
+    name: /^(Copy link|Route image|Print route|Copiar link|Imagem da rota|Imprimir rota|Copiar enlace|Imagen de la ruta|Imprimir ruta)$/,
     screens: ['Export'],
     context:
       'Under "Copy link" the button shows "Recalculated when opened", which only who sees it gets to know. The second line should describe the button (aria-describedby) or be in its name.',
@@ -59,7 +59,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '.weather-card',
-    name: /(Show on map|Mostrar no mapa).*(Rain|Chuva) 80%/,
+    name: /(Show on map|Mostrar no mapa|Mostrar en el mapa).*(Rain|Chuva|Lluvia) 80%/,
     screens: ['Weather'],
     context:
       'All the card shows is in its name, with "Show on map", the date and "Rain" in between, so a voice command has to say it as the name does. Those words belong before or after what the card shows.',
@@ -99,7 +99,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '.suggestion-place',
-    name: /^Coast road, Rio de Janeiro, Brazil, (Number not found|Número não localizado)$/,
+    name: /^Coast road, Rio de Janeiro, Brazil, (Number not found|Número não localizado|Número no encontrado)$/,
     screens: ['Places found for a point'],
     context:
       'A false alarm to a person, as each line shown is in the name, in order. The lines are elements of a grid with no space between them in the text, which the rule reads as "Coast roadRio de Janeiro".',
@@ -109,7 +109,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '#account-resend, #account-delete-resend',
-    name: /^(New code|Novo código|Send a new code|Enviar novo código)$/,
+    name: /^(New code|Novo código|Send a new code|Enviar novo código|Nuevo código|Enviar un nuevo código)$/,
     screens: ['My account, its code', 'Delete account, step 3'],
     context:
       'A choice of the code (waitWords in src/app/account/): the button shows "New code in 58s" and keeps the plain name, so a screen reader is not told each second. A voice command finds it by "New code". The time left could describe the button instead.',

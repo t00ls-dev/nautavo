@@ -12,9 +12,14 @@ if (isTranslated(language)) {
   const { texts } = document.currentScript!.dataset;
   document.documentElement.dataset.text = language;
   // The development server has them in the page.
-  if (texts)
-    askText((JSON.parse(texts) as Record<string, string>)[language]).id =
-      TEXT_SCRIPT;
+  if (texts) {
+    const script = askText(
+      (JSON.parse(texts) as Record<string, string>)[language],
+    );
+    script.id = TEXT_SCRIPT;
+    // One that takes too long may hold the page's `load` back too.
+    script.addEventListener('error', showText);
+  }
   // After every script, whether it ran or not: a page always reads.
   addEventListener('load', showText);
 }

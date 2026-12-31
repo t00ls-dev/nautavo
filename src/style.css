@@ -7018,7 +7018,7 @@ dialog.nav-notice::backdrop {
 }
 .sheet-head h2 {
   margin: 0;
-  /* One line from 320 px, in both languages. */
+  /* One line from 320 px, in every language. */
   font-size: clamp(18px, 5.6vw, 22px);
 }
 .sheet-head button {

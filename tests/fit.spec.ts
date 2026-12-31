@@ -20,6 +20,14 @@ const look = (page: Page) =>
     const outside: string[] = [];
     if (document.documentElement.scrollWidth > innerWidth)
       outside.push('the page scrolls sideways');
+    // The heading of a sheet stays beside its button to close, on one line.
+    for (const heading of document.querySelectorAll('.sheet-head h2')) {
+      const line = document.createRange();
+      // Without the label some have after the words.
+      line.selectNodeContents(heading.firstChild!);
+      if (shown(heading) && line.getClientRects().length > 1)
+        outside.push(`"${heading.textContent}" wraps`);
+    }
     const texts: string[] = [];
     const walker = document.createTreeWalker(
       document.body,

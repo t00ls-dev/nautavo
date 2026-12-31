@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { languages, partId, translatedLanguages } from '../src/languages';
+import { TEXT_TIMEOUT } from '../src/page-text';
 import { decodeState } from '../src/core';
 import { NOINDEX, SECURITY_HEADERS } from '../src/security-headers';
 import {
@@ -594,6 +595,29 @@ test('a page whose text in another language does not come reads in English and s
     await expect(
       page.locator(path ? 'header .brand' : 'header .primary'),
     ).toHaveAttribute('href', /plan\?lang=pt-BR$/);
+  }
+});
+
+test('a page whose text stalls shows its English text at its limit, and stays with it', async ({
+  page,
+}) => {
+  await closeNetwork(page);
+  await page.clock.install();
+  for (const path of ['help', '']) {
+    const run = await hold(page, TEXT_FILES);
+    await page.goto(`${previewBase}${path}?lang=es`, { waitUntil: 'commit' });
+    // Its own script waits for the text, which is all that is missing.
+    await expect(page.locator('html')).toHaveAttribute('data-text', 'es');
+    await expect(page.locator('main')).toBeHidden();
+    await page.clock.runFor(TEXT_TIMEOUT - 2_000);
+    await expect(page.locator('html')).toHaveAttribute('data-text', 'es');
+    await page.clock.runFor(4_000);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+    await expect(page.locator('h1:visible')).toHaveCount(1);
+    run();
+    await page.waitForLoadState('load');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+    await expect(page.locator('h1:visible')).toHaveCount(1);
   }
 });
 

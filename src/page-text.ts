@@ -23,28 +23,48 @@ export const TEXT_SCRIPT = 'page-text';
 /** On what holds the place of an article whose text is in its file. */
 export const PLACE = 'data-place';
 
-/** Asks for the file `src`, which puts its template in the page's head. */
+/** How long a file may take, in milliseconds, as the page itself in the app
+ * (src/app-pages.ts). */
+export const TEXT_TIMEOUT = 15_000;
+
+/** Asks for the file `src`, which puts its template in the page's head. One
+ * that takes too long ends as one that failed, with an `error`. */
 export function askText(src: string): HTMLScriptElement {
   const script = document.createElement('script');
   script.src = src;
-  // One that failed is not there to be waited for.
-  script.addEventListener('error', () => script.remove());
+  const late = setTimeout(
+    () => script.dispatchEvent(new Event('error')),
+    TEXT_TIMEOUT,
+  );
+  script.addEventListener('load', () => clearTimeout(late));
+  script.addEventListener('error', () => {
+    clearTimeout(late);
+    // It is not there to be waited for.
+    script.remove();
+  });
   document.head.append(script);
   return script;
 }
 
-/** The template of `page` in `language` in `root`, taken out of it. */
+/** The template of `page` in `language` in `root`. */
+export const textIn = (
+  root: Document,
+  page: SeoPage,
+  language: TranslatedLanguage,
+): HTMLTemplateElement | null =>
+  root.querySelector<HTMLTemplateElement>(`#${textId(page, language)}`);
+
+/** The one its file put in this document, taken out of it. */
 export function takeText(
   page: SeoPage,
   language: TranslatedLanguage,
-  root: Document = document,
 ): HTMLTemplateElement | null {
-  const template = root.getElementById(textId(page, language));
+  const template = textIn(document, page, language);
   template?.remove();
-  return template as HTMLTemplateElement | null;
+  return template;
 }
 
-/** Resolves once `script` ran, or failed. */
+/** Resolves once `script`, of `askText`, ran, failed or took too long. */
 export const ended = (script: HTMLScriptElement): Promise<void> =>
   new Promise((resolve) => {
     for (const end of ['load', 'error'])

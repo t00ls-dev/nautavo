@@ -286,11 +286,16 @@ test('Help shows its title while its text loads, says when it cannot and reads i
 }) => {
   await page.goto(twoPointLink('pt-BR'));
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
-  await page.route(/\/help(\?|$)/, (route) => route.abort());
+  let asked = 0;
+  await page.route(/\/help(\?|$)/, (route) => {
+    asked++;
+    return route.abort();
+  });
   await openArea(page, 'help');
   await expect(page.locator('#help-title')).toHaveText('Ajuda');
   await expect(page.locator('#help-offline')).not.toBeEmpty();
   await expect(page.locator('#help-loading')).toBeHidden();
+  expect(asked).toBe(1);
   await openArea(page, 'plan');
   await page.unroute(/\/help(\?|$)/);
   await openArea(page, 'help');

@@ -26,10 +26,10 @@ import { mapReady } from './map-helpers';
 import { weatherResponse } from './weather-fixture';
 
 // The site's screens, for the checks that go over every one of them
-// (accessibility.spec.ts, keyboard.spec.ts and languages.spec.ts). A walk opens them one after
-// the other, as a person would, and gives the name of each once it shows
-// whole; whoever follows it may scroll the screen and move the focus, nothing
-// else, before asking for the next one.
+// (accessibility.spec.ts, fit.spec.ts, keyboard.spec.ts and languages.spec.ts).
+// A walk opens them one after the other, as a person would, and gives the name
+// of each once it shows whole; whoever follows it may scroll the screen and
+// move the focus, nothing else, before asking for the next one.
 
 /** The names the walks give their screens. */
 export type Screen =

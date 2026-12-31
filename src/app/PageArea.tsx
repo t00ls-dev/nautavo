@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { isPage, opensElsewhere } from '../app-nav';
-import { pageOf, readPage } from '../app-pages';
+import { hasPage, pageOf, readPage } from '../app-pages';
 import { DEFAULT_LANGUAGE, KEPT_AHEAD, partId, type Language } from '../i18n';
 import { waveOnce } from '../navi-wave';
 import { linkPages, openSection } from '../page-links';
@@ -58,8 +58,10 @@ export function PageArea({ area: page }: { area: AppArea }) {
         for (const kept of [DEFAULT_LANGUAGE, ...KEPT_AHEAD] as const)
           bring(kept).catch(() => undefined);
       })
-      .catch(async () => {
-        // Its page came, or did once: the text it has says more than none.
+      .catch(async (error: unknown) => {
+        // A page that did not come is not asked for twice. With it here, the
+        // text it has says more than none.
+        if (!hasPage(own)) throw error;
         await bring(DEFAULT_LANGUAGE);
         showText(DEFAULT_LANGUAGE);
       })

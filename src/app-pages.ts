@@ -6,7 +6,15 @@ import {
   type Language,
   type TranslatedLanguage,
 } from './i18n';
-import { askText, ended, PLACE, takeText, TEXTS } from './page-text';
+import {
+  askText,
+  ended,
+  PLACE,
+  takeText,
+  TEXT_TIMEOUT,
+  textIn,
+  TEXTS,
+} from './page-text';
 
 /** The area a link of the text of `page` goes to. Help and What's new keep
  * their place: from them, the privacy page and the terms open apart. */
@@ -23,7 +31,7 @@ const pages = new Map<PageArea, Promise<Document>>();
 function pageSource(page: PageArea): Promise<Document> {
   let source = pages.get(page);
   if (!source) {
-    source = request(`./${page}`, 15_000).then(async (response) => {
+    source = request(`./${page}`, TEXT_TIMEOUT).then(async (response) => {
       if (!response.ok) throw new Error('Page unavailable');
       return new DOMParser().parseFromString(
         await response.text(),
@@ -35,6 +43,9 @@ function pageSource(page: PageArea): Promise<Document> {
   }
   return source;
 }
+/** Whether `page` is here or on its way, so its text in the default language
+ * asks for nothing more. */
+export const hasPage = (page: PageArea): boolean => pages.has(page);
 /**
  * The text of `page` in `language`, read from the page itself, which has the
  * one of the default language and names the file of any other
@@ -80,5 +91,8 @@ async function translatedText(
   }
   // Without a file, the page has it still: the development server's, or one
   // published before the texts were apart.
-  return takeText(page, language, files ? document : source)?.content ?? source;
+  const text = files
+    ? takeText(page, language)
+    : textIn(source, page, language);
+  return text?.content ?? source;
 }

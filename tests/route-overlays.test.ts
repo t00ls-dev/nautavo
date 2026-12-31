@@ -103,13 +103,15 @@ it('cuts ranges in order as a walk over every edge does, on generated tracks', (
         cut.map((p) => [p.kind, p.coords.length]),
         `seed ${seed}`,
       ).toEqual(walked.map((p) => [p.kind, p.coords.length]));
+      // One check for each cut: as many as there are points take seconds.
+      let apart = 0;
       cut.forEach((piece, i) =>
         piece.coords.forEach(([lat, lon], k) => {
           const [wlat, wlon] = walked[i].coords[k];
-          expect(Math.abs(lat - wlat), `seed ${seed}`).toBeLessThan(1e-9);
-          expect(Math.abs(lon - wlon), `seed ${seed}`).toBeLessThan(1e-9);
+          apart = Math.max(apart, Math.abs(lat - wlat), Math.abs(lon - wlon));
         }),
       );
+      expect(apart, `seed ${seed}`).toBeLessThan(1e-9);
     }
   }
   // Most cases cut around stretches travelled both ways.

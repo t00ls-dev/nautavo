@@ -111,19 +111,21 @@ const section = new URLSearchParams(location.search).get('section');
 // Reloaded where the planner had shown it (src/app-pages.ts), this page has the
 // planner's entries of the history as its own: going to one loads it.
 const address = location.pathname;
-/** Shows the page once its text is here. */
-function start() {
-  // A hash typed in the address, or Back from a section opened before this
-  // script ran, keeps the page: its links take the hash the address has now.
-  addEventListener('popstate', () => {
-    if (location.pathname !== address) {
-      location.reload();
-      return;
-    }
+let started = false;
+// A hash typed in the address, or Back from a section opened before this
+// script ran, keeps the page: its links take the hash the address has now.
+addEventListener('popstate', () => {
+  if (location.pathname !== address) location.reload();
+  // Before its text is here, the page starts with the address it has then.
+  else if (started) {
     const part = namedPart();
     apply(part ? '' : location.hash);
     if (part) $(partId(part, shown)).scrollIntoView();
-  });
+  }
+});
+/** Shows the page once its text is here. */
+function start() {
+  started = true;
   const named = namedPart();
   apply(named ? '' : location.hash);
   showText();

@@ -34,6 +34,7 @@ import { closeDevices, device, mockTurnstile } from './account-browser';
 import { favorite } from './library-fixture';
 import { decodeState, defaults, encodeState } from '../src/core';
 import { partId, type Language } from '../src/languages';
+import { TEXT_TIMEOUT } from '../src/page-text';
 import { mapIdle, mockBasemap, scriptedTouches } from './map-helpers';
 
 // The main navigation's four areas (src/app/AppNav.tsx): Plan, Saved, Settings
@@ -1925,6 +1926,22 @@ test('Help read in the app changes language without a connection, as the app doe
   await expect(helpIn(page, 'pt-BR')).toHaveCount(1);
   await setLanguage(page, 'en-US');
   await expect(helpIn(page, 'en-US')).toHaveCount(1);
+});
+
+test('Help whose text in Spanish stalls shows in English at its limit', async ({
+  page,
+}) => {
+  await page.clock.install();
+  // Never answered.
+  let asked = 0;
+  await page.route('**/assets/text-help-es-*.js', () => void asked++);
+  await page.goto(`${base}plan?lang=es`);
+  await openArea(page, 'help');
+  await expect.poll(() => asked).toBe(1);
+  await expect(page.locator('#help-area article')).toHaveCount(0);
+  await page.clock.runFor(TEXT_TIMEOUT);
+  await expect(helpIn(page, 'en-US')).toHaveCount(1);
+  expect(asked).toBe(1);
 });
 
 test('Help whose text in Spanish cannot load shows in English, and in Spanish once it can', async ({

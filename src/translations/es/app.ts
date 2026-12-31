@@ -19,7 +19,7 @@ const es: Record<string, string> = {
   'Nautavo: Route Planner & GPX Export':
     'Nautavo: Planificador de rutas y exportación GPX',
   'Plan routes on real roads, import GPX, FIT or TCX, replay activities, check weather, elevation, surface and crossings, then print, share or download GPX.':
-    'Planifica rutas por vías reales, importa GPX, FIT o TCX, reproduce actividades, consulta clima, elevación y superficie, e imprime, comparte o descarga GPX.',
+    'Planifica rutas por vías reales, importa GPX, FIT o TCX, reproduce actividades, ve clima, elevación, superficie y puntos de cruce, y comparte o descarga GPX.',
   'Nautavo: Route Planner': 'Nautavo: Planificador de rutas',
   'Nautavo: Saved': 'Nautavo: Guardados',
   'Nautavo: My account': 'Nautavo: Mi cuenta',
@@ -27,14 +27,14 @@ const es: Record<string, string> = {
   'Nautavo: Route Planning & GPX Help':
     'Nautavo: Ayuda para crear y exportar rutas',
   'Learn to plan and edit routes, import GPX, FIT and TCX, replay activities, read weather, elevation, surface and crossings, print, navigate and share routes.':
-    'Aprende a crear y editar rutas, importar GPX, FIT y TCX, reproducir actividades, ver clima, elevación y superficie, imprimir, navegar y compartir.',
+    'Aprende a crear y editar rutas, importar GPX, FIT y TCX, reproducir actividades, ver clima, elevación, superficie y puntos de cruce, imprimir y navegar.',
   "Nautavo: What's New": 'Nautavo: Novedades',
   'See what changed lately in Nautavo: the main new features and improvements in the route planner and GPX export, newest first, with the earlier months.':
     'Mira qué cambió hace poco en Nautavo: las principales funciones nuevas y mejoras del planificador de rutas y de la exportación GPX, con los meses anteriores.',
   "Nautavo: What's New in November 2026":
     'Nautavo: Novedades de noviembre de 2026',
   'The main changes in Nautavo in November 2026: the first version, navigation, favorite places, recorded activities, the printed route, crossings and more.':
-    'Los principales cambios de Nautavo en noviembre de 2026: la primera versión, navegación, lugares favoritos, actividades grabadas, ruta impresa y más.',
+    'Los principales cambios de Nautavo en noviembre de 2026: la primera versión, navegación, favoritos, actividades grabadas, ruta impresa, puntos de cruce y más.',
   'Nautavo: A Komoot Alternative for Route Planning':
     'Nautavo: Alternativa a Komoot para planificar rutas',
   'Compare Nautavo and Komoot side by side: route planning, GPX, FIT and TCX import, weather, elevation, printing, navigation, and how to switch.':
@@ -49,7 +49,7 @@ const es: Record<string, string> = {
   'Nautavo: How to Plan a Cycling Route':
     'Nautavo: Cómo planificar una ruta en bicicleta',
   'Plan a cycling route on real roads, check the weather at the time you pass, the climbs, the surface and crossings, then export, print or share it.':
-    'Planifica una ruta en bicicleta por vías reales, consulta el clima a la hora de paso, las subidas y la superficie, y luego expórtala, imprímela o compártela.',
+    'Planifica una ruta en bicicleta por vías reales, consulta el clima a tu paso, las subidas, la superficie y los puntos de cruce, y expórtala o compártela.',
   'Nautavo: Privacy': 'Nautavo: Privacidad',
   'What Nautavo keeps on your device and in your account, what it sends to routing, search, weather and map services, and how visits are counted.':
     'Qué guarda Nautavo en tu dispositivo y en tu cuenta, qué envía a los servicios de rutas, búsqueda, clima y mapa, y cómo se cuentan las visitas.',
