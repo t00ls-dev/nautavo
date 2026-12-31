@@ -1,10 +1,15 @@
-# <img src="src/brand/icon.svg" width="48" height="48" alt="" align="absmiddle" /> Nautavo
+<h1>
+  <a href="https://nautavo.com/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="src/brand/logo-dark.png">
+      <img src="public/email/logo.png" width="249" height="48" alt="Nautavo">
+    </picture>
+  </a>
+</h1>
 
 Plan routes and export the complete track as GPX.
 
 Nautavo turns addresses, coordinates and map points into a GPX 1.1 file with the complete track and named waypoints, and shows the weather, elevation and road surface along the way. It runs in the browser, in English and Portuguese.
-
-**[Route Planner & GPX Export](https://nautavo.com/)** ([Help](https://nautavo.com/help), [What's new](https://nautavo.com/changelog))
 
 ## Main features
 
