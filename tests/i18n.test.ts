@@ -217,6 +217,53 @@ describe('the words in the HTML of the pages beside the app', () => {
   });
 });
 
+it('the home page has a translation of every text it shows, and none unused', () => {
+  const doc = new DOMParser().parseFromString(
+    readPage('index.html'),
+    'text/html',
+  );
+  const { sources, words } = JSON.parse(
+    doc.getElementById(PAGE_WORDS)!.textContent,
+  ) as PageWords;
+  const shown: string[] = [];
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode())
+    if (!walker.currentNode.parentElement!.closest('script,style'))
+      shown.push(walker.currentNode.nodeValue!);
+  for (const e of doc.body.querySelectorAll('*'))
+    for (const name of [
+      'alt',
+      'data-alt',
+      'aria-label',
+      'title',
+      'placeholder',
+    ])
+      shown.push(e.getAttribute(name) ?? '');
+  const texts = new Set(
+    shown
+      .map((text) => text.trim().replace(/[^\S\u00a0]+/g, ' '))
+      .filter((text) => /[a-z]{2}/i.test(text)),
+  );
+  expect(texts.size).toBeGreaterThan(30);
+  for (const language of translatedLanguages) {
+    const same = [...texts].filter((text) => {
+      const at = sources.indexOf(text);
+      return at < 0 || words[language][at] === text;
+    });
+    expect(same).toEqual(['Nautavo']);
+  }
+  // The rest are the names of the drawn map, which src/home/home.ts writes.
+  const script = read('src/home/home.ts');
+  expect(
+    sources.filter(
+      (text) =>
+        !texts.has(text) &&
+        !pageTexts('home').includes(text) &&
+        !script.includes(`'${text}'`),
+    ),
+  ).toEqual([]);
+});
+
 it('no page loads the words of a language before its first screen, whatever that is', () => {
   const pages = [...builtPages(), 'areas/saved.html', 'areas/settings.html'];
   for (const page of pages) {

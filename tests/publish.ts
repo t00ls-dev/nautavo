@@ -123,9 +123,10 @@ for (const [from, to] of [
       await openArea(page, area);
     await expect(page.locator('#account-out')).toBeVisible();
     await openArea(page, 'settings');
-    await page.locator('#language').selectOption('pt-BR');
+    // By its name: a version from before the variants has another code for it.
+    await page.locator('#language').selectOption({ label: 'Português' });
     await expect(page.locator('#settings-title')).toHaveText('Ajustes');
-    await page.locator('#language').selectOption('en-US');
+    await page.locator('#language').selectOption({ label: 'English' });
     await openArea(page, 'plan');
     await expect(page.locator('#map canvas.maplibregl-canvas')).toBeVisible();
     await travelRoute(page);

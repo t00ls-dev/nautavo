@@ -1,6 +1,5 @@
 import {
   askedLanguage,
-  type Language,
   languages,
   pageQuery,
   partId,
@@ -17,17 +16,12 @@ import './style.css';
  * the logo then open the planner in that language. The address stays as it
  * was asked for, so coming back after a new choice in Settings follows it.
  */
-const TITLES: Record<Language, string> = {
-  'en-US': 'Nautavo: Page not found',
-  'pt-BR': 'Nautavo: Página não encontrada',
-};
-
 function apply() {
   const lang = askedLanguage() ?? preferredLanguage();
   document.documentElement.lang = lang;
-  document.title = TITLES[lang];
   for (const other of languages)
     $(partId('not-found', other)).hidden = other !== lang;
+  document.title = $(partId('not-found', lang)).dataset.title!;
   // The hash may hold a route, which the planner then opens.
   const planner = `/plan${pageQuery(lang)}${location.hash}`;
   document

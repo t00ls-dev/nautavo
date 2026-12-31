@@ -47,7 +47,7 @@ How Nautavo has more than one language: where each decision lives, every point t
 | Map                        | Place names as OpenStreetMap has them; the map's own controls through `t` (`src/map/maplibre-port.ts`)                                                                                        |
 | Emails and account         | `src/account-email.ts` has its texts by language and follows `Accept-Language` through `detectLanguage`; errors come as codes and are written by the app                                      |
 | Turnstile                  | `WIDGET_LANGUAGES` in `src/turnstile.ts`                                                                                                                                                      |
-| Public pages               | `src/articles/<page>/<code>.astro`, their questions in `faq.ts`, the page not found in `src/pages/404.astro`, the home page in `src/translations/<code>/home.ts`                              |
+| Public pages               | `src/articles/<page>/<code>.astro`, their questions in `faq.ts`, the page not found in `src/not-found-words.ts`, the home page in `src/translations/<code>/home.ts`                           |
 | Titles and descriptions    | English in `src/seo.ts`, the others in `src/translations/<code>/app.ts`; `og:locale` from the registry                                                                                        |
 | Canonical and `hreflang`   | `src/seo.ts` and `src/components/Head.astro`, from the registry                                                                                                                               |
 | Sitemap                    | `public/sitemap.xml` has each page once; the build writes an entry per language with its alternates (`src/sitemap.ts`)                                                                        |
@@ -64,7 +64,7 @@ What does not: GPX, TCX and FIT files, backups, units, saved names, and the comp
 Each language is one pull request of its own, whole and reviewed by someone who reads it:
 
 1. Write `src/translations/<code>/app.ts` and `home.ts`, the articles (`src/articles/*/<code>.astro` and each `faq.ts`), the email, the texts of the page not found and the home page's pictures.
-2. Add the code to `LANGUAGES`. `npm run build` then names each `Record` still without it.
+2. Add the code to `LANGUAGES`. The type check in `npm run build` then names each `Record` still without it; the pages' own code (`.astro`) is not type checked, so the build itself stops at a missing article or the home page's words (`src/pages/index.astro`). Keep texts by language in `.ts` files for that reason.
 3. Add its addresses to `public/llms.txt`, and update what names the languages: the README, the help, `docs/INTERFACE.md` and the table above.
 4. Add it to the language lists of the tests (`tests/i18n.test.ts` checks the coverage of the dictionary) and check every screen at the widths of [Interface](INTERFACE.md): German, French and Dutch are longer than English. Japanese also needs a look at line breaks, fonts, the length of the texts and the search's typing with an input method editor.
 5. Run `npm run lighthouse`, which reads the new pages from the sitemap, and compare `npm run measure` with `main`.

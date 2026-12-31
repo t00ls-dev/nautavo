@@ -22,7 +22,7 @@ What's new (`/changelog`) has only the newest month with an entry of its own; ea
 
 1. Move its `<section data-release>` blocks, as they are, from `src/articles/changelog/` to `src/articles/changelog-<year>-<month>/`, in both languages, with the title and the line of the months already there. In Portuguese, a link to Help or to What's new names that text (`./changelog#changelog-pt`), so its reader without JavaScript stays in Portuguese (`tests/help.test.ts`).
 2. Add its page (`src/pages/`), its name in `src/help.ts`, its English texts and path in `src/seo.ts`, the Portuguese ones in `src/translations/pt-BR/app.ts`, its entry in `public/sitemap.xml`, its lines in `public/llms.txt` and its rule in `public/_headers`.
-3. Put it first in `MONTHS` (`src/articles/changelog/Earlier.astro`), and in `separatePages` (`tests/app-helpers.ts`) and `pages` (`tests/seo.test.ts`).
+3. Put it first in `MONTHS` (`src/articles/changelog/months.ts`), and in `separatePages` (`tests/app-helpers.ts`) and `pages` (`tests/seo.test.ts`).
 
 ### What the public site says
 

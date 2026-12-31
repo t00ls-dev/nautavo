@@ -2,7 +2,14 @@
 import navi from '../brand/navi.webp?url';
 import Brand from '../components/Brand.astro';
 import Head from '../components/Head.astro';
-import { DEFAULT_LANGUAGE, languageQuery } from '../languages';
+import {
+  DEFAULT_LANGUAGE,
+  isTranslated,
+  languageQuery,
+  languages,
+  partId,
+} from '../languages';
+import { NOT_FOUND } from '../not-found-words';
 
 // Served with status 404 by the Worker for page addresses no file matches
 // (src/worker.ts); never indexed, never in the sitemap.
@@ -12,7 +19,7 @@ import { DEFAULT_LANGUAGE, languageQuery } from '../languages';
 <html lang={DEFAULT_LANGUAGE}>
   <head>
     <meta charset="UTF-8" />
-    <Head title="Nautavo: Page not found" />
+    <Head title={NOT_FOUND[DEFAULT_LANGUAGE].title} />
     <script>
       import '../not-found';
     </script>
@@ -62,18 +69,20 @@ import { DEFAULT_LANGUAGE, languageQuery } from '../languages';
           </svg>
         </span>
       </div>
-      <div lang="en-US" id="not-found-en">
-        <h1>Page not found</h1>
-        <p>This address does not exist or was mistyped.</p>
-        <a class="not-found-back" href="/plan">Plan a route</a>
-      </div>
-      <div lang="pt-BR" id="not-found-pt" hidden>
-        <h1>Página não encontrada</h1>
-        <p>Esse endereço não existe ou foi digitado incorretamente.</p>
-        <a class="not-found-back" href={`/plan${languageQuery('pt-BR')}`}
-          >Planejar uma rota</a
-        >
-      </div>
+      {languages.map((language) => <div
+        lang={language}
+        id={partId('not-found', language)}
+        data-title={NOT_FOUND[language].title}
+        hidden={isTranslated(language)}
+      >
+        <h1>{NOT_FOUND[language].heading}</h1>
+        <p>{NOT_FOUND[language].text}</p>
+        <a
+          class="not-found-back"
+          href={`/plan${languageQuery(language)}`}
+          set:text={NOT_FOUND[language].back}
+        />
+      </div>)}
     </main>
   </body>
 </html>
