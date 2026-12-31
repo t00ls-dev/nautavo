@@ -13,6 +13,7 @@ import {
   ROUTERS,
   separatePages,
 } from './app-helpers';
+import { fields } from './kept-route';
 import { readFile } from 'node:fs/promises';
 
 // Acceptance (docs/TESTING.md): the addresses people already have, which
@@ -594,6 +595,24 @@ test('with JavaScript, the Portuguese an address names waits for the script, and
       );
   }
 });
+
+for (const [version, hash] of Object.entries(LINKS))
+  test(`the logo of a page of text opens the route of a ${version} link in its address`, async ({
+    page,
+  }) => {
+    await closeNetwork(page);
+    for (const path of separatePages) {
+      await page.goto(`${previewBase}${path}?lang=pt-BR${hash}`);
+      await expect(page.locator('header .brand'), path).toHaveAttribute(
+        'href',
+        `./plan?lang=pt-BR${hash}`,
+      );
+    }
+    await page.locator('header .brand').click();
+    await routeReady(page);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+    expect(await fields(page)).toEqual(ROUTE.points.map(({ name }) => name));
+  });
 
 test('every public page reads without JavaScript, in English whatever its ?lang=', async ({
   browser,

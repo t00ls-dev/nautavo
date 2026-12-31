@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { partId } from '../src/languages';
+import { partId, type Language } from '../src/languages';
 import { EDITED, fields } from './kept-route';
 import { mockBasemap } from './map-helpers';
 import { defaults, encodeState } from '../src/core';
@@ -11,6 +11,8 @@ import {
   taken,
   overlapping,
   pagePaths,
+  separatePages,
+  routeReady,
   contentPages,
   openArea,
   closeNetwork,
@@ -119,6 +121,73 @@ test('an old link to a page of text opens it at its section, in the language of 
   await page.goto(`${previewBase}help?lang=pt#elevation-pt`);
   await expect(page.locator('#elevation-en')).toBeInViewport();
 });
+// The logo of every page of text opened on its own leads to the planner as its
+// navigation does: in the language shown, with the rest of the address.
+for (const size of [PHONE, COMPUTER])
+  for (const { device, kept, lang, shows, query } of [
+    { device: 'pt-BR', lang: 'en-US', shows: 'en-US', query: '?lang=en-US&' },
+    { device: 'en-US', lang: 'pt-BR', shows: 'pt-BR', query: '?lang=pt-BR&' },
+    // The choice in Settings is the device's own, whatever its browser has.
+    {
+      device: 'en-US',
+      kept: 'pt-BR',
+      lang: 'en-US',
+      shows: 'en-US',
+      query: '?lang=en-US&',
+    },
+    // The codes from before the variants name no language.
+    { device: 'pt-BR', lang: 'en', shows: 'pt-BR', query: '?lang=pt-BR&' },
+    { device: 'en-US', lang: 'pt', shows: 'en-US', query: '?' },
+  ] satisfies {
+    device: Language;
+    kept?: Language;
+    lang: string;
+    shows: Language;
+    query: string;
+  }[])
+    test(`the logo of the pages of text keeps ?lang=${lang}, the other parameters and the route, with ${kept ?? 'nothing'} chosen on a device in ${device}, at ${size.width} px`, async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({
+        locale: device,
+        viewport: size,
+      });
+      if (kept)
+        await context.addInitScript(
+          (language) => localStorage.setItem('language', language),
+          kept,
+        );
+      const page = await context.newPage();
+      await closeNetwork(page);
+      const route = encodeState(EDITED);
+      const logo = page.locator('header .brand');
+      const search = `${query}ref=a%20b&x`;
+      for (const path of separatePages) {
+        await page.goto('about:blank');
+        await page.goto(
+          `${previewBase}${path}?ref=a%20b&lang=${lang}&section=gpx&x${route}`,
+        );
+        await expect(page.locator('html'), path).toHaveAttribute('lang', shows);
+        await expect(logo, path).toHaveAttribute(
+          'href',
+          `./plan${search}${route}`,
+        );
+      }
+      await logo.click();
+      await routeReady(page);
+      await expect(page.locator('html')).toHaveAttribute('lang', shows);
+      await expect(page).toHaveURL(
+        (url) =>
+          url.pathname === '/plan' &&
+          url.search === search &&
+          url.hash.startsWith('#v2='),
+      );
+      expect(await fields(page)).toEqual(EDITED.points.map(({ name }) => name));
+      // A section's address is of the page alone, and goes nowhere with it.
+      await page.goto(`${previewBase}help?lang=${lang}#elevation-pt`);
+      await expect(logo).toHaveAttribute('href', `./plan${query.slice(0, -1)}`);
+      await context.close();
+    });
 // The address says what the device would not: English where Portuguese is
 // kept. Without a route no hash says it either, so each step and each reload
 // must find it in the address, with whatever else that has.
