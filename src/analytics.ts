@@ -15,11 +15,10 @@ import type {
   Properties,
 } from 'posthog-js/dist/module.slim.no-external';
 import { whenIdle } from './dom';
+import { isLanguage, languages } from './languages';
 
 /** PostHog's EU cloud; the security headers allow it only with the key. */
 export const ANALYTICS_HOST = 'https://eu.i.posthog.com';
-
-const LANGUAGES = ['en', 'pt'] as const;
 
 /** Every event that may be sent, with each property's allowed values. */
 const EVENTS = {
@@ -43,7 +42,7 @@ const EVENTS = {
       'units',
     ],
   },
-  language_changed: { language: LANGUAGES },
+  language_changed: { language: languages },
   // The optional account: what was done, never who or with what address.
   account_used: {
     action: ['signed_in', 'signed_out', 'exported', 'deleted'],
@@ -104,8 +103,7 @@ const SDK_PROPERTIES = [
 export function cleanUrl(href: string): string {
   const url = new URL(href);
   const lang = url.searchParams.get('lang');
-  const language = LANGUAGES.find((name) => name === lang);
-  return url.origin + url.pathname + (language ? `?lang=${language}` : '');
+  return url.origin + url.pathname + (isLanguage(lang) ? `?lang=${lang}` : '');
 }
 
 /** The referrer: `$direct`, a page of this site as `cleanUrl` gives it, or
@@ -225,8 +223,7 @@ export const trackPreference = (setting: Setting): void =>
 /** The interface language chosen by the user, which `language_changed`
  * alone carries. */
 export function trackLanguage(language: string): void {
-  const chosen = LANGUAGES.find((name) => name === language);
-  if (chosen) track('language_changed', { language: chosen });
+  if (isLanguage(language)) track('language_changed', { language });
 }
 
 /** The number of route points as a range, never the exact count. */

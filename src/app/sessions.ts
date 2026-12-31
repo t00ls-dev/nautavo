@@ -12,7 +12,7 @@ import { FavoritesStore } from '../session/favorites-store';
 import { LibraryStore } from '../session/library-store';
 import { PlannerSession } from '../session/planner-session';
 import { WeatherSession } from '../session/weather-session';
-import { locale } from './locale';
+import { locale } from '../i18n';
 import { PanelStore } from './plan/panel-store';
 
 /**

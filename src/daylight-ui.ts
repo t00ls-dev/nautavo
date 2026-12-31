@@ -1,4 +1,5 @@
 import { departureOf } from './departure';
+import { locale } from './i18n';
 import type { Route, State } from './core';
 import { daylightOf, nextSunrise, sunTimes } from './daylight';
 
@@ -21,12 +22,11 @@ export function darkTrip(
   if (!start || !Number.isFinite(departure)) return null;
   const result = daylightOf(route, departure, speedKmh);
   if (result.nightDistance <= 0) return null;
-  const locale = state.language === 'pt' ? 'pt-BR' : 'en';
   const sameDay = (time: number) =>
     new Date(time).toDateString() === new Date(departure).toDateString();
   // The clock alone on the departure's day, else with the date.
   const when = (time: number) =>
-    new Date(time).toLocaleString(locale, {
+    new Date(time).toLocaleString(locale(), {
       ...(sameDay(time) ? {} : { month: 'short', day: 'numeric' }),
       hour: '2-digit',
       minute: '2-digit',

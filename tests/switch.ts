@@ -488,7 +488,7 @@ for (const [first, second] of [
     // Another device, still in the first version, has it all and adds a place.
     site.serve(first);
     const other = await device(browser, {
-      site: `${previewBase}plan`,
+      site: previewBase,
       jar,
       sync: { active: true },
     });
@@ -588,10 +588,13 @@ for (const [from, to] of [
       type: 'missing',
       description: JSON.stringify(missing),
     });
-    expect(missing.length).toBeGreaterThan(0);
+    // Of those, a file with the same contents in both versions has the same
+    // name in both, and comes.
+    expect(missing.map(({ status }) => status)).toContain(404);
     for (const { path, status, type, version } of missing) {
       expect(before.has(path), path).toBe(false);
-      expect({ status, version }, path).toEqual({ status: 404, version: to });
+      expect([200, 404], path).toContain(status);
+      expect(version, path).toBe(to);
       expect(type, path).not.toContain('html');
     }
     // Nothing reloaded, and the edit is there and goes on.

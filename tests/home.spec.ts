@@ -23,8 +23,8 @@ test('the home works without JavaScript and links straight to Plan', async ({
 });
 
 for (const [language, encode] of [
-  ['pt', encodeStateV1],
-  ['en', encodeState],
+  ['pt-BR', encodeStateV1],
+  ['en-US', encodeState],
 ] as const) {
   test(`a generated legacy route keeps its query and points in ${language}`, async ({
     page,
@@ -53,8 +53,29 @@ for (const [language, encode] of [
   });
 }
 
+for (const [query, carried] of [
+  ['?ref=a%20b', '?ref=a%20b'],
+  ['?ref=a%20b&lang=en-US', '?lang=en-US&ref=a%20b'],
+  ['?lang=pt&ref=a', '?ref=a'],
+])
+  test(`the links of home opened at "${query}" keep its parameters`, async ({
+    page,
+  }) => {
+    await closeNetwork(page);
+    await page.goto(previewBase + query);
+    await expect(page.locator('#world.placed')).toHaveCount(1);
+    // Not those to a part of this page.
+    const links = await page.evaluate(() =>
+      [...document.links]
+        .filter((a) => a.origin === location.origin && a.pathname !== '/')
+        .map((a) => a.search),
+    );
+    expect(links.length).toBeGreaterThan(5);
+    expect([...new Set(links)]).toEqual([carried]);
+  });
+
 for (const width of [320, 360, 390, 430, 1440]) {
-  for (const language of ['en', 'pt'] as const) {
+  for (const language of ['en-US', 'pt-BR'] as const) {
     test(`home fits at ${width}px in ${language} and loads only its own files`, async ({
       page,
     }) => {
@@ -70,12 +91,12 @@ for (const width of [320, 360, 390, 430, 1440]) {
       await page.goto(`${previewBase}?lang=${language}`);
       await expect(page.locator('html')).toHaveAttribute(
         'lang',
-        language === 'pt' ? 'pt-BR' : 'en',
+        language === 'pt-BR' ? 'pt-BR' : 'en-US',
       );
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         'href',
-        language === 'pt'
-          ? 'https://nautavo.com/?lang=pt'
+        language === 'pt-BR'
+          ? 'https://nautavo.com/?lang=pt-BR'
           : 'https://nautavo.com/',
       );
       for (const tab of ['plan', 'grade', 'weather', 'surface']) {

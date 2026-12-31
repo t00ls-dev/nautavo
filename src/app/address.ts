@@ -1,6 +1,13 @@
-import { isPage, type Area } from '../app-nav';
-import { getLanguage, pageQuery } from '../i18n';
-import { languageQuery } from '../seo';
+import type { Area } from '../app-nav';
+import {
+  DEFAULT_LANGUAGE,
+  getLanguage,
+  languageQuery,
+  otherParameters,
+  pageQuery,
+  withLanguage,
+  type Language,
+} from '../i18n';
 import { areaOf } from './areas';
 import { Store } from '../session/store';
 
@@ -32,6 +39,10 @@ class Address extends Store<{ hash: string }> {
     super({ hash: location.hash }, { hash: '' });
   }
   private visit = entryVisit() ?? Math.random();
+  /** The language the addresses name: the one shown, but where the words of
+   * the page's own did not come as it opened. A reload then asks for them
+   * again, instead of staying in the default one. */
+  language: Language = DEFAULT_LANGUAGE;
   /** The state of an entry the Router adds. */
   get entry(): { visit: number } {
     return { visit: this.visit };
@@ -40,21 +51,26 @@ class Address extends Store<{ hash: string }> {
   firstOf(area: Area): string {
     return `/${area}${languageQuery(getLanguage())}`;
   }
-  /** The address of an area, or of a page of text, with the route. */
-  of(area: Area, hash = this.snapshot().hash): string {
-    const query = isPage(area) ? pageQuery : languageQuery;
-    return `/${area}${query(getLanguage())}${hash}`;
+  /** The address of an area, or of a page of text, with the route. It opens in
+   * `language` even with no route to say it (`pageQuery`), and what
+   * else this one's query says, `others`, goes along. */
+  of(
+    area: Area,
+    hash = this.snapshot().hash,
+    others = otherParameters(location.search),
+  ): string {
+    return `/${area}${withLanguage(others, pageQuery(this.language))}${hash}`;
   }
   /**
    * Puts the route in the address shown and in the links to the others, or
-   * writes them again in another language.
+   * writes them again in another language. What else the address says stays.
    */
   write(hash = this.snapshot().hash): void {
     this.show({ hash });
     history.replaceState(
       { ...(history.state as object | null), ...this.entry, usr: this.entry },
       '',
-      this.of(areaOf(location.pathname)),
+      this.of(areaOf(location.pathname), hash, location.search),
     );
   }
   /**

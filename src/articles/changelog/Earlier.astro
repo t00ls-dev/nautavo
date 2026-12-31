@@ -1,24 +1,22 @@
 ---
-// The months before the one What's new shows, each a page of its own, newest
-// first (docs/INTERFACE.md): above and below the latest changes. In
-// Portuguese they name that text, for who reads without JavaScript.
-const MONTHS = [
-  { page: 'changelog-2026-11', en: 'November 2026', pt: 'novembro de 2026' },
-];
-const words = { en: 'Earlier changes:', pt: 'Mudanças anteriores:' };
+import { isTranslated, partId, type Language } from '../../languages';
+import { EARLIER, MONTHS } from './months';
+
+// Above and below the latest changes. A translated text names the same one
+// there, for who reads without JavaScript.
 interface Props {
-  language: keyof typeof words;
+  language: Language;
 }
 const { language } = Astro.props;
 ---
 
 <p>
-  {words[language]}
+  {EARLIER[language]}
   {MONTHS.map((month, i) => (
     <>
       {i > 0 && ' · '}
       <a
-        href={`./${month.page}${language === 'pt' ? `#${month.page}-pt` : ''}`}
+        href={`./${month.page}${isTranslated(language) ? `#${partId(month.page, language)}` : ''}`}
         data-page-link
       >
         {month[language]}

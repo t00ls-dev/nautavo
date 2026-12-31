@@ -121,7 +121,7 @@ test('surface is asked only when its coloring is chosen, and the legend gives ea
   };
   expect(sent).toMatchObject({ costing: 'auto', shape_match: 'map_snap' });
   expect(sent.filters.attributes).toContain('edge.surface');
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await expect(items(page)).toHaveText(['Asfalto80%', 'Sem asfalto20%']);
   // Units and another coloring and back reuse the answer kept.
   await chooseUnits(page, { distance: 'imperial' });
@@ -324,7 +324,7 @@ test('crossings share the surface request, show each kind with its count and fra
     .toEqual(expect.arrayContaining(['road', 'bridge', 'tunnel', 'ferry']));
   // Tunnel, ferry and toll booth are icons on the route; a bridge is not.
   await expect(page.locator('.route-mark')).toHaveCount(3);
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await expect(kinds).toHaveText([
     /^Ponte1 · 2,\d\s?km$/,
     /^Túnel1 · 2,\d\s?km$/,
@@ -358,7 +358,7 @@ test('shoulders share the request and show only what is mapped (#50)', async ({
     filters: { attributes: string[] };
   };
   expect(sent.filters.attributes).toContain('edge.shoulder');
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await expect(items(page)).toHaveText([
     'Com acostamento15%',
     'Não informado85%',
@@ -379,7 +379,7 @@ test('a route without a mapped shoulder says so, never "no shoulder" (#50)', asy
 });
 
 for (const width of [320, 430])
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`a route too long for the attributes says so inside the map at ${width}px in ${language} (#50)`, async ({
       page,
     }) => {
@@ -387,10 +387,10 @@ for (const width of [320, 430])
       // About 2,200 km: more than ten pieces of 190 km.
       await setup(page, 20);
       const requests = await mockTrace(page);
-      if (language === 'pt') await setLanguage(page, 'pt');
+      if (language === 'pt-BR') await setLanguage(page, 'pt-BR');
       await chooseColoring(page, 'shoulder');
       await expect(legend(page)).toHaveText(
-        language === 'pt'
+        language === 'pt-BR'
           ? 'Acostamentos indisponíveis para uma rota tão longa.'
           : 'Shoulders are not available for a route this long.',
       );
@@ -436,7 +436,7 @@ for (const width of [320, 360, 390, 430])
     await expect(legend(page)).not.toContainText(/Loading|Buscando/, {
       timeout: 15000,
     });
-    for (const language of ['pt', 'en']) {
+    for (const language of ['pt-BR', 'en-US']) {
       await setLanguage(page, language);
       if (await page.locator('#route-panel').isVisible())
         await page.locator('#panel-toggle').click();
@@ -450,7 +450,7 @@ for (const width of [320, 360, 390, 430])
       if (await toggle.count()) await toggle.click();
       await expect(items(page)).toHaveCount(3);
       await expect(items(page).last()).toContainText(
-        language === 'pt' ? 'Sem dados' : 'Unknown',
+        language === 'pt-BR' ? 'Sem dados' : 'Unknown',
       );
       const open = await legendLayout(page);
       expect(open.tallest).toBeLessThan(36);
@@ -523,13 +523,13 @@ for (const [width, height, notch] of [
     };
     const toggle = legend(page).locator('.route-legend-toggle');
     for (const [language, font] of [
-      ['en', ''],
-      ['pt', 'DejaVu Sans'],
+      ['en-US', ''],
+      ['pt-BR', 'DejaVu Sans'],
     ] as const) {
       await setLanguage(page, language);
       if (font) await drawIn(page, font);
       answer = (r) => r.fulfill(serverFailure);
-      if (language === 'en') {
+      if (language === 'en-US') {
         await chooseColoring(page, 'surface');
         await expect(legend(page).locator('.route-legend-retry')).toBeVisible();
         await whole('a failure');
@@ -692,7 +692,7 @@ for (const width of [320, 360, 390, 430])
       if (await page.locator('#route-panel').isVisible())
         await page.locator('#panel-toggle').click();
       await expect(legend(page)).toBeVisible({ timeout: 15000 });
-      for (const language of ['pt', 'en']) {
+      for (const language of ['pt-BR', 'en-US']) {
         await setLanguage(page, language);
         if (await page.locator('#route-panel').isVisible())
           await page.locator('#panel-toggle').click();
@@ -841,7 +841,7 @@ test('Attention gathers steep grades and unpaved roads from the requests their c
   await page.waitForTimeout(300);
   expect(requests).toHaveLength(1);
   expect(elevationAsked).toBe(asked);
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await expect(facts).toHaveText([
     '1 inclinação forte',
     /^2\d,\d\s?km sem asfalto$/,
@@ -863,9 +863,9 @@ test('Attention gathers steep grades and unpaved roads from the requests their c
   expect(await center()).toBeLessThan(0.5);
 });
 
-for (const language of ['en', 'pt'] as const) {
+for (const language of ['en-US', 'pt-BR'] as const) {
   const words =
-    language === 'pt'
+    language === 'pt-BR'
       ? {
           loading: 'Buscando pavimento…',
           failed: 'Pavimento indisponível.',
@@ -892,7 +892,7 @@ for (const language of ['en', 'pt'] as const) {
     // A phone with its panel open, which hides the legend.
     await page.setViewportSize({ width: 390, height: 844 });
     await setup(page, 0.15);
-    if (language === 'pt') await setLanguage(page, 'pt');
+    if (language === 'pt-BR') await setLanguage(page, 'pt-BR');
     let answer: (r: Route) => Promise<void> = (r) => r.fulfill(serverFailure);
     const held: (() => void)[] = [];
     await mockTrace(page, async (r) => {
@@ -931,7 +931,7 @@ for (const language of ['en', 'pt'] as const) {
     context,
   }) => {
     await setup(page);
-    if (language === 'pt') await setLanguage(page, 'pt');
+    if (language === 'pt-BR') await setLanguage(page, 'pt-BR');
     let offline = true;
     await mockTrace(page, (r) =>
       offline
@@ -951,7 +951,7 @@ for (const language of ['en', 'pt'] as const) {
     page,
   }) => {
     await setup(page);
-    if (language === 'pt') await setLanguage(page, 'pt');
+    if (language === 'pt-BR') await setLanguage(page, 'pt-BR');
     await mockTrace(page);
     let fail = () => {};
     const held = new Promise<void>((resolve) => (fail = resolve));
@@ -962,7 +962,7 @@ for (const language of ['en', 'pt'] as const) {
     await hearPage(page);
     await chooseColoring(page, 'attention');
     const loading =
-      language === 'pt' ? 'Buscando elevação…' : 'Loading elevation…';
+      language === 'pt-BR' ? 'Buscando elevação…' : 'Loading elevation…';
     await expect(legend(page)).toHaveText(loading);
     await page.waitForTimeout(300);
     fail();

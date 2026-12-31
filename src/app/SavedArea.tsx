@@ -8,7 +8,7 @@ import {
 import naviUrl from '../brand/navi.webp?url';
 import { optionalById } from '../dom';
 import { coordText, FAVORITE_ICONS } from '../favorite-dialog';
-import { t } from '../i18n';
+import { locale, t } from '../i18n';
 import { compactLayout } from '../panel';
 import { tabKeys } from '../route-tabs';
 import type { Favorite, Refusal, SavedRoute } from '../saved-routes';
@@ -24,7 +24,6 @@ import {
 } from './favorite-sheet';
 import { Icon, IconButton } from './Icon';
 import { LibraryRow } from './LibraryRow';
-import { locale } from './locale';
 import { RouteSketch } from './RouteSketch';
 import {
   activity,

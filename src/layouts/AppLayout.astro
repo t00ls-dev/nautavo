@@ -5,7 +5,8 @@ import { firstHtml } from '../app/render';
 import Elevation from '../components/Elevation.astro';
 import Head from '../components/Head.astro';
 import { appSchema } from '../components/schema';
-import { texts } from '../seo';
+import { DEFAULT_LANGUAGE, translatedLanguages } from '../i18n';
+import { pageTexts } from '../seo';
 
 // A page of the app, open on one of its areas: the app itself as it opens
 // (src/app/render.tsx), which React takes over (src/app/main.tsx). The build
@@ -14,20 +15,33 @@ interface Props {
   path: `/${AppArea}`;
 }
 const area = areaOf(Astro.props.path);
-const names = texts[area === 'plan' ? 'app' : area];
-const english = await firstHtml(area, 'en');
-const portuguese = await firstHtml(area, 'pt');
+const page = area === 'plan' ? 'app' : area;
+const html = await firstHtml(area, DEFAULT_LANGUAGE);
+/** The same in each other language, one at a time: they share the page the
+ * app is drawn in. The build leaves each in a file of its own. */
+const others: { language: string; title: string; html: string }[] = [];
+for (const language of translatedLanguages)
+  others.push({
+    language,
+    title: pageTexts(page, language)[0],
+    html: await firstHtml(area, language),
+  });
 const first = import.meta.env.FIRST_SCRIPT;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={DEFAULT_LANGUAGE}>
   <head>
     <meta charset="UTF-8" />
     {/* Before the stylesheet: a script after it waits for it, and the page's
       reading with it. */}
     <script is:inline src={first}></script>
-    <Head page="app" title={names.en[0]} type="website" schema={appSchema()}>
+    <Head
+      page="app"
+      title={pageTexts(page)[0]}
+      type="website"
+      schema={appSchema()}
+    >
       {/* An email address is text: Safari and Chrome on an iPhone would link
         it to the email app, with the label over it. */}
       <meta name="format-detection" content="email=no" />
@@ -44,8 +58,10 @@ const first = import.meta.env.FIRST_SCRIPT;
         <a href="./help" target="_blank" rel="noopener noreferrer">Help</a>
       </p></noscript
     >
-    <div id="app" set:html={english} />
-    <template id="words-pt" data-title={names.pt[0]} set:html={portuguese} />
+    <div id="app" set:html={html} />
+    {others.map(({ language, title, html }) => (
+      <template id={`words-${language}`} data-title={title} set:html={html} />
+    ))}
     <script is:inline src={first}></script>
     <div hidden><Elevation /></div>
   </body>

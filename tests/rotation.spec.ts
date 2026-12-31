@@ -79,7 +79,7 @@ test.describe('desktop', () => {
     await page.mouse.click(700, 300, { button: 'right' });
     await expect(page.locator('#point-menu')).toBeVisible();
     await page.keyboard.press('Escape');
-    await setLanguage(page, 'pt');
+    await setLanguage(page, 'pt-BR');
     await expect(compass).toHaveAccessibleName('Norte para cima');
     await compass.click();
     await expect.poll(() => bearing(page)).toBe(0);
@@ -218,8 +218,8 @@ test.describe('phone', () => {
   });
 
   for (const [width, language] of [
-    [320, 'pt'],
-    [390, 'en'],
+    [320, 'pt-BR'],
+    [390, 'en-US'],
   ] as const)
     test(`the compass fits the tool column at ${width}px (${language})`, async ({
       page,
@@ -239,7 +239,7 @@ test.describe('phone', () => {
       expect(box.y).toBeGreaterThanOrEqual(more.y + more.height + 8);
       expect(box.x + box.width).toBeLessThanOrEqual(width);
       await expect(compass).toHaveAccessibleName(
-        language === 'pt' ? 'Norte para cima' : 'North up',
+        language === 'pt-BR' ? 'Norte para cima' : 'North up',
       );
     });
 });

@@ -34,7 +34,7 @@ beforeEach(() => {
   vi.resetModules();
   bodies = [];
   urls = [];
-  history.replaceState(null, '', `/help?lang=pt&section=x${ROUTE_HASH}`);
+  history.replaceState(null, '', `/help?lang=pt-BR&section=x${ROUTE_HASH}`);
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init?: RequestInit) => {
@@ -62,7 +62,7 @@ describe('analytics', () => {
     const analytics = await import('../src/analytics');
     analytics.startAnalytics();
     analytics.track('route_shared');
-    analytics.trackLanguage('pt');
+    analytics.trackLanguage('pt-BR');
     await new Promise((resolve) => setTimeout(resolve, 1_500));
     expect(urls).toEqual([]);
     expect(document.cookie).toBe('');
@@ -74,7 +74,7 @@ describe('analytics', () => {
     analytics.startAnalytics();
     // Before the SDK loads: kept and sent after the page view.
     analytics.track('route_planned', { points: analytics.pointsRange(4) });
-    analytics.trackLanguage('en');
+    analytics.trackLanguage('en-US');
     await expect
       .poll(async () => (await Promise.all(bodies.map(events))).flat().length, {
         timeout: 10_000,
@@ -89,7 +89,7 @@ describe('analytics', () => {
     expect(new Set(urls.map((url) => new URL(url).origin))).toEqual(
       new Set([analytics.ANALYTICS_HOST]),
     );
-    const clean = `${location.origin}/help?lang=pt`;
+    const clean = `${location.origin}/help?lang=pt-BR`;
     for (const { properties } of sent) {
       expect(properties.$current_url).toBe(clean);
       expect(properties.$pathname).toBe('/help');
@@ -103,7 +103,7 @@ describe('analytics', () => {
     expect(text).not.toContain('section');
     expect(text).not.toContain('#');
     expect(sent[1].properties.points).toBe('3-5');
-    expect(sent[2].properties.language).toBe('en');
+    expect(sent[2].properties.language).toBe('en-US');
     // Cookieless: nothing kept on the device.
     expect(document.cookie).toBe('');
     expect(localStorage.length).toBe(0);
@@ -122,7 +122,7 @@ describe('the events that may leave the page', () => {
       token: KEY,
       $browser: 'Firefox',
       $current_url: `${location.origin}/help${ROUTE_HASH}`,
-      $referrer: `${location.origin}/?lang=pt&x=1`,
+      $referrer: `${location.origin}/?lang=pt-BR&x=1`,
       title: 'Nautavo',
       $set: { name: 'x' },
       ...properties,
@@ -162,9 +162,9 @@ describe('the events that may leave the page', () => {
       $browser: 'Firefox',
       format: 'fit',
       kind: 'course',
-      $current_url: `${location.origin}/help?lang=pt`,
+      $current_url: `${location.origin}/help?lang=pt-BR`,
       $pathname: '/help',
-      $referrer: `${location.origin}/?lang=pt`,
+      $referrer: `${location.origin}/?lang=pt-BR`,
     });
     expect(kept).not.toHaveProperty('$set');
   });
@@ -216,9 +216,12 @@ describe('the events that may leave the page', () => {
     expect(cleanUrl('https://nautavo.com/#v2=abc')).toBe(
       'https://nautavo.com/',
     );
-    expect(cleanUrl('https://nautavo.com/?lang=pt&v=1#v1=abc')).toBe(
-      'https://nautavo.com/?lang=pt',
+    expect(cleanUrl('https://nautavo.com/?lang=pt-BR&v=1#v1=abc')).toBe(
+      'https://nautavo.com/?lang=pt-BR',
     );
+    expect(
+      cleanUrl('https://nautavo.com/plan?lang=en-US&ref=locale-test#v2=abc'),
+    ).toBe('https://nautavo.com/plan?lang=en-US');
     expect(cleanUrl('https://nautavo.com/help?lang=xx')).toBe(
       'https://nautavo.com/help',
     );

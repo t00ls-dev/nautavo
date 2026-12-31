@@ -495,7 +495,7 @@ test('text typed before React stays with a press that follows it', async ({
  * the page anew. */
 const ANEW: State = { ...EDITED, language: 'pt' };
 for (const [page_, path, anew] of [
-  ['in Portuguese', 'plan?lang=pt', false],
+  ['in Portuguese', 'plan?lang=pt-BR', false],
   ['drawn anew for its link', `plan${encodeState(ANEW)}`, true],
 ] as const) {
   test(`More opened before React stays as it is in a page ${page_}`, async ({
@@ -574,6 +574,30 @@ test('a link of More pressed before React opens its area, with the route of the 
   await expect(page.locator('#settings-title')).toBeVisible();
 });
 
+for (const [what, hash] of [
+  ['no route', ''],
+  ['a route', encodeState(EDITED)],
+])
+  test(`a link of More pressed before React keeps the language and the parameters of the address, with ${what}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await page.addInitScript(() => localStorage.setItem('language', 'pt-BR'));
+    const react = await openHeld(
+      page,
+      `plan?lang=en-US&ref=locale-test${hash}`,
+    );
+    await page.locator('#nav-more').click();
+    await page.locator('#more-settings').click({ noWaitAfter: true });
+    await expect(page).toHaveURL(
+      `${previewBase}settings?lang=en-US&ref=locale-test${hash}`,
+    );
+    react();
+    await taken(page);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+    await expect(page.locator('#settings-title')).toBeVisible();
+  });
+
 test('a press on a point before React is not done to the point a link brings', async ({
   page,
 }) => {
@@ -608,7 +632,7 @@ test('the blank under the bar presses nothing before React', async ({
   await showsMore(page, false);
 });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`axe-core finds nothing in More opened before React, nor as it takes it over (${language})`, async ({
     page,
   }) => {

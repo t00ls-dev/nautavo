@@ -19,7 +19,7 @@ import { departureOf } from './departure';
 import { byId as $, SVG_NS } from './dom';
 import { focusQuietly } from './focus-ring';
 import { icon, iconControl } from './icons';
-import { t } from './i18n';
+import { locale, t } from './i18n';
 import {
   cumulativeClimb,
   levelStructures,
@@ -153,7 +153,6 @@ export function setupElevation(
     fromService = false,
     controller: AbortController | undefined;
 
-  const locale = () => (deps.state().language === 'pt' ? 'pt-BR' : 'en');
   /** The profile is loaded only while the row is open or a user of it is on. */
   const needed = () => details.open || !!deps.wanted?.();
   const units = () => distanceUnits();

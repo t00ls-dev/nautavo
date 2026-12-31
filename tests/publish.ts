@@ -123,9 +123,10 @@ for (const [from, to] of [
       await openArea(page, area);
     await expect(page.locator('#account-out')).toBeVisible();
     await openArea(page, 'settings');
-    await page.locator('#language').selectOption('pt');
+    // By its name: a version from before the variants has another code for it.
+    await page.locator('#language').selectOption({ label: 'Português' });
     await expect(page.locator('#settings-title')).toHaveText('Ajustes');
-    await page.locator('#language').selectOption('en');
+    await page.locator('#language').selectOption({ label: 'English' });
     await openArea(page, 'plan');
     await expect(page.locator('#map canvas.maplibregl-canvas')).toBeVisible();
     await travelRoute(page);
@@ -201,7 +202,9 @@ async function between(page: Page, versions: [Published, Published]) {
   const quiet = quietNetwork(page);
   for (let round = 0; round < 4; round++)
     for (const area of ['plan', 'saved', 'settings', 'account', 'help']) {
-      await page.goto(`${previewBase}${area}?lang=${round % 2 ? 'pt' : 'en'}`);
+      await page.goto(
+        `${previewBase}${area}?lang=${round % 2 ? 'pt-BR' : 'en-US'}`,
+      );
       await quiet();
       // Nothing of the round before is kept.
       await page.context().clearCookies();

@@ -1,4 +1,5 @@
 import { closePanel, mapIdle, mapReady, mockBasemap } from './map-helpers';
+import type { Language } from '../src/languages';
 import { defaults, encodeState, type Coord } from '../src/core';
 import { test, expect, type Page } from '@playwright/test';
 import {
@@ -33,7 +34,7 @@ const along = (share: number): Coord => [
  */
 async function setup(
   page: Page,
-  { stop = false, lang = 'en' }: { stop?: boolean; lang?: 'en' | 'pt' } = {},
+  { stop = false, lang = 'en-US' }: { stop?: boolean; lang?: Language } = {},
 ) {
   await mockBasemap(page);
   await mockRouting(page);
@@ -44,9 +45,9 @@ async function setup(
     { name: 'Destination', coord: destination },
   ];
   await page.goto(
-    `${base}${lang === 'pt' ? '?lang=pt' : ''}${encodeState(state)}`,
+    `${base}${lang === 'pt-BR' ? '?lang=pt-BR' : ''}${encodeState(state)}`,
   );
-  if (lang === 'en') await setLanguage(page, 'en');
+  if (lang === 'en-US') await setLanguage(page, 'en-US');
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
   await mapReady(page);
   await mapIdle(page);
@@ -270,7 +271,7 @@ test.describe('phone', () => {
       page,
     }) => {
       await page.setViewportSize({ width, height: 700 });
-      await setup(page, { stop: true, lang: 'pt' });
+      await setup(page, { stop: true, lang: 'pt-BR' });
       await closePanel(page);
       await markers(page).nth(1).tap();
       const remove = popup(page).getByRole('button', {

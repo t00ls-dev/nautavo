@@ -3,7 +3,7 @@
   "name": "Nautavo: Route Planner",
   "short_name": "Nautavo",
   "description": "Plan routes with weather and elevation along the way, and export complete GPX tracks.",
-  "lang": "en",
+  "lang": "en-US",
   "start_url": "/plan",
   "scope": "/",
   "display": "browser",

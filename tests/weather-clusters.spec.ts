@@ -1,4 +1,5 @@
 import { mapCanvas, mapIdle, turnMap } from './map-helpers';
+import { shortCode, type Language } from '../src/languages';
 import { expect, test, type Page } from '@playwright/test';
 import { defaults, encodeState } from '../src/core';
 import { chooseUnits } from './unit-settings';
@@ -45,7 +46,7 @@ function forecast(url: URL) {
       };
     });
 }
-async function open(page: Page, language: 'en' | 'pt') {
+async function open(page: Page, language: Language) {
   await page.clock.setFixedTime(new Date('2026-11-07T10:00:00Z'));
   await page.addInitScript(() => localStorage.setItem('auto-departure', 'off'));
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
@@ -71,7 +72,7 @@ async function open(page: Page, language: 'en' | 'pt') {
       },
     }),
   );
-  const state = { ...defaults(), language };
+  const state = { ...defaults(), language: shortCode(language)! };
   state.points = [
     { name: 'Rio de Janeiro', coord: [road[0][1], road[0][0]] },
     { name: 'São Paulo', coord: [road.at(-1)![1], road.at(-1)![0]] },
@@ -139,10 +140,10 @@ const storm = (page: Page) =>
   });
 
 for (const [width, language] of [
-  [320, 'pt'],
-  [390, 'en'],
-  [430, 'pt'],
-  [1280, 'en'],
+  [320, 'pt-BR'],
+  [390, 'en-US'],
+  [430, 'pt-BR'],
+  [1280, 'en-US'],
 ] as const)
   test(`weather markers cluster without overlapping at ${width}px (${language})`, async ({
     page,
@@ -175,7 +176,7 @@ for (const [width, language] of [
     expect(shownStorm).toBeDefined();
     if (shownStorm!.count) {
       expect(shownStorm!.note).toContain(
-        language === 'pt' ? 'nenhuma pior' : 'none worse',
+        language === 'pt-BR' ? 'nenhuma pior' : 'none worse',
       );
     }
   });
@@ -184,7 +185,7 @@ test('a count rings hidden alerts, zooms in when tapped, and markers then show o
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  await open(page, 'en');
+  await open(page, 'en-US');
   // Farther out, the heavy rain sample joins the thunderstorm's count.
   await mapCanvas(page).focus();
   const stormCard = await storm(page).getAttribute('id');
@@ -226,7 +227,7 @@ test('a hidden sample is not focusable, and its card shows it on the map', async
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await open(page, 'pt');
+  await open(page, 'pt-BR');
   // The whole route on a desktop already clusters some samples.
   await expect
     .poll(async () => (await layout(page)).visible.length)
@@ -327,7 +328,7 @@ test('on a turned map weather markers cluster again and stay upright', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  await open(page, 'en');
+  await open(page, 'en-US');
   await turnMap(page, 70);
   await mapIdle(page);
   const map = await layout(page);

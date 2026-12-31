@@ -1,4 +1,5 @@
 import { mockBasemap, mapCanvas } from './map-helpers';
+import type { Language } from '../src/languages';
 import { defaults, encodeState } from '../src/core';
 import { test, expect, type Page } from '@playwright/test';
 import {
@@ -14,7 +15,7 @@ const destination = '-23.050160, -43.535240';
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
 });
-async function setup(page: Page, lang: 'en' | 'pt' = 'en') {
+async function setup(page: Page, lang: Language = 'en-US') {
   await mockBasemap(page);
   await mockRouting(page, { legs: [{ steps: [] }] });
   const state = defaults();
@@ -23,9 +24,9 @@ async function setup(page: Page, lang: 'en' | 'pt' = 'en') {
     { name: 'Destination', coord: [-23.05016, -43.53524] },
   ];
   await page.goto(
-    `${base}${lang === 'pt' ? '?lang=pt' : ''}${encodeState(state)}`,
+    `${base}${lang === 'pt-BR' ? '?lang=pt-BR' : ''}${encodeState(state)}`,
   );
-  if (lang === 'en') await setLanguage(page, 'en');
+  if (lang === 'en-US') await setLanguage(page, 'en-US');
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
 }
 async function chooseCrosshair(page: Page) {
@@ -180,7 +181,7 @@ test('the crosshair bar fits a 320 px phone in Portuguese', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await setup(page, 'pt');
+  await setup(page, 'pt-BR');
   await openArea(page, 'settings');
   await page.locator('#point-placement').selectOption({ label: 'Mira' });
   await page.locator('#nav-plan').click();

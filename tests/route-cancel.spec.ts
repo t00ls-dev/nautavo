@@ -24,7 +24,7 @@ async function setup(page: Page) {
   await mockBasemap(page);
   await mockRouting(page);
   await page.goto(`${base}plan`);
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await mapReady(page);
 }
 /**
@@ -112,20 +112,20 @@ test('opening a saved route cancels the route under way, and the next comes at o
 });
 
 for (const [width, language] of [
-  [1280, 'en'],
-  [320, 'pt'],
+  [1280, 'en-US'],
+  [320, 'pt-BR'],
 ] as const)
   test(`after 8 s the status says the server is slow and Cancel stops the route, at ${width} px in ${language}`, async ({
     page,
   }) => {
     const say = {
-      en: {
+      'en-US': {
         waiting: 'Still waiting for the server…',
         cancel: 'Cancel',
         cancelled: 'Calculation cancelled.',
         again: 'Try again',
       },
-      pt: {
+      'pt-BR': {
         waiting: 'Ainda esperando o servidor…',
         cancel: 'Cancelar',
         cancelled: 'Cálculo cancelado.',

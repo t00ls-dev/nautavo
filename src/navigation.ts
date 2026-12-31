@@ -1,4 +1,5 @@
 import type { Coord, Route, Step } from './core';
+import { DEFAULT_LANGUAGE } from './languages';
 import { maneuverPositions } from './maneuvers';
 import { isImportedRoute } from './track-legs';
 import {
@@ -482,7 +483,7 @@ export function createNavigationTracker(
 export function navigationDistanceLabel(
   meters: number,
   units: DistanceUnits = 'metric',
-  locale = 'en',
+  locale: string = DEFAULT_LANGUAGE,
 ): string {
   const value = Math.max(0, meters);
   const decimal = (n: number) =>

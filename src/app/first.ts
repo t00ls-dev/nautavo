@@ -1,7 +1,14 @@
 import { pressesBlank } from '../app-nav';
 import { byId, optionalById } from '../dom';
 import { focusQuietly, watchInput } from '../focus-ring';
-import { isLanguage, preferredLanguage } from '../language';
+import {
+  askedLanguage,
+  isTranslated,
+  otherParameters,
+  pageQuery,
+  preferredLanguage,
+  withLanguage,
+} from '../language';
 import { lastPress } from '../last-press';
 import { popupMenu } from '../popup-menu';
 import { webglSupported } from '../webgl';
@@ -11,9 +18,9 @@ import { APP_RUNS, FIRST_WORDS, KEPT, type Early } from './first-words';
 // The page's own script before React's, as a file the security policy allows.
 // The page loads it twice (config/pages.ts gives each its files).
 //
-// In the head, before anything shows, it chooses which of the two languages of
-// the page's HTML (src/layouts/AppLayout.astro) shows, which only the device
-// knows, and asks for the one in Portuguese, a file apart. `data-first` stays
+// In the head, before anything shows, it chooses which language of the page's
+// HTML (src/layouts/AppLayout.astro) shows, which only the device knows, and
+// asks for it where it is not the default, each a file apart. `data-first` stays
 // in <html> until React has taken the page over: with the language still to
 // come, then empty.
 //
@@ -22,11 +29,12 @@ import { APP_RUNS, FIRST_WORDS, KEPT, type Early } from './first-words';
 // come. Asked for with them, they would share the connection; only by the app
 // as it runs, they would leave it idle for a round trip and more. So each is
 // asked for as the ones before it end, in the order in which a person may miss
-// them: the words in Portuguese and the other areas as the first of the app's
-// large files ends, with React's still on the way, so they are there as the
-// page answers; the navigation as React's file, the last, ends; the forecast,
-// the sync and the map as that begins to come; and then the part that nobody
-// comes to first. They are only brought: the app says when each runs.
+// them: the words of the languages kept ahead (KEPT_AHEAD) and the other areas
+// as the first of the app's large files ends, with React's still on the way,
+// so they are there as the page answers; the navigation as React's file, the
+// last, ends; the forecast, the sync and the map as that begins to come; and
+// then the part that nobody comes to first. They are only brought: the app says
+// when each runs.
 //
 // The development server serves it at one address for both, with none of those
 // files: the words are in the page, and the app asks for each part as it runs.
@@ -138,7 +146,7 @@ function answerPresses(): void {
   };
   window.early = early;
 }
-const { words, dictionary, app, next, navigation, soon, map, later } =
+const { words, dictionaries, app, next, navigation, soon, map, later } =
   document.currentScript!.dataset;
 /** Asks for `files`, their addresses with a space between them, behind all
  * else where the connection has an order and it can wait (`low`). */
@@ -157,15 +165,19 @@ const bring = (files: string, low = false) => {
 };
 
 if (import.meta.env.DEV ? !document.body : words) {
-  const asked = new URLSearchParams(location.search).get('lang');
-  page.dataset.first = isLanguage(asked) ? asked : preferredLanguage();
-  if (page.dataset.first === 'pt' && !import.meta.env.DEV) {
+  const asked = askedLanguage();
+  const language = asked ?? preferredLanguage();
+  page.dataset.first = language;
+  if (isTranslated(language) && !import.meta.env.DEV) {
+    /** The file of the page's language in `files`, one of each. */
+    const own = (files: string) =>
+      (JSON.parse(files) as Record<string, string>)[language];
     const script = document.createElement('script');
-    Object.assign(script, { id: 'words', src: words });
+    Object.assign(script, { id: 'words', src: own(words!) });
     // One that failed before the page's end is not waited for there.
     script.addEventListener('error', () => script.remove());
     document.head.append(script);
-    bring(dictionary!);
+    bring(own(dictionaries!));
   }
   // A link's route comes with React: nothing says meanwhile there is none.
   if (/^#v\d=/.test(location.hash)) page.dataset.route = '';
@@ -192,31 +204,43 @@ if (import.meta.env.DEV ? !document.body : words) {
       true,
     );
   // A link pressed before React listens is followed by the browser itself, to
-  // an address of the page's HTML, which knows no route: it takes this one's.
-  addEventListener(
-    'click',
-    ({ target }) => {
-      if (!('first' in page.dataset && 'route' in page.dataset)) return;
-      const link = (target as Element).closest('a');
-      if (link?.origin === location.origin && !link.hash)
-        link.hash = location.hash;
-    },
-    true,
-  );
+  // an address of the page's HTML, which knows nothing of this one: it takes
+  // its route, its other parameters and the language it asks for. Without one
+  // asked for, the area finds it again, in the route or on the device.
+  for (const type of ['click', 'auxclick'])
+    addEventListener(
+      type,
+      ({ target }) => {
+        if (!('first' in page.dataset)) return;
+        const link = (target as Element).closest('a');
+        if (link?.origin !== location.origin) return;
+        // Not the brand's, which is a part of this page (`#`).
+        if (link.getAttribute('href')!.startsWith('/'))
+          link.search = withLanguage(
+            otherParameters(location.search),
+            asked ? pageQuery(asked) : '',
+          );
+        if ('route' in page.dataset && !link.hash) link.hash = location.hash;
+      },
+      true,
+    );
 } else {
+  /** The page's HTML in its language, where that is not the one it is in. */
+  const template = () =>
+    optionalById<HTMLTemplateElement>(`words-${page.dataset.first}`);
   const shown = () => {
-    const words = document.querySelector<HTMLTemplateElement>('#words-pt');
+    const words = template();
     if (words) {
       document.querySelector('#app')!.replaceChildren(words.content);
       document.title = words.dataset.title!;
-      page.lang = 'pt-BR';
+      page.lang = page.dataset.first!;
       words.remove();
     }
     page.dataset.first = '';
     document.dispatchEvent(new Event(FIRST_WORDS));
   };
   const script = document.querySelector('#words');
-  if (!script || document.querySelector('#words-pt')) shown();
+  if (!script || template()) shown();
   // Without them the page goes on in English, until React writes it.
   else for (const end of ['load', 'error']) script.addEventListener(end, shown);
 }
@@ -234,7 +258,7 @@ if (!words && !import.meta.env.DEV) {
           link.addEventListener(end, () => resolve(), { once: true });
     });
   };
-  // In Portuguese the words are on their way already.
+  // In a language kept ahead the words are on their way already.
   const [start, core, library] = app!.split(' ');
   // The words and the other areas before the app's own files end, for about as
   // long as an answer takes; the app waits for the last of them (`kept`). The
@@ -242,8 +266,8 @@ if (!words && !import.meta.env.DEV) {
   // only hold back.
   const asked = come(document.body.dataset.area === 'plan' ? start : core).then(
     () => {
-      bring(`${dictionary!} ${next!}`);
-      void Promise.all([come(dictionary!), come(next!)]).then(() => {
+      bring(next!);
+      void Promise.all(next!.split(' ').map(come)).then(() => {
         page.dataset[KEPT] = '';
         document.dispatchEvent(new Event(KEPT));
       });

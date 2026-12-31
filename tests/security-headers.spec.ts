@@ -59,7 +59,7 @@ test('the app, its map layers and the help pages run under the policy', async ({
       .toBe(true);
   }
   for (const path of separatePages) {
-    await page.goto(`${previewBase}${path}?lang=pt`);
+    await page.goto(`${previewBase}${path}?lang=pt-BR`);
     await expect(page.locator('h1:visible')).toBeVisible();
   }
   expect(problems).toEqual([]);

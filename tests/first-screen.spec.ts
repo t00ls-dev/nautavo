@@ -39,11 +39,11 @@ import type { Screen, View } from './screens';
 // axe-core and by the keyboard.
 
 const WORDS = {
-  en: {
+  'en-US': {
     plan: ['Nautavo: Route Planner & GPX Export', 'Plan a route'],
     saved: ['Nautavo: Saved', 'Saved'],
   },
-  pt: {
+  'pt-BR': {
     plan: ['Nautavo: Planejador de rotas e exportação GPX', 'Planeje uma rota'],
     saved: ['Nautavo: Salvos', 'Salvos'],
   },
@@ -122,15 +122,20 @@ const titleSeen = (page: Page) =>
   );
 
 for (const { how, language, locale, query, kept } of [
-  { how: 'by default', language: 'en', locale: 'en-US', query: '' },
-  { how: 'of its address', language: 'pt', locale: 'en-US', query: '?lang=pt' },
-  { how: 'of the device', language: 'pt', locale: 'pt-BR', query: '' },
+  { how: 'by default', language: 'en-US', locale: 'en-US', query: '' },
+  {
+    how: 'of its address',
+    language: 'pt-BR',
+    locale: 'en-US',
+    query: '?lang=pt-BR',
+  },
+  { how: 'of the device', language: 'pt-BR', locale: 'pt-BR', query: '' },
   {
     how: 'chosen before',
-    language: 'en',
+    language: 'en-US',
     locale: 'pt-BR',
     query: '',
-    kept: 'en',
+    kept: 'en-US',
   },
 ] satisfies (Record<'how' | 'locale' | 'query', string> & {
   language: Language;
@@ -163,7 +168,7 @@ for (const { how, language, locale, query, kept } of [
           await expect(page).toHaveTitle(title);
           await expect(page.locator('html')).toHaveAttribute(
             'lang',
-            language === 'pt' ? 'pt-BR' : 'en',
+            language === 'pt-BR' ? 'pt-BR' : 'en-US',
           );
           await page.evaluate(() => document.fonts.ready);
           const look = async () => ({
@@ -222,7 +227,7 @@ for (const { typed, before, after } of [
       await closeNetwork(page);
       const searched = requestsTo(page, /photon\.komoot\.io/);
       const react = await withoutReact(page);
-      await page.goto(`${previewBase}plan?lang=pt`, { waitUntil: 'commit' });
+      await page.goto(`${previewBase}plan?lang=pt-BR`, { waitUntil: 'commit' });
       const field = page.locator('#location-0');
       await field.click();
       await page.keyboard.type(before);
@@ -269,7 +274,7 @@ test('an area chosen while its file is on the way says it is loading, then shows
 
 /** The words in Portuguese, which no page of `page` gets for now. */
 async function withoutWords(page: Page) {
-  const file = '**/assets/i18n-*.js';
+  const file = '**/assets/app-i18n-*.js';
   await page.route(file, (route) => route.abort());
   return () => page.unroute(file);
 }
@@ -284,25 +289,76 @@ test('a language that cannot load says so in Settings, where it was chosen, and 
   await openArea(page, 'settings');
   await hearSnackbar(page);
   const language = page.locator('#language');
-  await language.selectOption('pt');
+  await language.selectOption('pt-BR');
   const bar = page.locator('#snackbar .snackbar-bar');
   await expect(bar.locator('.snackbar-message')).toHaveText(OFFLINE);
   await expect(bar).toHaveAttribute('data-kind', 'error');
   await expect
     .poll(async () => (await heard(page)).map(({ text }) => text))
     .toEqual([OFFLINE]);
-  await expect(language).toHaveValue('en');
+  await expect(language).toHaveValue('en-US');
   await expect(page.locator('#status')).toHaveText(status!);
   // Its × gives the focus back to the choice, which now works.
   await bar.getByRole('button').click();
   await expect(language).toBeFocused();
-  await language.selectOption('pt');
+  await language.selectOption('pt-BR');
   await expect(bar).toBeVisible();
   await words();
-  await language.selectOption('pt');
+  await language.selectOption('pt-BR');
   await expect(page.locator('#settings-title')).toHaveText('Ajustes');
-  await expect(language).toHaveValue('pt');
+  await expect(language).toHaveValue('pt-BR');
   await expect(bar).toHaveCount(0);
+});
+for (const query of ['', '?lang=pt-BR'])
+  test(`a language that did not load as the page opened at "${query}" comes with a reload`, async ({
+    page,
+  }) => {
+    await closeNetwork(page);
+    await page.addInitScript(() => localStorage.setItem('language', 'pt-BR'));
+    const words = await withoutWords(page);
+    await page.goto(`${previewBase}plan${query}`);
+    await taken(page);
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('lang', 'en-US');
+    await openArea(page, 'settings');
+    await expect(html).toHaveAttribute('lang', 'en-US');
+    await expect(page).toHaveURL(
+      ({ pathname, search }) => pathname + search === '/settings?lang=pt-BR',
+    );
+    await words();
+    await page.reload();
+    await expect(html).toHaveAttribute('lang', 'pt-BR');
+    await expect(page.locator('#settings-title')).toHaveText('Ajustes');
+  });
+test('a language that did not load stays in the address through a new route, Back and the links of Help', async ({
+  page,
+}) => {
+  await closeNetwork(page);
+  await page.addInitScript(() => localStorage.setItem('language', 'pt-BR'));
+  const words = await withoutWords(page);
+  const state = defaults();
+  state.points[0].coord = [-22.9, -43.1];
+  await page.goto(`${previewBase}plan?lang=pt-BR${encodeState(state)}`);
+  await taken(page);
+  const wanted = (step: string) =>
+    expect(page, step).toHaveURL(({ search }) => search === '?lang=pt-BR');
+  await wanted('opened');
+  await page.locator('.brand').click();
+  await expect(page.locator('#location-0')).toHaveValue('');
+  await wanted('a new route');
+  await page.goBack();
+  await expect(page.locator('#location-0')).toHaveValue(/-22\.9/);
+  await wanted('Back');
+  await openArea(page, 'help');
+  await expect(
+    page.locator('#help-en a[data-page-link]:visible').first(),
+  ).toHaveAttribute('href', /\?lang=pt-BR/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+  await words();
+  await openArea(page, 'plan');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+  await expect(page.locator('#location-0')).toHaveValue(/-22[.,]9/);
 });
 test('a link in a language that cannot load says so in Plan alone', async ({
   page,
@@ -419,7 +475,7 @@ test('a backup chosen in Settings before React is imported', async ({
 /** Every choice Settings shows in the page's HTML: what is kept of it before,
  * if not nothing, what is chosen and what is kept then. */
 const CHOICES = [
-  { id: 'language', key: 'language', choose: 'pt', kept: 'pt' },
+  { id: 'language', key: 'language', choose: 'pt-BR', kept: 'pt-BR' },
   { id: 'distance-units', key: 'distance-units', choose: 'imperial' },
   { id: 'temperature-units', key: 'temperature-units', choose: 'fahrenheit' },
   { id: 'point-placement', key: 'point-placement', choose: 'crosshair' },
@@ -565,19 +621,19 @@ test('of several choices before React the last one is kept, the others with it, 
   const errors = errorsOf(page);
   await closeNetwork(page);
   const react = await withoutReact(page);
-  await page.goto(`${previewBase}settings?lang=pt`, { waitUntil: 'commit' });
+  await page.goto(`${previewBase}settings?lang=pt-BR`, { waitUntil: 'commit' });
   await expect(page.locator('html')).toHaveAttribute('data-first', '');
   await page.locator('#distance-units').selectOption('imperial');
   await page.locator('#distance-units').selectOption('metric');
   await page.locator('#voice-setting').check();
   await page.locator('#auto-reroute-setting').uncheck();
   await page.locator('#auto-reroute-setting').check();
-  await page.locator('#language').selectOption('en');
+  await page.locator('#language').selectOption('en-US');
   react();
   await taken(page);
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
   await expect(page.locator('#settings-title')).toHaveText('Settings');
-  await expect(page.locator('#language')).toHaveValue('en');
+  await expect(page.locator('#language')).toHaveValue('en-US');
   await expect(page.locator('#distance-units')).toHaveValue('metric');
   await expect(page.locator('#voice-setting')).toBeChecked();
   await expect(page.locator('#auto-reroute-setting')).toBeChecked();
@@ -587,7 +643,7 @@ test('of several choices before React the last one is kept, the others with it, 
         (key) => localStorage.getItem(key),
       ),
     ),
-  ).toEqual(['en', 'metric', 'on', null]);
+  ).toEqual(['en-US', 'metric', 'on', null]);
   expect(errors).toEqual([]);
 });
 
@@ -622,21 +678,21 @@ test('English chosen while the words in Portuguese still come stays', async ({
   await closeNetwork(page);
   let come = () => {};
   const wait = new Promise<void>((resolve) => (come = resolve));
-  await page.route('**/assets/i18n-*.js', async (route) => {
+  await page.route('**/assets/app-i18n-*.js', async (route) => {
     await wait;
     await route.continue();
   });
   await page.goto(`${previewBase}settings`);
   await taken(page);
-  await page.locator('#language').selectOption('pt');
-  await page.locator('#language').selectOption('en');
-  const words = page.waitForResponse('**/assets/i18n-*.js');
+  await page.locator('#language').selectOption('pt-BR');
+  await page.locator('#language').selectOption('en-US');
+  const words = page.waitForResponse('**/assets/app-i18n-*.js');
   come();
   await (await words).finished();
   // Long enough for the words to be read.
   await page.waitForTimeout(500);
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.locator('#language')).toHaveValue('en');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+  await expect(page.locator('#language')).toHaveValue('en-US');
 });
 
 // What React's own handlers do not hear is wired as it takes the page over,
@@ -669,7 +725,7 @@ test('the page answers once the words and the other areas, about to come, are th
 }) => {
   await closeNetwork(page);
   await waitForKept(page);
-  const held = /\/app-rest-|\/i18n-/;
+  const held = /\/app-rest-|\/app-i18n-/;
   await page.route(held, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 100));
     await route.fallback();
@@ -720,14 +776,14 @@ test('Portuguese chosen before its words came is written once they have', async 
   await closeNetwork(page);
   let come = () => {};
   const wait = new Promise<void>((resolve) => (come = resolve));
-  await page.route('**/assets/i18n-*.js', async (route) => {
+  await page.route('**/assets/app-i18n-*.js', async (route) => {
     await wait;
     await route.continue();
   });
   await page.goto(`${previewBase}settings`);
   await taken(page);
-  await page.locator('#language').selectOption('pt');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.locator('#language').selectOption('pt-BR');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
   come();
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   await expect(page.locator('#settings-title')).toHaveText('Ajustes');
@@ -774,11 +830,11 @@ for (const told of ['before', 'after'] as const)
     await page.route('**/assets/app-library-*.js', async (route) => {
       // As on a slow connection: the last, once the words are asked for.
       await page.waitForFunction(() =>
-        document.querySelector('link[href*="/i18n-"]'),
+        document.querySelector('link[href*="/app-i18n-"]'),
       );
       await route.continue();
     });
-    await page.goto(`${previewBase}plan?lang=en`);
+    await page.goto(`${previewBase}plan?lang=en-US`);
     await taken(page);
     expect(
       await page.evaluate(
@@ -794,7 +850,7 @@ for (const [what, works] of [
     'Portuguese, in Settings',
     async (page) => {
       await openArea(page, 'settings');
-      await page.locator('#language').selectOption('pt');
+      await page.locator('#language').selectOption('pt-BR');
       await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
       await expect(page.locator('#settings-title')).toHaveText('Ajustes');
     },
@@ -1013,7 +1069,7 @@ test.describe('on a phone', () => {
   }) => {
     await closeNetwork(page);
     const asked = requestsTo(page, ROUTERS);
-    await page.goto(`${previewBase}plan?lang=pt`);
+    await page.goto(`${previewBase}plan?lang=pt-BR`);
     await mapCanvas(page).waitFor();
     await page.locator('#start-map').tap();
     await expect(page.locator('.placement-pin')).toBeVisible();
@@ -1082,10 +1138,10 @@ const onlyKnown = (
 ) => expect.soft(others, `new in ${screen}`).toEqual([]);
 
 for (const view of [
-  { ...PHONE, language: 'pt' },
-  { ...PHONE, language: 'en' },
-  { ...COMPUTER, language: 'en' },
-  { ...COMPUTER, language: 'pt' },
+  { ...PHONE, language: 'pt-BR' },
+  { ...PHONE, language: 'en-US' },
+  { ...COMPUTER, language: 'en-US' },
+  { ...COMPUTER, language: 'pt-BR' },
 ] satisfies View[]) {
   const where = `at ${view.width} px (${view.language})`;
   const known = (screen: Screen, all: readonly KnownProblem[]) =>

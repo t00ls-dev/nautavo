@@ -24,7 +24,7 @@ import {
   setAutomaticDeparture,
 } from '../departure';
 import { UndoHistory } from '../history';
-import { t, type Language } from '../i18n';
+import { ofShortCode, shortCode, t, type Language } from '../i18n';
 import {
   getPosition,
   gpsPoint,
@@ -301,7 +301,8 @@ export class PlannerSession extends Store<PlannerView> {
 
   /** The language of the link the page was opened with, if it has one. */
   get linkLanguage(): Language | undefined {
-    return this.state.language;
+    const { language } = this.state;
+    return language && ofShortCode(language);
   }
   /** The route on screen as the domain modules take it. */
   get current(): { state: State; route: Route | null } {
@@ -330,7 +331,7 @@ export class PlannerSession extends Store<PlannerView> {
    * interrupted the navigation of. True: it has a route.
    */
   start(language: Language, followed?: Route): boolean {
-    this.state.language = language;
+    this.sayLanguage(language);
     const whole = this.state.points.every((point) => point.coord);
     if (followed) this.ready(followed);
     else if (whole) this.changed({ atOnce: true });
@@ -338,9 +339,15 @@ export class PlannerSession extends Store<PlannerView> {
     this.frame();
     return whole;
   }
+  /** Puts `language` in the route's link, if links have a code for it. */
+  private sayLanguage(language: Language): void {
+    const code = shortCode(language);
+    if (code) this.state.language = code;
+    else delete this.state.language;
+  }
   /** The interface's language, which a link of the route carries. */
   speak(language: Language): void {
-    this.state.language = language;
+    this.sayLanguage(language);
     this.publish();
   }
   /** What is shown, written again: the time went by, or the units changed. */
@@ -358,7 +365,7 @@ export class PlannerSession extends Store<PlannerView> {
       this.say('Invalid route link. Your current route has been kept.', true);
       return false;
     }
-    this.state.language ??= language;
+    if (!this.state.language) this.sayLanguage(language);
     this.drafts.clear();
     // A link holds points, not an imported track: it is routed from scratch.
     this.imported = null;

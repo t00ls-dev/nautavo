@@ -1,6 +1,6 @@
 import { byId as $, text } from './dom';
 import { openMeteoUsage } from './open-meteo-budget';
-import { getLanguage } from './i18n';
+import { locale } from './i18n';
 import {
   lastRouteSource,
   onServiceChange,
@@ -89,7 +89,6 @@ const LABELS: Record<NonNullable<ServiceRecord['outcome']>, string> = {
   offline: 'Offline',
 };
 
-const locale = () => (getLanguage() === 'pt' ? 'pt-BR' : 'en');
 const clock = (time: number) =>
   new Date(time).toLocaleTimeString(locale(), {
     hour: '2-digit',

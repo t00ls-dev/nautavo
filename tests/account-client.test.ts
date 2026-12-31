@@ -35,10 +35,10 @@ describe("the account's answers", () => {
       'The code could not be sent. Try again later.',
       'Something went wrong. Try again.',
     ]);
-    setLanguage('pt');
+    setLanguage('pt-BR');
     for (const message of said)
-      expect(translate(message, 'pt'), message).not.toBe(message);
-    setLanguage('en');
+      expect(translate(message, 'pt-BR'), message).not.toBe(message);
+    setLanguage('en-US');
   });
 
   it.each([
@@ -66,7 +66,7 @@ describe("the account's answers", () => {
     expect(said).toBe('A code was sent to this email less than a minute ago.');
     expect(
       [said, 'New code in 60s', 'New code in 9s.'].map((text) =>
-        translate(text, 'pt'),
+        translate(text, 'pt-BR'),
       ),
     ).toEqual([
       'Um código foi enviado para este e-mail há menos de um minuto.',

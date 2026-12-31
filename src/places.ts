@@ -1,4 +1,5 @@
 import { type Coord, meters } from './core';
+import { languages } from './languages';
 
 /** A place as the search shows it, whichever service found it. */
 export interface SearchResult {
@@ -660,7 +661,7 @@ let speakers: Intl.DisplayNames[] | undefined;
 function namesOf(code: string): string[] {
   const known = countryNames.get(code);
   if (known) return known;
-  speakers ??= ['en', 'pt'].map(
+  speakers ??= languages.map(
     (language) =>
       new Intl.DisplayNames([language], { type: 'region', fallback: 'none' }),
   );

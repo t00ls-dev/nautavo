@@ -104,7 +104,7 @@ test("a new import cancels an imported track's directions under way", async ({
     (r) => r.fulfill({ json: { code: 'NoMatch' }, status: 400 }),
   );
   await page.goto(`${base}plan`);
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await mapReady(page);
   await importTrack(page, 3000);
   await expect(status(page)).toHaveText(IMPORTED, PROMPT);
@@ -157,7 +157,7 @@ test('an edit cancels the detour comparison under way, and its late answer shows
     (r) => r.fulfill({ json: valhallaAnswer(r.request().url()) }),
   );
   await page.goto(`${base}plan`);
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await mapReady(page);
   await page.locator('#location-0').fill('-22.930929, -43.238286');
   await page.locator('#location-1').fill('-22.951916, -43.210487');
@@ -200,7 +200,7 @@ test('an edit cancels the step refresh of an older saved route under way', async
       fallback.count++;
   });
   await page.goto(`${base}plan`);
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await mapReady(page);
   const state = defaults();
   state.points = [

@@ -1,4 +1,5 @@
 import { JSDOM } from 'jsdom';
+import type { Language } from '../languages';
 import type { AppArea } from './areas';
 
 // What the modules of the app read as they load or draw: its icons are made
@@ -30,7 +31,7 @@ for (const name of [
  */
 export async function firstHtml(
   area: AppArea,
-  language: 'en' | 'pt',
+  language: Language,
 ): Promise<string> {
   // Only now: these modules need the page above.
   const [{ App }, { rest }, { setLanguage }, { renderToString }, router] =

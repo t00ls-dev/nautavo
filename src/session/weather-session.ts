@@ -226,7 +226,7 @@ export class WeatherSession extends Store<WeatherView> {
         departure: Date.parse(held.departure),
         forecast,
       },
-      this.device.snapshot().language === 'pt' ? 'pt-BR' : 'en',
+      this.device.snapshot().language,
     );
     this.drawn = { held, speedKmh, written, samples };
     // More stops than samples: how many have a card of their own.

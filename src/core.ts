@@ -18,6 +18,8 @@ export interface Point {
 }
 export interface State {
   departure?: string;
+  /** The interface's, by the code links have for it (`shortCode` in
+   * src/languages.ts), which never changes. */
   language?: 'en' | 'pt';
   version: 1;
   points: Point[];

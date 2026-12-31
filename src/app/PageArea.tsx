@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { isPage, opensElsewhere } from '../app-nav';
 import { pageOf, readPage } from '../app-pages';
-import { getLanguage } from '../i18n';
+import { getLanguage, partId } from '../i18n';
 import { waveOnce } from '../navi-wave';
 import { linkPages, openSection } from '../page-links';
 import { address } from './address';
@@ -49,11 +49,11 @@ export function PageArea({ area: page }: { area: AppArea }) {
   // Its language, and the route its links to the other pages keep.
   useEffect(() => {
     if (!shown || state !== 'read') return;
-    linkPages(getLanguage(), hash);
+    linkPages(address.language, hash);
     for (const article of host.current!.children)
       article.toggleAttribute(
         'hidden',
-        article.id !== `${page}-${getLanguage()}`,
+        article.id !== partId(page, getLanguage()),
       );
   }, [shown, state, page, hash, written]);
   const press = (event: MouseEvent) => {

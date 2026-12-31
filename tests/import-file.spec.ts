@@ -266,7 +266,7 @@ const INVALID: [
     'Escolha um arquivo menor que 10 MB.',
   ],
 ];
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`a file that cannot be imported says why and leaves the route as it was (${language})`, async ({
     page,
   }) => {
@@ -285,7 +285,7 @@ for (const language of ['en', 'pt'] as const)
     for (const [what, chosen, message, translated] of INVALID) {
       await choose(page, chosen);
       await expect(status, what).toHaveText(
-        language === 'pt' ? translated : message,
+        language === 'pt-BR' ? translated : message,
       );
       await expect(status).toHaveClass(/error/);
       // Its error alone: no notice of the import before.
@@ -525,7 +525,7 @@ for (const [width, height] of [
   [1280, 800],
   [1920, 1080],
 ])
-  for (const language of ['en', 'pt'])
+  for (const language of ['en-US', 'pt-BR'])
     test(`Import fits before and after a file at ${width}x${height} in ${language}`, async ({
       page,
     }) => {
@@ -564,11 +564,12 @@ for (const [width, height] of [
         const openBox = (await openImport.boundingBox())!;
         await page.locator('#panel-toggle').click();
         const action = page.locator('.import-button');
-        const label = language === 'pt' ? 'Importar arquivo' : 'Import a file';
+        const label =
+          language === 'pt-BR' ? 'Importar arquivo' : 'Import a file';
         await expect(action).toHaveText(label);
         await expect(page.locator('#import')).toHaveAccessibleName(label);
         await expect(page.locator('#peek-status')).toHaveText(
-          language === 'pt'
+          language === 'pt-BR'
             ? 'Defina o início e o destino.'
             : 'Set your start and destination.',
         );
@@ -607,7 +608,7 @@ for (const [width, height] of [
       );
       await expect(page.locator('#points li')).toHaveCount(50);
       await expect(page.locator('#summary-notes p')).toHaveText(
-        language === 'pt'
+        language === 'pt-BR'
           ? [
               '1 ponto longe da trilha não foi importado.',
               '29 pontos além do limite de 50 pontos não foram importados.',
@@ -622,7 +623,7 @@ for (const [width, height] of [
 
 // While a file is read, which holds the page still when it is a long one, the
 // status says so.
-const READING = { en: 'Reading file…', pt: 'Lendo arquivo…' };
+const READING = { 'en-US': 'Reading file…', 'pt-BR': 'Lendo arquivo…' };
 /** Where the status is seen: on the handle of a phone's sheet, or in the
  * panel. */
 const statusSeen = async (page: Page) =>
@@ -714,10 +715,10 @@ for (const [device, viewport] of [
         .poll(async () => (await reading(page)).documents.length)
         .toBe(i + 1);
       const { words, task } = (await reading(page)).documents[i];
-      expect(words, chosen.name).toBe(READING.en);
+      expect(words, chosen.name).toBe(READING['en-US']);
       // In a task of its own: a frame's callback runs before its painting.
       expect(task, chosen.name).toBe('TimerHandler:setTimeout');
-      await expect(page.locator('#status')).not.toHaveText(READING.en);
+      await expect(page.locator('#status')).not.toHaveText(READING['en-US']);
     }
     await expect(page.locator('#activity-replay')).toBeVisible();
   });
@@ -738,7 +739,7 @@ for (const [way, chosen] of [
     await expect(page.locator('#route-name')).toHaveValue(NAME);
     await expect(page.locator('#status')).toHaveText('Route ready.');
     expect((await reading(page)).frames.slice(-2)).toEqual([
-      READING.en,
+      READING['en-US'],
       'Route ready.',
     ]);
   });
@@ -756,7 +757,7 @@ test('a file chosen before React says that it is read, once the app takes it', a
   await expect(page.locator('#route-name')).toHaveValue(NAME);
   await expect
     .poll(async () => (await reading(page)).documents.map((d) => d.words))
-    .toEqual([READING.en]);
+    .toEqual([READING['en-US']]);
   await expect(page.locator('#status')).toHaveText('Route ready.');
 });
 
@@ -774,7 +775,7 @@ test('no ending of a file leaves the words that it is read', async ({
   for (const [what, chosen, message] of INVALID) {
     await choose(page, chosen);
     if (chosen.buffer.length <= 10_000_000) {
-      await expect(status, what).toHaveText(READING.en);
+      await expect(status, what).toHaveText(READING['en-US']);
       await expect(status, what).not.toHaveClass(/error/);
       await come(page);
     }
@@ -782,7 +783,7 @@ test('no ending of a file leaves the words that it is read', async ({
   }
   // Another in its place, refused at once: the first one says nothing more.
   await choose(page, ARCH);
-  await expect(status).toHaveText(READING.en);
+  await expect(status).toHaveText(READING['en-US']);
   const [, large, tooLarge] = INVALID.at(-1)!;
   await choose(page, large);
   await expect(status).toHaveText(tooLarge);
@@ -793,7 +794,7 @@ test('no ending of a file leaves the words that it is read', async ({
 
   // An edit meanwhile says its own; the file, once it comes, replaces it.
   await choose(page, ARCH);
-  await expect(status).toHaveText(READING.en);
+  await expect(status).toHaveText(READING['en-US']);
   await page.locator('#reverse').click();
   await expect(status).toHaveText(/^Route ready\./);
   await come(page);
@@ -802,7 +803,7 @@ test('no ending of a file leaves the words that it is read', async ({
 
   // Locked meanwhile: the route stays, and that is what is said.
   await choose(page, file('dip.gpx', gpx([NEW_ROAD], 'Dip')));
-  await expect(status).toHaveText(READING.en);
+  await expect(status).toHaveText(READING['en-US']);
   await pressMapTool(page, 'lock');
   await come(page);
   await expect(status).toHaveText('Route locked. Unlock editing to change it.');
@@ -818,13 +819,13 @@ test('an edit while a file is held says its own, and the words come back before 
   await plan(page, encodeState(EDITED));
   await routeReady(page);
   await choose(page, ARCH);
-  await expect(page.locator('#status')).toHaveText(READING.en);
+  await expect(page.locator('#status')).toHaveText(READING['en-US']);
   await page.locator('#reverse').click();
   await expect(page.locator('#status')).toHaveText(/^Route ready\./);
   await come(page);
   await expect
     .poll(async () => (await reading(page)).documents.map((d) => d.words))
-    .toEqual([READING.en]);
+    .toEqual([READING['en-US']]);
 });
 
 test('a file replaced while its words wait for a frame leaves no step of Undo', async ({
@@ -878,12 +879,12 @@ for (const [when, hiddenFirst] of [
       await setHidden(page, true);
     }
     await choose(page, ARCH);
-    await expect(page.locator('#status')).toHaveText(READING.en);
+    await expect(page.locator('#status')).toHaveText(READING['en-US']);
     if (!hiddenFirst) await noFrames(page);
     await come(page);
     if (!hiddenFirst) {
       await page.waitForTimeout(300);
-      await expect(page.locator('#status')).toHaveText(READING.en);
+      await expect(page.locator('#status')).toHaveText(READING['en-US']);
       await setHidden(page, true);
     }
     await expect(page.locator('#route-name')).toHaveValue(NAME);
@@ -902,26 +903,28 @@ for (const [device, viewport] of [
     await plan(page);
     await hearPage(page);
     await choose(page, ARCH);
-    await expect.poll(() => said(page)).toEqual([READING.en]);
+    await expect.poll(() => said(page)).toEqual([READING['en-US']]);
     await come(page);
     await expect.poll(() => said(page)).toContain(NOTICE);
     await settled(page);
     const heard = await said(page);
-    expect(heard.filter((words) => words === READING.en)).toHaveLength(1);
+    expect(heard.filter((words) => words === READING['en-US'])).toHaveLength(1);
     expect(heard.filter((words) => words === NOTICE)).toHaveLength(1);
     // One that fails: its words, then why.
     const [, chosen, message] = INVALID[0];
     await choose(page, chosen);
-    await expect.poll(async () => (await said(page)).at(-1)).toBe(READING.en);
+    await expect
+      .poll(async () => (await said(page)).at(-1))
+      .toBe(READING['en-US']);
     await come(page);
     await expect.poll(async () => (await said(page)).at(-1)).toBe(message);
     expect((await said(page)).slice(heard.length)).toEqual([
-      READING.en,
+      READING['en-US'],
       message,
     ]);
   });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`the words that a file is read show whole at every width (${language})`, async ({
     page,
   }) => {

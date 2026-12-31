@@ -8,7 +8,14 @@ import {
 import { DEFAULT_WEATHER_URL } from '../open-meteo-budget';
 import { trackLanguage, trackPreference } from '../analytics';
 import { byId } from '../dom';
-import { getLanguage, t, type Language } from '../i18n';
+import {
+  getLanguage,
+  languageName,
+  languages,
+  locale,
+  t,
+  type Language,
+} from '../i18n';
 import { mapServiceUrl } from '../map-services';
 import { navigationSwitches } from '../navigation-settings';
 import {
@@ -35,7 +42,6 @@ import { takeChosen } from './first-words';
 import { Icon } from './Icon';
 import { speak } from './language';
 import { backup } from './backup';
-import { locale } from './locale';
 import { wireSwitches } from './on-demand';
 import { device, map, planner } from './sessions';
 import { useStore, useTaken } from './use-store';
@@ -141,10 +147,11 @@ function General() {
           id="language"
           label="Language"
           value={getLanguage()}
-          options={[
-            { value: 'en', text: 'English', lang: 'en' },
-            { value: 'pt', text: 'Português', lang: 'pt' },
-          ]}
+          options={languages.map((language) => ({
+            value: language,
+            text: languageName(language),
+            lang: language,
+          }))}
           choose={(language) => {
             trackLanguage(language);
             speak(language, true);

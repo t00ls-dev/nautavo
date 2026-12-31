@@ -145,7 +145,7 @@ it('does not classify unavailable or invalid wind speed', () => {
   for (const speed of [null, NaN, -1])
     expect(windStrength(speed)).toBe('unknown');
 });
-afterEach(() => setLanguage('en'));
+afterEach(() => setLanguage('en-US'));
 it.each([
   [[1], 'Headwind', 'Light headwind', 'Vento contra fraco'],
   [[42], 'Headwind', 'Strong headwind', 'Vento contra forte'],
@@ -190,7 +190,7 @@ it.each([
 ] as const)('says the wind of %j, %s, in words', (speeds, relation, en, pt) => {
   const text = windText([...speeds], relation);
   expect(text).toBe(en);
-  setLanguage('pt');
+  setLanguage('pt-BR');
   expect(t(text)).toBe(pt);
 });
 it.each([

@@ -193,7 +193,7 @@ test('credit and help links preserve a route in the app; modal translates and fo
   await toggle.click();
   await expect(dialog).not.toContainText('EOX');
   await page.keyboard.press('Escape');
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await expect(toggle).toHaveAccessibleName('Créditos do mapa');
   await page.locator('#layers-toggle').click();
   await page.locator('[data-layer=satellite]').click();
@@ -205,7 +205,7 @@ test('credit and help links preserve a route in the app; modal translates and fo
   await expect(dialog).toContainText('© colaboradores do OpenStreetMap');
   await dialog.getByRole('button', { name: 'Fechar', exact: true }).click();
   await expect(toggle).toBeFocused();
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await expect(toggle).toHaveAccessibleName('Map credits');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await toggle.click();
@@ -347,7 +347,7 @@ for (const height of [604, 632])
 // A route colored by grade: closed, its legend shares the row above the
 // sheet with the credits, so closing it shows again only once the sheet is
 // measured closed and the credits are back in the corner, never under them.
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`the grade legend shows again clear of the credits as the sheet closes at 320×568 in ${language}`, async ({
     page,
   }) => {

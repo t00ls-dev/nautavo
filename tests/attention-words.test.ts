@@ -11,7 +11,7 @@ const nothingFound = {
 
 it('names the dark as checked only when a departure gave daylight (#449)', () => {
   const words = (daylight: boolean) =>
-    attentionWords({ ...nothingFound, daylight }, 'en');
+    attentionWords({ ...nothingFound, daylight }, 'en-US');
   expect(words(false)).toEqual({
     facts: [],
     lines: ['No steep or unpaved stretch on this route.'],

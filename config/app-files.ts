@@ -1,5 +1,10 @@
 import path from 'node:path';
 import type { EnvironmentOptions, Plugin } from 'vite';
+import {
+  KEPT_AHEAD,
+  translatedLanguages,
+  type TranslatedLanguage,
+} from '../src/languages.ts';
 
 // The files the site's pages load: which modules each has, their names and the
 // order in which the app's page asks for them (docs/ARCHITECTURE.md, The
@@ -31,7 +36,7 @@ const mapStyle = (): Plugin => ({
       : undefined,
 });
 
-const WORDS = source('i18n.ts');
+const I18N = source('i18n.ts');
 /** The scripts of the site's pages: the app's, the one of the pages of text
  * and the one of the page not found. */
 const ENTRIES = {
@@ -39,24 +44,26 @@ const ENTRIES = {
   help: source('help.ts'),
   notFound: source('not-found.ts'),
 };
+/** The words of the app in `language`. */
+const wordsOf = (language: TranslatedLanguage) =>
+  source(`translations/${language}/app.ts`);
 /**
- * Leaves the words in Portuguese to who asks for them: the pages of text, as
- * they load, and the app (src/app/words.ts). Any other module gets what
- * src/i18n.ts has besides them.
+ * Leaves the words of every language out of what a page loads: src/i18n.ts is
+ * there all it has besides them. The app brings those of one language at a
+ * time (src/app/words.ts); the other pages have in their HTML the few that
+ * their script writes (src/page-words.ts).
  */
-const WITH_WORDS = [source('app/words.ts'), ENTRIES.help, ENTRIES.notFound];
 const wordsApart = (): Plugin => ({
   name: 'words-apart',
   enforce: 'pre',
   applyToEnvironment: ({ name }) => name === 'client',
   async resolveId(id, importer, options) {
-    if (!id.endsWith('/i18n') || WITH_WORDS.includes(importer!))
-      return undefined;
+    if (!id.endsWith('/i18n')) return undefined;
     const found = await this.resolve(id, importer, {
       ...options,
       skipSelf: true,
     });
-    return found?.id === WORDS ? source('language.ts') : undefined;
+    return found?.id === I18N ? source('language.ts') : undefined;
   },
 });
 
@@ -106,6 +113,12 @@ const wholeParts = (): Plugin => ({
  * few hundred bytes. The first that needs a module has it.
  */
 const PARTS = {
+  ...Object.fromEntries(
+    translatedLanguages.map((language) => [
+      `i18n-${language}`,
+      [wordsOf(language)],
+    ]),
+  ),
   rest: [source('app/parts/rest.ts')],
   navigation: [source('app/parts/navigation-ui.ts')],
   forecast: [source('session/forecast.ts')],
@@ -115,7 +128,7 @@ const PARTS = {
 };
 
 /** The files that pages of text load too, not only the app. */
-const SHARED = ['base', 'i18n', 'site'];
+const SHARED = ['base', 'site'];
 /** All that load before the script of a page runs, but React's. */
 const FIRST = [...SHARED, 'core', 'start'];
 interface Graph {
@@ -126,10 +139,9 @@ interface Graph {
  * of the scripts have it: `base` with the one of the page not found, which
  * all have, `site` with the one of the pages of text, which the app has too,
  * and with the app's alone `start`, what only React's app is, and `core`, what
- * it does with the modules of src/. The words are apart (`wordsApart`).
+ * it does with the modules of src/.
  */
 const firstFile = (id: string, graph: Graph): string | null => {
-  if (id === WORDS) return 'i18n';
   const has = (entry: string) => {
     const reached = new Set([entry]);
     for (const module of reached)
@@ -153,8 +165,7 @@ const firstFile = (id: string, graph: Graph): string | null => {
 /** What follows the app's own files, for src/app/first.ts to ask for while
  * they come. */
 const following = (accounts: boolean) => ({
-  dictionary: [WORDS],
-  next: PARTS.rest,
+  next: [...KEPT_AHEAD.map(wordsOf), ...PARTS.rest],
   navigation: PARTS.navigation,
   soon: [...PARTS.forecast, source('sync.ts')],
   map: [
@@ -171,7 +182,10 @@ const following = (accounts: boolean) => ({
 export type PageFiles = Record<
   'help' | 'notFound' | 'app' | keyof ReturnType<typeof following>,
   string[]
->;
+> & {
+  /** The words of the app in each language. */
+  dictionaries: Record<TranslatedLanguage, string>;
+};
 /**
  * Tells `found` what the script of each page imports, all of which it loads
  * before it runs, and the files of `following`, for config/pages.ts to write
@@ -218,18 +232,16 @@ const pageFiles = (
         );
       const app = page(ENTRIES.app);
       const named = new Set(app);
+      const fileOf = (module: string) => {
+        const chunk = chunks.find(({ moduleIds }) =>
+          moduleIds.some((id) => id.endsWith(module)),
+        );
+        if (!chunk) throw new Error(`No file of the app has ${module}.`);
+        return chunk.fileName;
+      };
       /** Those of `modules`, less all named before them. */
       const files = (modules: string[]) => {
-        const those = whole(
-          modules.map((module) => {
-            const chunk = chunks.find(({ moduleIds }) =>
-              moduleIds.some((id) => id.endsWith(module)),
-            );
-            if (!chunk) throw new Error(`No file of the app has ${module}.`);
-            return chunk.fileName;
-          }),
-          named,
-        );
+        const those = whole(modules.map(fileOf), named);
         those.forEach((file) => named.add(file));
         return those;
       };
@@ -237,12 +249,18 @@ const pageFiles = (
         help: [...page(ENTRIES.help)],
         notFound: [...page(ENTRIES.notFound)],
         app: [...app],
+        dictionaries: Object.fromEntries(
+          translatedLanguages.map((language) => [
+            language,
+            fileOf(wordsOf(language)),
+          ]),
+        ) as PageFiles['dictionaries'],
         ...(Object.fromEntries(
           Object.entries(following(accounts)).map(([name, modules]) => [
             name,
             [...files(modules)],
           ]),
-        ) as Omit<PageFiles, 'help' | 'notFound' | 'app'>),
+        ) as Omit<PageFiles, 'help' | 'notFound' | 'app' | 'dictionaries'>),
       });
     },
   },

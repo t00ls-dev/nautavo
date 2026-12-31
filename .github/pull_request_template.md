@@ -13,7 +13,7 @@ Related issue: <!-- #123, or "none" -->
 - [ ] CI: this pull request's run, with the complete unit and browser suites, passes (or say what failed or is still running).
 - Manual testing, if applicable: <!-- what was checked and the result -->
 
-- [ ] UI text changes are in `src/i18n.ts`, checked in both language directions (or not applicable).
+- [ ] UI text changes are in `src/translations/`, checked in both language directions (or not applicable).
 - [ ] The README is updated and the help (`src/articles/help/`) reflects any behavior change (or not applicable).
 - [ ] User-visible changes have an entry in `CHANGELOG.md`, and those that meet the criteria of `docs/INTERFACE.md` (What the public site says) also one in both languages of What's new (`src/articles/changelog/`) (or not applicable).
 - [ ] SEO checked: metadata in both languages, `src/seo.ts`, sitemap entries and `lastmod`, still accurate for this change (or not applicable; say why it changed or not).

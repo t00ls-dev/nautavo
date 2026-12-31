@@ -4,6 +4,7 @@
 // the browser tests of the sync. No test framework is imported, so both
 // Vitest and Playwright can use it.
 import { readdir, readFile } from 'node:fs/promises';
+import type { Language } from '../src/languages';
 import { getPlatformProxy } from 'wrangler';
 import type { AccountEnv, ExecutionContext } from '../src/account-env';
 import { TURNSTILE_URL } from '../src/account';
@@ -13,12 +14,7 @@ import {
   DELETION_PATH,
   TURNSTILE_HEADER,
 } from '../src/account-format';
-import {
-  RESEND_URL,
-  sendCode,
-  type CodeFor,
-  type EmailLanguage,
-} from '../src/account-email';
+import { RESEND_URL, sendCode, type CodeFor } from '../src/account-email';
 import worker from '../src/worker';
 import { onPreview } from './preview-env';
 
@@ -203,7 +199,7 @@ export const passCodeWait = () =>
 /** The code of the last email sent. */
 export const lastCode = () => /\b(\d{6})\b/.exec(sent.at(-1)!.text)![1];
 /** The email of the code 012345, as Resend is asked to send it. */
-export async function emailOf(why: CodeFor, language: EmailLanguage) {
+export async function emailOf(why: CodeFor, language: Language) {
   const { EMAIL_FROM, RESEND_API_KEY } = env;
   await sendCode(
     RESEND_API_KEY,
@@ -222,7 +218,7 @@ export const askDeletionCode = (
   {
     email = 'ana@example.com',
     token = PASS,
-    language = 'en',
+    language = 'en-US',
     on,
   }: {
     email?: string | undefined;

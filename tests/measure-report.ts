@@ -22,7 +22,8 @@ function quantile(values: readonly number[], at: number): number {
   const [low, high] = [sorted[Math.floor(i)], sorted[Math.ceil(i)]];
   return low + (high - low) * (i % 1);
 }
-const ms = (n: number) => Math.round(n).toLocaleString('en').replace('-0', '0');
+const ms = (n: number) =>
+  Math.round(n).toLocaleString('en-US').replace('-0', '0');
 const kb = (bytes: number) => (bytes / 1000).toFixed(1);
 
 /** The results that `of` gives the same name, in the order they came. */

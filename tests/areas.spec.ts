@@ -109,8 +109,8 @@ const planner = (page: Page) =>
   });
 
 for (const { width, height, language } of [
-  { width: 390, height: 844, language: 'pt' },
-  { width: 1280, height: 560, language: 'en' },
+  { width: 390, height: 844, language: 'pt-BR' },
+  { width: 1280, height: 560, language: 'en-US' },
 ] as const)
   test(`every area and back to Plan keep the route, its link, the map and the panel's scroll, asking nothing, at ${width} px (${language})`, async ({
     page,
@@ -216,7 +216,7 @@ test('opening a saved route asks first only when unsaved work would be lost, and
   await expect.poll(() => page.evaluate(() => location.hash)).toBe(edited.hash);
 });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`Open another route? has two buttons of one width, 8 px apart, at every size in ${language}`, async ({
     page,
   }) => {
@@ -359,7 +359,7 @@ test('outside Plan the map on a wide screen stays in view but takes no tap, and 
   });
   await mockRouting(page.context());
   await page.goto(twoPointLink());
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
   await mapIdle(page);
   const before = await planner(page);
@@ -411,7 +411,7 @@ const navProblems = (page: Page) =>
   });
 
 for (const width of [320, 360, 390, 430])
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`the bar keeps every word whole and covers nothing at ${width} px (${language})`, async ({
       page,
     }) => {
@@ -506,7 +506,7 @@ for (const { width, height, notch, light, now } of [
       ).set({ ...NO_INSETS, left: notch, right: notch, bottom });
     // The base map's style fails, so its notice shows too.
     await page.route('https://tiles.openfreemap.org/**', (r) => r.abort());
-    await routed(page, 'pt');
+    await routed(page, 'pt-BR');
     await expect(page.locator('#map-no-style')).toBeVisible();
     const clear = async () => {
       expect(await navProblems(page)).toEqual([]);
@@ -577,7 +577,7 @@ test.describe('on a small phone held sideways with a notch', () => {
       await (
         await safeArea(page)
       ).set({ ...NO_INSETS, left: 50, right: 50, bottom: 21 });
-      await routed(page, 'pt');
+      await routed(page, 'pt-BR');
       const card = page.locator('#attention-alert');
       await expect(card).toContainText('Atenção');
       const dark = card.getByText('no escuro');
@@ -642,7 +642,7 @@ test('turning the phone and changing area keep the draft and route nothing again
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await routed(page, 'pt');
+  await routed(page, 'pt-BR');
   // An unsaved change: the destination typed anew and routed.
   const own = ownRequests(page, -43.2);
   await page.locator('#location-1').fill('-22.92, -43.20');
@@ -678,7 +678,7 @@ test("the bar takes the home indicator safe area and the wide screen has a rail 
   await page.setViewportSize({ width: 390, height: 844 });
   const insets = await safeArea(page);
   await insets.set({ ...NO_INSETS, top: 47, bottom: 34 });
-  await routed(page, 'pt');
+  await routed(page, 'pt-BR');
   const nav = (await page.locator('#app-nav').boundingBox())!;
   const button = (await page.locator('#nav-plan').boundingBox())!;
   expect(nav.y + nav.height).toBeCloseTo(844, 0);
@@ -776,7 +776,7 @@ const addressOf = (page: Page) => {
   return { pathname, search, hash };
 };
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`the root goes to Plan with the language and the route of an old link, in ${language}`, async ({
     page,
   }) => {
@@ -798,7 +798,7 @@ for (const { width, height } of [
       page,
     }) => {
       await page.setViewportSize({ width, height });
-      const { search, hash } = new URL(twoPointLink('pt'));
+      const { search, hash } = new URL(twoPointLink('pt-BR'));
       const shown = async () => {
         await expect(page.locator('body')).toHaveAttribute('data-area', area);
         await expect(page.locator(`#nav-${area}`)).toHaveAttribute(
@@ -850,7 +850,7 @@ for (const { width, height } of [
     page,
   }) => {
     await page.setViewportSize({ width, height });
-    await routed(page, 'pt');
+    await routed(page, 'pt-BR');
     const route = new URL(page.url()).hash;
     /** The mark and the name of each brand a finger can reach, once drawn: an
      * image not drawn yet has the proportion of its attributes, not its own. */
@@ -921,7 +921,7 @@ for (const { width, height } of [
     await page.mouse.wheel(0, 400);
     expect(await brands(), 'scrolled').toEqual(plan);
     expect(await placed(), 'scrolled').toEqual(['account-area null']);
-    await page.goto(`${base}account?lang=pt`);
+    await page.goto(`${base}account?lang=pt-BR`);
     await expect(page.locator('body')).toHaveAttribute('data-area', 'account');
     expect(await brands(), 'at its address').toEqual(plan);
     expect(await placed(), 'at its address').toEqual(['account-area null']);
@@ -1034,17 +1034,17 @@ test('a control focused on the way between areas has a ring from the keyboard on
 test('My account at its address opens Plan in a build without accounts', async ({
   page,
 }) => {
-  await page.goto(`${previewBase}account?lang=pt`);
+  await page.goto(`${previewBase}account?lang=pt-BR`);
   await expect(page.locator('body')).toHaveAttribute('data-area', 'plan');
   await expect(page.locator('#nav-account')).toBeHidden();
-  await expect(page).toHaveURL(/\/plan\?lang=pt/);
+  await expect(page).toHaveURL(/\/plan\?lang=pt-BR/);
 });
 
 test('Back and Forward go over the areas shown, the route on screen kept and nothing asked again', async ({
   page,
 }) => {
   const own = ownRequests(page);
-  await routed(page, 'pt');
+  await routed(page, 'pt-BR');
   await own;
   const before = await planner(page);
   const requests = requestsTo(page, LOOKUPS);
@@ -1054,7 +1054,7 @@ test('Back and Forward go over the areas shown, the route on screen kept and not
   const at = async (area: AppArea) => {
     await expect(page.locator('body')).toHaveAttribute('data-area', area);
     await expect(page).toHaveURL(
-      `${base}${area}?lang=pt${(await planner(page)).hash}`,
+      `${base}${area}?lang=pt-BR${(await planner(page)).hash}`,
     );
   };
   const path = ['saved', 'account', 'settings', 'plan'] as const;
@@ -1097,7 +1097,7 @@ test('Back and Forward go over the areas shown, the route on screen kept and not
 test('a route link followed in the page opens its route, and Back the one before it', async ({
   page,
 }) => {
-  await routed(page, 'pt');
+  await routed(page, 'pt-BR');
   const first = (await planner(page)).fields;
   await openArea(page, 'saved');
   await openArea(page, 'plan');
@@ -1121,12 +1121,12 @@ test('each area of the navigation is a link to its address, which a new tab open
   context,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await routed(page, 'pt');
+  await routed(page, 'pt-BR');
   const { hash } = await planner(page);
   for (const area of AREAS)
     await expect(page.locator(`#nav-${area}`)).toHaveJSProperty(
       'href',
-      `${base}${area}?lang=pt${hash}`,
+      `${base}${area}?lang=pt-BR${hash}`,
     );
   const [apart] = await Promise.all([
     context.waitForEvent('page'),
@@ -1138,8 +1138,8 @@ test('each area of the navigation is a link to its address, which a new tab open
 });
 
 for (const [language, chosen] of [
-  ['pt', 'Lupa'],
-  ['en', 'Magnifier'],
+  ['pt-BR', 'Lupa'],
+  ['en-US', 'Magnifier'],
 ] as const)
   test(`a reload in Settings keeps its choices in the page's language, in ${language}`, async ({
     page,
@@ -1187,7 +1187,7 @@ test.describe('by touch', () => {
       page,
     }) => {
       const own = ownRequests(page);
-      await routed(page, 'pt');
+      await routed(page, 'pt-BR');
       await own;
       const before = await planner(page);
       const press = await onScreenKeyboard(page);
@@ -1335,7 +1335,7 @@ test.describe('by touch', () => {
       page,
     }) => {
       const own = ownRequests(page);
-      await routed(page, 'pt');
+      await routed(page, 'pt-BR');
       await own;
       await draftPutDown(page);
       const before = await planner(page);
@@ -1363,7 +1363,7 @@ test.describe('by touch', () => {
     test(`the first tap after a keyboard is put down opens More and leaves it open (${sent})`, async ({
       page,
     }) => {
-      await routed(page, 'pt');
+      await routed(page, 'pt-BR');
       await draftPutDown(page);
       if (sent === 'a whole tap') await page.locator('#nav-more').tap();
       else await touchesOnly(page, '#nav-more');
@@ -1384,7 +1384,7 @@ test.describe('by touch', () => {
       page,
     }) => {
       await (await safeArea(page)).set({ ...NO_INSETS, bottom: 34 });
-      await routed(page, 'pt');
+      await routed(page, 'pt-BR');
       await draftPutDown(page);
       await touchesOnly(page, '#nav-saved', kind);
       expect(await clicks(page)).toBe(0);
@@ -1398,7 +1398,7 @@ test.describe('by touch', () => {
   test('touches on the navigation are left to the browser unless a keyboard was just put down, and a press with no touch still works after it', async ({
     page,
   }) => {
-    await routed(page, 'pt');
+    await routed(page, 'pt-BR');
     const email = await emailField(page);
     await countClicks(page);
     // No field in use, then one in focus that brought up no keyboard.
@@ -1423,7 +1423,7 @@ test.describe('by touch', () => {
     test(`one tap on Saved as the keyboard goes down shows Saved (${delay} ms after the field is left)`, async ({
       page,
     }) => {
-      await routed(page, 'pt');
+      await routed(page, 'pt-BR');
       const email = await emailField(page);
       const press = await onScreenKeyboard(page);
       const saved = (await page.locator('#nav-saved').boundingBox())!;
@@ -1444,7 +1444,7 @@ test.describe('by touch', () => {
   test('leaving Settings from the language list keeps the language and does not go back into the list', async ({
     page,
   }) => {
-    await routed(page, 'pt');
+    await routed(page, 'pt-BR');
     await openArea(page, 'settings');
     const language = page.locator('#language');
     await language.focus();
@@ -1452,7 +1452,7 @@ test.describe('by touch', () => {
     await expect(page.locator('#saved-title')).toBeFocused();
     await openArea(page, 'settings');
     await expect(page.locator('#settings-title')).toBeFocused();
-    await expect(language).toHaveValue('pt');
+    await expect(language).toHaveValue('pt-BR');
     await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   });
 });
@@ -1464,7 +1464,7 @@ for (const { width, height } of [
   { width: 640, height: 900 },
   { width: 700, height: 320 },
 ])
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`More opens its menu whole, in order, and closes it at ${width}×${height} (${language})`, async ({
       page,
     }) => {
@@ -1476,10 +1476,10 @@ for (const { width, height } of [
       const menu = page.locator('#more-menu');
       await expect(more.locator('.icon-more')).toBeVisible();
       await expect(more.locator('.button-label')).toBeVisible();
-      await expect(more).toHaveText(language === 'pt' ? 'Mais' : 'More');
+      await expect(more).toHaveText(language === 'pt-BR' ? 'Mais' : 'More');
       await more.click();
       const words =
-        language === 'pt'
+        language === 'pt-BR'
           ? ['Ajustes', 'Ajuda', 'Novidades']
           : ['Settings', 'Help', "What's new"];
       const choices = menu.locator(':is(button, a):visible');
@@ -1552,7 +1552,7 @@ test.describe('an open More holds the page behind it', () => {
     { width: 390, height: 844 },
     { width: 568, height: 320 },
   ])
-    for (const language of ['en', 'pt'] as const)
+    for (const language of ['en-US', 'pt-BR'] as const)
       test(`focus and screen readers reach only its options and More at ${width}×${height} (${language})`, async ({
         page,
       }) => {
@@ -1562,7 +1562,7 @@ test.describe('an open More holds the page behind it', () => {
         await tapMore(page);
         await expect(page.locator('#more-settings')).toBeFocused();
         const names =
-          language === 'pt'
+          language === 'pt-BR'
             ? ['Mais', 'Ajustes', 'Ajuda', 'Novidades']
             : ['More', 'Settings', 'Help', "What's new"];
         expect(await reachedControls(page)).toEqual(names);
@@ -1714,14 +1714,14 @@ for (const [width, height] of [
   [1024, 600],
   [1280, 800],
 ])
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`the rail has every place once, whole, and no More at ${width}×${height} (${language})`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height });
       await routed(page, language);
       await expect(page.locator('#app-nav :is(button, a):visible')).toHaveText(
-        language === 'pt'
+        language === 'pt-BR'
           ? [
               'Planejar',
               'Salvos',
@@ -1744,7 +1744,7 @@ test('Plan holds neither the saved lists nor the links of More, and a point stil
     viewport: { width: 390, height: 844 },
     rows: { favorites: [favorite('Corner bakery')] },
   });
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await expect(page.locator('#sheet details')).not.toHaveCount(0);
   for (const gone of [
     '#saved-list',
@@ -1826,9 +1826,9 @@ test('My account that fails to load says so under its title and loads when enter
   await expect(page.locator('#account-offline')).toBeEmpty();
 });
 
-for (const language of ['en', 'pt'] as const) {
+for (const language of ['en-US', 'pt-BR'] as const) {
   const offline =
-    language === 'pt'
+    language === 'pt-BR'
       ? 'Isto precisa de conexão. Tente de novo quando a conexão voltar.'
       : 'This needs a connection. Try again when you are back online.';
   test(`a part loaded ahead that fails says so only once it is asked for, in ${language} (#563)`, async ({

@@ -3,7 +3,7 @@ import { localDateTime } from '../../departure-time';
 import { trackPreference } from '../../analytics';
 import { attentionWords } from '../../attention-words';
 import { keepInPlace } from '../../field-place';
-import { t } from '../../i18n';
+import { locale, t } from '../../i18n';
 import type { IconName } from '../../icons';
 import { tripLine } from '../../summary-words';
 import {
@@ -15,7 +15,6 @@ import {
 } from '../../travel-time';
 import { distanceLabel, withUnit } from '../../units';
 import { Icon } from '../Icon';
-import { locale } from '../locale';
 import { analyses, device, planner } from '../sessions';
 import { useNativeChange } from '../use-native-change';
 import { useStore } from '../use-store';

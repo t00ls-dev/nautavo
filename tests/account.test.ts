@@ -188,13 +188,13 @@ describe('account routes', () => {
     expect(sent[0].subject).toBe(
       `${lastCode()} é o seu código de verificação do Nautavo`,
     );
-    expect(sent[0].html).toContain('lang="pt"');
+    expect(sent[0].html).toContain('lang="pt-BR"');
   });
 
   it('write the email to read whole with images blocked, without links, scripts or tracking', async () => {
     for (const [language, accept, expiry] of [
-      ['en', 'en', 'It expires in 10 minutes and works once.'],
-      ['pt', 'pt-BR', 'Ele vale por 10 minutos e funciona uma vez.'],
+      ['en-US', 'en-US', 'It expires in 10 minutes and works once.'],
+      ['pt-BR', 'pt-BR', 'Ele vale por 10 minutos e funciona uma vez.'],
     ] as const) {
       sent.length = 0;
       await passCodeWait();
@@ -211,7 +211,7 @@ describe('account routes', () => {
       for (const body of [html, text]) {
         expect(body).toContain(expiry);
         expect(body).toContain(
-          language === 'pt'
+          language === 'pt-BR'
             ? 'Se você não pediu, ignore este e-mail.'
             : 'If you did not ask for it, ignore this email.',
         );
@@ -235,7 +235,7 @@ describe('account routes', () => {
   it.each([
     {
       why: 'sign-in',
-      language: 'en',
+      language: 'en-US',
       subject: '012345 is your Nautavo verification code',
       purpose: 'Your verification code to sign in to Nautavo:',
       lead: "Enter this code on Nautavo's sign-in screen.",
@@ -245,7 +245,7 @@ describe('account routes', () => {
     },
     {
       why: 'sign-in',
-      language: 'pt',
+      language: 'pt-BR',
       subject: '012345 é o seu código de verificação do Nautavo',
       purpose: 'Seu código de verificação para entrar no Nautavo:',
       lead: 'Digite este código na tela de entrada do Nautavo.',
@@ -255,7 +255,7 @@ describe('account routes', () => {
     },
     {
       why: 'deletion',
-      language: 'en',
+      language: 'en-US',
       subject:
         '012345 is your verification code to delete your Nautavo account',
       purpose: 'Your verification code to delete your Nautavo account:',
@@ -267,7 +267,7 @@ describe('account routes', () => {
     },
     {
       why: 'deletion',
-      language: 'pt',
+      language: 'pt-BR',
       subject:
         '012345 é o código de verificação para excluir sua conta do Nautavo',
       purpose: 'Seu código de verificação para excluir sua conta do Nautavo:',

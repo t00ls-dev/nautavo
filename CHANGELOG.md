@@ -12,6 +12,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Changed
 
+- The addresses in Portuguese now end in `?lang=pt-BR`, and English is `?lang=en-US` where an address needs to say it. `?lang=pt` and `?lang=en` no longer choose the language: those links open the same page and the same route, in the language of the route's link, of your Settings or of your device. The language you chose stays.
 - When signing in, every whole code signs you in at its sixth digit, typed or pasted, also after one was refused. Confirm code left the sign-in, and Paste code left My account; pasting in the boxes works as before. New code has an icon, and no box around it until it is pressed.
 - When deleting the account, a whole code is checked by itself too, with no Confirm code. It only opens the last step: nothing is deleted before you type DELETE and tap Delete account.
 - Help is about a quarter of its earlier length: what each part does and how to use it, in short answers and lists. Its addresses are the same, and Open source is now Credits and licenses.

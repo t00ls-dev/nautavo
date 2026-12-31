@@ -1,9 +1,8 @@
 import { useLayoutEffect } from 'react';
 import { activitySummary } from '../../activity-summary';
-import { t } from '../../i18n';
+import { locale, t } from '../../i18n';
 import { Icon } from '../Icon';
 import { importAsRoute } from '../import-route';
-import { locale } from '../locale';
 import { shareImage } from '../on-demand';
 import { activity, device, planner } from '../sessions';
 import { useStore } from '../use-store';

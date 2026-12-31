@@ -19,10 +19,10 @@ const elevationOpen = async (page: Page) => {
 };
 
 for (const [width, height, language, folded] of [
-  [1440, 900, 'en', []],
-  [1040, 700, 'pt', ['#fullscreen', '#fit', '#lock']],
-  [800, 600, 'en', ['#undo', '#redo', '#fullscreen', '#fit', '#lock']],
-  [1040, 520, 'pt', ['#undo', '#redo', '#fullscreen', '#fit', '#lock']],
+  [1440, 900, 'en-US', []],
+  [1040, 700, 'pt-BR', ['#fullscreen', '#fit', '#lock']],
+  [800, 600, 'en-US', ['#undo', '#redo', '#fullscreen', '#fit', '#lock']],
+  [1040, 520, 'pt-BR', ['#undo', '#redo', '#fullscreen', '#fit', '#lock']],
 ] as const)
   test(`with Elevation open every map tool and the credits show whole at ${width}x${height}`, async ({
     page,
@@ -145,13 +145,13 @@ const popupOver = (page: Page, selector: string) =>
 const whole = { covers: [], inside: true };
 
 for (const [width, height, language] of [
-  [320, 568, 'pt'],
-  [360, 740, 'en'],
-  [390, 844, 'pt'],
-  [430, 932, 'en'],
-  [740, 360, 'pt'],
-  [1040, 700, 'pt'],
-  [1440, 900, 'en'],
+  [320, 568, 'pt-BR'],
+  [360, 740, 'en-US'],
+  [390, 844, 'pt-BR'],
+  [430, 932, 'en-US'],
+  [740, 360, 'pt-BR'],
+  [1040, 700, 'pt-BR'],
+  [1440, 900, 'en-US'],
 ] as const)
   test(`a popup opens clear of what is over the map at ${width}x${height} (${language})`, async ({
     page,
@@ -189,7 +189,7 @@ for (const [width, height, language] of [
 test('the elevation of a place under the note opens in view', async ({
   page,
 }) => {
-  await openBusyMap(page, { width: 1040, height: 700, language: 'pt' });
+  await openBusyMap(page, { width: 1040, height: 700, language: 'pt-BR' });
   const map = (await page.locator('#map').boundingBox())!;
   await page.mouse.click(map.x + 260, map.y + 90, { button: 'right' });
   await page.locator('#point-menu button').first().click();
@@ -288,7 +288,7 @@ for (const [width, height] of [
     page,
   }) => {
     await openBusyMap(page, { width, height });
-    await setLanguage(page, 'pt');
+    await setLanguage(page, 'pt-BR');
     await camera(page, { zoom: 11 });
     const pin = (await page.locator('.route-marker').nth(1).boundingBox())!;
     await page.mouse.move(pin.x + 15, pin.y + 12);

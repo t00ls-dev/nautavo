@@ -1,12 +1,18 @@
-import { pageQuery, type Language } from './i18n';
+import {
+  otherParameters,
+  pageQuery,
+  partId,
+  withLanguage,
+  type Language,
+} from './i18n';
 
 /**
  * The links between the pages (`data-page-link`) and to the help's sections
- * (`data-section`), in `lang` and keeping the route in `hash` for the way
- * back to the planner.
+ * (`data-section`), in `lang` and keeping the other parameters of the address
+ * and, for the way back to the planner, the route in `hash`.
  */
 export function linkPages(lang: Language, hash: string): void {
-  const query = pageQuery(lang);
+  const query = withLanguage(otherParameters(location.search), pageQuery(lang));
   document
     .querySelectorAll<HTMLAnchorElement>('a[data-page-link]')
     .forEach((link) => {
@@ -29,7 +35,7 @@ export function openSection(event: MouseEvent, lang: Language): boolean {
     'a[data-section]',
   );
   const section =
-    link && document.getElementById(`${link.dataset.section}-${lang}`);
+    link && document.getElementById(partId(link.dataset.section!, lang));
   if (!section) return false;
   event.preventDefault();
   section.scrollIntoView();

@@ -1,25 +1,34 @@
-import type { Language } from '../i18n';
-
-const importWords = () => import('../i18n');
+import {
+  isTranslated,
+  setWords,
+  type Language,
+  type TranslatedLanguage,
+  type Words,
+} from '../i18n';
 
 /**
- * The words in Portuguese (src/i18n.ts), a file apart: only a page in
- * Portuguese waits for them. Any other has them right after its first screen
- * (`prepareParts`), before the language can be chosen without a connection.
+ * The words of each language (src/translations/), a file apart: only a page in
+ * that language waits for them. Those of KEPT_AHEAD come to any other right
+ * after its first screen (`prepareParts`), before the language can be chosen
+ * without a connection.
  */
-let there = false;
-let loading: Promise<void> | null = null;
-export function loadWords(): Promise<void> {
-  return (loading ??= importWords().then(
-    () => {
-      there = true;
-    },
-    (error: unknown) => {
-      loading = null;
-      throw error;
-    },
-  ));
+const FILES: Record<TranslatedLanguage, () => Promise<{ dictionary: Words }>> =
+  {
+    'pt-BR': () => import('../translations/pt-BR/app'),
+  };
+
+const loading = new Map<TranslatedLanguage, Promise<void>>();
+/** Brings the words of `language`, once; one that failed is asked for again. */
+export async function loadWords(language: Language): Promise<void> {
+  if (!isTranslated(language)) return;
+  const asked =
+    loading.get(language) ??
+    FILES[language]().then(({ dictionary }) => setWords(language, dictionary));
+  loading.set(language, asked);
+  try {
+    await asked;
+  } catch (error) {
+    loading.delete(language);
+    throw error;
+  }
 }
-/** Whether a text can be written in `language` now. */
-export const speaks = (language: Language): boolean =>
-  language === 'en' || there;

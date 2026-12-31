@@ -141,13 +141,13 @@ test('a track is aligned to the roads after import, and the recording can be kep
   expect(Math.max(...raw.map((c) => Math.abs(north(c))))).toBeGreaterThan(55);
 });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`waypoints past the route's limit are counted apart from far ones in ${language} (#446)`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await setup(page);
-    if (language === 'pt') await setLanguage(page, 'pt');
+    if (language === 'pt-BR') await setLanguage(page, 'pt-BR');
     const wpt = ([lat, lon]: [number, number], name: string) =>
       `<wpt lat="${lat}" lon="${lon}"><name>${name}</name></wpt>`;
     const near = Array.from({ length: 60 }, (_, n) =>
@@ -164,12 +164,12 @@ for (const language of ['en', 'pt'] as const)
     });
     const notes = page.locator('#summary-notes');
     await expect(notes).toContainText(
-      language === 'pt'
+      language === 'pt-BR'
         ? '1 ponto longe da trilha não foi importado.'
         : '1 point far from the track was not imported.',
     );
     await expect(notes).toContainText(
-      language === 'pt'
+      language === 'pt-BR'
         ? '12 pontos além do limite de 50 pontos não foram importados.'
         : '12 points past the 50-point limit were not imported.',
     );
@@ -206,20 +206,20 @@ test('a late track check keeps the error of a newer failed import', async ({
 });
 
 for (const [width, language] of [
-  [320, 'pt'],
-  [1280, 'en'],
+  [320, 'pt-BR'],
+  [1280, 'en-US'],
 ] as const)
   test(`a stretch no road follows is kept and flagged at ${width}px in ${language}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 });
     await setup(page);
-    if (language === 'pt') await setLanguage(page, 'pt');
+    if (language === 'pt-BR') await setLanguage(page, 'pt-BR');
     await importTrack(page, withPath);
     await compareTrack(page);
     const warning = page.locator('#summary-notes .unfollowable');
     await expect(warning).toContainText(
-      language === 'pt'
+      language === 'pt-BR'
         ? 'Esta rota não pode ser seguida exatamente em 1 trecho:'
         : 'This route cannot be followed exactly in 1 place:',
     );
@@ -259,19 +259,19 @@ test('on an imported track, Calculate route, Reverse and Round trip never rerout
   expect(requests.routing).toBe(0);
 });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`copying the link of an imported route says it will be recalculated (${language})`, async ({
     page,
     context,
   }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await setup(page);
-    if (language === 'pt') await setLanguage(page, 'pt');
+    if (language === 'pt-BR') await setLanguage(page, 'pt-BR');
     await importTrack(page, road(0, 3000));
     await expect(page.locator('#download')).toBeEnabled();
     await exportAs(page, 'share');
     await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
-      language === 'pt'
+      language === 'pt-BR'
         ? 'Link copiado. Ao abrir, a rota é recalculada e pode diferir da trilha importada; compartilhe o GPX para a trilha exata.'
         : 'Link copied. Opening it recalculates the route, which can differ from the imported track; share the GPX for the exact track.',
     );
@@ -319,12 +319,12 @@ test('the named ends of a file survive the check, the export and a new import', 
   await expect.poll(fields).toEqual(['Praia', 'Lagoa']);
 });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`the notice of an import counts what it left out, whole on every screen, in ${language} (#563)`, async ({
     page,
   }) => {
     await setup(page);
-    if (language === 'pt') await setLanguage(page, 'pt');
+    if (language === 'pt-BR') await setLanguage(page, 'pt-BR');
     const places = (count: number, away: number) =>
       Array.from({ length: count }, (_, n) => {
         const [lat, lon] = at(100 + n * 40, away);
@@ -341,7 +341,7 @@ for (const language of ['en', 'pt'] as const)
       ),
     });
     const words =
-      language === 'pt'
+      language === 'pt-BR'
         ? {
             many: 'Rota importada, sem 13 pontos do arquivo. Alterações recalculam só os trechos alterados.',
             one: 'Rota importada, sem 1 ponto do arquivo. Alterações recalculam só os trechos alterados.',

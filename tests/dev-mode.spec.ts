@@ -96,7 +96,7 @@ test("the titles are the site's on every page, through languages and areas", asy
   };
   for (const path of [...pagePaths, 'no-such-page']) {
     const titles: string[] = [];
-    for (const language of ['en', 'pt']) {
+    for (const language of ['en-US', 'pt-BR']) {
       for (const [page, base] of [
         [site, previewBase],
         [dev, devBase],
@@ -105,7 +105,7 @@ test("the titles are the site's on every page, through languages and areas", asy
         await taken(page);
         await expect(page.locator('html')).toHaveAttribute(
           'lang',
-          language === 'pt' ? 'pt-BR' : 'en',
+          language === 'pt-BR' ? 'pt-BR' : 'en-US',
         );
       }
       titles.push(await same(`/${path} ${language}`));
@@ -117,8 +117,8 @@ test("the titles are the site's on every page, through languages and areas", asy
     [site, previewBase],
     [dev, devBase],
   ] as const)
-    await page.goto(`${base}plan?lang=en`);
-  for (const language of ['pt', 'en']) {
+    await page.goto(`${base}plan?lang=en-US`);
+  for (const language of ['pt-BR', 'en-US']) {
     for (const page of [site, dev]) {
       await openArea(page, 'settings');
       await page.locator('#language').selectOption(language);
@@ -198,8 +198,8 @@ test("the header is the site's at every width, but for its icon", async ({
   };
   for (const path of ['help', 'privacy', 'changelog', 'no-such-page', 'plan']) {
     await Promise.all([
-      site.goto(`${previewBase}${path}?lang=pt`),
-      dev.goto(`${devBase}${path}?lang=pt`),
+      site.goto(`${previewBase}${path}?lang=pt-BR`),
+      dev.goto(`${devBase}${path}?lang=pt-BR`),
     ]);
     await compare(`/${path}`);
   }
@@ -222,8 +222,8 @@ test('Settings ends with Services and Development, in both languages', async ({
   await openArea(page, 'settings');
   const titles = page.locator('#settings-area .settings-section > h2');
   for (const [language, expected] of [
-    ['pt', ['Backup', 'Serviços', 'Desenvolvimento']],
-    ['en', ['Backup', 'Services', 'Development']],
+    ['pt-BR', ['Backup', 'Serviços', 'Desenvolvimento']],
+    ['en-US', ['Backup', 'Services', 'Development']],
   ] as const) {
     await page.locator('#language').selectOption(language);
     await expect
@@ -290,8 +290,8 @@ test('Settings shows the build loaded and a choice kept on this browser, off at 
 
   const section = page.locator('section:has(> #settings-development)');
   for (const [language, title, label] of [
-    ['en', 'Development', 'Show Turnstile while it checks'],
-    ['pt', 'Desenvolvimento', 'Mostrar o Turnstile na verificação'],
+    ['en-US', 'Development', 'Show Turnstile while it checks'],
+    ['pt-BR', 'Desenvolvimento', 'Mostrar o Turnstile na verificação'],
   ]) {
     await page.locator('#language').selectOption(language);
     await expect(page.locator('#settings-development')).toHaveText(title);

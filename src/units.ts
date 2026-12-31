@@ -1,3 +1,4 @@
+import { DEFAULT_LANGUAGE } from './languages';
 import { speedFromKmh } from './travel-time';
 
 export type DistanceUnits = 'metric' | 'imperial';
@@ -11,7 +12,7 @@ export type TemperatureUnits = 'celsius' | 'fahrenheit';
 export function distanceLabel(
   meters: number,
   units: DistanceUnits = 'metric',
-  locale = 'en',
+  locale: string = DEFAULT_LANGUAGE,
   precision = 1,
 ): string {
   const value = units === 'imperial' ? meters / 1609.344 : meters / 1000;
@@ -27,7 +28,7 @@ export function distanceLabel(
 export function speedLabel(
   metersPerSecond: number,
   units: DistanceUnits = 'metric',
-  locale = 'en',
+  locale: string = DEFAULT_LANGUAGE,
 ): string {
   return withUnit(
     speedFromKmh(metersPerSecond * 3.6, units).toLocaleString(locale, {
@@ -40,7 +41,7 @@ export function speedLabel(
 export function stepDistanceLabel(
   meters: number,
   units: DistanceUnits = 'metric',
-  locale = 'en',
+  locale: string = DEFAULT_LANGUAGE,
 ): string {
   if (units === 'imperial') {
     const feet = meters * 3.280839895;
@@ -54,7 +55,7 @@ export function stepDistanceLabel(
 export function milepostLabel(
   meters: number,
   units: DistanceUnits = 'metric',
-  locale = 'en',
+  locale: string = DEFAULT_LANGUAGE,
 ): string {
   const value = units === 'imperial' ? meters / 1609.344 : meters / 1000;
   // Unit first, so the no-break space goes before the number.
@@ -73,7 +74,7 @@ export function shortDistanceLabel(
 export function elevationLabel(
   meters: number,
   units: DistanceUnits = 'metric',
-  locale = 'en',
+  locale: string = DEFAULT_LANGUAGE,
 ): string {
   const value = Math.round(
     units === 'imperial' ? meters * 3.280839895 : meters,
@@ -89,7 +90,7 @@ export const MISSING = '-';
 export function temperatureLabel(
   celsius: number | null,
   units: TemperatureUnits = 'celsius',
-  locale = 'en',
+  locale: string = DEFAULT_LANGUAGE,
 ): string {
   if (celsius === null)
     return withUnit(MISSING, units === 'fahrenheit' ? '°F' : '°C');
@@ -106,7 +107,7 @@ export function temperatureLabel(
 export function precipitationLabel(
   mm: number | null,
   units: TemperatureUnits = 'celsius',
-  locale = 'en',
+  locale: string = DEFAULT_LANGUAGE,
 ): string {
   const unit = units === 'fahrenheit' ? 'in' : 'mm';
   if (mm === null) return withUnit(MISSING, unit);

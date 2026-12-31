@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import type { Language } from '../src/languages';
 import { chooseUnits } from './unit-settings';
 import { sunTimes } from '../src/daylight';
 import { decimalYear, magneticDeclination } from '../src/declination';
@@ -104,7 +105,7 @@ async function setup(
   );
   // The maneuvers come from the OSRM mock, so OSRM routes first.
   await page.goto(osrmFirst());
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await page.locator('#location-0').fill(start);
   await page.locator('#location-0').press('Tab');
   await page.locator('#location-1').fill(end);
@@ -466,13 +467,13 @@ test.describe('phone navigation', () => {
     await setup(page);
     const notice = page.locator('#nav-notice');
     // The link keeps its spaces in both languages.
-    await setLanguage(page, 'pt');
+    await setLanguage(page, 'pt-BR');
     await page.locator('#navigate').click();
     await expect(notice.locator('li').first()).toContainText(
       'você pode exportar a rota para um app de navegação.',
     );
     await page.keyboard.press('Escape');
-    await setLanguage(page, 'en');
+    await setLanguage(page, 'en-US');
     await page.locator('#navigate').click();
     await expect(notice.getByRole('heading')).toHaveText(
       'Before you go Experimental',
@@ -1070,8 +1071,8 @@ test.describe('phone navigation', () => {
   });
 
   for (const [language, width] of [
-    ['en', 390],
-    ['pt', 320],
+    ['en-US', 390],
+    ['pt-BR', 320],
   ] as const)
     test(`off the route, a straight-line hint points back to it (${language}, ${width} px)`, async ({
       page,
@@ -1103,17 +1104,17 @@ test.describe('phone navigation', () => {
       await expect(hint).toBeHidden();
       await page.waitForTimeout(4500);
       await off(0.00001);
-      const back = language === 'pt' ? 'Volte à rota' : 'Back to route';
+      const back = language === 'pt-BR' ? 'Volte à rota' : 'Back to route';
       await expect(road).toHaveText(back);
       await expect(hint).toHaveText(
-        language === 'pt'
+        language === 'pt-BR'
           ? 'Em linha reta, não pelas ruas'
           : 'Straight line, not by road',
       );
       await expect(page.locator('#nav-screen')).toHaveClass(/off-route/);
       await expect(page.locator('#nav-then')).toBeHidden();
       await expect(page.locator('#nav-announce')).toHaveText(
-        language === 'pt'
+        language === 'pt-BR'
           ? 'Fora da rota · Volte à rota'
           : 'Off the route · Back to route',
       );
@@ -1428,7 +1429,7 @@ test.describe('phone navigation', () => {
     expect(await fits(page)).toEqual([]);
     // Each start says it again while it stays on.
     await page.locator('#nav-stop').click();
-    await setLanguage(page, 'pt');
+    await setLanguage(page, 'pt-BR');
     await page.locator('#navigate').click();
     await expect(chip.locator('span')).toHaveText('Recálculo automático ativo');
     expect(await fits(page)).toEqual([]);
@@ -1454,7 +1455,7 @@ test.describe('phone navigation', () => {
     await page.setViewportSize({ width: 320, height: 640 });
     await rerouting(page, {
       ok: false,
-      before: () => setLanguage(page, 'pt'),
+      before: () => setLanguage(page, 'pt-BR'),
     });
     // Off the route for 5.5 s.
     await sendFix(page, offRoute(), t0 + 2000, null, 8);
@@ -1474,7 +1475,7 @@ test.describe('phone navigation', () => {
   });
 
   for (const width of [320, 360, 390, 430])
-    for (const language of ['en', 'pt'] as const)
+    for (const language of ['en-US', 'pt-BR'] as const)
       test(`off the route and with the list open, nothing covers anything at ${width}px in ${language}`, async ({
         page,
       }) => {
@@ -1537,7 +1538,7 @@ test.describe('phone navigation', () => {
       });
 
   for (const [width, height] of LANDSCAPE)
-    for (const language of ['en', 'pt'] as const)
+    for (const language of ['en-US', 'pt-BR'] as const)
       test(`in landscape the guidance is two cards over the map at ${width}x${height} in ${language}`, async ({
         page,
       }) => {
@@ -1610,7 +1611,7 @@ test.describe('phone navigation', () => {
     [430, 932],
     [844, 390],
   ])
-    for (const language of ['en', 'pt'] as const)
+    for (const language of ['en-US', 'pt-BR'] as const)
       test(`Start navigation and the × show without scrolling at ${width}x${height} in ${language}`, async ({
         page,
       }) => {
@@ -1628,7 +1629,7 @@ test.describe('phone navigation', () => {
           expect(await fits(page)).toEqual([]);
           // The heading: its words and its tag, each on one line, then the ×.
           const close = page.locator('#nav-notice').getByRole('button', {
-            name: language === 'en' ? 'Close' : 'Fechar',
+            name: language === 'en-US' ? 'Close' : 'Fechar',
           });
           await expect(close).toBeInViewport({ ratio: 1 });
           expect(await coveredControls(page, '#nav-notice-close')).toEqual([]);
@@ -1664,7 +1665,7 @@ test.describe('phone navigation', () => {
   /** Sunset and sunrise on the route's start, on the day of `t0`. */
   const sun = sunTimes(t0, [lat, lon(0)]);
   /** Navigation at 1 km/h, so the 2.1 km route takes about two hours. */
-  async function slowNavigation(page: Page, language: 'en' | 'pt' = 'en') {
+  async function slowNavigation(page: Page, language: Language = 'en-US') {
     await page.addInitScript(() => localStorage.setItem('average-speed', '1'));
     await ownFixes(page);
     await setup(page);
@@ -1713,7 +1714,7 @@ test.describe('phone navigation', () => {
     // The directions stay in the banner.
     await expect(page.locator('#nav-road')).not.toContainText('Steep');
     await page.keyboard.press('Escape');
-    await setLanguage(page, 'pt');
+    await setLanguage(page, 'pt-BR');
     await page.locator('#navigate').click();
     await page.locator('#nav-notice-start').click();
     await sendFix(page, [lat, lon(8)], t0 + 240_000);
@@ -1747,7 +1748,7 @@ test.describe('phone navigation', () => {
     await expect(chip).toHaveText(/^Sunset in \d+ min$/);
     expect(Math.abs((await chipMinutes(page)) - 40)).toBeLessThanOrEqual(2);
     await page.keyboard.press('Escape');
-    await setLanguage(page, 'pt');
+    await setLanguage(page, 'pt-BR');
     await page.locator('#navigate').click();
     await page.locator('#nav-notice-start').click();
     await sendFix(page, [lat, lon(0)], sun.sunset! - 39 * 60_000);
@@ -1759,7 +1760,7 @@ test.describe('phone navigation', () => {
       page,
     }) => {
       await page.setViewportSize({ width, height: 640 });
-      await slowNavigation(page, 'pt');
+      await slowNavigation(page, 'pt-BR');
       // The longest text: "Sol nasce em 60 min".
       await sendFix(page, [lat, lon(0)], sun.sunrise! - 59.6 * 60_000);
       const chip = page.locator('#nav-sun');
@@ -1881,10 +1882,10 @@ test.describe('phone navigation', () => {
   });
 
   for (const [language, width] of [
-    ['en', 320],
-    ['pt', 320],
-    ['pt', 360],
-    ['en', 430],
+    ['en-US', 320],
+    ['pt-BR', 320],
+    ['pt-BR', 360],
+    ['en-US', 430],
   ] as const)
     test(`navigation text fits at ${width} px in ${language} with long values`, async ({
       page,
@@ -1976,7 +1977,7 @@ test.describe('phone navigation', () => {
       coord: [lat, lon(i === 1 ? 20 : 0)],
     }));
     await page.goto(base + encodeState(state));
-    await setLanguage(page, 'en');
+    await setLanguage(page, 'en-US');
     await expect(page.locator('#navigate')).toBeEnabled({ timeout: 15000 });
   }
 
@@ -2130,11 +2131,11 @@ test.describe('phone navigation', () => {
   });
 
   for (const [width, height, language] of [
-    [320, 568, 'pt'],
-    [320, 568, 'en'],
-    [430, 932, 'pt'],
-    [568, 320, 'pt'],
-    [568, 320, 'en'],
+    [320, 568, 'pt-BR'],
+    [320, 568, 'en-US'],
+    [430, 932, 'pt-BR'],
+    [568, 320, 'pt-BR'],
+    [568, 320, 'en-US'],
   ] as const)
     test(`the question of which way fits at ${width}x${height} in ${language} with long names`, async ({
       page,
@@ -2190,8 +2191,8 @@ test.describe('phone navigation', () => {
     });
 
   for (const [width, language] of [
-    [320, 'pt'],
-    [390, 'en'],
+    [320, 'pt-BR'],
+    [390, 'en-US'],
   ] as const)
     test(`the banner and the itinerary name the sign at a maneuver at ${width} px in ${language} (#135)`, async ({
       page,
@@ -2237,8 +2238,8 @@ test.describe('phone navigation', () => {
           maneuver: { type: 'arrive', location: coords[20] },
         },
       ]);
-      if (language === 'pt') await setLanguage(page, 'pt');
-      const toward = language === 'pt' ? 'em direção a' : 'toward';
+      if (language === 'pt-BR') await setLanguage(page, 'pt-BR');
+      const toward = language === 'pt-BR' ? 'em direção a' : 'toward';
       // The itinerary: the route number and first destination stand in for
       // the nameless road, and go on a third line under a named one.
       if (await page.locator('body.panel-closed').count())
@@ -2475,15 +2476,15 @@ test.describe('phone navigation', () => {
   });
 
   for (const [width, language] of [
-    [320, 'pt'],
-    [430, 'en'],
+    [320, 'pt-BR'],
+    [430, 'en-US'],
   ] as const)
     test(`the upcoming list fits at ${width}px in ${language} with long names`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 700 });
       await setup(page, longName);
-      if (language === 'pt') await setLanguage(page, 'pt');
+      if (language === 'pt-BR') await setLanguage(page, 'pt-BR');
       await page.locator('#navigate').click();
       await page.locator('#nav-notice-start').click();
       await page.locator('#nav-list-toggle').click();
@@ -2564,7 +2565,7 @@ test.describe('phone navigation', () => {
     await page.locator('#navigate').click();
     await voiceBox.check();
     await page.locator('#nav-notice-start').click();
-    await expect.poll(said).toEqual([['Navigation started.', 'en']]);
+    await expect.poll(said).toEqual([['Navigation started.', 'en-US']]);
     await firstFix(page);
     await context.setGeolocation({ latitude: lat, longitude: lon(9) });
     await expect
@@ -2588,7 +2589,7 @@ test.describe('phone navigation', () => {
   test('voice speaks Portuguese in Portuguese', async ({ page, context }) => {
     const said = await recordSpeech(page);
     await setup(page);
-    await setLanguage(page, 'pt');
+    await setLanguage(page, 'pt-BR');
     await page.locator('#navigate').click();
     await page.locator('#nav-notice-voice').check();
     await page.locator('#nav-notice-start').click();
@@ -2608,7 +2609,7 @@ test.describe('phone navigation', () => {
   }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await setup(page);
-    await setLanguage(page, 'pt');
+    await setLanguage(page, 'pt-BR');
     await page.locator('#navigate').click();
     const box = page.locator('#nav-notice-voice').locator('..');
     await expect(box).toContainText('Falar as instruções');
@@ -2626,7 +2627,7 @@ test.describe('phone navigation', () => {
   });
 
   /** Starts navigation, then counts the routing requests after a reload. */
-  async function navigateAndReload(page: Page, language?: 'pt') {
+  async function navigateAndReload(page: Page, language?: 'pt-BR') {
     await setup(page);
     // Settings, where the language is chosen, is out of reach under the
     // continue prompt, so the language is chosen before navigating.
@@ -2677,18 +2678,20 @@ test.describe('phone navigation', () => {
   });
 
   for (const [width, language] of [
-    [320, 'pt'],
-    [430, 'en'],
+    [320, 'pt-BR'],
+    [430, 'en-US'],
   ] as const)
     test(`the continue prompt fits at ${width}px in ${language}`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 700 });
-      await navigateAndReload(page, language === 'pt' ? 'pt' : undefined);
+      await navigateAndReload(page, language === 'pt-BR' ? 'pt-BR' : undefined);
       const prompt = page.locator('#nav-resume-notice');
       await expect(prompt).toBeVisible();
       await expect(prompt.locator('h2')).toHaveText(
-        language === 'pt' ? 'Continuar a navegação?' : 'Continue navigation?',
+        language === 'pt-BR'
+          ? 'Continuar a navegação?'
+          : 'Continue navigation?',
       );
       const problems = await prompt.evaluate((dialog) =>
         [...dialog.querySelectorAll<HTMLElement>('h2, p, button')].flatMap(
@@ -2838,9 +2841,9 @@ test.describe('replay on the navigation screen', () => {
   });
 
   for (const [width, language] of [
-    [320, 'pt'],
-    [320, 'en'],
-    [1280, 'pt'],
+    [320, 'pt-BR'],
+    [320, 'en-US'],
+    [1280, 'pt-BR'],
   ] as const)
     test(`the replay controls fit at ${width} px in ${language}`, async ({
       page,
@@ -2851,7 +2854,7 @@ test.describe('replay on the navigation screen', () => {
       // The button's label stays on one line inside it.
       const label = page.locator('#travel-route');
       await expect(label).toHaveAccessibleName(
-        language === 'pt' ? 'Simular percurso' : 'Simulate route',
+        language === 'pt-BR' ? 'Simular percurso' : 'Simulate route',
       );
       expect(
         await label.evaluate(
@@ -2863,7 +2866,7 @@ test.describe('replay on the navigation screen', () => {
       await label.click();
       await expect(page.locator('#nav-replay')).toBeVisible();
       await expect(page.locator('#nav-replay-notices')).toHaveText(
-        language === 'pt'
+        language === 'pt-BR'
           ? 'Veja como será o percurso, sem usar sua localização.'
           : 'See how the route will go, without using your location.',
       );
@@ -2880,7 +2883,7 @@ for (const [width, height] of LANDSCAPE)
     await setup(page, longName);
     // A drawn map, to see it follow the screen as it turns.
     await page.route('**/styles/**', (r) => r.fulfill({ json: BASEMAP_STYLE }));
-    await setLanguage(page, 'pt');
+    await setLanguage(page, 'pt-BR');
     await travelRoute(page);
     await expect(page.locator('#nav-map canvas')).toBeVisible();
     await page.setViewportSize({ width, height });
@@ -2948,7 +2951,7 @@ test('a playing replay turns the map smoothly on a road with small bends', async
     }),
   );
   await page.goto(`${base}plan`);
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await page.locator('#location-0').fill(`${bends[0][1]}, ${bends[0][0]}`);
   await page.locator('#location-0').press('Tab');
   await page.locator('#location-1').fill(`${bends[299][1]}, ${bends[299][0]}`);
@@ -3034,7 +3037,7 @@ async function replayTurns(page: Page, path: number[][]) {
     }),
   );
   await page.goto(`${base}plan`);
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await page.locator('#location-0').fill(`${path[0][1]}, ${path[0][0]}`);
   await page.locator('#location-0').press('Tab');
   await page.locator('#location-1').fill(`${path[last][1]}, ${path[last][0]}`);
@@ -3261,7 +3264,7 @@ test.describe('replay going back', () => {
       }),
     );
     await page.goto(`${base}plan`);
-    await setLanguage(page, 'en');
+    await setLanguage(page, 'en-US');
     await page.locator('#location-0').fill(`${lat}, ${lon(0)}`);
     await page.locator('#location-0').press('Tab');
     await page.locator('#location-1').fill(`${lat}, ${lon(0) + 0.0001}`);
@@ -3345,8 +3348,8 @@ test.describe('speed while navigating', () => {
   });
 
   for (const [width, language] of [
-    [320, 'pt'],
-    [320, 'en'],
+    [320, 'pt-BR'],
+    [320, 'en-US'],
   ] as const)
     for (const units of ['metric', 'imperial'] as const)
       test(`the badge fits three digits at ${width} px in ${language}, ${units}`, async ({

@@ -3,7 +3,7 @@ import Faq from '../../components/Faq.astro';
 import { faq } from './faq';
 ---
 
-<article lang="en" id="gpx-en">
+<article lang="en-US" id="gpx-en">
   <h1>How to create a GPX file</h1>
   <p>
     A GPX file holds a route as a track and a list of named points, and almost
@@ -93,5 +93,5 @@ import { faq } from './faq';
     shows how to bring routes from Komoot.
   </p>
   <h2>Frequently asked questions</h2>
-  <Faq questions={faq.en} />
+  <Faq questions={faq['en-US']} />
 </article>

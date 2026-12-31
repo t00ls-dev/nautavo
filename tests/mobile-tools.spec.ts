@@ -366,11 +366,11 @@ test('empty suggestions offer an explicit Enter search and translate both ways',
   await expect(page.locator('#status')).toHaveText(
     'No suggestions found. Press Enter to search addresses.',
   );
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await expect(page.locator('#status')).toHaveText(
     'Nenhuma sugestão encontrada. Pressione Enter para buscar endereços.',
   );
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await expect(page.locator('#status')).toHaveText(
     'No suggestions found. Press Enter to search addresses.',
   );
@@ -599,7 +599,7 @@ test('a tap then touch and hold is cancelled outside controls, so iOS opens no l
 
 // A touch device that can share files, as Firefox for iOS, which drops a
 // download's name: every export shares a named file instead (`shareMock`).
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`on a touch device that can share files, exports share named files (${language})`, async ({
     browser,
   }) => {
@@ -615,8 +615,8 @@ for (const language of ['en', 'pt'] as const)
     let downloads = 0;
     page.on('download', () => downloads++);
     await page.goto(`${base}plan`);
-    if (language === 'pt') await setLanguage(page, 'pt');
-    const label = language === 'pt' ? 'Compartilhar GPX' : 'Share GPX';
+    if (language === 'pt-BR') await setLanguage(page, 'pt-BR');
+    const label = language === 'pt-BR' ? 'Compartilhar GPX' : 'Share GPX';
     await page.locator('#import').setInputFiles({
       name: 'dense.gpx',
       mimeType: 'application/gpx+xml',
@@ -639,7 +639,7 @@ for (const language of ['en', 'pt'] as const)
     // The backup shares too.
     await openArea(page, 'settings');
     await expect(page.locator('#backup-routes')).toHaveText(
-      language === 'pt' ? 'Salvar backup' : 'Save backup',
+      language === 'pt-BR' ? 'Salvar backup' : 'Save backup',
     );
     await page.locator('#backup-routes').click();
     await expect
@@ -683,7 +683,7 @@ test('a touch device without file sharing keeps Download GPX', async ({
 });
 
 for (const width of [320, 360, 390, 430, 760])
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`Share GPX keeps its label on one line at ${width}px in ${language}`, async ({
       browser,
     }) => {
@@ -697,7 +697,7 @@ for (const width of [320, 360, 390, 430, 760])
       await mockBasemap(page);
       await page.addInitScript(shareMock);
       await page.goto(`${base}plan`);
-      if (language === 'pt') await setLanguage(page, 'pt');
+      if (language === 'pt-BR') await setLanguage(page, 'pt-BR');
       // Export shows once there is a route (#306).
       await page.locator('#import').setInputFiles({
         name: 'dense.gpx',
@@ -708,7 +708,7 @@ for (const width of [320, 360, 390, 430, 760])
       await expect(button).toBeEnabled();
       await page.locator('#export').click();
       await expect(button).toHaveAccessibleName(
-        language === 'pt' ? 'Compartilhar GPX' : 'Share GPX',
+        language === 'pt-BR' ? 'Compartilhar GPX' : 'Share GPX',
       );
       // The GPX choice in the Export menu (its name, not the note below
       // it), the bar's own buttons, and the backup button in Settings.
@@ -744,7 +744,7 @@ test('the Share actions of the route file fit a 320 px phone (pt)', async ({
   await mockBasemap(page);
   await page.addInitScript(shareMock);
   await page.goto(`${base}plan`);
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await page.locator('#import').setInputFiles({
     name: 'dense.gpx',
     mimeType: 'application/gpx+xml',
@@ -780,7 +780,7 @@ test('on a computer that can share files, Share leaves the route file names whol
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
   await mockBasemap(page);
   await page.goto(`${base}plan`);
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await page.locator('#import').setInputFiles({
     name: 'dense.gpx',
     mimeType: 'application/gpx+xml',

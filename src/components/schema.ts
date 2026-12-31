@@ -1,17 +1,17 @@
 import card from '../brand/social-card.png?url';
-import { canonicalUrl, texts, type SeoPage } from '../seo';
+import { DEFAULT_LANGUAGE, languages, type Language } from '../i18n';
+import { canonicalUrl, pageTexts, type SeoPage } from '../seo';
 
 // What the pages tell search engines of themselves (JSON-LD).
 
-const LANGUAGES = ['en', 'pt'] as const;
-type InBoth<T> = Record<(typeof LANGUAGES)[number], T>;
+type InEach<T> = Record<Language, T>;
 
 /** The questions of a page, which it shows too (Faq.astro). */
-export type Faq = InBoth<{ question: string; answer: string }[]>;
+export type Faq = InEach<{ question: string; answer: string }[]>;
 /** A page of text that is an article: its title and dates, and its questions
  * if it has any. */
 export interface ArticlePage {
-  headline: InBoth<string>;
+  headline: InEach<string>;
   /** Dates as `2026-12-05`. */
   datePublished: string;
   dateModified: string;
@@ -28,8 +28,8 @@ export const appSchema = () => ({
   '@context': 'https://schema.org',
   '@type': 'WebApplication',
   name: 'Nautavo',
-  url: canonicalUrl('en'),
-  description: texts.app.en[1],
+  url: canonicalUrl(DEFAULT_LANGUAGE),
+  description: pageTexts('app')[1],
   applicationCategory: 'TravelApplication',
   operatingSystem: 'Any',
   browserRequirements: 'Requires JavaScript and an internet connection.',
@@ -46,7 +46,10 @@ export const appSchema = () => ({
     'Route links, saved routes and backups',
   ],
   image: socialCard,
-  softwareHelp: { '@type': 'WebPage', url: canonicalUrl('en', 'help') },
+  softwareHelp: {
+    '@type': 'WebPage',
+    url: canonicalUrl(DEFAULT_LANGUAGE, 'help'),
+  },
 });
 
 /** The article of `page` in each language, and its questions. */
@@ -54,15 +57,14 @@ export const articleSchema = (
   page: SeoPage,
   { headline, datePublished, dateModified, faq }: ArticlePage,
 ) => {
-  const inLanguage = { en: 'en', pt: 'pt-BR' };
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      ...LANGUAGES.map((language) => ({
+      ...languages.map((language) => ({
         '@type': 'Article',
-        inLanguage: inLanguage[language],
+        inLanguage: language,
         headline: headline[language],
-        description: texts[page][language][1],
+        description: pageTexts(page, language)[1],
         url: canonicalUrl(language, page),
         datePublished,
         dateModified,
@@ -71,9 +73,9 @@ export const articleSchema = (
         image: socialCard,
       })),
       ...(faq
-        ? LANGUAGES.map((language) => ({
+        ? languages.map((language) => ({
             '@type': 'FAQPage',
-            inLanguage: inLanguage[language],
+            inLanguage: language,
             url: canonicalUrl(language, page),
             mainEntity: faq[language].map(({ question, answer }) => ({
               '@type': 'Question',

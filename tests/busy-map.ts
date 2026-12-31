@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import type { Language } from '../src/languages';
 import { defaults, encodeState, type Coord } from '../src/core';
 import {
   base,
@@ -17,7 +18,7 @@ import { weatherResponse } from './weather-fixture';
 export interface BusyMap {
   width: number;
   height: number;
-  language?: 'en' | 'pt';
+  language?: Language;
   points?: Coord[];
   names?: string[];
   /** The road, instead of straight lines through the points. */
@@ -43,7 +44,7 @@ const hillHeight = ([, lon]: Coord) =>
 
 /** Opens it in Plan, with its line, its forecast and every service mocked. */
 export async function openBusyMap(page: Page, busy: BusyMap) {
-  const { width, height, language = 'en', points = HILL_ROUTE } = busy;
+  const { width, height, language = 'en-US', points = HILL_ROUTE } = busy;
   await page.setViewportSize({ width, height });
   await page.clock.setFixedTime(new Date('2026-11-07T10:00:00Z'));
   await closeNetwork(page, busy.road ? { road: busy.road } : {});

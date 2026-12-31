@@ -23,7 +23,7 @@ describe('the control of the language', () => {
     // The two there were, and other ways to offer the same.
     '<select><option>EN</option><option>PT</option></select>',
     '<a href="#help-pt" lang="pt-BR" hreflang="pt-BR">Português</a>',
-    '<a href="./help?lang=pt">Read this page</a>',
+    '<a href="./help?lang=pt-BR">Read this page</a>',
     '<article lang="pt-BR"><a href="./help#help-en">Ajuda</a></article>',
     '<button aria-label="Idioma">A</button>',
     '<label>Portuguese <input type="radio"></label>',

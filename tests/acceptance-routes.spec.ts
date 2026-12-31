@@ -90,8 +90,8 @@ test('the link of a saved route is not the saved route: followed or reloaded, it
 });
 
 for (const setting of [
-  { ...PHONE, language: 'pt' },
-  { ...COMPUTER, language: 'en' },
+  { ...PHONE, language: 'pt-BR' },
+  { ...COMPUTER, language: 'en-US' },
 ])
   test(`areas, Back and Forward keep the document, the map, its view and the route being edited, at ${setting.width} px`, async ({
     page,
@@ -125,7 +125,7 @@ test('a reload is another document, which opens the same area and the route as i
   // Nothing here says the map stays or that nothing is asked: a reload may
   // make the map anew and ask the services again.
   await closeNetwork(page, { distance: 8000, duration: 600 });
-  await page.goto(`${previewBase}plan?lang=pt${encodeState(EDITED)}`);
+  await page.goto(`${previewBase}plan?lang=pt-BR${encodeState(EDITED)}`);
   await routeReady(page);
   await reverse(page);
   const kept = await fields(page);

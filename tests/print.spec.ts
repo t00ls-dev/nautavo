@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import type { Language } from '../src/languages';
 import { readFile } from 'node:fs/promises';
 import { encodeState, type Coord } from '../src/core';
 import {
@@ -100,7 +101,7 @@ async function setup(page: Page) {
   return requests;
 }
 
-async function openRoute(page: Page, lang: 'en' | 'pt', long = false) {
+async function openRoute(page: Page, lang: Language, long = false) {
   const state = osrmFirstState();
   state.name = long ? 'A very long route name '.repeat(6).trim() : 'Lake loop';
   state.points = [
@@ -112,9 +113,9 @@ async function openRoute(page: Page, lang: 'en' | 'pt', long = false) {
     { name: 'Lookout over the lake', coord: [48.5, 2.0] },
   ];
   await page.goto(
-    `${base}${lang === 'pt' ? '?lang=pt' : ''}${encodeState(state)}`,
+    `${base}${lang === 'pt-BR' ? '?lang=pt-BR' : ''}${encodeState(state)}`,
   );
-  if (lang === 'en') await setLanguage(page, 'en');
+  if (lang === 'en-US') await setLanguage(page, 'en-US');
   await expect(page.locator('#print-route')).toBeEnabled({ timeout: 15000 });
   await mapReady(page);
 }
@@ -206,7 +207,7 @@ test('a road attributes status that changes after the sheet is ready does not bu
     (url) => url.endsWith('/trace_attributes'),
     (r) => r.fulfill({ status: 204 }),
   );
-  await openRoute(page, 'en');
+  await openRoute(page, 'en-US');
   await loadAnalyses(page);
   await expect.poll(() => trace.held.length).toBe(1);
   await exportAs(page, 'print-route');
@@ -237,7 +238,7 @@ test('Print route makes a PDF of a booklet or a pocket book (#25)', async ({
   page,
 }) => {
   const requests = await setup(page);
-  await openRoute(page, 'en');
+  await openRoute(page, 'en-US');
   await loadAnalyses(page);
   await exportAs(page, 'print-route');
   await ready(page);
@@ -307,7 +308,7 @@ test('a cancelled share of the PDF says nothing and leaves Print route open', as
     });
   });
   await setup(page);
-  await openRoute(page, 'en');
+  await openRoute(page, 'en-US');
   await exportAs(page, 'print-route');
   await ready(page);
   const line = await page.locator('#status').textContent();
@@ -322,7 +323,7 @@ test('Print route without weather or a profile leaves them out (#25)', async ({
   page,
 }) => {
   await setup(page);
-  await openRoute(page, 'en');
+  await openRoute(page, 'en-US');
   await exportAs(page, 'print-route');
   await ready(page);
   await expect(page.locator('#print-weather')).toBeDisabled();
@@ -358,7 +359,7 @@ test('a forecast that arrives while the sheet is open is offered (#25)', async (
     await held;
     return r.fulfill({ json: weatherResponse(new URL(r.request().url())) });
   });
-  await openRoute(page, 'en');
+  await openRoute(page, 'en-US');
   await openTripOptions(page);
   await page.locator('#departure').fill('2026-11-08T07:00');
   await page.locator('#departure').press('Tab');
@@ -386,7 +387,7 @@ test('marks on an out-and-back do not overlap on the printed maps (#25)', async 
     { name: 'Town square', coord: [48.85, 2.35] },
   ];
   await page.goto(base + encodeState(state));
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await expect(page.locator('#print-route')).toBeEnabled({ timeout: 15000 });
   await mapReady(page);
   await loadAnalyses(page);
@@ -433,7 +434,7 @@ test('the printed wind arrows show the strength, by color and by thickness', asy
     });
     return r.fulfill({ json: rows });
   });
-  await openRoute(page, 'en');
+  await openRoute(page, 'en-US');
   await loadAnalyses(page);
   await exportAs(page, 'print-route');
   await ready(page);
@@ -475,7 +476,7 @@ test('the printed wind arrows show the strength, by color and by thickness', asy
   );
 });
 
-for (const lang of ['en', 'pt'] as const)
+for (const lang of ['en-US', 'pt-BR'] as const)
   test(`printed pages keep their content inside the page: ${lang} (#25)`, async ({
     page,
   }) => {
@@ -506,7 +507,7 @@ test('Print route lists the Attention stretches already loaded and says what is 
   page,
 }) => {
   const requests = await setup(page);
-  await openRoute(page, 'en');
+  await openRoute(page, 'en-US');
   // Nothing loaded and no departure: no stretch to print.
   await exportAs(page, 'print-route');
   await ready(page);
@@ -546,7 +547,7 @@ test('Print route lists the Attention stretches already loaded and says what is 
   await expect(part).toContainText('Surface not loaded.');
   expect(await overflowing(page)).toEqual([]);
   await page.locator('#print-close').click();
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await exportAs(page, 'print-route');
   await ready(page);
   await expect(page.locator('#print-attention-hint')).toHaveText(
@@ -591,15 +592,15 @@ const parsePath = (d: string) =>
  */
 async function printedProfile(
   page: Page,
-  lang: 'en' | 'pt',
+  lang: Language,
   segments: Coord[][],
   ele: (segment: number, point: number) => number,
 ) {
   await setup(page);
   // Keep the imported elevations and geometry; no matching answer.
   await page.route('**/trace_route', (r) => r.fulfill({ status: 204 }));
-  await page.goto(`${base}plan${lang === 'pt' ? '?lang=pt' : ''}`);
-  if (lang === 'en') await setLanguage(page, 'en');
+  await page.goto(`${base}plan${lang === 'pt-BR' ? '?lang=pt-BR' : ''}`);
+  if (lang === 'en-US') await setLanguage(page, 'en-US');
   await mapReady(page);
   await page.locator('#import').setInputFiles({
     name: 'climb-at-break.gpx',
@@ -625,9 +626,9 @@ async function printedProfile(
   };
 }
 /** The Ascent card of the printed route. */
-const printedAscent = (page: Page, lang: 'en' | 'pt') =>
+const printedAscent = (page: Page, lang: Language) =>
   page.locator('#print-document .print-stat').filter({
-    hasText: lang === 'pt' ? 'Subida' : 'Ascent',
+    hasText: lang === 'pt-BR' ? 'Subida' : 'Ascent',
   });
 
 /**
@@ -635,8 +636,8 @@ const printedAscent = (page: Page, lang: 'en' | 'pt') =>
  * the same along-track distance (#448), and the same climb alone.
  */
 for (const [lang, separate] of [
-  ['pt', true],
-  ['en', false],
+  ['pt-BR', true],
+  ['en-US', false],
 ] as const)
   test(`the printed profile fills each GPX segment down to its own base: ${separate ? 'two segments' : 'one segment'} (#448)`, async ({
     page,
@@ -675,8 +676,8 @@ for (const [lang, separate] of [
  * 500 m starts; and the same hill alone.
  */
 for (const [lang, separate] of [
-  ['pt', true],
-  ['en', false],
+  ['pt-BR', true],
+  ['en-US', false],
 ] as const)
   test(`the printed climb ends at its summit, not at the next segment: ${separate ? 'two segments' : 'one segment'} (#448)`, async ({
     page,
@@ -696,7 +697,7 @@ for (const [lang, separate] of [
     await expect(printedAscent(page, lang)).toContainText('100 m');
   });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   for (const missing of ['style', 'tiles'] as const)
     test(`the printed route says that its map is missing or incomplete without its ${missing}, in ${language} (#563)`, async ({
       page,
@@ -714,7 +715,7 @@ for (const language of ['en', 'pt'] as const)
       await ready(page);
       await downloadPdf(page);
       const words =
-        language === 'pt'
+        language === 'pt-BR'
           ? 'Download do PDF iniciado. Um mapa dele não aparece ou está incompleto.'
           : 'PDF download started. A map in it is missing or incomplete.';
       await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
@@ -739,13 +740,13 @@ for (const language of ['en', 'pt'] as const)
       await ready(page);
       await downloadPdf(page);
       await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
-        language === 'pt'
+        language === 'pt-BR'
           ? 'Download do PDF iniciado.'
           : 'PDF download started.',
       );
     });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`a printed route with its map whole says only that its download started, in ${language} (#563)`, async ({
     page,
   }) => {
@@ -755,7 +756,9 @@ for (const language of ['en', 'pt'] as const)
     await ready(page);
     await downloadPdf(page);
     await expect(page.locator('#snackbar .snackbar-message')).toHaveText(
-      language === 'pt' ? 'Download do PDF iniciado.' : 'PDF download started.',
+      language === 'pt-BR'
+        ? 'Download do PDF iniciado.'
+        : 'PDF download started.',
     );
   });
 
@@ -763,7 +766,7 @@ test('a map that cannot be put in the PDF is told as missing (#563)', async ({
   page,
 }) => {
   await setup(page);
-  await openRoute(page, 'en');
+  await openRoute(page, 'en-US');
   // As a browser with no memory left for the picture of a map; the pages,
   // JPEG, are still made.
   await page.evaluate(() => {

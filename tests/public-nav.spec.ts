@@ -35,7 +35,7 @@ test.beforeEach(async ({ context, page }) => {
 async function draft(page: Page) {
   // The automatic departure's weather, asked once the route is ready.
   const weather = page.waitForRequest(/api\.open-meteo\.com/);
-  await page.goto(twoPointLink('pt'));
+  await page.goto(twoPointLink('pt-BR'));
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
   await weather;
   await mapIdle(page);
@@ -113,7 +113,7 @@ for (const [width, height] of [
         const at = new URL(page.url());
         expect([at.pathname, at.search, at.hash]).toEqual([
           `/${id}`,
-          '?lang=pt',
+          '?lang=pt-BR',
           new URL(kept.hash).hash,
         ]);
         await expect(page).toHaveTitle(
@@ -150,13 +150,13 @@ test("Help to What's new is one step of the history, and Back returns to the are
   await openArea(page, 'saved');
   await openArea(page, 'help');
   await openArea(page, 'changelog');
-  await expect(page).toHaveURL(/\/changelog\?lang=pt#/);
+  await expect(page).toHaveURL(/\/changelog\?lang=pt-BR#/);
   await page.goBack();
   await expect(page.locator('#saved-area')).toBeVisible();
-  await expect(page).toHaveURL(/\/saved\?lang=pt#/);
+  await expect(page).toHaveURL(/\/saved\?lang=pt-BR#/);
   await page.goForward();
   await expect(page.locator('#changelog-pt')).toBeVisible();
-  await expect(page).toHaveURL(/\/changelog\?lang=pt#/);
+  await expect(page).toHaveURL(/\/changelog\?lang=pt-BR#/);
   // Every other place of the navigation leaves it too.
   for (const area of ['settings', 'account', 'saved', 'plan'] as const) {
     await openArea(page, 'help');
@@ -176,7 +176,7 @@ test('places changed faster than the browser steps back end at the last one, und
     }, ids);
   await choose('nav-help', 'nav-plan', 'nav-changelog');
   await expect(page.locator('#changelog-pt')).toBeVisible();
-  await expect(page).toHaveURL(/\/changelog\?lang=pt#/);
+  await expect(page).toHaveURL(/\/changelog\?lang=pt-BR#/);
   await page.goBack();
   await unchanged(page, kept);
   await choose('nav-help', 'nav-plan', 'nav-help', 'nav-plan');
@@ -188,7 +188,7 @@ test('places changed faster than the browser steps back end at the last one, und
 test('a route that ends while Help shows is in the address on the way back, and is not routed twice', async ({
   page,
 }) => {
-  await page.goto(twoPointLink('pt'));
+  await page.goto(twoPointLink('pt-BR'));
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
   const before = page.url();
   let release = () => {};
@@ -205,7 +205,7 @@ test('a route that ends while Help shows is in the address on the way back, and 
   await openArea(page, 'help');
   release();
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
-  await expect(page).toHaveURL(/\/help\?lang=pt#/);
+  await expect(page).toHaveURL(/\/help\?lang=pt-BR#/);
   const asked = routes;
   await page.goBack();
   await expect(page.locator('body')).toHaveAttribute('data-area', 'plan');
@@ -265,7 +265,7 @@ test("Help's own links keep the planner: sections scroll, What's new shows in pl
 test('Help shows its title while its text loads, says when it cannot and reads it when entered again', async ({
   page,
 }) => {
-  await page.goto(twoPointLink('pt'));
+  await page.goto(twoPointLink('pt-BR'));
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
   await page.route(/\/help(\?|$)/, (route) => route.abort());
   await openArea(page, 'help');
@@ -291,7 +291,7 @@ test('the public pages and the planner link to no GitHub page', async ({
 test('Help opened on its own goes to each area, the route of its address kept', async ({
   page,
 }) => {
-  const link = twoPointLink('pt');
+  const link = twoPointLink('pt-BR');
   const hash = link.slice(link.indexOf('#'));
   for (const [tap, area] of [
     ['#nav-plan', 'plan'],
@@ -300,7 +300,7 @@ test('Help opened on its own goes to each area, the route of its address kept', 
     ['#more-settings', 'settings'],
   ] as const) {
     await page.goto('about:blank');
-    await page.goto(`${base}help?lang=pt${hash}`);
+    await page.goto(`${base}help?lang=pt-BR${hash}`);
     if (tap === '#more-settings') await page.locator('#nav-more').tap();
     await page.locator(tap).tap();
     await expect(page.locator('body')).toHaveAttribute('data-area', area);
@@ -438,7 +438,7 @@ for (const { width, height, insets } of [
   },
 ])
   for (const pt of [false, true])
-    test(`every point of the bar is one of its controls at ${width}×${height} (${pt ? 'pt' : 'en'})`, async ({
+    test(`every point of the bar is one of its controls at ${width}×${height} (${pt ? 'pt-BR' : 'en-US'})`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height });
@@ -458,12 +458,12 @@ for (const { width, height, insets } of [
         );
       };
       for (const path of ['help', 'changelog']) {
-        await page.goto(`${base}${path}?lang=${pt ? 'pt' : 'en'}`);
+        await page.goto(`${base}${path}?lang=${pt ? 'pt-BR' : 'en-US'}`);
         await expect(page.locator('#nav-more .button-label')).toBeVisible();
         await page.evaluate(() => scrollTo(0, 700));
         await check(path, true);
       }
-      await page.goto(`${base}plan?lang=${pt ? 'pt' : 'en'}`);
+      await page.goto(`${base}plan?lang=${pt ? 'pt-BR' : 'en-US'}`);
       for (const area of [
         'plan',
         'saved',
@@ -485,7 +485,7 @@ for (const { width, height } of [
   { width: 844, height: 390 },
 ])
   for (const pt of [false, true])
-    test(`each choice of More is one element over its whole row at ${width}×${height} (${pt ? 'pt' : 'en'})`, async ({
+    test(`each choice of More is one element over its whole row at ${width}×${height} (${pt ? 'pt-BR' : 'en-US'})`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height });
@@ -497,7 +497,7 @@ for (const { width, height } of [
       const rows = page.locator('#more-menu > :is(button, a):visible');
       for (const path of ['plan', 'help', 'changelog']) {
         const open = async () => {
-          await page.goto(`${base}${path}?lang=${pt ? 'pt' : 'en'}`);
+          await page.goto(`${base}${path}?lang=${pt ? 'pt-BR' : 'en-US'}`);
           await expect(page.locator('#nav-more .button-label')).toBeVisible();
           if (path === 'plan') await openArea(page, 'plan');
           await tapMore(page);
@@ -610,7 +610,7 @@ for (const id of ['help', 'changelog'] as const)
     ]) {
       await page.setViewportSize({ width, height });
       await page.goto('about:blank');
-      await page.goto(`${base}plan?lang=pt`);
+      await page.goto(`${base}plan?lang=pt-BR`);
       await openArea(page, id);
       const text = page.locator(`#${id}-pt`);
       await expect(text).toBeVisible();
@@ -620,7 +620,7 @@ for (const id of ['help', 'changelog'] as const)
       const bar = (await head.boundingBox())!;
       for (const open of [
         () => page.reload(),
-        () => page.goto(`${base}${id}?lang=pt`),
+        () => page.goto(`${base}${id}?lang=pt-BR`),
       ]) {
         await open();
         await expect(page.locator('body')).toHaveClass(/help-page/);
@@ -635,7 +635,7 @@ for (const id of ['help', 'changelog'] as const)
 test('Help reloaded over the planner opens on its own, and Back and Forward still lead to the planner and to it', async ({
   page,
 }) => {
-  await page.goto(twoPointLink('pt'));
+  await page.goto(twoPointLink('pt-BR'));
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
   await openArea(page, 'saved');
   const address = page.url();
@@ -647,14 +647,14 @@ test('Help reloaded over the planner opens on its own, and Back and Forward stil
   await expect(page.locator('#saved-area')).toBeVisible();
   expect(page.url()).toBe(address);
   await page.goForward();
-  await expect(page).toHaveURL(/\/help\?lang=pt#/);
+  await expect(page).toHaveURL(/\/help\?lang=pt-BR#/);
   await expect(page.locator('#help-pt')).toBeVisible();
   await page.goBack();
   await expect(page.locator('#saved-area')).toBeVisible();
 });
 
 for (const path of separatePages)
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`${path} has the main navigation, no Back to map and no language menu, opened directly and reloaded (${language})`, async ({
       page,
     }) => {
@@ -670,7 +670,7 @@ for (const path of separatePages)
         for (const reloaded of [false, true]) {
           if (reloaded) await page.reload();
           await expect(
-            page.locator(`article[id$="-${language}"]`),
+            page.locator(`article[lang="${language}"]`),
           ).toBeVisible();
           await expect(page.locator('article:visible')).toHaveCount(1);
           await expect(page.locator('#back, #language')).toHaveCount(0);
@@ -678,7 +678,7 @@ for (const path of separatePages)
           await expect(page.locator('.brand-name')).toBeVisible();
           await expect(page.locator('body')).toBeFocused();
           await expect(page.locator('#nav-plan')).toHaveText(
-            language === 'pt' ? 'Planejar' : 'Plan',
+            language === 'pt-BR' ? 'Planejar' : 'Plan',
           );
           // Marked only where the navigation has a place for the page.
           expect(
@@ -721,7 +721,7 @@ for (const id of ['terms', 'privacy'] as const)
       const shown = new URL(page.url());
       expect([shown.pathname, shown.search, shown.hash]).toEqual([
         `/${id}`,
-        '?lang=pt',
+        '?lang=pt-BR',
         new URL(kept.hash).hash,
       ]);
       await expect(page).toHaveTitle(
@@ -770,20 +770,20 @@ test('with no language in the address, Help opens in the one chosen in Settings'
   page,
 }) => {
   await page.goto(`${base}plan`);
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await page.goto(`${base}help`);
   await expect(page.locator('#help-pt')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
 });
 
 for (const path of ['help', 'changelog'])
-  for (const language of ['en', 'pt'] as const)
+  for (const language of ['en-US', 'pt-BR'] as const)
     test(`the bar of ${path} marks More and the page, whole on phones, and the rail has every place on wide screens (${language})`, async ({
       page,
     }) => {
       await page.goto(`${base}${path}?lang=${language}`);
       const nav = page.locator('#app-nav');
-      const pt = language === 'pt';
+      const pt = language === 'pt-BR';
       for (const [width, height] of [
         [320, 568],
         [360, 640],

@@ -3,7 +3,7 @@ import Faq from '../../components/Faq.astro';
 import { faq } from './faq';
 ---
 
-<article lang="en" id="compare-en">
+<article lang="en-US" id="compare-en">
   <h1>Route planners compared</h1>
   <p>
     Nautavo, Komoot, Strava, Ride with GPS and Plotaroute all plan routes on a
@@ -214,5 +214,5 @@ import { faq } from './faq';
     choose. This comparison is written by Nautavo.
   </p>
   <h2>Frequently asked questions</h2>
-  <Faq questions={faq.en} />
+  <Faq questions={faq['en-US']} />
 </article>

@@ -416,7 +416,7 @@ test('a route saved again, renamed, restored, imported, synced or changed in ano
 
 const LONG =
   'Contorno da Lagoa Rodrigo de Freitas pela ciclovia, sentido Ipanema';
-for (const language of ['en', 'pt'])
+for (const language of ['en-US', 'pt-BR'])
   for (const [width, height] of [
     [320, 640],
     [360, 740],

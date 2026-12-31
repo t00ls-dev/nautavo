@@ -65,9 +65,18 @@ export async function finishPages(
     if (!file) throw new Error(`The app has no file ${name}.`);
     return file;
   });
-  const dictionary = `data-dictionary="${addresses(files.dictionary)}"`;
+  /** A file for each language, for a script's own data. */
+  const byLanguage = (files: Record<string, string>) =>
+    `'${JSON.stringify(files)}'`;
+  const dictionaries = byLanguage(
+    Object.fromEntries(
+      Object.entries(files.dictionaries).map(([language, file]) => [
+        language,
+        `/${file}`,
+      ]),
+    ),
+  );
   const follows = [
-    dictionary,
     `data-app="${addresses(own)}"`,
     ...(['next', 'navigation', 'soon', 'map', 'later'] as const).map(
       (name) => `data-${name}="${addresses(files[name])}"`,
@@ -76,24 +85,41 @@ export async function finishPages(
 
   /**
    * A page of the app: its files, those of what follows it, for
-   * src/app/first.ts to ask for in time, and the words in Portuguese in a file
-   * of their own, which is sent compressed, as the pages are not
+   * src/app/first.ts to ask for in time, and its HTML in each other language in
+   * a file of its own, which is sent compressed, as the pages are not
    * (`no-transform`, public/_headers), and only to who reads them.
    */
   const appPage = (page: string) =>
     change(page, async (html) => {
-      const words = /<template id="words-pt".*?<\/template>/s.exec(html)?.[0];
+      const templates = [
+        ...html.matchAll(/<template id="words-([\w-]+)".*?<\/template>/gs),
+      ];
       const parts = html.split(`<script src="/${first}">`);
-      if (!words || !html.includes(`src="/${app}"`) || parts.length !== 3)
+      if (
+        !templates.length ||
+        !html.includes(`src="/${app}"`) ||
+        parts.length !== 3
+      )
         throw new Error(
           `${page} is not as src/layouts/AppLayout.astro has it.`,
         );
-      const code = `document.head.insertAdjacentHTML('beforeend',${JSON.stringify(words)})`;
-      const hash = createHash('sha256').update(code).digest('hex').slice(0, 8);
-      const file = `assets/app-words-${hash}.js`;
-      await writeFile(path.join(site, file), code);
-      // A page that opens on another area shows what those have.
-      const imports = [...imported, ...(page === PLAN ? [] : files.next)]
+      const words: Record<string, string> = {};
+      for (const [template, language] of templates) {
+        const code = `document.head.insertAdjacentHTML('beforeend',${JSON.stringify(template)})`;
+        const hash = createHash('sha256')
+          .update(code)
+          .digest('hex')
+          .slice(0, 8);
+        const file = `assets/app-words-${language}-${hash}.js`;
+        await writeFile(path.join(site, file), code);
+        words[language] = `/${file}`;
+      }
+      // A page that opens on another area shows what those have, and words of
+      // another language are no part of its first screen.
+      const areas = files.next.filter(
+        (file) => !Object.values(files.dictionaries).includes(file),
+      );
+      const imports = [...imported, ...(page === PLAN ? [] : areas)]
         // After the stylesheet and the first text, which they would hold back.
         .map(
           (name) =>
@@ -103,8 +129,12 @@ export async function finishPages(
       const [head, body, end] = parts;
       return [
         head,
-        `<script src="/${first}" data-words="/${file}" ${dictionary}>`,
-        body.replace(words, () => imports),
+        `<script src="/${first}" data-words=${byLanguage(words)} data-dictionaries=${dictionaries}>`,
+        templates.reduce(
+          (rest, [template], i) =>
+            rest.replace(template, () => (i ? '' : imports)),
+          body,
+        ),
         `<script src="/${first}" ${follows}>`,
         end,
       ].join('');

@@ -1,6 +1,4 @@
 ---
-import English from '../articles/privacy/en.astro';
-import Portuguese from '../articles/privacy/pt.astro';
 import TextLayout from '../layouts/TextLayout.astro';
 ---
 
@@ -8,11 +6,8 @@ import TextLayout from '../layouts/TextLayout.astro';
   page="privacy"
   class="help-page content-page"
   article={{
-    headline: { en: 'Privacy', pt: 'Privacidade' },
+    headline: { 'en-US': 'Privacy', 'pt-BR': 'Privacidade' },
     datePublished: '2026-12-05',
     dateModified: '2026-12-31',
   }}
->
-  <English />
-  <Portuguese />
-</TextLayout>
+/>

@@ -10,7 +10,7 @@ it('dates the departure without ambiguity: time today, weekday this week, else d
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-12-02T10:00'));
   const first = (when: string) =>
-    tripLine(new Date(when).getTime(), 20, defaults(), 'en')[0][0];
+    tripLine(new Date(when).getTime(), 20, defaults(), 'en-US')[0][0];
   expect(first('2026-12-02T15:30')).toBe('03:30 PM');
   expect(first('2026-12-08T15:30')).toBe('Tue 03:30 PM');
   // Two Wednesdays ahead, and a past day, name the date.

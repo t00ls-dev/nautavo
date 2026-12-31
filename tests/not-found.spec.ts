@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { partId, type Language } from '../src/languages';
 import { overlapping, previewBase, setLanguage } from './app-helpers';
 
 // The page not found, as the published site serves it: the preview server
@@ -20,24 +21,27 @@ test('a missing page answers 404 at its own address, in the language chosen in S
   await expect(page.locator('#not-found-pt')).toBeHidden();
   // Chosen in Settings, the only place for it.
   await page.getByRole('link', { name: 'Plan a route', exact: true }).click();
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await page.goto(address);
   await expect(page).toHaveTitle('Nautavo: Página não encontrada');
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   await expect(page.locator('#not-found-en')).toBeHidden();
   await expect(page).toHaveURL(address);
   const back = page.getByRole('link', { name: 'Planejar uma rota' });
-  await expect(back).toHaveAttribute('href', '/plan?lang=pt');
-  await expect(page.locator('.brand')).toHaveAttribute('href', '/plan?lang=pt');
+  await expect(back).toHaveAttribute('href', '/plan?lang=pt-BR');
+  await expect(page.locator('.brand')).toHaveAttribute(
+    'href',
+    '/plan?lang=pt-BR',
+  );
   const visited = await page.evaluate(() => history.length);
   await back.click();
-  await expect(page).toHaveURL(`${previewBase}plan?lang=pt`);
+  await expect(page).toHaveURL(`${previewBase}plan?lang=pt-BR`);
   await expect(page.locator('#nav-settings')).toHaveAttribute(
     'aria-label',
     'Ajustes',
   );
   // Another choice there, then Back to the same address, follows it.
-  await setLanguage(page, 'en');
+  await setLanguage(page, 'en-US');
   await page.evaluate((then) => history.go(then - history.length), visited);
   await expect(page).toHaveURL(address);
   await expect(page.locator('#not-found-en h1')).toBeVisible();
@@ -50,45 +54,63 @@ test('kept by the browser as it was left, the page not found takes the language 
   await page.goto(`${previewBase}missing`);
   await expect(page.locator('#not-found-en h1')).toBeVisible();
   await page.evaluate(() => {
-    localStorage.setItem('language', 'pt');
+    localStorage.setItem('language', 'pt-BR');
     dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
   });
   await expect(page.locator('#not-found-pt h1')).toBeVisible();
   await expect(page.locator('#not-found-en')).toBeHidden();
-  await expect(page.locator('.brand')).toHaveAttribute('href', '/plan?lang=pt');
+  await expect(page.locator('.brand')).toHaveAttribute(
+    'href',
+    '/plan?lang=pt-BR',
+  );
 });
 
 for (const { kept, device, query, shows, plan } of [
   // The device's language, until one is chosen.
-  { device: 'pt-BR', query: '', shows: 'pt', plan: '/plan?lang=pt' },
-  { device: 'en-US', query: '', shows: 'en', plan: '/plan' },
-  { device: 'fr-FR', query: '', shows: 'en', plan: '/plan' },
+  { device: 'pt-BR', query: '', shows: 'pt-BR', plan: '/plan?lang=pt-BR' },
+  { device: 'en-US', query: '', shows: 'en-US', plan: '/plan' },
+  { device: 'fr-FR', query: '', shows: 'en-US', plan: '/plan' },
   // The one chosen, over the device's.
-  { kept: 'en', device: 'pt-BR', query: '', shows: 'en', plan: '/plan' },
+  { kept: 'en-US', device: 'pt-BR', query: '', shows: 'en-US', plan: '/plan' },
   {
-    kept: 'pt',
+    kept: 'pt-BR',
     device: 'en-US',
     query: '',
-    shows: 'pt',
-    plan: '/plan?lang=pt',
+    shows: 'pt-BR',
+    plan: '/plan?lang=pt-BR',
   },
   // The address's, over both, and it is not kept.
   {
-    kept: 'en',
+    kept: 'en-US',
     device: 'en-US',
-    query: '?lang=pt',
-    shows: 'pt',
-    plan: '/plan?lang=pt',
+    query: '?lang=pt-BR',
+    shows: 'pt-BR',
+    plan: '/plan?lang=pt-BR',
   },
   {
-    kept: 'pt',
+    kept: 'pt-BR',
     device: 'pt-BR',
-    query: '?lang=en',
-    shows: 'en',
-    plan: '/plan?lang=en',
+    query: '?lang=en-US',
+    shows: 'en-US',
+    plan: '/plan?lang=en-US',
   },
-  { device: 'en-US', query: '?lang=xx', shows: 'en', plan: '/plan' },
-])
+  { device: 'en-US', query: '?lang=xx', shows: 'en-US', plan: '/plan' },
+  {
+    kept: 'pt-BR',
+    device: 'en-US',
+    query: '?ref=a%20b&lang=en-US&section=gpx',
+    shows: 'en-US',
+    plan: '/plan?lang=en-US&ref=a%20b',
+  },
+  // A code from before the variants is no language of an address.
+  { device: 'en-US', query: '?lang=pt', shows: 'en-US', plan: '/plan' },
+] satisfies {
+  kept?: Language;
+  device: string;
+  query: string;
+  shows: Language;
+  plan: string;
+}[])
   test(`the page not found shows ${shows} with ${kept ?? 'nothing'} chosen on a device in ${device} at "${query}", and keeps the route`, async ({
     browser,
   }) => {
@@ -103,7 +125,10 @@ for (const { kept, device, query, shows, plan } of [
     const address = `${previewBase}missing${query}#v2=abc`;
     expect((await page.goto(address))!.status()).toBe(404);
     for (const visit of ['first', 'reloaded']) {
-      await expect(page.locator(`#not-found-${shows} h1`), visit).toBeVisible();
+      await expect(
+        page.locator(`#${partId('not-found', shows)} h1`),
+        visit,
+      ).toBeVisible();
       await expect(page.locator('main h1:visible'), visit).toHaveCount(1);
       await expect(page).toHaveURL(address);
       for (const link of await page
@@ -136,7 +161,7 @@ test('the page not found reads and leads back without script', async ({
   await expect(back).toHaveAttribute('href', '/plan');
   await expect(page.locator('#not-found-pt .not-found-back')).toHaveAttribute(
     'href',
-    '/plan?lang=pt',
+    '/plan?lang=pt-BR',
   );
   await back.click();
   await expect(page).toHaveURL(`${previewBase}plan`);
@@ -148,7 +173,7 @@ test('the page not found reads and leads back without script', async ({
 test('valid pages keep their answers beside the page not found', async ({
   page,
 }) => {
-  for (const path of ['', 'plan', 'help', 'privacy?lang=pt'])
+  for (const path of ['', 'plan', 'help', 'privacy?lang=pt-BR'])
     expect((await page.request.get(previewBase + path)).status(), path).toBe(
       200,
     );
@@ -159,7 +184,7 @@ test('valid pages keep their answers beside the page not found', async ({
   expect(old.status()).toBe(307);
 });
 
-for (const language of ['en', 'pt'] as const)
+for (const language of ['en-US', 'pt-BR'] as const)
   test(`the page not found fits from 200% text on a phone to desktop, in ${language}`, async ({
     page,
   }) => {
@@ -167,7 +192,7 @@ for (const language of ['en', 'pt'] as const)
     for (const width of [160, 190, 195, 320, 360, 390, 430, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(`${previewBase}missing?lang=${language}`);
-      const text = page.locator(`#not-found-${language}`);
+      const text = page.locator(`#${partId('not-found', language)}`);
       await expect(text).toBeVisible();
       await expect(page.locator('header .brand-name')).toBeVisible({
         visible: width >= 190,
@@ -176,9 +201,9 @@ for (const language of ['en', 'pt'] as const)
         await overlapping(page, [
           '.not-found-code',
           '.not-found-navi',
-          `#not-found-${language} h1`,
-          `#not-found-${language} p`,
-          `#not-found-${language} .not-found-back`,
+          `#${partId('not-found', language)} h1`,
+          `#${partId('not-found', language)} p`,
+          `#${partId('not-found', language)} .not-found-back`,
           'header .brand',
         ]),
         `${width} px`,

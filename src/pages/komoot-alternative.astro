@@ -1,6 +1,4 @@
 ---
-import English from '../articles/komoot-alternative/en.astro';
-import Portuguese from '../articles/komoot-alternative/pt.astro';
 import { faq } from '../articles/komoot-alternative/faq';
 import TextLayout from '../layouts/TextLayout.astro';
 ---
@@ -10,14 +8,11 @@ import TextLayout from '../layouts/TextLayout.astro';
   class="help-page content-page"
   article={{
     headline: {
-      en: 'Nautavo, a Komoot alternative for route planning',
-      pt: 'Nautavo, uma alternativa ao Komoot para planejar rotas',
+      'en-US': 'Nautavo, a Komoot alternative for route planning',
+      'pt-BR': 'Nautavo, uma alternativa ao Komoot para planejar rotas',
     },
     datePublished: '2026-12-05',
     dateModified: '2026-12-31',
     faq,
   }}
->
-  <English />
-  <Portuguese />
-</TextLayout>
+/>

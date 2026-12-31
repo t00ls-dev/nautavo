@@ -24,13 +24,13 @@ test.beforeEach(async ({ page }) => {
   );
 });
 for (const width of [320, 360, 390, 430]) {
-  for (const language of ['en', 'pt']) {
+  for (const language of ['en-US', 'pt-BR']) {
     test(`compact controls and cards at ${width}px in ${language}`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
       await page.emulateMedia({
-        colorScheme: language === 'pt' ? 'dark' : 'light',
+        colorScheme: language === 'pt-BR' ? 'dark' : 'light',
       });
       await page.goto(`${base}plan`);
       await setLanguage(page, language);
@@ -51,7 +51,7 @@ for (const width of [320, 360, 390, 430]) {
         /user-scalable=no|maximum-scale=1/,
       );
       const labels =
-        language === 'pt'
+        language === 'pt-BR'
           ? [
               'Usar minha localização',
               'Camadas e análises',
@@ -123,7 +123,7 @@ for (const width of [320, 360, 390, 430]) {
       ).toBeLessThanOrEqual(1);
       const toggle = page.locator('.map-credits-toggle');
       await expect(toggle).toHaveAccessibleName(
-        language === 'pt' ? 'Créditos do mapa' : 'Map credits',
+        language === 'pt-BR' ? 'Créditos do mapa' : 'Map credits',
       );
       await toggle.tap();
       await expect(page.locator('.map-credits-dialog')).toBeVisible();
@@ -216,13 +216,13 @@ for (const width of [320, 360, 390, 430]) {
           .locator('aside')
           .evaluate((el) => el.scrollWidth <= el.clientWidth),
       ).toBe(true);
-      await setLanguage(page, language === 'pt' ? 'en' : 'pt');
+      await setLanguage(page, language === 'pt-BR' ? 'en-US' : 'pt-BR');
       await expect(toggle).toHaveAttribute(
         'aria-label',
-        language === 'pt' ? 'Map credits' : 'Créditos do mapa',
+        language === 'pt-BR' ? 'Map credits' : 'Créditos do mapa',
       );
       await expect(page.locator('#locate')).toHaveAccessibleName(
-        language === 'pt' ? 'Use my location' : 'Usar minha localização',
+        language === 'pt-BR' ? 'Use my location' : 'Usar minha localização',
       );
     });
   }
@@ -241,7 +241,7 @@ for (const [width, height] of [
     }) => {
       await page.setViewportSize({ width, height });
       await page.goto(
-        `${base}plan${width === 320 || width === 568 ? '?lang=pt' : ''}`,
+        `${base}plan${width === 320 || width === 568 ? '?lang=pt-BR' : ''}`,
       );
       await mapReady(page);
       if (closed) {
@@ -468,7 +468,7 @@ for (const width of [320, 390]) {
     await mockTurnstile(page);
     await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
     await page.goto(twoPointLink());
-    await setLanguage(page, 'en');
+    await setLanguage(page, 'en-US');
     await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
     // The rule follows the sheet's class: the credits and the navigation
     // screen keep their own scrolling.

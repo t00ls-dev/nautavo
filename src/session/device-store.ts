@@ -1,4 +1,4 @@
-import { rememberLanguage, type Language } from '../i18n';
+import { DEFAULT_LANGUAGE, rememberLanguage, type Language } from '../i18n';
 import {
   convertSpeedUnits,
   DEFAULT_SPEED_KMH,
@@ -25,7 +25,7 @@ export interface DeviceView {
 }
 /** What the page's HTML shows, which knows no device. */
 const ANY_DEVICE: DeviceView = {
-  language: 'en',
+  language: DEFAULT_LANGUAGE,
   distance: 'metric',
   speedKmh: DEFAULT_SPEED_KMH,
   written: 0,

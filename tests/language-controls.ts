@@ -19,10 +19,10 @@ export function languageControls(
   const LANGUAGE =
     /(^|[^\p{L}])(english|ingl[eê]s|portuguese|portugu[eê]s|languages?|idiomas?)(?!\p{L})/iu;
   /** Its code, only as the whole name, alone or as "PT / EN". */
-  const CODE = /^(en|pt|pt-br)(\s*[/|·-]\s*(en|pt|pt-br))*$/i;
+  const CODE = /^(en|pt)(-[a-z]{2})?(\s*[/|·-]\s*(en|pt)(-[a-z]{2})?)*$/i;
   const text = (e: Element) => (e.textContent ?? '').trim();
   const speaks = (e: Element) =>
-    (e.closest('[lang]')?.getAttribute('lang') ?? 'en').slice(0, 2);
+    (e.closest('[lang]')?.getAttribute('lang') ?? 'en-US').slice(0, 2);
   /** A short name, not a sentence that happens to speak of a language. */
   const names = (name: string) =>
     CODE.test(name) || (name.length < 40 && LANGUAGE.test(name));
@@ -51,7 +51,7 @@ export function languageControls(
     if (url.origin !== new URL(own).origin) return false;
     const to =
       /-(en|pt)$/.exec(url.hash)?.[1] ?? url.searchParams.get('lang') ?? '';
-    return to !== '' && to !== speaks(e);
+    return to !== '' && to.slice(0, 2) !== speaks(e);
   };
   return [
     ...root.querySelectorAll(

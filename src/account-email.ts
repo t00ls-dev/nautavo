@@ -1,18 +1,16 @@
 // The code emails (docs/ACCOUNTS.md), the sign-in's and the deletion's, sent through Resend. The
 // Worker cannot load src/i18n.ts (it reads Vite's import.meta.env), so the
-// email's two languages live here, English first.
+// email's texts live here, in each language.
+import { detectLanguage, type Language } from './languages.ts';
 
 /** Resend's endpoint for one email (docs/SERVICES.md). */
 export const RESEND_URL = 'https://api.resend.com/emails';
 /** How long the Worker waits for Resend. */
 const DEADLINE = 10_000;
 
-export type EmailLanguage = 'en' | 'pt';
-/** The language a request asks for: Portuguese when its first choice is. */
-export function emailLanguage(acceptLanguage: string | null): EmailLanguage {
-  const first = acceptLanguage?.split(',')[0]?.trim().toLowerCase() ?? '';
-  return first === 'pt' || first.startsWith('pt-') ? 'pt' : 'en';
-}
+/** The language a request asks for: that of its first choice, if there is one. */
+export const emailLanguage = (acceptLanguage: string | null): Language =>
+  detectLanguage([acceptLanguage?.split(/[,;]/)[0].trim() ?? '']);
 
 /** What a code is for: the email says so, and never one for the other. */
 export type CodeFor = 'sign-in' | 'deletion';
@@ -24,7 +22,7 @@ export type CodeFor = 'sign-in' | 'deletion';
  * looks for, and it was not enough for Gmail (#547, docs/ACCOUNTS.md).
  */
 const TEXTS = {
-  en: {
+  'en-US': {
     expiry: 'It expires in 10 minutes and works once.',
     share: 'Do not share this code.',
     'sign-in': {
@@ -46,7 +44,7 @@ const TEXTS = {
       why: "Sent because the account's deletion was asked for from a signed-in browser.",
     },
   },
-  pt: {
+  'pt-BR': {
     expiry: 'Ele vale por 10 minutos e funciona uma vez.',
     share: 'Não compartilhe este código.',
     'sign-in': {
@@ -69,7 +67,7 @@ const TEXTS = {
       why: 'Enviado porque a exclusão da conta foi pedida em um navegador conectado a ela.',
     },
   },
-} satisfies Record<EmailLanguage, unknown>;
+} satisfies Record<Language, unknown>;
 
 /**
  * Where the email's pictures are served on the site (`public/email/`,
@@ -106,7 +104,7 @@ const FONT = "system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
  */
 function codeEmail(
   code: string,
-  language: EmailLanguage,
+  language: Language,
   site: string,
   why: CodeFor,
 ) {
@@ -178,7 +176,7 @@ export async function sendCode(
   from: string,
   to: string,
   code: string,
-  language: EmailLanguage,
+  language: Language,
   site: string,
   why: CodeFor,
 ): Promise<void> {

@@ -1,12 +1,15 @@
 ---
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 import Brand from '../components/Brand.astro';
 import Head from '../components/Head.astro';
 import PageNav from '../components/PageNav.astro';
 import { articleSchema, type ArticlePage } from '../components/schema';
-import type { SeoPage } from '../seo';
+import { DEFAULT_LANGUAGE, languages } from '../languages';
+import { pagePath, type SeoPage } from '../seo';
 
-// A page of text, with its two languages in it: src/help.ts shows the one of
-// the visit. Read inside the app, it is this same page (src/app-pages.ts).
+// A page of text, with every language in it, from its folder of src/articles/:
+// src/help.ts shows the one of the visit. Read inside the app, it is this same
+// page (src/app-pages.ts).
 interface Props {
   page: SeoPage;
   class: string;
@@ -14,10 +17,19 @@ interface Props {
   article?: ArticlePage;
 }
 const { page, class: name, article } = Astro.props;
+const texts = import.meta.glob<{ default: AstroComponentFactory }>(
+  '../articles/*/*.astro',
+  { eager: true },
+);
+const written = languages.map((language) => {
+  const file = `../articles/${pagePath(page)}/${language}.astro`;
+  if (!texts[file]) throw new Error(`${page} has no text in ${language}.`);
+  return texts[file].default;
+});
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={DEFAULT_LANGUAGE}>
   <head>
     <meta charset="UTF-8" />
     <Head
@@ -35,7 +47,9 @@ const { page, class: name, article } = Astro.props;
       <Brand href="./plan" />
     </header>
     <main>
-      <slot />
+      {written.map((Text) => (
+        <Text />
+      ))}
     </main>
     <PageNav page={page} />
   </body>

@@ -115,11 +115,11 @@ const forecastsLost = (page: Page) =>
   });
 
 for (const [width, height, language, points] of [
-  [320, 568, 'pt', MANY_STOPS],
-  [390, 844, 'en', MANY_STOPS],
-  [740, 360, 'pt', HILL_ROUTE],
-  [1040, 700, 'en', MANY_STOPS],
-  [1440, 900, 'pt', MANY_STOPS],
+  [320, 568, 'pt-BR', MANY_STOPS],
+  [390, 844, 'en-US', MANY_STOPS],
+  [740, 360, 'pt-BR', HILL_ROUTE],
+  [1040, 700, 'en-US', MANY_STOPS],
+  [1440, 900, 'pt-BR', MANY_STOPS],
 ] as const)
   test(`no mark hides another at any zoom or turn, with Elevation open, at ${width}x${height}`, async ({
     page,
@@ -339,7 +339,7 @@ test('the list names points without a name by their place in the route', async (
   );
   await group(page).click();
   await expect(rows(page)).toHaveText(['1Start', '3Destination']);
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await expect(rows(page)).toHaveText(['1Início', '3Destino']);
 });
 
@@ -437,14 +437,14 @@ test('a round trip of two points and a locked route give each its own pin', asyn
 });
 
 for (const [width, height, language] of [
-  [320, 568, 'pt'],
-  [390, 844, 'en'],
-  [1040, 700, 'pt'],
+  [320, 568, 'pt-BR'],
+  [390, 844, 'en-US'],
+  [1040, 700, 'pt-BR'],
 ] as const)
   test(`stops close together share a pin that the map parts at ${width}x${height}`, async ({
     page,
   }) => {
-    const pt = language === 'pt';
+    const pt = language === 'pt-BR';
     await openBusyMap(page, { width, height, language, ...STOPS_TOGETHER });
     const first = group(page).first();
     await expect(first).toHaveText('1–4');
@@ -490,8 +490,8 @@ for (const [width, height, language] of [
   });
 
 for (const [width, height, language] of [
-  [320, 568, 'pt'],
-  [390, 844, 'en'],
+  [320, 568, 'pt-BR'],
+  [390, 844, 'en-US'],
 ] as const)
   test(`the list of points shows whole on a map slow to move at ${width}x${height}`, async ({
     page,
@@ -524,7 +524,7 @@ for (const [width, height, language] of [
 
 test('the shared pin follows the language', async ({ page }) => {
   await openBusyMap(page, { width: 1280, height: 800, ...THERE_AND_BACK });
-  await setLanguage(page, 'pt');
+  await setLanguage(page, 'pt-BR');
   await expect(group(page)).toHaveAttribute(
     'aria-label',
     '1 · 3, 2 pontos próximos: Cabin, Cabin',

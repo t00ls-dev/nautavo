@@ -3,7 +3,7 @@ import Faq from '../../components/Faq.astro';
 import { faq } from './faq';
 ---
 
-<article lang="en" id="komoot-en">
+<article lang="en-US" id="komoot-en">
   <h1>Nautavo, a Komoot alternative for route planning</h1>
   <p>
     Nautavo plans routes in the browser and shows what lies along them: the
@@ -193,7 +193,7 @@ import { faq } from './faq';
     the <a href="./help" data-page-link>help</a> for how to use each part.
   </p>
   <h2>Frequently asked questions</h2>
-  <Faq questions={faq.en} />
+  <Faq questions={faq['en-US']} />
   <p class="compare-links">
     See also:
     <a href="./compare-route-planners" data-page-link>route planners compared</a

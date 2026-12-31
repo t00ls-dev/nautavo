@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { partId } from '../src/languages';
 import { builtPages, readPage } from './repo-files';
 
-const LANGUAGES = ['en', 'pt'] as const;
+const LANGUAGES = ['en-US', 'pt-BR'] as const;
 
 describe('help page', () => {
   const page = new DOMParser().parseFromString(
@@ -10,7 +11,7 @@ describe('help page', () => {
   );
   const articles = LANGUAGES.map((language) => ({
     language,
-    article: page.getElementById(`help-${language}`)!,
+    article: page.getElementById(partId('help', language))!,
   }));
   /** Without its language, as `?section=` names it. */
   const nameOf = (id: string) => id.replace(/-(en|pt)$/, '');
@@ -50,7 +51,7 @@ describe('help page', () => {
   it('names in every link to a section one that exists in its language', () => {
     for (const { language, article } of articles)
       for (const link of article.querySelectorAll('a[data-section]')) {
-        const id = `${link.getAttribute('data-section')}-${language}`;
+        const id = partId(link.getAttribute('data-section')!, language);
         expect(link.getAttribute('href')).toBe(`#${id}`);
         expect(article.querySelector(`#${id}`), id).not.toBeNull();
       }
@@ -59,8 +60,10 @@ describe('help page', () => {
   it('keeps the earlier address of the credits', () => {
     for (const { language, article } of articles)
       expect(
-        article.querySelector(`#open-source-${language}`)?.closest('h3')?.id,
-      ).toBe(`credits-${language}`);
+        article
+          .querySelector(`#${partId('open-source', language)}`)
+          ?.closest('h3')?.id,
+      ).toBe(partId('credits', language));
   });
 
   it('leads from the old section of files to what moved out of it', () => {
@@ -68,7 +71,7 @@ describe('help page', () => {
       const links: string[] = [];
       for (
         let part = article.querySelector(
-          `#gpx-${language}`,
+          `#${partId('gpx', language)}`,
         )!.nextElementSibling;
         part && !part.matches('h2, h3');
         part = part.nextElementSibling
@@ -99,14 +102,14 @@ describe("Help, What's new and its months without JavaScript", () => {
           link.getAttribute('href')!,
         );
       for (const language of LANGUAGES) {
-        const between = links(`#${name}-${language} a[data-page-link]`).filter(
-          (href) => names.includes(href.replace(/^\.\/|#.*$/g, '')),
-        );
+        const between = links(
+          `#${partId(name, language)} a[data-page-link]`,
+        ).filter((href) => names.includes(href.replace(/^\.\/|#.*$/g, '')));
         expect(between.length, `${name} ${language}`).toBeGreaterThan(0);
         for (const href of between) {
           const to = href.replace(/^\.\/|#.*$/g, '');
           expect(href, name).toBe(
-            language === 'pt' ? `./${to}#${to}-pt` : `./${to}`,
+            language === 'pt-BR' ? `./${to}#${to}-pt` : `./${to}`,
           );
         }
       }

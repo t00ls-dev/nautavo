@@ -1,9 +1,10 @@
 ---
+import type { Language } from '../languages';
 import type { Faq } from './schema';
 
 // The questions of a page (its faq.ts), which its JSON-LD tells too.
 interface Props {
-  questions: Faq['en'];
+  questions: Faq[Language];
 }
 ---
 
