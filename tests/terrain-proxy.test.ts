@@ -9,14 +9,7 @@ import { DailyCount } from '../src/daily-count';
 import { CACHE_SECONDS, terrainApp, terrainTile } from '../src/terrain-proxy';
 import { serviceRecord } from '../src/service-status';
 import worker from '../src/worker';
-import {
-  answerOf,
-  countsOf,
-  fakePlatform,
-  oneCount,
-  SITE,
-  type ProxyOptions,
-} from './proxy-helpers';
+import { fakePlatform, SITE } from './proxy-helpers';
 
 /** The bytes of a tile, as S3 sends them. */
 const PNG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -105,8 +98,10 @@ describe('the terrain proxy', () => {
     for (const [answer, status] of [
       [() => new Response('', { status: 404 }), 404],
       [() => new Response('', { status: 403 }), 502],
+      [() => new Response('', { status: 429 }), 502],
       [() => new Response('', { status: 500 }), 502],
       [() => Promise.reject(new TypeError('Failed to fetch')), 502],
+      [() => Promise.reject(new DOMException('late', 'TimeoutError')), 502],
     ] as const) {
       const { ask, stored } = proxy(answer);
       const response = await ask('/3/1/2.png');
@@ -171,158 +166,57 @@ describe('the terrain proxy', () => {
       vi.unstubAllGlobals();
     }
   });
-});
 
-describe('the result counts', () => {
-  const count = (outcome: string) => ({
-    service: 'terrain_tiles',
-    outcome,
-    route: 'tile',
-    pace: 'none',
-  });
-
-  it('counts each tile once, from S3 or the cache, under one name', async () => {
-    const { ask, points } = proxy();
-    await ask('/12/1955/1545.png');
-    await ask('/12/1955/1545.png');
-    expect(countsOf(points).map(({ outcome }) => outcome)).toEqual([
-      'ok',
-      'cached',
-    ]);
-  });
-
-  it("counts S3's answers and failures, the refusals and its own failures by kind", async () => {
-    const cases: [() => Response | Promise<Response>, number, string][] = [
-      [() => new Response('', { status: 404 }), 404, 'upstream_missing'],
-      [() => new Response('', { status: 403 }), 502, 'upstream_failed'],
-      [() => new Response('', { status: 429 }), 502, 'upstream_busy'],
-      [
-        () => Promise.reject(new TypeError('Failed to fetch')),
-        502,
-        'upstream_unreachable',
-      ],
-      [
-        () => Promise.reject(new DOMException('late', 'TimeoutError')),
-        502,
-        'upstream_timeout',
-      ],
-    ];
-    for (const [answer, status, outcome] of cases) {
-      const { ask, points } = proxy(answer);
-      expect((await ask('/3/1/2.png')).status).toBe(status);
-      expect(oneCount(points)).toEqual(count(outcome));
-    }
-    const { ask, points, env, deps } = proxy();
-    for (const [path, init, status, outcome] of [
-      ['/16/0/0.png', {}, 400, 'invalid'],
-      ['/1/0/0/0.png', {}, 400, 'invalid'],
-      ['/1/0/0.png', { method: 'POST' }, 405, 'method'],
-    ] as const) {
-      expect((await ask(path, init)).status).toBe(status);
-      expect(oneCount(points)).toEqual(count(outcome));
-    }
-    const app = terrainApp(deps);
-    const unset = await app.fetch(
-      new Request(`${SITE}${TERRAIN_PATH}/3/1/2.png`),
-      {
-        ...env,
-        AUTH_URL: undefined,
+  it('counts every tile toward the daily ceiling, cached or not, and no refusal', async () => {
+    const platform = fakePlatform(tile);
+    // D1 as the daily count uses it: the tiles each write adds, recorded.
+    const added: number[] = [];
+    const db = {
+      prepare: () => ({ bind: (...args: unknown[]) => args }),
+      batch: async ([[, , tiles]]: unknown[][]) => {
+        added.push(tiles as number);
+        const count = added.reduce((sum, n) => sum + n, 0);
+        return [{ results: [{ count }] }, { results: [] }];
       },
-    );
-    expect(unset.status).toBe(503);
-    expect(oneCount(points)).toEqual(count('not_configured'));
-    const broken = terrainApp({
+    };
+    const app = terrainApp(platform.deps, new DailyCount('terrain', 3));
+    const env = { ...platform.env, DB: db as never };
+    const statuses: number[] = [];
+    vi.useFakeTimers({ now: Date.UTC(2026, 11, 12, 12) });
+    try {
+      for (const path of [
+        '/30/0/0.png',
+        '/3/1/2.png',
+        '/3/1/2.png',
+        '/3/1/3.png',
+        '/9/0/0.png',
+      ])
+        statuses.push(
+          (await app.fetch(new Request(`${SITE}${TERRAIN_PATH}${path}`), env))
+            .status,
+        );
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(statuses).toEqual([400, 200, 200, 200, 503]);
+    expect(added[0]).toBe(1);
+    expect(platform.upstream).toHaveBeenCalledTimes(2);
+  });
+
+  it('answers its own 503 when its cache fails', async () => {
+    const { deps, env } = proxy();
+    const app = terrainApp({
       ...deps,
       cache: () => {
         throw new Error('no cache');
       },
     });
-    const failed = await broken.fetch(
+    const response = await app.fetch(
       new Request(`${SITE}${TERRAIN_PATH}/3/1/2.png`),
       env,
     );
-    expect(failed.status).toBe(503);
-    expect(oneCount(points)).toEqual(count('worker_error'));
-  });
-
-  it('counts a tile past the daily ceiling apart', async () => {
-    const platform = fakePlatform(tile);
-    const app = terrainApp(platform.deps, {
-      take: () => ({ allowed: false }),
-    } as never);
-    await app.fetch(new Request(`${SITE}${TERRAIN_PATH}/3/1/2.png`), {
-      ...platform.env,
-      DB: {} as never,
-    });
-    expect(oneCount(platform.points)).toEqual(count('daily_limit'));
-  });
-
-  it('answers the same and writes the same daily count without the dataset or when writing fails', async () => {
-    const run = async (options: ProxyOptions) => {
-      const platform = fakePlatform(tile, options);
-      // D1 as the daily count uses it: every statement it runs, recorded.
-      const statements: unknown[][] = [];
-      let total = 0;
-      const db = {
-        prepare: (sql: string) => ({
-          bind: (...args: unknown[]) => ({ sql, args }),
-        }),
-        batch: async (batch: { sql: string; args: unknown[] }[]) => {
-          statements.push(batch.map(({ sql, args }) => [sql, ...args]));
-          total += batch[0].args[2] as number;
-          return [{ results: [{ count: total }] }, { results: [] }];
-        },
-      };
-      const app = terrainApp(platform.deps, new DailyCount('terrain', 3));
-      const env = { ...platform.env, DB: db as never };
-      const answers = [];
-      for (const path of [
-        '/3/1/2.png',
-        '/3/1/2.png',
-        '/3/1/3.png',
-        '/9/0/0.png',
-        '/30/0/0.png',
-      ])
-        answers.push(
-          await answerOf(
-            await app.fetch(new Request(`${SITE}${TERRAIN_PATH}${path}`), env),
-          ),
-        );
-      return {
-        answers,
-        statements,
-        stored: [...platform.stored.keys()],
-        asked: platform.upstream.mock.calls.map(([url]) => url),
-      };
-    };
-    vi.useFakeTimers({ now: Date.UTC(2026, 11, 12, 12) });
-    try {
-      const counted = await run({});
-      expect(counted.answers.map(({ status }) => status)).toEqual([
-        200, 200, 200, 503, 400,
-      ]);
-      expect(await run({ usage: 'off' })).toEqual(counted);
-      expect(await run({ usage: 'fails' })).toEqual(counted);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('keeps no zoom, column, row or address of who asked', async () => {
-    // Time stands still, so the duration cannot read as a tile number.
-    vi.useFakeTimers({ now: 1_000_000 });
-    const { ask, points } = proxy();
-    try {
-      await ask('/14/12345/6789.png', {
-        headers: { 'cf-connecting-ip': '203.0.113.7' },
-      });
-    } finally {
-      vi.useRealTimers();
-    }
-    const written = JSON.stringify(points);
-    for (const value of ['14', '12345', '6789', '203.0.113', '.png', '/api/'])
-      expect(written).not.toContain(value);
-    expect(countsOf(points)).toHaveLength(1);
+    expect(response.status).toBe(503);
+    expect(response.headers.get('Content-Type')).toContain('application/json');
   });
 });
 

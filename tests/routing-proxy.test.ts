@@ -21,15 +21,7 @@ import {
 import { valhallaTrace } from '../src/valhalla-trace';
 import worker from '../src/worker';
 import { untilRequested } from './fetch-helpers';
-import {
-  answerOf,
-  countsOf,
-  fakePlatform,
-  labelsOf,
-  oneCount,
-  SITE,
-  type ProxyOptions,
-} from './proxy-helpers';
+import { fakePlatform, SITE, type ProxyOptions } from './proxy-helpers';
 
 const ROUTE = { code: 'Ok', routes: [] };
 const OSRM_ROUTE =
@@ -388,127 +380,26 @@ describe('the proxy', () => {
       vi.unstubAllGlobals();
     }
   });
-});
 
-describe('the result counts', () => {
-  beforeEach(() => vi.useFakeTimers({ now: 1_000_000 }));
-  afterEach(() => vi.useRealTimers());
-  const osrm = (outcome: string, pace = 'none', route = 'osrm_route') => ({
-    service: 'osrm',
-    outcome,
-    route,
-    pace,
-  });
-
-  it('counts each path by its service and fixed name, from the server, then the cache', async () => {
-    const paths: [string, string, string, RequestInit?][] = [
-      ['osrm', 'osrm_route', `${OSRM_PATH}${OSRM_ROUTE}`],
-      [
-        'osrm',
-        'osrm_match',
-        `${OSRM_PATH}/match/v1/driving/-9.1,38.7;-8.6,41.15?steps=true`,
-      ],
-      [
-        'valhalla',
-        'valhalla_route',
-        `${VALHALLA_PATH}${valhallaJson(VALHALLA_BODY)}`,
-      ],
-      [
-        'valhalla',
-        'valhalla_trace_route',
-        `${VALHALLA_PATH}/trace_route`,
-        { method: 'POST', body: TRACE },
-      ],
-      [
-        'valhalla',
-        'valhalla_trace_attributes',
-        `${VALHALLA_PATH}/trace_attributes`,
-        { method: 'POST', body: TRACE },
-      ],
+  it('answers every listed path from its server, then from the cache', async () => {
+    const post = { method: 'POST', body: TRACE };
+    const paths: [string, RequestInit?][] = [
+      [`${OSRM_PATH}${OSRM_ROUTE}`],
+      [`${OSRM_PATH}/match/v1/driving/-9.1,38.7;-8.6,41.15?steps=true`],
+      [`${VALHALLA_PATH}${valhallaJson(VALHALLA_BODY)}`],
+      [`${VALHALLA_PATH}/trace_route`, post],
+      [`${VALHALLA_PATH}/trace_attributes`, post],
     ];
-    for (const [service, route, path, init] of paths) {
-      const { ask, points } = proxy();
-      expect((await ask(path, init)).status).toBe(200);
-      expect((await ask(path, init)).status).toBe(200);
-      expect(labelsOf(points)).toEqual([
-        { service, outcome: 'ok', route, pace: 'immediate' },
-        { service, outcome: 'cached', route, pace: 'none' },
-      ]);
+    for (const [path, init] of paths) {
+      const { ask, upstream } = proxy();
+      expect((await ask(path, init)).status, path).toBe(200);
+      expect((await ask(path, init)).status, path).toBe(200);
+      expect(upstream, path).toHaveBeenCalledTimes(1);
     }
   });
 
-  it('counts a request from the position as passed on each time (no-store)', async () => {
-    const { ask, points } = proxy();
-    await ask(`${OSRM_PATH}${OSRM_ROUTE}`, { headers: UNKEPT });
-    await ask(`${OSRM_PATH}${OSRM_ROUTE}`, { headers: UNKEPT });
-    expect(
-      countsOf(points).map(({ outcome, pace }) => [outcome, pace]),
-    ).toEqual([
-      ['ok', 'immediate'],
-      ['ok', 'waited'],
-    ]);
-  });
-
-  it("counts the pace's and the connection's refusals apart, a wait on its answer", async () => {
-    const { ask, points } = proxy();
-    for (let i = 0; i < 6; i++)
-      await ask(`${OSRM_PATH}/route/v1/driving/1,${i};3,4`);
-    expect(
-      countsOf(points).map(({ outcome, pace }) => [outcome, pace]),
-    ).toEqual([
-      ['ok', 'immediate'],
-      ...Array.from({ length: 4 }, () => ['ok', 'waited']),
-      ['pace_busy', 'busy'],
-    ]);
-    const limited = proxy(undefined, { limited: true });
-    await limited.trace();
-    expect(oneCount(limited.points)).toEqual({
-      service: 'valhalla',
-      outcome: 'connection_limit',
-      route: 'valhalla_trace_route',
-      pace: 'none',
-    });
-  });
-
-  it('counts its refusals, its own failures and the missing set-up', async () => {
-    const { ask, trace, env, points, deps } = proxy();
-    const cases: [() => Response | Promise<Response>, number, object][] = [
-      [() => ask(`${OSRM_PATH}/route/v1/driving/1,2`), 400, osrm('invalid')],
-      [
-        () => trace('x'.repeat(BODY_BYTES + 1)),
-        413,
-        {
-          service: 'valhalla',
-          outcome: 'too_large',
-          route: 'valhalla_trace_route',
-          pace: 'none',
-        },
-      ],
-      [
-        () => ask(`${OSRM_PATH}${OSRM_ROUTE}`, { method: 'POST' }),
-        405,
-        osrm('method'),
-      ],
-      [
-        () => ask(`${OSRM_PATH}/table/v1/driving/1,2;3,4`),
-        404,
-        osrm('not_found', 'none', 'other'),
-      ],
-      [
-        () => ask(`${VALHALLA_PATH}/isochrone`),
-        404,
-        {
-          service: 'valhalla',
-          outcome: 'not_found',
-          route: 'other',
-          pace: 'none',
-        },
-      ],
-    ];
-    for (const [request, status, count] of cases) {
-      expect((await request()).status).toBe(status);
-      expect(oneCount(points)).toEqual(count);
-    }
+  it('says what is not set up, asking no server', async () => {
+    const { env, deps, upstream } = proxy();
     const app = routingApp(deps);
     for (const missing of [
       'RATE_LIMIT_KEY',
@@ -519,51 +410,21 @@ describe('the result counts', () => {
         new Request(`${SITE}${OSRM_PATH}${OSRM_ROUTE}`),
         { ...env, [missing]: undefined },
       );
-      expect(response.status).toBe(503);
-      expect(oneCount(points)).toEqual(osrm('not_configured'));
+      expect(response.status, missing).toBe(503);
     }
-    const failing = proxy(undefined, { paceFails: true });
-    expect((await failing.ask(`${OSRM_PATH}${OSRM_ROUTE}`)).status).toBe(503);
-    expect(oneCount(failing.points)).toEqual(osrm('worker_error'));
+    expect(upstream).not.toHaveBeenCalled();
   });
 
-  it("counts the server's answers and failures by kind", async () => {
-    const answers: [() => Promise<Response>, number, string][] = [
-      [
-        async () => Response.json({ code: 'NoRoute' }, { status: 400 }),
-        400,
-        'upstream_refused',
-      ],
-      [async () => new Response('', { status: 429 }), 429, 'upstream_busy'],
-      [
-        async () => new Response('<h1>down</h1>', { status: 503 }),
-        502,
-        'upstream_failed',
-      ],
-      [
-        async () => {
-          throw new TypeError('network');
-        },
-        502,
-        'upstream_unreachable',
-      ],
-      [
-        async () => {
-          throw new DOMException('late', 'TimeoutError');
-        },
-        502,
-        'upstream_timeout',
-      ],
-    ];
-    for (const [answer, status, outcome] of answers) {
-      const { ask, points } = proxy(answer);
-      expect((await ask(`${OSRM_PATH}${OSRM_ROUTE}`)).status).toBe(status);
-      expect(oneCount(points)).toEqual(osrm(outcome, 'immediate'));
+  it('answers 502 when the server does not answer or the page cancels', async () => {
+    for (const error of [
+      new TypeError('network'),
+      new DOMException('late', 'TimeoutError'),
+    ]) {
+      const { ask, stored } = proxy(() => Promise.reject(error));
+      expect((await ask(`${OSRM_PATH}${OSRM_ROUTE}`)).status).toBe(502);
+      expect(stored.size).toBe(0);
     }
-  });
-
-  it('counts a request the page cancelled once, as cancelled', async () => {
-    const { ask, upstream, points } = proxy();
+    const { ask, upstream } = proxy();
     upstream.mockImplementationOnce(
       (_url, init) =>
         new Promise<Response>((_resolve, reject) =>
@@ -579,67 +440,6 @@ describe('the result counts', () => {
     await vi.waitFor(() => expect(upstream).toHaveBeenCalled());
     cancel.abort();
     expect((await answered).status).toBe(502);
-    expect(oneCount(points)).toEqual(osrm('cancelled', 'immediate'));
-  });
-
-  it('answers the same without the dataset or when writing fails', async () => {
-    const run = async (options: ProxyOptions) => {
-      const { ask, trace, stored, paceCalls, upstream } = proxy(
-        undefined,
-        options,
-      );
-      const answers = [];
-      for (const request of [
-        () => ask(`${OSRM_PATH}${OSRM_ROUTE}`),
-        () => ask(`${OSRM_PATH}${OSRM_ROUTE}`),
-        () => ask(`${OSRM_PATH}${OSRM_ROUTE}`, { headers: UNKEPT }),
-        () => trace(),
-        () => ask(`${OSRM_PATH}/route/v1/driving/1,2`),
-        () => ask(`${OSRM_PATH}/table/v1/driving/1,2;3,4`),
-      ])
-        answers.push(await answerOf(await request()));
-      return {
-        answers,
-        stored: [...stored.keys()],
-        pace: paceCalls.mock.calls.length,
-        asked: upstream.mock.calls.map(([url]) => url),
-      };
-    };
-    const counted = await run({});
-    expect(await run({ usage: 'off' })).toEqual(counted);
-    expect(await run({ usage: 'fails' })).toEqual(counted);
-    const limited = await run({ limited: true });
-    expect(await run({ limited: true, usage: 'fails' })).toEqual(limited);
-  });
-
-  it('keeps no coordinate, polyline, body or address of who asked', async () => {
-    const { ask, trace, points, stored } = proxy();
-    await ask(
-      `${OSRM_PATH}/route/v1/driving/-46.633308,-23.55052;-43.1729,-22.9068`,
-      {
-        headers: { 'cf-connecting-ip': '203.0.113.7' },
-      },
-    );
-    await ask(`${VALHALLA_PATH}${valhallaJson(VALHALLA_BODY)}`);
-    await trace();
-    const written = JSON.stringify(points);
-    const hashes = [...stored.keys()]
-      .map((key) => key.split('body=')[1])
-      .filter(Boolean);
-    for (const value of [
-      '46.63',
-      '23.55',
-      '38.7',
-      '9.1',
-      '_p~iF',
-      'map_snap',
-      '203.0.113',
-      'driving',
-      '/api/',
-      ...hashes,
-    ])
-      expect(written).not.toContain(value);
-    expect(countsOf(points)).toHaveLength(3);
   });
 });
 

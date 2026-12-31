@@ -143,16 +143,7 @@
       o app pede os tiles diretamente ao Amazon S3 pelo resto da visita.
     </li>
   </ul>
-  <p>
-    O próprio servidor do Nautavo não registra o conteúdo dos pedidos. A cada
-    resposta sobre rotas, buscas e tiles de elevação, ele envia ao Cloudflare
-    Workers Analytics Engine um registro com apenas o serviço, o nome fixo do
-    caminho (sem os parâmetros), o resultado (como respondida pelo cache, pelo
-    serviço ou recusada), se precisou esperar a vez e quanto tempo levou. O
-    registro não tem endereço IP, nada que identifique você ou a rota, nenhuma
-    busca e nenhuma coordenada. O Nautavo lê esses registros agrupados por dia
-    UTC e serviço.
-  </p>
+  <p>O próprio servidor do Nautavo não registra o conteúdo dos pedidos.</p>
   <p>
     A <a href="./help" data-page-link>ajuda</a> explica quando cada requisição é
     feita e linka os termos e políticas do Nominatim, do Open-Meteo, do

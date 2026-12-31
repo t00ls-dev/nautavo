@@ -14,11 +14,10 @@ Nautavo has two parts, both published on Cloudflare Workers:
 These limits are fixed. Proposals that break them will not be accepted:
 
 - No paid services, and nothing that asks for a card. Private service credentials stay out of the browser and the repository, and there is no remote AI.
-- The site's server keeps only these four kinds of data:
+- The site's server keeps only these three kinds of data:
   - **Account data**, only for people who ask for a sign-in code or have an account: the email address, the codes and sessions, and the synced saved routes and favorite places.
   - **Operational limit counters**: how many requests a connection, an email address or an account made in a window of time. Each is named by a keyed hash (HMAC), never by the address, email or IP in clear, so they exist without an account too. The proxies' pace and daily ceiling count requests in all, not per person (`src/rate-limit.ts`, `src/service-pace.ts`, `src/daily-count.ts`).
   - **Cached answers** of the search, routing and terrain services, for a limited time. They can contain the places and routes asked for, with nothing about who asked.
-  - **Metrics** of the Worker's proxies, in Workers Analytics Engine (`proxyUsage` in `src/proxy.ts`, `docs/NETWORK.md`): one data point per proxy answer with only the service, the path's fixed name, the result, the pace's wait and the duration, never an IP address, a visitor or route identifier, a search or a coordinate. They count how the proxies answer, not how the site is used, and a new field needs the maintainer's decision.
 - The only usage analytics are nautavo.com's cookieless usage counts with PostHog (`src/analytics.ts`), kept by PostHog and not by the site's server: a fixed list of events, never locations, routes, typed text or the account's email; a new event or property needs the maintainer's decision.
 - It relies on public services (OSRM, Valhalla, Nominatim, Photon, Open-Meteo and the map tile providers). Changes must respect their usage policies and the existing request spacing, debouncing and caching. Do not add bulk downloads, prefetching or retry loops.
 - Routing currently uses a car profile only.

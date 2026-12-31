@@ -9,14 +9,7 @@ import { PACE_MS, PACE_WAIT_MS, reserve } from '../src/service-pace';
 import { placeName, searchAddress, type SearchResult } from '../src/search';
 import worker from '../src/worker';
 import { untilRequested } from './fetch-helpers';
-import {
-  answerOf,
-  countsOf,
-  fakePlatform,
-  oneCount,
-  SITE,
-  type ProxyOptions,
-} from './proxy-helpers';
+import { fakePlatform, SITE, type ProxyOptions } from './proxy-helpers';
 
 const PLACE = [{ display_name: 'Lisboa, Portugal', lat: '38.7', lon: '-9.1' }];
 
@@ -229,156 +222,54 @@ describe('the proxy', () => {
       vi.unstubAllGlobals();
     }
   });
-});
 
-describe('the result counts', () => {
-  beforeEach(() => vi.useFakeTimers({ now: 1_000_000 }));
-  afterEach(() => vi.useRealTimers());
-  const count = (outcome: string, pace = 'none', route = 'search') => ({
-    service: 'nominatim',
-    outcome,
-    route,
-    pace,
-  });
-
-  it('answers and counts ok when the cache cannot store it (#454)', async () => {
-    const { ask, nominatim, points } = proxy({ cacheFails: true });
+  it('answers when the cache cannot store it (#454)', async () => {
+    const { ask, nominatim } = proxy({ cacheFails: true });
     const response = await ask(`${GEOCODE_PATH}/search?q=Lisboa`);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(PLACE);
     expect(nominatim).toHaveBeenCalledTimes(1);
-    expect(oneCount(points)).toEqual(count('ok', 'immediate'));
   });
 
-  it('counts each answer once: from Nominatim, from the cache, after a wait', async () => {
-    const { ask, nominatim, points } = proxy();
-    nominatim.mockImplementation(async () => {
-      vi.setSystemTime(Date.now() + 250);
-      return Response.json(PLACE);
-    });
-    await ask(`${GEOCODE_PATH}/search?q=Lisboa`);
-    expect(countsOf(points)).toEqual([
-      { ...count('ok', 'immediate'), ms: 250 },
-    ]);
-    await ask(`${GEOCODE_PATH}/search?q=lisboa`);
-    expect(oneCount(points)).toEqual(count('cached'));
-    // The wait for the pace is noted on the answer's count, not counted.
-    const waited = await ask(`${GEOCODE_PATH}/reverse?lat=1&lon=2`);
-    expect(waited.status).toBe(200);
-    expect(oneCount(points)).toEqual(count('ok', 'waited', 'reverse'));
-  });
-
-  it("counts the pace's and the connection's refusals apart", async () => {
-    const { ask, points } = proxy();
-    for (let i = 0; i < 6; i++)
-      await ask(`${GEOCODE_PATH}/search?q=place+${i}`);
-    expect(
-      countsOf(points).map(({ outcome, pace }) => [outcome, pace]),
-    ).toEqual([
-      ['ok', 'immediate'],
-      ...Array.from({ length: 4 }, () => ['ok', 'waited']),
-      ['pace_busy', 'busy'],
-    ]);
-    const limited = proxy({ limited: true });
-    await limited.ask(`${GEOCODE_PATH}/search?q=Lisboa`);
-    expect(oneCount(limited.points)).toEqual(count('connection_limit'));
-  });
-
-  it('counts its refusals, its own failures and the missing set-up', async () => {
-    const { ask, env, points } = proxy();
-    await ask(`${GEOCODE_PATH}/search?q=`);
-    expect(oneCount(points)).toEqual(count('invalid'));
-    const app = geocodeApp(proxy().deps);
-    await app.fetch(
-      new Request(`${SITE}${GEOCODE_PATH}/search?q=Lisboa`, { method: 'POST' }),
+  it('refuses another method or path, and says what is not set up', async () => {
+    const { env, deps, nominatim } = proxy();
+    const app = geocodeApp(deps);
+    const search = `${SITE}${GEOCODE_PATH}/search?q=Lisboa`;
+    const posted = await app.fetch(
+      new Request(search, { method: 'POST' }),
       env,
     );
-    expect(oneCount(points)).toEqual(count('method'));
-    await app.fetch(new Request(`${SITE}${GEOCODE_PATH}/lookup`), env);
-    expect(oneCount(points)).toEqual(count('not_found', 'none', 'other'));
-    for (const missing of ['RATE_LIMIT_KEY', 'AUTH_URL'] as const) {
-      const response = await app.fetch(
-        new Request(`${SITE}${GEOCODE_PATH}/search?q=Lisboa`),
-        { ...env, [missing]: undefined },
-      );
-      expect(response.status).toBe(503);
-      expect(oneCount(points)).toEqual(count('not_configured'));
+    expect(posted.status).toBe(405);
+    expect(posted.headers.get('Allow')).toBe('GET, HEAD');
+    const unlisted = new Request(`${SITE}${GEOCODE_PATH}/lookup`);
+    expect((await app.fetch(unlisted, env)).status).toBe(404);
+    for (const missing of [
+      'RATE_LIMIT_KEY',
+      'AUTH_URL',
+      'SERVICE_PACE',
+    ] as const) {
+      const response = await app.fetch(new Request(search), {
+        ...env,
+        [missing]: undefined,
+      });
+      expect(response.status, missing).toBe(503);
     }
-    const failing = proxy({ paceFails: true });
-    expect((await failing.ask(`${GEOCODE_PATH}/search?q=Lisboa`)).status).toBe(
-      503,
-    );
-    expect(oneCount(failing.points)).toEqual(count('worker_error'));
+    expect(nominatim).not.toHaveBeenCalled();
   });
 
-  it("counts Nominatim's failures by kind, all one 502 to the page", async () => {
-    const answers: [() => Promise<Response>, string][] = [
-      [async () => new Response('busy', { status: 503 }), 'upstream_failed'],
-      [async () => new Response('slow down', { status: 429 }), 'upstream_busy'],
-      [async () => new Response('<html>'), 'upstream_failed'],
-      [
-        async () => {
-          throw new TypeError('network');
-        },
-        'upstream_unreachable',
-      ],
-      [
-        async () => {
-          throw new DOMException('late', 'TimeoutError');
-        },
-        'upstream_timeout',
-      ],
-    ];
-    for (const [answer, outcome] of answers) {
-      const { ask, nominatim, points } = proxy();
+  it("answers each of Nominatim's failures with one 502, kept nowhere", async () => {
+    for (const answer of [
+      async () => new Response('slow down', { status: 429 }),
+      async () => new Response('<html>'),
+      () => Promise.reject(new TypeError('network')),
+      () => Promise.reject(new DOMException('late', 'TimeoutError')),
+    ]) {
+      const { ask, nominatim, stored } = proxy();
       nominatim.mockImplementationOnce(answer);
       expect((await ask(`${GEOCODE_PATH}/search?q=Lisboa`)).status).toBe(502);
-      expect(oneCount(points)).toEqual(count(outcome, 'immediate'));
+      expect(nominatim).toHaveBeenCalledTimes(1);
+      expect(stored.size).toBe(0);
     }
-  });
-
-  it('answers the same without the dataset or when writing fails', async () => {
-    const run = async (options: ProxyOptions) => {
-      const { ask, stored, paceCalls, nominatim } = proxy(options);
-      const answers = [];
-      for (const path of [
-        '/search?q=Lisboa',
-        '/search?q=lisboa',
-        '/reverse?lat=1&lon=2',
-        '/search?q=',
-      ])
-        answers.push(await answerOf(await ask(`${GEOCODE_PATH}${path}`)));
-      return {
-        answers,
-        stored: [...stored.keys()],
-        pace: paceCalls.mock.calls.length,
-        asked: nominatim.mock.calls.map(([url]) => url),
-      };
-    };
-    const counted = await run({});
-    expect(await run({ usage: 'off' })).toEqual(counted);
-    expect(await run({ usage: 'fails' })).toEqual(counted);
-    const limited = await run({ limited: true });
-    expect(await run({ limited: true, usage: 'fails' })).toEqual(limited);
-  });
-
-  it('keeps no search, place, coordinate or address of who asked', async () => {
-    const { ask, points } = proxy();
-    await ask(`${GEOCODE_PATH}/search?q=Rua+Augusta+123`, {
-      'cf-connecting-ip': '203.0.113.7',
-    });
-    await ask(`${GEOCODE_PATH}/reverse?lat=-23.55052&lon=-46.633308`);
-    const written = JSON.stringify(points);
-    for (const value of [
-      'Augusta',
-      'augusta',
-      '23.55',
-      '46.63',
-      '203.0.113',
-      'Lisboa',
-    ])
-      expect(written).not.toContain(value);
-    expect(countsOf(points)).toHaveLength(2);
   });
 });
 
