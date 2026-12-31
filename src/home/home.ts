@@ -160,10 +160,11 @@ function home() {
     turn = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI + 90;
   const stroke = (c: string, w: number) =>
     `<path d="${line}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
-  $('#screen').setAttribute('viewBox', `${px - 230} ${py - 390} 520 860`);
+  // Keep more of the route ahead of the marker in view.
+  $('#screen').setAttribute('viewBox', `${px - 260} ${py - 590} 520 860`);
   $('#screen').setAttribute('preserveAspectRatio', 'xMidYMid slice');
   $('#screen').innerHTML =
-    `<image href="${$<HTMLImageElement>('#terrain').currentSrc || homeImage('terrain-1800.webp')}" width="3600" height="2500"/>${stroke('#fff', 34)}${stroke('#12796e', 21)}<g transform="translate(${px} ${py}) rotate(${turn})"><circle r="52" fill="#fff" stroke="#1b293433" stroke-width="4"/><path d="M0-32 24 26 0 13-24 26Z" fill="#164e8a"/></g>`;
+    `<g transform="rotate(${-turn} ${px} ${py})"><image href="${$<HTMLImageElement>('#terrain').currentSrc || homeImage('terrain-1800.webp')}" width="3600" height="2500"/>${stroke('#fff', 34)}${stroke('#12796e', 21)}</g><g transform="translate(${px} ${py})"><circle r="52" fill="#fff" stroke="#1b293433" stroke-width="4"/><path d="M0-32 24 26 0 13-24 26Z" fill="#164e8a"/></g>`;
   // Points, Weather, Elevation and Analyses, as tabs.
   const tabs = all<HTMLButtonElement>('.views [role=tab]'),
     view = $('#view');

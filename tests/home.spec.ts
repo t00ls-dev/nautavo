@@ -99,6 +99,19 @@ for (const width of [320, 360, 390, 430, 1440]) {
       const dimensions = () =>
         page.evaluate(() => document.documentElement.scrollWidth);
       expect(await dimensions()).toBe(width);
+      const marker = await page
+        .locator('#screen circle')
+        .evaluate((element) => {
+          const circle = element as SVGCircleElement;
+          const [x, y] = [circle.cx.baseVal.value, circle.cy.baseVal.value];
+          const center = new DOMPoint(x, y).matrixTransform(
+            circle.getScreenCTM()!,
+          );
+          const screen = circle.ownerSVGElement!.getBoundingClientRect();
+          return (center.y - screen.top) / screen.height;
+        });
+      expect(marker).toBeGreaterThan(0.6);
+      expect(marker).toBeLessThan(0.75);
       await page.evaluate(() => {
         document.documentElement.style.fontSize = '200%';
       });
