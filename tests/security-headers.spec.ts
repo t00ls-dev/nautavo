@@ -42,7 +42,7 @@ test('the app, its map layers and the help pages run under the policy', async ({
   const problems = watchPolicy(page);
   const requested: string[] = [];
   page.on('request', (request) => requested.push(request.url()));
-  await page.goto(previewBase);
+  await page.goto(`${previewBase}plan`);
   await expect(mapCanvas(page)).toBeVisible();
   await expect
     .poll(() => requested.some((url) => url.includes('/planet/')))

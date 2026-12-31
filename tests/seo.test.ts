@@ -3,6 +3,7 @@ import { canonicalUrl, updateSeo } from '../src/seo';
 import { builtPages, readPage, readRepoFile as read } from './repo-files';
 
 const pages = [
+  ['home', 'index.html'],
   ['app', 'plan.html'],
   ['help', 'help.html'],
   ['changelog', 'changelog.html'],
@@ -135,7 +136,10 @@ describe('SEO metadata', () => {
   it.each(
     pages.filter(
       ([page]) =>
-        page !== 'app' && page !== 'help' && !page.startsWith('changelog'),
+        page !== 'app' &&
+        page !== 'home' &&
+        page !== 'help' &&
+        !page.startsWith('changelog'),
     ),
   )(
     '%s JSON-LD has an Article and any visible FAQ in each language',

@@ -84,7 +84,7 @@ test('granted GPS centers the marker and accuracy circle without storing or tran
     sent.push(r.url() + (r.postData() ?? ''));
     if (r.url().includes(REGION_PATH)) ipRequests++;
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await taken(page);
   await locate(page);
   await expect(page.locator('.location-accuracy')).toHaveCount(1);
@@ -144,7 +144,7 @@ test('a location turned on by tap comes back with a page restored from the back/
   );
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation(position);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await taken(page);
   await locate(page);
   await expect(page.locator('.location-dot')).toHaveCount(1);
@@ -170,7 +170,7 @@ test('a one-time grant gone back to prompt is not used again from the back/forwa
   });
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation(position);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await taken(page);
   await locate(page);
   await expect(page.locator('.location-dot')).toHaveCount(1);
@@ -200,7 +200,7 @@ test('denial is actionable and points remain editable without automatic re-promp
       },
     });
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await taken(page);
   await locate(page);
   await expect(page.locator('#snackbar .snackbar-message')).toContainText(
@@ -225,7 +225,7 @@ test('startup never calls geolocation while permission is prompt', async ({
   });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await expect(page.locator('#map')).toBeVisible();
   await expect(page.locator('#location-notice')).toBeHidden();
   await page.waitForTimeout(300);
@@ -295,7 +295,7 @@ for (const mode of [
               : parisRegion,
         });
     });
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await taken(page);
     // It is asked as the map comes.
     if (mode !== 'disabled') await expect.poll(() => requests).toBe(1);
@@ -321,7 +321,7 @@ for (const mobile of [false, true]) {
       mobile ? { width: 390, height: 844 } : { width: 1280, height: 900 },
     );
     await page.emulateMedia({ colorScheme: 'dark' });
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await taken(page);
     const mapBox = await page.locator('#map').boundingBox();
     // The map fills what the main navigation and the panel leave: all the
@@ -422,7 +422,7 @@ for (const code of [2, 3]) {
         },
       });
     }, code);
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await taken(page);
     await locate(page);
     await expect(page.locator('#snackbar .snackbar-message')).toContainText(
@@ -437,7 +437,7 @@ test('unsupported browser explains map alternative', async ({ page }) => {
   await page.addInitScript(() =>
     Object.defineProperty(navigator, 'geolocation', { value: undefined }),
   );
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await taken(page);
   await locate(page);
   await expect(page.locator('#snackbar .snackbar-message')).toContainText(
@@ -457,7 +457,7 @@ test('late IP result cannot override a manually chosen map view', async ({
       json: parisRegion,
     });
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await mapReady(page);
   await page.locator('#map').click({ position: { x: 170, y: 200 } });
   const value = await page.locator('#location-0').inputValue();
@@ -478,7 +478,7 @@ test('a late IP result leaves the point menu opened from the keyboard in place',
     await pending;
     await r.fulfill({ json: parisRegion });
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await mapReady(page);
   const center = () =>
     page.evaluate(() =>
@@ -504,7 +504,7 @@ test('insecure context explains HTTPS requirement', async ({ page }) => {
   await page.addInitScript(() =>
     Object.defineProperty(window, 'isSecureContext', { value: false }),
   );
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await taken(page);
   await locate(page);
   await expect(page.locator('#snackbar .snackbar-message')).toContainText(
@@ -514,7 +514,7 @@ test('insecure context explains HTTPS requirement', async ({ page }) => {
 test('IP detection can be disabled in Settings and stays disabled after reload', async ({
   page,
 }) => {
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await openArea(page, 'settings');
   await page.locator('#detect-region').uncheck();
   await page.evaluate(() => sessionStorage.removeItem('region-attempted'));
@@ -658,7 +658,7 @@ test('the dot follows, and the button re-centers a panned map without ever turni
       },
     });
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await taken(page);
   await locate(page);
   await expect(page.locator('#location-notice')).toContainText(
@@ -747,7 +747,7 @@ test('a dot without new fixes turns grey', async ({ page }) => {
       },
     }),
   );
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await taken(page);
   await locate(page);
   await expect(page.locator('.location-dot')).not.toHaveClass(/stale/);
@@ -768,7 +768,7 @@ for (const width of [320, 390, 1280])
         },
       }),
     );
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     for (const language of ['en', 'pt']) {
       await setLanguage(page, language);
       await locate(page);
@@ -811,7 +811,7 @@ test('with location already allowed, the map opens on the device above the sheet
   page.on('request', (r) => {
     if (r.url().includes(REGION_PATH)) ip++;
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await mapReady(page);
   const sheet = (await page.locator('#sheet').boundingBox())!;
   await expect
@@ -950,7 +950,7 @@ test('the location watch pauses while hidden and during navigation, and stops wh
   page,
 }) => {
   await fakeLocation(page, 'granted');
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await expect.poll(() => watching(page)).toBe(true);
   await fixAt(page, 48.1234, 11.7654);
   await expect(page.locator('.location-dot')).toHaveCount(1);
@@ -1007,7 +1007,7 @@ test('started with the page, a slow first fix waits without a notice', async ({
     status.state = 'granted';
     navigator.permissions.query = async () => status;
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await mapReady(page);
   await page.waitForTimeout(300);
   await expect(page.locator('#location-notice')).toBeHidden();
@@ -1022,7 +1022,7 @@ test('already allowed, a slow GPS still opens the map on the device at street zo
   page.on('request', (r) => {
     if (r.url().includes(REGION_PATH)) ip++;
   });
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await mapReady(page);
   await expect.poll(() => watching(page)).toBe(true);
   // No fix for a while: the map waits on the local default, never on IP.
@@ -1077,7 +1077,7 @@ for (const state of ['prompt', 'denied'] as const)
     page.on('request', (r) => {
       if (r.url().includes(REGION_PATH)) ip++;
     });
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await mapReady(page);
     if (state === 'prompt') {
       await expect
@@ -1097,7 +1097,7 @@ for (const state of ['prompt', 'denied'] as const)
 test('the map view is kept on the device when the page is left', async ({
   page,
 }) => {
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await mapReady(page);
   await page.evaluate(() =>
     (
@@ -1149,7 +1149,7 @@ for (const sheet of ['open', 'closed'] as const)
       });
     // Open and leave three times: the place must not move a little each time.
     for (let visit = 0; visit < 3; visit++) {
-      await page.goto(base);
+      await page.goto(`${base}plan`);
       await mapReady(page);
       await mapIdle(page);
       const saved = await leave();

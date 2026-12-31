@@ -158,8 +158,8 @@ export const separatePages = [
   'changelog-2026-11',
   ...contentPages,
 ] as const;
-/** Every page's public path, the app first. */
-export const pagePaths = ['', ...separatePages] as const;
+/** Every page's public path: the home page, the app, then the rest. */
+export const pagePaths = ['', 'plan', ...separatePages] as const;
 
 /** The window of a phone and of a computer, for what runs on one of each. */
 export const PHONE = { width: 390, height: 844 };
@@ -848,7 +848,7 @@ export async function importTrack(
   points: Coord[],
   height: (lon: number) => number = () => 0,
 ) {
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await taken(page);
   await mapReady(page);
   const trkpts = points

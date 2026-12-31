@@ -1,8 +1,9 @@
 // Whether a site serves a build, as it was built:
 //   node scripts/check-site.mjs <origin> <folder> [tries]
 // Deploy asks it of the version live, before publishing it again, and of each
-// one it publishes (CONTRIBUTING.md, Publication). The root must lead to
-// Plan, and every page come with its own bytes; every hashed file too, with
+// one it publishes (CONTRIBUTING.md, Publication). The home page and
+// every other page come with their own bytes. Older builds redirect to Plan.
+// Every hashed file comes with its own bytes,
 // its type and kept by the browser; and one that does not exist must be an
 // error that is no page. A site that is not so yet is asked again, 6 times in
 // all unless another number is given, 10 seconds apart.
@@ -48,9 +49,15 @@ const names = await readdir(folder, { recursive: true });
 
 /** What to ask of the site: each answers what is wrong, or nothing. */
 const checks = {
-  '/': ({ status, to }) =>
-    (status !== 302 || new URL(to, origin).pathname !== '/plan') &&
-    `${status} ${to}`,
+  '/': async ({ status, to, body }) => {
+    if (!names.includes('index.html'))
+      return (
+        (status !== 302 || new URL(to, origin).pathname !== '/plan') &&
+        `${status} ${to}`
+      );
+    if (status !== 200) return status;
+    return !body.equals(await read('index.html')) && 'another page';
+  },
   '/assets/app-none-00000000.js': ({ status, type }) =>
     (status !== 404 || type !== 'text/plain') && `${status} ${type}`,
 };
@@ -64,7 +71,7 @@ for (const name of names.filter((name) => name.startsWith('assets/')))
 // An area with a page of its own has it at its name, as Plan
 // (public/_redirects, config/pages.ts).
 for (const name of names.filter((name) =>
-  /^(areas\/)?(?!404)[\w-]+\.html$/.test(name),
+  /^(areas\/)?(?!404|index)[\w-]+\.html$/.test(name),
 ))
   checks[`/${path.basename(name, '.html')}`] = async ({ status, body }) => {
     if (status !== 200) return status;

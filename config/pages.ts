@@ -127,7 +127,9 @@ export async function finishPages(
     (await readdir(path.join(site, folder)))
       .filter((file) => file.endsWith('.html'))
       .map((file) => path.join(folder, file));
-  for (const page of await pagesIn(''))
+  for (const page of await pagesIn('')) {
+    if (page === 'index.html') continue;
     await (page === PLAN ? appPage(page) : textPage(page));
+  }
   for (const page of await pagesIn(AREAS)) await appPage(page);
 }

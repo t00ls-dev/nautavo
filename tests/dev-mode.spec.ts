@@ -117,7 +117,7 @@ test("the titles are the site's on every page, through languages and areas", asy
     [site, previewBase],
     [dev, devBase],
   ] as const)
-    await page.goto(`${base}?lang=en`);
+    await page.goto(`${base}plan?lang=en`);
   for (const language of ['pt', 'en']) {
     for (const page of [site, dev]) {
       await openArea(page, 'settings');
@@ -136,7 +136,7 @@ test("the site's own build has nothing of the development mode", async ({
 }) => {
   const loaded: string[] = [];
   page.on('response', (response) => loaded.push(response.url()));
-  await page.goto(previewBase);
+  await page.goto(`${previewBase}plan`);
   await openArea(page, 'settings');
   await expect(page.locator('#backup-title')).toBeVisible();
   await expect(
@@ -196,7 +196,7 @@ test("the header is the site's at every width, but for its icon", async ({
         .toBe(true);
     }
   };
-  for (const path of ['help', 'privacy', 'changelog', 'no-such-page', '']) {
+  for (const path of ['help', 'privacy', 'changelog', 'no-such-page', 'plan']) {
     await Promise.all([
       site.goto(`${previewBase}${path}?lang=pt`),
       dev.goto(`${devBase}${path}?lang=pt`),
@@ -218,7 +218,7 @@ test("the header is the site's at every width, but for its icon", async ({
 test('Settings ends with Services and Development, in both languages', async ({
   page,
 }) => {
-  await page.goto(devBase);
+  await page.goto(`${devBase}plan`);
   await openArea(page, 'settings');
   const titles = page.locator('#settings-area .settings-section > h2');
   for (const [language, expected] of [
@@ -272,7 +272,7 @@ test('Services count a usage limit down when Settings opened before their code c
 test('Settings shows the build loaded and a choice kept on this browser, off at first', async ({
   page,
 }) => {
-  await page.goto(devBase);
+  await page.goto(`${devBase}plan`);
   await openArea(page, 'settings');
   const build = page.locator('#dev-build');
   await expect(build).toHaveText(
@@ -518,7 +518,7 @@ async function plannedRoute(context: BrowserContext, site: string) {
     expect
       .poll(() => requests.some((r) => r.url().includes(part)), part)
       .toBe(true);
-  await page.goto(site);
+  await page.goto(`${site}plan`);
   await taken(page);
   await asked('/api/region');
   await page.locator('#location-0').fill('-22.93, -43.24');

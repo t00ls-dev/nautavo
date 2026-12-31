@@ -6,6 +6,7 @@ import {
   coveredControls,
   mockRouting,
   openArea,
+  pagePaths,
   reachedControls,
   safeArea,
   separatePages,
@@ -281,7 +282,7 @@ test('Help shows its title while its text loads, says when it cannot and reads i
 test('the public pages and the planner link to no GitHub page', async ({
   request,
 }) => {
-  for (const path of ['', ...separatePages]) {
+  for (const path of pagePaths) {
     const html = await (await request.get(base + path)).text();
     expect(html, path).not.toMatch(/github\.com/);
   }
@@ -462,7 +463,7 @@ for (const { width, height, insets } of [
         await page.evaluate(() => scrollTo(0, 700));
         await check(path, true);
       }
-      await page.goto(`${base}?lang=${pt ? 'pt' : 'en'}`);
+      await page.goto(`${base}plan?lang=${pt ? 'pt' : 'en'}`);
       for (const area of [
         'plan',
         'saved',
@@ -494,11 +495,11 @@ for (const { width, height } of [
           : ['Settings', 'Help', "What's new"]
       ).slice(width >= 600 ? 1 : 0);
       const rows = page.locator('#more-menu > :is(button, a):visible');
-      for (const path of ['', 'help', 'changelog']) {
+      for (const path of ['plan', 'help', 'changelog']) {
         const open = async () => {
           await page.goto(`${base}${path}?lang=${pt ? 'pt' : 'en'}`);
           await expect(page.locator('#nav-more .button-label')).toBeVisible();
-          if (!path) await openArea(page, 'plan');
+          if (path === 'plan') await openArea(page, 'plan');
           await tapMore(page);
         };
         await open();
@@ -528,7 +529,7 @@ for (const { width, height } of [
           );
           await expect(page.locator('#more-menu')).toBeHidden();
           const area = id.replace('more-', '');
-          if (!path || area === 'settings')
+          if (path === 'plan' || area === 'settings')
             await expect(page.locator('body')).toHaveAttribute(
               'data-area',
               area,
@@ -543,12 +544,12 @@ test("a tap over the bar's safe area still opens nothing, and one on a control o
 }) => {
   await (await safeArea(page)).set({ ...NO_INSETS, bottom: 34 });
   const body = page.locator('body');
-  for (const path of ['', 'changelog']) {
+  for (const path of ['plan', 'changelog']) {
     const open = async () => {
       await page.goto(base + path);
       await expect(page.locator('#nav-more .button-label')).toBeVisible();
       // A reload shows the area left open.
-      if (!path) await openArea(page, 'plan');
+      if (path === 'plan') await openArea(page, 'plan');
     };
     await open();
     const url = page.url();
@@ -562,7 +563,8 @@ test("a tap over the bar's safe area still opens nothing, and one on a control o
     }
     await expect(page.locator('#more-menu')).toBeHidden();
     expect(page.url()).toBe(url);
-    if (!path) await expect(body).toHaveAttribute('data-area', 'plan');
+    if (path === 'plan')
+      await expect(body).toHaveAttribute('data-area', 'plan');
     const box = (await page.locator('#nav-saved').boundingBox())!;
     for (const y of [box.y - 4, box.y + 1, box.y + box.height + 7]) {
       await open();
@@ -608,7 +610,7 @@ for (const id of ['help', 'changelog'] as const)
     ]) {
       await page.setViewportSize({ width, height });
       await page.goto('about:blank');
-      await page.goto(`${base}?lang=pt`);
+      await page.goto(`${base}plan?lang=pt`);
       await openArea(page, id);
       const text = page.locator(`#${id}-pt`);
       await expect(text).toBeVisible();
@@ -767,7 +769,7 @@ for (const id of ['terms', 'privacy'] as const)
 test('with no language in the address, Help opens in the one chosen in Settings', async ({
   page,
 }) => {
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await setLanguage(page, 'pt');
   await page.goto(`${base}help`);
   await expect(page.locator('#help-pt')).toBeVisible();

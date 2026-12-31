@@ -32,7 +32,7 @@ for (const width of [320, 360, 390, 430]) {
       await page.emulateMedia({
         colorScheme: language === 'pt' ? 'dark' : 'light',
       });
-      await page.goto(base);
+      await page.goto(`${base}plan`);
       await setLanguage(page, language);
       const smallInputs = await page
         .locator(
@@ -241,7 +241,7 @@ for (const [width, height] of [
     }) => {
       await page.setViewportSize({ width, height });
       await page.goto(
-        base + (width === 320 || width === 568 ? '?lang=pt' : ''),
+        `${base}plan${width === 320 || width === 568 ? '?lang=pt' : ''}`,
       );
       await mapReady(page);
       if (closed) {

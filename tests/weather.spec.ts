@@ -1471,7 +1471,7 @@ test('departure persists but forecasts and samples do not; reload refreshes; GPX
   await expect(page.locator('#departure')).toHaveValue('2026-11-08T10:00');
   await openTab(page, 'weather-section');
   await fetchWeather(page);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await openSavedRoutes(page);
   await page
     .getByRole('button', {

@@ -42,6 +42,7 @@ test('every page answers 200 at its address, and /404 still does', async ({
   request,
 }) => {
   for (const path of [
+    '',
     'plan',
     'saved',
     'account',
@@ -56,14 +57,12 @@ test('every page answers 200 at its address, and /404 still does', async ({
   }
 });
 
-test('the root and the addresses beside a page lead to it with their query', async ({
+test('the addresses beside a page lead to it with their query', async ({
   request,
 }) => {
   for (const [from, status, to] of [
-    ['', 302, 'plan'],
-    ['?lang=pt', 302, 'plan?lang=pt'],
-    ['index.html', 302, 'plan'],
-    ['index.html?lang=pt', 302, 'plan?lang=pt'],
+    ['index.html', 307, ''],
+    ['index.html?lang=pt', 307, '?lang=pt'],
     ['plan/', 307, 'plan'],
     ['saved/?lang=pt', 307, 'saved?lang=pt'],
     ['account/', 307, 'account'],

@@ -283,7 +283,9 @@ export const environments: Record<string, EnvironmentOptions> = {
                 ? 'app-main'
                 : page!.includes('/404.astro')
                   ? 'not-found'
-                  : 'help',
+                  : page!.includes('/index.astro')
+                    ? 'home'
+                    : 'help',
               '.js',
             ),
           // Apart from what the pages of text load, whatever a part is called.

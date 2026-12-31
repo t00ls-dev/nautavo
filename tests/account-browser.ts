@@ -363,7 +363,7 @@ export async function device(
     options.seen,
     options.answer,
   );
-  await page.goto(options.site ?? base);
+  await page.goto(`${options.site ?? base}plan`);
   await setLanguage(page, options.language ?? 'en');
   await libraryReady(page);
   // This page never syncs what is written past it: its own sync may start
@@ -389,7 +389,7 @@ export async function anotherTab(
 ): Promise<Page> {
   const tab = await page.context().newPage();
   await routeAccount(tab, jar, seen);
-  await tab.goto(base);
+  await tab.goto(`${base}plan`);
   await taken(tab);
   return tab;
 }

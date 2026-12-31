@@ -270,10 +270,19 @@ test('each version serves its own pages, and every file of both as it was built'
   );
   for (const version of ['live', 'bridge', 'next'] as const) {
     site.serve(version);
-    // As Deploy checks it: the root leads to the page just published.
+    const home = await file(version, 'index.html').catch((error: unknown) => {
+      if (
+        !(error instanceof Error) ||
+        !('code' in error) ||
+        error.code !== 'ENOENT'
+      )
+        throw error;
+    });
     const root = await request.get(previewBase);
-    expect(new URL(root.url()).pathname).toBe('/plan');
-    expect(await root.body()).toEqual(await file(version, 'plan.html'));
+    expect(new URL(root.url()).pathname).toBe(home ? '/' : '/plan');
+    expect(await root.body()).toEqual(
+      home ?? (await file(version, 'plan.html')),
+    );
     for (const area of ['saved', 'settings', 'account']) {
       const page = await request.get(`${previewBase}${area}`);
       expect(page.status()).toBe(200);

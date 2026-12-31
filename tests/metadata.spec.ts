@@ -15,7 +15,7 @@ test('SEO metadata stays localized and excludes private route state', async ({
   page,
 }) => {
   await mockBasemap(page);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   const canonical = 'https://nautavo.com/plan';
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
     'href',
@@ -78,7 +78,7 @@ test('manifest and icon files resolve at the custom-domain root', async ({
   request,
 }) => {
   await mockBasemap(page);
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   const href = await page.locator('link[rel=manifest]').getAttribute('href');
   const manifestUrl = new URL(href!, base);
   const response = await request.get(manifestUrl.href);
@@ -479,7 +479,7 @@ test("the main navigation's More and the help page link to What's new in the cho
   page,
 }) => {
   await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await setLanguage(page, 'pt');
   const link = page.locator('#more-changelog');
   await expect(link).toHaveText('Novidades');

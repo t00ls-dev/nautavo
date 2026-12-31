@@ -6,6 +6,10 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ## 2026-12-31
 
+### Added
+
+- The new home page introduces route planning with an example map and screenshots. Select Plan a route to open the planner.
+
 ### Changed
 
 - When signing in, every whole code signs you in at its sixth digit, typed or pasted, also after one was refused. Confirm code left the sign-in, and Paste code left My account; pasting in the boxes works as before. New code has an icon, and no box around it until it is pressed.

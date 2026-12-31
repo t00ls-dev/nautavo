@@ -147,7 +147,7 @@ test('a recorded ride out and back replays on one line (#546)', async ({
   page,
 }) => {
   test.slow();
-  await page.goto(base);
+  await page.goto(`${base}plan`);
   await taken(page);
   await mapReady(page);
   // A step is 50 m: 8 km out and back at 10 m/s, with no stop.

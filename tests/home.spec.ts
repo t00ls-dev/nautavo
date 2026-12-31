@@ -1,0 +1,144 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { defaults, encodeState, encodeStateV1, decodeState } from '../src/core';
+import { closeNetwork, previewBase, routeReady } from './app-helpers';
+
+test('the home works without JavaScript and links straight to Plan', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto(previewBase);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'See the whole route before you leave',
+    );
+    await expect(page.locator('header .primary')).toHaveAttribute(
+      'href',
+      '/plan',
+    );
+  } finally {
+    await context.close();
+  }
+});
+
+for (const [language, encode] of [
+  ['pt', encodeStateV1],
+  ['en', encodeState],
+] as const) {
+  test(`a generated legacy route keeps its query and points in ${language}`, async ({
+    page,
+  }) => {
+    await closeNetwork(page);
+    const state = defaults();
+    state.name = 'Fictional harbor route';
+    state.points = [
+      { name: 'Station', coord: [39, -32] },
+      { name: 'Lighthouse', coord: [39.01, -31.98] },
+    ];
+    const query = `?lang=${language}&example=1`;
+    const plans: string[] = [];
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (request.isNavigationRequest() && url.pathname === '/plan')
+        plans.push(url.search);
+    });
+    await page.goto(previewBase + query + encode(state));
+    await routeReady(page);
+    expect(plans).toEqual([query]);
+    expect(decodeState(new URL(page.url()).hash)).toMatchObject({
+      name: state.name,
+      points: state.points,
+    });
+  });
+}
+
+for (const width of [320, 360, 390, 430, 1440]) {
+  for (const language of ['en', 'pt'] as const) {
+    test(`home fits at ${width}px in ${language} and loads only its own files`, async ({
+      page,
+    }) => {
+      await closeNetwork(page);
+      await page.setViewportSize({ width, height: width < 500 ? 844 : 900 });
+      const errors: string[] = [];
+      const requests: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('console', (message) => {
+        if (message.type() === 'error') errors.push(message.text());
+      });
+      page.on('request', (request) => requests.push(request.url()));
+      await page.goto(`${previewBase}?lang=${language}`);
+      await expect(page.locator('html')).toHaveAttribute(
+        'lang',
+        language === 'pt' ? 'pt-BR' : 'en',
+      );
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        language === 'pt'
+          ? 'https://nautavo.com/?lang=pt'
+          : 'https://nautavo.com/',
+      );
+      for (const tab of ['plan', 'grade', 'weather', 'surface']) {
+        await page.locator(`#tab-${tab}`).click();
+        await expect
+          .poll(() =>
+            page.locator('#shot').evaluate((element) => {
+              const image = element as HTMLImageElement;
+              return [image.currentSrc, image.naturalWidth];
+            }),
+          )
+          .toEqual([
+            expect.stringMatching(
+              new RegExp(
+                `/${width < 760 ? 'phone' : 'desk'}-${tab}-${language}[-.]`,
+              ),
+            ),
+            width < 760 ? 750 : 2080,
+          ]);
+      }
+      const dimensions = () =>
+        page.evaluate(() => document.documentElement.scrollWidth);
+      expect(await dimensions()).toBe(width);
+      const marker = await page
+        .locator('#screen circle')
+        .evaluate((element) => {
+          const circle = element as SVGCircleElement;
+          const [x, y] = [circle.cx.baseVal.value, circle.cy.baseVal.value];
+          const center = new DOMPoint(x, y).matrixTransform(
+            circle.getScreenCTM()!,
+          );
+          const screen = circle.ownerSVGElement!.getBoundingClientRect();
+          return (center.y - screen.top) / screen.height;
+        });
+      expect(marker).toBeGreaterThan(0.6);
+      expect(marker).toBeLessThan(0.75);
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%';
+      });
+      await page.waitForFunction(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      );
+      if (width === 390 || width === 1440) {
+        await page.evaluate(() =>
+          document.documentElement.style.removeProperty('font-size'),
+        );
+        const { violations } = await new AxeBuilder({ page }).analyze();
+        expect(violations).toEqual([]);
+      }
+      const origin = new URL(previewBase).origin;
+      expect(requests.every((url) => new URL(url).origin === origin)).toBe(
+        true,
+      );
+      expect(
+        requests.filter((url) =>
+          /\/assets\/(?:app-|maplibre)|\/api\//.test(url),
+        ),
+      ).toEqual([]);
+      expect(errors).toEqual([]);
+      if (width === 390 || width === 1440) {
+        await page.locator('header .primary').click();
+        await expect(page.locator('body')).toHaveAttribute('data-area', 'plan');
+      }
+    });
+  }
+}

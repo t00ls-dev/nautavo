@@ -176,7 +176,7 @@ for (const [width, height] of [
     page,
   }) => {
     await page.setViewportSize({ width, height });
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     const hint = page.locator('#map-note');
     await expect(hint).toBeVisible();
     const before = await hint.boundingBox();
@@ -281,7 +281,7 @@ for (const [width, height] of [
     page,
   }) => {
     await page.setViewportSize({ width, height });
-    await page.goto(base);
+    await page.goto(`${base}plan`);
     await openArea(page, 'saved');
     await openArea(page, 'plan');
     const toggle = page.locator('.map-credits-toggle');
