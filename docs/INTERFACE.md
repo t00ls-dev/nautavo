@@ -46,6 +46,8 @@ The maintainer's criteria (2026-12) for every page the site serves, now and in l
 
 **Nautavo's own code** is not a subject of the public site: no page, footer, metadata, structured data, sharing image, manifest or `llms.txt` links to Nautavo's repository or presents Nautavo as open source. The repository, its README and its license are not affected. The credits, attributions and licenses of others are required and stay whole: the help's Credits and licenses, the map credits and `THIRD_PARTY_NOTICES.txt`, links to their repositories included.
 
+**Price and account** are not selling points: no page, metadata, structured data, sharing image, manifest or `llms.txt`, nor the README's introduction, promises that Nautavo is free, needs no account or has an optional one. In their place goes something Nautavo does, such as route weather, elevation profiles, road surface or GPX export. What the account does, who it is for and what is kept only after signing in stay stated as facts in the help, the terms and the privacy page. The limits of the services' own free plans may be named where they explain what the app does.
+
 ### Plan and the search of a point
 
 The maintainer's drawings of 2026-12-28 are the reference; `tests/plan-search.spec.ts` measures them.

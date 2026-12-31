@@ -33,8 +33,6 @@ export const appSchema = () => ({
   applicationCategory: 'TravelApplication',
   operatingSystem: 'Any',
   browserRequirements: 'Requires JavaScript and an internet connection.',
-  isAccessibleForFree: true,
-  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   featureList: [
     'Route planning with addresses, coordinates and map points',
     'GPX, FIT and TCX import',

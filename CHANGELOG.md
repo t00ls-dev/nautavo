@@ -17,6 +17,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - Help is about a quarter of its earlier length: what each part does and how to use it, in short answers and lists. Its addresses are the same, and Open source is now Credits and licenses.
 - What's new and the page of November 2026 show the main new features and improvements alone, in short entries.
 - The pages of text, their descriptions and the sharing image no longer speak of the project's code and license. The terms of use and the privacy page were revised for it: Map data and services takes the place of Open source in the terms, and the privacy page adds the time of the last search to what stays on the device, which the help said before. The credits and licenses of others are the same.
+- The home page, the descriptions of the pages and the sharing image speak of what Nautavo does, such as route weather and elevation profiles, and no longer of price or of using it without an account. How the account works is the same.
 
 ## 2026-12-30
 

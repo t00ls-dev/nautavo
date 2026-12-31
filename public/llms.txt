@@ -11,8 +11,8 @@ Along a route, Nautavo shows the weather at the time you pass each place, the el
 - [Help](https://nautavo.com/help): how to plan, edit, import, export, print, navigate and share routes
 - [What's new](https://nautavo.com/changelog): the main new features and improvements, newest first
 - [What's new in November 2026](https://nautavo.com/changelog-2026-11): the main changes of that month
-- [Privacy](https://nautavo.com/privacy): what stays on the device, what the optional account keeps, what the app sends to its services and how visits are counted without cookies
-- [Terms of use](https://nautavo.com/terms): offered as it is, with an optional account for adults
+- [Privacy](https://nautavo.com/privacy): what stays on the device, what the account keeps, what the app sends to its services and how visits are counted without cookies
+- [Terms of use](https://nautavo.com/terms): offered as it is, with the rules of the account and its sync
 
 ## Comparisons
 

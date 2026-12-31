@@ -34,6 +34,21 @@ describe('public site', () => {
     );
   });
 
+  it.each(texts)(
+    '%s promises no price and no use without account',
+    (_, text) => {
+      expect(text).not.toMatch(
+        /\bfree (to use|of charge|forever|route|planner|app)\b|\bfor free\b|\bit is free\b|isAccessibleForFree|"price"|priceCurrency|gr[aá]tis|gratuit[oa]/i,
+      );
+      expect(text).not.toMatch(
+        /\bno (account|sign-?up|login)\b|without (an account|signing)|optional account|account[^.<]{0,20} optional/i,
+      );
+      expect(text).not.toMatch(
+        /sem (precisar de |criar )?(uma )?(conta|cadastro)\b|(não precisa|precisar) de conta|conta[^.<]{0,15} opcional/i,
+      );
+    },
+  );
+
   it('keeps the credits, attributions and licenses of others', () => {
     const page = new DOMParser().parseFromString(
       readPage('help.html'),
