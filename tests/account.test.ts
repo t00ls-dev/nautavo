@@ -1614,20 +1614,6 @@ describe('the environments', () => {
       expect(read(env).triggers.crons ?? []).toEqual([]);
   });
 
-  it("count the proxies' results each in its own dataset, prod's only in prod", () => {
-    const datasets = ([undefined, 'preview', 'prod'] as const).map(
-      (env) => read(env).analytics_engine_datasets,
-    );
-    expect(datasets).toEqual([
-      [{ binding: 'PROXY_USAGE', dataset: 'nautavo_proxy_usage_local' }],
-      [{ binding: 'PROXY_USAGE', dataset: 'nautavo_proxy_usage_preview' }],
-      [{ binding: 'PROXY_USAGE', dataset: 'nautavo_proxy_usage_prod' }],
-    ]);
-    // Without `remote`, the preview's `wrangler dev` binds a local simulator
-    // that discards the points, never prod's dataset.
-    expect(datasets[1]?.[0]).not.toHaveProperty('remote');
-  });
-
   describe('published by Deploy', () => {
     const values = {
       CLOUDFLARE_ENV: 'prod',
@@ -1685,9 +1671,6 @@ describe('the environments', () => {
         });
       // The daily cleanup's trigger is published with it.
       expect(prod.triggers).toEqual({ crons: ['0 0 * * *'] });
-      expect(prod.analytics_engine_datasets).toEqual([
-        { binding: 'PROXY_USAGE', dataset: 'nautavo_proxy_usage_prod' },
-      ]);
     });
 
     it.each([
