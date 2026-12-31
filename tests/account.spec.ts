@@ -1290,7 +1290,10 @@ test('a code pasted with spaces keeps its six digits and signs in once', async (
   await page.keyboard.type('9');
   await expect(otp).toHaveValue('012345');
   checked.give();
-  await expect(notice).toBeVisible();
+  // An ambiguous paste may already have shown its own notice.
+  await expect(
+    notice.filter({ hasText: /^Wrong code\. Check it and try again\.$/ }),
+  ).toBeVisible();
   // Five digits are still no code.
   await otp.fill('01a 345');
   await otp.press('Enter');
