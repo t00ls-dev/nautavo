@@ -226,7 +226,7 @@ describe('the registry of languages', () => {
   });
 });
 
-/** Words one language alone shares with English. */
+/** Words only some languages share with English. */
 const sameInOne: Record<TranslatedLanguage, string[]> = {
   // The saved routes and favorites file.
   'pt-BR': ['Backup', 'Experimental'],
@@ -610,6 +610,12 @@ describe('in Spanish', () => {
 
 describe('in German', () => {
   it.each([
+    ['Steep in 600 m', 'Steil in 600 m'],
+    ['4 steep grades', '4 steile Abschnitte'],
+    [
+      'Weather sampled at 3 of 5 stops.',
+      'Wetter an 3 von 5 Routenpunkten geprüft.',
+    ],
     [
       'Off the road: point 3 (1,2 km), point 5 (800 m). The route uses the nearest road.',
       'Abseits der Straße: Punkt 3 (1,2 km), Punkt 5 (800 m). Die Route nutzt die nächstgelegene Straße.',

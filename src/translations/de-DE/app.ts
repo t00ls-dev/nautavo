@@ -6,7 +6,7 @@ import { translate, type Words } from '../../dictionary';
  * per concept): Route is the route, Track the track of a file, Strecke the TCX
  * and FIT course; Anweisungen both the directions and the tab that lists them,
  * Abbiegungen the turns a device announces. Start / Ziel / Zwischenstopp are the
- * points, and Abfahrt the departure. Höhe is the elevation, Aufstieg and Abstieg
+ * points (two buttons say Stopp, for their width), and Abfahrt the departure. Höhe is the elevation, Aufstieg and Abstieg
  * its gain and loss, Anstieg a climb and Steigung the grade; Belag the surface,
  * Querungen the Crossings coloring (bridges, tunnels, ferries), Achtung the
  * Attention notice, Sicherung the saved routes and favorites file.
@@ -48,7 +48,7 @@ const de: Record<string, string> = {
     'Erstelle eine GPX-Datei aus einer Route, die du auf der Karte planst: Punkte setzen, Route prüfen und den ganzen Track als GPX oder als TCX und FIT laden.',
   'Nautavo: How to Plan a Cycling Route': 'Nautavo: So planst du eine Radroute',
   'Plan a cycling route on real roads, check the weather at the time you pass, the climbs, the surface and crossings, then export, print or share it.':
-    'Plane eine Radroute auf echten Straßen, prüfe das Wetter zur Durchfahrtszeit, die Anstiege, den Belag und die Querungen, dann exportiere, drucke oder teile.',
+    'Plane eine Radroute auf echten Straßen, prüfe das Wetter zur Durchfahrtszeit, die Anstiege, den Belag und die Querungen, dann exportiere, drucke oder teile sie.',
   'Nautavo: Privacy': 'Nautavo: Datenschutz',
   'What Nautavo keeps on your device and in your account, what it sends to routing, search, weather and map services, and how visits are counted.':
     'Was Nautavo auf deinem Gerät und in deinem Konto speichert, was es an Routing-, Such-, Wetter- und Kartendienste sendet und wie Besuche gezählt werden.',
@@ -1028,8 +1028,7 @@ const de: Record<string, string> = {
     'Querungen sind für eine so lange Route nicht verfügbar.',
   'No connection. The shoulders will load when the connection returns.':
     'Keine Verbindung. Die Seitenstreifen werden geladen, sobald die Verbindung wieder da ist.',
-  'A booklet or pocket book, as a PDF':
-    'Als Heft oder im Taschenformat, als PDF',
+  'A booklet or pocket book, as a PDF': 'Heft oder Taschenformat, als PDF',
   'Open Elevation to include it': 'Öffne Höhe, um sie aufzunehmen',
   'Scan to open the route': 'Scannen, um die Route zu öffnen',
   sunset: 'Sonnenuntergang',

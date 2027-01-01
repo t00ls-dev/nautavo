@@ -107,12 +107,12 @@ export const faq: Faq = {
     {
       question: 'Wie vermeide ich unbefestigte Straßen?',
       answer:
-        'Lass Unbefestigte Straßen meiden eingeschaltet, wie es anfangs ist. Es fordert eine Route ohne die in OpenStreetMap eingetragenen unbefestigten Straßen an; wenn dieser Router ausfällt, kann die Route sie nutzen, und die Zeile Achtung sagt es. Die Farbe Belag zeigt, was entlang der Route übrig bleibt.',
+        'Lass Unbefestigte Straßen meiden eingeschaltet, wie es anfangs ist. Es fordert eine Route ohne die in OpenStreetMap eingetragenen unbefestigten Straßen an; wenn dieser Router ausfällt, kann die Route sie nutzen, und die Zeile Achtung sagt es. Belag unter Routenfarbe zeigt, was entlang der Route übrig bleibt.',
     },
     {
       question: 'Wie sehe ich die Anstiege einer Route?',
       answer:
-        'Öffne Höhe für das Profil und die Anstiege oder wähle die Farbe Steigung unter Ebenen und Analysen, um sie auf der Linie der Route zu sehen.',
+        'Öffne Höhe für das Profil und die Anstiege oder wähle Steigung unter Routenfarbe, in Ebenen und Analysen, um sie auf der Linie der Route zu sehen.',
     },
     {
       question: 'Zeigt es den Wind entlang der Route?',

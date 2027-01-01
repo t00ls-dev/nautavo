@@ -49,7 +49,7 @@ export const home: Record<string, string> = {
     'Speichere Routen und Lieblingsorte und nimm sie mit einem Konto auf deine anderen Geräte mit.',
   'Plan your next route': 'Plane deine nächste Route',
   'Open the map and see the weather, climbs and surface before you leave.':
-    'Öffne die Karte und sieh Wetter, Anstiege und Belag, bevor du losfährst.',
+    'Öffne die Karte und sieh dir Wetter, Anstiege und Belag an, bevor du losfährst.',
   "What's new": 'Neuigkeiten',
   'Compare route planners': 'Routenplaner vergleichen',
   Help: 'Hilfe',
