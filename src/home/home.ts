@@ -24,14 +24,14 @@ async function home() {
     return;
   }
   const asked = askedLanguage();
-  const { shown: lang } = await pageText('home', asked ?? preferredLanguage());
-  updateSeo(lang, 'home');
   all<HTMLAnchorElement>('a[href^="/"]').forEach((link) => {
     link.search = withLanguage(
       otherParameters(address.search),
       asked ? `?lang=${asked}` : '',
     );
   });
+  const { shown: lang } = await pageText('home', asked ?? preferredLanguage());
+  updateSeo(lang, 'home');
   if (isTranslated(lang)) {
     setLanguage(lang);
     all<HTMLImageElement>('[data-img]').forEach((e) => {

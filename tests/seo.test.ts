@@ -13,6 +13,7 @@ const pages = [
   ['app', 'plan.html'],
   ['help', 'help.html'],
   ['changelog', 'changelog.html'],
+  ['changelog-2026-12', 'changelog-2026-12.html'],
   ['changelog-2026-11', 'changelog-2026-11.html'],
   ['komoot', 'komoot-alternative.html'],
   ['compare', 'compare-route-planners.html'],

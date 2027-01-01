@@ -4,6 +4,12 @@ import type { Language } from '../../languages';
  * first (docs/INTERFACE.md). */
 export const MONTHS: ({ page: string } & Record<Language, string>)[] = [
   {
+    page: 'changelog-2026-12',
+    'en-US': 'December 2026',
+    'pt-BR': 'dezembro de 2026',
+    es: 'diciembre de 2026',
+  },
+  {
     page: 'changelog-2026-11',
     'en-US': 'November 2026',
     'pt-BR': 'novembro de 2026',

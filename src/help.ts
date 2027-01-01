@@ -26,6 +26,7 @@ import './style.css';
 const PAGES = [
   'help',
   'changelog',
+  'changelog-2026-12',
   'changelog-2026-11',
   'komoot',
   'compare',
@@ -150,10 +151,12 @@ setupNav();
 markHomeScreenApp();
 removeServiceWorker();
 // In the language of its HTML the page waits for nothing.
-if (isTranslated(language))
+if (isTranslated(language)) {
+  // The logo shows meanwhile, and keeps the language and the route.
+  linkPages(language, namedPart() ? '' : location.hash);
   void pageText(page, language).then((text) => {
     ({ shown } = text);
     if (text.content) putText(text.content);
     start();
   });
-else start();
+} else start();

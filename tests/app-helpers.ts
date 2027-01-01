@@ -156,6 +156,7 @@ export const contentPages = [
 export const separatePages = [
   'help',
   'changelog',
+  'changelog-2026-12',
   'changelog-2026-11',
   ...contentPages,
 ] as const;

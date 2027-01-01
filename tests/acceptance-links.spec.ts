@@ -551,13 +551,18 @@ for (const language of translatedLanguages)
     for (const path of separatePages) {
       const run = await hold(page, TEXT_FILES);
       asked.length = 0;
-      await page.goto(`${previewBase}${path}?lang=${language}`, {
+      await page.goto(`${previewBase}${path}?lang=${language}${LINKS.v2}`, {
         waitUntil: 'commit',
       });
       // Neither the English text nor an empty page said to be read.
       await expect(page.locator('html')).toHaveAttribute('data-text', language);
       await expect(page.locator('header .brand')).toBeVisible();
       await expect(page.locator('main')).toBeHidden();
+      // The one control in sight keeps the language and the route.
+      await expect(page.locator('header .brand')).toHaveAttribute(
+        'href',
+        `./plan?lang=${language}${LINKS.v2}`,
+      );
       run();
       await expect(page.locator('html')).not.toHaveAttribute('data-text');
       await expect(page.locator('article')).toHaveCount(1);
@@ -606,12 +611,16 @@ test('a page whose text stalls shows its English text at its limit, and stays wi
   for (const path of ['help', '']) {
     const run = await hold(page, TEXT_FILES);
     await page.goto(`${previewBase}${path}?lang=es`, { waitUntil: 'commit' });
-    // Its own script waits for the text, which is all that is missing.
+    // Its own script ran, and waits for the text, all that is missing.
+    await expect(
+      page.locator(path ? 'header .brand' : 'header .primary'),
+    ).toHaveAttribute('href', /plan\?lang=es$/);
     await expect(page.locator('html')).toHaveAttribute('data-text', 'es');
     await expect(page.locator('main')).toBeHidden();
-    await page.clock.runFor(TEXT_TIMEOUT - 2_000);
+    // The clock goes on by itself too, so the test keeps well off the limit.
+    await page.clock.runFor(TEXT_TIMEOUT / 2);
     await expect(page.locator('html')).toHaveAttribute('data-text', 'es');
-    await page.clock.runFor(4_000);
+    await page.clock.runFor(TEXT_TIMEOUT);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
     await expect(page.locator('h1:visible')).toHaveCount(1);
     run();

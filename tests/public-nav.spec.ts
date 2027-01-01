@@ -479,11 +479,12 @@ for (const { width, height, insets } of [
           names.filter((_, i) => room || i !== 3),
         );
       };
-      for (const path of ['help', 'changelog']) {
+      for (const path of ['help', 'changelog-2026-12', 'changelog']) {
         await page.goto(`${base}${path}?lang=${language}`);
         await expect(page.locator('#nav-more .button-label')).toBeVisible();
         await page.evaluate(() => scrollTo(0, 700));
-        await check(path, true);
+        // What's new may be too short to reach the bar early in a month.
+        await check(path, path !== 'changelog');
       }
       await page.goto(`${base}plan?lang=${language}`);
       for (const area of [
@@ -635,7 +636,8 @@ for (const id of ['help', 'changelog'] as const)
       const text = page.locator(`#${id}-pt`);
       await expect(text).toBeVisible();
       const shown = await textLayout(text);
-      expect(shown.length).toBeGreaterThan(100);
+      // What's new has a few lines alone early in a month.
+      expect(shown.length).toBeGreaterThan(id === 'help' ? 100 : 10);
       const head = page.locator(`#${id}-area .area-head`);
       const bar = (await head.boundingBox())!;
       for (const open of [

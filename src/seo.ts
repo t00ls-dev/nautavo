@@ -26,6 +26,10 @@ const texts = {
     "Nautavo: What's New",
     'See what changed lately in Nautavo: the main new features and improvements in the route planner and GPX export, newest first, with the earlier months.',
   ],
+  'changelog-2026-12': [
+    "Nautavo: What's New in December 2026",
+    'The main changes in Nautavo in December 2026: the new home page, the account with sync, the address search, Attention, and a clearer map and weather.',
+  ],
   'changelog-2026-11': [
     "Nautavo: What's New in November 2026",
     'The main changes in Nautavo in November 2026: the first version, navigation, favorite places, recorded activities, the printed route, crossings and more.',
@@ -82,6 +86,7 @@ const PATHS = {
   settings: 'plan',
   help: 'help',
   changelog: 'changelog',
+  'changelog-2026-12': 'changelog-2026-12',
   'changelog-2026-11': 'changelog-2026-11',
   komoot: 'komoot-alternative',
   compare: 'compare-route-planners',

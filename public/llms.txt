@@ -10,6 +10,7 @@ Along a route, Nautavo shows the weather at the time you pass each place, the el
 - [Nautavo](https://nautavo.com/plan): the route planner
 - [Help](https://nautavo.com/help): how to plan, edit, import, export, print, navigate and share routes
 - [What's new](https://nautavo.com/changelog): the main new features and improvements, newest first
+- [What's new in December 2026](https://nautavo.com/changelog-2026-12): the main changes of that month
 - [What's new in November 2026](https://nautavo.com/changelog-2026-11): the main changes of that month
 - [Privacy](https://nautavo.com/privacy): what stays on the device, what the account keeps, what the app sends to its services and how visits are counted without cookies
 - [Terms of use](https://nautavo.com/terms): offered as it is, with the rules of the account and its sync
@@ -30,6 +31,7 @@ Along a route, Nautavo shows the weather at the time you pass each place, the el
 - [Nautavo](https://nautavo.com/plan?lang=pt-BR): o planejador de rotas
 - [Ajuda](https://nautavo.com/help?lang=pt-BR)
 - [Novidades](https://nautavo.com/changelog?lang=pt-BR)
+- [Novidades de dezembro de 2026](https://nautavo.com/changelog-2026-12?lang=pt-BR)
 - [Novidades de novembro de 2026](https://nautavo.com/changelog-2026-11?lang=pt-BR)
 - [Nautavo e Komoot](https://nautavo.com/komoot-alternative?lang=pt-BR)
 - [Comparativo de planejadores de rotas](https://nautavo.com/compare-route-planners?lang=pt-BR)
@@ -44,6 +46,7 @@ Along a route, Nautavo shows the weather at the time you pass each place, the el
 - [Nautavo](https://nautavo.com/plan?lang=es): el planificador de rutas
 - [Ayuda](https://nautavo.com/help?lang=es)
 - [Novedades](https://nautavo.com/changelog?lang=es)
+- [Novedades de diciembre de 2026](https://nautavo.com/changelog-2026-12?lang=es)
 - [Novedades de noviembre de 2026](https://nautavo.com/changelog-2026-11?lang=es)
 - [Nautavo y Komoot](https://nautavo.com/komoot-alternative?lang=es)
 - [Comparativa de planificadores de rutas](https://nautavo.com/compare-route-planners?lang=es)

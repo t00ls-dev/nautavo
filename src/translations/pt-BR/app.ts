@@ -27,6 +27,10 @@ const pt: Record<string, string> = {
   "Nautavo: What's New": 'Nautavo: Novidades',
   'See what changed lately in Nautavo: the main new features and improvements in the route planner and GPX export, newest first, with the earlier months.':
     'Veja o que mudou há pouco no Nautavo: os principais recursos novos e melhorias no planejador de rotas e na exportação GPX, com os meses anteriores.',
+  "Nautavo: What's New in December 2026":
+    'Nautavo: Novidades de dezembro de 2026',
+  'The main changes in Nautavo in December 2026: the new home page, the account with sync, the address search, Attention, and a clearer map and weather.':
+    'As principais mudanças no Nautavo em dezembro de 2026: a nova página inicial, a conta com sincronização, a busca de endereços, Atenção, mapa e clima.',
   "Nautavo: What's New in November 2026":
     'Nautavo: Novidades de novembro de 2026',
   'The main changes in Nautavo in November 2026: the first version, navigation, favorite places, recorded activities, the printed route, crossings and more.':
