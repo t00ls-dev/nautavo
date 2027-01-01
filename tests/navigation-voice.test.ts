@@ -165,6 +165,42 @@ describe('voice announcements', () => {
   ])('speaks Spanish: %j', (text, spanish) => {
     expect(translate(text, 'es')).toBe(spanish);
   });
+
+  it.each([
+    [
+      'In 400 meters, turn right onto Via Roma.',
+      'Tra 400 metri, svolta a destra in Via Roma.',
+    ],
+    [
+      'In 1,5 kilometers, you will arrive.',
+      'Tra 1,5 chilometri, arriverai a destinazione.',
+    ],
+    ['In 1 kilometers, keep left.', 'Tra 1 chilometro, mantieni la sinistra.'],
+    [
+      'In 2 miles, slight right onto SS12.',
+      'Tra 2 miglia, svolta leggermente a destra su SS12.',
+    ],
+    ['Turn left now.', 'Ora svolta a sinistra.'],
+    ['Straight now.', 'Ora prosegui dritto.'],
+    [
+      'In 90 meters, roundabout, exit 2 onto Corso Italia.',
+      'Tra 90 metri, alla rotatoria prendi la seconda uscita in Corso Italia.',
+    ],
+    ['In 90 meters, exit 12.', "Tra 90 metri, prendi l'uscita 12."],
+    ['In 90 meters, you reach Lucca.', 'Tra 90 metri, arriverai a Lucca.'],
+    [
+      'In 90 meters, you reach Stop 2.',
+      'Tra 90 metri, arriverai alla tappa 2.',
+    ],
+    [
+      'In 90 meters, you reach Return to start.',
+      'Tra 90 metri, arriverai al punto di partenza.',
+    ],
+    ['You are off the route.', 'Sei uscito dal percorso.'],
+    ['You have arrived.', 'Sei a destinazione.'],
+  ])('speaks Italian: %j', (text, own) => {
+    expect(translate(text, 'it-IT')).toBe(own);
+  });
 });
 
 describe('sunset ahead', () => {
@@ -202,5 +238,16 @@ describe('sunset ahead', () => {
       'El sol se pone en un minuto.',
     );
     expect(translate('Sunrise in 60 min', 'es')).toBe('El sol sale en 60 min');
+  });
+  it('is said and shown in Italian', () => {
+    expect(translate('Sunset in 30 minutes.', 'it-IT')).toBe(
+      'Il sole tramonta tra 30 minuti.',
+    );
+    expect(translate('Sunset in 1 minute.', 'it-IT')).toBe(
+      'Il sole tramonta tra un minuto.',
+    );
+    expect(translate('Sunrise in 60 min', 'it-IT')).toBe(
+      'Alba tra 60\u00a0min',
+    );
   });
 });

@@ -98,4 +98,36 @@ export const faq: Faq = {
         'Sí, con Navegar, que por ahora es experimental: funciona en el navegador y necesita la pantalla encendida y la pestaña abierta. Para recorridos largos, exporta la ruta a una app de navegación.',
     },
   ],
+  'it-IT': [
+    {
+      question: 'Nautavo può pianificare un percorso in bici?',
+      answer:
+        'Sì. Pianifica percorsi su vie e strade, seguendo le regole del traffico, con orari dalla velocità media che imposti. Non pianifica lungo piste ciclabili o sentieri; per quelli, importa una traccia GPX disegnata altrove, e Nautavo ne mantiene la forma.',
+    },
+    {
+      question: 'Come evito le strade non asfaltate?',
+      answer:
+        "Lascia attiva Evita le strade non asfaltate, com'è all'inizio. Chiede un percorso senza le strade non asfaltate mappate in OpenStreetMap; se quel calcolo non riesce, il percorso può usarle, e la riga Attenzione lo dice. Il colore Fondo mostra ciò che resta lungo il percorso.",
+    },
+    {
+      question: 'Come vedo le salite di un percorso?',
+      answer:
+        'Apri Altitudine per il profilo e le salite, o scegli il colore Pendenza in Livelli e analisi per vederle sulla linea del percorso.',
+    },
+    {
+      question: 'Mostra il vento lungo il percorso?',
+      answer:
+        "Sì. Ogni scheda del meteo confronta il vento previsto con la tua direzione in quel luogo e a quell'ora, e dice se è contrario, a favore o laterale.",
+    },
+    {
+      question: 'Posso inviare il percorso al mio ciclocomputer?',
+      answer:
+        'Sì. Esporta un percorso TCX o FIT con un punto di avviso a ogni svolta, o il GPX con la traccia completa, e carica il file sul dispositivo.',
+    },
+    {
+      question: 'Posso seguire il percorso sul telefono?',
+      answer:
+        "Sì, con Naviga, che oggi è sperimentale: funziona nel browser e richiede lo schermo acceso e la scheda aperta. Per giri lunghi, esporta il percorso in un'app di navigazione.",
+    },
+  ],
 };

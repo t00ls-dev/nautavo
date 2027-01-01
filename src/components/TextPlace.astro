@@ -17,6 +17,7 @@ const { page, language } = Astro.props;
 const WHERE: Record<TranslatedLanguage, [string, string]> = {
   'pt-BR': ['Este texto em português tem ', 'uma página própria'],
   es: ['Este texto en español tiene ', 'su propia página'],
+  'it-IT': ['Questo testo in italiano ha ', 'una pagina tutta sua'],
 };
 const [before, open] = WHERE[language];
 const title = pageTexts(page, language)[0].replace(/^Nautavo: /, '');

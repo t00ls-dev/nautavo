@@ -1,0 +1,701 @@
+---
+import navi from '../../brand/navi.webp?url';
+---
+
+<article lang="it-IT" id="help-it" class="help-article">
+  <h1>Guida</h1>
+  <p>
+    Dalla pagina iniziale, scegli Pianifica un percorso per aprire il
+    pianificatore.
+  </p>
+  <p>
+    Consulta le <a href="./changelog" data-page-link>Novità</a> per i
+    cambiamenti recenti.
+  </p>
+  <nav class="help-index" aria-label="Indice">
+    <ul>
+      <li>
+        <a href="#start-it" data-section="start">Inizia da qui</a>
+        <ul>
+          <li>
+            <a href="#create-it" data-section="create">Creare un percorso</a>
+          </li>
+          <li><a href="#saved-it" data-section="saved">Percorsi salvati</a></li>
+          <li>
+            <a href="#gpx-it" data-section="gpx"
+              >Esportare e condividere un percorso</a
+            >
+          </li>
+          <li>
+            <a href="#import-it" data-section="import">Importare un file</a>
+          </li>
+          <li>
+            <a href="#account-it" data-section="account"
+              >Account e sincronizzazione</a
+            >
+          </li>
+        </ul>
+      </li>
+      <li>
+        <a href="#tasks-it" data-section="tasks">Operazioni comuni</a>
+        <ul>
+          <li>
+            <a href="#main-roads-it" data-section="main-roads"
+              >Scegliere le strade principali</a
+            >
+          </li>
+          <li><a href="#time-it" data-section="time">Durata del viaggio</a></li>
+          <li>
+            <a href="#weather-it" data-section="weather">Partenza e meteo</a>
+          </li>
+          <li>
+            <a href="#elevation-it" data-section="elevation">Altitudine</a>
+          </li>
+          <li><a href="#navigate-it" data-section="navigate">Navigare</a></li>
+          <li>
+            <a href="#travel-it" data-section="travel">Simulare il percorso</a>
+          </li>
+          <li>
+            <a href="#activities-it" data-section="activities"
+              >Attività registrate</a
+            >
+          </li>
+          <li>
+            <a href="#image-it" data-section="image">Condividere un'immagine</a>
+          </li>
+          <li>
+            <a href="#print-it" data-section="print">Stampare un percorso</a>
+          </li>
+        </ul>
+      </li>
+      <li>
+        <a href="#analyses-it" data-section="analyses"
+          >Il percorso in dettaglio</a
+        >
+        <ul>
+          <li>
+            <a href="#layers-it" data-section="layers">Livelli e analisi</a>
+          </li>
+          <li>
+            <a href="#attention-it" data-section="attention">Attenzione</a>
+          </li>
+          <li><a href="#surface-it" data-section="surface">Fondo</a></li>
+          <li>
+            <a href="#crossings-it" data-section="crossings">Attraversamenti</a>
+          </li>
+          <li><a href="#shoulder-it" data-section="shoulder">Banchina</a></li>
+          <li>
+            <a href="#daylight-it" data-section="daylight">Luce del giorno</a>
+          </li>
+        </ul>
+      </li>
+      <li>
+        <a href="#controls-it" data-section="controls"
+          >Comandi e impostazioni</a
+        >
+        <ul>
+          <li><a href="#map-it" data-section="map">Mappa e posizione</a></li>
+          <li>
+            <a href="#touch-it" data-section="touch">Tocco e suggerimenti</a>
+          </li>
+          <li>
+            <a href="#units-it" data-section="units">Unità e annullamento</a>
+          </li>
+          <li><a href="#lock-it" data-section="lock">Blocca modifiche</a></li>
+          <li>
+            <a href="#settings-it" data-section="settings">Impostazioni</a>
+          </li>
+        </ul>
+      </li>
+      <li>
+        <a href="#about-it" data-section="about">Servizi e privacy</a>
+        <ul>
+          <li>
+            <a href="#privacy-it" data-section="privacy"
+              >Servizi pubblici e privacy</a
+            >
+          </li>
+          <li>
+            <a href="#credits-it" data-section="credits">Crediti e licenze</a>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
+  <h2 id="start-it">Inizia da qui</h2>
+  <div class="help-navi">
+    <div>
+      <p class="help-navi-hello">Ciao, sono Navi</p>
+      <h3 id="create-it">Creare un percorso</h3>
+      <p class="help-navi-lead">
+        Imposta la partenza e la destinazione. Poi adatta la strada come
+        preferisci.
+      </p>
+    </div>
+    <img
+      class="help-navi-art"
+      src={navi}
+      width="288"
+      height="362"
+      alt=""
+      data-wave
+    />
+  </div>
+  <p>
+    Scrivi un indirizzo o delle coordinate in Partenza e Destinazione e scegli
+    un suggerimento, oppure premi Invio per cercare. Il percorso si calcola da
+    solo, e di nuovo dopo ogni modifica. Se un calcolo non riesce, tocca
+    Riprova.
+  </p>
+  <p>
+    Un campo in uso propone anche La mia posizione, Scegli sulla mappa e i tuoi
+    luoghi preferiti. Sul computer, un clic sulla mappa imposta il prossimo
+    punto vuoto.
+  </p>
+  <ul>
+    <li>Spostare un punto: trascina il suo segnaposto.</li>
+    <li>
+      Prendere un'altra strada: trascina la linea del percorso; su uno schermo
+      tattile, prima tocca la linea. In quel punto si aggiunge una tappa.
+    </li>
+    <li>Aggiungere una tappa: tocca Aggiungi tappa.</li>
+    <li>
+      Cambiare l'ordine: con tre o più punti, trascina la maniglia ≡ accanto a
+      un campo.
+    </li>
+    <li>
+      Rimuovere una tappa: tocca la × accanto al suo campo, o trascina il
+      segnaposto nel cestino sulla mappa.
+    </li>
+    <li>
+      Tornare alla partenza: Andata e ritorno aggiunge il ritorno. Inverti
+      cambia la direzione.
+    </li>
+    <li>Ripensarci: Annulla e Ripeti sono tra gli strumenti della mappa.</li>
+  </ul>
+  <p>
+    Numero civico non trovato significa che la ricerca non ha confermato il
+    numero. Scegli il luogo e imposta il punto esatto sulla mappa.
+  </p>
+  <p>
+    I punti vicini tra loro condividono un segnaposto. Toccalo per sceglierne
+    uno.
+  </p>
+  <h3 id="saved-it">Percorsi salvati</h3>
+  <p>
+    Tocca Salva e dai un nome al percorso. I percorsi non si salvano mai da
+    soli: dopo aver modificato un percorso salvato, tocca Aggiorna.
+  </p>
+  <p>
+    Salvati ha due schede, Percorsi e Luoghi preferiti. Tocca un nome per aprire
+    il percorso o vedere il luogo sulla mappa. Il cestino elimina, con Annulla
+    disponibile per qualche secondo.
+  </p>
+  <p>
+    Per un luogo che usi spesso, tocca Aggiungi preferito in Luoghi preferiti.
+    Comparirà nella ricerca di ogni punto.
+  </p>
+  <p>
+    I percorsi e i luoghi salvati restano in questo browser, e cancellarne i
+    dati può eliminarli. Salva backup, nelle Impostazioni, li mette in un file
+    che Importa backup legge su questo o un altro dispositivo. Un
+    <a href="#account-it" data-section="account">account</a> li tiene
+    sincronizzati tra i dispositivi.
+  </p>
+  <p>
+    Nautavo ha bisogno di una connessione per aprirsi. Se cade mentre la pagina
+    è aperta, puoi ancora aprire un percorso salvato e scaricarlo in GPX.
+  </p>
+  <h3 id="gpx-it">Esportare e condividere un percorso</h3>
+  <p>
+    Per aprire un file, vedi
+    <a href="#import-it" data-section="import">Importare un file</a>. Per il
+    ritorno, vedi Andata e ritorno in
+    <a href="#create-it" data-section="create">Creare un percorso</a>.
+  </p>
+  <p>Tocca Esporta e scegli ciò che ti serve:</p>
+  <ul>
+    <li>
+      GPX: la traccia completa e le tue tappe, per la maggior parte di app e
+      dispositivi.
+    </li>
+    <li>
+      TCX o FIT: la traccia con le svolte, per ciclocomputer e orologi che le
+      annunciano.
+    </li>
+    <li>
+      Copia link: chi lo apre vede i tuoi punti, e il percorso viene
+      ricalcolato.
+    </li>
+    <li>
+      Immagine del percorso: vedi
+      <a href="#image-it" data-section="image">Condividere un'immagine</a>.
+    </li>
+    <li>
+      Stampa percorso: vedi
+      <a href="#print-it" data-section="print">Stampare un percorso</a>.
+    </li>
+  </ul>
+  <p>
+    Invia il file invece del link quando conta la traccia esatta, come con un
+    file importato, o quando il percorso è troppo lungo per un link.
+  </p>
+  <p>
+    Per includere l'altitudine nel file, apri Altitudine prima di esportare.
+  </p>
+  <p>
+    Sui telefoni che possono condividere file, Condividi apre il menu di
+    condivisione del sistema, per inviare il file o salvarlo.
+  </p>
+  <h3 id="import-it">Importare un file</h3>
+  <p>
+    Importa legge file GPX, FIT e TCX fino a 10 MB, anche dentro un .gz o .zip,
+    come quelli esportati da Strava e Garmin Connect.
+  </p>
+  <p>
+    Un file con orari registrati si apre come
+    <a href="#activities-it" data-section="activities">attività registrata</a>.
+    Per pianificare a partire da quello, tocca Usa come percorso.
+  </p>
+  <p>
+    La traccia resta com'è stata registrata, e i suoi waypoint diventano tappe,
+    fino a 48. Modificare un punto ricalcola solo la traccia lì vicino.
+  </p>
+  <p>
+    Calcola percorso allinea la traccia alle strade e toglie il rumore del GPS
+    dove le due coincidono. Mantieni la traccia registrata, o Annulla,
+    ripristina com'era. I tratti che non seguono nessuna strada sono evidenziati
+    sulla mappa.
+  </p>
+  <h3 id="account-it">Account e sincronizzazione</h3>
+  <p>
+    L'account sincronizza i percorsi salvati e i luoghi preferiti tra i tuoi
+    dispositivi. Le preferenze restano su ogni dispositivo. È per chi ha almeno
+    18 anni.
+  </p>
+  <p>
+    Per accedere, apri Il mio account, inserisci la tua e-mail e tocca Accedi.
+    Poi scrivi o incolla il codice di 6 cifre che ricevi; non c'è una password.
+    Se il codice non arriva, Nuovo codice ne invia un altro dopo 60 secondi.
+  </p>
+  <p>
+    Le modifiche si sincronizzano da sole quando sei online. Per sincronizzare
+    subito, per esempio prima di cambiare dispositivo, tocca la riga
+    dell'e-mail.
+  </p>
+  <p>
+    Un avviso dice quando un percorso o un luogo è solo su questo dispositivo, e
+    Vedi i percorsi spiega perché. L'account ha spazio per 2.000 KB; Salva
+    backup conserva una copia di ciò che non ci sta.
+  </p>
+  <p>
+    In Privacy, ne Il mio account, Scarica i dati del mio account salva una
+    copia di tutto il suo contenuto. Elimina account chiede un codice inviato
+    alla tua e-mail e poi la parola ELIMINA. Eliminare l'account o uscire lascia
+    i percorsi sui tuoi dispositivi.
+  </p>
+  <p>
+    La pagina <a href="./privacy" data-page-link>Privacy</a> dice cosa conserva
+    l'account.
+  </p>
+  <h2 id="tasks-it">Operazioni comuni</h2>
+  <h3 id="main-roads-it">Scegliere le strade principali</h3>
+  <p>
+    In Opzioni di viaggio, Preferisci le strade principali privilegia le grandi
+    strade ed Evita le strade non asfaltate lascia fuori quelle mappate come non
+    asfaltate. All'inizio sono entrambe attive, e cambiarne una ricalcola il
+    percorso.
+  </p>
+  <p>
+    Nessuna delle due è una garanzia: una strada locale può essere l'unico
+    accesso, e una strada non asfaltata può non essere segnata sulla mappa. Un
+    avviso sotto la riga del viaggio dice quando il percorso può usare strade
+    non asfaltate, prende un traghetto o si allunga molto.
+  </p>
+  <p>
+    Percorsi e indicazioni sono pensati per la guida. A piedi o in bici,
+    verifica di poter usare ogni strada.
+  </p>
+  <p>
+    Per prendere una certa strada, aggiungi una tappa o trascina su di essa la
+    linea del percorso.
+  </p>
+  <h3 id="time-it">Durata del viaggio</h3>
+  <p>
+    Durata e arrivo dipendono dalla distanza e dalla tua Velocità media, in
+    Opzioni di viaggio. Non comprendono soste né traffico.
+  </p>
+  <p>
+    La velocità iniziale è 20 km/h (13 mph) e resta su questo dispositivo. I
+    link e i percorsi salvati non la contengono.
+  </p>
+  <p>
+    Indicazioni elenca svolte e strade con le loro distanze. Tocca un passaggio
+    per vederlo sulla mappa.
+  </p>
+  <h3 id="weather-it">Partenza e meteo</h3>
+  <p>
+    Scegli Partenza in Opzioni di viaggio, o lascia attiva Partenza automatica
+    per usare la prossima mezz'ora. Meteo mostra allora le previsioni per l'ora
+    in cui passi da ogni luogo, fino a 16 giorni in anticipo, oggi compreso. Per
+    gli ultimi 90 giorni, mostra stime del meteo passato.
+  </p>
+  <p>
+    Ogni scheda ha l'ora, la temperatura, la pioggia e il vento rispetto alla
+    tua direzione, con l'indice UV alla luce del giorno. Un'etichetta colorata
+    indica il rischio principale, come Pioggia forte. Tocca una scheda per
+    vederne il luogo sulla mappa.
+  </p>
+  <p>
+    Sulla mappa, la freccia indica dove soffia il vento. Il colore è
+    l'intensità: grigio per debole, ambra per moderato e rosso per forte. Dove
+    le icone non ci stanno, una mostra il conteggio +N: toccala o ingrandisci
+    per vederle tutte.
+  </p>
+  <p>
+    Le previsioni possono non cogliere rovesci locali, e gli orari dipendono
+    dalle tue soste. Gli avvisi aiutano a pianificare; non sono allerte
+    ufficiali.
+  </p>
+  <h3 id="elevation-it">Altitudine</h3>
+  <p>
+    Apri Altitudine, una scheda sui telefoni e un pulsante in fondo alla mappa
+    sul computer, per vedere il profilo, il dislivello positivo e quello
+    negativo. Passa sul grafico per vedere ogni punto sulla mappa.
+  </p>
+  <p>
+    Salite elenca le salite lunghe con lunghezza, dislivello e pendenza. Toccane
+    una per vederla sulla mappa; l'icona della vetta indica la più dura.
+  </p>
+  <p>
+    Per controllare un luogo qualsiasi, tienilo premuto sulla mappa, o fai clic
+    con il tasto destro, e scegli Altitudine qui.
+  </p>
+  <p>
+    Un file importato che contiene l'altitudine usa la propria. Il resto viene
+    da un modello del terreno ed è una stima: può sbagliare vicino a scogliere,
+    edifici, acqua, gallerie e ponti.
+  </p>
+  <h3 id="navigate-it">Navigare</h3>
+  <p>
+    La navigazione è sperimentale e può sbagliare, soprattutto senza segnale. I
+    browser smettono di seguirti a schermo spento o con la scheda nascosta,
+    Safari su iOS più di tutti. Per viaggi lunghi, o luoghi con poco segnale,
+    esporta il percorso e seguilo in un'app o su un dispositivo di navigazione.
+    App open source come OsmAnd e Organic Maps importano i GPX e funzionano
+    offline con le mappe che scarichi.
+  </p>
+  <p>
+    Sul telefono, tocca Naviga nel riepilogo del percorso. Controlla il percorso
+    prima di partire, metti il telefono in un supporto ben visibile, tieni la
+    scheda aperta e lo schermo acceso, e non toccare il telefono mentre ti
+    muovi.
+  </p>
+  <ul>
+    <li>Vedere le prossime svolte: tocca la barra in basso.</li>
+    <li>
+      Seguire di nuovo la tua posizione dopo aver spostato la mappa: tocca
+      Ricentra.
+    </li>
+    <li>
+      Ascoltare le indicazioni: tocca il pulsante dell'altoparlante. Su un
+      iPhone, disattiva la modalità silenziosa; la voce mette in pausa musica e
+      podcast. La voce è quella del browser o del sistema, e alcune voci sono
+      elaborate da un servizio remoto.
+    </li>
+    <li>
+      Tornare sul percorso: una freccia lo indica in linea d'aria, non su
+      strada; prendi le vie che portano lì. Con la connessione, dopo 15 secondi
+      viene calcolato un nuovo ritorno; per seguire esattamente la traccia
+      pianificata, disattiva Ricalcola fuori percorso nelle Impostazioni.
+    </li>
+    <li>
+      Correggere la bussola: muovi il telefono disegnando un 8, lontano da
+      metalli e magneti.
+    </li>
+    <li>
+      Riprendere dopo un ricaricamento: tocca Continua la navigazione entro 30
+      minuti.
+    </li>
+  </ul>
+  <p>L'arrivo si adatta al tuo ritmo reale. Non c'è traffico in tempo reale.</p>
+  <p>
+    Durante la navigazione la tua posizione non viene mai salvata. Viene inviata
+    solo per calcolare il ritorno al percorso.
+  </p>
+  <h3 id="travel-it">Simulare il percorso</h3>
+  <p>
+    Simula il percorso, o Simula sul telefono, mostra come sarà la navigazione
+    prima di partire. Premi Riproduci e scegli la velocità, o trascina il
+    cursore. Non usa la tua posizione.
+  </p>
+  <h3 id="activities-it">Attività registrate</h3>
+  <p>
+    Un file GPX, FIT o TCX con orari registrati si apre come attività, separata
+    dal percorso che stai pianificando. Mostra distanza, orari e velocità, oltre
+    a frequenza cardiaca, cadenza, potenza e temperatura presenti nel file.
+  </p>
+  <p>
+    Passa su Grafici per vedere i valori in ogni punto. Riproduci attività la fa
+    rivivere sulla mappa, e Valori mostrati sceglie cosa contiene il riquadro.
+    Colore del percorso, in Livelli e analisi, colora la traccia per velocità,
+    frequenza cardiaca, potenza o pendenza.
+  </p>
+  <p>
+    Usa come percorso la trasforma in un percorso. Chiudi attività torna al
+    percorso che stavi pianificando. L'attività viene letta solo su questo
+    dispositivo: non viene salvata né inviata.
+  </p>
+  <h3 id="image-it">Condividere un'immagine</h3>
+  <p>
+    Immagine del percorso, in Esporta, crea un'immagine del percorso con mappa,
+    orari, distanza, meteo e salite. Condividi immagine, in un'attività
+    registrata, fa lo stesso con i valori dell'attività.
+  </p>
+  <p>
+    Scegli Feed 4:5 o Stories 9:16 e cosa mostrare. Per il meteo e le salite,
+    apri prima Meteo e Altitudine.
+  </p>
+  <p>
+    Per nascondere dove inizi e finisci, deseleziona Partenza e destinazione:
+    dall'immagine spariscono i nomi e la linea entro 500 m da ciascuna. Il
+    messaggio proposto omette allora il link, che mostrerebbe ogni punto.
+  </p>
+  <h3 id="print-it">Stampare un percorso</h3>
+  <p>Stampa percorso, in Esporta, crea un PDF per carta A4.</p>
+  <ul>
+    <li>
+      Libretto: stampa fronte e retro, impila i fogli e piegali insieme a metà.
+    </li>
+    <li>
+      Tascabile: stampa un foglio su un solo lato, piegalo in otto, aprilo,
+      taglia lungo la linea spessa al centro e piegalo a libretto. Contiene
+      circa venti indicazioni.
+    </li>
+  </ul>
+  <p>
+    La mappa può essere Grigio, Linee o Colore. Apri Altitudine, Meteo e
+    Attenzione, e scegli il colore Fondo, Attraversamenti o Banchina, prima di
+    stampare ciò che mostrano; la finestra di stampa dice cosa non è ancora
+    caricato. Il retro ha un codice QR con il link del percorso.
+  </p>
+  <h2 id="analyses-it">Il percorso in dettaglio</h2>
+  <h3 id="layers-it">Livelli e analisi</h3>
+  <p>
+    Scegli la mappa Standard, Topografica o Satellite. Satellite è un mosaico di
+    immagini, non una vista in diretta.
+  </p>
+  <p>
+    Colore del percorso colora la linea secondo un tema alla volta, con una
+    legenda sulla mappa. Pendenza è blu per le discese, grigio per i tratti in
+    piano, arancione per le salite e rosso dall'8%. Gli altri temi sono qui
+    sotto.
+  </p>
+  <p>
+    Segni sul percorso attiva o disattiva le frecce di direzione e le icone del
+    meteo sulla mappa. Il pulsante i sulla mappa apre crediti e licenze.
+  </p>
+  <h3 id="attention-it">Attenzione</h3>
+  <p>
+    La riga Attenzione, sotto la riga del viaggio, segnala ciò che merita uno
+    sguardo prima di partire: pendenze dell'8% o più, strade non asfaltate,
+    tratti al buio e tratti senza dati sul fondo. Il buio compare subito. Tocca
+    la riga per controllare anche le pendenze e il fondo e vedere i tratti sulla
+    mappa.
+  </p>
+  <h3 id="surface-it">Fondo</h3>
+  <p>
+    Scegli Fondo in Colore del percorso per vedere quali tratti sono asfaltati o
+    non asfaltati, e quanta parte del percorso occupano.
+  </p>
+  <p>
+    I dati vengono da OpenStreetMap. Una strada comune senza fondo mappato conta
+    come asfaltata, quindi uno sterrato può comparire come Asfaltato.
+    Sconosciuto significa che il tratto non corrisponde a nessuna strada.
+    Controlla prima di partire.
+  </p>
+  <h3 id="crossings-it">Attraversamenti</h3>
+  <p>
+    Scegli Attraversamenti in Colore del percorso per vedere ponti, gallerie,
+    traghetti, pedaggi, cancelli e valichi di confine. Toccane uno nella legenda
+    per trovarlo sulla mappa. Un'icona con il conteggio +N ne contiene più di
+    uno: toccala per elencarli.
+  </p>
+  <p>Un attraversamento che non è in OpenStreetMap non compare.</p>
+  <h3 id="shoulder-it">Banchina</h3>
+  <p>
+    Scegli Banchina in Colore del percorso per vedere, in verde, dove è mappata
+    una banchina. Non mappata non significa che la strada non ne abbia: per la
+    maggior parte delle strade manca l'informazione.
+  </p>
+  <h3 id="daylight-it">Luce del giorno</h3>
+  <p>
+    Scegli Luce del giorno in Colore del percorso per vedere quali tratti
+    percorri con la luce del giorno, al crepuscolo o al buio, in base alla
+    partenza e alla velocità media.
+  </p>
+  <p>
+    Quando parte del viaggio è al buio, la riga Attenzione propone una partenza
+    che lo evita, se esiste. Montagne, nuvole e lampioni cambiano la luce reale.
+  </p>
+  <h2 id="controls-it">Comandi e impostazioni</h2>
+  <h3 id="map-it">Mappa e posizione</h3>
+  <p>
+    Nautavo ha quattro aree: Pianifica, Salvati, Impostazioni e Il mio account.
+    Sui telefoni, Altro contiene la Guida e le Novità, e le Impostazioni quando
+    la barra non ha spazio. Puoi passare a un'altra area e tornare senza perdere
+    il percorso che stai modificando.
+  </p>
+  <p>
+    Sui telefoni, trascina il pannello del percorso in su o in giù per vedere di
+    più del pannello o della mappa. Mostra tutto il percorso lo inquadra per
+    intero e, come Schermo intero e Blocca modifiche, può trovarsi in Altri
+    strumenti della mappa (…).
+  </p>
+  <p>
+    Ingrandisci con due dita o con un doppio tocco. Ruota due dita per girare la
+    mappa, o trascinala con il tasto destro del mouse; la bussola riporta il
+    nord in alto.
+  </p>
+  <p>
+    Usa la mia posizione centra la mappa su di te. Se non funziona, consenti la
+    posizione per questo sito nelle impostazioni del browser; per disattivarla,
+    bloccala lì. La tua posizione entra in un percorso solo quando scegli La mia
+    posizione nel campo di un punto.
+  </p>
+  <p>
+    Senza la tua posizione, la mappa si apre dove l'hai lasciata l'ultima volta
+    o vicino alla tua regione approssimativa, ricavata dalla connessione. Per
+    non usare più la regione, disattiva Apri vicino a me nelle Impostazioni.
+  </p>
+  <h3 id="touch-it">Tocco e suggerimenti</h3>
+  <p>
+    I suggerimenti compaiono dopo 3 caratteri. Scrivi la via e il numero in
+    qualsiasi ordine; i luoghi vicino a te o alla mappa vengono prima. Per un
+    luogo lontano, aggiungi la città o scegli Cerca in un'altra regione. Se i
+    suggerimenti non funzionano, premi Invio per cercare.
+  </p>
+  <p>
+    Se trascinare i segnaposto è difficile, scegli Mirino per Spostare i punti,
+    nelle Impostazioni: tocca un segnaposto, sposta la mappa sotto il segnaposto
+    fisso e tocca Conferma.
+  </p>
+  <h3 id="units-it">Unità e annullamento</h3>
+  <p>
+    Distanza e Temperatura, nelle Impostazioni, partono da Auto, che segue il
+    fuso orario del dispositivo. Un percorso condiviso si apre nelle unità di
+    chi lo apre.
+  </p>
+  <p>
+    Annulla riporta indietro fino a 50 modifiche in questa scheda. I tasti sono
+    Ctrl+Z o ⌘Z per annullare, e Ctrl+Maiusc+Z, Ctrl+Y o ⇧⌘Z per ripetere.
+  </p>
+  <h3 id="lock-it">Blocca modifiche</h3>
+  <p>
+    Il lucchetto tra gli strumenti della mappa evita modifiche accidentali.
+    Finché è attivo, il percorso non può essere modificato né sostituito, ma
+    puoi ancora vederlo, salvarlo, esportarlo e condividerlo. Resta attivo
+    finché non lo sblocchi o ricarichi la pagina.
+  </p>
+  <h3 id="settings-it">Impostazioni</h3>
+  <p>
+    Impostazioni, nella navigazione principale o in Altro sui telefoni, contiene
+    la lingua, le unità, la mappa e i punti, la navigazione e il backup. Le
+    modifiche valgono subito.
+  </p>
+  <h2 id="about-it">Servizi e privacy</h2>
+  <h3 id="privacy-it">Servizi pubblici e privacy</h3>
+  <p>
+    Per funzionare, l'app interroga servizi pubblici per ciò che usi, con una
+    capacità limitata condivisa da tutti. Ecco cosa riceve ciascuno:
+  </p>
+  <ul>
+    <li>
+      Percorsi: OSRM e Valhalla ricevono i punti e le opzioni del percorso, una
+      traccia importata quando la calcoli o ne chiedi le indicazioni, e la tua
+      posizione quando la navigazione calcola il ritorno.
+    </li>
+    <li>
+      Fondo, attraversamenti e banchina: Valhalla riceve la linea del percorso
+      quando scegli uno di questi, Pendenza o Attenzione, apri Altitudine o
+      mostri il dislivello.
+    </li>
+    <li>
+      Ricerca: Photon riceve l'indirizzo mentre scrivi e il centro
+      approssimativo della mappa. Nominatim lo riceve quando premi Invio o
+      cerchi in un'altra regione, e riceve il luogo di un punto che hai
+      spostato.
+    </li>
+    <li>
+      Meteo: Open-Meteo riceve luoghi lungo il percorso e gli orari in cui ci
+      passi, quando c'è una partenza.
+    </li>
+    <li>
+      Altitudine: Open-Meteo riceve luoghi lungo il percorso quando apri
+      Altitudine, mostri il dislivello o scegli il colore Pendenza o Attenzione,
+      e un luogo quando scegli Altitudine qui.
+    </li>
+    <li>
+      Mappa: OpenFreeMap riceve l'area visibile. Topografica aggiunge il rilievo
+      di Terrain Tiles, e Satellite le immagini di EOX.
+    </li>
+  </ul>
+  <p>
+    Percorsi, dati stradali, rilievo e ciò che va a Nominatim passano dal server
+    di Nautavo, che fa le richieste senza il tuo indirizzo IP; se non risponde,
+    l'app interroga il servizio direttamente. Gli altri servizi ricevono il tuo
+    indirizzo IP, e ognuno può tenere i propri registri.
+  </p>
+  <p>
+    Il link di un percorso contiene i suoi punti, quindi chi ha il link li vede.
+    La pagina <a href="./privacy" data-page-link>Privacy</a> dice il resto: cosa
+    resta sul dispositivo, cosa conserva l'account e come vengono contate le
+    visite.
+  </p>
+  <p>
+    Termini e norme:
+    <a href="https://operations.osmfoundation.org/policies/nominatim/"
+      >Nominatim</a
+    >
+    · <a href="https://openfreemap.org/tos/">OpenFreeMap</a> ·
+    <a href="https://open-meteo.com/en/terms">Open-Meteo</a> ·
+    <a href="https://routing.openstreetmap.de/about.html"
+      >server di percorsi FOSSGIS</a
+    >
+  </p>
+  <h3 id="credits-it"><span id="open-source-it">Crediti e licenze</span></h3>
+  <p>
+    Dati della mappa ©
+    <a href="https://www.openstreetmap.org/copyright"
+      >contributori di OpenStreetMap</a
+    >, con licenza ODbL. Mappa di MapLibre GL JS e OpenFreeMap, © OpenMapTiles;
+    rilievo di Terrain Tiles (Mapzen) e immagini satellitari di EOX (Sentinel-2
+    cloudless 2025, CC BY-NC-SA 4.0). Il pulsante i sulla mappa ha i link e le
+    licenze di ogni livello.
+  </p>
+  <p>
+    Dati meteo di <a href="https://open-meteo.com/">Open-Meteo</a>, con licenza
+    <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; orari
+    di passaggio e riepilogo dei rischi calcolati da Nautavo. Dati di altitudine
+    dal Copernicus DEM GLO-90 tramite Open-Meteo. Le direzioni della bussola
+    sono corrette al nord geografico con il World Magnetic Model (NOAA NCEI e
+    BGS, pubblico dominio).
+  </p>
+  <p>
+    Realizzato con MapLibre GL JS, OSRM, Valhalla, Nominatim e Photon. MapLibre
+    GL JS e maplibre-contour usano la licenza BSD 3-Clause e fflate la MIT; vedi
+    l'<a href="./THIRD_PARTY_NOTICES.txt">avviso completo sulle terze parti</a>.
+  </p>
+  <p>
+    Per confrontare Nautavo con altri pianificatori, vedi
+    <a href="./komoot-alternative" data-page-link>Nautavo e Komoot</a> e
+    <a href="./compare-route-planners" data-page-link
+      >pianificatori di percorsi a confronto</a
+    >. Le guide mostrano come
+    <a href="./create-a-gpx-file" data-page-link>creare un file GPX</a> e
+    <a href="./plan-a-cycling-route" data-page-link
+      >pianificare un percorso in bici</a
+    >. I <a href="./terms" data-page-link>termini d'uso</a> dicono come viene
+    offerto Nautavo.
+  </p>
+</article>

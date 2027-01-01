@@ -1,0 +1,198 @@
+<article lang="it-IT" id="privacy-it">
+  <h1>Privacy</h1>
+  <p>
+    Nautavo è un pianificatore di percorsi che funziona nel browser. Questa
+    pagina dice cosa resta sul tuo dispositivo, cosa conserva l'account, cosa
+    l'app invia ai servizi di cui ha bisogno per funzionare e cosa vede il
+    conteggio delle visite.
+  </p>
+  <h2>Cosa resta sul tuo dispositivo</h2>
+  <ul>
+    <li>
+      I percorsi e i luoghi preferiti che salvi con un nome, nella memoria di
+      questo browser. Salva backup, nelle Impostazioni, li copia in un file.
+    </li>
+    <li>
+      Le tue preferenze, come lingua, unità e velocità media, l'ultima vista
+      della mappa e l'ora della tua ultima ricerca.
+    </li>
+    <li>
+      L'ultima e-mail con cui hai effettuato l'accesso, così Il mio account può
+      inserirla la volta dopo. Resta dopo che esci, e scompare quando questo
+      browser conferma che hai eliminato l'account o quando cancelli i dati di
+      questo sito. Se elimini l'account su un altro dispositivo, resta qui
+      finché non cancelli quei dati o accedi con un'altra e-mail. I codici non
+      vengono mai conservati.
+    </li>
+    <li>
+      Mentre navighi, questa scheda conserva il percorso e la distanza percorsa,
+      mai la tua posizione, fino alla fine della navigazione.
+    </li>
+    <li>
+      Gli orari, la frequenza cardiaca e gli altri valori dei sensori di
+      un'attività registrata, solo finché la pagina è aperta.
+    </li>
+  </ul>
+  <p>
+    Nautavo conserva i tuoi percorsi salvati su un server solo se accedi a un
+    account. Le richieste di percorsi e di ricerca che passano dal suo server
+    restano solo nella cache di Cloudflare per qualche ora o qualche giorno,
+    come indicato sotto, senza dati su chi le ha fatte. Prima dell'accesso,
+    Nautavo non usa cookie. Il suo server comunica all'app la regione
+    approssimativa della tua connessione, per aprire la mappa vicino a te, e non
+    la registra; Apri vicino a me, nelle Impostazioni, lo disattiva. Il link di
+    un percorso contiene i suoi punti, quindi chi lo riceve li vede.
+  </p>
+  <h2 id="account-it">L'account</h2>
+  <p>
+    Accedere, ne Il mio account, conserva i tuoi percorsi salvati e i luoghi
+    preferiti sul server di Nautavo, per sincronizzarli tra i tuoi dispositivi.
+    L'account è per chi ha almeno 18 anni e non ha una password: accedi con un
+    codice inviato alla tua e-mail.
+  </p>
+  <ul>
+    <li>
+      Cosa conserva l'account: il tuo indirizzo e-mail, quando è stato creato, i
+      percorsi salvati e i luoghi preferiti così come li inviano i tuoi
+      dispositivi e, per un percorso o un luogo eliminato, un segno con la data,
+      perché anche gli altri dispositivi lo eliminino.
+    </li>
+    <li>
+      Dove: in un database Cloudflare D1, gestito dal server di Nautavo su
+      Cloudflare. I percorsi non sono cifrati end-to-end: il server li conserva
+      come li invia il tuo dispositivo e potrebbe leggerli.
+    </li>
+    <li>
+      L'accesso: un codice vale 10 minuti. Una sessione dura 30 giorni ed è
+      conservata in un cookie di questo sito, inviato solo ai suoi indirizzi
+      dell'account; serve a far funzionare l'account e non traccia nulla. La
+      sessione non conserva il tuo indirizzo IP né il browser.
+    </li>
+    <li>
+      L'e-mail con il codice: la invia Resend, dagli Stati Uniti, secondo le sue
+      condizioni sul trattamento dei dati; riceve il tuo indirizzo e il codice.
+      L'e-mail non contiene tracciamento; il logo e l'immagine di Navi vengono
+      da questo sito, gli stessi file per tutti.
+    </li>
+    <li>
+      Il controllo contro gli abusi: Cloudflare Turnstile verifica il browser
+      quando Il mio account mostra l'accesso o ti invia un codice, e per questo
+      riceve il tuo indirizzo IP e segnali dal browser. Il server limita quanti
+      codici e richieste vengono da uno stesso indirizzo o connessione, in
+      registri identificati da una chiave, mai dall'indirizzo o dall'IP in
+      chiaro.
+    </li>
+    <li>
+      Il tuo controllo: Scarica i dati del mio account, in Privacy ne Il mio
+      account, scarica tutto ciò che l'account conserva. Esci interrompe la
+      sincronizzazione su quel dispositivo. Elimina account rimuove subito
+      l'account e tutto ciò che conserva; le copie di ripristino del database,
+      tenute fino a 7 giorni, poi scadono. I percorsi sui tuoi dispositivi
+      restano.
+    </li>
+    <li>
+      L'account serve solo a sincronizzare i tuoi dati. Non viene mai venduto,
+      condiviso a fini pubblicitari né usato per identificarti nel conteggio
+      delle visite.
+    </li>
+  </ul>
+  <p>
+    Per qualsiasi richiesta sui tuoi dati, scrivi a
+    <a href="mailto:privacy@nautavo.com">privacy@nautavo.com</a>.
+  </p>
+  <h2>Cosa invia l'app per funzionare</h2>
+  <p>
+    Per calcolare percorsi, trovare luoghi, mostrare il meteo e disegnare la
+    mappa, l'app invia richieste a questi servizi. Ognuno di quelli che
+    interroga direttamente riceve la richiesta con il tuo indirizzo IP, come
+    qualsiasi servizio su Internet.
+  </p>
+  <ul>
+    <li>
+      Percorsi: i punti e le opzioni del percorso, una traccia importata (per
+      confrontarla con le strade) e, mentre navighi, la tua posizione nel
+      momento in cui serve un nuovo ritorno al percorso pianificato vanno al
+      server di Nautavo, che li chiede a OSRM e Valhalla a proprio nome, senza
+      il tuo indirizzo IP. Quel server tiene ogni richiesta di percorso e la sua
+      risposta nella cache di Cloudflare fino a 6 ore, senza dati su chi l'ha
+      fatta, perché lo stesso percorso non venga chiesto di nuovo, e non tiene
+      registri delle richieste; il ritorno dalla tua posizione non viene mai
+      conservato. Se non risponde, l'app interroga OSRM o Valhalla direttamente
+      una volta.
+    </li>
+    <li>
+      Ricerca: Photon riceve ciò che scrivi nel campo di un punto e il centro
+      della mappa, arrotondato a circa 11 km, perché i luoghi vicini vengano
+      prima. Se il browser consente la posizione, anche questa ordina i luoghi
+      trovati, solo su questo dispositivo: non viene mai inviata a una ricerca.
+      L'indirizzo che cerchi con Invio, con la regione della mappa arrotondata a
+      circa 100 km, o con Cerca in un'altra regione, senza di essa, e il luogo
+      di un punto che hai spostato vanno al server di Nautavo, che li chiede a
+      Nominatim a proprio nome, senza il tuo indirizzo IP. Quel server tiene
+      ogni ricerca e la sua risposta nella cache di Cloudflare fino a 7 giorni,
+      senza dati su chi l'ha fatta, perché la stessa ricerca non venga chiesta
+      di nuovo, e non tiene registri delle richieste. Se non risponde, l'app
+      interroga Nominatim direttamente una volta.
+    </li>
+    <li>
+      Meteo e altitudine: Open-Meteo riceve luoghi lungo il percorso e l'ora in
+      cui ci passi.
+    </li>
+    <li>
+      Mappa: OpenFreeMap ed EOX (immagini satellitari) ricevono le richieste per
+      l'area visibile. I riquadri di altitudine della mappa Topografica passano
+      dal server di Nautavo, che li prende da Amazon S3 a proprio nome, senza il
+      tuo indirizzo IP, e li tiene nella cache di Cloudflare, senza dati su chi
+      li ha chiesti; se non risponde, o ha già servito la sua quota di riquadri
+      per quel giorno, l'app li chiede direttamente ad Amazon S3 per il resto
+      della visita.
+    </li>
+  </ul>
+  <p>Il server di Nautavo non registra il contenuto delle richieste.</p>
+  <p>
+    La <a href="./help" data-page-link>guida</a> spiega quando viene fatta ogni
+    richiesta e ha i link ai termini e alle norme di Nominatim, Open-Meteo,
+    OpenFreeMap e dei server di percorsi FOSSGIS.
+  </p>
+  <h2>Come vengono contate le visite</h2>
+  <p>
+    Nautavo conta le visite, e quanto spesso viene usata ogni funzione, con
+    PostHog, sui suoi server nell'Unione europea, senza cookie e senza
+    identificarti.
+  </p>
+  <ul>
+    <li>
+      Per questo non viene salvato nulla sul tuo dispositivo: né cookie né dati
+      nella memoria del browser.
+    </li>
+    <li>
+      PostHog distingue i visitatori con un codice che calcola sui suoi server
+      dall'indirizzo IP e dal browser, con una chiave che cambia ogni giorno e
+      poi viene eliminata. La stessa persona conta come un nuovo visitatore ogni
+      giorno, e nessuno può essere seguito da un giorno all'altro.
+    </li>
+    <li>
+      Riceve l'indirizzo della pagina senza il percorso (solo la pagina e la sua
+      lingua), il browser, il sistema, le dimensioni dello schermo e della
+      finestra, la lingua del browser e il fuso orario, il sito da cui arrivi e
+      quale funzione è stata usata: un percorso calcolato, con il numero di
+      punti come intervallo; un file importato o esportato, con il suo formato;
+      un percorso stampato o condiviso con un link; un'attività riprodotta; una
+      navigazione avviata; una preferenza cambiata, con il suo nome e non il suo
+      valore; la lingua cambiata; un account con accesso, uscita, esportazione o
+      eliminazione, senza dire di chi.
+    </li>
+    <li>
+      Non riceve mai coordinate, nomi di luoghi, indirizzi, ciò che scrivi in
+      una ricerca, la linea del percorso, la data o l'ora di partenza, i tuoi
+      percorsi salvati e luoghi preferiti o il tuo indirizzo e-mail. Non
+      registra sessioni, clic o digitazione.
+    </li>
+  </ul>
+  <h2>Modifiche</h2>
+  <p>
+    Le modifiche a questa pagina sono elencate nelle
+    <a href="./changelog" data-page-link>Novità</a>. Per il resto valgono i
+    <a href="./terms" data-page-link>termini d'uso</a>.
+  </p>
+</article>

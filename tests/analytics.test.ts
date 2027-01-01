@@ -196,6 +196,11 @@ describe('the events that may leave the page', () => {
         'tamanho da tela e da janela',
       ],
       es: ['zona horaria', 'idioma y la zona', 'tamaño de la pantalla'],
+      'it-IT': [
+        'fuso orario',
+        'lingua del browser',
+        'dimensioni dello schermo',
+      ],
     };
     for (const language of languages) {
       const page = readPageIn('privacy.html', language)
