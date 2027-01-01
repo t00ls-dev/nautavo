@@ -44,6 +44,8 @@ export interface Cue {
   name: string;
   /** The whole instruction. */
   notes: string;
+  /** A route point, named by its own name: a cut one keeps its number. */
+  point?: true;
 }
 
 /** TCX schema limits: a course name and a course point name. */
@@ -58,10 +60,11 @@ const characters = (text: string) => [...text].length;
 const graphemes = new Intl.Segmenter();
 
 /**
- * A cue name too long for `limit` (measured by `size`) that ends in a number,
- * as "Stop 12" does, cut before the number, so stops stay apart; whole
- * letters only, with their marks. Any other name comes back as it is, for the
- * format to cut.
+ * The name of a route point too long for `limit` (measured by `size`) that
+ * ends in a number, as "Stop 12" does, cut before the number, so stops stay
+ * apart; whole letters only, with their marks. Any other name, or one whose
+ * number leaves no room for a letter, comes back as it is, for the format to
+ * cut.
  */
 function keepNumber(
   name: string,
@@ -75,8 +78,12 @@ function keepNumber(
     if (size(words + segment + number) > limit) break;
     words += segment;
   }
-  return (words.trimEnd() + number).trim();
+  return /\p{L}/u.test(words) ? words.trimEnd() + number : name;
 }
+
+/** A cue's name before its format cuts it: only a route point's is prepared. */
+const cueName = (cue: Cue, limit: number, size: (text: string) => number) =>
+  cue.point ? keepNumber(cue.name, limit, size) : cue.name;
 
 function cueType(kind: string | undefined, modifier: string | undefined) {
   if (!modifier || ROUNDABOUT.test(kind ?? '') || modifier === 'uturn')
@@ -151,6 +158,7 @@ export function courseCues(
       type: 'Generic',
       name: name.trim(),
       notes: name,
+      point: true,
     });
   });
   return cues.sort((a, b) => a.distance - b.distance);
@@ -219,7 +227,7 @@ export function generateTcx(
   const tag = escapeXml;
   const coursePoints = cues.map(
     (cue) =>
-      `<CoursePoint><Name>${tag(cut(keepNumber(cue.name, CUE_NAME_LENGTH, characters), CUE_NAME_LENGTH))}</Name><Time>${when(cue.distance)}</Time>${position(cue.coord)}<PointType>${cue.type}</PointType><Notes>${tag(cue.notes)}</Notes></CoursePoint>`,
+      `<CoursePoint><Name>${tag(cut(cueName(cue, CUE_NAME_LENGTH, characters), CUE_NAME_LENGTH))}</Name><Time>${when(cue.distance)}</Time>${position(cue.coord)}<PointType>${cue.type}</PointType><Notes>${tag(cue.notes)}</Notes></CoursePoint>`,
   );
   return `<?xml version="1.0" encoding="UTF-8"?>\n<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Courses><Course><Name>${tag(cut(name, COURSE_NAME_LENGTH))}</Name><Lap><TotalTimeSeconds>${Math.round(course.seconds)}</TotalTimeSeconds><DistanceMeters>${course.total.toFixed(1)}</DistanceMeters><BeginPosition><LatitudeDegrees>${first[0]}</LatitudeDegrees><LongitudeDegrees>${first[1]}</LongitudeDegrees></BeginPosition><EndPosition><LatitudeDegrees>${last[0]}</LatitudeDegrees><LongitudeDegrees>${last[1]}</LongitudeDegrees></EndPosition><Intensity>Active</Intensity></Lap>${tracks.join('')}${coursePoints.join('')}</Course></Courses></TrainingCenterDatabase>\n`;
 }
@@ -330,7 +338,7 @@ export function generateFit(
             6,
             'string',
             // `fitStringSize` counts the terminating zero, as the limit does.
-            keepNumber(cue.name, FIT_CUE_BYTES, fitStringSize),
+            cueName(cue, FIT_CUE_BYTES, fitStringSize),
             FIT_CUE_BYTES,
           ],
         ],
