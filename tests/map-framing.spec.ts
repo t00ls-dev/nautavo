@@ -175,13 +175,18 @@ for (const [width, height, language] of [
       await expect(page.locator('.point-popup')).toBeVisible();
       await expect.poll(() => popupOver(page, '.point-popup')).toEqual(whole);
       expect(await coveredControls(page, '.point-popup')).toEqual([]);
-      // Its point's pin shows under it.
-      const pin = (await page
-          .locator('.route-marker.active span')
-          .boundingBox())!,
-        popup = (await page.locator('.point-popup').boundingBox())!;
-      expect(popup.y + popup.height).toBeLessThanOrEqual(pin.y + 4);
+      // Its point's pin shows under it. Both are read at once, with the map at
+      // rest: the pan that shows the popup whole moves them between readings.
       await mapIdle(page);
+      const { foot, pin } = await page.evaluate(() => {
+        const box = (selector: string) =>
+          document.querySelector(selector)!.getBoundingClientRect();
+        return {
+          foot: box('.point-popup').bottom,
+          pin: box('.route-marker.active span').top,
+        };
+      });
+      expect(foot).toBeLessThanOrEqual(pin + 4);
       await page.keyboard.press('Escape');
     }
   });
