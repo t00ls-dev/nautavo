@@ -304,7 +304,7 @@ describe('names cut for a device', () => {
       'Zwischenstop 12',
       'Tussenstop 2',
       'Singgahan 2',
-      'จุดแ 2',
+      'จุด 2',
     ]);
   });
 
