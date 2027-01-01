@@ -16,6 +16,7 @@ const FILES: Record<TranslatedLanguage, () => Promise<{ dictionary: Words }>> =
   {
     'pt-BR': () => import('../translations/pt-BR/app'),
     es: () => import('../translations/es/app'),
+    'fr-FR': () => import('../translations/fr-FR/app'),
     'de-DE': () => import('../translations/de-DE/app'),
   };
 

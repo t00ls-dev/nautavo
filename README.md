@@ -9,7 +9,7 @@
 
 Plan routes and export the complete track as GPX.
 
-Nautavo turns addresses, coordinates and map points into a GPX 1.1 file with the complete track and named waypoints, and shows the weather, elevation and road surface along the way. It runs in the browser, in English, Portuguese, Spanish and German.
+Nautavo turns addresses, coordinates and map points into a GPX 1.1 file with the complete track and named waypoints, and shows the weather, elevation and road surface along the way. It runs in the browser, in English, Portuguese, Spanish, French and German.
 
 ## Main features
 

@@ -196,6 +196,10 @@ describe('the events that may leave the page', () => {
         'tamanho da tela e da janela',
       ],
       es: ['zona horaria', 'idioma y la zona', 'tamaño de la pantalla'],
+      'fr-FR': [
+        'la langue et le fuseau horaire du navigateur',
+        "taille de l'écran et de la fenêtre",
+      ],
       'de-DE': [
         'Zeitzone',
         'Sprache des Browsers',

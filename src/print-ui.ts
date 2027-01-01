@@ -11,7 +11,7 @@ import {
   type ElevationSource,
   type ProfilePoint,
 } from './elevation';
-import { t } from './i18n';
+import { labelled, t } from './i18n';
 import { icon, iconControl, type IconName } from './icons';
 import { ATTENTION_KINDS, type AttentionKind, type Stretch } from './attention';
 import {
@@ -709,7 +709,10 @@ export function setupPrint(deps: {
       labels.append(
         text(
           'span',
-          `${t('Climb')} ${i + 1}: ${distanceLabel(c.length, units(), locale())}, ${Math.round(c.grade).toLocaleString(locale())}%`,
+          labelled(
+            `${t('Climb')} ${i + 1}`,
+            `${distanceLabel(c.length, units(), locale())}, ${Math.round(c.grade).toLocaleString(locale())}%`,
+          ),
         ),
       );
     });
@@ -827,7 +830,7 @@ export function setupPrint(deps: {
         (k) =>
           `${t(k.label).toLocaleLowerCase(locale())} ${kindShare(surface, k.kind)}`,
       );
-      lines.push(`${t('Surface')}: ${parts.join(', ')}.`);
+      lines.push(labelled(t('Surface'), `${parts.join(', ')}.`));
     }
     // The crossings, when the Crossings coloring has loaded them.
     const found = deps.crossings();
@@ -839,7 +842,7 @@ export function setupPrint(deps: {
           ? `${words} (${distanceLabel(length, units(), locale())})`
           : words;
       });
-      lines.push(`${t('Crossings')}: ${parts.join(', ')}.`);
+      lines.push(labelled(t('Crossings'), `${parts.join(', ')}.`));
     }
     // The mapped shoulders, when the road attributes are loaded and some are.
     const shoulders = deps.shoulders();
@@ -851,7 +854,7 @@ export function setupPrint(deps: {
         ),
       );
     const roads = highways(route.steps);
-    if (roads.length) lines.push(`${t('Roads')}: ${roads.join(', ')}.`);
+    if (roads.length) lines.push(labelled(t('Roads'), `${roads.join(', ')}.`));
     if (!lines.length) return null;
     return node(
       'section',

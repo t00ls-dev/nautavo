@@ -98,6 +98,38 @@ export const faq: Faq = {
         'No. Nautavo necesita conexión para abrirse. Una página que ya está abierta conserva tus rutas guardadas, y lo que necesita la red se carga de nuevo cuando vuelve la conexión.',
     },
   ],
+  'fr-FR': [
+    {
+      question: 'Nautavo est-il une alternative à Komoot\u00a0?',
+      answer:
+        "Pour planifier, oui\u00a0: il crée des itinéraires sur de vraies routes, importe GPX, FIT et TCX, exporte en GPX, TCX et FIT, et montre la météo, l'altitude, le revêtement et les franchissements en chemin. Pour naviguer avec la voix et des cartes hors connexion, l'application Komoot est le meilleur choix.",
+    },
+    {
+      question: 'Comment apporter mes itinéraires de Komoot à Nautavo\u00a0?',
+      answer:
+        "Téléchargez chaque itinéraire de Komoot en fichier GPX et importez-le dans Nautavo. La trace garde sa forme, et vous pouvez l'enregistrer sous un nom.",
+    },
+    {
+      question: 'Puis-je envoyer un itinéraire sur mon appareil GPS\u00a0?',
+      answer:
+        "Oui. Exportez l'itinéraire en GPX, ou en parcours TCX ou FIT avec un point à chaque virage, et chargez le fichier sur l'appareil.",
+    },
+    {
+      question: "Quel type d'itinéraires Nautavo planifie-t-il\u00a0?",
+      answer:
+        'Des itinéraires sur les rues et les routes. Les indications suivent le code de la route, et les heures viennent de la vitesse moyenne que vous indiquez, pour que le plan corresponde à votre allure.',
+    },
+    {
+      question: 'Nautavo a-t-il une navigation vocale\u00a0?',
+      answer:
+        "Oui, comme fonction expérimentale dans le navigateur. Elle a besoin que l'écran soit allumé et l'onglet ouvert, sinon les navigateurs cessent de vous suivre. Pour les longs trajets, exportez l'itinéraire vers une application de navigation ou un appareil GPS.",
+    },
+    {
+      question: 'Nautavo fonctionne-t-il hors connexion\u00a0?',
+      answer:
+        "Non. Nautavo a besoin d'une connexion pour s'ouvrir. Une page déjà ouverte garde vos itinéraires enregistrés, et ce qui a besoin du réseau se recharge au retour de la connexion.",
+    },
+  ],
   'de-DE': [
     {
       question: 'Ist Nautavo eine Alternative zu Komoot?',

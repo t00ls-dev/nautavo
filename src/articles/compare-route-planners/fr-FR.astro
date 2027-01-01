@@ -1,0 +1,235 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="fr-FR" id="compare-fr">
+  <h1>Comparatif de planificateurs d'itinéraires</h1>
+  <p>
+    Nautavo, Komoot, Strava, Ride with GPS et Plotaroute planifient tous des
+    itinéraires sur une carte, mais chacun est construit autour d'une idée
+    différente. Nautavo est fait pour planifier&nbsp;: il fonctionne dans le
+    navigateur, montre la météo à l'heure où vous passez à chaque endroit et
+    vous donne l'itinéraire en fichiers GPX, TCX et FIT ou en livret imprimé. Le
+    tableau compare les cinq, et les sections suivantes disent à quoi chacun
+    convient. Pour apprendre à utiliser Nautavo, voir
+    l'<a href="./help" data-page-link>aide</a>.
+  </p>
+  <h2>Tableau comparatif</h2>
+  <div
+    class="compare-table"
+    tabindex="0"
+    role="region"
+    aria-label="Comparatif de planificateurs d'itinéraires"
+  >
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Fonction</th>
+          <th scope="col">Nautavo</th>
+          <th scope="col">Komoot</th>
+          <th scope="col">Strava</th>
+          <th scope="col">Ride with GPS</th>
+          <th scope="col">Plotaroute</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Météo le long de l'itinéraire</th>
+          <td>Prévisions à l'heure où vous passez à chaque endroit</td>
+          <td>Oui</td>
+          <td></td>
+          <td>Prévisions de vent et alertes</td>
+          <td>Prévisions pour un lieu</td>
+        </tr>
+        <tr>
+          <th scope="row">Export de fichiers</th>
+          <td>
+            Trace GPX complète, parcours TCX et FIT avec virages si disponibles
+          </td>
+          <td>GPX</td>
+          <td>GPX, TCX</td>
+          <td>GPX, parcours TCX et FIT, KML, CSV</td>
+          <td>GPX, TCX, KML</td>
+        </tr>
+        <tr>
+          <th scope="row">Impression</th>
+          <td>
+            Livret PDF avec la carte et, si disponibles, le profil, les virages
+            et la météo
+          </td>
+          <td></td>
+          <td></td>
+          <td>Cartes PDF et feuilles de route</td>
+          <td>Guides d'itinéraire</td>
+        </tr>
+        <tr>
+          <th scope="row">Où il fonctionne</th>
+          <td>N'importe quel navigateur web, rien à installer</td>
+          <td>Applications et site web</td>
+          <td>Application et site web</td>
+          <td>Application et site web</td>
+          <td>Site web et application mobile</td>
+        </tr>
+        <tr>
+          <th scope="row">Import de fichiers</th>
+          <td>GPX, FIT, TCX, alignés sur les routes à la demande</td>
+          <td>GPX, FIT, TCX</td>
+          <td>GPX</td>
+          <td>GPX, FIT, TCX, KML, KMZ</td>
+          <td>GPX, FIT, TCX, KML</td>
+        </tr>
+        <tr>
+          <th scope="row">Détails des routes</th>
+          <td>Revêtement, ponts, tunnels, ferrys et péages</td>
+          <td>Types de voies et de revêtements</td>
+          <td>Préférence goudron ou terre</td>
+          <td>Types de revêtements</td>
+          <td>Revêtement des routes</td>
+        </tr>
+        <tr>
+          <th scope="row">Profil d'altitude</th>
+          <td>Oui, avec les montées</td>
+          <td>Oui</td>
+          <td></td>
+          <td>Oui</td>
+          <td>Oui</td>
+        </tr>
+        <tr>
+          <th scope="row">Création d'itinéraires</th>
+          <td>
+            Sur les routes, avec Préférer les routes principales et Éviter les
+            routes non revêtues
+          </td>
+          <td>Par sport</td>
+          <td>Par sport, goudron ou terre</td>
+          <td>Pour le vélo, selon le revêtement</td>
+          <td>Marche, course à pied et vélo</td>
+        </tr>
+        <tr>
+          <th scope="row">Navigation vocale</th>
+          <td>Expérimentale, dans le navigateur</td>
+          <td>Oui</td>
+          <td>Course à pied, marche et randonnée</td>
+          <td>Oui</td>
+          <td>Oui, en bêta</td>
+        </tr>
+        <tr>
+          <th scope="row">Cartes hors connexion</th>
+          <td>Non</td>
+          <td>Oui</td>
+          <td>Itinéraires hors connexion</td>
+          <td>Oui</td>
+          <td></td>
+        </tr>
+        <tr>
+          <th scope="row">Communauté</th>
+          <td>Non</td>
+          <td>Highlights</td>
+          <td>Segments, itinéraires de la communauté</td>
+          <td>Clubs, bibliothèque d'itinéraires</td>
+          <td>Clubs, forums, itinéraires publics</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Les points forts de Nautavo</h2>
+  <ul>
+    <li>
+      La météo à l'heure où vous passez à chaque endroit, d'après votre départ
+      et la vitesse moyenne que vous indiquez.
+    </li>
+    <li>
+      La trace complète en GPX, ainsi que des parcours TCX et FIT avec un point
+      à chaque virage.
+    </li>
+    <li>
+      Un livret PDF imprimé avec la carte, le profil, les indications pas à pas
+      et la météo.
+    </li>
+    <li>
+      Rien à installer&nbsp;: il fonctionne dans le navigateur de tout téléphone
+      ou ordinateur.
+    </li>
+    <li>
+      L'import GPX, FIT et TCX, avec la trace importée alignée sur les routes à
+      la demande.
+    </li>
+    <li>
+      Le revêtement des routes, et les ponts, tunnels, ferrys, péages et
+      postes-frontières de l'itinéraire.
+    </li>
+    <li>
+      Les activités enregistrées, rejouées avec leur vitesse, leur fréquence
+      cardiaque, leur cadence et leur puissance.
+    </li>
+    <li>Le partage d'itinéraires par un lien.</li>
+  </ul>
+  <p>
+    Il n'a ni cartes hors connexion ni communauté, et sa navigation est
+    expérimentale. Voir
+    <a href="./komoot-alternative" data-page-link
+      >Nautavo et Komoot côte à côte</a
+    >.
+  </p>
+  <h2>Komoot</h2>
+  <p>
+    Une application de plein air pour iOS et Android, avec un site web pour
+    planifier. Elle planifie par sport, montre les types de voies et de
+    revêtements, le profil d'altitude et la météo le long de l'itinéraire, et
+    offre une navigation vocale avec des cartes hors connexion. Sa communauté
+    partage des Highlights. Elle importe GPX, FIT et TCX et exporte en GPX, avec
+    la ligne de l'itinéraire seulement.
+  </p>
+  <h2>Strava</h2>
+  <p>
+    Une plateforme d'entraînement et un réseau social, avec un créateur
+    d'itinéraires sur le site et dans l'application. Il planifie par sport, suit
+    les chemins populaires ou directs, préfère le goudron ou la terre et montre
+    la carte de chaleur et les segments. Il crée des itinéraires à partir de
+    fichiers GPX et exporte en GPX et TCX. Le guidage audio pas à pas couvre la
+    course à pied, la marche et la randonnée, et les itinéraires peuvent être
+    enregistrés pour un usage hors connexion.
+  </p>
+  <h2>Ride with GPS et Plotaroute</h2>
+  <p>
+    Ride with GPS est fait pour le vélo. Son planificateur montre les types de
+    revêtements et le profil d'altitude, génère des feuilles de route, imprime
+    des cartes PDF et exporte des parcours TCX et FIT. Son application offre la
+    navigation vocale et des cartes hors connexion, et Route Conditions montre
+    les prévisions de vent et les alertes météo d'un itinéraire. Les clubs
+    partagent une bibliothèque d'itinéraires.
+  </p>
+  <p>
+    Plotaroute est un site web d'itinéraires de marche, de course à pied et de
+    vélo, avec de nombreux outils d'édition, le revêtement des routes, des
+    statistiques d'altitude et des guides d'itinéraire à imprimer. Son
+    application mobile suit un itinéraire avec une navigation vocale en bêta, et
+    ses clubs et forums partagent des itinéraires publics.
+  </p>
+  <h2>Comment choisir</h2>
+  <ul>
+    <li>
+      Pour planifier dans le navigateur, voir la météo, l'altitude, le
+      revêtement et les franchissements le long de l'itinéraire et l'emporter en
+      fichier, sur papier ou par un lien&nbsp;: Nautavo.
+    </li>
+    <li>
+      Pour naviguer avec la voix et des cartes hors connexion sur votre
+      téléphone&nbsp;: Komoot ou Ride with GPS.
+    </li>
+    <li>Pour s'entraîner et suivre un fil d'actualité&nbsp;: Strava.</li>
+    <li>
+      Pour de nombreux outils d'édition d'itinéraires sur un site web&nbsp;:
+      Plotaroute.
+    </li>
+  </ul>
+  <h2>Comment nous avons comparé</h2>
+  <p>
+    Chaque fonction a été vérifiée sur le site officiel et les pages d'aide du
+    service en décembre 2026. Les fonctions changent&nbsp;: vérifiez auprès du
+    service lui-même avant de choisir. Ce comparatif est rédigé par Nautavo.
+  </p>
+  <h2>Questions fréquentes</h2>
+  <Faq questions={faq['fr-FR']} />
+</article>

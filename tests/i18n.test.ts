@@ -29,6 +29,7 @@ import {
 import { PLACE } from '../src/page-text';
 import { home as homeEs } from '../src/translations/es/home';
 import { home as homePt } from '../src/translations/pt-BR/home';
+import { home as homeFr } from '../src/translations/fr-FR/home';
 import { home as homeDe } from '../src/translations/de-DE/home';
 import {
   builtPages,
@@ -135,9 +136,9 @@ it('translates generated stop names and short status messages', () => {
 
 describe('the registry of languages', () => {
   it('offers only the languages whose texts are all there', () => {
-    expect(languages).toEqual(['en-US', 'pt-BR', 'es', 'de-DE']);
+    expect(languages).toEqual(['en-US', 'pt-BR', 'es', 'fr-FR', 'de-DE']);
     expect(DEFAULT_LANGUAGE).toBe('en-US');
-    expect(translatedLanguages).toEqual(['pt-BR', 'es', 'de-DE']);
+    expect(translatedLanguages).toEqual(['pt-BR', 'es', 'fr-FR', 'de-DE']);
     // Planned, or from before the variants, or an object's own names.
     for (const code of [
       'es-ES',
@@ -231,6 +232,19 @@ const sameInOne: Record<TranslatedLanguage, string[]> = {
   // The saved routes and favorites file.
   'pt-BR': ['Backup', 'Experimental'],
   es: ['General', 'Color', 'Experimental'],
+  'fr-FR': [
+    'Points',
+    '2 points',
+    'Destination',
+    'Standard',
+    'Satellite',
+    'Distance',
+    'Miles',
+    'Navigation',
+    'Format',
+    'Cadence',
+    'Invitation',
+  ],
   'de-DE': ['Start', 'Standard', 'Navigation', 'Name', 'Format', 'Route'],
 };
 
@@ -284,7 +298,7 @@ describe('the pages beside the app', () => {
   });
   it('have no word of the home page that it does not use', () => {
     const english = new Set(words('index.html', 'en-US'));
-    for (const home of [homePt, homeEs, homeDe])
+    for (const home of [homePt, homeEs, homeFr, homeDe])
       expect(Object.keys(home).filter((text) => !english.has(text))).toEqual(
         [],
       );
@@ -349,6 +363,8 @@ describe('language preference', () => {
     expect(detectLanguage(['PT'])).toBe('pt-BR');
     for (const code of ['es', 'es-MX', 'es-419', 'es-AR', 'ES-es'])
       expect(detectLanguage([code]), code).toBe('es');
+    for (const code of ['fr', 'fr-CA', 'fr-BE', 'FR-fr'])
+      expect(detectLanguage([code]), code).toBe('fr-FR');
     for (const code of ['de', 'de-AT', 'de-CH', 'DE-de'])
       expect(detectLanguage([code]), code).toBe('de-DE');
     expect(detectLanguage(['sv-SE', 'pt-PT', 'en-US'])).toBe('pt-BR');
@@ -406,9 +422,10 @@ describe('translation coverage', () => {
     'Feed 4:5',
     'Stories 9:16',
     // Each language named in itself in Settings.
-    'English',
-    'Português',
+    'English (US)',
+    'Português (Brasil)',
     'Español',
+    'Français',
     'Deutsch',
     // Automatic units: the same short word in every language.
     'Auto (km)',
@@ -605,6 +622,67 @@ describe('in Spanish', () => {
     expect(document.querySelector('h1')?.textContent).toBe('Crear ruta');
     expect(document.querySelector('input')?.value).toBe('Save route');
     expect(document.querySelector('input')?.placeholder).toBe('Mi viaje');
+  });
+});
+
+describe('in French', () => {
+  it.each([
+    [
+      'Off the road: point 3 (1,2 km), point 5 (800 m). The route uses the nearest road.',
+      "Hors de la route\u00a0: point 3 (1,2 km), point 5 (800 m). L'itinéraire prend la route la plus proche.",
+    ],
+    ['7 points', '7 points'],
+    ['12,3 km of 1 234,6 km', '12,3 km sur 1 234,6 km'],
+    ['1 234,6 km of 2 345,7 km', '1 234,6 km sur 2 345,7 km'],
+    ['300 W, max. 1 250', '300\u00a0W, max. 1 250'],
+    ['0,8 km unpaved', '0,8 km non revêtu'],
+    ['3,3 km unpaved', '3,3 km non revêtus'],
+    ['1 234,5 km unpaved', '1 234,5 km non revêtus'],
+    ['Weather sampled at 1 of 5 stops.', 'Météo relevée à 1 étape sur 5.'],
+    ['1 local road section · 0.8 km', '1 tronçon de route locale · 0.8 km'],
+    ['3 local road sections · 6,2 km', '3 tronçons de routes locales · 6,2 km'],
+    [
+      'Imported 1 route. Existing names were kept.',
+      '1 itinéraire importé. Les noms existants ont été conservés.',
+    ],
+    [
+      'Imported 2 routes and 1 favorite. Existing names were kept.',
+      '2 itinéraires et 1 favori importés. Les noms existants ont été conservés.',
+    ],
+    ['Favorite deleted.', 'Favori supprimé.'],
+    [
+      '2 favorites restored. Could not restore, name in use: Home.',
+      '2 favoris rétablis. Non rétabli, nom déjà utilisé\u00a0: Home.',
+    ],
+    ['Light to moderate headwind', 'Vent de face léger à modéré'],
+    [
+      'Strong crosswind, direction unavailable',
+      'Vent de côté fort, direction indisponible',
+    ],
+    [
+      'Leave by 17:35 to arrive before sunset.',
+      'Partez au plus tard à 17:35 pour arriver avant le coucher du soleil.',
+    ],
+    [
+      'Leave by 8 nov., 17:35 to arrive before sunset.',
+      'Partez au plus tard le 8 nov., 17:35 pour arriver avant le coucher du soleil.',
+    ],
+    [
+      'Daylight at the start from 05:42.',
+      'Lumière du jour au départ à partir de 05:42.',
+    ],
+    [
+      'Daylight at the start from 8 nov., 05:42.',
+      'Lumière du jour au départ à partir du 8 nov., 05:42.',
+    ],
+    [
+      'Weather usage limit reached. Try again in 30s.',
+      "Limite d'utilisation de la météo atteinte. Réessayez dans 30\u00a0s.",
+    ],
+    ['Roundabout, exit 1', 'Rond-point, 1re sortie'],
+    ['Set stop 2 on the map', "Placez l'étape 2 sur la carte"],
+  ])('writes %j as a person would', (text, own) => {
+    expect(translate(text, 'fr-FR')).toBe(own);
   });
 });
 

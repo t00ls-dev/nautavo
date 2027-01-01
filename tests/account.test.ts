@@ -324,6 +324,30 @@ describe('account routes', () => {
     },
     {
       why: 'sign-in',
+      language: 'fr-FR',
+      subject: '012345 est votre code de vérification Nautavo',
+      purpose:
+        'Votre code de vérification pour vous connecter à Nautavo\u00a0:',
+      lead: "Saisissez ce code sur l'écran de connexion de Nautavo.",
+      expiry: "Il expire dans 10 minutes et ne sert qu'une fois.",
+      share: 'Ne partagez pas ce code.',
+      ignore: "Si vous ne l'avez pas demandé, ignorez cet e-mail.",
+    },
+    {
+      why: 'deletion',
+      language: 'fr-FR',
+      subject:
+        '012345 est votre code de vérification pour supprimer votre compte Nautavo',
+      purpose:
+        'Votre code de vérification pour supprimer votre compte Nautavo\u00a0:',
+      lead: "Saisissez ce code dans Nautavo. Le compte n'est supprimé qu'à la dernière étape.",
+      expiry: "Il expire dans 10 minutes et ne sert qu'une fois.",
+      share: 'Ne partagez pas ce code.',
+      ignore:
+        "Si vous ne l'avez pas demandé, ignorez cet e-mail\u00a0: votre compte reste tel quel.",
+    },
+    {
+      why: 'sign-in',
       language: 'de-DE',
       subject: '012345 ist dein Bestätigungscode für Nautavo',
       purpose: 'Dein Bestätigungscode für die Anmeldung bei Nautavo:',

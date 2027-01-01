@@ -265,9 +265,9 @@ test('a route and the other parameters go through the areas and a reload in the 
     );
     if (area === 'help') await page.goBack();
   }
-  await expect
-    .poll(() => fields(page))
-    .toEqual(EDITED.points.map(({ name }) => name));
+  // The address and the language are the page's HTML's too; the names are not.
+  await taken(page);
+  expect(await fields(page)).toEqual(EDITED.points.map(({ name }) => name));
 });
 test('?lang=en is no other name of en-US: the language kept shows, with the other parameters', async ({
   page,
@@ -345,9 +345,10 @@ test('a language not there yet opens in English and is not offered', async ({
   }
   await page.goto(`${previewBase}settings`);
   await expect(page.locator('#language option')).toHaveText([
-    'English',
-    'Português',
+    'English (US)',
+    'Português (Brasil)',
     'Español',
+    'Français',
     'Deutsch',
   ]);
 });
@@ -560,6 +561,7 @@ for (const language of languages)
         'en-US': 'Attention',
         'pt-BR': 'Atenção',
         es: 'Atención',
+        'fr-FR': 'Vigilance',
         'de-DE': 'Achtung',
       }[language],
     });
@@ -638,6 +640,7 @@ for (const language of languages)
           'en-US': 'Create a route',
           'pt-BR': 'Criar uma rota',
           es: 'Crear una ruta',
+          'fr-FR': 'Créer un itinéraire',
           'de-DE': 'Route erstellen',
         }[language],
       );

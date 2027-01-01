@@ -83,6 +83,34 @@ export const faq: Faq = {
         'Komoot, Ride with GPS y Plotaroute (en fase beta) en sus apps, y Strava para correr, caminar y hacer senderismo. En Nautavo es experimental y funciona en el navegador.',
     },
   ],
+  'fr-FR': [
+    {
+      question: "Quel est le meilleur planificateur d'itinéraires\u00a0?",
+      answer:
+        "Tout dépend de vos besoins. Pour planifier dans le navigateur, voir la météo, l'altitude, le revêtement et les franchissements le long de l'itinéraire et l'emporter en fichier, sur papier ou par un lien, Nautavo. Pour naviguer avec la voix et des cartes hors connexion, Komoot ou Ride with GPS. Pour l'entraînement et un fil d'actualité, Strava. Pour de nombreux outils d'édition sur un site web, Plotaroute.",
+    },
+    {
+      question: "Lesquels montrent la météo le long de l'itinéraire\u00a0?",
+      answer:
+        "Nautavo montre les prévisions à l'heure où vous passez à chaque endroit, et Komoot montre la météo le long de l'itinéraire. Ride with GPS montre les prévisions de vent et les alertes météo d'un itinéraire, et Plotaroute les prévisions pour un lieu.",
+    },
+    {
+      question: "Quels planificateurs d'itinéraires exportent en GPX\u00a0?",
+      answer:
+        "Les cinq. Nautavo exporte la trace complète en GPX, ainsi que des parcours TCX et FIT avec virages s'ils sont disponibles. Ride with GPS exporte aussi des parcours TCX et FIT, Strava et Plotaroute exportent en TCX, et Komoot seulement en GPX.",
+    },
+    {
+      question: "Lesquels fonctionnent sans installer d'application\u00a0?",
+      answer:
+        'Les cinq planifient des itinéraires sur un site web. Nautavo fonctionne entièrement dans le navigateur, navigation comprise\u00a0; les autres naviguent dans leurs applications mobiles.',
+    },
+    {
+      question:
+        "Quels planificateurs d'itinéraires ont une navigation vocale\u00a0?",
+      answer:
+        'Komoot, Ride with GPS et Plotaroute (en bêta) dans leurs applications, et Strava pour la course à pied, la marche et la randonnée. Dans Nautavo, elle est expérimentale et fonctionne dans le navigateur.',
+    },
+  ],
   'de-DE': [
     {
       question: 'Welcher Routenplaner ist der beste?',
