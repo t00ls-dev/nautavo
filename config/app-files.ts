@@ -334,10 +334,12 @@ export const environments: Record<string, EnvironmentOptions> = {
                 priority: 20 - index,
               })),
               // Each with all it needs that the ones before have not.
-              ...Object.entries(PARTS).map(([name, part], index) => ({
+              // Counted down to 1, however many languages there are: a
+              // priority below zero puts its file before every other.
+              ...Object.entries(PARTS).map(([name, part], index, all) => ({
                 name,
                 test: (id: string) => part.includes(id),
-                priority: 7 - index,
+                priority: all.length - index,
               })),
             ],
           },
