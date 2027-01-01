@@ -366,17 +366,20 @@ describe('account routes', () => {
     'give the six digits alone in both parts of the $why email, in $language',
     async ({ why, language, subject, purpose, ...says }) => {
       const { subject: line, text, html } = await emailOf(why, language);
+      // No space after a full-width stop.
+      const together = (...said: string[]) =>
+        said.join(' ').replaceAll('。 ', '。');
       expect(line).toBe(subject);
       // The plain text: what the code is for, then the code on its own line.
       expect(text).toBe(
-        `${purpose}\n\n012345\n\n${says.expiry}\n${says.share} ${says.ignore}\n`,
+        `${purpose}\n\n012345\n\n${says.expiry}\n${together(says.share, says.ignore)}\n`,
       );
       // The HTML: once, whole and alone in its element.
       expect(html.split('012345')).toHaveLength(2);
       expect(html).toMatch(/<p class="n-code"[^>]*>012345<\/p>/);
       for (const words of Object.values(says)) expect(html).toContain(words);
       // The preview text starts with the hidden line, which has no code.
-      const hidden = `overflow:hidden">${says.expiry} ${says.lead}</div>`;
+      const hidden = `overflow:hidden">${together(says.expiry, says.lead)}</div>`;
       expect(html).toContain(hidden);
       expect(html.indexOf(hidden)).toBeLessThan(html.indexOf('012345'));
     },

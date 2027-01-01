@@ -5,6 +5,7 @@ import {
   syncedLine,
   syncNote,
 } from '../src/account-words';
+import { emailLanguage } from '../src/account-email';
 import { translate } from '../src/i18n';
 import type { SyncAccount } from '../src/saved-routes';
 import type { SyncOutcome, SyncReason } from '../src/sync';
@@ -33,6 +34,13 @@ beforeAll(() => {
 });
 afterAll(() => {
   vi.useRealTimers();
+});
+
+it.each([
+  ['zh-TW,zh;q=0.9', 'zh-Hant'],
+  ['zh-CN,zh;q=0.9', 'zh-Hans'],
+])('writes the emails of a browser in %s in %s', (asked, language) => {
+  expect(emailLanguage(asked)).toBe(language);
 });
 
 describe("the sync's line", () => {

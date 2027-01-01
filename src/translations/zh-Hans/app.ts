@@ -1016,8 +1016,8 @@ const patterns: Words['patterns'] = [
     (n, taken, failed) =>
       [
         n && `已恢复 ${n} 个收藏。`,
-        taken && `无法恢复，名称已被使用：${taken.replaceAll(', ', '、')}。`,
-        failed && `无法恢复，存储失败：${failed.replaceAll(', ', '、')}。`,
+        taken && `无法恢复，名称已被使用：${taken}。`,
+        failed && `无法恢复，存储失败：${failed}。`,
       ]
         .filter(Boolean)
         .join(''),

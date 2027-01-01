@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { Coord } from '../../core';
 import { fitLines } from '../../field-place';
-import { labelled, locale, t } from '../../i18n';
+import { labelled, locale, space, t } from '../../i18n';
 import { compactLayout, fitRouteActions } from '../../panel';
 import { pointsOffRoad, summaryFigures } from '../../summary-words';
 import {
@@ -256,7 +256,8 @@ function Alignment() {
     <>
       {aligned ? (
         <p className="track-fixed">
-          {t('Track aligned to the roads.')}{' '}
+          {t('Track aligned to the roads.')}
+          {space()}
           <button
             type="button"
             className="link-button"

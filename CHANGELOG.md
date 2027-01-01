@@ -10,7 +10,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 - Nautavo is in Spanish too, neutral for every country: the whole app, its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Español, and a device in Spanish opens in it by itself; its addresses end in `?lang=es`. Units go on following the device, not the language.
 - Nautavo is in Simplified Chinese too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as 简体中文, and a device in Simplified Chinese opens in it by itself; its addresses end in `?lang=zh-Hans`. Units go on following the device, not the language.
-- Nautavo is in Traditional Chinese too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as 繁體中文, and a device in Traditional Chinese opens in it by itself; its addresses end in `?lang=zh-Hant`. Units go on following the device, not the language.
+- Nautavo is in Traditional Chinese too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as 繁體中文, and a device in Traditional Chinese opens in it by itself; its addresses end in `?lang=zh-Hant`. In any language, the map opens over Hong Kong, Macau or Taiwan on a device there. Units go on following the device, not the language.
 
 ### Changed
 

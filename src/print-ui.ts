@@ -905,7 +905,7 @@ export function setupPrint(deps: {
           ]),
         ),
       );
-    if (parts.includes('map') && o.map !== 'line') out.push(`${CREDIT}.`);
+    if (parts.includes('map') && o.map !== 'line') out.push(ended(CREDIT));
     if (parts.includes('weather')) out.push(ended(t(WEATHER_CREDIT)));
     if (parts.includes('profile') && deps.profile()?.source === 'terrain')
       out.push(ended(t(ELEVATION_CREDIT)));

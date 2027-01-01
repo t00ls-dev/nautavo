@@ -57,7 +57,10 @@ export function pageQuery(lang: Language): string {
 export function t(value: string): string {
   return translate(value, language);
 }
-/** What each language writes between a label and its value, between the items of a list, at the end of a sentence and between words the code joins. */
+/**
+ * What each language writes between a label and its value, between the items
+ * of a list, at the end of a sentence and between words the code joins.
+ */
 const MARKS: Record<
   Language,
   { colon: string; comma: string; stop: string; space: string }

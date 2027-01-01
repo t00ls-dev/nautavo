@@ -37,6 +37,10 @@ describe('the control of the language', () => {
     '<a href="./help">阅读中文版</a>',
     '<button>Cambiar idioma</button>',
     '<button>EN / PT / ES</button>',
+    '<button>zh-Hant</button>',
+    '<button>EN / zh-Hans</button>',
+    '<article lang="zh-Hans"><a href="./help?lang=zh-Hant">A</a></article>',
+    '<article lang="zh-Hans"><a href="./help#help-zh-hant">A</a></article>',
     '<a href="./help#help-es">Ayuda</a>',
     '<select aria-label="Language"><option>Auto</option></select>',
   ])('is found in %s', (html) => {

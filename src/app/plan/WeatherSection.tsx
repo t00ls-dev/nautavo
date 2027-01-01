@@ -1,4 +1,4 @@
-import { t } from '../../i18n';
+import { space, t } from '../../i18n';
 import type { IconName } from '../../icons';
 import type { WeatherCard } from '../../weather-cards';
 import { Icon } from '../Icon';
@@ -130,7 +130,8 @@ export function WeatherSection() {
       >
         {wantsDeparture ? (
           <>
-            {t('Choose a departure to see the weather along the route.')}{' '}
+            {t('Choose a departure to see the weather along the route.')}
+            {space()}
             <button
               type="button"
               className="link-button"
