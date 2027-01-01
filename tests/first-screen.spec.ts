@@ -54,6 +54,13 @@ const WORDS = {
     ],
     saved: ['Nautavo: Guardados', 'Guardados'],
   },
+  'fr-FR': {
+    plan: [
+      "Nautavo: Planificateur d'itinéraires et export GPX",
+      'Planifier un itinéraire',
+    ],
+    saved: ['Nautavo: Enregistrés', 'Enregistrés'],
+  },
 } as const;
 type Language = keyof typeof WORDS;
 /** What a part of the page that cannot load says. */

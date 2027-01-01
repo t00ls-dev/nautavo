@@ -1,0 +1,112 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="fr-FR" id="cycling-fr">
+  <h1>Comment planifier un itinéraire à vélo</h1>
+  <p>
+    Nautavo planifie un itinéraire sur de vraies routes et montre ce que vous y
+    trouverez&nbsp;: la météo à l'heure où vous passez à chaque endroit, les
+    montées, le revêtement et les franchissements. Ce guide montre comment
+    planifier un itinéraire à vélo, du premier point au fichier sur votre
+    compteur. Pour le fichier lui-même, voir
+    <a href="./create-a-gpx-file" data-page-link>comment créer un fichier GPX</a
+    >.
+  </p>
+  <h2>Planifier l'itinéraire</h2>
+  <p>
+    Ouvrez <a href="./plan" data-page-link>Nautavo</a> et saisissez le départ et
+    la destination&nbsp;: une adresse, une latitude et une longitude, ou un
+    point sur la carte. Ajoutez des étapes là où la sortie doit passer, faites
+    glisser la ligne de l'itinéraire pour lui faire prendre une autre route, et
+    les points de la liste pour changer leur ordre. Aller-retour ramène
+    l'itinéraire au départ, et Inverser change son sens. L'itinéraire est
+    recalculé après chaque modification.
+  </p>
+  <h2>Choisir les préférences de route</h2>
+  <p>
+    Deux options orientent l'itinéraire, et les deux sont activées au départ.
+    Préférer les routes principales favorise les grands axes et signale les
+    tronçons locaux de 500 m ou plus qui restent&nbsp;; désactivée, elle
+    n'oriente plus l'itinéraire vers eux. Éviter les routes non revêtues écarte
+    celles qu'OpenStreetMap indique comme telles, même si le départ et l'arrivée
+    peuvent encore s'y trouver&nbsp;; quand les éviter allonge beaucoup
+    l'itinéraire, un avis dit de combien. Ce sont des préférences, pas des
+    garanties.
+  </p>
+  <p>
+    Nautavo passe par les rues et les routes, en suivant le code de la
+    route&nbsp;; il ne planifie pas sur les pistes cyclables ni les sentiers.
+    Pour un itinéraire qui les emprunte, importez une trace GPX dessinée
+    ailleurs&nbsp;: Nautavo garde sa forme.
+  </p>
+  <h2>Indiquer votre vitesse et votre départ</h2>
+  <p>
+    Les heures le long de l'itinéraire viennent de la vitesse moyenne que vous
+    indiquez&nbsp;: l'arrivée et l'heure de passage à chaque endroit
+    correspondent ainsi à votre allure. Le départ est d'abord la prochaine heure
+    ou demi-heure et avance tout seul&nbsp;; choisissez une date et une heure
+    pour préparer une sortie un autre jour, jusqu'à 16 jours à l'avance.
+  </p>
+  <h2>Vérifier la météo à votre heure de passage</h2>
+  <p>
+    Météo examine l'itinéraire à intervalles réguliers et montre les prévisions
+    de chaque endroit à l'heure où vous l'atteignez&nbsp;: le temps, la
+    température, la pluie et le vent. Le vent est comparé à votre direction à
+    cet endroit&nbsp;: chaque fiche indique vent de face, vent arrière ou vent
+    de côté. Les fiches deviennent jaunes, orange ou rouges pour des risques
+    comme de fortes pluies, des orages, de fortes rafales, le verglas ou une
+    chaleur extrême. Quand une partie de la sortie tombe dans l'obscurité, un
+    avis sous la ligne du trajet le signale, et la couleur Lumière du jour
+    montre quels tronçons.
+  </p>
+  <h2>Vérifier l'altitude et les montées</h2>
+  <p>
+    Altitude montre le profil de l'itinéraire et les montées qu'il contient. La
+    couleur Pente, dans Calques et analyses, colore l'itinéraire lui-même&nbsp;:
+    gris pour le plat à moins de 3&nbsp;%, orange pour les montées de 3 à
+    8&nbsp;%, rouge pour les plus raides et bleu pour les descentes. Un fichier
+    avec une altitude enregistrée l'utilise directement.
+  </p>
+  <h2>Vérifier le revêtement et les franchissements</h2>
+  <p>
+    La couleur Revêtement colore l'itinéraire selon le revêtement des routes,
+    avec la part de chacun dans la légende. Elle vient d'OpenStreetMap&nbsp;: là
+    où le revêtement n'est pas renseigné, les routes ordinaires sont considérées
+    comme revêtues&nbsp;; un tronçon affiché comme revêtu peut donc ne pas
+    l'être. La couleur Franchissements montre les ponts, tunnels et ferrys de
+    l'itinéraire, et les péages, barrières et postes-frontières sous forme
+    d'icônes sur la ligne.
+  </p>
+  <h2>Emporter l'itinéraire</h2>
+  <ul>
+    <li>
+      Exportez la trace complète en GPX, ou un parcours TCX ou FIT avec un point
+      à chaque virage pour un compteur de vélo ou une montre.
+    </li>
+    <li>
+      Imprimer l'itinéraire crée un livret PDF au format A4 avec la carte, le
+      profil, les indications pas à pas et la météo.
+    </li>
+    <li>
+      Copier le lien envoie l'itinéraire à quelqu'un, et Image de l'itinéraire
+      le dessine pour les réseaux sociaux.
+    </li>
+    <li>Enregistrer l'itinéraire le garde sur cet appareil sous un nom.</li>
+    <li>
+      Naviguer suit l'itinéraire sur un téléphone. C'est une fonction
+      expérimentale aujourd'hui&nbsp;: elle s'exécute dans le navigateur et a
+      besoin que l'écran soit allumé et l'onglet ouvert.
+    </li>
+  </ul>
+  <p>
+    L'<a href="./help" data-page-link>aide</a> explique chaque partie, et le
+    <a href="./compare-route-planners" data-page-link
+      >comparatif de planificateurs d'itinéraires</a
+    >
+    situe Nautavo parmi les autres applications.
+  </p>
+  <h2>Questions fréquentes</h2>
+  <Faq questions={faq['fr-FR']} />
+</article>

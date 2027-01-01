@@ -1,0 +1,731 @@
+---
+import navi from '../../brand/navi.webp?url';
+---
+
+<article lang="fr-FR" id="help-fr" class="help-article">
+  <h1>Aide</h1>
+  <p>
+    Depuis la page d'accueil, choisissez Planifier un itinéraire pour ouvrir le
+    planificateur.
+  </p>
+  <p>
+    Les changements récents sont dans les
+    <a href="./changelog" data-page-link>Nouveautés</a>.
+  </p>
+  <nav class="help-index" aria-label="Sommaire">
+    <ul>
+      <li>
+        <a href="#start-fr" data-section="start">Premiers pas</a>
+        <ul>
+          <li>
+            <a href="#create-fr" data-section="create">Créer un itinéraire</a>
+          </li>
+          <li>
+            <a href="#saved-fr" data-section="saved">Itinéraires enregistrés</a>
+          </li>
+          <li>
+            <a href="#gpx-fr" data-section="gpx"
+              >Exporter et partager un itinéraire</a
+            >
+          </li>
+          <li>
+            <a href="#import-fr" data-section="import">Importer un fichier</a>
+          </li>
+          <li>
+            <a href="#account-fr" data-section="account"
+              >Compte et synchronisation</a
+            >
+          </li>
+        </ul>
+      </li>
+      <li>
+        <a href="#tasks-fr" data-section="tasks">Tâches courantes</a>
+        <ul>
+          <li>
+            <a href="#main-roads-fr" data-section="main-roads"
+              >Choisir les routes principales</a
+            >
+          </li>
+          <li><a href="#time-fr" data-section="time">Durée du trajet</a></li>
+          <li>
+            <a href="#weather-fr" data-section="weather"
+              >Heure de départ et météo</a
+            >
+          </li>
+          <li>
+            <a href="#elevation-fr" data-section="elevation">Altitude</a>
+          </li>
+          <li><a href="#navigate-fr" data-section="navigate">Naviguer</a></li>
+          <li>
+            <a href="#travel-fr" data-section="travel">Simuler l'itinéraire</a>
+          </li>
+          <li>
+            <a href="#activities-fr" data-section="activities"
+              >Activités enregistrées</a
+            >
+          </li>
+          <li>
+            <a href="#image-fr" data-section="image">Partager une image</a>
+          </li>
+          <li>
+            <a href="#print-fr" data-section="print">Imprimer un itinéraire</a>
+          </li>
+        </ul>
+      </li>
+      <li>
+        <a href="#analyses-fr" data-section="analyses"
+          >L'itinéraire en détail</a
+        >
+        <ul>
+          <li>
+            <a href="#layers-fr" data-section="layers">Calques et analyses</a>
+          </li>
+          <li>
+            <a href="#attention-fr" data-section="attention">Vigilance</a>
+          </li>
+          <li><a href="#surface-fr" data-section="surface">Revêtement</a></li>
+          <li>
+            <a href="#crossings-fr" data-section="crossings">Franchissements</a>
+          </li>
+          <li><a href="#shoulder-fr" data-section="shoulder">Accotement</a></li>
+          <li>
+            <a href="#daylight-fr" data-section="daylight">Lumière du jour</a>
+          </li>
+        </ul>
+      </li>
+      <li>
+        <a href="#controls-fr" data-section="controls">Commandes et réglages</a>
+        <ul>
+          <li><a href="#map-fr" data-section="map">Carte et position</a></li>
+          <li>
+            <a href="#touch-fr" data-section="touch"
+              >Écran tactile et suggestions</a
+            >
+          </li>
+          <li>
+            <a href="#units-fr" data-section="units">Unités et annulation</a>
+          </li>
+          <li><a href="#lock-fr" data-section="lock">Verrouiller</a></li>
+          <li><a href="#settings-fr" data-section="settings">Réglages</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="#about-fr" data-section="about">Services et confidentialité</a>
+        <ul>
+          <li>
+            <a href="#privacy-fr" data-section="privacy"
+              >Services publics et confidentialité</a
+            >
+          </li>
+          <li>
+            <a href="#credits-fr" data-section="credits">Crédits et licences</a>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
+  <h2 id="start-fr">Premiers pas</h2>
+  <div class="help-navi">
+    <div>
+      <p class="help-navi-hello">Bonjour, je suis Navi</p>
+      <h3 id="create-fr">Créer un itinéraire</h3>
+      <p class="help-navi-lead">
+        Indiquez le départ et la destination. Adaptez ensuite le chemin à votre
+        goût.
+      </p>
+    </div>
+    <img
+      class="help-navi-art"
+      src={navi}
+      width="288"
+      height="362"
+      alt=""
+      data-wave
+    />
+  </div>
+  <p>
+    Saisissez une adresse ou des coordonnées dans Départ et Destination et
+    choisissez une suggestion, ou appuyez sur Entrée pour lancer la recherche.
+    L'itinéraire se calcule tout seul, et de nouveau après chaque modification.
+    Si un calcul échoue, touchez Réessayer.
+  </p>
+  <p>
+    Un champ actif propose aussi Ma position, Choisir sur la carte et vos lieux
+    favoris. Sur ordinateur, un clic sur la carte place le prochain point vide.
+  </p>
+  <ul>
+    <li>Déplacer un point&nbsp;: faites glisser son repère.</li>
+    <li>
+      Prendre une autre route&nbsp;: faites glisser la ligne de
+      l'itinéraire&nbsp;; sur un écran tactile, touchez d'abord la ligne. Une
+      étape s'ajoute à cet endroit.
+    </li>
+    <li>Ajouter une étape&nbsp;: touchez Ajouter une étape.</li>
+    <li>
+      Changer l'ordre&nbsp;: à partir de trois points, faites glisser la poignée
+      ≡ à côté d'un champ.
+    </li>
+    <li>
+      Retirer une étape&nbsp;: touchez le × à côté de son champ, ou faites
+      glisser son repère vers la corbeille sur la carte.
+    </li>
+    <li>
+      Revenir au départ&nbsp;: Aller-retour ajoute le chemin du retour. Inverser
+      change le sens.
+    </li>
+    <li>
+      Changer d'avis&nbsp;: Annuler et Rétablir se trouvent dans les outils de
+      la carte.
+    </li>
+  </ul>
+  <p>
+    Numéro introuvable signifie que la recherche n'a pas confirmé le numéro.
+    Choisissez le lieu et indiquez l'endroit exact sur la carte.
+  </p>
+  <p>
+    Des points proches partagent un seul repère. Touchez-le pour choisir l'un
+    d'eux.
+  </p>
+  <h3 id="saved-fr">Itinéraires enregistrés</h3>
+  <p>
+    Touchez Enregistrer et donnez-lui un nom. Un itinéraire ne s'enregistre
+    jamais tout seul&nbsp;: après avoir modifié un itinéraire enregistré,
+    touchez Mettre à jour.
+  </p>
+  <p>
+    Enregistrés a deux onglets, Itinéraires et Lieux favoris. Touchez un nom
+    pour ouvrir l'itinéraire ou pour voir le lieu sur la carte. La corbeille
+    supprime, avec Annuler pendant quelques secondes.
+  </p>
+  <p>
+    Pour un lieu que vous utilisez souvent, touchez Ajouter un favori dans Lieux
+    favoris. Il apparaît ensuite dans la recherche de chaque point.
+  </p>
+  <p>
+    Les itinéraires et lieux enregistrés restent dans ce navigateur, et effacer
+    ses données peut les supprimer. Créer une sauvegarde, dans Réglages, les met
+    dans un fichier qu'Importer une sauvegarde lit sur cet appareil ou un autre.
+    Un <a href="#account-fr" data-section="account">compte</a> les garde
+    synchronisés entre vos appareils.
+  </p>
+  <p>
+    Nautavo a besoin d'une connexion pour s'ouvrir. Si elle se coupe alors que
+    la page est ouverte, vous pouvez toujours ouvrir un itinéraire enregistré et
+    le télécharger en GPX.
+  </p>
+  <h3 id="gpx-fr">Exporter et partager un itinéraire</h3>
+  <p>
+    Pour ouvrir un fichier, voir
+    <a href="#import-fr" data-section="import">Importer un fichier</a>. Pour le
+    chemin du retour, voir Aller-retour dans
+    <a href="#create-fr" data-section="create">Créer un itinéraire</a>.
+  </p>
+  <p>Touchez Exporter et choisissez ce qu'il vous faut&nbsp;:</p>
+  <ul>
+    <li>
+      GPX&nbsp;: la trace complète et vos étapes, pour la plupart des
+      applications et des appareils.
+    </li>
+    <li>
+      TCX ou FIT&nbsp;: la trace avec ses virages, pour les compteurs de vélo et
+      les montres qui les annoncent.
+    </li>
+    <li>
+      Copier le lien&nbsp;: qui l'ouvre voit vos points, et l'itinéraire est
+      recalculé.
+    </li>
+    <li>
+      Image de l'itinéraire&nbsp;: voir
+      <a href="#image-fr" data-section="image">Partager une image</a>.
+    </li>
+    <li>
+      Imprimer l'itinéraire&nbsp;: voir
+      <a href="#print-fr" data-section="print">Imprimer un itinéraire</a>.
+    </li>
+  </ul>
+  <p>
+    Envoyez le fichier plutôt que le lien quand la trace exacte compte, comme
+    pour un fichier importé, ou quand l'itinéraire est trop long pour un lien.
+  </p>
+  <p>
+    Pour inclure l'altitude dans le fichier, ouvrez Altitude avant d'exporter.
+  </p>
+  <p>
+    Sur les téléphones qui peuvent partager des fichiers, Partager ouvre le menu
+    de partage du système, pour envoyer le fichier ou l'enregistrer.
+  </p>
+  <h3 id="import-fr">Importer un fichier</h3>
+  <p>
+    Importer lit les fichiers GPX, FIT et TCX jusqu'à 10 Mo, même dans un .gz ou
+    un .zip, comme ceux qu'exportent Strava et Garmin Connect.
+  </p>
+  <p>
+    Un fichier qui contient des heures enregistrées s'ouvre comme une
+    <a href="#activities-fr" data-section="activities">activité enregistrée</a>.
+    Pour planifier à partir de lui, touchez Utiliser comme itinéraire.
+  </p>
+  <p>
+    La trace reste telle qu'elle a été enregistrée, et ses points de passage
+    deviennent des étapes, jusqu'à 48. Modifier un point ne recalcule que la
+    trace autour de lui.
+  </p>
+  <p>
+    Calculer l'itinéraire aligne la trace sur les routes et supprime le bruit du
+    GPS là où les deux correspondent. Garder la trace d'origine, ou Annuler,
+    revient en arrière. Les tronçons qui ne suivent aucune route sont en
+    surbrillance sur la carte.
+  </p>
+  <h3 id="account-fr">Compte et synchronisation</h3>
+  <p>
+    Le compte synchronise vos itinéraires enregistrés et vos lieux favoris entre
+    vos appareils. Les préférences restent sur chaque appareil. Il est réservé
+    aux personnes de 18 ans ou plus.
+  </p>
+  <p>
+    Pour vous connecter, ouvrez Mon compte, saisissez votre adresse e-mail et
+    touchez Se connecter. Saisissez ou collez ensuite le code à 6 chiffres que
+    vous recevez&nbsp;; il n'y a pas de mot de passe. Si le code n'arrive pas,
+    Nouveau code en envoie un autre après 60 secondes.
+  </p>
+  <p>
+    Les modifications se synchronisent toutes seules tant que vous êtes en
+    ligne. Pour synchroniser tout de suite, par exemple avant de changer
+    d'appareil, touchez la ligne de l'e-mail.
+  </p>
+  <p>
+    Un avis signale un itinéraire ou un lieu présent seulement sur cet appareil,
+    et Voir les itinéraires dit pourquoi. Le compte dispose de 2&nbsp;000
+    Ko&nbsp;; Créer une sauvegarde garde une copie de ce qui n'y tient pas.
+  </p>
+  <p>
+    Sous Confidentialité, dans Mon compte, Télécharger les données de mon compte
+    enregistre une copie de tout ce qu'il contient. Supprimer le compte demande
+    un code envoyé par e-mail, puis le mot SUPPRIMER. Supprimer le compte ou se
+    déconnecter laisse les itinéraires sur vos appareils.
+  </p>
+  <p>
+    La page <a href="./privacy" data-page-link>Confidentialité</a> dit ce que
+    garde le compte.
+  </p>
+  <h2 id="tasks-fr">Tâches courantes</h2>
+  <h3 id="main-roads-fr">Choisir les routes principales</h3>
+  <p>
+    Dans Options du trajet, Préférer les routes principales favorise les grands
+    axes et Éviter les routes non revêtues écarte celles que la carte indique
+    comme non revêtues. Les deux sont activées au départ, et en changer une
+    recalcule l'itinéraire.
+  </p>
+  <p>
+    Aucune n'est une garantie&nbsp;: une route locale peut être le seul accès,
+    et une route non revêtue peut ne pas être indiquée sur la carte. Un avis
+    sous la ligne du trajet signale que l'itinéraire peut emprunter des routes
+    non revêtues, prend un ferry ou s'allonge beaucoup.
+  </p>
+  <p>
+    Les itinéraires et les indications sont faits pour la voiture. À pied ou à
+    vélo, vérifiez que vous pouvez emprunter chaque route.
+  </p>
+  <p>
+    Pour prendre une route précise, ajoutez-y une étape ou faites glisser la
+    ligne de l'itinéraire jusqu'à elle.
+  </p>
+  <h3 id="time-fr">Durée du trajet</h3>
+  <p>
+    La durée et l'heure d'arrivée viennent de la distance et de votre Vitesse
+    moyenne, dans Options du trajet. Elles ne tiennent compte ni des arrêts ni
+    de la circulation.
+  </p>
+  <p>
+    La vitesse est de 20 km/h (13 mph) au départ et reste sur cet appareil. Les
+    liens et les itinéraires enregistrés ne la contiennent pas.
+  </p>
+  <p>
+    Indications liste les virages et les routes avec leurs distances. Touchez
+    une indication pour la voir sur la carte.
+  </p>
+  <h3 id="weather-fr">Heure de départ et météo</h3>
+  <p>
+    Choisissez Heure de départ dans Options du trajet, ou laissez Départ
+    automatique activé pour prendre la prochaine demi-heure. Météo montre alors
+    les prévisions à l'heure où vous passez à chaque endroit, jusqu'à 16 jours à
+    l'avance, aujourd'hui compris. Pour les 90 derniers jours, elle montre une
+    estimation du temps qu'il a fait.
+  </p>
+  <p>
+    Chaque fiche indique l'heure, la température, la pluie et le vent par
+    rapport à votre direction, avec l'indice UV en journée. Un onglet coloré
+    nomme le risque principal, par exemple Forte pluie. Touchez une fiche pour
+    voir son endroit sur la carte.
+  </p>
+  <p>
+    Sur la carte, la flèche montre vers où souffle le vent. Sa couleur indique
+    sa force&nbsp;: gris pour léger, ambre pour modéré et rouge pour fort. Là où
+    les icônes ne tiennent pas, l'une d'elles affiche un nombre +N&nbsp;:
+    touchez-la ou zoomez pour toutes les voir.
+  </p>
+  <p>
+    Les prévisions peuvent manquer des averses locales, et les heures dépendent
+    de vos arrêts. Les alertes aident à planifier&nbsp;; ce ne sont pas des avis
+    officiels.
+  </p>
+  <h3 id="elevation-fr">Altitude</h3>
+  <p>
+    Ouvrez Altitude, un onglet sur téléphone et un bouton en bas de la carte sur
+    ordinateur, pour voir le profil et les dénivelés positif et négatif.
+    Parcourez le graphique pour voir chaque point sur la carte.
+  </p>
+  <p>
+    Montées liste les longues montées avec leur longueur, leur dénivelé et leur
+    pente. Touchez-en une pour la voir sur la carte&nbsp;; l'icône de sommet
+    marque la plus dure.
+  </p>
+  <p>
+    Pour vérifier n'importe quel endroit, maintenez le doigt dessus sur la
+    carte, ou faites un clic droit, et choisissez Altitude ici.
+  </p>
+  <p>
+    Un fichier importé qui contient l'altitude garde la sienne. Le reste vient
+    d'un modèle de terrain et c'est une estimation&nbsp;: elle peut être fausse
+    près des falaises, des bâtiments, de l'eau, des tunnels et des ponts.
+  </p>
+  <h3 id="navigate-fr">Naviguer</h3>
+  <p>
+    La navigation est expérimentale et peut se tromper, surtout sans réseau. Les
+    navigateurs cessent de vous suivre quand l'écran est éteint ou l'onglet
+    caché, surtout Safari sur iOS. Pour les longs trajets, ou là où le réseau
+    est faible, exportez l'itinéraire et suivez-le dans une application ou un
+    appareil de navigation. Des applications open source comme OsmAnd et Organic
+    Maps importent le GPX et fonctionnent hors connexion avec des cartes
+    téléchargées.
+  </p>
+  <p>
+    Sur un téléphone, touchez Naviguer dans le résumé de l'itinéraire. Vérifiez
+    l'itinéraire avant de partir, placez le téléphone sur un support bien
+    visible, gardez l'onglet ouvert et l'écran allumé, et ne manipulez pas le
+    téléphone en roulant.
+  </p>
+  <ul>
+    <li>Voir les prochaines indications&nbsp;: touchez la barre du bas.</li>
+    <li>
+      Suivre de nouveau votre position après avoir déplacé la carte&nbsp;:
+      touchez Recentrer.
+    </li>
+    <li>
+      Entendre les indications&nbsp;: touchez le bouton du haut-parleur. Sur un
+      iPhone, désactivez le mode silencieux&nbsp;; la voix met en pause la
+      musique et les podcasts. La voix est celle de votre navigateur ou du
+      système, et certaines voix sont traitées par un service distant.
+    </li>
+    <li>
+      Revenir sur l'itinéraire&nbsp;: une flèche le montre en ligne droite, pas
+      par la route&nbsp;; prenez les rues qui y mènent. En ligne, un nouveau
+      chemin de retour est calculé après 15 secondes&nbsp;; pour suivre
+      exactement la trace prévue, désactivez Recalculer hors itinéraire dans
+      Réglages.
+    </li>
+    <li>
+      Corriger la boussole&nbsp;: faites un 8 avec le téléphone, loin du métal
+      et des aimants.
+    </li>
+    <li>
+      Reprendre après un rechargement&nbsp;: touchez Reprendre la navigation,
+      dans les 30 minutes.
+    </li>
+  </ul>
+  <p>
+    L'heure d'arrivée s'adapte à votre allure réelle. La circulation n'est pas
+    prise en compte.
+  </p>
+  <p>
+    Pendant la navigation, votre position n'est jamais stockée. Elle est envoyée
+    uniquement pour calculer le chemin de retour vers l'itinéraire.
+  </p>
+  <h3 id="travel-fr">Simuler l'itinéraire</h3>
+  <p>
+    Simuler l'itinéraire, ou Simuler sur un téléphone, montre à quoi ressemblera
+    la navigation avant de partir. Lancez la lecture et choisissez la vitesse,
+    ou faites glisser le curseur. Votre position n'est pas utilisée.
+  </p>
+  <h3 id="activities-fr">Activités enregistrées</h3>
+  <p>
+    Un fichier GPX, FIT ou TCX qui contient des heures enregistrées s'ouvre
+    comme une activité, à part de l'itinéraire que vous préparez. Elle montre la
+    distance, les durées et la vitesse, ainsi que la fréquence cardiaque, la
+    cadence, la puissance et la température que contient le fichier.
+  </p>
+  <p>
+    Parcourez Graphiques pour voir les valeurs à chaque point. Rejouer
+    l'activité la fait défiler sur la carte, et Valeurs affichées choisit ce que
+    montre la fiche. Couleur de l'itinéraire, dans Calques et analyses, colore
+    la trace selon la vitesse, la fréquence cardiaque, la puissance ou la pente.
+  </p>
+  <p>
+    Utiliser comme itinéraire en fait un itinéraire. Fermer l'activité revient à
+    l'itinéraire que vous prépariez. L'activité est lue uniquement sur cet
+    appareil&nbsp;: elle n'est ni enregistrée ni envoyée.
+  </p>
+  <h3 id="image-fr">Partager une image</h3>
+  <p>
+    Image de l'itinéraire, dans Exporter, crée une image de l'itinéraire avec sa
+    carte, ses horaires, sa distance, sa météo et ses montées. Partager l'image,
+    dans une activité enregistrée, fait de même avec les valeurs de l'activité.
+  </p>
+  <p>
+    Choisissez Feed 4:5 ou Stories 9:16 et ce qu'il faut montrer. Pour la météo
+    et les montées, ouvrez d'abord Météo et Altitude.
+  </p>
+  <p>
+    Pour cacher d'où vous partez et où vous arrivez, décochez Départ et
+    destination&nbsp;: l'image perd les noms et la ligne dans un rayon de 500 m
+    autour de chacun. Le message proposé n'a alors plus le lien, qui montrerait
+    tous les points.
+  </p>
+  <h3 id="print-fr">Imprimer un itinéraire</h3>
+  <p>Imprimer l'itinéraire, dans Exporter, crée un PDF au format A4.</p>
+  <ul>
+    <li>
+      Livret&nbsp;: imprimez recto verso, empilez les feuilles et pliez-les
+      ensemble en deux.
+    </li>
+    <li>
+      Poche&nbsp;: imprimez une feuille d'un seul côté, pliez-la en huit,
+      ouvrez-la, coupez le long du trait épais au milieu et formez un petit
+      livre. Il contient environ vingt indications.
+    </li>
+  </ul>
+  <p>
+    La carte peut être en Gris, Contours ou Couleur. Ouvrez Altitude, Météo et
+    Vigilance, et choisissez la couleur Revêtement, Franchissements ou
+    Accotement, avant d'imprimer ce qu'ils montrent&nbsp;; la fenêtre
+    d'impression dit ce qui n'est pas encore chargé. La dernière page porte un
+    code QR du lien de l'itinéraire.
+  </p>
+  <h2 id="analyses-fr">L'itinéraire en détail</h2>
+  <h3 id="layers-fr">Calques et analyses</h3>
+  <p>
+    Choisissez la carte Standard, Topographique ou Satellite. Satellite est une
+    mosaïque d'images, pas une vue en direct.
+  </p>
+  <p>
+    Couleur de l'itinéraire colore la ligne selon un thème à la fois, avec une
+    légende sur la carte. Pente est en bleu pour les descentes, en gris pour le
+    plat, en orange pour les montées et en rouge à partir de 8&nbsp;%. Les
+    autres thèmes sont ci-dessous.
+  </p>
+  <p>
+    Repères de l'itinéraire affiche ou masque les flèches de direction et les
+    icônes météo sur la carte. Le bouton i de la carte ouvre ses crédits et ses
+    licences.
+  </p>
+  <h3 id="attention-fr">Vigilance</h3>
+  <p>
+    La ligne Vigilance, sous la ligne du trajet, signale ce qui mérite un coup
+    d'œil avant de partir&nbsp;: les pentes de 8&nbsp;% ou plus, les routes non
+    revêtues, les tronçons dans l'obscurité et ceux sans données de revêtement.
+    L'obscurité apparaît tout de suite. Touchez la ligne pour vérifier aussi les
+    pentes et le revêtement, et pour voir les tronçons sur la carte.
+  </p>
+  <h3 id="surface-fr">Revêtement</h3>
+  <p>
+    Choisissez Revêtement dans Couleur de l'itinéraire pour voir quels tronçons
+    sont revêtus ou non, et quelle part de l'itinéraire chacun représente.
+  </p>
+  <p>
+    Les données viennent d'OpenStreetMap. Une route ordinaire sans revêtement
+    renseigné compte comme revêtue, si bien qu'un chemin de terre peut
+    apparaître comme Revêtu. Inconnu signifie que le tronçon ne correspond à
+    aucune route. Vérifiez avant de partir.
+  </p>
+  <h3 id="crossings-fr">Franchissements</h3>
+  <p>
+    Choisissez Franchissements dans Couleur de l'itinéraire pour voir les ponts,
+    tunnels, ferrys, péages, barrières et passages de frontière. Touchez-en un
+    dans la légende pour le trouver sur la carte. Une icône avec un nombre +N en
+    réunit plusieurs&nbsp;: touchez-la pour en voir la liste.
+  </p>
+  <p>Un franchissement absent d'OpenStreetMap n'apparaît pas.</p>
+  <h3 id="shoulder-fr">Accotement</h3>
+  <p>
+    Choisissez Accotement dans Couleur de l'itinéraire pour voir, en vert, où un
+    accotement est cartographié. Non renseigné ne veut pas dire que la route
+    n'en a pas&nbsp;: pour la plupart des routes, l'information manque.
+  </p>
+  <h3 id="daylight-fr">Lumière du jour</h3>
+  <p>
+    Choisissez Lumière du jour dans Couleur de l'itinéraire pour voir quels
+    tronçons vous parcourez de jour, au crépuscule ou dans l'obscurité, d'après
+    votre heure de départ et votre vitesse moyenne.
+  </p>
+  <p>
+    Quand une partie du trajet est dans l'obscurité, la ligne Vigilance propose
+    un départ qui l'évite, s'il en existe un. Les montagnes, les nuages et
+    l'éclairage public changent la lumière réelle.
+  </p>
+  <h2 id="controls-fr">Commandes et réglages</h2>
+  <h3 id="map-fr">Carte et position</h3>
+  <p>
+    Nautavo a quatre espaces&nbsp;: Planifier, Enregistrés, Réglages et Mon
+    compte. Sur téléphone, Plus contient Aide et Nouveautés, ainsi que Réglages
+    quand la barre n'a pas la place. Vous pouvez aller dans un autre espace et
+    revenir sans perdre l'itinéraire en cours.
+  </p>
+  <p>
+    Sur téléphone, faites glisser le panneau de l'itinéraire vers le haut ou le
+    bas pour en voir plus, ou pour voir plus de carte. Voir tout l'itinéraire le
+    montre en entier&nbsp;; avec Plein écran et Verrouiller, il peut se trouver
+    sous Plus d'outils de carte (…).
+  </p>
+  <p>
+    Zoomez avec deux doigts ou en touchant deux fois. Tournez deux doigts pour
+    faire pivoter la carte, ou faites-la glisser avec le bouton droit de la
+    souris&nbsp;; la boussole remet le nord en haut.
+  </p>
+  <p>
+    Utiliser ma position centre la carte sur vous. Si cela ne marche pas,
+    autorisez la position pour ce site dans les réglages du navigateur&nbsp;;
+    pour la désactiver, bloquez-la au même endroit. Votre position n'entre dans
+    un itinéraire que si vous choisissez Ma position dans le champ d'un point.
+  </p>
+  <p>
+    Sans votre position, la carte s'ouvre là où vous l'avez laissée ou près de
+    votre région approximative, déduite de votre connexion. Pour ne plus
+    utiliser la région, désactivez Ouvrir près de moi dans Réglages.
+  </p>
+  <h3 id="touch-fr">Écran tactile et suggestions</h3>
+  <p>
+    Les suggestions apparaissent après 3 caractères. Saisissez la rue et le
+    numéro dans l'ordre que vous voulez&nbsp;; les lieux près de vous ou de la
+    carte viennent en premier. Pour un lieu éloigné, ajoutez la ville ou
+    choisissez Chercher dans une autre région. Si les suggestions échouent,
+    appuyez sur Entrée pour lancer la recherche.
+  </p>
+  <p>
+    S'il est difficile de faire glisser les repères, choisissez Viseur pour
+    Déplacer les points, dans Réglages&nbsp;: touchez un repère, déplacez la
+    carte sous le repère fixe et touchez Confirmer.
+  </p>
+  <h3 id="units-fr">Unités et annulation</h3>
+  <p>
+    Distance et Température, dans Réglages, sont d'abord sur Auto, qui suit le
+    fuseau horaire de l'appareil. Un itinéraire partagé s'ouvre dans les unités
+    de la personne qui l'ouvre.
+  </p>
+  <p>
+    Annuler revient sur 50 modifications au plus dans cet onglet. Les raccourcis
+    sont Ctrl+Z ou ⌘Z pour annuler, et Ctrl+Maj+Z, Ctrl+Y ou ⇧⌘Z pour rétablir.
+  </p>
+  <h3 id="lock-fr">Verrouiller</h3>
+  <p>
+    Le cadenas des outils de la carte empêche les modifications accidentelles.
+    Tant qu'il est fermé, l'itinéraire ne peut être ni modifié ni remplacé, mais
+    vous pouvez toujours le voir, l'enregistrer, l'exporter et le partager. Il
+    reste fermé jusqu'à ce que vous le déverrouilliez ou rechargiez la page.
+  </p>
+  <h3 id="settings-fr">Réglages</h3>
+  <p>
+    Réglages, dans la navigation principale ou dans Plus sur téléphone, réunit
+    la langue, les unités, la carte et les points, la navigation et la
+    sauvegarde. Les changements s'appliquent tout de suite.
+  </p>
+  <h2 id="about-fr">Services et confidentialité</h2>
+  <h3 id="privacy-fr">Services publics et confidentialité</h3>
+  <p>
+    Pour fonctionner, l'application demande ce que vous utilisez à des services
+    publics, dont la capacité limitée est partagée par tous. Voici ce que chacun
+    reçoit&nbsp;:
+  </p>
+  <ul>
+    <li>
+      Itinéraires&nbsp;: OSRM et Valhalla reçoivent les points et les options de
+      l'itinéraire, une trace importée quand vous la calculez ou demandez ses
+      indications, et votre position quand la navigation calcule le chemin de
+      retour.
+    </li>
+    <li>
+      Revêtement, franchissements et accotement&nbsp;: Valhalla reçoit la ligne
+      de l'itinéraire quand vous choisissez l'un d'eux, Pente ou Vigilance,
+      ouvrez Altitude ou affichez le dénivelé.
+    </li>
+    <li>
+      Recherche&nbsp;: Photon reçoit l'adresse pendant que vous la saisissez et
+      le centre approximatif de la carte. Nominatim la reçoit quand vous appuyez
+      sur Entrée ou cherchez dans une autre région, ainsi que l'emplacement d'un
+      point que vous avez déplacé.
+    </li>
+    <li>
+      Météo&nbsp;: Open-Meteo reçoit des endroits le long de l'itinéraire et
+      l'heure à laquelle vous y passez, quand une heure de départ est choisie.
+    </li>
+    <li>
+      Altitude&nbsp;: Open-Meteo reçoit des endroits le long de l'itinéraire
+      quand vous ouvrez Altitude, affichez le dénivelé ou choisissez la couleur
+      Pente ou Vigilance, et un seul endroit quand vous choisissez Altitude ici.
+    </li>
+    <li>
+      Carte&nbsp;: OpenFreeMap reçoit la zone affichée. Topographique ajoute le
+      relief de Terrain Tiles, et Satellite les images d'EOX.
+    </li>
+  </ul>
+  <p>
+    Les itinéraires, les données routières, le relief et ce qui va à Nominatim
+    passent par le serveur de Nautavo, qui fait la demande sans votre adresse
+    IP&nbsp;; s'il échoue, l'application s'adresse directement au service. Les
+    autres services reçoivent votre adresse IP, et chacun peut conserver ses
+    propres journaux.
+  </p>
+  <p>
+    Le lien d'un itinéraire contient ses points&nbsp;: toute personne qui a le
+    lien les voit. La page
+    <a href="./privacy" data-page-link>Confidentialité</a> dit le reste&nbsp;:
+    ce qui reste sur votre appareil, ce que garde le compte et comment les
+    visites sont comptées.
+  </p>
+  <p>
+    Conditions et politiques&nbsp;:
+    <a href="https://operations.osmfoundation.org/policies/nominatim/"
+      >Nominatim</a
+    >
+    · <a href="https://openfreemap.org/tos/">OpenFreeMap</a> ·
+    <a href="https://open-meteo.com/en/terms">Open-Meteo</a> ·
+    <a href="https://routing.openstreetmap.de/about.html"
+      >serveurs d'itinéraires de la FOSSGIS</a
+    >
+  </p>
+  <h3 id="credits-fr"><span id="open-source-fr">Crédits et licences</span></h3>
+  <p>
+    Données de la carte ©
+    <a href="https://www.openstreetmap.org/copyright"
+      >contributeurs d'OpenStreetMap</a
+    >, sous licence ODbL. Carte par MapLibre GL JS et OpenFreeMap, ©
+    OpenMapTiles&nbsp;; relief de Terrain Tiles (Mapzen) et images satellite
+    d'EOX (Sentinel-2 cloudless 2025, CC BY-NC-SA 4.0). Le bouton i de la carte
+    donne les liens et les licences de chaque calque.
+  </p>
+  <p>
+    Données météo d'<a href="https://open-meteo.com/">Open-Meteo</a>, sous
+    licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a
+    >&nbsp;; heures de passage et résumés des risques calculés par Nautavo.
+    Données d'altitude du Copernicus DEM GLO-90 via Open-Meteo. Les caps de la
+    boussole sont corrigés vers le nord géographique avec le World Magnetic
+    Model (NOAA NCEI et BGS, domaine public).
+  </p>
+  <p>
+    Construit avec MapLibre GL JS, OSRM, Valhalla, Nominatim et Photon. MapLibre
+    GL JS et maplibre-contour sont sous licence BSD 3-Clause et fflate sous
+    licence MIT&nbsp;; voir la
+    <a href="./THIRD_PARTY_NOTICES.txt">notice complète des composants tiers</a
+    >.
+  </p>
+  <p>
+    Pour comparer Nautavo à d'autres planificateurs, voir
+    <a href="./komoot-alternative" data-page-link>Nautavo et Komoot</a> et le
+    <a href="./compare-route-planners" data-page-link
+      >comparatif de planificateurs d'itinéraires</a
+    >. Des guides montrent comment
+    <a href="./create-a-gpx-file" data-page-link>créer un fichier GPX</a> et
+    <a href="./plan-a-cycling-route" data-page-link
+      >planifier un itinéraire à vélo</a
+    >. Les <a href="./terms" data-page-link>conditions d'utilisation</a> disent
+    comment Nautavo est proposé.
+  </p>
+</article>

@@ -57,6 +57,16 @@ export function pageQuery(lang: Language): string {
 export function t(value: string): string {
   return translate(value, language);
 }
+/** What each language writes between a label and its value. */
+const COLON: Record<Language, string> = {
+  'en-US': ': ',
+  'pt-BR': ': ',
+  es: ': ',
+  'fr-FR': '\u00a0: ',
+};
+/** A label and its value, both already translated, as one text. */
+export const labelled = (label: string, value: string): string =>
+  label + COLON[language] + value;
 /**
  * A text's English source and the translation written for it: a value the
  * code sets later differs from that translation, so it becomes the new source
