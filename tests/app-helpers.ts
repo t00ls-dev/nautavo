@@ -771,6 +771,8 @@ export async function setLanguage(page: Page, language: string) {
   if (from !== 'settings') await openArea(page, 'settings');
   // By its code, which every version of the site has (switch.ts).
   await page.locator('#language').selectOption(language);
+  // Its words come apart: a reload before them would lose the choice.
+  await expect(page.locator('html')).toHaveAttribute('lang', language);
   if (from !== 'settings') await openArea(page, from);
 }
 
