@@ -343,8 +343,8 @@ test('a language not there yet opens in English and is not offered', async ({
   }
   await page.goto(`${previewBase}settings`);
   await expect(page.locator('#language option')).toHaveText([
-    'English',
-    'Português',
+    'English (US)',
+    'Português (Brasil)',
     'Español',
   ]);
 });

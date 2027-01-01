@@ -1,5 +1,5 @@
 import { byId as $ } from './dom';
-import { t } from './i18n';
+import { baseOf, getLanguage, t, type Language } from './i18n';
 import { icon, iconControl } from './icons';
 import { PREFERENCE, readPreference, writePreference } from './preferences';
 
@@ -27,10 +27,35 @@ const autoRerouteWanted = () =>
 const rememberAutoReroute = (on: boolean) =>
   writePreference(PREFERENCE.autoReroute, on ? null : 'off');
 
-export function navigationSwitches(deps: {
-  locale: () => string;
-  screen: HTMLDialogElement;
-}) {
+/**
+ * The code the browser speaks `language` by: that of a voice this device has,
+ * in the variant the person uses (`wanted`, the device's languages in order),
+ * then in the interface's own. Without one, the interface's own code, and the
+ * browser decides. Only what is heard changes, never the words.
+ */
+export function spokenLanguage(
+  language: Language,
+  wanted: readonly string[],
+  voices: readonly Pick<SpeechSynthesisVoice, 'lang' | 'localService'>[],
+): string {
+  // Android writes "pt_BR". A remote voice would be given the text: the
+  // browser may choose one, as it always could, but nothing here asks for it.
+  const spoken = voices
+    .filter(({ localService }) => localService)
+    .map(({ lang }) => lang.replaceAll('_', '-'));
+  const own = [...wanted, language].filter(
+    (code) => baseOf(code) === baseOf(language),
+  );
+  for (const code of own) {
+    const voice = spoken.find(
+      (lang) => lang.toLowerCase() === code.toLowerCase(),
+    );
+    if (voice) return voice;
+  }
+  return language;
+}
+
+export function navigationSwitches(deps: { screen: HTMLDialogElement }) {
   // The start notice, turned back on in Settings.
   const noticeSetting = $<HTMLInputElement>('nav-notice-setting');
   noticeSetting.checked = noticeWanted();
@@ -60,7 +85,11 @@ export function navigationSwitches(deps: {
     if (!text || !voiceOn || !('speechSynthesis' in window)) return;
     speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(t(text));
-    utterance.lang = deps.locale();
+    utterance.lang = spokenLanguage(
+      getLanguage(),
+      navigator.languages,
+      speechSynthesis.getVoices(),
+    );
     speechSynthesis.speak(utterance);
   }
   function silence() {

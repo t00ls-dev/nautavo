@@ -12,6 +12,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Changed
 
+- Settings lists the languages as English (US), Português (Brasil) and Español. The voice directions use the variant of your device where it has a voice for it, such as British English, and the texts stay as they are.
 - The home page and the pages of text now come whole in the language of their address, and in that one alone: `help?lang=pt-BR` is in Portuguese from its first byte, title and description included, also without JavaScript, and its links keep the language. Each is about half its earlier size. An address without `?lang=` is in English and changes to your language as before. Without JavaScript, the earlier address of a text in Portuguese (`help#help-pt`) shows a line in Portuguese with the way to it.
 
 ### Fixed

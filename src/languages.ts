@@ -10,10 +10,11 @@
  * code then asks for its own.
  */
 const LANGUAGES = {
-  /** `name` is the language's own, as Settings lists it, and `social` the
+  /** `name` is the language's own, as Settings lists it (with the country
+   * only where the text is of one variant among others known), and `social` the
    * form Open Graph has for it. */
-  'en-US': { name: 'English', social: 'en_US' },
-  'pt-BR': { name: 'Português', social: 'pt_BR' },
+  'en-US': { name: 'English (US)', social: 'en_US' },
+  'pt-BR': { name: 'Português (Brasil)', social: 'pt_BR' },
   /** Neutral, for every country; `es_LA` is Open Graph's own for that. */
   es: { name: 'Español', social: 'es_LA' },
 } as const satisfies Record<string, { name: string; social: string }>;
@@ -44,7 +45,7 @@ export const isLanguage = (value: unknown): value is Language =>
   typeof value === 'string' && Object.hasOwn(LANGUAGES, value);
 
 /** A code's language, without its region: `pt` for `pt-BR`. */
-const baseOf = (code: string) => code.toLowerCase().split('-')[0];
+export const baseOf = (code: string) => code.toLowerCase().split('-')[0];
 
 /**
  * The first language of `wanted`, a person's own in order, that there is: the
