@@ -1,0 +1,96 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="nl-NL" id="gpx-nl">
+  <h1>Een GPX-bestand maken</h1>
+  <p>
+    Een GPX-bestand bevat een route als track en een lijst met benoemde punten,
+    en bijna elk gps-apparaat, horloge en navigatie-app kan het openen. Deze
+    gids laat zien hoe je in Nautavo een GPX-bestand maakt van een route die je
+    op de kaart plant, en hoe je het daarna gebruikt.
+  </p>
+  <h2>Wat een GPX-bestand is</h2>
+  <p>
+    GPX (GPS Exchange Format) is een open tekstformaat. Een routebestand bevat
+    een track, de lijn om te volgen, gemaakt van veel punten met hun breedte- en
+    lengtegraad, en waypoints, de benoemde plekken onderweg. Het kan ook de
+    hoogte van elk punt bevatten. Omdat het formaat open is, opent een
+    GPX-bestand uit de ene app ook in een andere.
+  </p>
+  <h2>Een GPX-bestand maken in Nautavo</h2>
+  <ol>
+    <li>
+      Open <a href="./plan" data-page-link>Nautavo</a> en voer de start en de
+      bestemming in: een adres, een breedte- en lengtegraad, of een punt dat je
+      op de kaart kiest.
+    </li>
+    <li>
+      Voeg tussenstops toe waar de route langs moet. Sleep de lijn om de route
+      een andere weg te laten nemen; sleep de punten in de lijst om hun volgorde
+      te wijzigen.
+    </li>
+    <li>
+      Controleer de route op de kaart en in het overzicht: de afstand, de tijd
+      bij je gemiddelde snelheid en de wegen die hij gebruikt.
+    </li>
+    <li>
+      Kies Exporteren, selecteer GPX bij Routebestand en download het bestand.
+      Op een telefoon kan het deelmenu het meteen naar een andere app sturen.
+    </li>
+  </ol>
+  <p>
+    De route wordt na elke wijziging opnieuw berekend, dus het bestand komt
+    altijd overeen met wat de kaart toont.
+  </p>
+  <h2>Wat er in het bestand komt</h2>
+  <ul>
+    <li>De volledige track van de route, met elk punt van de weggeometrie.</li>
+    <li>Je tussenstops, als benoemde waypoints.</li>
+    <li>
+      Aparte segmenten waar de route die heeft, zoals een geïmporteerde track
+      die in delen is opgenomen.
+    </li>
+    <li>
+      De hoogte die de pagina al heeft: opgenomen in een geïmporteerd bestand,
+      of het profiel dat wordt geladen als je Hoogte opent. Open Hoogte voor je
+      downloadt om haar mee te nemen.
+    </li>
+    <li>
+      De naam van de route, die het bestand en de track hun naam geeft; zonder
+      naam zijn dat de start en de bestemming.
+    </li>
+  </ul>
+  <h2>Van een ander bestand GPX maken</h2>
+  <p>
+    Nautavo importeert ook GPX-, FIT- en TCX-bestanden, dus het kan van een FIT-
+    of TCX-bestand GPX maken. Kies Importeren en selecteer het bestand. Een
+    route opent in de planner; een activiteit met opgenomen tijden opent op een
+    eigen pagina, waar Als route gebruiken hem naar de planner brengt. Exporteer
+    hem dan als GPX. Opgenomen tijden, hartslag en andere sensorgegevens komen
+    niet in het geëxporteerde bestand.
+  </p>
+  <h2>Het bestand gebruiken op een apparaat of in een andere app</h2>
+  <p>
+    Kopieer het bestand naar het gps-apparaat, of open het in de app waarmee je
+    navigeert. Opensource-apps zoals OsmAnd en Organic Maps importeren
+    GPX-bestanden en werken offline met kaarten die je downloadt. Nautavo zelf
+    heeft nu geen offline modus: het draait in de browser en heeft een
+    verbinding nodig. Exporteer voor een gps-apparaat of horloge dat afslagen
+    aankondigt een TCX- of FIT-route: dezelfde track met een waarschuwingspunt
+    bij elke afslag en bij elk routepunt. Kies FIT voor een apparaat dat alleen
+    FIT-routes opent.
+  </p>
+  <p>
+    Kies Opslaan om de route in Nautavo te bewaren; kopieer de link om hem naar
+    iemand te sturen. De <a href="./help" data-page-link>help</a> zegt hoe je
+    elk onderdeel gebruikt,
+    <a href="./plan-a-cycling-route" data-page-link>een fietsroute plannen</a>
+    gaat over het weer, de klimmen en het wegdek langs een route, en
+    <a href="./komoot-alternative" data-page-link>Nautavo en Komoot</a> laat
+    zien hoe je routes uit Komoot meeneemt.
+  </p>
+  <h2>Veelgestelde vragen</h2>
+  <Faq questions={faq['nl-NL']} />
+</article>

@@ -33,6 +33,7 @@ describe('the control of the language', () => {
     '<button>Change language</button>',
     '<a href="./help">Ver em português</a>',
     '<a href="./help">Leer en español</a>',
+    '<a href="./help">Lees in het Nederlands</a>',
     '<button>Cambiar idioma</button>',
     '<button>EN / PT / ES</button>',
     '<a href="./help#help-es">Ayuda</a>',
@@ -47,6 +48,7 @@ describe('the control of the language', () => {
     '<button>Center on Portugal</button>',
     '<article lang="pt-BR"><a href="./help#help-pt">Ajuda</a></article>',
     '<article lang="es"><a href="./help#help-es">Ayuda</a></article>',
+    '<article lang="nl-NL"><a href="./help#help-nl">Help</a></article>',
     '<select><option>Kilometers</option><option>Miles</option></select>',
   ])('is not taken for %s', (html) => {
     expect(controls(html)).toEqual([]);

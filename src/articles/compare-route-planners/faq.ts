@@ -83,4 +83,31 @@ export const faq: Faq = {
         'Komoot, Ride with GPS y Plotaroute (en fase beta) en sus apps, y Strava para correr, caminar y hacer senderismo. En Nautavo es experimental y funciona en el navegador.',
     },
   ],
+  'nl-NL': [
+    {
+      question: 'Welke routeplanner is de beste?',
+      answer:
+        'Dat hangt af van wat je nodig hebt. Om in de browser te plannen, het weer, de hoogte, het wegdek en de passages langs de route te zien en hem mee te nemen als bestand, print of link: Nautavo. Voor navigatie met stem en offline kaarten: Komoot of Ride with GPS. Voor training en een sociale feed: Strava. Voor veel bewerkingsgereedschap op een website: Plotaroute.',
+    },
+    {
+      question: 'Welke tonen het weer langs de route?',
+      answer:
+        'Nautavo toont de verwachting op het moment dat je langs elke plek komt, en Komoot toont het weer langs de route. Ride with GPS toont de windverwachting en weerwaarschuwingen voor een route, en Plotaroute toont een verwachting voor een plek.',
+    },
+    {
+      question: 'Welke routeplanners exporteren GPX?',
+      answer:
+        'Alle vijf. Nautavo exporteert de volledige track als GPX, plus TCX- en FIT-routes met afslagen indien beschikbaar. Ride with GPS exporteert ook TCX- en FIT-routes, Strava en Plotaroute exporteren TCX, en Komoot exporteert alleen GPX.',
+    },
+    {
+      question: 'Welke werken zonder een app te installeren?',
+      answer:
+        'Alle vijf plannen routes op een website. Nautavo draait volledig in de browser, ook de navigatie; de andere navigeren in hun mobiele apps.',
+    },
+    {
+      question: 'Welke routeplanners hebben navigatie met stem?',
+      answer:
+        'Komoot, Ride with GPS en Plotaroute (in bèta) in hun apps, en Strava voor hardlopen, wandelen en trektochten. In Nautavo is ze experimenteel en draait ze in de browser.',
+    },
+  ],
 };

@@ -98,4 +98,36 @@ export const faq: Faq = {
         'No. El enlace conserva los puntos y las opciones de la ruta, y la ruta se calcula de nuevo al abrirlo. Para conservar un trazado importado, guarda la ruta o exporta el archivo.',
     },
   ],
+  'nl-NL': [
+    {
+      question: 'Wat is een GPX-bestand?',
+      answer:
+        'Een open bestandsformaat voor gps-gegevens. Het bevat een track om te volgen, benoemde waypoints en vaak de hoogte, en de meeste gps-apparaten, horloges en navigatie-apps kunnen het openen.',
+    },
+    {
+      question: 'Hoe maak ik een GPX-bestand van een route?',
+      answer:
+        'Plan de route op de kaart in Nautavo, kies Exporteren, selecteer GPX en download het bestand. Het bevat de volledige track en je tussenstops.',
+    },
+    {
+      question: 'Bevat het GPX-bestand de hoogte?',
+      answer:
+        'Ja, als de pagina die heeft: de hoogte die in een geïmporteerd bestand is opgenomen, of het profiel dat wordt geladen als je Hoogte opent. Open Hoogte voor je downloadt om haar mee te nemen.',
+    },
+    {
+      question: 'Kan ik een FIT- of TCX-bestand omzetten naar GPX?',
+      answer:
+        'Ja. Importeer het bestand, gebruik het als route en exporteer het als GPX. De track en de punten gaan mee; opgenomen tijden en sensorgegevens niet.',
+    },
+    {
+      question: 'GPX, TCX of FIT: welk formaat moet ik gebruiken?',
+      answer:
+        'GPX wordt het breedst gelezen en houdt de volledige track. Kies een TCX- of FIT-route voor een apparaat dat afslagen aankondigt, en FIT voor een apparaat dat alleen FIT-routes opent.',
+    },
+    {
+      question: 'Bewaart de link van een route een geïmporteerde track?',
+      answer:
+        'Nee. Een link bewaart de punten en opties van de route, die bij het openen opnieuw wordt berekend. Sla de route op of exporteer het bestand om een geïmporteerde track te bewaren.',
+    },
+  ],
 };

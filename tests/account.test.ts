@@ -322,6 +322,28 @@ describe('account routes', () => {
       ignore:
         'Si no lo pediste, ignora este correo: tu cuenta sigue como está.',
     },
+    {
+      why: 'sign-in',
+      language: 'nl-NL',
+      subject: '012345 is je verificatiecode voor Nautavo',
+      purpose: 'Je verificatiecode om in te loggen bij Nautavo:',
+      lead: 'Voer deze code in op het inlogscherm van Nautavo.',
+      expiry: 'Hij verloopt over 10 minuten en werkt maar één keer.',
+      share: 'Deel deze code niet.',
+      ignore: 'Heb je hem niet aangevraagd, negeer deze e-mail dan.',
+    },
+    {
+      why: 'deletion',
+      language: 'nl-NL',
+      subject:
+        '012345 is je verificatiecode om je Nautavo-account te verwijderen',
+      purpose: 'Je verificatiecode om je Nautavo-account te verwijderen:',
+      lead: 'Voer deze code in Nautavo in. Het account wordt pas bij de laatste stap verwijderd.',
+      expiry: 'Hij verloopt over 10 minuten en werkt maar één keer.',
+      share: 'Deel deze code niet.',
+      ignore:
+        'Heb je hem niet aangevraagd, negeer deze e-mail dan: je account blijft zoals het is.',
+    },
   ] as const)(
     'give the six digits alone in both parts of the $why email, in $language',
     async ({ why, language, subject, purpose, ...says }) => {

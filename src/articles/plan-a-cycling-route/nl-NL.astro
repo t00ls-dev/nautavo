@@ -1,0 +1,106 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="nl-NL" id="cycling-nl">
+  <h1>Een fietsroute plannen</h1>
+  <p>
+    Nautavo plant een route over echte wegen en laat zien wat je onderweg
+    tegenkomt: het weer op het moment dat je langs elke plek komt, de klimmen,
+    het wegdek en de passages. Deze gids neemt je mee bij het plannen van een
+    fietsroute, van het eerste punt tot het bestand op je fietscomputer. Zie
+    voor het bestand zelf
+    <a href="./create-a-gpx-file" data-page-link>een GPX-bestand maken</a>.
+  </p>
+  <h2>Plan de route</h2>
+  <p>
+    Open <a href="./plan" data-page-link>Nautavo</a> en voer de start en de
+    bestemming in: een adres, een breedte- en lengtegraad, of een punt op de
+    kaart. Voeg tussenstops toe waar de rit langs moet, sleep de lijn van de
+    route om een andere weg te nemen, en sleep de punten in de lijst om hun
+    volgorde te wijzigen. Heen en terug brengt de route terug naar de start, en
+    Omkeren draait de richting om. De route wordt na elke wijziging opnieuw
+    berekend.
+  </p>
+  <h2>Kies de voorkeuren voor wegen</h2>
+  <p>
+    Twee opties bepalen de route, en beide staan in het begin aan. Voorkeur voor
+    hoofdwegen geeft grote wegen voorrang en markeert de lokale stukken van 500
+    m of meer die overblijven; zet je dit uit, dan wordt de route er niet meer
+    naartoe gestuurd. Onverharde wegen vermijden laat de wegen weg die in
+    OpenStreetMap als onverhard staan, al kunnen het begin en het einde nog wel
+    op zo'n weg liggen; als het mijden ervan de route veel langer maakt, zegt
+    een melding hoeveel. Beide zijn voorkeuren, geen garanties.
+  </p>
+  <p>
+    Nautavo plant over straten en wegen, volgens de verkeersregels; het plant
+    niet over fietspaden of onverharde paden. Importeer voor een route daarover
+    een GPX-track die ergens anders is getekend: Nautavo houdt de vorm ervan.
+  </p>
+  <h2>Stel je snelheid en vertrek in</h2>
+  <p>
+    De tijden langs de route volgen uit de gemiddelde snelheid die je instelt,
+    zodat de aankomst en het moment waarop je langs elke plek komt bij je tempo
+    passen. Het vertrek begint bij het volgende hele of halve uur en schuift
+    vanzelf op; kies een datum en tijd om een rit op een andere dag te plannen,
+    tot 16 dagen vooruit.
+  </p>
+  <h2>Bekijk het weer wanneer je langskomt</h2>
+  <p>
+    Weer neemt op vaste afstanden punten van de route en toont voor elke plek de
+    verwachting voor het uur waarop je er bent: het weertype, de temperatuur, de
+    regen en de wind. De wind wordt met je richting daar vergeleken, dus elke
+    kaart zegt of je wind tegen, mee of van opzij hebt. Kaarten worden geel,
+    oranje of rood bij risico's zoals zware regen, onweer, zware windstoten, ijs
+    of extreme hitte. Valt een deel van de rit in het donker, dan zegt een
+    melding onder de reisregel dat, en de kleur Daglicht toont welke stukken.
+  </p>
+  <h2>Bekijk de hoogte en de klimmen</h2>
+  <p>
+    Hoogte toont het profiel van de route en de klimmen die erin zitten. De
+    kleur Helling, in Lagen en analyses, kleurt de route zelf: grijs voor vlakke
+    stukken onder 3%, oranje voor klimmen van 3 tot 8%, rood voor steilere en
+    blauw voor afdalingen. Een bestand met opgenomen hoogte gebruikt die
+    rechtstreeks.
+  </p>
+  <h2>Bekijk het wegdek en de passages</h2>
+  <p>
+    De kleur Wegdek kleurt de route op wegdek, met het aandeel van elk in de
+    legenda. De gegevens komen van OpenStreetMap: waar een weg geen wegdek op de
+    kaart heeft, gelden gewone wegen als verhard, dus een stuk dat als verhard
+    verschijnt, kan toch onverhard zijn. De kleur Passages toont de bruggen,
+    tunnels en veerboten langs de route, en tolpunten, hekken en grensovergangen
+    als pictogrammen op de lijn.
+  </p>
+  <h2>Neem de route mee</h2>
+  <ul>
+    <li>
+      Exporteer de volledige track als GPX, of een TCX- of FIT-route met een
+      waarschuwingspunt bij elke afslag voor een fietscomputer of horloge.
+    </li>
+    <li>
+      Route printen maakt een PDF-boekje voor A4-papier met de kaart, het
+      profiel, aanwijzingen stap voor stap en het weer.
+    </li>
+    <li>
+      Link kopiëren stuurt de route naar iemand, en Routeafbeelding tekent hem
+      voor sociale media.
+    </li>
+    <li>Opslaan bewaart hem met een naam op dit apparaat.</li>
+    <li>
+      Navigeren volgt de route op een telefoon. Het is nu experimenteel: het
+      draait in de browser, met het scherm aan en het tabblad open.
+    </li>
+  </ul>
+  <p>
+    De <a href="./help" data-page-link>help</a> zegt hoe je elk onderdeel
+    gebruikt, en
+    <a href="./compare-route-planners" data-page-link
+      >routeplanners vergeleken</a
+    >
+    laat zien hoe Nautavo zich tot andere apps verhoudt.
+  </p>
+  <h2>Veelgestelde vragen</h2>
+  <Faq questions={faq['nl-NL']} />
+</article>

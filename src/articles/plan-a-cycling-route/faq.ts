@@ -98,4 +98,36 @@ export const faq: Faq = {
         'Sí, con Navegar, que por ahora es experimental: funciona en el navegador y necesita la pantalla encendida y la pestaña abierta. Para recorridos largos, exporta la ruta a una app de navegación.',
     },
   ],
+  'nl-NL': [
+    {
+      question: 'Kan Nautavo een fietsroute plannen?',
+      answer:
+        'Ja. Het plant routes over straten en wegen, volgens de verkeersregels, met tijden op basis van de gemiddelde snelheid die je instelt. Het plant niet over fietspaden of onverharde paden; importeer daarvoor een GPX-track die ergens anders is getekend, en Nautavo houdt de vorm ervan.',
+    },
+    {
+      question: 'Hoe vermijd ik onverharde wegen?',
+      answer:
+        'Laat Onverharde wegen vermijden aan, zoals in het begin. Het vraagt om een route zonder de wegen die in OpenStreetMap als onverhard staan; als die berekening mislukt, kan de route er toch over gaan, en dat zegt de regel Let op. De kleur Wegdek toont wat er langs de route overblijft.',
+    },
+    {
+      question: 'Hoe zie ik de klimmen van een route?',
+      answer:
+        'Open Hoogte voor het profiel en de klimmen, of kies de kleur Helling in Lagen en analyses om ze op de lijn van de route te zien.',
+    },
+    {
+      question: 'Toont het de wind langs de route?',
+      answer:
+        'Ja. Elke weerkaart vergelijkt de verwachte wind met je richting op die plek en dat uur, en zegt of je wind tegen, mee of van opzij hebt.',
+    },
+    {
+      question: 'Kan ik de route naar mijn fietscomputer sturen?',
+      answer:
+        'Ja. Exporteer een TCX- of FIT-route met een waarschuwingspunt bij elke afslag, of GPX met de volledige track, en zet het bestand op het apparaat.',
+    },
+    {
+      question: 'Kan ik de route op mijn telefoon volgen?',
+      answer:
+        'Ja, met Navigeren, dat nu experimenteel is: het draait in de browser, met het scherm aan en het tabblad open. Exporteer de route voor lange ritten naar een navigatie-app.',
+    },
+  ],
 };

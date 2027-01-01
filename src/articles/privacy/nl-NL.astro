@@ -1,0 +1,199 @@
+<article lang="nl-NL" id="privacy-nl">
+  <h1>Privacy</h1>
+  <p>
+    Nautavo is een routeplanner die in je browser draait. Deze pagina zegt wat
+    op je apparaat blijft, wat het account bewaart, wat de app naar de diensten
+    stuurt die hij nodig heeft om te werken, en wat de telling van bezoeken
+    ziet.
+  </p>
+  <h2>Wat op je apparaat blijft</h2>
+  <ul>
+    <li>
+      De routes en favoriete plekken die je met een naam opslaat, in de opslag
+      van deze browser. Back-up opslaan, in Instellingen, kopieert ze naar een
+      bestand.
+    </li>
+    <li>
+      Je voorkeuren, zoals taal, eenheden en gemiddelde snelheid, de laatste
+      weergave van de kaart en het tijdstip van je laatste zoekopdracht.
+    </li>
+    <li>
+      Het e-mailadres waarmee je het laatst inlogde, zodat Mijn account het de
+      volgende keer kan invullen. Het blijft nadat je uitlogt, en verdwijnt
+      zodra deze browser bevestigt dat je het account hebt verwijderd, of als je
+      de gegevens van deze site erin wist. Verwijder je het account op een ander
+      apparaat, dan blijft het hier tot je die gegevens wist of met een ander
+      e-mailadres inlogt. Codes worden nooit bewaard.
+    </li>
+    <li>
+      Terwijl je navigeert, bewaart dit tabblad de route en de afgelegde
+      afstand, nooit je positie, tot de navigatie eindigt.
+    </li>
+    <li>
+      De tijden, hartslag en andere sensorwaarden van een opgenomen activiteit,
+      alleen zolang de pagina open is.
+    </li>
+  </ul>
+  <p>
+    Nautavo bewaart je opgeslagen routes alleen op een server als je bij een
+    account inlogt. De route- en zoekverzoeken die via de server lopen, blijven
+    alleen een paar uur of dagen in de cache van Cloudflare, zoals hieronder
+    staat, zonder gegevens over wie ze deed. Voor je inlogt, plaatst Nautavo
+    geen cookies. De eigen server geeft de app de globale regio van je
+    verbinding door, om de kaart bij jou in de buurt te openen, en legt die niet
+    vast; Dicht bij mij openen in Instellingen zet dit uit. De link van een
+    route bevat de punten, dus wie de link krijgt, ziet ze.
+  </p>
+  <h2 id="account-nl">Het account</h2>
+  <p>
+    Inloggen, in Mijn account, bewaart je opgeslagen routes en favoriete plekken
+    op de server van Nautavo, om ze tussen je apparaten te synchroniseren. Het
+    account is voor mensen van 18 jaar of ouder en heeft geen wachtwoord: je
+    logt in met een code die naar je e-mailadres wordt gestuurd.
+  </p>
+  <ul>
+    <li>
+      Wat het account bewaart: je e-mailadres, wanneer het account is gemaakt,
+      je opgeslagen routes en favoriete plekken zoals je apparaten ze sturen, en
+      voor een route of plek die je hebt verwijderd een markering met de datum,
+      zodat je andere apparaten die ook verwijderen.
+    </li>
+    <li>
+      Waar: in een Cloudflare D1-database, beheerd door de server van Nautavo
+      bij Cloudflare. De routes zijn niet end-to-end versleuteld: de server
+      bewaart ze zoals je apparaat ze stuurt en zou ze kunnen lezen.
+    </li>
+    <li>
+      Inloggen: een code is 10 minuten geldig. Een sessie duurt 30 dagen en
+      staat in een cookie van deze site, die alleen naar de accountadressen
+      wordt gestuurd; die is nodig om het account te laten werken en volgt
+      niets. De sessie bewaart je IP-adres en browser niet.
+    </li>
+    <li>
+      De e-mail met de code: Resend verstuurt die vanuit de Verenigde Staten,
+      onder zijn voorwaarden voor gegevensverwerking; het ontvangt je adres en
+      de code. De e-mail heeft geen tracking; het logo en het plaatje van Navi
+      komen van deze site, dezelfde bestanden voor iedereen.
+    </li>
+    <li>
+      De controle tegen misbruik: Cloudflare Turnstile controleert de browser
+      als Mijn account het inloggen toont of je een code stuurt, en ontvangt
+      daarvoor je IP-adres en signalen van de browser. De server beperkt hoeveel
+      codes en verzoeken van één adres of verbinding komen, in gegevens onder
+      een sleutel, nooit onder het leesbare adres of IP-adres.
+    </li>
+    <li>
+      Jij beslist: Mijn accountgegevens downloaden, bij Privacy in Mijn account,
+      downloadt alles wat het account bewaart. Uitloggen stopt de synchronisatie
+      op dat apparaat. Account verwijderen wist meteen het account en alles wat
+      het bewaart; de herstelkopieën van de database, die tot 7 dagen worden
+      bewaard, verlopen daarna. De routes op je apparaten blijven.
+    </li>
+    <li>
+      Het account dient alleen om je gegevens te synchroniseren. Het wordt nooit
+      verkocht, voor reclame gedeeld of gebruikt om je te identificeren in de
+      telling van bezoeken.
+    </li>
+  </ul>
+  <p>
+    Schrijf voor elk verzoek over je gegevens naar
+    <a href="mailto:privacy@nautavo.com">privacy@nautavo.com</a>.
+  </p>
+  <h2>Wat de app verstuurt om te werken</h2>
+  <p>
+    Om routes te berekenen, plekken te vinden, het weer te tonen en de kaart te
+    tekenen, stuurt de app verzoeken naar deze diensten. Elke dienst die hij
+    rechtstreeks vraagt, ontvangt het verzoek met je IP-adres, zoals elke dienst
+    op internet.
+  </p>
+  <ul>
+    <li>
+      Routes: de punten en opties van de route, een geïmporteerde track (om die
+      met de wegen te vergelijken) en, terwijl je navigeert, je positie op het
+      moment dat een nieuwe weg terug naar de geplande route nodig is, gaan naar
+      de eigen server van Nautavo, die ze op eigen naam aan OSRM en Valhalla
+      vraagt, zonder je IP-adres. Die server bewaart elk routeverzoek en het
+      antwoord tot 6 uur in de cache van Cloudflare, zonder gegevens over wie
+      het deed, zodat dezelfde route niet opnieuw wordt gevraagd, en houdt geen
+      logboek van verzoeken bij; de weg terug vanaf je positie wordt nooit
+      bewaard. Als dat mislukt, vraagt de app het OSRM of Valhalla één keer
+      rechtstreeks.
+    </li>
+    <li>
+      Zoeken: Photon ontvangt wat je in het veld van een punt typt en het midden
+      van de kaart, afgerond op ongeveer 11 km, zodat plekken in de buurt eerst
+      komen. Als de browser locatie toestaat, bepaalt ook je positie de volgorde
+      van de gevonden plekken, alleen op dit apparaat: ze wordt nooit naar een
+      zoekdienst gestuurd. Het adres dat je met Enter zoekt, met de regio van de
+      kaart afgerond op ongeveer 100 km, of met In een andere regio zoeken,
+      zonder die regio, en de plek van een punt dat je hebt verplaatst, gaan
+      naar de eigen server van Nautavo, die ze op eigen naam aan Nominatim
+      vraagt, zonder je IP-adres. Die server bewaart elke zoekopdracht en het
+      antwoord tot 7 dagen in de cache van Cloudflare, zonder gegevens over wie
+      die deed, zodat dezelfde zoekopdracht niet opnieuw wordt gevraagd, en
+      houdt geen logboek van verzoeken bij. Als dat mislukt, vraagt de app het
+      Nominatim één keer rechtstreeks.
+    </li>
+    <li>
+      Weer en hoogte: Open-Meteo ontvangt plekken langs de route en het tijdstip
+      waarop je er langskomt.
+    </li>
+    <li>
+      Kaart: OpenFreeMap en EOX (satellietbeelden) ontvangen de verzoeken voor
+      het gebied in beeld. De hoogtetegels van de kaart Topografisch lopen via
+      de eigen server van Nautavo, die ze op eigen naam bij Amazon S3 ophaalt,
+      zonder je IP-adres, en ze in de cache van Cloudflare bewaart, zonder
+      gegevens over wie erom vroeg; als dat mislukt, of als zijn aandeel tegels
+      voor die dag op is, vraagt de app de tegels voor de rest van het bezoek
+      rechtstreeks aan Amazon S3.
+    </li>
+  </ul>
+  <p>De eigen server van Nautavo legt de inhoud van verzoeken niet vast.</p>
+  <p>
+    De <a href="./help" data-page-link>help</a> legt uit wanneer elk verzoek
+    wordt gedaan en linkt naar de voorwaarden en het beleid van Nominatim,
+    Open-Meteo, OpenFreeMap en de FOSSGIS-routeservers.
+  </p>
+  <h2>Hoe bezoeken worden geteld</h2>
+  <p>
+    Nautavo telt bezoeken, en hoe vaak elke functie wordt gebruikt, met PostHog,
+    op zijn servers in de Europese Unie, zonder cookies en zonder je te
+    identificeren.
+  </p>
+  <ul>
+    <li>
+      Hiervoor wordt niets op je apparaat opgeslagen: geen cookies en niets in
+      de opslag van de browser.
+    </li>
+    <li>
+      PostHog onderscheidt bezoekers met een code die het op zijn servers
+      berekent uit het IP-adres en de browser, met een sleutel die elke dag
+      verandert en daarna wordt verwijderd. Dezelfde persoon telt elke dag als
+      een nieuwe bezoeker, en niemand kan van de ene dag op de andere worden
+      gevolgd.
+    </li>
+    <li>
+      Het ontvangt het adres van de pagina zonder de route (alleen de pagina en
+      de taal), de browser, het systeem, de grootte van scherm en venster, de
+      taal van de browser en de tijdzone, de site waar je vandaan kwam, en welke
+      functie is gebruikt: een berekende route, met het aantal punten als
+      bereik; een geïmporteerd of geëxporteerd bestand, met het formaat; een
+      route die is geprint of met een link gedeeld; een afgespeelde activiteit;
+      een gestarte navigatie; een gewijzigde voorkeur, met de naam en niet de
+      waarde; de gewijzigde taal; een account dat is ingelogd, uitgelogd,
+      geëxporteerd of verwijderd, zonder van wie.
+    </li>
+    <li>
+      Het ontvangt nooit coördinaten, namen van plekken, adressen, wat je bij
+      het zoeken typt, de lijn van de route, de datum of tijd van vertrek, je
+      opgeslagen routes en favoriete plekken of je e-mailadres. Het neemt geen
+      sessies, klikken of toetsaanslagen op.
+    </li>
+  </ul>
+  <h2>Wijzigingen</h2>
+  <p>
+    Wijzigingen op deze pagina staan in
+    <a href="./changelog" data-page-link>Wat is er nieuw</a>. De
+    <a href="./terms" data-page-link>gebruiksvoorwaarden</a> regelen de rest.
+  </p>
+</article>
