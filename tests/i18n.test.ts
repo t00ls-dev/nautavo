@@ -278,14 +278,7 @@ describe('the pages beside the app', () => {
         const own = words(file, language);
         expect(own, `${file} ${language}`).toHaveLength(english.length);
         expect(
-          [
-            ...new Set(
-              own.filter(
-                (text, i) =>
-                  text === english[i] && !sameInOne[language].includes(text),
-              ),
-            ),
-          ],
+          [...new Set(own.filter((text, i) => text === english[i]))],
           `${file} ${language}`,
         ).toEqual(['Nautavo']);
       }

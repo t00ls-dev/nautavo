@@ -51,8 +51,9 @@ const COURSE_NAME_LENGTH = 15;
 const CUE_NAME_LENGTH = 10;
 const ROUNDABOUT = /roundabout|rotary/;
 
+/** Composed first, so a cut never falls inside a decomposed Hangul syllable. */
 const cut = (text: string, length: number) =>
-  [...text].slice(0, length).join('').trim();
+  [...text.normalize('NFC')].slice(0, length).join('').trim();
 
 function cueType(kind: string | undefined, modifier: string | undefined) {
   if (!modifier || ROUNDABOUT.test(kind ?? '') || modifier === 'uturn')

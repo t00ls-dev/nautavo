@@ -348,9 +348,13 @@ export const fitTime = (ms: number) => Math.round((ms - FIT_EPOCH_MS) / 1000);
 /** Degrees as FIT semicircles. */
 export const semicircles = (degrees: number) =>
   Math.round(degrees / SEMICIRCLE);
+/**
+ * The bytes of a string field: composed, so a cut never falls inside a
+ * decomposed Hangul syllable.
+ */
+const utf8 = (text: string) => new TextEncoder().encode(text.normalize('NFC'));
 /** Bytes a string field needs: its UTF-8 and the terminating zero. */
-export const fitStringSize = (text: string) =>
-  new TextEncoder().encode(text).length + 1;
+export const fitStringSize = (text: string) => utf8(text).length + 1;
 
 /**
  * A FIT file of these messages, in order, little-endian, with the header
@@ -358,7 +362,6 @@ export const fitStringSize = (text: string) =>
  * with the same fields; at most 16 are kept, the oldest replaced first.
  */
 export function encodeFit(messages: FitMessage[]): Uint8Array<ArrayBuffer> {
-  const encoder = new TextEncoder();
   const chunks: Uint8Array[] = [];
   const locals: string[] = [];
   let next = 0,
@@ -396,11 +399,11 @@ export function encodeFit(messages: FitMessage[]): Uint8Array<ArrayBuffer> {
     message.fields.forEach((f, i) => {
       if (f[1] === 'string') {
         // Cut at a character, leaving room for the terminating zero.
-        const chars = [...f[2]];
-        let bytes = encoder.encode(f[2]);
+        const chars = [...f[2].normalize('NFC')];
+        let bytes = utf8(f[2]);
         while (bytes.length >= f[3]) {
           chars.pop();
-          bytes = encoder.encode(chars.join(''));
+          bytes = utf8(chars.join(''));
         }
         data.set(bytes, at);
       } else if (f[1] === 'sint32') view.setInt32(at, f[2], true);

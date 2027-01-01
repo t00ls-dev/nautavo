@@ -195,6 +195,7 @@ describe('voice announcements', () => {
       '90미터 앞에서 회전교차로를 빠져나가세요.',
     ],
     ['In 90 meters, exit 12.', '90미터 앞에서 12번 출구로 나가세요.'],
+    ['In 90 meters, take the ferry.', '90미터 앞에서 페리를 이용하세요.'],
     ['In 90 meters, you reach 항구.', '90미터 뒤 항구에 도착합니다.'],
     ['In 90 meters, you reach Stop 2.', '90미터 뒤 2번 경유지에 도착합니다.'],
     [

@@ -92,7 +92,7 @@ export const faq: Faq = {
     {
       question: '경로의 날씨를 보여 주는 것은 무엇인가요?',
       answer:
-        'Nautavo는 각 장소를 지나는 시간의 예보를, Komoot는 경로의 날씨를 보여 줍니다. Ride with GPS는 경로의 바람 예보와 날씨 알림를, Plotaroute는 한 장소의 예보를 보여 줍니다.',
+        'Nautavo는 각 장소를 지나는 시간의 예보를, Komoot는 경로의 날씨를 보여 줍니다. Ride with GPS는 경로의 바람 예보와 날씨 알림을, Plotaroute는 한 장소의 예보를 보여 줍니다.',
     },
     {
       question: 'GPX로 내보낼 수 있는 경로 플래너는 무엇인가요?',

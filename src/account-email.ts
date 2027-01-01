@@ -174,7 +174,7 @@ function codeEmail(
 @media (hover:hover) and (pointer:fine){.n-code{-webkit-user-select:all;user-select:all;-moz-user-select:text}}
 </style>
 </head>
-<body style="margin:0;padding:0;background:${PAGE};font-family:${FONT}">
+<body style="margin:0;padding:0;background:${PAGE};font-family:${FONT}${language === 'ko-KR' ? ';word-break:keep-all' : ''}">
 <div style="display:none;max-height:0;overflow:hidden">${text.expiry} ${text.lead}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAGE}"><tr><td align="center" style="padding:24px 8px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;font-family:${FONT};background:#ffffff;border:1px solid ${LINE};border-radius:20px">
