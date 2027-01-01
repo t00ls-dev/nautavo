@@ -14,7 +14,7 @@ import { translate, type Words } from '../../dictionary';
  */
 const nl: Record<string, string> = {
   // The titles and the descriptions of the pages (src/seo.ts).
-  'Nautavo: Route Planner & GPX Export': 'Nautavo: routeplanner en GPX-export',
+  'Nautavo: Route Planner & GPX Export': 'Nautavo: Routeplanner en GPX-export',
   'Plan routes on real roads, import GPX, FIT or TCX, replay activities, check weather, elevation, surface and crossings, then print, share or download GPX.':
     'Plan routes over echte wegen, importeer GPX, FIT of TCX, bekijk activiteiten, weer, hoogte, wegdek en passages, en print, deel of download de GPX.',
   'Nautavo: Route Planner': 'Nautavo: Routeplanner',
@@ -25,7 +25,7 @@ const nl: Record<string, string> = {
     'Nautavo: Help bij routes plannen en GPX',
   'Learn to plan and edit routes, import GPX, FIT and TCX, replay activities, read weather, elevation, surface and crossings, print, navigate and share routes.':
     'Leer routes plannen en bewerken, GPX, FIT en TCX importeren, activiteiten afspelen, weer, hoogte en wegdek lezen, printen, navigeren en delen.',
-  "Nautavo: What's New": 'Nautavo: Wat is er nieuw',
+  "Nautavo: What's New": 'Nautavo: Nieuws',
   'See what changed lately in Nautavo: the main new features and improvements in the route planner and GPX export, newest first, with the earlier months.':
     'Bekijk wat er onlangs is veranderd in Nautavo: de belangrijkste nieuwe functies en verbeteringen, de nieuwste eerst, met de eerdere maanden.',
   "Nautavo: What's New in December 2026": 'Nautavo: Nieuw in december 2026',
@@ -35,7 +35,7 @@ const nl: Record<string, string> = {
   'The main changes in Nautavo in November 2026: the first version, navigation, favorite places, recorded activities, the printed route, crossings and more.':
     'De belangrijkste wijzigingen van november 2026: de eerste versie, navigatie, favoriete plekken, opgenomen activiteiten, de geprinte route en passages.',
   'Nautavo: A Komoot Alternative for Route Planning':
-    'Nautavo: een Komoot-alternatief om routes te plannen',
+    'Nautavo: Een Komoot-alternatief om routes te plannen',
   'Compare Nautavo and Komoot side by side: route planning, GPX, FIT and TCX import, weather, elevation, printing, navigation, and how to switch.':
     'Vergelijk Nautavo en Komoot naast elkaar: routes plannen, GPX, FIT en TCX importeren, weer, hoogte, printen, navigatie en hoe je overstapt.',
   'Nautavo: Route Planners Compared': 'Nautavo: Routeplanners vergeleken',
@@ -52,10 +52,10 @@ const nl: Record<string, string> = {
     'Wat Nautavo op je apparaat en in je account bewaart, wat het naar route-, zoek-, weer- en kaartdiensten stuurt, en hoe bezoeken worden geteld.',
   'Nautavo: Terms of Use': 'Nautavo: Gebruiksvoorwaarden',
   'The terms for using Nautavo: a route planner offered as it is, the account and its sync, map data and services, and the traffic rules on the way.':
-    'De voorwaarden voor het gebruik van Nautavo: een routeplanner zoals hij is, het account en de synchronisatie, kaartgegevens en verkeersregels.',
+    'De voorwaarden voor het gebruik van Nautavo: een routeplanner, aangeboden zoals hij is, het account en de synchronisatie, kaartgegevens en verkeersregels.',
   Navigate: 'Navigeren',
   'Start navigation': 'Navigatie starten',
-  'End navigation': 'Navigatie beëindigen',
+  'End navigation': 'Navigatie stoppen',
   End: 'Stoppen',
   // A waypoint of a file without a name.
   Stop: 'Tussenstop',
@@ -260,7 +260,7 @@ const nl: Record<string, string> = {
   'Light drizzle': 'Lichte motregen',
   'Moderate drizzle': 'Matige motregen',
   'Dense drizzle': 'Dichte motregen',
-  'Freezing drizzle': 'IJzel (motregen)',
+  'Freezing drizzle': 'Aanvriezende motregen',
   'Light rain': 'Lichte regen',
   'Moderate rain': 'Matige regen',
   'Freezing rain': 'IJzel',
@@ -422,7 +422,8 @@ const nl: Record<string, string> = {
     'Minder dan een minuut geleden is er al een code naar dit adres gestuurd.',
   'Code sent.': 'Code verstuurd.',
   'Download my account data': 'Mijn accountgegevens downloaden',
-  'Keep a copy before deleting': 'Bewaar een kopie voor je verwijdert',
+  'Keep a copy before deleting':
+    'Bewaar een kopie voor je het account verwijdert',
   'Sign out': 'Uitloggen',
   'Routes stay on this device': 'Routes blijven op dit apparaat',
   'Sync now': 'Nu synchroniseren',
@@ -575,9 +576,9 @@ const nl: Record<string, string> = {
   'Add a stop': 'Een tussenstop toevoegen',
   'Drag to add a stop': 'Sleep om een tussenstop toe te voegen',
   'Add a stop here': 'Hier een tussenstop toevoegen',
-  'Remove start': 'Start verwijderen',
-  'Remove stop': 'Tussenstop verwijderen',
-  'Remove destination': 'Bestemming verwijderen',
+  'Remove start': 'Start wissen',
+  'Remove stop': 'Tussenstop wissen',
+  'Remove destination': 'Bestemming wissen',
   'Move point': 'Punt verplaatsen',
   'Drag here to remove': 'Sleep hierheen om te verwijderen',
   'Release to remove': 'Laat los om te verwijderen',
@@ -628,7 +629,7 @@ const nl: Record<string, string> = {
   '1 point past the 50-point limit was not imported.':
     '1 punt boven de limiet van 50 is niet geïmporteerd.',
   'Track aligned to the roads.': 'Track op de wegen gelegd.',
-  'Keep the recorded track': 'De opgenomen track houden',
+  'Keep the recorded track': 'De opgenomen track behouden',
   'Recorded track restored.': 'Opgenomen track hersteld.',
   'This route cannot be followed exactly in 1 place:':
     'Deze route kan op 1 plek niet precies worden gevolgd:',
@@ -654,7 +655,7 @@ const nl: Record<string, string> = {
   'More actions': 'Meer acties',
   'Route summary': 'Routeoverzicht',
   'Route details': 'Routedetails',
-  "What's new": 'Wat is er nieuw',
+  "What's new": 'Nieuws',
   Import: 'Importeren',
   'Copy route link': 'Routelink kopiëren',
   'Copy link': 'Link kopiëren',
@@ -707,7 +708,7 @@ const nl: Record<string, string> = {
   'OSRM returned an invalid route.': 'OSRM gaf een ongeldige route.',
   'Valhalla returned an invalid route.': 'Valhalla gaf een ongeldige route.',
   'No driving route connects these points.':
-    'Geen route met de auto verbindt deze punten.',
+    'Met de auto is er geen route tussen deze punten.',
   'Use an HTTP(S) server URL without credentials, query or hash.':
     'Gebruik een HTTP(S)-server-URL zonder inloggegevens, query of hash.',
   'Use HTTPS for a server accessed from this site.':
@@ -845,7 +846,7 @@ const nl: Record<string, string> = {
   'The meeting point and where the route ends':
     'Het ontmoetingspunt en waar de route eindigt',
   'Hide them to keep 500 m around each private':
-    'Verberg ze om 500 m rond elk privé te houden',
+    'Verberg ze om 500 m rond beide privé te houden',
   'Weather on the way': 'Weer onderweg',
   'The forecast Weather shows for this departure':
     'De verwachting die Weer voor dit vertrek toont',
@@ -900,7 +901,7 @@ const nl: Record<string, string> = {
     'Download van de afbeelding gestart. De kaart ontbreekt of is onvolledig.',
   'Image shared. Its map is missing or incomplete.':
     'Afbeelding gedeeld. De kaart ontbreekt of is onvolledig.',
-  'Moving time': 'Tijd in beweging',
+  'Moving time': 'Bewegingstijd',
   'Heart rate': 'Hartslag',
   Cadence: 'Cadans',
   Power: 'Vermogen',
@@ -916,7 +917,7 @@ const nl: Record<string, string> = {
   'Pwr.': 'Verm.',
   'Alt.': 'Hgt.',
   Clock: 'Klok',
-  'Time of day': 'Tijd van de dag',
+  'Time of day': 'Tijdstip',
   Altitude: 'Hoogte',
   'Highest point': 'Hoogste punt',
   'Max. speed': 'Max. snelheid',
@@ -948,7 +949,7 @@ const nl: Record<string, string> = {
   'Directions are not available for this route':
     'Aanwijzingen zijn niet beschikbaar voor deze route',
   'Loads the directions, as the Itinerary does':
-    'Laadt de aanwijzingen, net als Aanwijzingen',
+    'Laadt de aanwijzingen, net als het tabblad Aanwijzingen',
   'Drawing the maps…': 'Kaarten tekenen…',
   'Loading directions…': 'Aanwijzingen laden…',
   'PDF made without turns: directions are not available now.':
@@ -1055,6 +1056,7 @@ const nl: Record<string, string> = {
     'Tik op Let op in het paneel om het mee te nemen',
   'Surface, crossings and shoulders are printed once loaded on the map.':
     'Wegdek, passages en vluchtstroken worden geprint zodra ze op de kaart zijn geladen.',
+  Experimental: 'Experimenteel',
 };
 const patterns: Words['patterns'] = [
   [/^Edit favorite: (.+)$/, (name) => `Favoriet bewerken: ${name}`],
@@ -1130,12 +1132,12 @@ const patterns: Words['patterns'] = [
   [
     /^In (.+ (?:meters|kilometers|feet|miles)), (.+?)(?: onto (.+))?\.$/,
     (d, instruction, road) =>
-      `${spokenInstruction(instruction, `over ${spokenDistance(d)}`)}${road ? ` naar ${road}` : ''}.`,
+      `${spokenInstruction(instruction, `over ${spokenDistance(d)}`)}${onto(instruction, road)}.`,
   ],
   [
     /^(.+?)(?: onto (.+))? now\.$/,
     (instruction, road) =>
-      `${spokenInstruction(instruction, 'nu')}${road ? ` naar ${road}` : ''}.`,
+      `${spokenInstruction(instruction, 'nu')}${onto(instruction, road)}.`,
   ],
   [
     /^Contains modified Copernicus Sentinel data (2016 & 2017|2025)$/,
@@ -1169,7 +1171,7 @@ const patterns: Words['patterns'] = [
   [
     /^(Steep|Unpaved) (in|for) ([\d.,].*)$/,
     (kind, when, distance) =>
-      `${kind === 'Steep' ? 'Steil' : 'Onverhard'} ${when === 'in' ? 'over' : 'gedurende'} ${distance}`,
+      `${when === 'in' ? 'Over' : 'Nog'} ${distance} ${kind === 'Steep' ? 'steil' : 'onverhard'}`,
   ],
   [
     /^(\d+) steep grades?$/,
@@ -1337,7 +1339,7 @@ const patterns: Words['patterns'] = [
   [/^Roundabout, exit (\d+)$/, (n) => `Rotonde, ${n}e afslag`],
   [
     /^Weather sampled at (\d+) of (\d+) stops\.$/,
-    (a, b) => `Weer bekeken bij ${a} van ${b} tussenstops.`,
+    (a, b) => `Weer bekeken bij ${a} van ${b} routepunten.`,
   ],
   [/^Point (\d+)$/, (n) => `Punt ${n}`],
   [
@@ -1347,7 +1349,7 @@ const patterns: Words['patterns'] = [
   [
     /^(\d+) more samples? here(, none worse)?$/,
     (n, none) =>
-      `Nog ${n} ${n === '1' ? 'meting' : 'metingen'} hier${none ? ', geen slechter' : ''}`,
+      `Nog ${n} ${n === '1' ? 'meting' : 'metingen'} hier${none ? ', geen slechtere' : ''}`,
   ],
   [/^(\d+) of (\d+) with alerts$/, (a, b) => `${a} van ${b} met waarschuwing`],
   [
@@ -1361,7 +1363,7 @@ const patterns: Words['patterns'] = [
   [
     /^(Route ready\. )?Off the road: (.*?)\.( The route uses the nearest road\.)?$/,
     (ready, p, nearest) =>
-      `${ready ? 'Route klaar. ' : ''}Niet aan de weg: ${p}.${nearest ? ' De route gebruikt de dichtstbijzijnde weg.' : ''}`,
+      `${ready ? 'Route klaar. ' : ''}Niet aan de weg: ${p.replaceAll('point ', 'punt ')}.${nearest ? ' De route gebruikt de dichtstbijzijnde weg.' : ''}`,
   ],
   [
     /^Route imported, without (\d+) points? of the file\. Edits recalculate only the changed sections\.$/,
@@ -1407,8 +1409,14 @@ const patterns: Words['patterns'] = [
 /** A time of the day, or a date with it, as when something happens. */
 const moment = (time: string) =>
   /^\d{1,2}:/.test(time) ? `om ${time}` : `op ${time}`;
+/** The road a maneuver leads to, or goes on along: "naar Kerkstraat", "op N201". */
+const onto = (instruction: string, road: string | undefined) =>
+  road
+    ? ` ${/^(?:continue|straight)$/i.test(instruction) ? 'op' : 'naar'} ${road}`
+    : '';
 /** How long to wait, with the no-break space that goes before the unit. */
-const wait = (n: string, unit: string) => `${n}\u00a0${unit.trim()}`;
+const wait = (n: string, unit: string) =>
+  `${n}\u00a0${unit.trim() === 'h' ? 'uur' : unit.trim()}`;
 /** A spoken distance: units stay singular after a number in Dutch. */
 function spokenDistance(distance: string): string {
   const words: Record<string, string> = {
@@ -1420,8 +1428,11 @@ function spokenDistance(distance: string): string {
   return distance.replace(/[a-z]+$/, (w) => words[w] ?? w);
 }
 /** What a spoken arrival reaches, with the article of what the app named. */
-const spokenStop = (stop: string) =>
-  stop === 'Return to start' ? 'weer de start' : translate(stop, 'nl-NL');
+function spokenStop(stop: string): string {
+  if (stop === 'Return to start') return 'weer de start';
+  if (stop === 'Stop') return 'een tussenstop';
+  return translate(stop, 'nl-NL');
+}
 const ORDINALS = [
   'eerste',
   'tweede',
@@ -1448,7 +1459,8 @@ function spokenInstruction(instruction: string, when: string): string {
         `Sla ${when} ${how ? `${how.toLowerCase()} ` : ''}${side.toLowerCase()}af`,
     ],
     [/^Rechtdoor(?: blijven gaan)?$/, () => `Ga ${when} rechtdoor`],
-    [/^Doorgaan$/, () => `Rijd ${when} door`],
+    [/^Doorgaan$/, () => `Ga ${when} verder`],
+    [/^Neem de veerboot$/, () => `Neem ${when} de veerboot`],
     [/^Keren$/, () => `Keer ${when} om`],
     [
       /^(Links|Rechts) aanhouden$/,

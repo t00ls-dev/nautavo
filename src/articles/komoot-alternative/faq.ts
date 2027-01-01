@@ -102,7 +102,7 @@ export const faq: Faq = {
     {
       question: 'Is Nautavo een alternatief voor Komoot?',
       answer:
-        'Voor het plannen wel: het maakt routes over echte wegen, importeert GPX, FIT en TCX, exporteert GPX, TCX en FIT, en toont weer, hoogte, wegdek en passages onderweg. Voor navigatie met stem en offline kaarten is de app van Komoot de betere keuze.',
+        'Voor het plannen wel: het maakt routes over echte wegen, importeert GPX, FIT en TCX, exporteert GPX, TCX en FIT, en toont weer, hoogte, wegdek en passages onderweg. Voor gesproken navigatie en offline kaarten is de app van Komoot de betere keuze.',
     },
     {
       question: 'Hoe breng ik mijn routes van Komoot naar Nautavo?',
@@ -120,7 +120,7 @@ export const faq: Faq = {
         'Routes over straten en wegen. De aanwijzingen volgen de verkeersregels, en de tijden volgen uit de gemiddelde snelheid die je instelt, zodat het plan bij je eigen tempo past.',
     },
     {
-      question: 'Heeft Nautavo navigatie met stem?',
+      question: 'Heeft Nautavo gesproken navigatie?',
       answer:
         'Ja, als experimentele functie die in de browser draait. Het scherm moet aan zijn en het tabblad open, omdat browsers je anders niet meer volgen. Exporteer de route voor lange tochten naar een navigatie-app of een gps-apparaat.',
     },

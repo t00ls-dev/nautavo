@@ -60,7 +60,7 @@ Along a route, Nautavo shows the weather at the time you pass each place, the el
 - [Home](https://nautavo.com/?lang=nl-NL)
 - [Nautavo](https://nautavo.com/plan?lang=nl-NL): de routeplanner
 - [Help](https://nautavo.com/help?lang=nl-NL)
-- [Wat is er nieuw](https://nautavo.com/changelog?lang=nl-NL)
+- [Nieuws](https://nautavo.com/changelog?lang=nl-NL)
 - [Nieuw in december 2026](https://nautavo.com/changelog-2026-12?lang=nl-NL)
 - [Nieuw in november 2026](https://nautavo.com/changelog-2026-11?lang=nl-NL)
 - [Nautavo en Komoot](https://nautavo.com/komoot-alternative?lang=nl-NL)

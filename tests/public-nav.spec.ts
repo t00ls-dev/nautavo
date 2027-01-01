@@ -31,7 +31,7 @@ const TEXT_PLACES: Record<Language, string[]> = {
   'en-US': ['Help', "What's new"],
   'pt-BR': ['Ajuda', 'Novidades'],
   es: ['Ayuda', 'Novedades'],
-  'nl-NL': ['Help', 'Wat is er nieuw'],
+  'nl-NL': ['Help', 'Nieuws'],
 };
 const MORE: Record<Language, string> = {
   'en-US': 'More',

@@ -55,7 +55,7 @@ const WORDS = {
     saved: ['Nautavo: Guardados', 'Guardados'],
   },
   'nl-NL': {
-    plan: ['Nautavo: routeplanner en GPX-export', 'Route plannen'],
+    plan: ['Nautavo: Routeplanner en GPX-export', 'Route plannen'],
     saved: ['Nautavo: Opgeslagen', 'Opgeslagen'],
   },
 } as const;
@@ -143,6 +143,12 @@ for (const { how, language, locale, query, kept } of [
   { how: 'of the device', language: 'pt-BR', locale: 'pt-BR', query: '' },
   { how: 'of its address', language: 'es', locale: 'en-US', query: '?lang=es' },
   { how: 'of the device', language: 'es', locale: 'es-MX', query: '' },
+  {
+    how: 'of its address',
+    language: 'nl-NL',
+    locale: 'en-US',
+    query: '?lang=nl-NL',
+  },
   {
     how: 'chosen before',
     language: 'en-US',

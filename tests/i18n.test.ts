@@ -229,8 +229,8 @@ describe('the registry of languages', () => {
 /** Words one language alone shares with English. */
 const sameInOne: Record<TranslatedLanguage, string[]> = {
   // The saved routes and favorites file.
-  'pt-BR': ['Backup'],
-  es: ['General', 'Color'],
+  'pt-BR': ['Backup', 'Experimental'],
+  es: ['General', 'Color', 'Experimental'],
   'nl-NL': [
     'Start',
     'Station',
@@ -424,8 +424,6 @@ describe('translation coverage', () => {
     // Automatic units: the same short word in every language.
     'Auto (km)',
     'Auto (°C)',
-    // The navigation notice's tag: the same word in every language.
-    'Experimental',
     'km',
     'mi',
     'Celsius',
@@ -623,6 +621,16 @@ describe('in Spanish', () => {
 
 describe('in Dutch', () => {
   it.each([
+    [
+      'Off the road: point 3 (1,2 km), point 5 (800 m). The route uses the nearest road.',
+      'Niet aan de weg: punt 3 (1,2 km), punt 5 (800 m). De route gebruikt de dichtstbijzijnde weg.',
+    ],
+    ['Steep for 1 km', 'Nog 1 km steil'],
+    ['Unpaved in 300 m', 'Over 300 m onverhard'],
+    [
+      'Too many attempts. Try again in 1 h.',
+      'Te veel pogingen. Probeer het over 1\u00a0uur opnieuw.',
+    ],
     ['7 points', '7 punten'],
     ['1 local road section · 0.8 km', '1 stuk lokale weg · 0.8 km'],
     ['3 local road sections · 6,2 km', '3 stukken lokale weg · 6,2 km'],

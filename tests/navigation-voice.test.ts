@@ -188,10 +188,18 @@ describe('voice announcements', () => {
     ],
     ['In 90 meters, leave roundabout.', 'Verlaat over 90 meter de rotonde.'],
     ['In 90 meters, exit 12.', 'Neem over 90 meter afrit 12.'],
+    ['In 400 meters, continue onto N201.', 'Ga over 400 meter verder op N201.'],
+    ['Continue now.', 'Ga nu verder.'],
+    ['In 400 meters, take the ferry.', 'Neem over 400 meter de veerboot.'],
+    ['Take the ferry now.', 'Neem nu de veerboot.'],
     ['In 90 meters, you reach Utrecht.', 'Over 90 meter bereik je Utrecht.'],
     [
       'In 90 meters, you reach Stop 2.',
       'Over 90 meter bereik je Tussenstop 2.',
+    ],
+    [
+      'In 90 meters, you reach Stop.',
+      'Over 90 meter bereik je een tussenstop.',
     ],
     [
       'In 90 meters, you reach Return to start.',

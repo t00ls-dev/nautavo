@@ -6,7 +6,7 @@ export const home: Record<string, string> = {
   'See the whole route before you leave':
     'Bekijk de hele route voor je vertrekt',
   'Plan your way on the map and know the climbs, the weather and the road conditions beforehand.':
-    'Plan je weg op de kaart en ken vooraf de klimmen, het weer en de staat van de wegen.',
+    'Plan je route op de kaart en weet vooraf welke klimmen, welk weer en welke wegen je te wachten staan.',
   'See an example': 'Bekijk een voorbeeld',
   'Fictional place: station to lighthouse, 20.8 mi':
     'Verzonnen plek: van station naar vuurtoren, 33,5 km',
@@ -41,7 +41,7 @@ export const home: Record<string, string> = {
   'Start from a route you have': 'Begin met een route die je hebt',
   'Open the file you received or recorded and check the way and the climbs.':
     'Open het bestand dat je hebt gekregen of opgenomen en bekijk de weg en de klimmen.',
-  'Look back at how it went': 'Kijk terug hoe het ging',
+  'Look back at how it went': 'Kijk terug op hoe het ging',
   'Replay a recorded activity on the map, from start to finish.':
     'Speel een opgenomen activiteit af op de kaart, van begin tot eind.',
   'Keep it for next time': 'Bewaar hem voor de volgende keer',
@@ -50,7 +50,7 @@ export const home: Record<string, string> = {
   'Plan your next route': 'Plan je volgende route',
   'Open the map and see the weather, climbs and surface before you leave.':
     'Open de kaart en bekijk het weer, de klimmen en het wegdek voor je vertrekt.',
-  "What's new": 'Wat is er nieuw',
+  "What's new": 'Nieuws',
   'Compare route planners': 'Routeplanners vergelijken',
   Help: 'Help',
   'Help page': 'Helppagina',

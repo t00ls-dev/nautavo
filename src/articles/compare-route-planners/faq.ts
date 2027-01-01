@@ -87,7 +87,7 @@ export const faq: Faq = {
     {
       question: 'Welke routeplanner is de beste?',
       answer:
-        'Dat hangt af van wat je nodig hebt. Om in de browser te plannen, het weer, de hoogte, het wegdek en de passages langs de route te zien en hem mee te nemen als bestand, print of link: Nautavo. Voor navigatie met stem en offline kaarten: Komoot of Ride with GPS. Voor training en een sociale feed: Strava. Voor veel bewerkingsgereedschap op een website: Plotaroute.',
+        'Dat hangt af van wat je nodig hebt. Om in de browser te plannen, het weer, de hoogte, het wegdek en de passages langs de route te zien en hem mee te nemen als bestand, print of link: Nautavo. Voor gesproken navigatie en offline kaarten: Komoot of Ride with GPS. Voor training en een sociale feed: Strava. Voor veel bewerkingsgereedschap op een website: Plotaroute.',
     },
     {
       question: 'Welke tonen het weer langs de route?',
@@ -105,9 +105,9 @@ export const faq: Faq = {
         'Alle vijf plannen routes op een website. Nautavo draait volledig in de browser, ook de navigatie; de andere navigeren in hun mobiele apps.',
     },
     {
-      question: 'Welke routeplanners hebben navigatie met stem?',
+      question: 'Welke routeplanners hebben gesproken navigatie?',
       answer:
-        'Komoot, Ride with GPS en Plotaroute (in bèta) in hun apps, en Strava voor hardlopen, wandelen en trektochten. In Nautavo is ze experimenteel en draait ze in de browser.',
+        'Komoot, Ride with GPS en Plotaroute (in bèta) in hun apps, en Strava voor hardlopen, wandelen en trektochten. In Nautavo is die experimenteel en draait die in de browser.',
     },
   ],
 };

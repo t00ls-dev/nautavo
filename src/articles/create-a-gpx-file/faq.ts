@@ -112,7 +112,7 @@ export const faq: Faq = {
     {
       question: 'Bevat het GPX-bestand de hoogte?',
       answer:
-        'Ja, als de pagina die heeft: de hoogte die in een geïmporteerd bestand is opgenomen, of het profiel dat wordt geladen als je Hoogte opent. Open Hoogte voor je downloadt om haar mee te nemen.',
+        'Ja, als de pagina die heeft: de hoogte die in een geïmporteerd bestand is opgenomen, of het profiel dat wordt geladen als je Hoogte opent. Open Hoogte voor je downloadt om die mee te nemen.',
     },
     {
       question: 'Kan ik een FIT- of TCX-bestand omzetten naar GPX?',
