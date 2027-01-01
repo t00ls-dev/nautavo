@@ -54,6 +54,30 @@ const ROUNDABOUT = /roundabout|rotary/;
 const cut = (text: string, length: number) =>
   [...text].slice(0, length).join('').trim();
 
+const characters = (text: string) => [...text].length;
+const graphemes = new Intl.Segmenter();
+
+/**
+ * A cue name too long for `limit` (measured by `size`) that ends in a number,
+ * as "Stop 12" does, cut before the number, so stops stay apart; whole
+ * letters only, with their marks. Any other name comes back as it is, for the
+ * format to cut.
+ */
+function keepNumber(
+  name: string,
+  limit: number,
+  size: (text: string) => number,
+) {
+  const number = /\s+\p{Nd}+$/u.exec(name)?.[0];
+  if (!number || size(name) <= limit) return name;
+  let words = '';
+  for (const { segment } of graphemes.segment(name.slice(0, -number.length))) {
+    if (size(words + segment + number) > limit) break;
+    words += segment;
+  }
+  return (words.trimEnd() + number).trim();
+}
+
 function cueType(kind: string | undefined, modifier: string | undefined) {
   if (!modifier || ROUNDABOUT.test(kind ?? '') || modifier === 'uturn')
     return 'Generic';
@@ -195,7 +219,7 @@ export function generateTcx(
   const tag = escapeXml;
   const coursePoints = cues.map(
     (cue) =>
-      `<CoursePoint><Name>${tag(cut(cue.name, CUE_NAME_LENGTH))}</Name><Time>${when(cue.distance)}</Time>${position(cue.coord)}<PointType>${cue.type}</PointType><Notes>${tag(cue.notes)}</Notes></CoursePoint>`,
+      `<CoursePoint><Name>${tag(cut(keepNumber(cue.name, CUE_NAME_LENGTH, characters), CUE_NAME_LENGTH))}</Name><Time>${when(cue.distance)}</Time>${position(cue.coord)}<PointType>${cue.type}</PointType><Notes>${tag(cue.notes)}</Notes></CoursePoint>`,
   );
   return `<?xml version="1.0" encoding="UTF-8"?>\n<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Courses><Course><Name>${tag(cut(name, COURSE_NAME_LENGTH))}</Name><Lap><TotalTimeSeconds>${Math.round(course.seconds)}</TotalTimeSeconds><DistanceMeters>${course.total.toFixed(1)}</DistanceMeters><BeginPosition><LatitudeDegrees>${first[0]}</LatitudeDegrees><LongitudeDegrees>${first[1]}</LongitudeDegrees></BeginPosition><EndPosition><LatitudeDegrees>${last[0]}</LatitudeDegrees><LongitudeDegrees>${last[1]}</LongitudeDegrees></EndPosition><Intensity>Active</Intensity></Lap>${tracks.join('')}${coursePoints.join('')}</Course></Courses></TrainingCenterDatabase>\n`;
 }
@@ -302,7 +326,13 @@ export function generateFit(
           [3, 'sint32', lon(cue.coord)],
           [4, 'uint32', centimeters(cue.distance)],
           [5, 'enum', FIT_CUE_TYPES[cue.type]],
-          [6, 'string', cue.name, FIT_CUE_BYTES],
+          [
+            6,
+            'string',
+            // `fitStringSize` counts the terminating zero, as the limit does.
+            keepNumber(cue.name, FIT_CUE_BYTES, fitStringSize),
+            FIT_CUE_BYTES,
+          ],
         ],
       });
     }
