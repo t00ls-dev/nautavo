@@ -17,6 +17,7 @@ import {
   type Activity,
 } from '../src/activity';
 import { activityZones } from '../src/activity-colorings';
+import { clockReading } from '../src/activity-values';
 import { Fit, le, semi, type Field } from './fit-fixture';
 import {
   ACTIVITY_START,
@@ -399,3 +400,21 @@ describe('activity charts and colorings (#156)', () => {
     );
   });
 });
+
+it.each([
+  ['en-US', 'AM', false],
+  ['ko-KR', '오전', true],
+  ['ja-JP', '', false],
+  ['ja-JP-u-hc-h12', '午前', true],
+  ['zh-Hant', '上午', true],
+])(
+  'puts the day period of the replay clock where %s writes it',
+  (locale, period, periodFirst) => {
+    const time = new Date(2026, 10, 20, 9, 41).getTime();
+    expect(clockReading(time, locale)).toEqual({
+      number: '09:41',
+      period,
+      periodFirst,
+    });
+  },
+);
