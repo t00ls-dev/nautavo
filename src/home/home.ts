@@ -1,18 +1,9 @@
-import {
-  askedLanguage,
-  isTranslated,
-  otherParameters,
-  preferredLanguage,
-  setLanguage,
-  t,
-  withLanguage,
-} from '../language';
-import { readPageWords } from '../page-words';
-import { updateSeo } from '../seo';
+import { askedLanguage, otherParameters, withLanguage } from '../language';
+import { takeText } from '../page-text';
 import W from './world';
 import { homeImage } from './images';
 
-function home() {
+async function home() {
   const $ = <T extends Element = HTMLElement>(selector: string) =>
     document.querySelector<T>(selector)!;
   const all = <T extends Element = HTMLElement>(selector: string) => [
@@ -23,24 +14,18 @@ function home() {
     window.location.replace('/plan' + address.search + address.hash);
     return;
   }
+  await takeText('.skip, header, main, footer');
+  const lang = document.documentElement.lang;
   const asked = askedLanguage();
-  const lang = asked ?? preferredLanguage();
-  readPageWords(lang);
-  updateSeo(lang, 'home');
   all<HTMLAnchorElement>('a[href^="/"]').forEach((link) => {
     link.search = withLanguage(
       otherParameters(address.search),
       asked ? `?lang=${asked}` : '',
     );
   });
-  if (isTranslated(lang)) {
-    setLanguage(lang);
-    all<HTMLImageElement>('[data-img]').forEach((e) => {
-      e.alt = t(e.alt);
-      e.src = homeImage(`${e.dataset.img}-${lang}.webp`);
-    });
-  }
-  const names = ['Station', 'Viewpoint', 'Lake', 'Lighthouse'].map(t);
+  /** What the page names on the map, in its language. */
+  const names = (element: Element) =>
+    JSON.parse((element as HTMLElement).dataset.names!) as string[];
   const world = $('#world'),
     hero = $('.hero'),
     line = 'M' + W.route.join('L');
@@ -57,7 +42,8 @@ function home() {
     ['route-edge', line],
     ['route', line],
   ]);
-  const towns = ['Harbour', 'Valley', 'Beach'].map(t);
+  const towns = names($('#towns')),
+    points = names($('#pins'));
   $('#towns').innerHTML = [
     [1590, 1100],
     [2960, 1900],
@@ -71,7 +57,7 @@ function home() {
   $('#pins').innerHTML = W.pts
     .map(
       ([x, y], i) =>
-        `<div class="pin ${['', 'left', '', 'below'][i]}" data-x="${x}" data-y="${y}"><span><b>${i + 1}</b></span><em>${names[i]}</em></div>`,
+        `<div class="pin ${['', 'left', '', 'below'][i]}" data-x="${x}" data-y="${y}"><span><b>${i + 1}</b></span><em>${points[i]}</em></div>`,
     )
     .join('');
   // Set here, not in the markup: the site's Content-Security-Policy refuses inline styles.
@@ -185,7 +171,7 @@ function home() {
         )),
     );
     $<HTMLImageElement>('#shot').src = homeImage(`desk-${v}-${lang}.webp`);
-    $<HTMLImageElement>('#shot').alt = t(tab.dataset.alt ?? '');
+    $<HTMLImageElement>('#shot').alt = tab.dataset.alt!;
     $('.view-text').textContent = tab.querySelector('span')!.textContent;
   }
   tabs.forEach((t, i) => {
@@ -207,4 +193,4 @@ function home() {
   choose(tabs[0]);
 }
 
-home();
+void home();

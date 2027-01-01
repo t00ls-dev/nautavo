@@ -4,8 +4,8 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import type { AstroIntegration } from 'astro';
 import { appFiles, environments, type PageFiles } from './app-files.ts';
-import { developmentServer, FIRST_SCRIPT, simulation } from './dev-server.ts';
-import { finishPages, firstScript } from './pages.ts';
+import { DEV_SCRIPTS, developmentServer, simulation } from './dev-server.ts';
+import { finishPages, FIRST_SCRIPTS, firstScript } from './pages.ts';
 import { siteProfile } from './profile.ts';
 import {
   developmentIcons,
@@ -27,7 +27,8 @@ import {
 export function site(): AstroIntegration {
   const { TESTED: tested } = process.env;
   let files: PageFiles;
-  let first: { file: string; code: string } | null = null;
+  type Script = Awaited<ReturnType<typeof firstScript>>;
+  let first: Record<keyof typeof FIRST_SCRIPTS, Script> | null = null;
   return {
     name: 'nautavo-site',
     hooks: {
@@ -38,13 +39,20 @@ export function site(): AstroIntegration {
           ...profile.constants,
           'import.meta.env.TESTED': JSON.stringify(!!tested),
         };
-        if (built) first = await firstScript({ define });
+        if (built)
+          first = {
+            app: await firstScript(FIRST_SCRIPTS.app, { define }),
+            text: await firstScript(FIRST_SCRIPTS.text, { define }),
+          };
         updateConfig({
           vite: {
             define: {
               ...define,
               'import.meta.env.FIRST_SCRIPT': JSON.stringify(
-                first ? `/${first.file}` : FIRST_SCRIPT,
+                first ? `/${first.app.file}` : DEV_SCRIPTS.app,
+              ),
+              'import.meta.env.TEXT_SCRIPT': JSON.stringify(
+                first ? `/${first.text.file}` : DEV_SCRIPTS.text,
               ),
             },
             plugins: [
@@ -84,8 +92,10 @@ export function site(): AstroIntegration {
       },
       'astro:build:done': async ({ dir }) => {
         const folder = fileURLToPath(dir);
-        await writeFile(path.join(folder, first!.file), first!.code);
-        await finishPages(folder, files, first!.file);
+        const { app, text } = first!;
+        for (const { file, code } of [app, text])
+          await writeFile(path.join(folder, file), code);
+        await finishPages(folder, files, app.file);
       },
     },
   };

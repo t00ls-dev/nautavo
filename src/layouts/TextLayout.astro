@@ -4,12 +4,21 @@ import Brand from '../components/Brand.astro';
 import Head from '../components/Head.astro';
 import PageNav from '../components/PageNav.astro';
 import { articleSchema, type ArticlePage } from '../components/schema';
-import { DEFAULT_LANGUAGE, languages } from '../languages';
+import TextFirst from '../components/TextFirst.astro';
+import TextPlace from '../components/TextPlace.astro';
+import { EVERY_LANGUAGE } from '../language-pages';
+import {
+  DEFAULT_LANGUAGE,
+  isLanguage,
+  languages,
+  translatedLanguages,
+  type Language,
+} from '../languages';
 import { pagePath, type SeoPage } from '../seo';
 
-// A page of text, with every language in it, from its folder of src/articles/:
-// src/help.ts shows the one of the visit. Read inside the app, it is this same
-// page (src/app-pages.ts).
+// A page of text, from its folder of src/articles/, whole in one language: the
+// default one at its own address, and any other at src/pages/languages/. Read
+// inside the app, it is this same page (src/app-pages.ts).
 interface Props {
   page: SeoPage;
   class: string;
@@ -21,21 +30,26 @@ const texts = import.meta.glob<{ default: AstroComponentFactory }>(
   '../articles/*/*.astro',
   { eager: true },
 );
-const written = languages.map((language) => {
+const textIn = (language: Language) => {
   const file = `../articles/${pagePath(page)}/${language}.astro`;
   if (!texts[file]) throw new Error(`${page} has no text in ${language}.`);
   return texts[file].default;
-});
+};
+const asked = Astro.params.language;
+const language = isLanguage(asked) ? asked : DEFAULT_LANGUAGE;
+const written = (asked === EVERY_LANGUAGE ? languages : [language]).map(textIn);
 ---
 
 <!doctype html>
-<html lang={DEFAULT_LANGUAGE}>
+<html lang={language}>
   <head>
     <meta charset="UTF-8" />
+    <TextFirst language={language} />
     <Head
       page={page}
+      language={language}
       type={article ? 'article' : 'website'}
-      schema={article && articleSchema(page, article)}
+      schema={article && articleSchema(page, article, language)}
     />
     <script>
       import '../help';
@@ -50,7 +64,11 @@ const written = languages.map((language) => {
       {written.map((Text) => (
         <Text />
       ))}
+      {!asked &&
+        translatedLanguages.map((language) => (
+          <TextPlace page={page} language={language} />
+        ))}
     </main>
-    <PageNav page={page} />
+    <PageNav page={page} language={language} />
   </body>
 </html>

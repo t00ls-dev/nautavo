@@ -66,4 +66,36 @@ export const faq: Faq = {
         'Sim, com Navegar, que hoje é experimental: roda no navegador e precisa da tela ligada e da aba aberta. Para pedais longos, exporte a rota para um aplicativo de navegação.',
     },
   ],
+  es: [
+    {
+      question: '¿Nautavo puede planificar una ruta en bicicleta?',
+      answer:
+        'Sí. Planifica rutas por calles y carreteras, según las normas de tránsito, con tiempos basados en la velocidad media que eliges. No planifica por ciclovías ni senderos; para esos caminos, importa un trazado GPX hecho en otro sitio, y Nautavo conserva su forma.',
+    },
+    {
+      question: '¿Cómo evito las vías sin pavimentar?',
+      answer:
+        'Deja activada la opción Evitar vías sin pavimentar, como viene de forma predeterminada. Pide una ruta sin las vías sin pavimentar registradas en OpenStreetMap; si ese servicio de rutas falla, la ruta puede pasar por ellas, y la fila Atención lo indica. El color Superficie muestra las que quedan a lo largo de la ruta.',
+    },
+    {
+      question: '¿Cómo veo las subidas de una ruta?',
+      answer:
+        'Abre Elevación para ver el perfil y las subidas, o elige el color Pendiente en Capas y análisis para verlas sobre la línea de la ruta.',
+    },
+    {
+      question: '¿Muestra el viento a lo largo de la ruta?',
+      answer:
+        'Sí. Cada tarjeta del clima compara el viento previsto con tu dirección en ese lugar y a esa hora, e indica viento en contra, a favor o lateral.',
+    },
+    {
+      question: '¿Puedo enviar la ruta a mi ciclocomputador?',
+      answer:
+        'Sí. Exporta un recorrido TCX o FIT con un punto en cada giro, o un GPX con el trazado completo, y carga el archivo en el dispositivo.',
+    },
+    {
+      question: '¿Puedo seguir la ruta en el teléfono?',
+      answer:
+        'Sí, con Navegar, que por ahora es experimental: funciona en el navegador y necesita la pantalla encendida y la pestaña abierta. Para recorridos largos, exporta la ruta a una app de navegación.',
+    },
+  ],
 };

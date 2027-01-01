@@ -1,16 +1,13 @@
 import {
   askedLanguage,
   type Language,
-  languages,
   otherParameters,
   pageQuery,
   partId,
   partOf,
   preferredLanguage,
-  translate,
   withLanguage,
 } from './i18n';
-import { updateSeo } from './seo';
 import { markHomeScreenApp, removeServiceWorker } from './offline';
 import { byId as $, optionalById } from './dom';
 import { startAnalytics } from './analytics';
@@ -18,27 +15,16 @@ import { waveOnce } from './navi-wave';
 import { AREA_LOOKS, navControl, opensElsewhere, setupMore } from './app-nav';
 import { watchInput } from './focus-ring';
 import { linkPages, openSection } from './page-links';
-import { readPageWords } from './page-words';
+import { takeText } from './page-text';
 import './style.css';
 // Shared by the separate pages: help, What's new, the comparisons, the guides,
-// privacy and terms, each named by its body's data-page.
-const PAGES = [
-  'help',
-  'changelog',
-  'changelog-2026-11',
-  'komoot',
-  'compare',
-  'gpx',
-  'cycling',
-  'privacy',
-  'terms',
-] as const;
-const page =
-  PAGES.find((name) => name === document.body.dataset.page) ?? 'help';
+// privacy and terms.
+
 /** The address's language, or the one chosen in Settings. */
 const language: Language = askedLanguage() ?? preferredLanguage();
-/** The words of the main navigation, in English, with where each shows. */
-const navWords: [HTMLElement, string][] = [];
+/** The one the page is in: another if its text in `language` did not come
+ * (src/text-first.ts). The address and the links keep `language`. */
+const shown = () => document.documentElement.lang as Language;
 /**
  * The pages opened on their own carry the planner's main navigation
  * (src/components/PageNav.astro, src/app-nav.ts), its areas as links to their
@@ -46,14 +32,10 @@ const navWords: [HTMLElement, string][] = [];
  */
 function setupNav() {
   for (const [area, look] of Object.entries(AREA_LOOKS))
-    navControl($(`nav-${area}`), look.icon, look.label);
+    navControl($(`nav-${area}`), look.icon);
   $('nav-account').hidden = !import.meta.env.ACCOUNTS;
   setupMore();
   watchInput();
-  for (const part of [$('app-nav'), $('more-menu')])
-    part
-      .querySelectorAll<HTMLElement>('.button-label')
-      .forEach((label) => navWords.push([label, label.textContent]));
 }
 /**
  * The section, group or article of this page the hash names (`#import-en`, an
@@ -62,32 +44,24 @@ function setupNav() {
  */
 function namedPart(): string | undefined {
   const name = partOf(location.hash);
-  return name && optionalById(partId(name, language))?.closest('article')
+  return name && optionalById(partId(name, shown()))?.closest('article')
     ? name
     : undefined;
 }
-/** Shows the page in its language, with the route in `hash` in its address
- * and its links. */
+/** Keeps the language and the route in `hash` in the page's address and its
+ * links. */
 function apply(hash: string) {
-  const lang = language;
-  document.documentElement.lang = lang;
-  for (const other of languages) $(partId(page, other)).hidden = other !== lang;
-  updateSeo(lang, page);
-  for (const [label, word] of navWords) {
-    label.textContent = translate(word, lang);
-    label.closest('a, button')?.setAttribute('aria-label', label.textContent);
-  }
-  linkPages(lang, hash);
+  linkPages(language, hash);
   history.replaceState(
     history.state,
     '',
     location.pathname +
-      withLanguage(otherParameters(location.search), pageQuery(lang)) +
+      withLanguage(otherParameters(location.search), pageQuery(language)) +
       hash,
   );
 }
 document.addEventListener('click', (event) => {
-  if (!opensElsewhere(event)) openSection(event, language);
+  if (!opensElsewhere(event)) openSection(event, shown());
 });
 // `?section=elevation` opens the help at that section in the chosen language;
 // the hash is reserved for the route the way back to the planner keeps.
@@ -95,34 +69,46 @@ const section = new URLSearchParams(location.search).get('section');
 // Reloaded where the planner had shown it (src/app-pages.ts), this page has the
 // planner's entries of the history as its own: going to one loads it.
 const address = location.pathname;
-// A hash typed in the address, or Back from a section opened before this script
-// ran, keeps the page: its links take the hash the address has now.
+let started = false;
+// A hash typed in the address, or Back from a section opened before this
+// script ran, keeps the page: its links take the hash the address has now.
 addEventListener('popstate', () => {
-  if (location.pathname !== address) {
-    location.reload();
-    return;
+  if (location.pathname !== address) location.reload();
+  // Before its text is here, the page starts with the address it has then.
+  else if (started) {
+    const part = namedPart();
+    apply(part ? '' : location.hash);
+    if (part) $(partId(part, shown())).scrollIntoView();
   }
-  const part = namedPart();
-  apply(part ? '' : location.hash);
-  if (part) $(partId(part, language)).scrollIntoView();
 });
-const named = namedPart();
-setupNav();
-readPageWords(language);
-apply(named ? '' : location.hash);
+/** Shows the page once its text is here. */
+function start() {
+  started = true;
+  const named = namedPart();
+  setupNav();
+  apply(named ? '' : location.hash);
+  startAnalytics();
+  document
+    .querySelectorAll<HTMLImageElement>('img[data-wave]')
+    .forEach(waveOnce);
+  const opened =
+    named ?? (section && /^[a-z-]{1,40}$/.test(section) ? section : undefined);
+  const showOpened = () =>
+    opened && optionalById(partId(opened, shown()))?.scrollIntoView();
+  if (opened) showOpened();
+  // After a tap before this script ran, the browser goes back to the top at the
+  // end of the document, before its next frame. It is put right in that frame,
+  // not once the page has loaded, when the reader may be elsewhere.
+  if (named)
+    requestAnimationFrame(() => {
+      if (scrollY === 0) showOpened();
+    });
+}
 markHomeScreenApp();
 removeServiceWorker();
-startAnalytics();
-document.querySelectorAll<HTMLImageElement>('img[data-wave]').forEach(waveOnce);
-const opened =
-  named ?? (section && /^[a-z-]{1,40}$/.test(section) ? section : undefined);
-const showOpened = () =>
-  opened && optionalById(partId(opened, language))?.scrollIntoView();
-if (opened) showOpened();
-// After a tap before this script ran, the browser goes back to the top at the
-// end of the document, before its next frame. It is put right in that frame,
-// not once the page has loaded, when the reader may be elsewhere.
-if (named)
-  requestAnimationFrame(() => {
-    if (scrollY === 0) showOpened();
-  });
+// In the language of its HTML the page waits for nothing.
+if (window.pageText) {
+  // The logo shows meanwhile, and keeps the language and the route.
+  linkPages(language, namedPart() ? '' : location.hash);
+  void takeText('main, #app-nav, #more-menu').then(start);
+} else start();

@@ -135,6 +135,36 @@ describe('voice announcements', () => {
       'Você saiu da rota.',
     );
   });
+
+  it.each([
+    [
+      'In 400 meters, turn right onto Calle Mayor.',
+      'En 400 metros, gira a la derecha por Calle Mayor.',
+    ],
+    ['Turn left now.', 'Ahora, gira a la izquierda.'],
+    [
+      'In 1,5 kilometers, you will arrive.',
+      'En 1,5 kilómetros, llegarás a tu destino.',
+    ],
+    ['In 90 meters, you reach Lagoa.', 'En 90 metros, llegarás a Lagoa.'],
+    [
+      'In 90 meters, you reach Stop 2.',
+      'En 90 metros, llegarás a la parada 2.',
+    ],
+    [
+      'In 90 meters, you reach Return to start.',
+      'En 90 metros, llegarás al inicio.',
+    ],
+    [
+      'Roundabout onto Calle Mayor now.',
+      'Ahora, entra en la rotonda por Calle Mayor.',
+    ],
+    ['You are off the route.', 'Estás fuera de la ruta.'],
+    ['Back on the route.', 'De vuelta en la ruta.'],
+    ['You have arrived.', 'Has llegado.'],
+  ])('speaks Spanish: %j', (text, spanish) => {
+    expect(translate(text, 'es')).toBe(spanish);
+  });
 });
 
 describe('sunset ahead', () => {
@@ -163,5 +193,14 @@ describe('sunset ahead', () => {
     );
     expect(translate('Sunset in 40 min', 'pt-BR')).toBe('Sol se põe em 40 min');
     expect(translate('Sunrise in 60 min', 'pt-BR')).toBe('Sol nasce em 60 min');
+  });
+  it('is said and shown in Spanish', () => {
+    expect(translate('Sunset in 30 minutes.', 'es')).toBe(
+      'El sol se pone en 30 minutos.',
+    );
+    expect(translate('Sunset in 1 minute.', 'es')).toBe(
+      'El sol se pone en un minuto.',
+    );
+    expect(translate('Sunrise in 60 min', 'es')).toBe('El sol sale en 60 min');
   });
 });

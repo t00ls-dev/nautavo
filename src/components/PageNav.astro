@@ -1,42 +1,36 @@
 ---
+import { translate, type Language } from '../i18n';
 import type { SeoPage } from '../seo';
-import PageWords from './PageWords.astro';
 
 // The app's main navigation (src/app-nav.ts) on the pages opened on their own,
 // its areas as links to their addresses, with the page's own place marked.
+// src/help.ts gives them their icons.
 interface Props {
   page: SeoPage;
+  language: Language;
 }
-const { page } = Astro.props;
+const { page, language } = Astro.props;
+const t = (word: string) => translate(word, language);
 /** What marks the place of `area`, where it is this page. */
 const here = (area: string) => (area === page ? 'page' : undefined);
 // On phones both are in More.
 const inMore = page === 'help' || page === 'changelog';
-/** The words below, which src/help.ts writes in the page's language. */
-const words = [
-  'Plan',
-  'Saved',
-  'My account',
-  'Settings',
-  'Help',
-  "What's new",
-  'More',
-];
 ---
 
-<nav id="app-nav" class="app-nav" aria-label="Main">
-  <a id="nav-plan" data-page-link href="./plan">Plan</a
-  ><a id="nav-saved" data-page-link href="./saved">Saved</a
-  ><a id="nav-account" data-page-link href="./account" hidden>My account</a
-  ><a id="nav-settings" data-page-link href="./settings">Settings</a
+<nav id="app-nav" class="app-nav" aria-label={t('Main')}>
+  <a id="nav-plan" data-page-link href="./plan">{t('Plan')}</a
+  ><a id="nav-saved" data-page-link href="./saved">{t('Saved')}</a
+  ><a id="nav-account" data-page-link href="./account" hidden
+    >{t('My account')}</a
+  ><a id="nav-settings" data-page-link href="./settings">{t('Settings')}</a
   ><a id="nav-help" aria-current={here('help')} data-page-link href="./help"
-    >Help</a
+    >{t('Help')}</a
   ><a
     id="nav-changelog"
     aria-current={here('changelog')}
     data-page-link
     href="./changelog"
-    >What's new</a
+    >{t("What's new")}</a
   ><button
     id="nav-more"
     aria-current={inMore ? 'true' : undefined}
@@ -44,19 +38,24 @@ const words = [
     aria-expanded="false"
     aria-controls="more-menu"
   >
-    More
+    {t('More')}
   </button>
 </nav>
-<div id="more-menu" class="more-menu" role="group" aria-label="More" hidden>
-  <a id="more-settings" data-page-link href="./settings">Settings</a
+<div
+  id="more-menu"
+  class="more-menu"
+  role="group"
+  aria-label={t('More')}
+  hidden
+>
+  <a id="more-settings" data-page-link href="./settings">{t('Settings')}</a
   ><a id="more-help" aria-current={here('help')} data-page-link href="./help"
-    >Help</a
+    >{t('Help')}</a
   ><a
     id="more-changelog"
     aria-current={here('changelog')}
     data-page-link
     href="./changelog"
-    >What's new</a
+    >{t("What's new")}</a
   >
 </div>
-<PageWords page={page} sources={words} />

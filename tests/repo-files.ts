@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { LANGUAGES_FOLDER } from '../src/language-pages';
+import { isTranslated, type Language } from '../src/languages';
 
 // Repository files read by unit tests, by their path from the repository root.
 
@@ -20,6 +22,20 @@ export const BUILT = '.unit-test.local';
 /** A page as the build has it, such as `plan.html`. */
 export const readPage = (page: string, built: Built = 'site'): string =>
   readRepoFile(`${BUILT}/${built}/${page}`);
+/** The file of `page` in `language` (src/language-pages.ts). */
+export const pageFile = (page: string, language: Language): string =>
+  isTranslated(language)
+    ? `${LANGUAGES_FOLDER.slice(1)}${language}/${page}`.replace(
+        '/index.html',
+        '.html',
+      )
+    : page;
+/** `page`, the home page or one of text, as it is in `language`. */
+export const readPageIn = (page: string, language: Language): Document =>
+  new DOMParser().parseFromString(
+    readPage(pageFile(page, language)),
+    'text/html',
+  );
 /** Every page of the site, but those of the app's areas beside Plan, which
  * have no address of their own name (public/_redirects). */
 export const builtPages = (): string[] =>

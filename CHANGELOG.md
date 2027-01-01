@@ -2,7 +2,21 @@
 
 All notable user-visible changes to [Nautavo](https://nautavo.com/) are documented in this file, by the date of their merge and by kind, as in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Internal changes (CI, dependencies, tests and repository documentation) are not listed.
 
-The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page and those of the months before it (`src/articles/changelog/` and its neighbors) show only the new features and improvements among them that matter most to who uses the site, in short words, in English and Portuguese (`docs/INTERFACE.md`, What the public site says). This file keeps the complete record.
+The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page and those of the months before it (`src/articles/changelog/` and its neighbors) show only the new features and improvements among them that matter most to who uses the site, in short words, in each language of the site (`docs/INTERFACE.md`, What the public site says). This file keeps the complete record.
+
+## 2027-01-01
+
+### Added
+
+- Nautavo is in Spanish too, neutral for every country: the whole app, its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Español, and a device in Spanish opens in it by itself; its addresses end in `?lang=es`. Units go on following the device, not the language.
+
+### Changed
+
+- The home page and the pages of text now come whole in the language of their address, and in that one alone: `help?lang=pt-BR` is in Portuguese from its first byte, title and description included, also without JavaScript, and its links keep the language. Each is about half its earlier size. An address without `?lang=` is in English and changes to your language as before. Without JavaScript, the earlier address of a text in Portuguese (`help#help-pt`) shows a line in Portuguese with the way to it.
+
+### Fixed
+
+- In Portuguese, a stop without a name in an imported file is now called Parada, as a stop, and no longer Parar.
 
 ## 2026-12-31
 

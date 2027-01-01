@@ -1,0 +1,202 @@
+<article lang="es" id="privacy-es">
+  <h1>Privacidad</h1>
+  <p>
+    Nautavo es un planificador de rutas que funciona en el navegador. Esta
+    página dice qué se queda en tu dispositivo, qué guarda la cuenta, qué envía
+    la app a los servicios que necesita para funcionar y qué registra el
+    recuento de visitas.
+  </p>
+  <h2>Qué se queda en tu dispositivo</h2>
+  <ul>
+    <li>
+      Las rutas y los lugares favoritos que guardas con un nombre, en el
+      almacenamiento de este navegador. Guardar copia, en Ajustes, los copia en
+      un archivo.
+    </li>
+    <li>
+      Tus preferencias, como el idioma, las unidades y la velocidad media, la
+      última vista del mapa y la hora de tu última búsqueda.
+    </li>
+    <li>
+      El correo electrónico con el que iniciaste sesión por última vez, para que
+      Mi cuenta lo muestre la próxima vez. Se conserva después de cerrar sesión
+      y desaparece cuando este navegador confirma que eliminaste la cuenta, o
+      cuando borras en él los datos de este sitio. Si eliminas la cuenta en otro
+      dispositivo, se queda aquí hasta que borres esos datos o inicies sesión
+      con otro correo. Los códigos nunca se guardan.
+    </li>
+    <li>
+      Durante la navegación, esta pestaña conserva la ruta y la distancia
+      recorrida, nunca tu posición, hasta que la navegación termina.
+    </li>
+    <li>
+      Las horas, la frecuencia cardíaca y los demás valores de los sensores de
+      una actividad grabada, solo mientras la página está abierta.
+    </li>
+  </ul>
+  <p>
+    Nautavo conserva tus rutas guardadas en un servidor solo si inicias sesión
+    en una cuenta. Las solicitudes de rutas y búsquedas que pasan por su
+    servidor se quedan solo en la caché de Cloudflare durante unas horas o días,
+    como se indica abajo, sin nada sobre quién las hizo. Antes de que inicies
+    sesión, Nautavo no crea ninguna cookie. Su propio servidor informa a la app
+    de la región aproximada de tu conexión, para abrir el mapa cerca de ti, y no
+    guarda ningún registro de ello; Abrir cerca de mí, en Ajustes, lo desactiva.
+    El enlace de una ruta lleva sus puntos, así que quien recibe el enlace los
+    ve.
+  </p>
+  <h2 id="account-es">La cuenta</h2>
+  <p>
+    Al iniciar sesión, en Mi cuenta, tus rutas guardadas y lugares favoritos se
+    guardan en el servidor de Nautavo, para sincronizarlos entre tus
+    dispositivos. La cuenta es para personas de 18 años o más y no tiene
+    contraseña: inicias sesión con un código enviado a tu correo electrónico.
+  </p>
+  <ul>
+    <li>
+      Qué guarda la cuenta: tu correo electrónico, cuándo se creó la cuenta, tus
+      rutas guardadas y lugares favoritos tal como los envían tus dispositivos
+      y, de una ruta o un lugar que eliminaste, una marca con la fecha, para que
+      tus otros dispositivos también lo eliminen.
+    </li>
+    <li>
+      Dónde: en una base de datos Cloudflare D1, que usa el servidor de Nautavo
+      en Cloudflare. Las rutas no tienen cifrado de extremo a extremo: el
+      servidor las guarda tal como las envía tu dispositivo y podría leerlas.
+    </li>
+    <li>
+      Iniciar sesión: un código dura 10 minutos. La sesión dura 30 días y se
+      guarda en una cookie de este sitio, que se envía solo a las direcciones de
+      la cuenta; es necesaria para que la cuenta funcione y no rastrea nada. La
+      sesión no guarda tu dirección IP ni tu navegador.
+    </li>
+    <li>
+      El correo del código: lo envía Resend, desde Estados Unidos, según sus
+      condiciones de tratamiento de datos; recibe tu dirección de correo y el
+      código. El correo no tiene rastreo; el logotipo y la imagen de Navi vienen
+      de este sitio, los mismos archivos para todos.
+    </li>
+    <li>
+      La protección contra abusos: Cloudflare Turnstile comprueba el navegador
+      cuando Mi cuenta muestra el inicio de sesión o te envía un código, y para
+      ello recibe tu dirección IP y señales del navegador. El servidor limita
+      cuántos códigos y solicitudes llegan de una dirección de correo o de una
+      conexión, en registros identificados por una clave, nunca por el correo ni
+      la IP en texto claro.
+    </li>
+    <li>
+      Tu control: Descargar los datos de mi cuenta, en Privacidad dentro de Mi
+      cuenta, descarga todo lo que guarda la cuenta. Cerrar sesión detiene la
+      sincronización en ese dispositivo. Eliminar cuenta borra al momento la
+      cuenta y todo lo que guarda; las copias de recuperación de la base de
+      datos, que se conservan hasta 7 días, caducan después. Las rutas de tus
+      dispositivos se conservan.
+    </li>
+    <li>
+      La cuenta se usa solo para sincronizar tus datos. Nunca se vende, ni se
+      comparte con fines publicitarios, ni se usa para identificarte en el
+      recuento de visitas.
+    </li>
+  </ul>
+  <p>
+    Para cualquier solicitud sobre tus datos, escribe a
+    <a href="mailto:privacy@nautavo.com">privacy@nautavo.com</a>.
+  </p>
+  <h2>Qué envía la app para funcionar</h2>
+  <p>
+    Para calcular rutas, encontrar lugares, mostrar el clima y dibujar el mapa,
+    la app envía solicitudes a estos servicios. Cada uno de los que consulta
+    directamente recibe la solicitud con tu dirección IP, como cualquier
+    servicio de internet.
+  </p>
+  <ul>
+    <li>
+      Rutas: los puntos y las opciones de la ruta, un trazado importado (para
+      compararlo con las vías) y, durante la navegación, tu posición en el
+      momento en que se necesita una nueva ruta de vuelta a la planificada van
+      al propio servidor de Nautavo, que los consulta en OSRM y Valhalla en su
+      propio nombre, sin tu dirección IP. Ese servidor guarda cada solicitud de
+      ruta y su respuesta en la caché de Cloudflare hasta 6 horas, sin nada
+      sobre quién la hizo, para no volver a pedir la misma ruta, y no lleva un
+      registro de las solicitudes; la ruta de vuelta desde tu posición nunca se
+      guarda. Si falla, la app consulta OSRM o Valhalla directamente una vez.
+    </li>
+    <li>
+      Búsqueda: Photon recibe lo que escribes en el campo de un punto y el
+      centro del mapa, redondeado a unos 11 km, para mostrar primero lo que está
+      cerca. Si permites la ubicación, tu posición también ordena los lugares
+      encontrados, solo en este dispositivo: nunca se envía a una búsqueda. La
+      dirección que buscas con Enter, con la región del mapa redondeada a unos
+      100 km, o con Buscar en otra región, sin ella, y el lugar de un punto que
+      moviste van al propio servidor de Nautavo, que los consulta en Nominatim
+      en su propio nombre, sin tu dirección IP. Ese servidor guarda cada
+      búsqueda y su respuesta en la caché de Cloudflare hasta 7 días, sin nada
+      sobre quién la hizo, para no repetir la misma búsqueda, y no lleva un
+      registro de las solicitudes. Si falla, la app consulta Nominatim
+      directamente una vez.
+    </li>
+    <li>
+      Clima y elevación: Open-Meteo recibe lugares a lo largo de la ruta y la
+      hora en que pasas por ellos.
+    </li>
+    <li>
+      Mapa: OpenFreeMap y EOX (imágenes de satélite) reciben las solicitudes de
+      la zona visible. Las teselas de elevación del mapa Topográfico se piden al
+      propio servidor de Nautavo, que las obtiene de Amazon S3 en su propio
+      nombre, sin tu dirección IP, y las guarda en la caché de Cloudflare, sin
+      nada sobre quién las pidió; si falla, o si ya sirvió su cuota de teselas
+      del día, la app pide las teselas directamente a Amazon S3 durante el resto
+      de la visita.
+    </li>
+  </ul>
+  <p>
+    El propio servidor de Nautavo no registra el contenido de las solicitudes.
+  </p>
+  <p>
+    La <a href="./help" data-page-link>ayuda</a> explica cuándo se hace cada
+    solicitud y enlaza los términos y las políticas de Nominatim, Open-Meteo,
+    OpenFreeMap y los servidores de rutas de FOSSGIS.
+  </p>
+  <h2>Cómo se cuentan las visitas</h2>
+  <p>
+    Nautavo cuenta las visitas, y cuántas veces se usa cada función, con
+    PostHog, en sus servidores de la Unión Europea, sin cookies y sin
+    identificarte.
+  </p>
+  <ul>
+    <li>
+      Para ello no se guarda nada en tu dispositivo: ni cookies ni
+      almacenamiento del navegador.
+    </li>
+    <li>
+      PostHog distingue a los visitantes con un código que calcula en sus
+      servidores a partir de la dirección IP y el navegador, con una clave que
+      cambia cada día y después se borra. La misma persona cuenta como un
+      visitante nuevo cada día, y no se puede seguir a nadie de un día para
+      otro.
+    </li>
+    <li>
+      Recibe la dirección de la página sin la ruta (solo la página y su idioma),
+      el navegador, el sistema, el tamaño de la pantalla y de la ventana, el
+      idioma y la zona horaria del navegador, el sitio desde el que llegaste y
+      qué función se usó: una ruta calculada, con el número de puntos como
+      intervalo; un archivo importado o exportado, con su formato; una ruta
+      impresa o compartida por enlace; una actividad reproducida; la navegación
+      iniciada; una preferencia cambiada, por su nombre y no por su valor; el
+      idioma cambiado; una cuenta en la que se inició o cerró sesión, o que se
+      exportó o eliminó, sin decir de quién.
+    </li>
+    <li>
+      Nunca recibe coordenadas, nombres de lugares, direcciones, lo que escribes
+      en una búsqueda, la línea de la ruta, la fecha ni la hora de salida, tus
+      rutas guardadas y lugares favoritos, ni tu correo electrónico. No graba
+      sesiones, clics ni lo que tecleas.
+    </li>
+  </ul>
+  <h2>Cambios</h2>
+  <p>
+    Los cambios en esta página aparecen en las
+    <a href="./changelog" data-page-link>Novedades</a>. Los
+    <a href="./terms" data-page-link>términos de uso</a> cubren el resto.
+  </p>
+</article>

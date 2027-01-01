@@ -47,9 +47,10 @@ const ROUND = knownTo(
 
 for (const view of [
   { ...PHONE, language: 'pt-BR' },
+  { ...PHONE, language: 'es' },
   { ...COMPUTER, language: 'en-US' },
 ] satisfies View[]) {
-  const where = `on a ${isPhone(view) ? 'phone' : 'computer'}`;
+  const where = `on a ${isPhone(view) ? 'phone' : 'computer'} (${view.language})`;
   for (const [what, walk] of Object.entries(WALKS))
     test(`Tab reaches every control of ${what}, in order, in sight and with a ring, ${where}`, async ({
       page,

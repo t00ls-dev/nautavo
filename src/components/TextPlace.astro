@@ -1,0 +1,40 @@
+---
+import { languageQuery, partId, type TranslatedLanguage } from '../languages';
+import { PLACE } from '../page-text';
+import { pagePath, pageTexts, type SeoPage } from '../seo';
+
+// The place of a page's article in another language, whose text is in the page
+// in that language. It shows only at the article's earlier address (`#help-pt`)
+// without JavaScript (src/style.css), and in the app of a tab opened before
+// 2027-01 whose browser does not say what asks for the page
+// (src/language-pages.ts).
+interface Props {
+  page: SeoPage;
+  language: TranslatedLanguage;
+}
+const { page, language } = Astro.props;
+/** What says where the text is: before the link and the link. */
+const WHERE: Record<TranslatedLanguage, [string, string]> = {
+  'pt-BR': ['Este texto em português tem ', 'uma página própria'],
+  es: ['Este texto en español tiene ', 'su propia página'],
+};
+const [before, open] = WHERE[language];
+const title = pageTexts(page, language)[0].replace(/^Nautavo: /, '');
+---
+
+<article
+  lang={language}
+  id={partId(page, language)}
+  {...{ [PLACE]: '' }}
+  hidden
+>
+  <h1>{title}</h1>
+  <p>
+    {before}<a
+      href={`./${pagePath(page)}${languageQuery(language)}`}
+      target="_blank"
+      rel="noopener"
+      >{open}</a
+    >.
+  </p>
+</article>

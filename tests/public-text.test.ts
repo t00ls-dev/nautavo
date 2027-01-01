@@ -1,16 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { partId } from '../src/languages';
-import { builtPages, readPage, readRepoFile } from './repo-files';
+import { languages, partId, translatedLanguages } from '../src/languages';
+import {
+  builtPages,
+  pageFile,
+  readPage,
+  readPageIn,
+  readRepoFile,
+} from './repo-files';
 
 // What the public site says of the project itself (docs/INTERFACE.md, What the
 // public site says): the repository and its license are not a subject of it.
 // The credits and licenses of others stay, in the help and in
 // THIRD_PARTY_NOTICES.txt, which is not read here.
 
-/** Every text the site publishes about itself, by name. The pages have their
- * metadata, structured data and text in both languages. */
+/** Every text the site publishes about itself, by name: the pages with their
+ * metadata, structured data and text, in English and as each has them in any
+ * other language. */
 const texts = [
   ...builtPages().map((file) => [file, readPage(file)]),
+  ...builtPages()
+    .filter((file) => !['plan.html', '404.html'].includes(file))
+    .flatMap((file) =>
+      translatedLanguages.map((language) => [
+        `${file} in ${language}`,
+        readPage(pageFile(file, language)),
+      ]),
+    ),
   ...[
     'src/seo.ts',
     'public/llms.txt',
@@ -28,10 +43,10 @@ describe('public site', () => {
   it.each(texts)('%s does not present Nautavo as open source', (_, text) => {
     // The apps of others that the help and a guide name are open source.
     expect(text).not.toMatch(
-      /open[- ]source(?! apps such as OsmAnd|-(en|pt)\b)|código aberto(?! como OsmAnd)|código[^.<]{0,20} é aberto/i,
+      /open[- ]source(?! apps such as OsmAnd|-(en|pt|es)\b)|código abierto(?! como OsmAnd)|código aberto(?! como OsmAnd)|código[^.<]{0,20} (é aberto|es abierto)/i,
     );
     expect(text).not.toMatch(
-      /opensource\.org|(under the|sob a|,) (MIT license|licença MIT)|MIT[- ]licensed|licensed under (the )?MIT|(source code|código-fonte) (on|no) GitHub|software livre/i,
+      /opensource\.org|(under the|sob a|bajo la|,) (MIT license|licença MIT|licencia MIT)|MIT[- ]licensed|licensed under (the )?MIT|(source code|código-fonte|código fuente) (on|no|en) GitHub|software li[bv]re/i,
     );
   });
 
@@ -40,7 +55,7 @@ describe('public site', () => {
     (_, text) => {
       // Facts of the account (what is kept only after signing in) are allowed.
       expect(text).not.toMatch(
-        /\bfree (to use|of charge|forever|route|planner|app)\b|\b(for|100%|is|always|completely) free\b|\bat no cost\b|isAccessibleForFree|"price"|priceCurrency|gr[aá]tis|gratuit[oa]|\bde graça\b|\bsem custos?\b/i,
+        /\bfree (to use|of charge|forever|route|planner|app)\b|\b(for|100%|is|always|completely) free\b|\bat no cost\b|isAccessibleForFree|"price"|priceCurrency|gr[aá]tis|gratuit[oa]|\bde graça\b|\bs(em|in) (custos?|costos?|coste|pagar)\b/i,
       );
       expect(text).not.toMatch(
         /\bno (account|sign-?up|login|registration)\b|\b(works?|use it|usable|plan) without (an account|signing in)|(not|n't) need an account|optional account|account[^.<]{0,20} optional/i,
@@ -48,16 +63,17 @@ describe('public site', () => {
       expect(text).not.toMatch(
         /(funciona|use|usar|planeje) sem (uma )?conta\b|sem (precisar de |criar )(uma )?conta\b|\bsem (cadastro|login)\b|precis[ao] (de|ter|criar) (uma )?conta|conta[^.<]{0,15} opcional/i,
       );
+      expect(text).not.toMatch(
+        /(funciona|usa|usar|úsalo|planifica) sin (una )?cuenta\b|sin (necesidad de |necesitar |crear )(una )?cuenta\b|\bsin (registro|registrarte|iniciar sesión)\b|necesit[ao]s? (tener |crear )?(una )?cuenta|cuenta[^.<]{0,15} opcional/i,
+      );
     },
   );
 
   it('keeps the credits, attributions and licenses of others', () => {
-    const page = new DOMParser().parseFromString(
-      readPage('help.html'),
-      'text/html',
-    );
-    for (const language of ['en-US', 'pt-BR'] as const) {
-      const article = page.getElementById(partId('help', language))!;
+    for (const language of languages) {
+      const article = readPageIn('help.html', language).getElementById(
+        partId('help', language),
+      )!;
       const text = article.textContent.replace(/\s+/g, ' ');
       for (const credit of [
         'OpenStreetMap',

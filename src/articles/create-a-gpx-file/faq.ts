@@ -66,4 +66,36 @@ export const faq: Faq = {
         'Não. O link guarda os pontos e as opções da rota, e a rota é calculada de novo quando ele abre. Para guardar uma trilha importada, salve a rota ou exporte o arquivo.',
     },
   ],
+  es: [
+    {
+      question: '¿Qué es un archivo GPX?',
+      answer:
+        'Un formato de archivo abierto para datos de GPS. Contiene un trazado que seguir, puntos de paso con nombre y, a menudo, la elevación, y la mayoría de los dispositivos GPS, relojes y apps de navegación pueden abrirlo.',
+    },
+    {
+      question: '¿Cómo creo un archivo GPX a partir de una ruta?',
+      answer:
+        'Planifica la ruta en el mapa de Nautavo, elige Exportar, selecciona GPX y descarga el archivo. Contiene el trazado completo y tus paradas.',
+    },
+    {
+      question: '¿El archivo GPX incluye la elevación?',
+      answer:
+        'Sí, cuando la página la tiene: la elevación grabada en un archivo importado o el perfil que se carga al abrir Elevación. Abre Elevación antes de descargar para incluirla.',
+    },
+    {
+      question: '¿Puedo convertir un archivo FIT o TCX a GPX?',
+      answer:
+        'Sí. Importa el archivo, úsalo como ruta y expórtalo en GPX. El trazado y sus puntos se conservan; las horas grabadas y los datos de los sensores, no.',
+    },
+    {
+      question: 'GPX, TCX o FIT: ¿cuál conviene usar?',
+      answer:
+        'GPX es el formato más compatible y conserva el trazado completo. Elige un recorrido TCX o FIT para un dispositivo que anuncia los giros, y FIT para uno que solo abre recorridos FIT.',
+    },
+    {
+      question: '¿El enlace de una ruta conserva un trazado importado?',
+      answer:
+        'No. El enlace conserva los puntos y las opciones de la ruta, y la ruta se calcula de nuevo al abrirlo. Para conservar un trazado importado, guarda la ruta o exporta el archivo.',
+    },
+  ],
 };

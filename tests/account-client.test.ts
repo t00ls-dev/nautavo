@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { readableExport, refusal, retryWait } from '../src/account-client';
-import { setLanguage, translate } from '../src/i18n';
+import { setLanguage, translate, translatedLanguages } from '../src/i18n';
 import { parseLibraryBackup } from '../src/saved-routes';
 import { syncEntry } from '../src/sync';
 import { widgetSize } from '../src/turnstile';
 import { favorite, record, uuid } from './library-fixture';
 
 describe("the account's answers", () => {
-  it('say what each refusal means, in both languages', () => {
+  it('say what each refusal means, in every language', () => {
     const said = [
       refusal(400, 'INVALID_OTP', null),
       refusal(400, 'OTP_EXPIRED', null),
@@ -35,9 +35,11 @@ describe("the account's answers", () => {
       'The code could not be sent. Try again later.',
       'Something went wrong. Try again.',
     ]);
-    setLanguage('pt-BR');
-    for (const message of said)
-      expect(translate(message, 'pt-BR'), message).not.toBe(message);
+    for (const language of translatedLanguages) {
+      setLanguage(language);
+      for (const message of said)
+        expect(translate(message, language), message).not.toBe(message);
+    }
     setLanguage('en-US');
   });
 

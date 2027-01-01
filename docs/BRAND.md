@@ -82,7 +82,7 @@ A copy published at another domain root needs no edit: build it with `SITE_URL` 
 
 The name is **Nautavo**, a proper noun with a capital N in every text: page titles, metadata, help, What's new, README, documentation, alternative text, accessible names and the GPX `creator`. Only the drawn wordmark is lowercase (it is a logo, not text), and so are the domain, URLs and identifiers (`nautavo.com`, the npm package, the Workers). Names stored in browsers and backups use `nautavo` too.
 
-Page titles read `Nautavo: <subject>` in both languages (`Nautavo: Route Planner & GPX Export`, `Nautavo: Novidades`), the same in the initial HTML and `src/seo.ts`.
+Page titles read `Nautavo: <subject>` in every language (`Nautavo: Route Planner & GPX Export`, `Nautavo: Novidades`), the same in the initial HTML and `src/seo.ts`.
 
 Text should read as written by someone who knows the product and its users: plain, specific and short, saying what a control does or what happened. Avoid the marks of generated text:
 

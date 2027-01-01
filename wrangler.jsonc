@@ -1,8 +1,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   // The site: the Vite build served as static assets (docs/HOSTING.md).
-  // The Worker script (src/worker.ts) runs for /api/* and for paths no file
-  // matches (its 404); every other request is a file. Deploys always name an
+  // The Worker script (src/worker.ts) runs for /api/*, for the home page and
+  // the pages of text, which it gives in the language of their address, and for
+  // paths no file matches (its 404); every other request is a file, the app's
+  // pages included. Deploys always name an
   // environment through CLOUDFLARE_ENV, the GitHub environment of the Deploy
   // workflow; this top level only serves `wrangler dev` and the tests and is
   // never published under a domain.
@@ -25,7 +27,23 @@
     // both with status 404.
     "not_found_handling": "none",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"],
+    // Each page of src/pages/languages/, by its address, and their folder,
+    // which is no address (src/language-pages.ts).
+    "run_worker_first": [
+      "/api/*",
+      "/languages/*",
+      "/",
+      "/help",
+      "/changelog",
+      "/changelog-2026-12",
+      "/changelog-2026-11",
+      "/komoot-alternative",
+      "/compare-route-planners",
+      "/create-a-gpx-file",
+      "/plan-a-cycling-route",
+      "/privacy",
+      "/terms",
+    ],
   },
   // No request logs or traces: the site keeps no visitor data.
   "observability": {

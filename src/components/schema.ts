@@ -1,5 +1,5 @@
 import card from '../brand/social-card.png?url';
-import { DEFAULT_LANGUAGE, languages, type Language } from '../i18n';
+import { DEFAULT_LANGUAGE, type Language } from '../i18n';
 import { canonicalUrl, pageTexts, type SeoPage } from '../seo';
 
 // What the pages tell search engines of themselves (JSON-LD).
@@ -52,37 +52,41 @@ export const appSchema = () => ({
   },
 });
 
-/** The article of `page` in each language, and its questions. */
+/** The article of `page` in `language`, and its questions. */
 export const articleSchema = (
   page: SeoPage,
   { headline, datePublished, dateModified, faq }: ArticlePage,
+  language: Language,
 ) => {
+  const url = canonicalUrl(language, page);
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      ...languages.map((language) => ({
+      {
         '@type': 'Article',
         inLanguage: language,
         headline: headline[language],
         description: pageTexts(page, language)[1],
-        url: canonicalUrl(language, page),
+        url,
         datePublished,
         dateModified,
         author: PUBLISHER,
         publisher: PUBLISHER,
         image: socialCard,
-      })),
+      },
       ...(faq
-        ? languages.map((language) => ({
-            '@type': 'FAQPage',
-            inLanguage: language,
-            url: canonicalUrl(language, page),
-            mainEntity: faq[language].map(({ question, answer }) => ({
-              '@type': 'Question',
-              name: question,
-              acceptedAnswer: { '@type': 'Answer', text: answer },
-            })),
-          }))
+        ? [
+            {
+              '@type': 'FAQPage',
+              inLanguage: language,
+              url,
+              mainEntity: faq[language].map(({ question, answer }) => ({
+                '@type': 'Question',
+                name: question,
+                acceptedAnswer: { '@type': 'Answer', text: answer },
+              })),
+            },
+          ]
         : []),
     ],
   };

@@ -1,33 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import { partId } from '../src/languages';
-import { builtPages, readPage } from './repo-files';
-
-const LANGUAGES = ['en-US', 'pt-BR'] as const;
+import { PAGE_AREAS } from '../src/app-nav';
+import {
+  isTranslated,
+  languages,
+  partId,
+  translatedLanguages,
+} from '../src/languages';
+import { PLACE } from '../src/page-text';
+import { builtPages, readPage, readPageIn } from './repo-files';
 
 describe('help page', () => {
-  const page = new DOMParser().parseFromString(
-    readPage('help.html'),
-    'text/html',
-  );
-  const articles = LANGUAGES.map((language) => ({
+  const articles = languages.map((language) => ({
     language,
-    article: page.getElementById(partId('help', language))!,
+    article: readPageIn('help.html', language).getElementById(
+      partId('help', language),
+    )!,
   }));
   /** Without its language, as `?section=` names it. */
-  const nameOf = (id: string) => id.replace(/-(en|pt)$/, '');
+  const nameOf = (id: string) => id.replace(/-(en|pt|es)$/, '');
 
-  it('has the same groups, sections, paragraphs, lists and links in both languages', () => {
-    const [en, pt] = articles.map(({ article }) =>
+  it('has the same groups, sections, paragraphs, lists and links in every language', () => {
+    const [en, ...others] = articles.map(({ article }) =>
       [...article.querySelectorAll('h2, h3, p, li, a, img')].map((part) => {
         const link = part.getAttribute('href');
         // The privacy policy and other sites are the same address in both.
-        // A link to another page may name its Portuguese text.
-        const to = link?.replace(/^(\.\/[^#]+)#.*/, '$1') ?? '';
+        // A link to another page names the language it is in.
+        const to = link?.replace(/^(\.\/[^#?]+)[#?].*/, '$1') ?? '';
         return `${part.localName} ${nameOf(part.id)} ${nameOf(to)}`;
       }),
     );
     expect(en.length).toBeGreaterThan(100);
-    expect(pt).toEqual(en);
+    for (const [i, other] of others.entries())
+      expect(other, translatedLanguages[i]).toEqual(en);
   });
 
   it('lists each group with its own sections in the index, in the order of the page', () => {
@@ -85,34 +89,64 @@ describe('help page', () => {
   });
 });
 
-describe("Help, What's new and its months without JavaScript", () => {
-  const names = builtPages()
-    .map((file) => file.replace(/\.html$/, ''))
-    .filter((name) => /^(help|changelog.*)$/.test(name));
+describe('a page of text as it is built', () => {
+  const names = builtPages().filter(
+    (file) => !['index.html', 'plan.html', '404.html'].includes(file),
+  );
 
-  it('link from the Portuguese text to the Portuguese of the others', () => {
-    expect(names.length).toBeGreaterThan(2);
-    for (const name of names) {
-      const page = new DOMParser().parseFromString(
-        readPage(`${name}.html`),
-        'text/html',
+  it.each(names)('%s has one article, in the language of its file', (file) => {
+    for (const language of languages) {
+      const page = readPageIn(file, language);
+      expect(page.documentElement.lang).toBe(language);
+      const [article, ...places] =
+        page.querySelectorAll<HTMLElement>('article');
+      expect(article.lang).toBe(language);
+      // Beside the English, what holds the place of any other, at its address.
+      expect(places.map(({ id, lang }) => [id, lang])).toEqual(
+        isTranslated(language)
+          ? []
+          : translatedLanguages.map((other) => [
+              partId(article.id.replace(/-en$/, ''), other),
+              other,
+            ]),
       );
-      const links = (selector: string) =>
-        [...page.querySelectorAll(selector)].map((link) =>
-          link.getAttribute('href')!,
+      for (const place of places) {
+        expect(place.hasAttribute(PLACE)).toBe(true);
+        expect(place.hidden).toBe(true);
+        expect(place.querySelector('a')!.getAttribute('href')).toBe(
+          `./${file.replace('.html', '')}?lang=${place.lang}`,
         );
-      for (const language of LANGUAGES) {
-        const between = links(
-          `#${partId(name, language)} a[data-page-link]`,
-        ).filter((href) => names.includes(href.replace(/^\.\/|#.*$/g, '')));
-        expect(between.length, `${name} ${language}`).toBeGreaterThan(0);
-        for (const href of between) {
-          const to = href.replace(/^\.\/|#.*$/g, '');
-          expect(href, name).toBe(
-            language === 'pt-BR' ? `./${to}#${to}-pt` : `./${to}`,
-          );
-        }
       }
     }
+  });
+
+  it('the pages the app shows have a file with every text, for the tabs of before', () => {
+    for (const page of PAGE_AREAS) {
+      const whole = new DOMParser().parseFromString(
+        readPage(`languages/all/${page}.html`),
+        'text/html',
+      );
+      expect(
+        [...whole.querySelectorAll('main > article')].map(({ id }) => id),
+      ).toEqual(languages.map((language) => partId(page, language)));
+      expect(whole.querySelector(`[${PLACE}]`)).toBeNull();
+    }
+  });
+
+  it.each(names)('%s has its whole text in every language', (file) => {
+    const [en, ...others] = languages.map((language) => {
+      const [article, ...more] = readPageIn(
+        file,
+        language,
+      ).querySelectorAll<HTMLElement>(`article:not([${PLACE}])`);
+      expect(more).toEqual([]);
+      expect(article.lang).toBe(language);
+      expect(article.id).toMatch(partId('', language));
+      return [...article.querySelectorAll('h1, h2, h3, p, li, tr, img')].map(
+        ({ localName }) => localName,
+      );
+    });
+    expect(en.length).toBeGreaterThan(5);
+    for (const other of others) expect(other).toEqual(en);
   });
 });

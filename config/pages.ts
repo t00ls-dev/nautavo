@@ -2,14 +2,23 @@ import { createHash } from 'node:crypto';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { build, type InlineConfig } from 'vite';
+import { EVERY_LANGUAGE, LANGUAGES_FOLDER } from '../src/language-pages.ts';
+import { DEFAULT_LANGUAGE, translatedLanguages } from '../src/languages.ts';
 import { hashed, type PageFiles } from './app-files.ts';
 
 // What makes a page load sooner, written in the HTML Astro made: the files it
 // needs named together, not found one inside the other.
 
-/** The script the app's page loads twice (src/app/first.ts), as one classic
- * file, which runs where it stands: Astro makes only modules. */
+/** The first script of a page, one classic file, which runs where it stands:
+ * Astro makes only modules. */
+export const FIRST_SCRIPTS = {
+  /** The app's page loads it twice. */
+  app: { name: 'app-first', source: 'src/app/first.ts' },
+  /** The home page and the pages of text. */
+  text: { name: 'text-first', source: 'src/text-first.ts' },
+};
 export async function firstScript(
+  { name, source }: (typeof FIRST_SCRIPTS)[keyof typeof FIRST_SCRIPTS],
   options: Pick<InlineConfig, 'define' | 'mode'>,
 ): Promise<{ file: string; code: string }> {
   const made = await build({
@@ -20,8 +29,8 @@ export async function firstScript(
     build: {
       write: false,
       rollupOptions: {
-        input: path.resolve('src/app/first.ts'),
-        output: { format: 'iife', entryFileNames: hashed('app-first', '.js') },
+        input: path.resolve(source),
+        output: { format: 'iife', entryFileNames: hashed(name, '.js') },
       },
     },
   });
@@ -32,6 +41,7 @@ export async function firstScript(
   return { file, code };
 }
 
+const HOME = 'index.html';
 const PLAN = 'plan.html';
 const NOT_FOUND = '404.html';
 /** The pages of the app's other areas (src/pages/areas/), which only
@@ -153,13 +163,46 @@ export async function finishPages(
       return html.replace(tag, () => tag + preloads);
     });
 
+  /** A page in another language, whose links to the others lead to them in it
+   * without JavaScript too. */
+  const inLanguage = (page: string, language: string, pages: string[]) =>
+    change(page, (html) =>
+      html.replace(
+        /(<a [^>]*href="\.?\/)([\w-]+)(?=["#])/g,
+        (link, start: string, name: string) =>
+          pages.includes(`${name}.html`)
+            ? `${start}${name}?lang=${language}`
+            : link,
+      ),
+    );
+
+  /** A page with its text in every language, of which the default alone shows:
+   * the browser may keep it for its address, and open it there on Back. */
+  const everyLanguage = (page: string) =>
+    change(page, (html) =>
+      html.replace(/<article lang="([\w-]+)"/g, (article, language: string) =>
+        language === DEFAULT_LANGUAGE ? article : `${article} hidden`,
+      ),
+    );
+
   const pagesIn = async (folder: string) =>
     (await readdir(path.join(site, folder)))
       .filter((file) => file.endsWith('.html'))
       .map((file) => path.join(folder, file));
-  for (const page of await pagesIn('')) {
-    if (page === 'index.html') continue;
-    await (page === PLAN ? appPage(page) : textPage(page));
-  }
-  for (const page of await pagesIn(AREAS)) await appPage(page);
+  const main = await pagesIn('');
+  for (const page of main)
+    if (page !== HOME) await (page === PLAN ? appPage(page) : textPage(page));
+  const areas = await pagesIn(AREAS);
+  for (const page of areas) await appPage(page);
+  const pages = [...main, ...areas.map((page) => path.basename(page))];
+  // The home page of each language, beside the folder of its pages of text.
+  for (const page of await pagesIn(LANGUAGES_FOLDER))
+    await inLanguage(page, path.basename(page, '.html'), pages);
+  for (const language of [...translatedLanguages, EVERY_LANGUAGE])
+    for (const page of await pagesIn(path.join(LANGUAGES_FOLDER, language))) {
+      await textPage(page);
+      await (language === EVERY_LANGUAGE
+        ? everyLanguage(page)
+        : inLanguage(page, language, pages));
+    }
 }

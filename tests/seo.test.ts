@@ -1,13 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { languages, partId } from '../src/i18n';
+import {
+  languages,
+  partId,
+  socialLocale,
+  translatedLanguages,
+  type Language,
+} from '../src/i18n';
 import { canonicalUrl, updateSeo } from '../src/seo';
-import { builtPages, readPage, readRepoFile as read } from './repo-files';
+import {
+  builtPages,
+  readPage,
+  readPageIn,
+  readRepoFile as read,
+} from './repo-files';
 
 const pages = [
   ['home', 'index.html'],
   ['app', 'plan.html'],
   ['help', 'help.html'],
   ['changelog', 'changelog.html'],
+  ['changelog-2026-12', 'changelog-2026-12.html'],
   ['changelog-2026-11', 'changelog-2026-11.html'],
   ['komoot', 'komoot-alternative.html'],
   ['compare', 'compare-route-planners.html'],
@@ -27,10 +39,10 @@ const alternates = () =>
     (link) => [link.getAttribute('hreflang'), link.getAttribute('href')],
   );
 
-function load(file: string) {
-  document.documentElement.innerHTML = new DOMParser().parseFromString(
-    readPage(file),
-    'text/html',
+function load(file: string, language: Language = 'en-US') {
+  document.documentElement.innerHTML = readPageIn(
+    file,
+    language,
   ).documentElement.innerHTML;
 }
 
@@ -76,6 +88,30 @@ describe('SEO metadata', () => {
     },
   );
 
+  it.each(pages.filter(([page]) => page !== 'app'))(
+    '%s says in its HTML what it is in each language',
+    (page, file) => {
+      const said = () => ({
+        title: document.title,
+        canonical: canonical(),
+        locale: content('meta[property="og:locale"]'),
+        rest: [
+          ...document.querySelectorAll(
+            'meta[name="description"], meta[property^="og:"], meta[name^="twitter:"]',
+          ),
+        ].map((meta) => meta.getAttribute('content')),
+      });
+      for (const language of languages) {
+        load(file, language);
+        const initial = said();
+        expect(initial.canonical).toBe(canonicalUrl(language, page));
+        expect(initial.locale).toBe(socialLocale(language));
+        updateSeo(language, page);
+        expect(said()).toEqual(initial);
+      }
+    },
+  );
+
   it.each(pages)('%s titles and descriptions stay concise', (page, file) => {
     load(file);
     for (const language of languages) {
@@ -91,18 +127,23 @@ describe('SEO metadata', () => {
     '%s has a canonical URL per language and matching hreflang alternates',
     (page, file) => {
       load(file);
-      // The raw HTML must not declare the English URL canonical for Portuguese.
-      expect(canonical()).toBeUndefined();
+      // The app has one HTML for every language, which must not declare the
+      // English URL canonical of another's text.
+      expect(canonical()).toBe(
+        page === 'app' ? undefined : canonicalUrl('en-US', page),
+      );
       expect(alternates()).toEqual([
         ['en-US', canonicalUrl('en-US', page)],
-        ['pt-BR', canonicalUrl('pt-BR', page)],
+        ...translatedLanguages.map((l) => [l, canonicalUrl(l, page)]),
         ['x-default', canonicalUrl('en-US', page)],
       ]);
-      updateSeo('pt-BR', page);
-      expect(canonical()).toBe(canonicalUrl('pt-BR', page));
-      expect(content('meta[property="og:url"]')).toBe(
-        canonicalUrl('pt-BR', page),
-      );
+      for (const language of translatedLanguages) {
+        updateSeo(language, page);
+        expect(canonical()).toBe(
+          `${canonicalUrl('en-US', page)}?lang=${language}`,
+        );
+        expect(content('meta[property="og:url"]')).toBe(canonical());
+      }
       updateSeo('en-US', page);
       expect(canonical()).toBe(canonicalUrl('en-US', page));
       expect(document.querySelectorAll('link[rel=canonical]')).toHaveLength(1);
@@ -146,22 +187,26 @@ describe('SEO metadata', () => {
   )(
     '%s JSON-LD has an Article and any visible FAQ in each language',
     (page, file) => {
-      load(file);
       const clean = (text: string | null) =>
         (text ?? '').replace(/\s+/g, ' ').trim();
-      const graph = (
-        JSON.parse(
-          document.querySelector('script[type="application/ld+json"]')!
-            .textContent,
-        ) as { '@graph': Record<string, unknown>[] }
-      )['@graph'];
       for (const language of languages) {
+        load(file);
         updateSeo(language, page);
+        const shown = readPageIn(file, language);
+        const graph = (
+          JSON.parse(
+            shown.querySelector('script[type="application/ld+json"]')!
+              .textContent,
+          ) as { '@graph': Record<string, unknown>[] }
+        )['@graph'];
+        expect(graph.map((node) => node.inLanguage)).toEqual(
+          graph.map(() => language),
+        );
         const article = graph.find(
           (node) => node['@type'] === 'Article' && node.inLanguage === language,
         );
         expect(article, language).toBeDefined();
-        const h1 = document.querySelector(`#${partId(page, language)} h1`);
+        const h1 = shown.querySelector(`#${partId(page, language)} h1`);
         expect(h1, `#${partId(page, language)} h1`).not.toBeNull();
         expect(article).toMatchObject({
           headline: clean(h1!.textContent),
@@ -171,7 +216,7 @@ describe('SEO metadata', () => {
         if (WITHOUT_FAQ.includes(page)) {
           expect(graph.some((node) => node['@type'] === 'FAQPage')).toBe(false);
           expect(
-            document.querySelector(`#${partId(page, language)} [data-faq]`),
+            shown.querySelector(`#${partId(page, language)} [data-faq]`),
           ).toBeNull();
           continue;
         }
@@ -184,9 +229,7 @@ describe('SEO metadata', () => {
         expect(faq, language).toBeDefined();
         expect(faq.url).toBe(canonicalUrl(language, page));
         const visible = [
-          ...document.querySelectorAll(
-            `#${partId(page, language)} [data-faq] h3`,
-          ),
+          ...shown.querySelectorAll(`#${partId(page, language)} [data-faq] h3`),
         ].map((question) => ({
           name: clean(question.textContent),
           text: clean(question.nextElementSibling!.textContent),

@@ -1,9 +1,8 @@
 ---
-import { isTranslated, partId, type Language } from '../../languages';
+import type { Language } from '../../languages';
 import { EARLIER, MONTHS } from './months';
 
-// Above and below the latest changes. A translated text names the same one
-// there, for who reads without JavaScript.
+// Above and below the latest changes.
 interface Props {
   language: Language;
 }
@@ -15,10 +14,7 @@ const { language } = Astro.props;
   {MONTHS.map((month, i) => (
     <>
       {i > 0 && ' · '}
-      <a
-        href={`./${month.page}${isTranslated(language) ? `#${partId(month.page, language)}` : ''}`}
-        data-page-link
-      >
+      <a href={`./${month.page}`} data-page-link>
         {month[language]}
       </a>
     </>

@@ -1,16 +1,17 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import type { Connect, Plugin, ViteDevServer } from 'vite';
 import { GEOCODE_PATH } from '../src/geocode-format.ts';
+import { languagePage } from '../src/language-pages.ts';
 import { REGION_PATH } from '../src/region.ts';
 import { OSRM_PATH, VALHALLA_PATH } from '../src/routing-proxy-format.ts';
 import { devSecurityHeaders } from '../src/security-headers.ts';
 import { TERRAIN_PATH } from '../src/terrain-format.ts';
-import { firstScript } from './pages.ts';
+import { FIRST_SCRIPTS, firstScript } from './pages.ts';
 import type { SiteProfile } from './profile.ts';
 
-/** Where the development server has the script of the app's page
- * (src/app/first.ts), which a build names by its contents. */
-export const FIRST_SCRIPT = '/first.js';
+/** Where the development server has the first script of each page, which a
+ * build names by its contents. */
+export const DEV_SCRIPTS = { app: '/first.js', text: '/text-first.js' };
 
 /** The rules of public/_redirects, which Cloudflare applies before its files. */
 const redirects = () =>
@@ -28,8 +29,9 @@ const redirects = () =>
  * a Cloudflare location, as in production), and so are the proxies,
  * /api/geocode/*, /api/osrm/*, /api/valhalla/* and /api/terrain/* (503 without
  * their bindings, so the page asks the service directly, as it does when a
- * proxy fails), public/_redirects applies, and the pages have the published
- * security headers, which allow besides them the <style> elements it injects.
+ * proxy fails), public/_redirects applies, a page comes in the language of its
+ * address, and the pages have the published security headers, which allow
+ * besides them the <style> elements it injects.
  * For all else, `npm run preview` serves the build on the real Worker.
  */
 export function developmentServer(
@@ -76,12 +78,27 @@ export function developmentServer(
     res.setHeader('Location', rule.to + url.search);
     res.end();
   };
+  /** The home page or a page of text in the language of its address, as the
+   * Worker gives it. No tab of an earlier version reads this server. */
+  const inLanguage: Connect.NextHandleFunction = (req, _, next) => {
+    const url = address(req);
+    const own = languagePage(url, new Headers());
+    if (own && existsSync(`src/articles${url.pathname}`)) req.url = own;
+    next();
+  };
   const first: Connect.NextHandleFunction = (req, res, next) => {
-    if (address(req).pathname !== FIRST_SCRIPT) return next();
-    firstScript({ define, mode: 'development' }).then(({ code }) => {
-      res.setHeader('Content-Type', 'text/javascript');
-      res.end(code);
-    }, next);
+    const { pathname } = address(req);
+    const name = (['app', 'text'] as const).find(
+      (name) => DEV_SCRIPTS[name] === pathname,
+    );
+    if (!name) return next();
+    firstScript(FIRST_SCRIPTS[name], { define, mode: 'development' }).then(
+      ({ code }) => {
+        res.setHeader('Content-Type', 'text/javascript');
+        res.end(code);
+      },
+      next,
+    );
   };
   const headers: Connect.NextHandleFunction = (_, res, next) => {
     for (const [name, value] of Object.entries(devSecurityHeaders(sources)))
@@ -95,10 +112,12 @@ export function developmentServer(
     // an address that ends in a slash.
     configureServer: (server) => () => {
       server.middlewares.stack.unshift(
-        ...[headers, api(server), redirected, first].map((handle) => ({
-          route: '',
-          handle,
-        })),
+        ...[headers, api(server), redirected, inLanguage, first].map(
+          (handle) => ({
+            route: '',
+            handle,
+          }),
+        ),
       );
     },
   };

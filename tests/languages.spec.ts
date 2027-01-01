@@ -27,8 +27,10 @@ async function check(page: Page, screen: Screen) {
 for (const view of [
   { ...PHONE, language: 'en-US' },
   { ...PHONE, language: 'pt-BR' },
+  { ...PHONE, language: 'es' },
   { ...COMPUTER, language: 'en-US' },
   { ...COMPUTER, language: 'pt-BR' },
+  { ...COMPUTER, language: 'es' },
 ] satisfies View[]) {
   const where = `on a ${isPhone(view) ? 'phone' : 'computer'} (${view.language})`;
   for (const [what, walk] of Object.entries(WALKS))
@@ -64,7 +66,14 @@ for (const size of [PHONE, COMPUTER])
     const page = await context.newPage();
     await closeNetwork(page);
     for (const path of [
-      ...separatePages.flatMap((name) => [name, `${name}#${name}-pt`]),
+      ...separatePages.flatMap((name) => [
+        name,
+        `${name}#${name}-pt`,
+        `${name}#${name}-es`,
+        `${name}?lang=pt-BR`,
+        `${name}?lang=es`,
+      ]),
+      '?lang=es',
       '',
       'plan',
       'saved',

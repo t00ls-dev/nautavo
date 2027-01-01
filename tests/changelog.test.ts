@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { partId, type Language } from '../src/languages';
-import { builtPages, readPage, readRepoFile } from './repo-files';
+import {
+  languages,
+  partId,
+  translatedLanguages,
+  type Language,
+} from '../src/languages';
+import { builtPages, readPageIn, readRepoFile } from './repo-files';
 
 const KINDS = [
   'Added',
@@ -58,8 +63,6 @@ const LONGEST = 320;
 const monthOf = ({ date }: Day) => date.slice(0, 7);
 const total = ({ kinds }: Day) =>
   Object.values(kinds).reduce((sum, entries) => sum + entries, 0);
-const parse = (file: string) =>
-  new DOMParser().parseFromString(readPage(file), 'text/html');
 
 describe("changelog and What's new pages", () => {
   const days = markdownDays(readRepoFile('CHANGELOG.md'));
@@ -71,12 +74,15 @@ describe("changelog and What's new pages", () => {
     .sort((a, b) =>
       a === 'changelog' ? -1 : b === 'changelog' ? 1 : b.localeCompare(a),
     )
-    .map((name) => ({ name, document: parse(`${name}.html`) }));
+    .map((name) => ({
+      name,
+      document: (language: Language) => readPageIn(`${name}.html`, language),
+    }));
   const earlier = pages.slice(1).map(({ name }) => name);
   const daysOf = (
     { name, document }: (typeof pages)[number],
     language: Language,
-  ) => pageDays(document.getElementById(partId(name, language))!);
+  ) => pageDays(document(language).getElementById(partId(name, language))!);
 
   it('has one section for each date, newest first, with entries by kind', () => {
     const dates = days.map((day) => day.date);
@@ -91,18 +97,23 @@ describe("changelog and What's new pages", () => {
   });
 
   it('shows no issue or pull request on the page', () => {
-    for (const { name, document } of pages) {
-      expect(document.body.textContent, name).not.toMatch(/#\d/);
-      expect(
-        document.querySelector('a[href*="/pull/"], a[href*="/issues/"]'),
-        name,
-      ).toBe(null);
-    }
+    for (const { name, document } of pages)
+      for (const language of languages) {
+        const { body } = document(language);
+        expect(body.textContent, name).not.toMatch(/#\d/);
+        expect(
+          body.querySelector('a[href*="/pull/"], a[href*="/issues/"]'),
+          name,
+        ).toBe(null);
+      }
   });
 
-  it('has the same dates, kinds and number of entries in both languages', () => {
+  it('has the same dates, kinds and number of entries in every language', () => {
     for (const page of pages)
-      expect(daysOf(page, 'pt-BR'), page.name).toEqual(daysOf(page, 'en-US'));
+      for (const language of translatedLanguages)
+        expect(daysOf(page, language), `${page.name} ${language}`).toEqual(
+          daysOf(page, 'en-US'),
+        );
   });
 
   it('has one month on each page, newest first, with no month left out of order', () => {
@@ -135,24 +146,27 @@ describe("changelog and What's new pages", () => {
       }
   });
 
-  it('keeps each entry short, in both languages', () => {
+  it('keeps each entry short, in every language', () => {
     for (const { name, document } of pages)
-      for (const entry of document.querySelectorAll('[data-release] li')) {
-        const text = entry.textContent.replace(/\s+/g, ' ').trim();
-        expect(text.length, `${name}: ${text}`).toBeLessThanOrEqual(LONGEST);
-      }
+      for (const language of languages)
+        for (const entry of document(language).querySelectorAll(
+          '[data-release] li',
+        )) {
+          const text = entry.textContent.replace(/\s+/g, ' ').trim();
+          expect(text.length, `${name}: ${text}`).toBeLessThanOrEqual(LONGEST);
+        }
   });
 
   it("links every earlier month above and below the latest changes, and What's new from each", () => {
     const months = earlier.map((name) => `./${name}`);
     const [whatsNew, ...others] = pages;
-    for (const language of ['en-US', 'pt-BR'] as const) {
-      const article = whatsNew.document.getElementById(
-        partId('changelog', language),
-      )!;
+    for (const language of languages) {
+      const article = whatsNew
+        .document(language)
+        .getElementById(partId('changelog', language))!;
       const links = (part: Element) =>
         [...part.querySelectorAll('a[href^="./changelog-"]')].map((link) =>
-          link.getAttribute('href')!.replace(/#.*/, ''),
+          link.getAttribute('href')!.replace(/[?#].*/, ''),
         );
       const parts = [...article.children];
       const releases = parts.filter((part) => part.matches('[data-release]'));
@@ -162,7 +176,7 @@ describe("changelog and What's new pages", () => {
       expect(below.flatMap(links), language).toEqual(months);
       for (const { name, document } of others)
         expect(
-          document.querySelector(
+          document(language).querySelector(
             `#${partId(name, language)} > p a[href^="./changelog"]`,
           ),
           `${name} ${language}`,

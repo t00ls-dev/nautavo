@@ -1,7 +1,8 @@
 import { gunzipSync, strFromU8 } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CaptureResult } from 'posthog-js/dist/module.slim.no-external';
-import { readPage } from './repo-files';
+import { languages, type Language } from '../src/languages';
+import { readPageIn } from './repo-files';
 
 /** A route in the address, as a shared link carries it. */
 const ROUTE_HASH = '#v2=eJyrVkosLcnXzcnPS1eyUlAqzy_KSVGqBQBOOgdV';
@@ -169,7 +170,7 @@ describe('the events that may leave the page', () => {
     expect(kept).not.toHaveProperty('$set');
   });
 
-  it('are named on the privacy page in both languages (#456)', async () => {
+  it('are named on the privacy page in every language (#456)', async () => {
     const { beforeSend } = await import('../src/analytics');
     const kept = beforeSend(
       result('route_shared', {
@@ -187,16 +188,21 @@ describe('the events that may leave the page', () => {
         '$screen_width',
       ]),
     );
-    const page = readPage('privacy.html').replace(/\s+/g, ' ');
-    for (const words of [
-      'time zone',
-      "browser's language",
-      'window size',
-      'fuso horário',
-      'idioma e o fuso',
-      'tamanho da tela e da janela',
-    ])
-      expect(page).toContain(words);
+    const NAMED: Record<Language, string[]> = {
+      'en-US': ['time zone', "browser's language", 'window size'],
+      'pt-BR': [
+        'fuso horário',
+        'idioma e o fuso',
+        'tamanho da tela e da janela',
+      ],
+      es: ['zona horaria', 'idioma y la zona', 'tamaño de la pantalla'],
+    };
+    for (const language of languages) {
+      const page = readPageIn('privacy.html', language)
+        .querySelector('article')!
+        .textContent.replace(/\s+/g, ' ');
+      for (const words of NAMED[language]) expect(page).toContain(words);
+    }
   });
 
   it("keep only another site's origin as the referrer", async () => {

@@ -17,7 +17,7 @@ export type CodeFor = 'sign-in' | 'deletion';
 
 /**
  * The subject, the plain text and the title of the HTML each say "verification
- * code" right beside the digits, the common name for it in both languages. That
+ * code" right beside the digits, the common name for it in every language. That
  * it helps an email app offer the code was inferred, as none documents what it
  * looks for, and it was not enough for Gmail (#547, docs/ACCOUNTS.md).
  */
@@ -65,6 +65,29 @@ const TEXTS = {
       title: 'Seu código de verificação para excluir a conta',
       lead: 'Digite este código no Nautavo. A conta só é excluída na última etapa.',
       why: 'Enviado porque a exclusão da conta foi pedida em um navegador conectado a ela.',
+    },
+  },
+  es: {
+    expiry: 'Caduca en 10 minutos y sirve una sola vez.',
+    share: 'No compartas este código.',
+    'sign-in': {
+      subject: (code: string) =>
+        `${code} es tu código de verificación de Nautavo`,
+      intro: 'Tu código de verificación para iniciar sesión en Nautavo:',
+      ignore: 'Si no lo pediste, ignora este correo.',
+      title: 'Tu código de verificación',
+      lead: 'Escribe este código en la pantalla de inicio de sesión de Nautavo.',
+      why: 'Enviado porque se pidió un código de inicio de sesión para esta dirección.',
+    },
+    deletion: {
+      subject: (code: string) =>
+        `${code} es tu código de verificación para eliminar tu cuenta de Nautavo`,
+      intro: 'Tu código de verificación para eliminar tu cuenta de Nautavo:',
+      ignore:
+        'Si no lo pediste, ignora este correo: tu cuenta sigue como está.',
+      title: 'Tu código de verificación para eliminar la cuenta',
+      lead: 'Escribe este código en Nautavo. La cuenta solo se elimina en el último paso.',
+      why: 'Enviado porque se pidió eliminar la cuenta desde un navegador con la sesión iniciada.',
     },
   },
 } satisfies Record<Language, unknown>;

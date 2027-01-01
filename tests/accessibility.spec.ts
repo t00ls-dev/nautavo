@@ -1,4 +1,5 @@
 import { test, type Page } from '@playwright/test';
+import { languages } from '../src/languages';
 import { AXE_PROBLEMS, expectOnly, knownOn } from './accessibility-problems';
 import { closeDevices } from './account-browser';
 import { resetAccounts, startAccounts, stopAccounts } from './account-harness';
@@ -7,8 +8,8 @@ import { axeFindings } from './axe-check';
 import { accountWalk, isPhone, WALKS, type Screen, type View } from './screens';
 
 // What a machine can tell of WCAG 2.2, levels A and AA, on every screen of the
-// site: the rules of axe-core, at a phone's and a computer's size, in both
-// languages. What it cannot tell is not tested here: keyboard.spec.ts holds
+// site: the rules of axe-core, at a phone's and a computer's size, in every
+// language. What it cannot tell is not tested here: keyboard.spec.ts holds
 // the keyboard and the focus, and docs/ACCESSIBILITY.md the checks that need a
 // person, a screen reader or a device.
 /** Checks `screen`, as it shows in `page`, from its top to its end. */
@@ -17,12 +18,9 @@ async function check(page: Page, screen: Screen, view: View) {
   expectOnly(expected, await axeFindings(page, screen, expected), screen);
 }
 
-for (const view of [
-  { ...PHONE, language: 'en-US' },
-  { ...PHONE, language: 'pt-BR' },
-  { ...COMPUTER, language: 'en-US' },
-  { ...COMPUTER, language: 'pt-BR' },
-] satisfies View[]) {
+for (const view of [PHONE, COMPUTER].flatMap((size) =>
+  languages.map((language): View => ({ ...size, language })),
+)) {
   const where = `on a ${isPhone(view) ? 'phone' : 'computer'} (${view.language})`;
   for (const [what, walk] of Object.entries(WALKS))
     test(`axe-core finds nothing but the known problems in ${what}, ${where}`, async ({

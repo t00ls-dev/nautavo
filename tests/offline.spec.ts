@@ -1,4 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { languages } from '../src/languages';
 import { BASEMAP_STYLE } from './map-helpers';
 import {
   previewBase as base,
@@ -188,7 +189,7 @@ test('a saved route opens without a connection, without routing requests, and do
 });
 
 for (const width of [320, 1280])
-  test(`the offline notice fits the panel at ${width} px in both languages`, async ({
+  test(`the offline notice fits the panel at ${width} px in every language`, async ({
     page,
     context,
   }) => {
@@ -196,7 +197,7 @@ for (const width of [320, 1280])
     await mockServices(context);
     await page.goto(`${base}plan`);
     await context.setOffline(true);
-    for (const language of ['en-US', 'pt-BR']) {
+    for (const language of languages) {
       await setLanguage(page, language);
       const notice = page.locator('#offline-notice');
       await expect(notice).toBeVisible();

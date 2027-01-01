@@ -1,0 +1,107 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="es" id="cycling-es">
+  <h1>Cómo planificar una ruta en bicicleta</h1>
+  <p>
+    Nautavo planifica la ruta por vías reales y muestra lo que encontrarás a lo
+    largo de ella: el clima a la hora en que pasas por cada lugar, las subidas,
+    la superficie y los puntos de cruce. Esta guía muestra cómo planificar una
+    ruta en bicicleta, desde el primer punto hasta el archivo en tu
+    ciclocomputador. Para el archivo en sí, consulta
+    <a href="./create-a-gpx-file" data-page-link>cómo crear un archivo GPX</a>.
+  </p>
+  <h2>Planifica la ruta</h2>
+  <p>
+    Abre <a href="./plan" data-page-link>Nautavo</a> e indica el inicio y el
+    destino: una dirección, una latitud y longitud, o un punto en el mapa.
+    Agrega paradas donde el recorrido deba pasar, arrastra la línea de la ruta
+    para que tome otra vía y arrastra los puntos en la lista para cambiar el
+    orden. Ida y vuelta lleva la ruta de regreso al inicio, e Invertir cambia el
+    sentido. La ruta se calcula de nuevo con cada cambio.
+  </p>
+  <h2>Elige las preferencias de vía</h2>
+  <p>
+    Dos opciones definen la ruta, y las dos empiezan activadas. Preferir vías
+    principales favorece las vías principales y resalta los tramos locales de
+    500 m o más que quedan; si la desactivas, la ruta deja de favorecerlas.
+    Evitar vías sin pavimentar deja fuera las vías sin pavimentar registradas en
+    OpenStreetMap, aunque el inicio y el final pueden estar en una de ellas;
+    cuando evitarlas alarga mucho la ruta, un aviso indica cuánto. Las dos son
+    preferencias, no garantías.
+  </p>
+  <p>
+    Nautavo traza la ruta por calles y carreteras, según las normas de tránsito;
+    no planifica por ciclovías ni senderos. Para una ruta por esos caminos,
+    importa un trazado GPX hecho en otro sitio: Nautavo conserva su forma.
+  </p>
+  <h2>Define la velocidad y la salida</h2>
+  <p>
+    Los tiempos a lo largo de la ruta se calculan con la velocidad media que
+    eliges, así que la llegada y la hora en que pasas por cada lugar siguen tu
+    ritmo. La salida empieza en la próxima hora en punto o media hora y avanza
+    sola; elige una fecha y una hora para planificar un recorrido de otro día,
+    hasta con 16 días de antelación.
+  </p>
+  <h2>Consulta el clima a la hora de paso</h2>
+  <p>
+    Clima toma lugares de la ruta a distancias regulares y muestra el pronóstico
+    de cada uno para la hora en que llegas: las condiciones, la temperatura, la
+    lluvia y el viento. El viento se compara con tu dirección en ese lugar, así
+    que cada tarjeta indica viento en contra, a favor o lateral. Las tarjetas se
+    vuelven amarillas, naranjas o rojas ante riesgos como lluvia fuerte,
+    tormentas, ráfagas fuertes, hielo o calor extremo. Cuando parte del
+    recorrido queda a oscuras, un aviso debajo de la fila del viaje lo indica, y
+    el color Luz del día muestra qué tramos.
+  </p>
+  <h2>Consulta la elevación y las subidas</h2>
+  <p>
+    Elevación muestra el perfil de la ruta y las subidas que encuentra. El color
+    Pendiente, en Capas y análisis, colorea la propia ruta: gris para los tramos
+    llanos por debajo del 3%, naranja para las subidas del 3 al 8%, rojo para
+    las más empinadas y azul para las bajadas. Un archivo con elevación grabada
+    la usa directamente.
+  </p>
+  <h2>Consulta la superficie y los puntos de cruce</h2>
+  <p>
+    El color Superficie colorea la ruta según el tipo de superficie, con la
+    parte de cada una en la leyenda. Los datos vienen de OpenStreetMap: cuando
+    una vía no tiene la superficie registrada, las vías comunes cuentan como
+    pavimentadas, así que un tramo mostrado como pavimentado puede ser de
+    tierra. El color Puntos de cruce muestra los puentes, los túneles y los
+    ferris a lo largo de la ruta, y los peajes, los portones y las fronteras
+    como iconos sobre la línea.
+  </p>
+  <h2>Llévate la ruta</h2>
+  <ul>
+    <li>
+      Exporta el trazado completo en GPX, o un recorrido TCX o FIT con un punto
+      en cada giro para un ciclocomputador o un reloj.
+    </li>
+    <li>
+      Imprimir ruta crea un cuadernillo en PDF para papel A4, con el mapa, el
+      perfil, las indicaciones giro a giro y el clima.
+    </li>
+    <li>
+      Copiar enlace te permite enviar la ruta a alguien, e Imagen de la ruta la
+      dibuja para las redes sociales.
+    </li>
+    <li>Guardar ruta conserva la ruta en este dispositivo con un nombre.</li>
+    <li>
+      Navegar sigue la ruta en el teléfono. Por ahora es experimental: funciona
+      en el navegador y necesita la pantalla encendida y la pestaña abierta.
+    </li>
+  </ul>
+  <p>
+    La <a href="./help" data-page-link>ayuda</a> explica cómo usar cada parte, y
+    la
+    <a href="./compare-route-planners" data-page-link
+      >comparativa de planificadores de rutas</a
+    >
+    muestra cómo se compara Nautavo con otras apps.
+  </p>
+  <h2>Preguntas frecuentes</h2>
+  <Faq questions={faq.es} />
+</article>

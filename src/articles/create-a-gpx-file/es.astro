@@ -1,0 +1,103 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="es" id="gpx-es">
+  <h1>Cómo crear un archivo GPX</h1>
+  <p>
+    Un archivo GPX contiene una ruta en forma de trazado y una lista de puntos
+    con nombre, y casi cualquier dispositivo GPS, reloj o app de navegación
+    puede abrirlo. Esta guía muestra cómo crear un archivo GPX en Nautavo a
+    partir de una ruta planificada en el mapa, y cómo usarlo después.
+  </p>
+  <h2>Qué es un archivo GPX</h2>
+  <p>
+    GPX (GPS Exchange Format) es un formato de texto abierto. El archivo de una
+    ruta contiene un trazado, la línea que hay que seguir, formado por muchos
+    puntos con latitud y longitud, y puntos de paso, los lugares con nombre a lo
+    largo del camino. También puede incluir la elevación de cada punto. Como el
+    formato es abierto, un GPX creado en una app se abre en otra.
+  </p>
+  <h2>Crear un archivo GPX en Nautavo</h2>
+  <ol>
+    <li>
+      Abre <a href="./plan" data-page-link>Nautavo</a> e indica el inicio y el
+      destino: una dirección, una latitud y longitud, o un punto elegido en el
+      mapa.
+    </li>
+    <li>
+      Agrega paradas donde la ruta deba pasar. Para que la ruta tome otra vía,
+      arrastra la línea; para cambiar el orden de los puntos, arrástralos en la
+      lista.
+    </li>
+    <li>
+      Revisa la ruta en el mapa y en el resumen: la distancia, el tiempo a tu
+      velocidad media y las vías que usa.
+    </li>
+    <li>
+      Elige Exportar, selecciona GPX en Archivo de la ruta y descarga el
+      archivo. En el teléfono, el menú para compartir puede enviarlo
+      directamente a otra app.
+    </li>
+  </ol>
+  <p>
+    La ruta se calcula de nuevo con cada cambio, así que el archivo siempre
+    coincide con lo que muestra el mapa.
+  </p>
+  <h2>Qué contiene el archivo</h2>
+  <ul>
+    <li>
+      El trazado completo de la ruta, con todos los puntos de la forma de las
+      vías.
+    </li>
+    <li>Tus paradas, como puntos de paso con nombre.</li>
+    <li>
+      Segmentos separados cuando la ruta los tiene, como un trazado importado
+      que se grabó en partes.
+    </li>
+    <li>
+      La elevación que la página ya tiene: la grabada en un archivo importado, o
+      el perfil que se carga al abrir Elevación. Abre Elevación antes de
+      descargar para incluirla.
+    </li>
+    <li>
+      El nombre de la ruta, que da nombre al archivo y al trazado; si no tiene,
+      se usan el inicio y el destino.
+    </li>
+  </ul>
+  <h2>Convertir otro archivo a GPX</h2>
+  <p>
+    Nautavo también importa archivos GPX, FIT y TCX, así que convierte un
+    archivo FIT o TCX a GPX. Elige Importar y selecciona el archivo. Un
+    recorrido o una ruta se abre en el planificador; una actividad con horas
+    grabadas se abre en su propia página, donde Usar como ruta la lleva al
+    planificador. Después expórtala en GPX. Las horas grabadas, la frecuencia
+    cardíaca y otros datos de los sensores no se incluyen en el archivo
+    exportado.
+  </p>
+  <h2>Usar el archivo en un dispositivo o en otra app</h2>
+  <p>
+    Copia el archivo en tu dispositivo GPS, o ábrelo en la app con la que
+    navegas. Apps de código abierto como OsmAnd y Organic Maps importan archivos
+    GPX y funcionan sin conexión con los mapas que descargas. Nautavo no tiene
+    por ahora un modo sin conexión: funciona en el navegador y necesita
+    internet. Para un dispositivo GPS o un reloj que anuncia los giros, exporta
+    un recorrido TCX o FIT: el mismo trazado con un punto en cada giro y en cada
+    punto de la ruta. Elige FIT para un dispositivo que solo abre recorridos
+    FIT.
+  </p>
+  <p>
+    Para conservar la ruta en Nautavo, elige Guardar ruta; para enviarla a
+    alguien, copia el enlace. La <a href="./help" data-page-link>ayuda</a>
+    explica cómo usar cada parte,
+    <a href="./plan-a-cycling-route" data-page-link
+      >cómo planificar una ruta en bicicleta</a
+    >
+    muestra el clima, las subidas y la superficie a lo largo de la ruta, y
+    <a href="./komoot-alternative" data-page-link>Nautavo y Komoot</a>
+    muestra cómo traer rutas de Komoot.
+  </p>
+  <h2>Preguntas frecuentes</h2>
+  <Faq questions={faq.es} />
+</article>

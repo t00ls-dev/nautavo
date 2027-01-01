@@ -26,6 +26,10 @@ const texts = {
     "Nautavo: What's New",
     'See what changed lately in Nautavo: the main new features and improvements in the route planner and GPX export, newest first, with the earlier months.',
   ],
+  'changelog-2026-12': [
+    "Nautavo: What's New in December 2026",
+    'The main changes in Nautavo in December 2026: the new home page, the account with sync, the address search, Attention, and a clearer map and weather.',
+  ],
   'changelog-2026-11': [
     "Nautavo: What's New in November 2026",
     'The main changes in Nautavo in November 2026: the first version, navigation, favorite places, recorded activities, the printed route, crossings and more.',
@@ -70,9 +74,10 @@ const SITE = import.meta.env.SITE_URL;
  * Every page has one indexable URL per language: the default at the bare path
  * (also x-default) and any other with its `?lang=`, matching the hreflang
  * alternates in the HTML (src/components/Head.astro) and the sitemap
- * (src/sitemap.ts). The canonical is set only here, so the raw HTML never names
- * the English URL as canonical of a translated one. The app's areas are one
- * page, whose URL is Plan's.
+ * (src/sitemap.ts). The app's is set only here, as its HTML is one for every
+ * language and must not name the English URL as canonical of a translated one;
+ * each of the other pages has its own. The app's areas are one page, whose URL
+ * is Plan's.
  */
 const PATHS = {
   app: 'plan',
@@ -82,6 +87,7 @@ const PATHS = {
   settings: 'plan',
   help: 'help',
   changelog: 'changelog',
+  'changelog-2026-12': 'changelog-2026-12',
   'changelog-2026-11': 'changelog-2026-11',
   komoot: 'komoot-alternative',
   compare: 'compare-route-planners',

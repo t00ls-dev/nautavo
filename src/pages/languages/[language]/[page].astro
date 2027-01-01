@@ -1,0 +1,35 @@
+---
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
+import { PAGE_AREAS } from '../../../app-nav';
+import { EVERY_LANGUAGE } from '../../../language-pages';
+import { translatedLanguages } from '../../../languages';
+
+// The pages of text in every other language, each the whole page
+// (src/language-pages.ts). What each says is by `Astro.params.language`.
+export function getStaticPaths() {
+  const pages = Object.entries(
+    import.meta.glob<{ default: AstroComponentFactory }>(
+      ['../../*.astro', '!../../{404,index,plan}.astro'],
+      { eager: true },
+    ),
+  ).map(([file, { default: Page }]) => ({
+    page: /([^/]+)\.astro$/.exec(file)![1],
+    Page,
+  }));
+  return [...translatedLanguages, EVERY_LANGUAGE].flatMap((language) =>
+    pages
+      .filter(
+        ({ page }) =>
+          language !== EVERY_LANGUAGE ||
+          PAGE_AREAS.some((area) => area === page),
+      )
+      .map(({ page, Page }) => ({
+        params: { language, page },
+        props: { Page },
+      })),
+  );
+}
+const { Page } = Astro.props;
+---
+
+<Page />

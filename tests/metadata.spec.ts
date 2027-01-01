@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { partId, type Language } from '../src/languages';
+import {
+  isTranslated,
+  languageQuery,
+  languages,
+  partId,
+  translatedLanguages,
+  type Language,
+} from '../src/languages';
 import { EDITED, fields } from './kept-route';
 import { mockBasemap } from './map-helpers';
 import { defaults, encodeState } from '../src/core';
@@ -65,22 +72,23 @@ test('SEO metadata stays localized and excludes private route state', async ({
   expect(schema.name).toBe('Nautavo');
   expect(schema.url).toBe(canonical);
 });
-test('?lang=pt-BR opens the app in Portuguese over the saved preference and keeps the route', async ({
-  page,
-}) => {
-  await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
-  await page.addInitScript(() => localStorage.setItem('language', 'en-US'));
-  const hash = encodeState({ ...defaults(), language: 'en' });
-  await page.goto(base + '?lang=pt-BR' + hash);
-  await expect(page.locator('#language')).toHaveValue('pt-BR');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
-  await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
-    'href',
-    'https://nautavo.com/plan?lang=pt-BR',
-  );
-  expect(new URL(page.url()).search).toBe('?lang=pt-BR');
-  expect(new URL(page.url()).hash).toMatch(/^#v2=/);
-});
+for (const language of translatedLanguages)
+  test(`?lang=${language} opens the app in it over the saved preference and keeps the route`, async ({
+    page,
+  }) => {
+    await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
+    await page.addInitScript(() => localStorage.setItem('language', 'en-US'));
+    const hash = encodeState({ ...defaults(), language: 'en' });
+    await page.goto(`${base}?lang=${language}${hash}`);
+    await expect(page.locator('#language')).toHaveValue(language);
+    await expect(page.locator('html')).toHaveAttribute('lang', language);
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
+      'href',
+      `https://nautavo.com/plan?lang=${language}`,
+    );
+    expect(new URL(page.url()).search).toBe(`?lang=${language}`);
+    expect(new URL(page.url()).hash).toMatch(/^#v2=/);
+  });
 // The addresses from before the variants (`?lang=pt`, `?lang=en`) name no
 // language now; the route and the page they open are the same.
 for (const [link, language, search] of [
@@ -127,6 +135,7 @@ for (const size of [PHONE, COMPUTER])
   for (const { device, kept, lang, shows, query } of [
     { device: 'pt-BR', lang: 'en-US', shows: 'en-US', query: '?lang=en-US&' },
     { device: 'en-US', lang: 'pt-BR', shows: 'pt-BR', query: '?lang=pt-BR&' },
+    { device: 'en-US', lang: 'es', shows: 'es', query: '?lang=es&' },
     // The choice in Settings is the device's own, whatever its browser has.
     {
       device: 'en-US',
@@ -336,6 +345,7 @@ test('a language not there yet opens in English and is not offered', async ({
   await expect(page.locator('#language option')).toHaveText([
     'English',
     'Português',
+    'Español',
   ]);
 });
 test('manifest and icon files resolve at the custom-domain root', async ({
@@ -384,8 +394,9 @@ test('manifest and icon files resolve at the custom-domain root', async ({
   const listed = await llms.text();
   for (const path of contentPages)
     for (const url of [
-      `https://nautavo.com/${path}`,
-      `https://nautavo.com/${path}?lang=pt-BR`,
+      ...languages.map(
+        (language) => `https://nautavo.com/${path}${languageQuery(language)}`,
+      ),
     ])
       expect(listed).toContain(`(${url})`);
 });
@@ -532,7 +543,7 @@ test('help opens at a linked section and keeps the route hash for the planner', 
   );
 });
 
-for (const language of ['en-US', 'pt-BR'] as const)
+for (const language of languages)
   test(`the help's index opens each section below the header and keeps the route hash in ${language}`, async ({
     page,
   }) => {
@@ -542,11 +553,13 @@ for (const language of ['en-US', 'pt-BR'] as const)
     const article = page.locator(`#${partId('help', language)}`);
     const links = article.locator('.help-index a');
     const link = links.filter({
-      hasText: language === 'pt-BR' ? 'Atenção' : 'Attention',
+      hasText: { 'en-US': 'Attention', 'pt-BR': 'Atenção', es: 'Atención' }[
+        language
+      ],
     });
     await expect(link).toHaveAttribute(
       'href',
-      `./help?${language === 'pt-BR' ? 'lang=pt-BR&' : ''}section=attention#v2=abc`,
+      `./help${languageQuery(language) || '?'}${isTranslated(language) ? '&' : ''}section=attention#v2=abc`,
     );
     await link.click();
     const section = page.locator(`#${partId('attention', language)}`);
@@ -559,7 +572,7 @@ for (const language of ['en-US', 'pt-BR'] as const)
     expect(new URL(page.url()).hash).toBe('#v2=abc');
   });
 
-for (const language of ['en-US', 'pt-BR'] as const)
+for (const language of languages)
   test(`the help and What's new fit from 320 px to desktop, with a wide font too, in ${language}`, async ({
     page,
   }) => {
@@ -599,7 +612,7 @@ for (const language of ['en-US', 'pt-BR'] as const)
     }
   });
 
-for (const language of ['en-US', 'pt-BR'] as const)
+for (const language of languages)
   test(`Navi sits beside Create a route without covering its text, from 200% text on a phone to desktop, in ${language}`, async ({
     page,
   }) => {
@@ -615,7 +628,11 @@ for (const language of ['en-US', 'pt-BR'] as const)
       await expect(art).toHaveAttribute('alt', '');
       await expect(art).not.toHaveAttribute('tabindex');
       await expect(card.locator('h3')).toHaveText(
-        language === 'pt-BR' ? 'Criar uma rota' : 'Create a route',
+        {
+          'en-US': 'Create a route',
+          'pt-BR': 'Criar uma rota',
+          es: 'Crear una ruta',
+        }[language],
       );
       expect(
         await overlapping(page, [
@@ -763,7 +780,7 @@ for (const [path, id, title] of [
   ['privacy', 'privacy', 'Nautavo: Privacidade'],
   ['terms', 'terms', 'Nautavo: Termos de uso'],
 ] as const)
-  test(`${path} has both languages, keeps the route and fits a 320 px phone`, async ({
+  test(`${path} has every language, keeps the route and fits a 320 px phone`, async ({
     page,
   }) => {
     await page.route('https://**/*', (r) => r.fulfill({ status: 204 }));
@@ -775,7 +792,7 @@ for (const [path, id, title] of [
       'href',
       `https://nautavo.com/${path}?lang=pt-BR`,
     );
-    for (const language of ['pt-BR', 'en-US'] as const) {
+    for (const language of languages) {
       await page.goto('about:blank');
       await page.goto(`${base}${path}?lang=${language}#v2=abc`);
       const article = page.locator(`#${partId(id, language)}`);
@@ -783,7 +800,7 @@ for (const [path, id, title] of [
       await expect(page.locator('article:visible')).toHaveCount(1);
       // Links between the pages keep the language and the route; English,
       // the device's language, is the bare URL.
-      const query = language === 'pt-BR' ? '\\?lang=pt-BR' : '';
+      const query = languageQuery(language).replace('?', '\\?');
       for (const link of await article.locator('a[data-page-link]').all())
         await expect(link).toHaveAttribute(
           'href',

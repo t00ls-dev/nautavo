@@ -6,6 +6,7 @@ import {
   detectLanguage,
   isLanguage,
   KEPT_AHEAD,
+  type Language,
   languageQuery,
   languages,
   ofShortCode,
@@ -22,13 +23,17 @@ import {
   translatedLanguages,
   translate,
   translateDocument,
+  type TranslatedLanguage,
   withLanguage,
 } from '../src/i18n';
-import { PAGE_WORDS, type PageWords } from '../src/page-words';
-import { pageTexts, type SeoPage } from '../src/seo';
+import { PLACE } from '../src/page-text';
+import { home as homeEs } from '../src/translations/es/home';
+import { home as homePt } from '../src/translations/pt-BR/home';
 import {
   builtPages,
+  pageFile,
   readPage,
+  readPageIn,
   readRepoFile as read,
   sourceFiles,
 } from './repo-files';
@@ -129,12 +134,14 @@ it('translates generated stop names and short status messages', () => {
 
 describe('the registry of languages', () => {
   it('offers only the languages whose texts are all there', () => {
-    expect(languages).toEqual(['en-US', 'pt-BR']);
+    expect(languages).toEqual(['en-US', 'pt-BR', 'es']);
     expect(DEFAULT_LANGUAGE).toBe('en-US');
-    expect(translatedLanguages).toEqual(['pt-BR']);
+    expect(translatedLanguages).toEqual(['pt-BR', 'es']);
     // Planned, or from before the variants, or an object's own names.
     for (const code of [
-      'es',
+      'es-ES',
+      'es-419',
+      'ES',
       'de-DE',
       'ja-JP',
       'pt',
@@ -150,7 +157,15 @@ describe('the registry of languages', () => {
   it('reads from the address no code but its own', () => {
     expect(askedLanguage('?lang=pt-BR')).toBe('pt-BR');
     expect(askedLanguage('?a=1&lang=en-US')).toBe('en-US');
-    for (const search of ['', '?lang=pt', '?lang=en', '?lang=de-DE', '?lang='])
+    expect(askedLanguage('?lang=es')).toBe('es');
+    for (const search of [
+      '',
+      '?lang=pt',
+      '?lang=en',
+      '?lang=es-MX',
+      '?lang=de-DE',
+      '?lang=',
+    ])
       expect(askedLanguage(search), search).toBeUndefined();
   });
   it('changes only the language of a query', () => {
@@ -180,7 +195,9 @@ describe('the registry of languages', () => {
   });
   it('keeps the addresses of the parts of a page', () => {
     expect(partId('help', 'pt-BR')).toBe('help-pt');
+    expect(partId('help', 'es')).toBe('help-es');
     expect(partOf('#open-source-en')).toBe('open-source');
+    expect(partOf('#import-es')).toBe('import');
     for (const hash of ['', '#help', '#help-de', '#v2=ab-pt', '#top-xpt'])
       expect(partOf(hash), hash).toBeUndefined();
   });
@@ -196,6 +213,9 @@ describe('the registry of languages', () => {
       const link = encodeState({ ...defaults(), language: code });
       expect(decodeState(link).language).toBe(code);
     }
+    // One that came later is in no link: an older version would refuse it.
+    expect(shortCode('es')).toBeUndefined();
+    expect(ofShortCode('es')).toBeUndefined();
     expect(ofShortCode('de')).toBeUndefined();
     expect(ofShortCode('toString')).toBeUndefined();
   });
@@ -205,78 +225,80 @@ describe('the registry of languages', () => {
   });
 });
 
-describe('the words in the HTML of the pages beside the app', () => {
-  it('are there for each language, the title and description included', () => {
-    let read = 0;
-    for (const file of builtPages()) {
-      const doc = new DOMParser().parseFromString(readPage(file), 'text/html');
-      const held = doc.getElementById(PAGE_WORDS);
-      // The app loads its own dictionary, and the page not found needs none.
-      if (!held) {
-        expect(['plan.html', '404.html']).toContain(file);
-        continue;
-      }
-      read++;
-      const { sources, words } = JSON.parse(held.textContent) as PageWords;
-      expect(Object.keys(words), file).toEqual(translatedLanguages);
-      const page = (doc.body.dataset.page ?? 'home') as SeoPage;
-      for (const text of pageTexts(page)) expect(sources, file).toContain(text);
+describe('the pages beside the app', () => {
+  const pages = builtPages().filter(
+    // The app loads its own dictionary, and the page not found needs none.
+    (file) => !['plan.html', '404.html'].includes(file),
+  );
+  /** What the page shows or says beside its article, in order. */
+  const words = (file: string, language: Language) => {
+    const doc = readPageIn(file, language);
+    doc.querySelector('body > main article')?.remove();
+    doc.querySelectorAll(`[${PLACE}]`).forEach((place) => place.remove());
+    const shown: string[] = [];
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode())
+      if (!walker.currentNode.parentElement!.closest('script,style'))
+        shown.push(walker.currentNode.nodeValue!);
+    for (const e of doc.body.querySelectorAll('*'))
+      for (const name of ['alt', 'data-alt', 'aria-label', 'title'])
+        shown.push(e.getAttribute(name) ?? '');
+    // The names on the home page's drawn map.
+    for (const e of doc.body.querySelectorAll<HTMLElement>('[data-names]'))
+      shown.push(...(JSON.parse(e.dataset.names!) as string[]));
+    return shown
+      .map((text) => text.trim().replace(/[^\S\u00a0]+/g, ' '))
+      .filter((text) => /\p{L}{2}/u.test(text));
+  };
+
+  it('are whole in every other language, with nothing left in English', () => {
+    expect(pages.length).toBeGreaterThan(5);
+    for (const file of pages) {
+      const english = words(file, 'en-US');
+      expect(english.length, file).toBeGreaterThan(8);
       for (const language of translatedLanguages) {
-        expect(words[language], file).toHaveLength(sources.length);
-        expect(words[language].every(Boolean), file).toBe(true);
-        for (const text of pageTexts(page))
-          expect(words[language][sources.indexOf(text)], text).not.toBe(text);
+        const own = words(file, language);
+        expect(own, `${file} ${language}`).toHaveLength(english.length);
+        expect(
+          [...new Set(own.filter((text, i) => text === english[i]))],
+          `${file} ${language}`,
+        ).toEqual(['Nautavo']);
       }
     }
-    expect(read).toBeGreaterThan(5);
   });
-});
-
-it('the home page has a translation of every text it shows, and none unused', () => {
-  const doc = new DOMParser().parseFromString(
-    readPage('index.html'),
-    'text/html',
-  );
-  const { sources, words } = JSON.parse(
-    doc.getElementById(PAGE_WORDS)!.textContent,
-  ) as PageWords;
-  const shown: string[] = [];
-  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
-  while (walker.nextNode())
-    if (!walker.currentNode.parentElement!.closest('script,style'))
-      shown.push(walker.currentNode.nodeValue!);
-  for (const e of doc.body.querySelectorAll('*'))
-    for (const name of [
-      'alt',
-      'data-alt',
-      'aria-label',
-      'title',
-      'placeholder',
-    ])
-      shown.push(e.getAttribute(name) ?? '');
-  const texts = new Set(
-    shown
-      .map((text) => text.trim().replace(/[^\S\u00a0]+/g, ' '))
-      .filter((text) => /[a-z]{2}/i.test(text)),
-  );
-  expect(texts.size).toBeGreaterThan(30);
-  for (const language of translatedLanguages) {
-    const same = [...texts].filter((text) => {
-      const at = sources.indexOf(text);
-      return at < 0 || words[language][at] === text;
-    });
-    expect(same).toEqual(['Nautavo']);
-  }
-  // The rest are the names of the drawn map, which src/home/home.ts writes.
-  const script = read('src/home/home.ts');
-  expect(
-    sources.filter(
-      (text) =>
-        !texts.has(text) &&
-        !pageTexts('home').includes(text) &&
-        !script.includes(`'${text}'`),
-    ),
-  ).toEqual([]);
+  it('have no word of the home page that it does not use', () => {
+    const english = new Set(words('index.html', 'en-US'));
+    for (const home of [homePt, homeEs])
+      expect(Object.keys(home).filter((text) => !english.has(text))).toEqual(
+        [],
+      );
+  });
+  it('name no file of another language, and ask for its text only where the address names none', () => {
+    for (const file of pages)
+      for (const language of languages) {
+        const html = readPage(pageFile(file, language));
+        expect(html.includes('/text-first-'), file).toBe(language === 'en-US');
+        for (const other of languages)
+          if (other !== language)
+            expect(html, file).not.toMatch(
+              new RegExp(`-${other}-[\\w-]{8}\\.`),
+            );
+      }
+  });
+  it('lead to each other in their language without JavaScript', () => {
+    for (const file of pages)
+      for (const language of translatedLanguages)
+        for (const link of readPageIn(file, language).querySelectorAll('a')) {
+          const url = new URL(link.getAttribute('href')!, 'https://x.test/y');
+          if (
+            url.origin === 'https://x.test' &&
+            !['/y', '/THIRD_PARTY_NOTICES.txt'].includes(url.pathname)
+          )
+            expect(url.search, `${file} ${url.pathname}`).toBe(
+              `?lang=${language}`,
+            );
+        }
+  });
 });
 
 it('no page loads the words of a language before its first screen, whatever that is', () => {
@@ -297,16 +319,20 @@ it('no page loads the words of a language before its first screen, whatever that
 describe('language preference', () => {
   afterEach(() => localStorage.clear());
   it('detects the first supported browser language by prefix', () => {
-    expect(detectLanguage(['es-ES', 'pt-BR'])).toBe('pt-BR');
+    expect(detectLanguage(['de-DE', 'pt-BR'])).toBe('pt-BR');
+    expect(detectLanguage(['es-ES', 'pt-BR'])).toBe('es');
+    expect(detectLanguage(['pt-BR', 'es-ES'])).toBe('pt-BR');
     expect(detectLanguage(['EN-gb', 'pt-BR'])).toBe('en-US');
   });
   it('falls back to English when no browser language is supported', () => {
-    expect(detectLanguage(['es-ES', 'fr'])).toBe('en-US');
+    expect(detectLanguage(['de-DE', 'fr'])).toBe('en-US');
     expect(detectLanguage([])).toBe('en-US');
   });
   it('takes the very variant before another of its language', () => {
     expect(detectLanguage(['pt-PT'])).toBe('pt-BR');
     expect(detectLanguage(['PT'])).toBe('pt-BR');
+    for (const code of ['es', 'es-MX', 'es-419', 'es-AR', 'ES-es'])
+      expect(detectLanguage([code]), code).toBe('es');
     expect(detectLanguage(['de-DE', 'pt-PT', 'en-US'])).toBe('pt-BR');
   });
   it('moves a choice from before the variants to its code', () => {
@@ -347,8 +373,8 @@ describe('language preference', () => {
 });
 
 describe('translation coverage', () => {
-  // Product names, units, language codes and licenses stay the same in Portuguese.
-  const sameInBothLanguages = new Set([
+  // Product names, units, language codes and licenses stay the same.
+  const sameInEveryLanguage = new Set([
     'Nautavo',
     // The format's name, the Settings › Advanced row of the JSON editor.
     'JSON',
@@ -364,13 +390,12 @@ describe('translation coverage', () => {
     // Each language named in itself in Settings.
     'English',
     'Português',
-    // Automatic units: the same short word in both languages.
+    'Español',
+    // Automatic units: the same short word in every language.
     'Auto (km)',
     'Auto (°C)',
-    // The navigation notice's tag: the same word in both languages.
+    // The navigation notice's tag: the same word in every language.
     'Experimental',
-    // The saved routes and favorites file: one term, the same in both.
-    'Backup',
     'km',
     'mi',
     'Celsius',
@@ -381,6 +406,12 @@ describe('translation coverage', () => {
     'EOX 2016 · CC BY 4.0',
     'Android',
   ]);
+  /** Words one language alone shares with English. */
+  const sameInOne: Record<TranslatedLanguage, string[]> = {
+    // The saved routes and favorites file.
+    'pt-BR': ['Backup'],
+    es: ['General', 'Color'],
+  };
   // Thrown only to callers that replace them with a translated message.
   const internalErrors = new Set([
     'Superseded route',
@@ -404,12 +435,17 @@ describe('translation coverage', () => {
     (name) => `src/app/dialogs/${name}.html`,
   );
   const untranslated = (texts: Iterable<string>) =>
-    [...new Set(texts)].filter(
-      (text) =>
-        /[a-z]{2}/i.test(text) &&
-        !sameInBothLanguages.has(text) &&
-        !internalErrors.has(text) &&
-        translate(text, 'pt-BR') === text,
+    translatedLanguages.flatMap((language) =>
+      [...new Set(texts)]
+        .filter(
+          (text) =>
+            /[a-z]{2}/i.test(text) &&
+            !sameInEveryLanguage.has(text) &&
+            !sameInOne[language].includes(text) &&
+            !internalErrors.has(text) &&
+            translate(text, language) === text,
+        )
+        .map((text) => `${language}: ${text}`),
     );
 
   it('translates every interface text and attribute of the app in HTML', () => {
@@ -515,4 +551,48 @@ it('calls elevation Elevação in Portuguese, never altitude (#298)', () => {
   expect(
     entries.filter(([, , pt]) => /altitude/i.test(pt)).map(([, en]) => en),
   ).toEqual([]);
+});
+
+describe('in Spanish', () => {
+  it.each([
+    ['7 points', '7 puntos'],
+    ['1 local road section · 0.8 km', '1 tramo en vía local · 0.8 km'],
+    ['3 local road sections · 6,2 km', '3 tramos en vías locales · 6,2 km'],
+    [
+      'Imported 1 route. Existing names were kept.',
+      '1 ruta importada. Se conservaron los nombres existentes.',
+    ],
+    ['Stop · km 1,2', 'Parada · km 1,2'],
+    ['12 km in the dark', '12 km a oscuras'],
+    // The hour has its article, singular at one.
+    ['Synced at 14:05', 'Sincronizado a las 14:05'],
+    ['Synced at 01:05', 'Sincronizado a la 01:05'],
+    ['rain possible around 1:00 PM', 'posible lluvia hacia la 1:00 PM'],
+    [
+      'Leave by 17:35 to arrive before sunset.',
+      'Sal a más tardar a las 17:35 para llegar antes de la puesta de sol.',
+    ],
+    [
+      'Leave by 8 nov, 17:35 to arrive before sunset.',
+      'Sal a más tardar el 8 nov, 17:35 para llegar antes de la puesta de sol.',
+    ],
+    [
+      'Daylight at the start from 05:42.',
+      'Luz del día en el inicio desde las 05:42.',
+    ],
+    [
+      'Weather usage limit reached. Try again in 30s.',
+      'Se alcanzó el límite de uso del clima. Inténtalo de nuevo en 30 s.',
+    ],
+  ])('writes %j as a person would', (text, spanish) => {
+    expect(translate(text, 'es')).toBe(spanish);
+  });
+  it('translates the page and leaves what was typed in it', () => {
+    document.body.innerHTML =
+      '<h1>Plan your route</h1><input placeholder="My road trip" value="Save route">';
+    setLanguage('es');
+    expect(document.querySelector('h1')?.textContent).toBe('Crear ruta');
+    expect(document.querySelector('input')?.value).toBe('Save route');
+    expect(document.querySelector('input')?.placeholder).toBe('Mi viaje');
+  });
 });

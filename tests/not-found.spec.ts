@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { partId, type Language } from '../src/languages';
+import { languages, partId, type Language } from '../src/languages';
 import { overlapping, previewBase, setLanguage } from './app-helpers';
 
 // The page not found, as the published site serves it: the preview server
@@ -69,6 +69,7 @@ for (const { kept, device, query, shows, plan } of [
   // The device's language, until one is chosen.
   { device: 'pt-BR', query: '', shows: 'pt-BR', plan: '/plan?lang=pt-BR' },
   { device: 'en-US', query: '', shows: 'en-US', plan: '/plan' },
+  { device: 'es-MX', query: '', shows: 'es', plan: '/plan?lang=es' },
   { device: 'fr-FR', query: '', shows: 'en-US', plan: '/plan' },
   // The one chosen, over the device's.
   { kept: 'en-US', device: 'pt-BR', query: '', shows: 'en-US', plan: '/plan' },
@@ -93,6 +94,13 @@ for (const { kept, device, query, shows, plan } of [
     query: '?lang=en-US',
     shows: 'en-US',
     plan: '/plan?lang=en-US',
+  },
+  {
+    kept: 'pt-BR',
+    device: 'en-US',
+    query: '?lang=es',
+    shows: 'es',
+    plan: '/plan?lang=es',
   },
   { device: 'en-US', query: '?lang=xx', shows: 'en-US', plan: '/plan' },
   {
@@ -184,7 +192,7 @@ test('valid pages keep their answers beside the page not found', async ({
   expect(old.status()).toBe(307);
 });
 
-for (const language of ['en-US', 'pt-BR'] as const)
+for (const language of languages)
   test(`the page not found fits from 200% text on a phone to desktop, in ${language}`, async ({
     page,
   }) => {

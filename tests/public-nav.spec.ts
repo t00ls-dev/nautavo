@@ -16,7 +16,26 @@ import {
   watchBehindMore,
 } from './app-helpers';
 import { mockTurnstile } from './account-browser';
+import { languages, type Language } from '../src/languages';
 import { mapIdle, mockBasemap } from './map-helpers';
+
+/** What the navigation calls the app's areas, in its order. */
+const PLACES: Record<Language, string[]> = {
+  'en-US': ['Plan', 'Saved', 'My account', 'Settings'],
+  'pt-BR': ['Planejar', 'Salvos', 'Minha conta', 'Ajustes'],
+  es: ['Planificar', 'Guardados', 'Mi cuenta', 'Ajustes'],
+};
+/** The pages of text beside them, in the rail or behind More. */
+const TEXT_PLACES: Record<Language, string[]> = {
+  'en-US': ['Help', "What's new"],
+  'pt-BR': ['Ajuda', 'Novidades'],
+  es: ['Ayuda', 'Novedades'],
+};
+const MORE: Record<Language, string> = {
+  'en-US': 'More',
+  'pt-BR': 'Mais',
+  es: 'Más',
+};
 
 // Help and What's new as areas of the planner (src/app-pages.ts), which keep
 // the route being edited, and opened on their own, with the planner's bar
@@ -267,11 +286,16 @@ test('Help shows its title while its text loads, says when it cannot and reads i
 }) => {
   await page.goto(twoPointLink('pt-BR'));
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
-  await page.route(/\/help(\?|$)/, (route) => route.abort());
+  let asked = 0;
+  await page.route(/\/help(\?|$)/, (route) => {
+    asked++;
+    return route.abort();
+  });
   await openArea(page, 'help');
   await expect(page.locator('#help-title')).toHaveText('Ajuda');
   await expect(page.locator('#help-offline')).not.toBeEmpty();
   await expect(page.locator('#help-loading')).toBeHidden();
+  expect(asked).toBe(1);
   await openArea(page, 'plan');
   await page.unroute(/\/help(\?|$)/);
   await openArea(page, 'help');
@@ -404,7 +428,7 @@ const exploreBar = (page: Page) =>
  * answers by itself. */
 async function elementsOf(page: Page, role: 'navigation' | 'group') {
   const named =
-    role === 'navigation' ? ['Main', 'Principal'] : ['More', 'Mais'];
+    role === 'navigation' ? ['Main', 'Principal'] : Object.values(MORE);
   const session = await page.context().newCDPSession(page);
   const { nodes } = await session.send('Accessibility.getFullAXTree');
   await session.detach();
@@ -437,33 +461,36 @@ for (const { width, height, insets } of [
     insets: { top: 0, right: 47, bottom: 21, left: 47 },
   },
 ])
-  for (const pt of [false, true])
-    test(`every point of the bar is one of its controls at ${width}×${height} (${pt ? 'pt-BR' : 'en-US'})`, async ({
+  for (const language of languages)
+    test(`every point of the bar is one of its controls at ${width}×${height} (${language})`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height });
       await (await safeArea(page)).set(insets);
       const room = width >= 600;
-      const names = pt
-        ? ['Planejar', 'Salvos', 'Minha conta', 'Ajustes', 'Mais']
-        : ['Plan', 'Saved', 'My account', 'Settings', 'More'];
-      const check = async (where: string, behind: boolean) => {
+      const names = [...PLACES[language], MORE[language]];
+      const check = async (
+        where: string,
+        { behind = false, above = true } = {},
+      ) => {
         const found = await exploreBar(page);
         expect(found.points, where).toBeGreaterThan(1000);
         expect(found.wrong, where).toEqual([]);
-        expect(found.pageAbove, where).toBe(true);
+        if (above) expect(found.pageAbove, where).toBe(true);
         if (behind) expect(found.behind, where).toBeGreaterThan(0);
         expect(await elementsOf(page, 'navigation'), where).toEqual(
           names.filter((_, i) => room || i !== 3),
         );
       };
-      for (const path of ['help', 'changelog']) {
-        await page.goto(`${base}${path}?lang=${pt ? 'pt-BR' : 'en-US'}`);
+      for (const path of ['help', 'changelog-2026-12', 'changelog']) {
+        await page.goto(`${base}${path}?lang=${language}`);
         await expect(page.locator('#nav-more .button-label')).toBeVisible();
         await page.evaluate(() => scrollTo(0, 700));
-        await check(path, true);
+        // Early in a month, What's new may end before the bar.
+        const long = path !== 'changelog';
+        await check(path, { behind: long, above: long });
       }
-      await page.goto(`${base}plan?lang=${pt ? 'pt-BR' : 'en-US'}`);
+      await page.goto(`${base}plan?lang=${language}`);
       for (const area of [
         'plan',
         'saved',
@@ -475,7 +502,7 @@ for (const { width, height, insets } of [
         await openArea(page, area);
         if (area === 'help' || area === 'changelog')
           await expect(page.locator(`#${area}-area h2`).first()).toBeAttached();
-        await check(`${area} area`, false);
+        await check(`${area} area`);
       }
     });
 
@@ -484,20 +511,18 @@ for (const { width, height } of [
   { width: 390, height: 844 },
   { width: 844, height: 390 },
 ])
-  for (const pt of [false, true])
-    test(`each choice of More is one element over its whole row at ${width}×${height} (${pt ? 'pt-BR' : 'en-US'})`, async ({
+  for (const language of languages)
+    test(`each choice of More is one element over its whole row at ${width}×${height} (${language})`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height });
-      const names = (
-        pt
-          ? ['Ajustes', 'Ajuda', 'Novidades']
-          : ['Settings', 'Help', "What's new"]
-      ).slice(width >= 600 ? 1 : 0);
+      const names = [PLACES[language][3], ...TEXT_PLACES[language]].slice(
+        width >= 600 ? 1 : 0,
+      );
       const rows = page.locator('#more-menu > :is(button, a):visible');
       for (const path of ['plan', 'help', 'changelog']) {
         const open = async () => {
-          await page.goto(`${base}${path}?lang=${pt ? 'pt-BR' : 'en-US'}`);
+          await page.goto(`${base}${path}?lang=${language}`);
           await expect(page.locator('#nav-more .button-label')).toBeVisible();
           if (path === 'plan') await openArea(page, 'plan');
           await tapMore(page);
@@ -615,7 +640,8 @@ for (const id of ['help', 'changelog'] as const)
       const text = page.locator(`#${id}-pt`);
       await expect(text).toBeVisible();
       const shown = await textLayout(text);
-      expect(shown.length).toBeGreaterThan(100);
+      // What's new has a few lines alone early in a month.
+      expect(shown.length).toBeGreaterThan(id === 'help' ? 100 : 10);
       const head = page.locator(`#${id}-area .area-head`);
       const bar = (await head.boundingBox())!;
       for (const open of [
@@ -654,7 +680,7 @@ test('Help reloaded over the planner opens on its own, and Back and Forward stil
 });
 
 for (const path of separatePages)
-  for (const language of ['en-US', 'pt-BR'] as const)
+  for (const language of languages)
     test(`${path} has the main navigation, no Back to map and no language menu, opened directly and reloaded (${language})`, async ({
       page,
     }) => {
@@ -678,7 +704,7 @@ for (const path of separatePages)
           await expect(page.locator('.brand-name')).toBeVisible();
           await expect(page.locator('body')).toBeFocused();
           await expect(page.locator('#nav-plan')).toHaveText(
-            language === 'pt-BR' ? 'Planejar' : 'Plan',
+            PLACES[language][0],
           );
           // Marked only where the navigation has a place for the page.
           expect(
@@ -777,13 +803,13 @@ test('with no language in the address, Help opens in the one chosen in Settings'
 });
 
 for (const path of ['help', 'changelog'])
-  for (const language of ['en-US', 'pt-BR'] as const)
+  for (const language of languages)
     test(`the bar of ${path} marks More and the page, whole on phones, and the rail has every place on wide screens (${language})`, async ({
       page,
     }) => {
       await page.goto(`${base}${path}?lang=${language}`);
       const nav = page.locator('#app-nav');
-      const pt = language === 'pt-BR';
+      const [names, texts] = [PLACES[language], TEXT_PLACES[language]];
       for (const [width, height] of [
         [320, 568],
         [360, 640],
@@ -794,23 +820,10 @@ for (const path of ['help', 'changelog'])
       ]) {
         await page.setViewportSize({ width, height });
         const room = width >= 600;
-        await expect(nav.locator(':is(a, button):visible')).toHaveText(
-          pt
-            ? [
-                'Planejar',
-                'Salvos',
-                'Minha conta',
-                ...(room ? ['Ajustes'] : []),
-                'Mais',
-              ]
-            : [
-                'Plan',
-                'Saved',
-                'My account',
-                ...(room ? ['Settings'] : []),
-                'More',
-              ],
-        );
+        await expect(nav.locator(':is(a, button):visible')).toHaveText([
+          ...names.slice(0, room ? 4 : 3),
+          MORE[language],
+        ]);
         await expect(page.locator('#nav-more')).toHaveAttribute(
           'aria-current',
           'true',
@@ -844,10 +857,7 @@ for (const path of ['help', 'changelog'])
         await page.locator('#nav-more').click();
         const menu = page.locator('#more-menu');
         await expect(menu.locator(':is(a, button):visible')).toHaveText(
-          (pt
-            ? ['Ajustes', 'Ajuda', 'Novidades']
-            : ['Settings', 'Help', "What's new"]
-          ).slice(room ? 1 : 0),
+          [names[3], ...texts].slice(room ? 1 : 0),
         );
         await expect(menu.locator('[aria-current="page"]')).toHaveAttribute(
           'id',
@@ -864,18 +874,10 @@ for (const path of ['help', 'changelog'])
       const bar = (await nav.boundingBox())!;
       expect(main.y + main.height).toBeLessThanOrEqual(bar.y + 0.5);
       await page.setViewportSize({ width: 1280, height: 800 });
-      await expect(nav.locator(':is(a, button):visible')).toHaveText(
-        pt
-          ? [
-              'Planejar',
-              'Salvos',
-              'Minha conta',
-              'Ajustes',
-              'Ajuda',
-              'Novidades',
-            ]
-          : ['Plan', 'Saved', 'My account', 'Settings', 'Help', "What's new"],
-      );
+      await expect(nav.locator(':is(a, button):visible')).toHaveText([
+        ...names,
+        ...texts,
+      ]);
       await expect(page.locator(`#nav-${path}`)).toHaveAttribute(
         'aria-current',
         'page',

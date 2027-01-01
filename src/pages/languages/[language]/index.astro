@@ -1,0 +1,11 @@
+---
+import { translatedLanguages } from '../../../languages';
+import Home from '../../index.astro';
+
+// The home page in every other language, as the pages of text are, apart from
+// them for its own stylesheet.
+export const getStaticPaths = () =>
+  translatedLanguages.map((language) => ({ params: { language } }));
+---
+
+<Home />

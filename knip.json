@@ -6,7 +6,8 @@
     "src/app/main.tsx",
     "src/app/whole-part.ts",
     "src/app/first.ts",
-    "src/sw.ts"
+    "src/sw.ts",
+    "src/text-first.ts"
   ],
   "ignoreBinaries": ["openssl"]
 }

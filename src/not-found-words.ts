@@ -18,4 +18,10 @@ export const NOT_FOUND: Record<
     text: 'Esse endereço não existe ou foi digitado incorretamente.',
     back: 'Planejar uma rota',
   },
+  es: {
+    title: 'Nautavo: Página no encontrada',
+    heading: 'Página no encontrada',
+    text: 'Esta dirección no existe o está mal escrita.',
+    back: 'Planificar una ruta',
+  },
 };

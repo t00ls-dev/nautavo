@@ -64,6 +64,7 @@ body:
       options:
         - English
         - Português
+        - Español
     validations:
       required: true
   - type: input
