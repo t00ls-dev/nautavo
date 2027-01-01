@@ -2,7 +2,8 @@
 //   node scripts/check-site.mjs <origin> <folder> [tries]
 // Deploy asks it of the version live, before publishing it again, and of each
 // one it publishes (CONTRIBUTING.md, Publication). The home page and
-// every other page come with their own bytes. Older builds redirect to Plan.
+// every other page come with their own bytes, in every language, and the
+// headers of a page. Older builds redirect to Plan.
 // Every hashed file comes with its own bytes,
 // its type and kept by the browser; and one that does not exist must be an
 // error that is no page. A site that is not so yet is asked again, 6 times in
@@ -31,9 +32,10 @@ const WAIT = 20_000;
 /** Between a try and the next, in milliseconds. */
 const PAUSE = 10_000;
 
-const ask = async (address) => {
+const ask = async (address, headers) => {
   const answer = await fetch(new URL(address, origin), {
     redirect: 'manual',
+    headers,
     signal: AbortSignal.timeout(WAIT),
   });
   return {
@@ -47,17 +49,21 @@ const ask = async (address) => {
 const read = (file) => readFile(path.join(folder, file));
 const names = await readdir(folder, { recursive: true });
 
+/** A page, as it is in the file `name`. */
+const page =
+  (name) =>
+  async ({ status, cache, body }) => {
+    if (status !== 200) return status;
+    if (!body.equals(await read(name))) return 'another page';
+    return !cache.includes('no-transform') && `Cache-Control: ${cache}`;
+  };
 /** What to ask of the site: each answers what is wrong, or nothing. */
 const checks = {
-  '/': async ({ status, to, body }) => {
-    if (!names.includes('index.html'))
-      return (
+  '/': names.includes('index.html')
+    ? page('index.html')
+    : ({ status, to }) =>
         (status !== 302 || new URL(to, origin).pathname !== '/plan') &&
-        `${status} ${to}`
-      );
-    if (status !== 200) return status;
-    return !body.equals(await read('index.html')) && 'another page';
-  },
+        `${status} ${to}`,
   '/assets/app-none-00000000.js': ({ status, type }) =>
     (status !== 404 || type !== 'text/plain') && `${status} ${type}`,
 };
@@ -73,10 +79,24 @@ for (const name of names.filter((name) => name.startsWith('assets/')))
 for (const name of names.filter((name) =>
   /^(areas\/)?(?!404|index)[\w-]+\.html$/.test(name),
 ))
-  checks[`/${path.basename(name, '.html')}`] = async ({ status, body }) => {
-    if (status !== 200) return status;
-    return !body.equals(await read(name)) && 'another page';
-  };
+  checks[`/${path.basename(name, '.html')}`] = page(name);
+// One in another language, at the address that names it (src/language-pages.ts).
+for (const name of names) {
+  const [, language, own = ''] =
+    /^languages\/([\w-]+)(?:\/([\w-]+))?\.html$/.exec(name) ?? [];
+  if (language && language !== 'all')
+    checks[`/${own}?lang=${language}`] = page(name);
+}
+/** The page with every text, for who asks for it from a script without saying
+ * in which: of each check, its headers. */
+const headers = {};
+for (const name of names.filter((name) =>
+  /^languages\/all\/.*\.html$/.test(name),
+)) {
+  const address = `/${path.basename(name, '.html')}?`;
+  checks[address] = page(name);
+  headers[address] = { 'Sec-Fetch-Dest': 'empty' };
+}
 
 /** What the site does not serve as it should, by address. */
 async function problems() {
@@ -86,7 +106,9 @@ async function problems() {
     Array.from({ length: AT_ONCE }, async () => {
       for (let next = left.pop(); next; next = left.pop()) {
         const [address, check] = next;
-        const problem = await ask(address).then(check).catch(String);
+        const problem = await ask(address, headers[address])
+          .then(check)
+          .catch(String);
         if (problem) found.push(`${address}: ${problem}`);
       }
     }),

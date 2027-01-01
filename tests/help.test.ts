@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { languages, partId, translatedLanguages } from '../src/languages';
+import { PAGE_AREAS } from '../src/app-nav';
+import {
+  isTranslated,
+  languages,
+  partId,
+  translatedLanguages,
+} from '../src/languages';
 import { PLACE } from '../src/page-text';
 import { builtPages, readPage, readPageIn } from './repo-files';
 
@@ -18,8 +24,8 @@ describe('help page', () => {
       [...article.querySelectorAll('h2, h3, p, li, a, img')].map((part) => {
         const link = part.getAttribute('href');
         // The privacy policy and other sites are the same address in both.
-        // A link to another page may name its Portuguese text.
-        const to = link?.replace(/^(\.\/[^#]+)#.*/, '$1') ?? '';
+        // A link to another page names the language it is in.
+        const to = link?.replace(/^(\.\/[^#?]+)[#?].*/, '$1') ?? '';
         return `${part.localName} ${nameOf(part.id)} ${nameOf(to)}`;
       }),
     );
@@ -88,24 +94,43 @@ describe('a page of text as it is built', () => {
     (file) => !['index.html', 'plan.html', '404.html'].includes(file),
   );
 
-  it.each(names)('%s has one article, in English', (file) => {
-    const html = readPage(file);
-    const page = new DOMParser().parseFromString(html, 'text/html');
-    const [article, ...places] = page.querySelectorAll<HTMLElement>('article');
-    expect(article.lang).toBe('en-US');
-    // Of any other language, only what holds its place, at its address.
-    expect(places.map(({ id, lang }) => [id, lang])).toEqual(
-      translatedLanguages.map((language) => [
-        partId(article.id.replace(/-en$/, ''), language),
-        language,
-      ]),
-    );
-    for (const place of places) {
-      expect(place.hasAttribute(PLACE)).toBe(true);
-      expect(place.hidden).toBe(true);
-      expect(place.querySelectorAll('p')).toHaveLength(1);
+  it.each(names)('%s has one article, in the language of its file', (file) => {
+    for (const language of languages) {
+      const page = readPageIn(file, language);
+      expect(page.documentElement.lang).toBe(language);
+      const [article, ...places] =
+        page.querySelectorAll<HTMLElement>('article');
+      expect(article.lang).toBe(language);
+      // Beside the English, what holds the place of any other, at its address.
+      expect(places.map(({ id, lang }) => [id, lang])).toEqual(
+        isTranslated(language)
+          ? []
+          : translatedLanguages.map((other) => [
+              partId(article.id.replace(/-en$/, ''), other),
+              other,
+            ]),
+      );
+      for (const place of places) {
+        expect(place.hasAttribute(PLACE)).toBe(true);
+        expect(place.hidden).toBe(true);
+        expect(place.querySelector('a')!.getAttribute('href')).toBe(
+          `./${file.replace('.html', '')}?lang=${place.lang}`,
+        );
+      }
     }
-    expect(html).not.toContain('<template');
+  });
+
+  it('the pages the app shows have a file with every text, for the tabs of before', () => {
+    for (const page of PAGE_AREAS) {
+      const whole = new DOMParser().parseFromString(
+        readPage(`languages/all/${page}.html`),
+        'text/html',
+      );
+      expect(
+        [...whole.querySelectorAll('main > article')].map(({ id }) => id),
+      ).toEqual(languages.map((language) => partId(page, language)));
+      expect(whole.querySelector(`[${PLACE}]`)).toBeNull();
+    }
   });
 
   it.each(names)('%s has its whole text in every language', (file) => {

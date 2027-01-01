@@ -1,7 +1,9 @@
 // The Cloudflare Worker behind nautavo.com (wrangler.jsonc), routed with Hono.
-// Static files are served without it: it runs for /api/*
-// (assets.run_worker_first) and for paths no file matches, which get its 404:
-// the page not found (404.html) for a page address, plain text otherwise.
+// Static files are served without it: it runs for /api/* and the home page and
+// the pages of text (assets.run_worker_first), which it gives in the language
+// of their address (src/language-pages.ts), and for paths no file matches,
+// which get its 404: the page not found (404.html) for a page address, plain
+// text otherwise.
 // The account routes answer only where ACCOUNTS is on
 // (docs/ACCOUNTS.md), /api/geocode/* is the Nominatim proxy
 // (src/geocode.ts) and /api/osrm/* and /api/valhalla/* the routing proxy
@@ -13,6 +15,7 @@ import { Hono } from 'hono';
 import type { AccountEnv, ExecutionContext } from './account-env.ts';
 import type { GeocodeEnv } from './geocode.ts';
 import { GEOCODE_KINDS, GEOCODE_PATH } from './geocode-format.ts';
+import { languagePage, LANGUAGES_FOLDER } from './language-pages.ts';
 import { executionOf } from './proxy.ts';
 import type { RoutingEnv } from './routing-proxy.ts';
 import { OSRM_PATH, VALHALLA_PATH } from './routing-proxy-format.ts';
@@ -49,6 +52,31 @@ function withHeaders(response: Response, cacheable: boolean): Response {
     statusText: response.statusText,
     headers,
   });
+}
+
+/**
+ * The page a request is for, a static file as the site's others are, with its
+ * own headers (public/_headers) and ETag: the one in the language of its
+ * address, or the page itself where there is none. Null when it is for no page.
+ */
+async function pageAnswer(
+  request: Request,
+  assets: AssetsEnv['ASSETS'],
+): Promise<Response | null> {
+  const url = new URL(request.url);
+  if (
+    !assets ||
+    !['GET', 'HEAD'].includes(request.method) ||
+    !isPageAddress(url.pathname) ||
+    url.pathname.startsWith(LANGUAGES_FOLDER)
+  )
+    return null;
+  const own = languagePage(url, request.headers);
+  for (const address of own ? [new URL(own, url), url] : [url]) {
+    const page = await assets.fetch(new Request(address, request));
+    if (page.status !== 404) return page;
+  }
+  return null;
 }
 
 const app = new Hono<{ Bindings: Bindings }>();
@@ -115,14 +143,16 @@ app.onError((error) => {
 });
 
 export default {
-  /** Every answer, the 404 included, carries the Worker's headers, set on
-   * the finished response: replacing a Hono response in a middleware would
-   * keep the handler's own values of the same headers. */
+  /** Every answer but a page, the 404 included, carries the Worker's headers,
+   * set on the finished response: replacing a Hono response in a middleware
+   * would keep the handler's own values of the same headers. */
   async fetch(
     request: Request,
     env?: Bindings,
     ctx?: ExecutionContext,
   ): Promise<Response> {
+    const page = await pageAnswer(request, env?.ASSETS);
+    if (page) return page;
     const response = await app.fetch(request, env, ctx);
     return withHeaders(
       response,

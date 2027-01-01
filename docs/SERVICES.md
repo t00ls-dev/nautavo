@@ -65,7 +65,7 @@ The imagery licenses do not change the MIT license of the code; map pictures kee
 
 ## The Worker and its proxies
 
-Everything here shares Cloudflare's Workers Free plan: 100,000 requests a day for the search, routing and terrain proxies, the region and the account together, and the quota belongs to the whole Cloudflare account. When it is spent, Cloudflare answers 1027 until the day ends and pages ask the services directly; the account has no fallback. A cache miss in search or routing also costs one Durable Object request and row written (100,000 a day each, 13,000 GB-s). Where an environment lacks a Rate Limiting binding, the per-connection count writes one D1 row per request, from the same 100,000 a day as the account.
+Everything here shares Cloudflare's Workers Free plan: 100,000 requests a day for the search, routing and terrain proxies, the region, the account, the home page and the pages of text together (one for each view of a page at an address that names its language, two at a bare address read in another), and the quota belongs to the whole Cloudflare account. When it is spent, Cloudflare answers 1027 until the day ends and the app asks the services directly; the account has no fallback, and neither have the home page and the pages of text, whose paths [run the Worker first](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations) (checked on 2027-01-01). Plan and the other areas are static files, which are not counted. A cache miss in search or routing also costs one Durable Object request and row written (100,000 a day each, 13,000 GB-s). Where an environment lacks a Rate Limiting binding, the per-connection count writes one D1 row per request, from the same 100,000 a day as the account.
 
 ### Search proxy
 

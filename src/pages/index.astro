@@ -3,22 +3,30 @@ import Head from '../components/Head.astro';
 import style from '../home/home.css?url';
 import icon from '../brand/icon.svg?url';
 import wordmark from '../brand/wordmark.svg?url';
+import TextFirst from '../components/TextFirst.astro';
 import { homeImage } from '../home/images';
-import PageText from '../components/PageText.astro';
 import {
   DEFAULT_LANGUAGE,
-  translatedLanguages,
+  isLanguage,
+  isTranslated,
   type TranslatedLanguage,
 } from '../languages';
 import { home as es } from '../translations/es/home';
 import { home as ptBR } from '../translations/pt-BR/home';
 
-/** What the page says, by language: its own words, which the app does not
- * have, or has with another meaning. */
+/** What the page says in every other language: its own words, which the app
+ * does not have, or has with another meaning. */
 const words: Record<TranslatedLanguage, Record<string, string>> = {
   'pt-BR': ptBR,
   es,
 };
+/** Another than the default at src/pages/languages/. */
+const asked = Astro.params.language;
+const language = isLanguage(asked) ? asked : DEFAULT_LANGUAGE;
+const t = (text: string) =>
+  isTranslated(language) ? words[language][text] : text;
+/** Names on the drawn map, for src/home/home.ts. */
+const names = (...all: string[]) => JSON.stringify(all.map(t));
 const terrain = (format: string) =>
   [1800, 2600, 3600]
     .map((width) => `${homeImage(`terrain-${width}.${format}`)} ${width}w`)
@@ -26,17 +34,16 @@ const terrain = (format: string) =>
 ---
 
 <!doctype html>
-<html lang={DEFAULT_LANGUAGE}>
+<html lang={language}>
   <head>
     <meta charset="utf-8" />
-    {/* Before the stylesheet, which it would wait for. */}
-    <script is:inline src={import.meta.env.TEXT_SCRIPT}></script>
-    <Head page="home" type="website" />
+    <TextFirst language={language} />
+    <Head page="home" language={language} type="website" />
     <link rel="stylesheet" href={style} />
     <script src="../home/home.ts"></script>
   </head>
   <body class="home">
-    <a class="skip" href="#conteudo">Skip to content</a>
+    <a class="skip" href="#conteudo">{t('Skip to content')}</a>
     <header>
       <a class="brand" href="#conteudo" aria-label="Nautavo"
         ><img class="brand-icon" src={icon} width="28" height="28" alt="" /><img
@@ -46,7 +53,7 @@ const terrain = (format: string) =>
           height="20"
           alt=""
       /></a
-      ><a class="primary" href="/plan">Plan a route</a>
+      ><a class="primary" href="/plan">{t('Plan a route')}</a>
     </header>
     <main id="conteudo">
       <section class="hero" aria-labelledby="titulo">
@@ -73,14 +80,21 @@ const terrain = (format: string) =>
             width="3600"
             height="2500"
           ></svg>
-          <div id="towns"></div>
-          <div id="pins"></div>
+          <div
+            id="towns"
+            data-names={names('Harbour', 'Valley', 'Beach')}
+          ></div>
+          <div
+            id="pins"
+            data-names={names('Station', 'Viewpoint', 'Lake', 'Lighthouse')}
+          ></div>
         </div>
         <div class="hero-text">
-          <h1 id="titulo">See the whole route before you leave</h1>
+          <h1 id="titulo">{t('See the whole route before you leave')}</h1>
           <p>
-            Plan your way on the map and know the climbs, the weather and the
-            road conditions beforehand.
+            {t(
+              'Plan your way on the map and know the climbs, the weather and the road conditions beforehand.',
+            )}
           </p>
           <div class="actions">
             <a class="cta" href="/plan"
@@ -99,17 +113,19 @@ const terrain = (format: string) =>
                 <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2Z" />
                 <path d="M9 4v14M15 6v14" />
               </svg
-              ><span>Plan a route</span></a
-            ><a class="quiet" href="#planejar">See an example</a>
+              ><span>{t('Plan a route')}</span></a
+            ><a class="quiet" href="#planejar">{t('See an example')}</a>
           </div>
         </div>
-        <p class="place">Fictional place: station to lighthouse, 20.8 mi</p>
+        <p class="place">
+          {t('Fictional place: station to lighthouse, 20.8 mi')}
+        </p>
       </section>
       <section class="see" id="planejar" aria-labelledby="ver">
         <div class="wrap">
-          <h2 id="ver">Know what is ahead of you</h2>
+          <h2 id="ver">{t('Know what is ahead of you')}</h2>
           <p class="lead">
-            Check it in one place, while you can still change the plan.
+            {t('Check it in one place, while you can still change the plan.')}
           </p>
           <div class="views" role="tablist" aria-labelledby="ver">
             <button
@@ -119,12 +135,13 @@ const terrain = (format: string) =>
               aria-controls="view"
               aria-selected="true"
               data-view="plan"
-              data-alt="Plan: the points and the route on the map"
+              data-alt={t('Plan: the points and the route on the map')}
             >
-              <b>Route</b
+              <b>{t('Route')}</b
               ><span
-                >Choose the start and the destination. To go through another
-                place, drag the line on the map.</span
+                >{t(
+                  'Choose the start and the destination. To go through another place, drag the line on the map.',
+                )}</span
               >
             </button
             ><button
@@ -135,12 +152,15 @@ const terrain = (format: string) =>
               aria-selected="false"
               tabindex="-1"
               data-view="grade"
-              data-alt="Plan: the route colored by grade and the elevation profile"
+              data-alt={t(
+                'Plan: the route colored by grade and the elevation profile',
+              )}
             >
-              <b>Climbs</b
+              <b>{t('Climbs')}</b
               ><span
-                >See where they are and how steep they get, so you can
-                prepare.</span
+                >{t(
+                  'See where they are and how steep they get, so you can prepare.',
+                )}</span
               >
             </button
             ><button
@@ -151,12 +171,15 @@ const terrain = (format: string) =>
               aria-selected="false"
               tabindex="-1"
               data-view="weather"
-              data-alt="Plan: the forecast at each place of the route, with time, temperature, rain and wind"
+              data-alt={t(
+                'Plan: the forecast at each place of the route, with time, temperature, rain and wind',
+              )}
             >
-              <b>Weather</b
+              <b>{t('Weather')}</b
               ><span
-                >Rain, wind and temperature at the time you pass each
-                place.</span
+                >{t(
+                  'Rain, wind and temperature at the time you pass each place.',
+                )}</span
               >
             </button
             ><button
@@ -167,12 +190,15 @@ const terrain = (format: string) =>
               aria-selected="false"
               tabindex="-1"
               data-view="surface"
-              data-alt="Plan: the unpaved stretches marked on the route and the Attention notice"
+              data-alt={t(
+                'Plan: the unpaved stretches marked on the route and the Attention notice',
+              )}
             >
-              <b>Roads</b
+              <b>{t('Roads')}</b
               ><span
-                >Know where there are unpaved, very steep or dark
-                stretches.</span
+                >{t(
+                  'Know where there are unpaved, very steep or dark stretches.',
+                )}</span
               >
             </button>
           </div>
@@ -183,8 +209,9 @@ const terrain = (format: string) =>
             aria-labelledby="tab-plan"
           >
             <p class="view-text">
-              Choose the start and the destination. To go through another place,
-              drag the line on the map.
+              {t(
+                'Choose the start and the destination. To go through another place, drag the line on the map.',
+              )}
             </p>
             <picture
               ><source
@@ -195,7 +222,7 @@ const terrain = (format: string) =>
                 media="(max-width: 759px)"
                 width="750"
                 height="1400"
-                srcset={homeImage(`phone-plan-${DEFAULT_LANGUAGE}.avif`)}
+                srcset={homeImage(`phone-plan-${language}.avif`)}
               />
               <source
                 class="shot"
@@ -204,57 +231,62 @@ const terrain = (format: string) =>
                 media="(max-width: 759px)"
                 width="750"
                 height="1400"
-                srcset={homeImage(`phone-plan-${DEFAULT_LANGUAGE}.webp`)}
+                srcset={homeImage(`phone-plan-${language}.webp`)}
               />
               <source
                 class="shot"
                 data-as="desk"
                 data-type="avif"
                 type="image/avif"
-                srcset={homeImage(`desk-plan-${DEFAULT_LANGUAGE}.avif`)}
+                srcset={homeImage(`desk-plan-${language}.avif`)}
               />
               <img
                 id="shot"
-                src={homeImage(`desk-plan-${DEFAULT_LANGUAGE}.webp`)}
+                src={homeImage(`desk-plan-${language}.webp`)}
                 width="2080"
                 height="1400"
-                alt="Plan: the points and the route on the map"
+                alt={t('Plan: the points and the route on the map')}
                 loading="lazy"
             /></picture>
           </div>
           <p class="note">
-            Real Nautavo screens, with a fictional place and data.
+            {t('Real Nautavo screens, with a fictional place and data.')}
           </p>
         </div>
       </section>
       <section class="take" aria-labelledby="levar">
         <div class="wrap">
           <div class="take-text">
-            <h2 id="levar">Take the route with you</h2>
+            <h2 id="levar">{t('Take the route with you')}</h2>
           </div>
           <figure class="gps">
             <div class="device" aria-hidden="true">
               <svg id="screen" viewBox="0 0 3 4"></svg>
             </div>
             <figcaption>
-              <b>On your GPS</b
-              ><span>Follow it on the device or app you already use.</span>
+              <b>{t('On your GPS')}</b
+              ><span
+                >{t('Follow it on the device or app you already use.')}</span
+              >
             </figcaption>
           </figure>
           <figure class="image">
             <img
               data-img="image"
-              src={homeImage(`image-${DEFAULT_LANGUAGE}.webp`)}
+              src={homeImage(`image-${language}.webp`)}
               width="760"
               height="950"
-              alt="Route image: departure, arrival, distance, weather and climbs"
+              alt={t(
+                'Route image: departure, arrival, distance, weather and climbs',
+              )}
               loading="lazy"
             />
             <figcaption>
-              <b>In the chat</b
+              <b>{t('In the chat')}</b
               ><span
-                >Send whoever is coming the times, the weather and the
-                climbs.</span
+                >{t(
+                  'Send whoever is coming the times, the weather and the climbs.',
+                )}</span
               >
             </figcaption>
           </figure>
@@ -262,30 +294,34 @@ const terrain = (format: string) =>
             <div>
               <img
                 data-img="print-1"
-                src={homeImage(`print-1-${DEFAULT_LANGUAGE}.webp`)}
+                src={homeImage(`print-1-${language}.webp`)}
                 width="760"
                 height="1077"
-                alt="First page of the booklet, with the map and the route's numbers"
+                alt={t(
+                  "First page of the booklet, with the map and the route's numbers",
+                )}
                 loading="lazy"
               /><img
                 data-img="print-2"
-                src={homeImage(`print-2-${DEFAULT_LANGUAGE}.webp`)}
+                src={homeImage(`print-2-${language}.webp`)}
                 width="760"
                 height="1077"
-                alt="Second page, with the profile, the points and the times"
+                alt={t(
+                  'Second page, with the profile, the points and the times',
+                )}
                 loading="lazy"
               />
             </div>
             <figcaption>
-              <b>On paper</b
-              ><span>Print the map, the points and the times.</span>
+              <b>{t('On paper')}</b
+              ><span>{t('Print the map, the points and the times.')}</span>
             </figcaption>
           </figure>
         </div>
       </section>
       <section class="also" aria-labelledby="tambem">
         <div class="wrap">
-          <h2 id="tambem">Also in Nautavo</h2>
+          <h2 id="tambem">{t('Also in Nautavo')}</h2>
           <ul>
             <li>
               <svg
@@ -304,10 +340,11 @@ const terrain = (format: string) =>
                   d="M7 8V5a2 2 0 0 1 2-2h6l5 5v11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-3M14.5 3.5V9H20M2 12h11m0 0-3.5-3.5M13 12l-3.5 3.5"
                 />
               </svg>
-              <h3>Start from a route you have</h3>
+              <h3>{t('Start from a route you have')}</h3>
               <p>
-                Open the file you received or recorded and check the way and the
-                climbs.
+                {t(
+                  'Open the file you received or recorded and check the way and the climbs.',
+                )}
               </p>
             </li>
             <li>
@@ -326,9 +363,11 @@ const terrain = (format: string) =>
                 <path d="M4 18a8 8 0 1 1 16 0" />
                 <path d="m12 18 4-6" />
               </svg>
-              <h3>Look back at how it went</h3>
+              <h3>{t('Look back at how it went')}</h3>
               <p>
-                Replay a recorded activity on the map, from start to finish.
+                {t(
+                  'Replay a recorded activity on the map, from start to finish.',
+                )}
               </p>
             </li>
             <li>
@@ -346,10 +385,11 @@ const terrain = (format: string) =>
               >
                 <path d="M6 3h12v18l-6-4-6 4Z" />
               </svg>
-              <h3>Keep it for next time</h3>
+              <h3>{t('Keep it for next time')}</h3>
               <p>
-                Save routes and favorite places, and use an account to take them
-                to your other devices.
+                {t(
+                  'Save routes and favorite places, and use an account to take them to your other devices.',
+                )}
               </p>
             </li>
           </ul>
@@ -363,10 +403,11 @@ const terrain = (format: string) =>
           aria-hidden="true"
         ></svg>
         <div class="wrap">
-          <h2 id="comecar">Plan your next route</h2>
+          <h2 id="comecar">{t('Plan your next route')}</h2>
           <p>
-            Open the map and see the weather, climbs and surface before you
-            leave.
+            {t(
+              'Open the map and see the weather, climbs and surface before you leave.',
+            )}
           </p>
           <a class="cta" href="/plan"
             ><svg
@@ -384,7 +425,7 @@ const terrain = (format: string) =>
               <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2Z" />
               <path d="M9 4v14M15 6v14" />
             </svg
-            ><span>Plan a route</span></a
+            ><span>{t('Plan a route')}</span></a
           >
         </div>
       </section>
@@ -408,36 +449,35 @@ const terrain = (format: string) =>
         <nav aria-labelledby="rodape-1">
           <h2 id="rodape-1">Nautavo</h2>
           <ul>
-            <li><a href="/plan">Plan a route</a></li>
-            <li><a href="/changelog">What's new</a></li>
+            <li><a href="/plan">{t('Plan a route')}</a></li>
+            <li><a href="/changelog">{t("What's new")}</a></li>
             <li>
-              <a href="/compare-route-planners">Compare route planners</a>
+              <a href="/compare-route-planners"
+                >{t('Compare route planners')}</a
+              >
             </li>
           </ul>
         </nav>
         <nav aria-labelledby="rodape-2">
-          <h2 id="rodape-2">Help</h2>
+          <h2 id="rodape-2">{t('Help')}</h2>
           <ul>
-            <li><a href="/help">Help page</a></li>
+            <li><a href="/help">{t('Help page')}</a></li>
             <li>
-              <a href="/create-a-gpx-file">Create a GPX file</a>
+              <a href="/create-a-gpx-file">{t('Create a GPX file')}</a>
             </li>
             <li>
-              <a href="/plan-a-cycling-route">Plan a cycling route</a>
+              <a href="/plan-a-cycling-route">{t('Plan a cycling route')}</a>
             </li>
           </ul>
         </nav>
         <nav aria-labelledby="rodape-3">
-          <h2 id="rodape-3">Legal</h2>
+          <h2 id="rodape-3">{t('Legal')}</h2>
           <ul>
-            <li><a href="/privacy">Privacy</a></li>
-            <li><a href="/terms">Terms</a></li>
+            <li><a href="/privacy">{t('Privacy')}</a></li>
+            <li><a href="/terms">{t('Terms')}</a></li>
           </ul>
         </nav>
       </div>
     </footer>
-    {translatedLanguages.map((language) => (
-      <PageText page="home" language={language} words={words[language]} />
-    ))}
   </body>
 </html>

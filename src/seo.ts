@@ -74,9 +74,10 @@ const SITE = import.meta.env.SITE_URL;
  * Every page has one indexable URL per language: the default at the bare path
  * (also x-default) and any other with its `?lang=`, matching the hreflang
  * alternates in the HTML (src/components/Head.astro) and the sitemap
- * (src/sitemap.ts). The canonical is set only here, so the raw HTML never names
- * the English URL as canonical of a translated one. The app's areas are one
- * page, whose URL is Plan's.
+ * (src/sitemap.ts). The app's is set only here, as its HTML is one for every
+ * language and must not name the English URL as canonical of a translated one;
+ * each of the other pages has its own. The app's areas are one page, whose URL
+ * is Plan's.
  */
 const PATHS = {
   app: 'plan',

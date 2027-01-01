@@ -8,8 +8,11 @@
 # Pages keep that default and add no-transform, so Cloudflare never rewrites
 # their HTML: no Web Analytics beacon, email obfuscation or other injection,
 # whatever the dashboard settings. One rule per page in the sitemap, one per
-# other area of the app, and one for the pages of those (_redirects), which are
-# never indexed at an address of their own.
+# other area of the app, one for the pages in another language, which the Worker
+# gives at the address of each (src/language-pages.ts), and one for the pages of
+# the areas (_redirects), which are never indexed at an address of their own.
+/languages/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 /areas/*
   Cache-Control: public, max-age=0, must-revalidate, no-transform
   X-Robots-Tag: noindex

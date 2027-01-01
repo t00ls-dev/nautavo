@@ -102,7 +102,7 @@ The first view never asks for location: a route is fitted; an allowed location f
 
 ## Pages inside the app
 
-Help, What's new, the privacy page and the terms shown as areas read their page from the site, without the route, once per page load. The page has the English text; the one in another language is a file of its own, asked for after it: that of the language in use, then, once that one shows, those of `KEPT_AHEAD` ([Internationalization](INTERNATIONALIZATION.md)). A page or file that takes more than 15 seconds counts as failed. A page that fails says so; a file that fails leaves the English text. Either is tried again only when the area is next entered or the language changes. Each showing counts one page view.
+Help, What's new, the privacy page and the terms shown as areas read their page from the site, without the route, once per page load. Each is asked for in one language, which the address names (`./help?lang=es`): the one in use, then, once that one shows, English and those of `KEPT_AHEAD` ([Internationalization](INTERNATIONALIZATION.md)). One that takes more than 15 seconds counts as failed. The area then shows its English text if it is already here, and else says so; it is tried again only when the area is next entered or the language changes. A page of text or the home page opened at its bare address on a device that reads another language makes one such request too, for itself, with the same limit. Each showing counts one page view.
 
 ## Share image and printed route
 

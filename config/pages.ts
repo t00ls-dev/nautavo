@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { build, type InlineConfig } from 'vite';
+import { EVERY_LANGUAGE, LANGUAGES_FOLDER } from '../src/language-pages.ts';
+import { translatedLanguages } from '../src/languages.ts';
 import { hashed, type PageFiles } from './app-files.ts';
 
 // What makes a page load sooner, written in the HTML Astro made: the files it
@@ -55,7 +57,7 @@ const addresses = (files: string[]) =>
 export async function finishPages(
   site: string,
   files: PageFiles,
-  first: { app: string; text: string },
+  first: string,
 ): Promise<void> {
   const change = async (
     page: string,
@@ -92,47 +94,36 @@ export async function finishPages(
   ].join(' ');
 
   /**
-   * Leaves each `<template>` of `html` whose id `named` finds, with its language,
-   * in a file of its own, `name` and that language, which puts it back in the
-   * page. A file is sent compressed, as the pages are not (`no-transform`,
-   * public/_headers), and only to who reads it.
-   */
-  const apart = async (html: string, named: string, name: string) => {
-    const templates = [
-      ...html.matchAll(
-        new RegExp(
-          `<template id="${named}-([a-z]+(?:-[A-Z]+)?)".*?</template>`,
-          'gs',
-        ),
-      ),
-    ];
-    if (!templates.length) throw new Error(`${name} has no text to translate.`);
-    const written: Record<string, string> = {};
-    for (const [template, language] of templates) {
-      const code = `document.head.insertAdjacentHTML('beforeend',${JSON.stringify(template)})`;
-      const hash = createHash('sha256').update(code).digest('hex').slice(0, 8);
-      const file = `assets/${name}-${language}-${hash}.js`;
-      await writeFile(path.join(site, file), code);
-      written[language] = `/${file}`;
-      html = html.replace(template, () => '');
-    }
-    return { html, written: byLanguage(written) };
-  };
-
-  /**
    * A page of the app: its files, those of what follows it, for
-   * src/app/first.ts to ask for in time, and its HTML in each other language
-   * apart.
+   * src/app/first.ts to ask for in time, and its HTML in each other language in
+   * a file of its own, which is sent compressed, as the pages are not
+   * (`no-transform`, public/_headers), and only to who reads them.
    */
   const appPage = (page: string) =>
-    change(page, async (whole) => {
-      const { html, written } = await apart(whole, 'words', 'app-words');
-      const script = `<script src="/${first.app}">`;
-      const parts = html.split(script);
-      if (!html.includes(`src="/${app}"`) || parts.length !== 3)
+    change(page, async (html) => {
+      const templates = [
+        ...html.matchAll(/<template id="words-([\w-]+)".*?<\/template>/gs),
+      ];
+      const parts = html.split(`<script src="/${first}">`);
+      if (
+        !templates.length ||
+        !html.includes(`src="/${app}"`) ||
+        parts.length !== 3
+      )
         throw new Error(
           `${page} is not as src/layouts/AppLayout.astro has it.`,
         );
+      const words: Record<string, string> = {};
+      for (const [template, language] of templates) {
+        const code = `document.head.insertAdjacentHTML('beforeend',${JSON.stringify(template)})`;
+        const hash = createHash('sha256')
+          .update(code)
+          .digest('hex')
+          .slice(0, 8);
+        const file = `assets/app-words-${language}-${hash}.js`;
+        await writeFile(path.join(site, file), code);
+        words[language] = `/${file}`;
+      }
       // A page that opens on another area shows what those have, and words of
       // another language are no part of its first screen.
       const areas = files.next.filter(
@@ -148,30 +139,16 @@ export async function finishPages(
       const [head, body, end] = parts;
       return [
         head,
-        `<script src="/${first.app}" data-words=${written} data-dictionaries=${dictionaries}>`,
-        body,
-        imports,
-        `<script src="/${first.app}" ${follows}>`,
+        `<script src="/${first}" data-words=${byLanguage(words)} data-dictionaries=${dictionaries}>`,
+        templates.reduce(
+          (rest, [template], i) =>
+            rest.replace(template, () => (i ? '' : imports)),
+          body,
+        ),
+        `<script src="/${first}" ${follows}>`,
         end,
       ].join('');
     });
-  /** The home page or one of text, with its text in each other language apart
-   * (src/page-text.ts). */
-  const textApart = async (html: string, page: string) => {
-    const script = `<script src="/${first.text}">`;
-    if (html.split(script).length !== 2)
-      throw new Error(`${page} does not load ${first.text} once.`);
-    const name = path.basename(page, '.html');
-    const { html: rest, written } = await apart(
-      html,
-      'text-[\\w-]+?',
-      `text-${name === 'index' ? 'home' : name}`,
-    );
-    return rest.replace(
-      script,
-      () => `<script src="/${first.text}" data-texts=${written}>`,
-    );
-  };
   /** A page of text: what its script imports, beside it. */
   const textPage = (page: string) =>
     change(page, (html) => {
@@ -183,18 +160,38 @@ export async function finishPages(
       const preloads = imports
         .map((name) => `<link rel="modulepreload" href="/${name}">`)
         .join('');
-      const finished = html.replace(tag, () => tag + preloads);
-      // The page not found has its few words in every language.
-      return page === NOT_FOUND ? finished : textApart(finished, page);
+      return html.replace(tag, () => tag + preloads);
     });
+
+  /** A page in another language, whose links to the others lead to them in it
+   * without JavaScript too. */
+  const inLanguage = (page: string, language: string, pages: string[]) =>
+    change(page, (html) =>
+      html.replace(
+        /(<a [^>]*href="\.?\/)([\w-]+)(?=["#])/g,
+        (link, start: string, name: string) =>
+          pages.includes(`${name}.html`)
+            ? `${start}${name}?lang=${language}`
+            : link,
+      ),
+    );
 
   const pagesIn = async (folder: string) =>
     (await readdir(path.join(site, folder)))
       .filter((file) => file.endsWith('.html'))
       .map((file) => path.join(folder, file));
-  for (const page of await pagesIn('')) {
-    if (page === HOME) await change(page, (html) => textApart(html, page));
-    else await (page === PLAN ? appPage(page) : textPage(page));
-  }
-  for (const page of await pagesIn(AREAS)) await appPage(page);
+  const main = await pagesIn('');
+  for (const page of main)
+    if (page !== HOME) await (page === PLAN ? appPage(page) : textPage(page));
+  const areas = await pagesIn(AREAS);
+  for (const page of areas) await appPage(page);
+  const pages = [...main, ...areas.map((page) => path.basename(page))];
+  // The home page of each language, beside the folder of its pages of text.
+  for (const page of await pagesIn(LANGUAGES_FOLDER))
+    await inLanguage(page, path.basename(page, '.html'), pages);
+  for (const language of [...translatedLanguages, EVERY_LANGUAGE])
+    for (const page of await pagesIn(path.join(LANGUAGES_FOLDER, language))) {
+      await textPage(page);
+      if (language !== EVERY_LANGUAGE) await inLanguage(page, language, pages);
+    }
 }

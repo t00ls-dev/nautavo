@@ -6,6 +6,7 @@ import {
   detectLanguage,
   isLanguage,
   KEPT_AHEAD,
+  type Language,
   languageQuery,
   languages,
   ofShortCode,
@@ -25,13 +26,16 @@ import {
   type TranslatedLanguage,
   withLanguage,
 } from '../src/i18n';
-import { pageTexts, type SeoPage } from '../src/seo';
+import { PLACE } from '../src/page-text';
+import { home as homeEs } from '../src/translations/es/home';
+import { home as homePt } from '../src/translations/pt-BR/home';
 import {
   builtPages,
+  pageFile,
   readPage,
+  readPageIn,
   readRepoFile as read,
   sourceFiles,
-  translatedPart,
 } from './repo-files';
 afterEach(() => {
   setLanguage('en-US');
@@ -226,81 +230,75 @@ describe('the pages beside the app', () => {
     // The app loads its own dictionary, and the page not found needs none.
     (file) => !['plan.html', '404.html'].includes(file),
   );
-  it('have in a file for each language the words they write, the title and description included', () => {
+  /** What the page shows or says beside its article, in order. */
+  const words = (file: string, language: Language) => {
+    const doc = readPageIn(file, language);
+    doc.querySelector('body > main article')?.remove();
+    doc.querySelectorAll(`[${PLACE}]`).forEach((place) => place.remove());
+    const shown: string[] = [];
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode())
+      if (!walker.currentNode.parentElement!.closest('script,style'))
+        shown.push(walker.currentNode.nodeValue!);
+    for (const e of doc.body.querySelectorAll('*'))
+      for (const name of ['alt', 'data-alt', 'aria-label', 'title'])
+        shown.push(e.getAttribute(name) ?? '');
+    // The names on the home page's drawn map.
+    for (const e of doc.body.querySelectorAll<HTMLElement>('[data-names]'))
+      shown.push(...(JSON.parse(e.dataset.names!) as string[]));
+    return shown
+      .map((text) => text.trim().replace(/[^\S\u00a0]+/g, ' '))
+      .filter((text) => /\p{L}{2}/u.test(text));
+  };
+
+  it('are whole in every other language, with nothing left in English', () => {
     expect(pages.length).toBeGreaterThan(5);
     for (const file of pages) {
-      const doc = new DOMParser().parseFromString(readPage(file), 'text/html');
-      const page = (doc.body.dataset.page ?? 'home') as SeoPage;
-      const sources = translatedLanguages.map((language) => {
-        const words = JSON.parse(
-          translatedPart(file, language).dataset.words!,
-        ) as Record<string, string>;
-        expect(Object.values(words).every(Boolean), file).toBe(true);
-        for (const text of pageTexts(page)) {
-          expect(words[text], file).toBeTruthy();
-          expect(words[text], text).not.toBe(text);
+      const english = words(file, 'en-US');
+      expect(english.length, file).toBeGreaterThan(8);
+      for (const language of translatedLanguages) {
+        const own = words(file, language);
+        expect(own, `${file} ${language}`).toHaveLength(english.length);
+        expect(
+          [...new Set(own.filter((text, i) => text === english[i]))],
+          `${file} ${language}`,
+        ).toEqual(['Nautavo']);
+      }
+    }
+  });
+  it('have no word of the home page that it does not use', () => {
+    const english = new Set(words('index.html', 'en-US'));
+    for (const home of [homePt, homeEs])
+      expect(Object.keys(home).filter((text) => !english.has(text))).toEqual(
+        [],
+      );
+  });
+  it('name no file of another language, and ask for its text only where the address names none', () => {
+    for (const file of pages)
+      for (const language of languages) {
+        const html = readPage(pageFile(file, language));
+        expect(html.includes('/text-first-'), file).toBe(language === 'en-US');
+        for (const other of languages)
+          if (other !== language)
+            expect(html, file).not.toMatch(
+              new RegExp(`-${other}-[\\w-]{8}\\.`),
+            );
+      }
+  });
+  it('lead to each other in their language without JavaScript', () => {
+    for (const file of pages)
+      for (const language of translatedLanguages)
+        for (const link of readPageIn(file, language).querySelectorAll('a')) {
+          const url = new URL(link.getAttribute('href')!, 'https://x.test/y');
+          if (
+            url.origin === 'https://x.test' &&
+            !['/y', '/THIRD_PARTY_NOTICES.txt'].includes(url.pathname)
+          )
+            expect(url.search, `${file} ${url.pathname}`).toBe(
+              `?lang=${language}`,
+            );
         }
-        return Object.keys(words).sort();
-      });
-      for (const other of sources) expect(other, file).toEqual(sources[0]);
-    }
   });
-  it('name in their HTML the files of the other languages, and load none', () => {
-    for (const file of pages) {
-      const doc = new DOMParser().parseFromString(readPage(file), 'text/html');
-      const named = [...doc.querySelectorAll<HTMLElement>('[data-texts]')];
-      expect(named, file).toHaveLength(1);
-      const files = JSON.parse(named[0].dataset.texts!) as object;
-      expect(Object.keys(files), file).toEqual(translatedLanguages);
-      for (const text of Object.values(files) as string[])
-        expect(readPage(file).split(text), file).toHaveLength(2);
-    }
-  });
-});
-
-it('the home page has a translation of every text it shows, and none unused', () => {
-  const doc = new DOMParser().parseFromString(
-    readPage('index.html'),
-    'text/html',
-  );
-  const shown: string[] = [];
-  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
-  while (walker.nextNode())
-    if (!walker.currentNode.parentElement!.closest('script,style'))
-      shown.push(walker.currentNode.nodeValue!);
-  for (const e of doc.body.querySelectorAll('*'))
-    for (const name of [
-      'alt',
-      'data-alt',
-      'aria-label',
-      'title',
-      'placeholder',
-    ])
-      shown.push(e.getAttribute(name) ?? '');
-  const texts = new Set(
-    shown
-      .map((text) => text.trim().replace(/[^\S\u00a0]+/g, ' '))
-      .filter((text) => /[a-z]{2}/i.test(text)),
-  );
-  expect(texts.size).toBeGreaterThan(30);
-  for (const language of translatedLanguages) {
-    const words = JSON.parse(
-      translatedPart('index.html', language).dataset.words!,
-    ) as Record<string, string>;
-    const same = [...texts].filter((text) => (words[text] ?? text) === text);
-    expect(same, language).toEqual(['Nautavo']);
-    // The rest are the names of the drawn map, which src/home/home.ts writes.
-    const script = read('src/home/home.ts');
-    expect(
-      Object.keys(words).filter(
-        (text) =>
-          !texts.has(text) &&
-          !pageTexts('home').includes(text) &&
-          !script.includes(`'${text}'`),
-      ),
-      language,
-    ).toEqual([]);
-  }
 });
 
 it('no page loads the words of a language before its first screen, whatever that is', () => {

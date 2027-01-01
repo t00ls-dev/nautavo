@@ -24,46 +24,51 @@ export function PageArea({ area: page }: { area: AppArea }) {
   const written = useStore(device, (view) => view.written);
   const hash = useStore(address, (view) => view.hash);
   const wanted = useStore(device, (view) => view.language);
-  /** The language of the text read for `wanted`: the page's own, English,
-   * while that one cannot load. */
+  /** The language of the text read for `wanted`: English where that one is not
+   * there, or cannot load and English is here. */
   const [read, setRead] = useState<Record<'wanted' | 'language', Language>>();
   const language = read?.wanted === wanted ? read.language : undefined;
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!shown || !isPage(page)) return;
-    const own = page;
     let left = false;
-    /** Has the text in `language` here, hidden. */
+    /** Has the text in `language` here, hidden, and says which it has. */
     const bring = async (language: Language) => {
-      const id = partId(page, language);
-      const here = () => host.current!.querySelector(`:scope > #${id}`);
-      if (here()) return;
-      const article = await readPage(own, language);
-      // Asked again meanwhile, by a visit after this one.
-      if (here()) return;
-      article.hidden = true;
-      host.current!.append(article);
-      article
-        .querySelectorAll<HTMLImageElement>('img[data-wave]')
-        .forEach(waveOnce);
+      const here = (language: string) =>
+        host.current!.querySelector<HTMLElement>(
+          `:scope > article[lang="${language}"]`,
+        );
+      let article = here(language);
+      if (!article) {
+        const read = await readPage(page, language);
+        // Asked again meanwhile, by a visit after this one.
+        article = here(read.lang);
+        if (!article) {
+          article = read;
+          article.hidden = true;
+          host.current!.append(article);
+          article
+            .querySelectorAll<HTMLImageElement>('img[data-wave]')
+            .forEach(waveOnce);
+        }
+      }
+      return article.lang as Language;
     };
     const showText = (language: Language) => {
       if (!left) setRead({ wanted, language });
     };
     void bring(wanted)
-      .then(() => {
-        showText(wanted);
+      .then((language) => {
+        showText(language);
         // Chosen later without a connection, as the app's own words
         // (KEPT_AHEAD).
         for (const kept of [DEFAULT_LANGUAGE, ...KEPT_AHEAD] as const)
           bring(kept).catch(() => undefined);
       })
       .catch(async (error: unknown) => {
-        // A page that did not come is not asked for twice. With it here, the
-        // text it has says more than none.
-        if (!hasPage(own)) throw error;
-        await bring(DEFAULT_LANGUAGE);
-        showText(DEFAULT_LANGUAGE);
+        // Another one that is here says more than none, and asks for nothing.
+        if (!hasPage(page, DEFAULT_LANGUAGE)) throw error;
+        showText(await bring(DEFAULT_LANGUAGE));
       })
       .catch(() => {
         if (!left) setFailed(true);

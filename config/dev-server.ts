@@ -1,6 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import type { Connect, Plugin, ViteDevServer } from 'vite';
 import { GEOCODE_PATH } from '../src/geocode-format.ts';
+import { languagePage } from '../src/language-pages.ts';
 import { REGION_PATH } from '../src/region.ts';
 import { OSRM_PATH, VALHALLA_PATH } from '../src/routing-proxy-format.ts';
 import { devSecurityHeaders } from '../src/security-headers.ts';
@@ -28,8 +29,9 @@ const redirects = () =>
  * a Cloudflare location, as in production), and so are the proxies,
  * /api/geocode/*, /api/osrm/*, /api/valhalla/* and /api/terrain/* (503 without
  * their bindings, so the page asks the service directly, as it does when a
- * proxy fails), public/_redirects applies, and the pages have the published
- * security headers, which allow besides them the <style> elements it injects.
+ * proxy fails), public/_redirects applies, a page comes in the language of its
+ * address, and the pages have the published security headers, which allow
+ * besides them the <style> elements it injects.
  * For all else, `npm run preview` serves the build on the real Worker.
  */
 export function developmentServer(
@@ -76,6 +78,18 @@ export function developmentServer(
     res.setHeader('Location', rule.to + url.search);
     res.end();
   };
+  /** A page in the language of its address, as the Worker gives it. */
+  const inLanguage: Connect.NextHandleFunction = (req, _, next) => {
+    const url = address(req);
+    const page = url.pathname === '/' ? '/index' : url.pathname;
+    const own = languagePage(
+      url,
+      new Headers(req.headers as Record<string, string>),
+    );
+    if (own && existsSync(`src/pages${page}.astro`) && page !== '/plan')
+      req.url = own;
+    next();
+  };
   const first: Connect.NextHandleFunction = (req, res, next) => {
     const { pathname } = address(req);
     const name = (['app', 'text'] as const).find(
@@ -102,10 +116,12 @@ export function developmentServer(
     // an address that ends in a slash.
     configureServer: (server) => () => {
       server.middlewares.stack.unshift(
-        ...[headers, api(server), redirected, first].map((handle) => ({
-          route: '',
-          handle,
-        })),
+        ...[headers, api(server), redirected, inLanguage, first].map(
+          (handle) => ({
+            route: '',
+            handle,
+          }),
+        ),
       );
     },
   };

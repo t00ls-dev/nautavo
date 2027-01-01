@@ -1,12 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import {
-  isTranslated,
-  type Language,
-  type TranslatedLanguage,
-} from '../src/languages';
-import { TEXTS } from '../src/page-text';
+import { LANGUAGES_FOLDER } from '../src/language-pages';
+import { isTranslated, type Language } from '../src/languages';
 
 // Repository files read by unit tests, by their path from the repository root.
 
@@ -26,46 +22,20 @@ export const BUILT = '.unit-test.local';
 /** A page as the build has it, such as `plan.html`. */
 export const readPage = (page: string, built: Built = 'site'): string =>
   readRepoFile(`${BUILT}/${built}/${page}`);
-const parsed = (html: string) =>
-  new DOMParser().parseFromString(html, 'text/html');
-/**
- * What `page` puts in itself in `language` (src/components/PageText.astro),
- * from the file it names for it.
- */
-export function translatedPart(
-  page: string,
-  language: TranslatedLanguage,
-): HTMLTemplateElement {
-  const files = JSON.parse(
-    parsed(readPage(page))
-      .querySelector(`script[${TEXTS}]`)!
-      .getAttribute(TEXTS)!,
-  ) as Record<string, string>;
-  const code = readPage(files[language].slice(1));
-  const html = JSON.parse(
-    /^document\.head\.insertAdjacentHTML\('beforeend',(".*")\)$/s.exec(
-      code,
-    )![1],
-  ) as string;
-  return parsed(html).querySelector('template')!;
-}
-/** `page` with the text it shows in `language`, a page of text, as src/help.ts
- * puts it there. */
-export function readPageIn(page: string, language: Language): Document {
-  const shown = parsed(readPage(page));
-  if (isTranslated(language)) {
-    const { content } = translatedPart(page, language);
-    const schema = content.querySelector('script');
-    if (schema)
-      shown
-        .querySelector('script[type="application/ld+json"]')!
-        .replaceWith(schema);
-    shown
-      .querySelector('main')!
-      .replaceChildren(content.querySelector('article')!);
-  }
-  return shown;
-}
+/** The file of `page` in `language` (src/language-pages.ts). */
+export const pageFile = (page: string, language: Language): string =>
+  isTranslated(language)
+    ? `${LANGUAGES_FOLDER.slice(1)}${language}/${page}`.replace(
+        '/index.html',
+        '.html',
+      )
+    : page;
+/** `page`, the home page or one of text, as it is in `language`. */
+export const readPageIn = (page: string, language: Language): Document =>
+  new DOMParser().parseFromString(
+    readPage(pageFile(page, language)),
+    'text/html',
+  );
 /** Every page of the site, but those of the app's areas beside Plan, which
  * have no address of their own name (public/_redirects). */
 export const builtPages = (): string[] =>

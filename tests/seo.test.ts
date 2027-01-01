@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { languages, partId, translatedLanguages } from '../src/i18n';
+import {
+  languages,
+  partId,
+  socialLocale,
+  translatedLanguages,
+  type Language,
+} from '../src/i18n';
 import { canonicalUrl, updateSeo } from '../src/seo';
 import {
   builtPages,
@@ -33,10 +39,10 @@ const alternates = () =>
     (link) => [link.getAttribute('hreflang'), link.getAttribute('href')],
   );
 
-function load(file: string) {
-  document.documentElement.innerHTML = new DOMParser().parseFromString(
-    readPage(file),
-    'text/html',
+function load(file: string, language: Language = 'en-US') {
+  document.documentElement.innerHTML = readPageIn(
+    file,
+    language,
   ).documentElement.innerHTML;
 }
 
@@ -82,6 +88,30 @@ describe('SEO metadata', () => {
     },
   );
 
+  it.each(pages.filter(([page]) => page !== 'app'))(
+    '%s says in its HTML what it is in each language',
+    (page, file) => {
+      const said = () => ({
+        title: document.title,
+        canonical: canonical(),
+        locale: content('meta[property="og:locale"]'),
+        rest: [
+          ...document.querySelectorAll(
+            'meta[name="description"], meta[property^="og:"], meta[name^="twitter:"]',
+          ),
+        ].map((meta) => meta.getAttribute('content')),
+      });
+      for (const language of languages) {
+        load(file, language);
+        const initial = said();
+        expect(initial.canonical).toBe(canonicalUrl(language, page));
+        expect(initial.locale).toBe(socialLocale(language));
+        updateSeo(language, page);
+        expect(said()).toEqual(initial);
+      }
+    },
+  );
+
   it.each(pages)('%s titles and descriptions stay concise', (page, file) => {
     load(file);
     for (const language of languages) {
@@ -97,9 +127,11 @@ describe('SEO metadata', () => {
     '%s has a canonical URL per language and matching hreflang alternates',
     (page, file) => {
       load(file);
-      // The raw HTML must not declare the English URL canonical of another
-      // language's text.
-      expect(canonical()).toBeUndefined();
+      // The app has one HTML for every language, which must not declare the
+      // English URL canonical of another's text.
+      expect(canonical()).toBe(
+        page === 'app' ? undefined : canonicalUrl('en-US', page),
+      );
       expect(alternates()).toEqual([
         ['en-US', canonicalUrl('en-US', page)],
         ...translatedLanguages.map((l) => [l, canonicalUrl(l, page)]),

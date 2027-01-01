@@ -4,21 +4,59 @@ import { defaults, encodeState, encodeStateV1, decodeState } from '../src/core';
 import { languageQuery, languages } from '../src/languages';
 import { closeNetwork, previewBase, routeReady } from './app-helpers';
 
-test('the home works without JavaScript and links straight to Plan', async ({
+test('the home works without JavaScript in the language of its address and links straight to Plan in it', async ({
   browser,
 }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   try {
     const page = await context.newPage();
-    await page.goto(previewBase);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'See the whole route before you leave',
-    );
-    await expect(page.locator('header .primary')).toHaveAttribute(
-      'href',
-      '/plan',
-    );
+    for (const [language, title] of [
+      ['en-US', 'See the whole route before you leave'],
+      ['pt-BR', 'Veja a rota inteira antes de sair'],
+      ['es', 'Mira toda la ruta antes de salir'],
+    ] as const) {
+      const query = languageQuery(language);
+      await page.goto(previewBase + query);
+      await expect(page.locator('html')).toHaveAttribute('lang', language);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+      await expect(page.locator('header .primary')).toHaveAttribute(
+        'href',
+        `/plan${query}`,
+      );
+      await expect(page.locator('#shot')).toHaveAttribute(
+        'src',
+        new RegExp(`/desk-plan-${language}-`),
+      );
+    }
   } finally {
+    await context.close();
+  }
+});
+
+test('the home at its bare address shows the language this device reads, as its own address does', async ({
+  browser,
+}) => {
+  for (const [locale, language] of [
+    ['pt-BR', 'pt-BR'],
+    ['es-MX', 'es'],
+  ] as const) {
+    const context = await browser.newContext({ locale });
+    const page = await context.newPage();
+    await closeNetwork(page);
+    const seen = async (address: string) => {
+      await page.goto(address);
+      await expect(page.locator('#world.placed')).toHaveCount(1);
+      await expect(page.locator('html')).toHaveAttribute('lang', language);
+      return page.evaluate(() => [
+        document.title,
+        document.querySelector<HTMLLinkElement>('link[rel=canonical]')!.href,
+        document.body.innerText,
+        ...[...document.images].map((image) => image.alt + image.src),
+      ]);
+    };
+    expect(await seen(previewBase)).toEqual(
+      await seen(`${previewBase}?lang=${language}`),
+    );
     await context.close();
   }
 });

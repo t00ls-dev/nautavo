@@ -2,16 +2,23 @@
 import icon from '../brand/icon.svg?url';
 import icon32 from '../brand/icon-32.png?url';
 import icon180 from '../brand/icon-180.png?url';
-import { DEFAULT_LANGUAGE, languages, socialLocale } from '../languages';
+import {
+  DEFAULT_LANGUAGE,
+  languages,
+  socialLocale,
+  type Language,
+} from '../languages';
 import { canonicalUrl, pageTexts, type SeoPage } from '../seo';
 import { socialCard } from './schema';
 
 // What every page says of itself in its head. Only one that search engines may
 // list has a name in src/seo.ts, which holds its texts; the page not found has
-// its title alone. The canonical is set per language by src/seo.ts.
+// its title alone. A page whose HTML is in one language, `language`, has its own
+// canonical there; the app's is set per language by src/seo.ts.
 type Props =
   | {
       page: SeoPage;
+      language?: Language;
       title?: string;
       type: 'website' | 'article';
       schema?: object;
@@ -19,10 +26,10 @@ type Props =
   | { page?: undefined; title: string };
 const props = Astro.props;
 const [title, description] = props.page
-  ? pageTexts(props.page)
+  ? pageTexts(props.page, props.language)
   : [props.title, ''];
-/** Its address without a language. */
-const bare = props.page && canonicalUrl(DEFAULT_LANGUAGE, props.page);
+/** The language of its HTML. */
+const language = (props.page && props.language) ?? DEFAULT_LANGUAGE;
 const { PREVIEW, BEHIND_ACCESS, HEADERS_STAMP } = import.meta.env;
 const alt =
   'Nautavo: Choose your roads. Download every turn. Route planning, full GPX tracks, route weather and elevation profiles.';
@@ -58,7 +65,14 @@ const alt =
         href={canonicalUrl(language, props.page)}
       />
     ))}
-    <link rel="alternate" hreflang="x-default" href={bare} />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href={canonicalUrl(DEFAULT_LANGUAGE, props.page)}
+    />
+    {props.language && (
+      <link rel="canonical" href={canonicalUrl(language, props.page)} />
+    )}
     {/* Cloudflare Access needs the site's cookies, which a browser leaves
           out of a manifest's request by default. */}
     <link
@@ -77,8 +91,8 @@ const alt =
     <meta property="og:site_name" content="Nautavo" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={bare} />
-    <meta property="og:locale" content={socialLocale(DEFAULT_LANGUAGE)} />
+    <meta property="og:url" content={canonicalUrl(language, props.page)} />
+    <meta property="og:locale" content={socialLocale(language)} />
     <meta property="og:image" content={socialCard} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />

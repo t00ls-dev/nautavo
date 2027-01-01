@@ -166,7 +166,7 @@ describe("changelog and What's new pages", () => {
         .getElementById(partId('changelog', language))!;
       const links = (part: Element) =>
         [...part.querySelectorAll('a[href^="./changelog-"]')].map((link) =>
-          link.getAttribute('href')!.replace(/#.*/, ''),
+          link.getAttribute('href')!.replace(/[?#].*/, ''),
         );
       const parts = [...article.children];
       const releases = parts.filter((part) => part.matches('[data-release]'));

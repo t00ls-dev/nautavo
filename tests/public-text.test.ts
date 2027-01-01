@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { languages, partId, translatedLanguages } from '../src/languages';
 import {
   builtPages,
+  pageFile,
   readPage,
   readPageIn,
   readRepoFile,
-  translatedPart,
 } from './repo-files';
 
 // What the public site says of the project itself (docs/INTERFACE.md, What the
@@ -23,7 +23,7 @@ const texts = [
     .flatMap((file) =>
       translatedLanguages.map((language) => [
         `${file} in ${language}`,
-        translatedPart(file, language).outerHTML,
+        readPage(pageFile(file, language)),
       ]),
     ),
   ...[

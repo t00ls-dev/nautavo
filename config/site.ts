@@ -95,7 +95,7 @@ export function site(): AstroIntegration {
         const { app, text } = first!;
         for (const { file, code } of [app, text])
           await writeFile(path.join(folder, file), code);
-        await finishPages(folder, files, { app: app.file, text: text.file });
+        await finishPages(folder, files, app.file);
       },
     },
   };

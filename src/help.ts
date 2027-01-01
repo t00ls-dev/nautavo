@@ -1,17 +1,13 @@
 import {
   askedLanguage,
-  DEFAULT_LANGUAGE,
-  isTranslated,
   type Language,
   otherParameters,
   pageQuery,
   partId,
   partOf,
   preferredLanguage,
-  translate,
   withLanguage,
 } from './i18n';
-import { updateSeo } from './seo';
 import { markHomeScreenApp, removeServiceWorker } from './offline';
 import { byId as $, optionalById } from './dom';
 import { startAnalytics } from './analytics';
@@ -19,31 +15,16 @@ import { waveOnce } from './navi-wave';
 import { AREA_LOOKS, navControl, opensElsewhere, setupMore } from './app-nav';
 import { watchInput } from './focus-ring';
 import { linkPages, openSection } from './page-links';
-import { pageText, showText } from './page-text';
+import { takeText } from './page-text';
 import './style.css';
 // Shared by the separate pages: help, What's new, the comparisons, the guides,
-// privacy and terms, each named by its body's data-page.
-const PAGES = [
-  'help',
-  'changelog',
-  'changelog-2026-12',
-  'changelog-2026-11',
-  'komoot',
-  'compare',
-  'gpx',
-  'cycling',
-  'privacy',
-  'terms',
-] as const;
-const page =
-  PAGES.find((name) => name === document.body.dataset.page) ?? 'help';
+// privacy and terms.
+
 /** The address's language, or the one chosen in Settings. */
 const language: Language = askedLanguage() ?? preferredLanguage();
-/** The one the page shows: English until the text in `language` came, and
- * still if it could not. The address and the links keep `language`. */
-let shown: Language = DEFAULT_LANGUAGE;
-/** The words of the main navigation, in English, with where each shows. */
-const navWords: [HTMLElement, string][] = [];
+/** The one the page is in: another if its text in `language` did not come
+ * (src/text-first.ts). The address and the links keep `language`. */
+const shown = () => document.documentElement.lang as Language;
 /**
  * The pages opened on their own carry the planner's main navigation
  * (src/components/PageNav.astro, src/app-nav.ts), its areas as links to their
@@ -51,14 +32,10 @@ const navWords: [HTMLElement, string][] = [];
  */
 function setupNav() {
   for (const [area, look] of Object.entries(AREA_LOOKS))
-    navControl($(`nav-${area}`), look.icon, look.label);
+    navControl($(`nav-${area}`), look.icon);
   $('nav-account').hidden = !import.meta.env.ACCOUNTS;
   setupMore();
   watchInput();
-  for (const part of [$('app-nav'), $('more-menu')])
-    part
-      .querySelectorAll<HTMLElement>('.button-label')
-      .forEach((label) => navWords.push([label, label.textContent]));
 }
 /**
  * The section, group or article of this page the hash names (`#import-en`, an
@@ -67,33 +44,13 @@ function setupNav() {
  */
 function namedPart(): string | undefined {
   const name = partOf(location.hash);
-  return name && optionalById(partId(name, shown))?.closest('article')
+  return name && optionalById(partId(name, shown()))?.closest('article')
     ? name
     : undefined;
 }
-/** Puts in the page its article in `shown` and what it tells search engines,
- * in place of those of its HTML. */
-function putText(content: DocumentFragment) {
-  const schema = content.querySelector('script');
-  if (schema)
-    document
-      .querySelector('script[type="application/ld+json"]')!
-      .replaceWith(schema);
-  document
-    .querySelector('main')!
-    .replaceChildren(content.querySelector('article')!);
-}
-/** Shows the page in its language, with the route in `hash` in its address
- * and its links. */
+/** Keeps the language and the route in `hash` in the page's address and its
+ * links. */
 function apply(hash: string) {
-  document.documentElement.lang = shown;
-  updateSeo(shown, page);
-  for (const [label, word] of navWords) {
-    label.textContent = translate(word, shown);
-    label.closest('a, button')?.setAttribute('aria-label', label.textContent);
-  }
-  $('app-nav').ariaLabel = translate('Main', shown);
-  $('more-menu').ariaLabel = translate('More', shown);
   linkPages(language, hash);
   history.replaceState(
     history.state,
@@ -104,7 +61,7 @@ function apply(hash: string) {
   );
 }
 document.addEventListener('click', (event) => {
-  if (!opensElsewhere(event)) openSection(event, shown);
+  if (!opensElsewhere(event)) openSection(event, shown());
 });
 // `?section=elevation` opens the help at that section in the chosen language;
 // the hash is reserved for the route the way back to the planner keeps.
@@ -121,15 +78,15 @@ addEventListener('popstate', () => {
   else if (started) {
     const part = namedPart();
     apply(part ? '' : location.hash);
-    if (part) $(partId(part, shown)).scrollIntoView();
+    if (part) $(partId(part, shown())).scrollIntoView();
   }
 });
 /** Shows the page once its text is here. */
 function start() {
   started = true;
   const named = namedPart();
+  setupNav();
   apply(named ? '' : location.hash);
-  showText();
   startAnalytics();
   document
     .querySelectorAll<HTMLImageElement>('img[data-wave]')
@@ -137,7 +94,7 @@ function start() {
   const opened =
     named ?? (section && /^[a-z-]{1,40}$/.test(section) ? section : undefined);
   const showOpened = () =>
-    opened && optionalById(partId(opened, shown))?.scrollIntoView();
+    opened && optionalById(partId(opened, shown()))?.scrollIntoView();
   if (opened) showOpened();
   // After a tap before this script ran, the browser goes back to the top at the
   // end of the document, before its next frame. It is put right in that frame,
@@ -147,16 +104,11 @@ function start() {
       if (scrollY === 0) showOpened();
     });
 }
-setupNav();
 markHomeScreenApp();
 removeServiceWorker();
 // In the language of its HTML the page waits for nothing.
-if (isTranslated(language)) {
+if (window.pageText) {
   // The logo shows meanwhile, and keeps the language and the route.
   linkPages(language, namedPart() ? '' : location.hash);
-  void pageText(page, language).then((text) => {
-    ({ shown } = text);
-    if (text.content) putText(text.content);
-    start();
-  });
+  void takeText('main, #app-nav, #more-menu').then(start);
 } else start();

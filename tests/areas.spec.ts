@@ -1880,37 +1880,38 @@ for (const language of ['en-US', 'pt-BR'] as const) {
   });
 }
 
-/** The files of the texts asked for, as `help-es`, each once. */
-function textFiles(page: Page): Set<string> {
-  const files = new Set<string>();
+/** The languages Help is read in, each time it is asked for. */
+function helpRead(page: Page): string[] {
+  const read: string[] = [];
   page.on('request', (request) => {
-    const [, name] =
-      /\/assets\/text-(?!first-)(.+)-[\w-]{8}\.js$/.exec(request.url()) ?? [];
-    if (name) files.add(name);
+    const { pathname, searchParams } = new URL(request.url());
+    if (request.resourceType() === 'fetch' && pathname === '/help')
+      read.push(searchParams.get('lang') ?? 'none');
   });
-  return files;
+  return read;
 }
 const helpIn = (page: Page, language: Language) =>
   page.locator(`#help-area article:visible#${partId('help', language)}`);
 
 for (const { language, asked } of [
-  { language: 'en-US', asked: ['help-pt-BR'] },
-  { language: 'pt-BR', asked: ['help-pt-BR'] },
   // Its own first, and what is kept ahead for later.
-  { language: 'es', asked: ['help-es', 'help-pt-BR'] },
-] satisfies { language: Language; asked: string[] }[])
-  test(`Help in the app loads the text of ${language} and what is kept ahead, no other`, async ({
+  { language: 'en-US', asked: ['en-US', 'pt-BR'] },
+  { language: 'pt-BR', asked: ['pt-BR', 'en-US'] },
+  { language: 'es', asked: ['es', 'en-US', 'pt-BR'] },
+] satisfies { language: Language; asked: Language[] }[])
+  test(`Help in the app loads the text of ${language} and what is kept ahead, no other, each once`, async ({
     page,
   }) => {
-    const files = textFiles(page);
+    const read = helpRead(page);
     await page.goto(`${base}plan?lang=${language}`);
     await openArea(page, 'help');
     await expect(helpIn(page, language)).toHaveCount(1);
-    await expect(page.locator('#help-area article')).toHaveCount(
-      new Set(['en-US', 'pt-BR', language]).size,
-    );
+    await expect(page.locator('#help-area article')).toHaveCount(asked.length);
     await expect(page.locator('#help-area article:visible')).toHaveCount(1);
-    expect([...files]).toEqual(asked);
+    await openArea(page, 'plan');
+    await openArea(page, 'help');
+    await expect(helpIn(page, language)).toHaveCount(1);
+    expect(read).toEqual(asked);
   });
 
 test('Help read in the app changes language without a connection, as the app does', async ({
@@ -1928,34 +1929,66 @@ test('Help read in the app changes language without a connection, as the app doe
   await expect(helpIn(page, 'en-US')).toHaveCount(1);
 });
 
-test('Help whose text in Spanish stalls shows in English at its limit', async ({
+test('Help that does not come in the language chosen stays in English, and is in it once it can', async ({
   page,
 }) => {
   await page.clock.install();
-  // Never answered.
-  let asked = 0;
-  await page.route('**/assets/text-help-es-*.js', () => void asked++);
-  await page.goto(`${base}plan?lang=es`);
+  await page.goto(`${base}plan?lang=en-US`);
   await openArea(page, 'help');
-  await expect.poll(() => asked).toBe(1);
-  await expect(page.locator('#help-area article')).toHaveCount(0);
+  await expect(page.locator('#help-area article')).toHaveCount(2);
+  const read = helpRead(page);
+  // Never answered, then refused.
+  const spanish = '**/help?lang=es';
+  await page.route(spanish, () => undefined);
+  await setLanguage(page, 'es');
+  await openArea(page, 'help');
+  await expect.poll(() => read).toEqual(['es']);
   await page.clock.runFor(TEXT_TIMEOUT);
   await expect(helpIn(page, 'en-US')).toHaveCount(1);
-  expect(asked).toBe(1);
-});
-
-test('Help whose text in Spanish cannot load shows in English, and in Spanish once it can', async ({
-  page,
-}) => {
-  const file = '**/assets/text-help-es-*.js';
-  await page.route(file, (r) => r.abort());
-  await page.goto(`${base}plan?lang=es`);
-  await openArea(page, 'help');
-  await expect(helpIn(page, 'en-US')).toHaveCount(1);
   await expect(page.locator('#nav-plan')).toHaveText('Planificar');
-  await page.unroute(file);
+  expect(read).toEqual(['es']);
+  await page.unroute(spanish);
+  await page.route(spanish, (route) => route.abort());
+  await openArea(page, 'plan');
+  await openArea(page, 'help');
+  await expect.poll(() => read).toEqual(['es', 'es']);
+  await expect(helpIn(page, 'en-US')).toHaveCount(1);
+  await page.unroute(spanish);
   await openArea(page, 'plan');
   await openArea(page, 'help');
   await expect(helpIn(page, 'es')).toHaveCount(1);
   await expect(page.locator('#help-area article:visible')).toHaveCount(1);
+});
+
+test('Help that cannot load says so, and comes once it can', async ({
+  page,
+}) => {
+  const any = '**/help?lang=*';
+  await page.route(any, (route) => route.abort());
+  await page.goto(`${base}plan?lang=es`);
+  await openArea(page, 'help');
+  await expect(page.locator('#help-offline')).toBeVisible();
+  await expect(page.locator('#help-area article')).toHaveCount(0);
+  await page.unroute(any);
+  await openArea(page, 'plan');
+  await openArea(page, 'help');
+  await expect(helpIn(page, 'es')).toHaveCount(1);
+});
+
+test('Help of a version of the site without the language chosen shows its English', async ({
+  page,
+}) => {
+  // As the one before Spanish has it: one page, with each text it has.
+  await page.route('**/help?lang=*', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<html lang="en-US"><main><article id="help-en" lang="en-US"><p>As before</p></article><article id="help-pt" lang="pt-BR" hidden><p>Como antes</p></article></main>',
+    }),
+  );
+  await page.goto(`${base}plan?lang=es`);
+  await openArea(page, 'help');
+  await expect(helpIn(page, 'en-US')).toHaveText('As before');
+  await setLanguage(page, 'pt-BR');
+  await openArea(page, 'help');
+  await expect(helpIn(page, 'pt-BR')).toHaveText('Como antes');
 });

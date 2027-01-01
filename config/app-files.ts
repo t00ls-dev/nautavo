@@ -50,8 +50,7 @@ const wordsOf = (language: TranslatedLanguage) =>
 /**
  * Leaves the words of every language out of what a page loads: src/i18n.ts is
  * there all it has besides them. The app brings those of one language at a
- * time (src/app/words.ts); the other pages have the few that their script
- * writes with their text (src/page-text.ts).
+ * time (src/app/words.ts); the other pages are written in their language.
  */
 const wordsApart = (): Plugin => ({
   name: 'words-apart',

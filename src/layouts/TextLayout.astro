@@ -3,20 +3,21 @@ import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 import Brand from '../components/Brand.astro';
 import Head from '../components/Head.astro';
 import PageNav from '../components/PageNav.astro';
-import PageText from '../components/PageText.astro';
 import { articleSchema, type ArticlePage } from '../components/schema';
+import TextFirst from '../components/TextFirst.astro';
 import TextPlace from '../components/TextPlace.astro';
-import { NAV_WORDS } from '../app-nav';
+import { EVERY_LANGUAGE } from '../language-pages';
 import {
   DEFAULT_LANGUAGE,
+  isLanguage,
+  languages,
   translatedLanguages,
   type Language,
 } from '../languages';
 import { pagePath, type SeoPage } from '../seo';
 
-// A page of text, from its folder of src/articles/. Its HTML has the text of the
-// default language; that of any other is in a <template>, which the build
-// leaves in a file of its own (config/pages.ts) for src/help.ts to put in. Read
+// A page of text, from its folder of src/articles/, whole in one language: the
+// default one at its own address, and any other at src/pages/languages/. Read
 // inside the app, it is this same page (src/app-pages.ts).
 interface Props {
   page: SeoPage;
@@ -34,21 +35,21 @@ const textIn = (language: Language) => {
   if (!texts[file]) throw new Error(`${page} has no text in ${language}.`);
   return texts[file].default;
 };
-const Text = textIn(DEFAULT_LANGUAGE);
-const schemaIn = (language: Language) =>
-  article && articleSchema(page, article, language);
+const asked = Astro.params.language;
+const language = isLanguage(asked) ? asked : DEFAULT_LANGUAGE;
+const written = (asked === EVERY_LANGUAGE ? languages : [language]).map(textIn);
 ---
 
 <!doctype html>
-<html lang={DEFAULT_LANGUAGE}>
+<html lang={language}>
   <head>
     <meta charset="UTF-8" />
-    {/* Before the stylesheet, which it would wait for. */}
-    <script is:inline src={import.meta.env.TEXT_SCRIPT}></script>
+    <TextFirst language={language} />
     <Head
       page={page}
+      language={language}
       type={article ? 'article' : 'website'}
-      schema={schemaIn(DEFAULT_LANGUAGE)}
+      schema={article && articleSchema(page, article, language)}
     />
     <script>
       import '../help';
@@ -60,20 +61,14 @@ const schemaIn = (language: Language) =>
       <Brand href="./plan" pageLink />
     </header>
     <main>
-      <Text />
-      {translatedLanguages.map((language) => (
-        <TextPlace page={page} language={language} />
+      {written.map((Text) => (
+        <Text />
       ))}
+      {!asked &&
+        translatedLanguages.map((language) => (
+          <TextPlace page={page} language={language} />
+        ))}
     </main>
-    <PageNav page={page} />
-    {translatedLanguages.map((language) => (
-      <PageText
-        page={page}
-        language={language}
-        article={textIn(language)}
-        schema={schemaIn(language)}
-        sources={NAV_WORDS}
-      />
-    ))}
+    <PageNav page={page} language={language} />
   </body>
 </html>

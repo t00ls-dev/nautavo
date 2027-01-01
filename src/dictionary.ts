@@ -5,8 +5,7 @@ import {
 } from './languages';
 
 // The words `translate` reads, given by who has them: the app as each language
-// loads (src/app/words.ts), a page of text from the file of its text
-// (src/page-text.ts), the build and the unit tests all of them (src/i18n.ts).
+// loads (src/app/words.ts), the build and the unit tests all of them (src/i18n.ts).
 
 /** The words of a language, by their English source. */
 export interface Words {

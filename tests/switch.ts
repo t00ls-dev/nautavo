@@ -8,7 +8,8 @@ import {
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { encodeState, type Coord } from '../src/core';
+import { decodeState, encodeState, type Coord } from '../src/core';
+import { partId, type Language } from '../src/languages';
 import { PREFERENCE } from '../src/preferences';
 import { LIBRARY_DATABASE, type SavedRoute } from '../src/saved-routes';
 import {
@@ -43,6 +44,7 @@ import {
   routeReady,
   ROUTERS,
   saveRoute,
+  setLanguage,
   travelRoute,
 } from './app-helpers';
 import {
@@ -616,3 +618,126 @@ for (const [from, to] of [
     ).toEqual([]);
     expect(problems).toEqual([]);
   });
+
+/** A route nobody saved, typed in the page open. */
+async function typeRoute(page: Page) {
+  await page.locator('#location-0').fill('-22.930929, -43.238286');
+  await page.locator('#location-1').fill('-23.050160, -43.535240');
+  await page.locator('#location-1').press('Tab');
+  await routeReady(page);
+  return fields(page);
+}
+/** The text of `part`, whole and alone, as the app shows it. */
+async function reads(page: Page, part: 'help' | 'changelog', as: Language) {
+  const shown = page.locator(`#${part}-area article:visible`);
+  await expect(shown).toHaveCount(1);
+  await expect(shown).toHaveAttribute('id', partId(part, as));
+  expect((await shown.innerText()).length).toBeGreaterThan(300);
+}
+
+for (const [from, to] of [
+  ['before', 'after'],
+  ['after', 'before'],
+] satisfies [Version, Version][])
+  test(`a tab in Portuguese left open as the site goes from ${from} to ${to}, and back, reads Help whole in the language chosen and keeps its route`, async () => {
+    Object.assign(router, { road: SAVED_ROAD, distance: 26_000 });
+    const { page, problems } = await visit(from, 'plan?lang=pt-BR');
+    const made = await documentMade(page);
+    const points = await typeRoute(page);
+    await page.waitForLoadState('networkidle');
+
+    site.serve(to);
+    site.log.length = 0;
+    await openArea(page, 'help');
+    await reads(page, 'help', 'pt-BR');
+    // From Help, the language changes as it did, and back.
+    await setLanguage(page, 'en-US');
+    await reads(page, 'help', 'en-US');
+    await expect(page.locator('#nav-plan')).toHaveText('Plan');
+    await setLanguage(page, 'pt-BR');
+    await reads(page, 'help', 'pt-BR');
+    const pages = site.log.filter(({ path }) => /^\/help/.test(path));
+    expect(pages.length).toBeGreaterThan(0);
+    for (const { status, version } of pages)
+      expect([status, version]).toEqual([200, to]);
+
+    // The version it is of, again: what it had not read yet comes too.
+    site.serve(from);
+    await openArea(page, 'changelog');
+    await reads(page, 'changelog', 'pt-BR');
+    await openArea(page, 'plan');
+    await routeReady(page);
+    expect(await fields(page)).toEqual(points);
+    expect(await documentMade(page)).toBe(made);
+    await reverse(page);
+    await openArea(page, 'help');
+
+    // Loaded again there, the page is the one of the other version, whole, in
+    // the same language, and leads back to the route.
+    site.serve(to);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+    await expect(page.locator('article:visible')).toHaveAttribute(
+      'id',
+      'help-pt',
+    );
+    await page.locator('#nav-plan').click();
+    await routeReady(page);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+    expect(await fields(page)).toEqual([...points].reverse());
+    expect(problems).toEqual([]);
+  });
+
+test('a tab in Spanish left open as the site returns to the version before it keeps its language and its route, and reads Help in English', async () => {
+  Object.assign(router, { road: SAVED_ROAD, distance: 26_000 });
+  const { page, problems } = await visit('after', 'plan?lang=es');
+  const points = await typeRoute(page);
+  await page.waitForLoadState('networkidle');
+  site.serve('before');
+  await openArea(page, 'help');
+  await reads(page, 'help', 'en-US');
+  await expect(page.locator('#nav-plan')).toHaveText('Planificar');
+  await setLanguage(page, 'pt-BR');
+  await reads(page, 'help', 'pt-BR');
+  await setLanguage(page, 'es');
+  await openArea(page, 'plan');
+  expect(await fields(page)).toEqual(points);
+  await reverse(page);
+  // The next version again has what is missing.
+  site.serve('after');
+  await openArea(page, 'changelog');
+  await reads(page, 'changelog', 'es');
+  await openArea(page, 'plan');
+  expect(await fields(page)).toEqual([...points].reverse());
+  expect(problems).toEqual([]);
+});
+
+test('a route shared in Spanish opens in the version before it, which has no Spanish, and goes on in Spanish in the next', async () => {
+  Object.assign(router, { road: SAVED_ROAD, distance: 26_000 });
+  let { page, problems } = await visit('after', 'plan?lang=es');
+  const points = await typeRoute(page);
+  const shared = new URL(page.url());
+  // The address alone names it: the route's own link is as it always was.
+  expect(shared.search).toBe('?lang=es');
+  expect(shared.hash).toMatch(/^#v2=/);
+  expect(decodeState(shared.hash).language).toBeUndefined();
+  await openArea(page, 'settings');
+  await page.locator('#language').selectOption('es');
+  expect(problems).toEqual([]);
+
+  // Also on a device whose choice that version does not know.
+  const address = `plan${shared.search}${shared.hash}`;
+  ({ page, problems } = await visit('before', address));
+  await routeReady(page);
+  expect(await fields(page)).toEqual(points);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+  await reverse(page);
+  const edited = new URL(page.url()).hash;
+  expect(problems).toEqual([]);
+
+  ({ page, problems } = await visit('after', `plan?lang=es${edited}`));
+  await routeReady(page);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  expect(await fields(page)).toEqual([...points].reverse());
+  expect(problems).toEqual([]);
+});

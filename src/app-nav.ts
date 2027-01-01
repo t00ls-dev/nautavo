@@ -23,12 +23,6 @@ export const AREA_LOOKS: Record<NavArea, { icon: IconName; label: string }> = {
   help: { icon: 'help', label: 'Help' },
   changelog: { icon: 'news', label: "What's new" },
 };
-/** All the navigation says, in English. */
-export const NAV_WORDS = [
-  ...Object.values(AREA_LOOKS).map(({ label }) => label),
-  'More',
-  'Main',
-];
 /** Whether the navigation has a place for `area`. */
 export const inNav = (area: string): area is NavArea =>
   Object.hasOwn(AREA_LOOKS, area);
@@ -94,7 +88,7 @@ function nameOnControl(control: HTMLElement): void {
 }
 
 /**
- * A control of the bar: its icon over its word, which is also its name.
+ * A control of the bar: its icon over the word it has, which is also its name.
  *
  * A finger exploring with a screen reader finds a control at every point of
  * the bar, never what the page has behind it, which takes two things on an
@@ -104,12 +98,8 @@ function nameOnControl(control: HTMLElement): void {
  * still presses nothing. And its name is on the control alone
  * (`nameOnControl`).
  */
-export function navControl(
-  control: HTMLElement,
-  name: IconName,
-  label: string,
-): void {
-  iconControl(control, name, label);
+export function navControl(control: HTMLElement, name: IconName): void {
+  iconControl(control, name, control.textContent.trim());
   // The word shows under the icon: no tooltip repeats it.
   control.removeAttribute('title');
   nameOnControl(control);
@@ -124,7 +114,7 @@ export function navControl(
  * itself.
  */
 export function setupMore(): () => void {
-  navControl($('nav-more'), 'more', 'More');
+  navControl($('nav-more'), 'more');
   const show = popupMenu($('nav-more'), $('more-menu'), { modal: true });
   for (const area of MORE) {
     const choice = $(`more-${area}`);

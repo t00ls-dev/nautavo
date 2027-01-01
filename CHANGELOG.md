@@ -12,7 +12,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Changed
 
-- The home page and the pages of text no longer carry their text in every language: English comes with the page, and any other language in a file of its own, asked for only by who reads in it. Help in English is about half its earlier size. Without JavaScript, these pages are now in English only: the address of a page's text in Portuguese (`help#help-pt`) then shows a line in Portuguese with the way to the page.
+- The home page and the pages of text now come whole in the language of their address, and in that one alone: `help?lang=pt-BR` is in Portuguese from its first byte, title and description included, also without JavaScript, and its links keep the language. Each is about half its earlier size. An address without `?lang=` is in English and changes to your language as before. Without JavaScript, the earlier address of a text in Portuguese (`help#help-pt`) shows a line in Portuguese with the way to it.
 
 ### Fixed
 

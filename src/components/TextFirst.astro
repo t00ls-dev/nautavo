@@ -1,0 +1,15 @@
+---
+import { DEFAULT_LANGUAGE, type Language } from '../languages';
+
+// The first script of the home page and the pages of text (src/text-first.ts),
+// before the stylesheet, which it would wait for. Only where the address names
+// no language: a page in another is at its own.
+interface Props {
+  language: Language;
+}
+const { language } = Astro.props;
+---
+
+{language === DEFAULT_LANGUAGE && (
+  <script is:inline src={import.meta.env.TEXT_SCRIPT} />
+)}

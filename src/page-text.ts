@@ -1,98 +1,56 @@
-import { setWords } from './dictionary';
-import {
-  DEFAULT_LANGUAGE,
-  isTranslated,
-  type Language,
-  type TranslatedLanguage,
-} from './languages';
-import type { SeoPage } from './seo';
+import { request } from './http';
+import type { Language } from './languages';
 
-// The text of a page apart from the app in a language that is not the one of
-// its HTML: a <template> (src/components/PageText.astro) that the build leaves
-// in a file of its own (config/pages.ts), so a page brings one language alone.
-// The development server keeps them in the page.
+// The text of a page in a language that is not the one of the HTML here, read
+// from the page itself in that language (src/language-pages.ts): by a page
+// opened at its bare address, which is in the default one, and by the app.
 
-/** The id of the template of `page` in `language`. */
-export const textId = (page: SeoPage, language: TranslatedLanguage) =>
-  `text-${page}-${language}`;
-/** What the page's first script (src/text-first.ts) has the files in, by
- * language: `data-texts`. */
-export const TEXTS = 'data-texts';
-/** The id of the script that brings the page's own. */
-export const TEXT_SCRIPT = 'page-text';
-/** On what holds the place of an article whose text is in its file. */
+/** On what holds the place of an article in another language. */
 export const PLACE = 'data-place';
-
-/** How long a file may take, in milliseconds, as the page itself in the app
- * (src/app-pages.ts). */
+/** How long a page may take, in milliseconds. */
 export const TEXT_TIMEOUT = 15_000;
 
-/** Asks for the file `src`, which puts its template in the page's head. One
- * that takes too long ends as one that failed, with an `error`. */
-export function askText(src: string): HTMLScriptElement {
-  const script = document.createElement('script');
-  script.src = src;
-  const late = setTimeout(
-    () => script.dispatchEvent(new Event('error')),
-    TEXT_TIMEOUT,
-  );
-  script.addEventListener('load', () => clearTimeout(late));
-  script.addEventListener('error', () => {
-    clearTimeout(late);
-    // It is not there to be waited for.
-    script.remove();
-  });
-  document.head.append(script);
-  return script;
+declare global {
+  interface Window {
+    /** The page in the language it is to show, asked for by its first script
+     * (src/text-first.ts); null if it could not load. */
+    pageText?: Promise<Document | null>;
+  }
 }
 
-/** The template of `page` in `language` in `root`. */
-export const textIn = (
-  root: Document,
-  page: SeoPage,
-  language: TranslatedLanguage,
-): HTMLTemplateElement | null =>
-  root.querySelector<HTMLTemplateElement>(`#${textId(page, language)}`);
-
-/** The one its file put in this document, taken out of it. */
-export function takeText(
-  page: SeoPage,
-  language: TranslatedLanguage,
-): HTMLTemplateElement | null {
-  const template = textIn(document, page, language);
-  template?.remove();
-  return template;
+/** The page at `path` in `language`, which its address always names, the
+ * default one too (`languagePage`). */
+export async function readText(
+  path: string,
+  language: Language,
+): Promise<Document> {
+  const response = await request(`${path}?lang=${language}`, TEXT_TIMEOUT);
+  if (!response.ok) throw new Error('Page unavailable');
+  return new DOMParser().parseFromString(await response.text(), 'text/html');
 }
 
-/** Resolves once `script`, of `askText`, ran, failed or took too long. */
-export const ended = (script: HTMLScriptElement): Promise<void> =>
-  new Promise((resolve) => {
-    for (const end of ['load', 'error'])
-      script.addEventListener(end, () => resolve(), { once: true });
-  });
+/** What a page says of itself in its head, all in its language. */
+const HEAD =
+  'head > :is(title, meta[name="description"], meta[property^="og:"], meta[name^="twitter:"], link[rel="canonical"], script[type="application/ld+json"])';
 
 /**
- * Brings the text of the page open, `page`, in `language` and gives
- * `translate` its words. Resolves to the language the page can show: without
- * its file, the one of its HTML.
+ * Puts in this page the one its first script asked for, if it came: `parts`, a
+ * selector of what it has of the text, and its head. Then shows it.
  */
-export async function pageText(
-  page: SeoPage,
-  language: Language,
-): Promise<{ shown: Language; content?: DocumentFragment }> {
-  if (!isTranslated(language)) return { shown: language };
-  let template = takeText(page, language);
-  const script = document.querySelector<HTMLScriptElement>(`#${TEXT_SCRIPT}`);
-  if (!template && script) {
-    await ended(script);
-    template = takeText(page, language);
+export async function takeText(parts: string): Promise<void> {
+  const text = window.pageText;
+  delete window.pageText;
+  const page = await text;
+  if (page) {
+    document.documentElement.lang = page.documentElement.lang;
+    for (const selector of [HEAD, parts]) {
+      const own = page.querySelectorAll(selector);
+      document
+        .querySelectorAll(selector)
+        .forEach((part, index) => part.replaceWith(own[index]));
+    }
   }
-  if (!template) return { shown: DEFAULT_LANGUAGE };
-  setWords(language, {
-    words: JSON.parse(template.dataset.words!) as Record<string, string>,
-    patterns: [],
-  });
-  return { shown: language, content: template.content };
+  showText();
 }
 
 /** Shows the page, which waited for its text since src/text-first.ts. */
