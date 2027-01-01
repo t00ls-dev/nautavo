@@ -264,6 +264,7 @@ describe('names cut for a device', () => {
       type: 'Generic' as const,
       name,
       notes: name,
+      point: true as const,
     }));
     const options = { speedKmh: 20 };
     return {
@@ -318,6 +319,49 @@ describe('names cut for a device', () => {
     const { tcx, fit } = names(['Остановка у моста', 'Rodovia SP-280']);
     expect(tcx).toEqual(['Остановка', 'Rodovia SP']);
     expect(fit).toEqual(['Останов', 'Rodovia SP-280']);
+  });
+
+  it('cuts the name of a turn or a road as before, whatever it ends in', () => {
+    const turns = route([
+      step(0.004, { kind: 'roundabout', modifier: 'right', exit: 2 }),
+      step(0.008, { kind: 'turn', modifier: 'left', name: 'Rodovia SP 280' }),
+    ]);
+    const cues = courseCues(turns, [], name, (text) => text);
+    const options = { speedKmh: 20 };
+    expect(
+      [
+        ...xml(generateTcx(turns, 'x', cues, options)).querySelectorAll(
+          'CoursePoint > Name',
+        ),
+      ].map((node) => node.textContent),
+    ).toEqual(['Roundabout', 'Rod. SP 28']);
+    expect(
+      readTrackFile(generateFit(turns, 'x', cues, options)).waypoints.map(
+        (w) => w.name,
+      ),
+    ).toEqual(['Roundabout, exi', 'Rod. SP 280']);
+  });
+
+  it('marks the route points, whose numbers a device keeps', () => {
+    const line = route([]);
+    const cues = courseCues(
+      line,
+      points,
+      (i) => `Zwischenstopp ${i + 1}`,
+      translate,
+    );
+    expect(
+      [
+        ...xml(generateTcx(line, 'x', cues, { speedKmh: 20 })).querySelectorAll(
+          'CoursePoint > Name',
+        ),
+      ].map((node) => node.textContent),
+    ).toEqual(['Zwischen 1', 'Zwischen 2', 'Zwischen 3']);
+  });
+
+  it('leaves a name whose number leaves no room for a letter', () => {
+    const { tcx } = names(['Stop 1234567890']);
+    expect(tcx).toEqual(['Stop 12345']);
   });
 });
 
