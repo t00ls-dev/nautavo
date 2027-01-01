@@ -21,7 +21,7 @@ let language: Language = DEFAULT_LANGUAGE;
 export function getLanguage(): Language {
   return language;
 }
-/** The page's language as `Intl` takes it, for numbers, dates and speech. */
+/** The page's language as `Intl` takes it, for numbers and dates. */
 export const locale = (): string => language;
 
 /** The language chosen in Settings. One kept by its short code, from before

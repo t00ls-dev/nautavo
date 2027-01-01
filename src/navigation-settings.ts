@@ -1,5 +1,5 @@
 import { byId as $ } from './dom';
-import { t } from './i18n';
+import { baseOf, getLanguage, t, type Language } from './i18n';
 import { icon, iconControl } from './icons';
 import { PREFERENCE, readPreference, writePreference } from './preferences';
 
@@ -27,10 +27,33 @@ const autoRerouteWanted = () =>
 const rememberAutoReroute = (on: boolean) =>
   writePreference(PREFERENCE.autoReroute, on ? null : 'off');
 
-export function navigationSwitches(deps: {
-  locale: () => string;
-  screen: HTMLDialogElement;
-}) {
+/**
+ * The code the browser speaks `language` by: that of a voice this device has,
+ * in the first variant of it among the device's languages (`wanted`, in
+ * order). The interface's own, where it comes before or none has a voice, and
+ * the browser decides. Only what is heard changes, never the words.
+ */
+export function spokenLanguage(
+  language: Language,
+  wanted: readonly string[],
+  voices: readonly Pick<SpeechSynthesisVoice, 'lang' | 'localService'>[],
+): string {
+  for (const code of wanted) {
+    if (baseOf(code) !== baseOf(language)) continue;
+    if (code === language) break;
+    // A remote voice would be given the text: the browser may choose one, as
+    // it always could, but nothing here asks for it. Android writes "pt_PT".
+    const voice = voices.find(
+      ({ lang, localService }) =>
+        localService &&
+        lang.replaceAll('_', '-').toLowerCase() === code.toLowerCase(),
+    );
+    if (voice) return code;
+  }
+  return language;
+}
+
+export function navigationSwitches(deps: { screen: HTMLDialogElement }) {
   // The start notice, turned back on in Settings.
   const noticeSetting = $<HTMLInputElement>('nav-notice-setting');
   noticeSetting.checked = noticeWanted();
@@ -60,8 +83,17 @@ export function navigationSwitches(deps: {
     if (!text || !voiceOn || !('speechSynthesis' in window)) return;
     speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(t(text));
-    utterance.lang = deps.locale();
+    utterance.lang = spokenLanguage(
+      getLanguage(),
+      navigator.languages,
+      speechSynthesis.getVoices(),
+    );
     speechSynthesis.speak(utterance);
+  }
+  /** Asks for the voices before the first words, as some browsers only then
+   * start to load them: every phrase then has the same one. */
+  function loadVoices() {
+    if ('speechSynthesis' in window) speechSynthesis.getVoices();
   }
   function silence() {
     if ('speechSynthesis' in window) speechSynthesis.cancel();
@@ -73,6 +105,7 @@ export function navigationSwitches(deps: {
     voiceButton = $<HTMLButtonElement>('nav-voice');
   let voiceOn = voiceWanted();
   const showVoice = () => {
+    if (voiceOn) loadVoices();
     voiceNotice.checked = voiceSetting.checked = voiceOn;
     iconControl(
       voiceButton,
@@ -119,6 +152,7 @@ export function navigationSwitches(deps: {
     syncNotice() {
       autoNotice.checked = autoReroute;
       voiceNotice.checked = voiceOn;
+      loadVoices();
     },
     /** What was changed in the start notice counts from here on: until then
      * it is only on the notice, so closing it leaves every choice as it was. */

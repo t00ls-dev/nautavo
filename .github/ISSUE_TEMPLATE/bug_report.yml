@@ -62,8 +62,8 @@ body:
     attributes:
       label: Interface language
       options:
-        - English
-        - Português
+        - English (US)
+        - Português (Brasil)
         - Español
         - Français
     validations:

@@ -2517,20 +2517,30 @@ test.describe('phone navigation', () => {
     });
 
   /** Records what the page would speak instead of speaking it. */
-  async function recordSpeech(page: Page) {
+  async function recordSpeech(
+    page: Page,
+    voices: { lang: string; localService: boolean }[] = [],
+  ) {
     // Speech follows the clock: on a fixed morning a real sunset is never
     // among what is said. The sunset test sets its own clock afterwards.
     await page.clock.setFixedTime(new Date(t0));
-    await page.addInitScript(() => {
+    await page.addInitScript((voices) => {
       const said: string[][] = [];
       (window as unknown as { said: string[][] }).said = said;
+      let asked = false;
       Object.defineProperty(window, 'speechSynthesis', {
         value: {
           speak: (u: SpeechSynthesisUtterance) => said.push([u.text, u.lang]),
           cancel: () => undefined,
+          // Chrome only then starts to load them.
+          getVoices: () => {
+            const loaded = asked ? voices : [];
+            asked = true;
+            return loaded;
+          },
         },
       });
-    });
+    }, voices);
     return () =>
       page.evaluate(() => (window as unknown as { said: string[][] }).said);
   }
@@ -2584,6 +2594,24 @@ test.describe('phone navigation', () => {
     await page.locator('#nav-stop').click();
     await openArea(page, 'settings');
     await expect(page.locator('#voice-setting')).not.toBeChecked();
+  });
+
+  test.describe('on a device in another variant of the language', () => {
+    test.use({ locale: 'en-GB' });
+    test("voice is the device's variant, and the interface stays", async ({
+      page,
+    }) => {
+      const said = await recordSpeech(page, [
+        { lang: 'en-US', localService: true },
+        { lang: 'en-GB', localService: true },
+      ]);
+      await setup(page);
+      await page.locator('#navigate').click();
+      await page.locator('#nav-notice-voice').check();
+      await page.locator('#nav-notice-start').click();
+      await expect.poll(said).toEqual([['Navigation started.', 'en-GB']]);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+    });
   });
 
   test('voice speaks Portuguese in Portuguese', async ({ page, context }) => {

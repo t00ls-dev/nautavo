@@ -418,8 +418,8 @@ describe('translation coverage', () => {
     'Feed 4:5',
     'Stories 9:16',
     // Each language named in itself in Settings.
-    'English',
-    'Português',
+    'English (US)',
+    'Português (Brasil)',
     'Español',
     'Français',
     // Automatic units: the same short word in every language.
