@@ -1,3 +1,4 @@
+import { lettersOf, shortened } from './letters';
 import type { Coord } from './core';
 import { icon, type IconName } from './icons';
 import type { MapShot } from './share-map';
@@ -142,10 +143,7 @@ function fit(
     ctx.font = font(s, weight);
     if (ctx.measureText(text).width <= width) return text;
   }
-  let cut = text;
-  while (cut.length > 1 && ctx.measureText(`${cut}…`).width > width)
-    cut = cut.slice(0, -1);
-  return `${cut.trimEnd()}…`;
+  return shortened(text, (shown) => ctx.measureText(shown).width <= width);
 }
 
 function line(
@@ -176,7 +174,7 @@ function kicker(
   ctx.fillStyle = COLOR.primaryStrong;
   ctx.textAlign = 'left';
   let at = x;
-  for (const ch of text.toUpperCase()) {
+  for (const ch of lettersOf(text.toUpperCase())) {
     ctx.fillText(ch, at, y);
     at += ctx.measureText(ch).width + size * 0.14;
   }

@@ -131,6 +131,10 @@ const INK = '#102a43',
 /** The site's system font stack (docs/BRAND.md): no web font is loaded. */
 const FONT = "system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
 
+/** Sentences one after the other: a full-width stop takes no space after it. */
+const together = (...sentences: string[]) =>
+  sentences.join(' ').replaceAll('。 ', '。');
+
 /**
  * The email for `code` in `language`, for what `why` says: subject, text and HTML. The
  * HTML reads whole with images blocked, styles inline and no script, link
@@ -147,10 +151,6 @@ const FONT = "system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
  * take nothing. That rule has a style block of its own: a client that refuses
  * it keeps the other.
  */
-/** Sentences one after the other: a full-width stop takes no space after it. */
-const together = (...sentences: string[]) =>
-  sentences.join(' ').replaceAll('。 ', '。');
-
 function codeEmail(
   code: string,
   language: Language,

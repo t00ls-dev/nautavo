@@ -1,4 +1,5 @@
 import { SVG_NS } from './dom';
+import { lettersOf, shortened } from './letters';
 
 /**
  * Paints a laid-out printed page (#25) onto a canvas, for the PDF: the
@@ -212,6 +213,33 @@ export async function paintPage(
     ctx.setLineDash([]);
   }
 
+  /**
+   * Where the browser placed a word of `node`, from `start`: in pieces, one on
+   * each line, if it breaks within it, as in a script without spaces.
+   */
+  function placed(node: Text, start: number, word: string) {
+    const range = document.createRange();
+    const place = (from: number, text: string) => {
+      range.setStart(node, from);
+      range.setEnd(node, from + text.length);
+      return box(range);
+    };
+    const whole = place(start, word);
+    if (range.getClientRects().length < 2) return [{ text: word, r: whole }];
+    const pieces: { text: string; r: DOMRect }[] = [];
+    let at = start;
+    for (const letter of lettersOf(word)) {
+      const r = place(at, letter);
+      at += letter.length;
+      const last = pieces.at(-1);
+      if (last && Math.abs(r.top - last.r.top) < 1) {
+        last.text += letter;
+        last.r.width = r.right - last.r.left;
+      } else pieces.push({ text: letter, r });
+    }
+    return pieces;
+  }
+
   /** The text of a node word by word, as the browser placed it. */
   function paintText(
     node: Text,
@@ -224,26 +252,25 @@ export async function paintPage(
     ctx.fillStyle = style.color;
     ctx.textBaseline = 'alphabetic';
     const ascent = ctx.measureText('Hg').fontBoundingBoxAscent;
-    const ellipsis = '…';
-    const range = document.createRange();
     let at = 0;
     for (const word of value.split(/(\s+)/)) {
       const start = at;
       at += word.length;
       if (!word.trim()) continue;
-      range.setStart(node, start);
-      range.setEnd(node, at);
-      const r = box(range);
-      if (!r.width) continue;
-      if (cut !== null && r.right > cut) {
-        // Cut here: as much as fits, then the ellipsis.
-        const room = cut - r.left - ctx.measureText(ellipsis).width;
-        let fit = word;
-        while (fit && ctx.measureText(fit).width > room) fit = fit.slice(0, -1);
-        ctx.fillText(fit + ellipsis, r.left, r.top + ascent);
-        return 'cut';
+      for (const { text, r } of placed(node, start, word)) {
+        if (!r.width) continue;
+        if (cut !== null && r.right > cut) {
+          // Cut here: as much as fits, then the ellipsis.
+          const room = cut - r.left;
+          const shown = shortened(
+            text,
+            (shown) => ctx.measureText(shown).width <= room,
+          );
+          ctx.fillText(shown, r.left, r.top + ascent);
+          return 'cut';
+        }
+        ctx.fillText(text, r.left, r.top + ascent);
       }
-      ctx.fillText(word, r.left, r.top + ascent);
     }
     return null;
   }
