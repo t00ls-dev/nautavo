@@ -255,6 +255,72 @@ describe('generateFit', () => {
   });
 });
 
+describe('names cut for a device', () => {
+  const names = (list: string[]) => {
+    const line = route([]);
+    const cues = list.map((name) => ({
+      distance: 500,
+      coord: [0, 0.005] as Coord,
+      type: 'Generic' as const,
+      name,
+      notes: name,
+    }));
+    const options = { speedKmh: 20 };
+    return {
+      tcx: [
+        ...xml(generateTcx(line, 'x', cues, options)).querySelectorAll(
+          'CoursePoint > Name',
+        ),
+      ].map((node) => node.textContent),
+      fit: readTrackFile(generateFit(line, 'x', cues, options)).waypoints.map(
+        (w) => w.name,
+      ),
+    };
+  };
+
+  it('keeps the number of a numbered name, cutting the words before it', () => {
+    const { tcx, fit } = names([
+      'Остановка 2',
+      'Остановка 12',
+      'Zwischenstopp 2',
+      'Zwischenstopp 12',
+      'Tussenstop 2',
+      'Singgahan 2',
+      'จุดแวะ 2',
+    ]);
+    expect(tcx).toEqual([
+      'Остановк 2',
+      'Останов 12',
+      'Zwischen 2',
+      'Zwische 12',
+      'Tussenst 2',
+      'Singgaha 2',
+      'จุดแวะ 2',
+    ]);
+    expect(fit).toEqual([
+      'Остано 2',
+      'Остано 12',
+      'Zwischenstopp 2',
+      'Zwischenstop 12',
+      'Tussenstop 2',
+      'Singgahan 2',
+      'จุดแ 2',
+    ]);
+  });
+
+  it('never splits a letter from its marks, nor a joined emoji', () => {
+    const { tcx, fit } = names(['ที่ที่ที่ 3', 'abcdefg👍🏽 5']);
+    expect(tcx).toEqual(['ที่ที่ 3', 'abcdefg 5']);
+    expect(fit).toEqual(['ที่ 3', 'abcdefg 5']);
+  });
+
+  it('cuts a name that ends in no number of its own as before', () => {
+    const { tcx, fit } = names(['Остановка у моста', 'Rodovia SP-280']);
+    expect(tcx).toEqual(['Остановка', 'Rodovia SP']);
+    expect(fit).toEqual(['Останов', 'Rodovia SP-280']);
+  });
+});
+
 describe('encodeFit', () => {
   const position = (i: number) =>
     [

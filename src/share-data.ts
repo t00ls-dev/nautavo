@@ -3,6 +3,7 @@ import { meters, type Coord } from './core';
 import type { IconName } from './icons';
 import { extent } from './arrays';
 import type { WindLevel } from './weather-wind';
+import { splitUnit } from './units';
 
 /**
  * What the share image (#45) says about a route, from data the page already
@@ -102,7 +103,7 @@ export function weatherSummary(
     const top = temperature(high);
     const bottom = temperature(low);
     // "18–27 °C": the number of the lowest, the label of the highest.
-    parts.push(bottom === top ? top : `${bottom.split(/\s/)[0]}–${top}`);
+    parts.push(bottom === top ? top : `${splitUnit(bottom)[0]}–${top}`);
   }
   const rainy = samples.find((s) => s.rain);
   parts.push(
