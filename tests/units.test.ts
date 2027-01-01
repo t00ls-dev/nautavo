@@ -7,6 +7,7 @@ import {
   precipitationLabel,
   shortDistanceLabel,
   speedLabel,
+  splitUnit,
   temperatureLabel,
 } from '../src/units';
 it('converts metric to miles with consistent precision and locale', () => {
@@ -49,4 +50,11 @@ it("writes the units of Russian in its own letters, and no other language's", ()
   } finally {
     speakLanguage(before);
   }
+});
+it('splits a label at the no-break space before its unit', () => {
+  expect(splitUnit('18\u00a0°C')).toEqual(['18', '°C']);
+  // French and Russian group thousands with a space that does not break too.
+  expect(splitUnit('1\u202f200\u00a0km')).toEqual(['1\u202f200', 'km']);
+  expect(splitUnit('1\u00a0200\u00a0км')).toEqual(['1\u00a0200', 'км']);
+  expect(splitUnit('40%')).toEqual(['40%', '']);
 });
