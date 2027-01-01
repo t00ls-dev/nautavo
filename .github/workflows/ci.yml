@@ -55,6 +55,26 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install chromium
+      # Thai, Chinese, Japanese and Korean fonts, so that no text in them is
+      # drawn as empty boxes. Latin text keeps the fonts the tests measure by.
+      - name: Install fonts of other scripts
+        run: |
+          latin() { for family in sans-serif system-ui serif monospace; do fc-match "$family"; done; }
+          before=$(latin)
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-thai-tlwg fonts-noto-cjk
+          for lang in th zh-cn zh-tw ja ko; do
+            if [ -z "$(fc-list ":lang=$lang")" ]; then
+              echo "::error::No font for $lang"
+              exit 1
+            fi
+          done
+          after=$(latin)
+          printf 'Latin text before:\n%s\nand after:\n%s\n' "$before" "$after"
+          if [ "$after" != "$before" ]; then
+            echo "::error::The fonts of Latin text changed"
+            exit 1
+          fi
       - run: npm run test:browser -- --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
