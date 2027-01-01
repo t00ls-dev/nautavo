@@ -231,6 +231,10 @@ export async function sorted(
           name:
             element?.getAttribute('aria-label') ??
             element?.textContent.replace(/\s+/g, ' ').trim().slice(0, 60),
+          shown:
+            element instanceof HTMLElement
+              ? element.innerText.replace(/\s+/g, ' ').trim()
+              : '',
           is: controls.map((control) => !!element?.matches(control)),
         };
       }),
@@ -242,7 +246,16 @@ export async function sorted(
   const known = new Set<string>();
   const others = new Set<string>();
   found.forEach(({ rule, target, why }, i) => {
-    const { name, is } = elements[i];
+    const { name, shown, is } = elements[i];
+    // axe-core takes the marks over and under Thai letters for spaces, so it
+    // does not find there a text that the name has as it shows.
+    if (
+      rule === 'label-content-name-mismatch' &&
+      shown &&
+      /\p{M}/u.test(shown + name) &&
+      name?.includes(shown)
+    )
+      return;
     const entry = expected.find(
       (e, n) =>
         e.rule === rule &&

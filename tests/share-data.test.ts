@@ -15,7 +15,6 @@ import {
   weatherSummary,
   type ShareWeather,
 } from '../src/share-data';
-import { lettersOf } from '../src/share-image';
 import { frameView } from '../src/track-frame';
 
 const HOUR = 3_600_000;
@@ -350,10 +349,4 @@ describe('labelSpot', () => {
       ),
     ).toBeNull();
   });
-});
-
-it('spaces the letters of a label with the marks of each', () => {
-  expect(lettersOf('WEATHER 1')).toEqual([...'WEATHER 1']);
-  expect(lettersOf('คำเชิญ')).toEqual(['คำ', 'เ', 'ชิ', 'ญ']);
-  expect(lettersOf('ทางขึ้น')).toEqual(['ท', 'า', 'ง', 'ขึ้', 'น']);
 });

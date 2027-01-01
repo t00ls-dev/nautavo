@@ -1311,6 +1311,11 @@ const patterns: Words['patterns'] = [
         border: `ด่านพรมแดน ${n} แห่ง`,
       })[kind] ?? `เรือข้ามฟาก ${n} ช่วง`,
   ],
+  [
+    /^\+(\d+) more (cards|steps|stretches): print as Booklet$/,
+    (n, what) =>
+      `${{ cards: `การ์ดเพิ่มเติมอีก ${n} ใบ`, steps: `ขั้นตอนเพิ่มเติมอีก ${n} ขั้นตอน` }[what] ?? `ช่วงเพิ่มเติมอีก ${n} ช่วง`}: พิมพ์เป็นหนังสือเล่มเล็ก`,
+  ],
   [/^(\d+) crossings here$/, (n) => `ที่นี่มีจุดข้าม ${n} จุด`],
   [/^(\d+) instructions$/, (n) => `คำแนะนำ ${n} ข้อ`],
   [

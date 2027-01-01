@@ -264,8 +264,8 @@ describe('the pages beside the app', () => {
     return (
       shown
         .map((text) => text.trim().replace(/[^\S\u00a0]+/g, ' '))
-        // One character is a word of Thai.
-        .filter((text) => /\p{L}{2}|\p{Script=Han}/u.test(text))
+        // A word of Thai may have one letter and its marks.
+        .filter((text) => /\p{L}{2}|\p{Script=Thai}/u.test(text))
     );
   };
 

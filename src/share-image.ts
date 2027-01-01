@@ -1,3 +1,4 @@
+import { lettersOf, shortened } from './letters';
 import type { Coord } from './core';
 import { icon, type IconName } from './icons';
 import type { MapShot } from './share-map';
@@ -142,10 +143,7 @@ function fit(
     ctx.font = font(s, weight);
     if (ctx.measureText(text).width <= width) return text;
   }
-  let cut = text;
-  while (cut.length > 1 && ctx.measureText(`${cut}…`).width > width)
-    cut = cut.slice(0, -1);
-  return `${cut.trimEnd()}…`;
+  return shortened(text, (shown) => ctx.measureText(shown).width <= width);
 }
 
 function line(
@@ -163,13 +161,6 @@ function line(
   ctx.textBaseline = 'alphabetic';
   ctx.fillText(shown, x, y);
 }
-
-/**
- * The letters of `text`, each with the marks written over, under or after it,
- * as the vowels and tones of Thai.
- */
-export const lettersOf = (text: string): string[] =>
-  text.match(/\P{M}[\p{M}\u0e33]*/gu) ?? [];
 
 /** Letter-spaced capitals, as the section labels of the pass. */
 function kicker(

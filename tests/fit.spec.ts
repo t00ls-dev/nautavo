@@ -4,6 +4,7 @@ import type { TranslatedLanguage } from '../src/languages';
 import { dictionary as es } from '../src/translations/es/app';
 import { dictionary as th } from '../src/translations/th-TH/app';
 import { closeDevices } from './account-browser';
+import { noFontFor } from './app-helpers';
 import { resetAccounts, startAccounts, stopAccounts } from './account-harness';
 import { accountWalk, WALKS, type Screen, type View } from './screens';
 
@@ -90,7 +91,8 @@ async function check(page: Page, screen: Screen, language: Looked) {
   // which are roads.
   const own = new Set(Object.values(WORDS[language].words));
   const { outside, texts } = await look(page);
-  expect.soft(outside, screen).toEqual([]);
+  if (!(await noFontFor(page, language)))
+    expect.soft(outside, screen).toEqual([]);
   expect
     .soft(
       texts.filter(

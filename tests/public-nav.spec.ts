@@ -14,6 +14,7 @@ import {
   tapMore,
   twoPointLink,
   watchBehindMore,
+  noFontFor,
 } from './app-helpers';
 import { mockTurnstile } from './account-browser';
 import { languages, type Language } from '../src/languages';
@@ -470,6 +471,7 @@ for (const { width, height, insets } of [
     test(`every point of the bar is one of its controls at ${width}×${height} (${language})`, async ({
       page,
     }) => {
+      test.skip(await noFontFor(page, language), 'no font with its letters');
       await page.setViewportSize({ width, height });
       await (await safeArea(page)).set(insets);
       const room = width >= 600;
@@ -812,6 +814,7 @@ for (const path of ['help', 'changelog'])
     test(`the bar of ${path} marks More and the page, whole on phones, and the rail has every place on wide screens (${language})`, async ({
       page,
     }) => {
+      test.skip(await noFontFor(page, language), 'no font with its letters');
       await page.goto(`${base}${path}?lang=${language}`);
       const nav = page.locator('#app-nav');
       const [names, texts] = [PLACES[language], TEXT_PLACES[language]];
