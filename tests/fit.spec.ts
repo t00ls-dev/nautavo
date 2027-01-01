@@ -86,16 +86,11 @@ const look = (page: Page) =>
   });
 
 async function check(page: Page, screen: Screen, language: Looked) {
-  // A word of the language may be an English one too, as the French "Routes",
-  // which are roads.
-  const own = new Set(Object.values(WORDS[language].words));
   const { outside, texts } = await look(page);
   expect.soft(outside, screen).toEqual([]);
   expect
     .soft(
-      texts.filter(
-        (text) => translate(text, language) !== text && !own.has(text),
-      ),
+      texts.filter((text) => translate(text, language) !== text),
       `left in English in ${screen}`,
     )
     .toEqual([]);

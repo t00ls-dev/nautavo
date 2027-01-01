@@ -232,14 +232,6 @@ describe('the registry of languages', () => {
   });
 });
 
-/** Words only some languages share with English. */
-const sameInOne: Record<TranslatedLanguage, string[]> = {
-  // The saved routes and favorites file.
-  'pt-BR': ['Backup', 'Experimental'],
-  es: ['General', 'Color', 'Experimental'],
-  'ru-RU': [],
-};
-
 describe('the pages beside the app', () => {
   const pages = builtPages().filter(
     // The app loads its own dictionary, and the page not found needs none.
@@ -275,14 +267,7 @@ describe('the pages beside the app', () => {
         const own = words(file, language);
         expect(own, `${file} ${language}`).toHaveLength(english.length);
         expect(
-          [
-            ...new Set(
-              own.filter(
-                (text, i) =>
-                  text === english[i] && !sameInOne[language].includes(text),
-              ),
-            ),
-          ],
+          [...new Set(own.filter((text, i) => text === english[i]))],
           `${file} ${language}`,
         ).toEqual(['Nautavo']);
       }
@@ -429,6 +414,13 @@ describe('translation coverage', () => {
     'EOX 2016 · CC BY 4.0',
     'Android',
   ]);
+  /** Words only some languages share with English. */
+  const sameInOne: Record<TranslatedLanguage, string[]> = {
+    // The saved routes and favorites file.
+    'pt-BR': ['Backup', 'Experimental'],
+    es: ['General', 'Color', 'Experimental'],
+    'ru-RU': [],
+  };
   // Thrown only to callers that replace them with a translated message.
   const internalErrors = new Set([
     'Superseded route',
