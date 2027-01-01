@@ -581,21 +581,21 @@ export class PlannerMap {
   /** Set while the focus goes back to a mark, not to another. */
   private refocusing = false;
   /** Brings the map control that takes the keyboard's focus into view. */
-  private follow(mark: HTMLElement) {
+  private follow(control: HTMLElement) {
     this.followed?.disconnect();
-    if (this.refocusing || !mark.matches(FOLLOW_FOCUS)) return;
-    this.bring(mark);
+    if (this.refocusing || !control.matches(FOLLOW_FOCUS)) return;
+    this.bring(control);
     let settles = 0;
     this.followed = new ResizeObserver(() => {
       clearTimeout(settles);
-      settles = window.setTimeout(() => this.bring(mark), SHEET_SETTLES);
+      settles = window.setTimeout(() => this.bring(control), SHEET_SETTLES);
     });
     this.followed.observe($('sheet'));
   }
   /** Moves it out of the map's edges and of the interface over them. */
-  private bring(mark: HTMLElement) {
+  private bring(control: HTMLElement) {
     const map = this.map!;
-    if (!mark.matches(':focus-visible')) return;
+    if (!control.matches(':focus-visible')) return;
     if (map.isMoving() && !this.following) {
       // Another mark may show its point by then.
       void map.once('moveend', () => {
@@ -604,7 +604,7 @@ export class PlannerMap {
       });
       return;
     }
-    const way = this.wayInView(boxIn(this.container, mark));
+    const way = this.wayInView(boxIn(this.container, control));
     if (!way || Math.hypot(way.x, way.y) < 1) return;
     // The end of the movement this one replaces comes before it starts.
     map.panBy([-way.x, -way.y]);
