@@ -4990,7 +4990,7 @@ html[data-text] .help-page :is(main, .app-nav) {
   .help-navi {
     grid-template-columns: minmax(0, 1fr);
   }
-  .help-article .help-navi h3 {
+  :lang(ru) .help-article .help-navi h3 {
     font-size: 17px;
     overflow-wrap: anywhere;
   }

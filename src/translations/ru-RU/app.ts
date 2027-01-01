@@ -1510,7 +1510,8 @@ function spokenInstruction(instruction: string): string {
       .replace(/^Съезд с кольца$/, 'Съезжайте с кольца')
       .replace(/^Съезд (направо|налево)$/, 'Съезжайте $1')
       .replace(/^Съезд (\d.*)$/, 'Используйте съезд $1')
-      .replace(/^Влиться/, 'Влейтесь'),
+      .replace(/^Влиться/, 'Влейтесь')
+      .replace(/^Плыть на пароме$/, 'Садитесь на паром'),
   );
 }
 const lowerFirst = (text: string) =>

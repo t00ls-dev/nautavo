@@ -17,6 +17,7 @@ const UNITS: Partial<Record<Language, Record<string, string>>> = {
     bpm: 'уд/мин',
     rpm: 'об/мин',
     W: 'Вт',
+    s: 'с',
   },
 };
 /** A unit as the interface's language writes it: the symbol, as a rule. */

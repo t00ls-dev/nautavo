@@ -22,5 +22,5 @@ export const EARLIER: Record<Language, string> = {
   'en-US': 'Earlier changes:',
   'pt-BR': 'Mudanças anteriores:',
   es: 'Cambios anteriores:',
-  'ru-RU': 'Прошлые изменения: ',
+  'ru-RU': 'Прошлые изменения:',
 };

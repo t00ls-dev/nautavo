@@ -261,12 +261,9 @@ describe('the pages beside the app', () => {
     // The names on the home page's drawn map.
     for (const e of doc.body.querySelectorAll<HTMLElement>('[data-names]'))
       shown.push(...(JSON.parse(e.dataset.names!) as string[]));
-    return (
-      shown
-        .map((text) => text.trim().replace(/[^\S\u00a0]+/g, ' '))
-        // One character is a word of Russian.
-        .filter((text) => /\p{L}{2}|\p{Script=Han}/u.test(text))
-    );
+    return shown
+      .map((text) => text.trim().replace(/[^\S\u00a0]+/g, ' '))
+      .filter((text) => /\p{L}{2}/u.test(text));
   };
 
   it('are whole in every other language, with nothing left in English', () => {

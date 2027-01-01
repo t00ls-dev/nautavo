@@ -204,6 +204,7 @@ describe('voice announcements', () => {
     ],
     ['In 90 meters, leave roundabout.', 'Через 90 метров съезжайте с кольца.'],
     ['In 90 meters, exit 12.', 'Через 90 метров используйте съезд 12.'],
+    ['In 90 meters, take the ferry.', 'Через 90 метров садитесь на паром.'],
     ['In 90 meters, you reach Порт.', 'Через 90 метров будет Порт.'],
     ['In 90 meters, you reach Stop 2.', 'Через 90 метров остановка 2.'],
     [
@@ -253,6 +254,17 @@ describe('sunset ahead', () => {
     );
     expect(translate('Sunrise in 60 min', 'es')).toBe('El sol sale en 60 min');
   });
+  it('is said and shown in Russian', () => {
+    expect(translate('Sunset in 30 minutes.', 'ru-RU')).toBe(
+      'Закат через 30 минут.',
+    );
+    expect(translate('Sunset in 1 minute.', 'ru-RU')).toBe(
+      'Закат через 1 минуту.',
+    );
+    expect(translate('Sunrise in 60 min', 'ru-RU')).toBe(
+      'Восход через 60\u00a0мин',
+    );
+  });
 });
 
 describe('the variant the voice speaks', () => {
@@ -275,16 +287,5 @@ describe('the variant the voice speaks', () => {
     ['en-US', ['en-GB'], [{ lang: 'en-GB', localService: false }], 'en-US'],
   ] as const)('%s on a device in %j', (language, wanted, voices, spoken) => {
     expect(spokenLanguage(language, wanted, voices)).toBe(spoken);
-  });
-  it('is said and shown in Russian', () => {
-    expect(translate('Sunset in 30 minutes.', 'ru-RU')).toBe(
-      'Закат через 30 минут.',
-    );
-    expect(translate('Sunset in 1 minute.', 'ru-RU')).toBe(
-      'Закат через 1 минуту.',
-    );
-    expect(translate('Sunrise in 60 min', 'ru-RU')).toBe(
-      'Восход через 60\u00a0мин',
-    );
   });
 });
