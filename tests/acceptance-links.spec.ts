@@ -680,20 +680,31 @@ for (const language of translatedLanguages)
     }
   });
 
-test('a page whose text in another language does not come reads in English and says so, and keeps its links in that language', async ({
+test('a page whose text in another language does not come, or comes from another version of the site, reads in English and says so, and keeps its links in that language', async ({
   page,
 }) => {
   await closeNetwork(page);
   await choose(page, 'pt-BR');
-  for (const answer of ['aborted', '503'])
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(String(error)));
+  for (const answer of ['aborted', '503', 'in English', 'with other parts'])
     for (const path of ['help', 'terms', '']) {
-      await page.route(TEXTS, (route) =>
-        route.request().resourceType() !== 'fetch'
-          ? route.fallback()
-          : answer === '503'
-            ? route.fulfill({ status: 503, body: 'No' })
-            : route.abort(),
-      );
+      await page.route(TEXTS, async (route) => {
+        if (route.request().resourceType() !== 'fetch') return route.fallback();
+        if (answer === 'aborted') return route.abort();
+        if (answer === '503') return route.fulfill({ status: 503, body: 'No' });
+        // As a version before these files has it: no canonical in the HTML.
+        const response = await route.fetch(
+          answer === 'in English' ? { url: `${previewBase}${path}` } : {},
+        );
+        return route.fulfill({
+          response,
+          body: (await response.text()).replace(
+            /<link rel="canonical".*?>/,
+            '',
+          ),
+        });
+      });
       await page.goto(`${previewBase}${path}`);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
       await expect(page.locator('h1:visible')).toHaveCount(1);
@@ -710,6 +721,7 @@ test('a page whose text in another language does not come reads in English and s
         );
       }
     }
+  expect(problems).toEqual([]);
 });
 
 test('a page whose text stalls shows its English text at its limit, and stays with it', async ({

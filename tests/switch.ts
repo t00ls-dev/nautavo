@@ -688,6 +688,31 @@ for (const [from, to] of [
     expect(problems).toEqual([]);
   });
 
+for (const part of ['help', 'changelog'] as const)
+  test(`${part}, read in the app by a tab of the version before, opens on Back in one language`, async () => {
+    // Requests answered by the test would turn off the browser's cache, where
+    // Back finds the page: here no other address resolves instead.
+    open = await chromium.launchPersistentContext(profile, {
+      viewport: COMPUTER,
+      locale: 'en-US',
+      args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
+    });
+    const page = await open.newPage();
+    site.serve('before');
+    await page.goto(`${previewBase}plan`);
+    await page.waitForLoadState('networkidle');
+    site.serve('after');
+    await openArea(page, part);
+    await reads(page, part, 'en-US');
+    await page.goto('about:blank');
+    await page.goBack();
+    await expect(page).toHaveURL(({ pathname }) => pathname === `/${part}`);
+    await expect(page.locator('#nav-plan svg')).toHaveCount(1);
+    const shown = page.locator('article:visible');
+    await expect(shown).toHaveCount(1);
+    await expect(shown).toHaveAttribute('id', partId(part, 'en-US'));
+  });
+
 test('a tab in Spanish left open as the site returns to the version before it keeps its language and its route, and reads Help in English', async () => {
   Object.assign(router, { road: SAVED_ROAD, distance: 26_000 });
   const { page, problems } = await visit('after', 'plan?lang=es');

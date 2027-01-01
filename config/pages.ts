@@ -3,7 +3,7 @@ import { readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { build, type InlineConfig } from 'vite';
 import { EVERY_LANGUAGE, LANGUAGES_FOLDER } from '../src/language-pages.ts';
-import { translatedLanguages } from '../src/languages.ts';
+import { DEFAULT_LANGUAGE, translatedLanguages } from '../src/languages.ts';
 import { hashed, type PageFiles } from './app-files.ts';
 
 // What makes a page load sooner, written in the HTML Astro made: the files it
@@ -176,6 +176,15 @@ export async function finishPages(
       ),
     );
 
+  /** A page with its text in every language, of which the default alone shows:
+   * the browser may keep it for its address, and open it there on Back. */
+  const everyLanguage = (page: string) =>
+    change(page, (html) =>
+      html.replace(/<article lang="([\w-]+)"/g, (article, language: string) =>
+        language === DEFAULT_LANGUAGE ? article : `${article} hidden`,
+      ),
+    );
+
   const pagesIn = async (folder: string) =>
     (await readdir(path.join(site, folder)))
       .filter((file) => file.endsWith('.html'))
@@ -192,6 +201,8 @@ export async function finishPages(
   for (const language of [...translatedLanguages, EVERY_LANGUAGE])
     for (const page of await pagesIn(path.join(LANGUAGES_FOLDER, language))) {
       await textPage(page);
-      if (language !== EVERY_LANGUAGE) await inLanguage(page, language, pages);
+      await (language === EVERY_LANGUAGE
+        ? everyLanguage(page)
+        : inLanguage(page, language, pages));
     }
 }

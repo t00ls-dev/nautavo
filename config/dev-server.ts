@@ -78,16 +78,12 @@ export function developmentServer(
     res.setHeader('Location', rule.to + url.search);
     res.end();
   };
-  /** A page in the language of its address, as the Worker gives it. */
+  /** The home page or a page of text in the language of its address, as the
+   * Worker gives it. No tab of an earlier version reads this server. */
   const inLanguage: Connect.NextHandleFunction = (req, _, next) => {
     const url = address(req);
-    const page = url.pathname === '/' ? '/index' : url.pathname;
-    const own = languagePage(
-      url,
-      new Headers(req.headers as Record<string, string>),
-    );
-    if (own && existsSync(`src/pages${page}.astro`) && page !== '/plan')
-      req.url = own;
+    const own = languagePage(url, new Headers());
+    if (own && existsSync(`src/articles${url.pathname}`)) req.url = own;
     next();
   };
   const first: Connect.NextHandleFunction = (req, res, next) => {

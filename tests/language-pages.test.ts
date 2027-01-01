@@ -1,9 +1,15 @@
 import { readdirSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { developmentServer } from '../config/dev-server';
+import { siteProfile } from '../config/profile';
 import { PAGE_AREAS } from '../src/app-nav';
 import { languagePage } from '../src/language-pages';
-import { languages, translatedLanguages } from '../src/languages';
+import {
+  DEFAULT_LANGUAGE,
+  languages,
+  translatedLanguages,
+} from '../src/languages';
 import { SECURITY_HEADERS } from '../src/security-headers';
 import worker from '../src/worker';
 import {
@@ -137,6 +143,20 @@ describe('a page in the language of its address', () => {
       );
   });
 
+  it('shows the default alone in the page with every text, which the browser may open on Back', () => {
+    for (const page of PAGE_AREAS) {
+      const { body } = new DOMParser().parseFromString(
+        readPage(`languages/all/${page}.html`),
+        'text/html',
+      );
+      const articles = [...body.querySelectorAll('article')];
+      expect(articles.map(({ lang }) => lang)).toEqual(languages);
+      expect(
+        articles.filter(({ hidden }) => !hidden).map(({ lang }) => lang),
+      ).toEqual([DEFAULT_LANGUAGE]);
+    }
+  });
+
   it('is the page itself on the files of a version without it', async () => {
     const before = files((file) => {
       if (file.startsWith('languages/')) throw new Error('None');
@@ -183,4 +203,33 @@ it('every address asks for one file', () => {
   expect(own('/help?lang=pt-BR')).toBe('/languages/pt-BR/help');
   expect(own('/help?lang=en-US')).toBeNull();
   expect(own('/help', { 'Sec-Fetch-Dest': 'document' })).toBeNull();
+});
+
+it('the development server gives the same pages, and leaves the app its own', async () => {
+  const stack: {
+    handle: (req: object, res: object, next: () => void) => void;
+  }[] = [];
+  const { configureServer } = developmentServer(await siteProfile(false), {});
+  const start = (configureServer as unknown as (server: object) => () => void)({
+    middlewares: { stack },
+  });
+  start();
+  /** The address Astro gets for the one asked for. */
+  const given = (url: string, headers = {}) => {
+    const req = { url, headers };
+    for (const { handle } of stack)
+      handle(req, { setHeader: () => undefined }, () => undefined);
+    return req.url;
+  };
+  for (const file of pages) {
+    const path = addressOf(file);
+    expect(given(`${path}?lang=es`)).toBe(
+      `/languages/es${path === '/' ? '' : path}`,
+    );
+    for (const url of [path, `${path}?lang=en-US`, `${path}?lang=pt`])
+      expect(given(url, { 'sec-fetch-dest': 'empty' })).toBe(url);
+  }
+  expect(given('/plan?lang=es')).toBe('/plan?lang=es');
+  for (const area of ['saved', 'settings', 'account'])
+    expect(given(`/${area}?lang=es`)).toBe(`/areas/${area}?lang=es`);
 });

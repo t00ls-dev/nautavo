@@ -34,20 +34,29 @@ const HEAD =
   'head > :is(title, meta[name="description"], meta[property^="og:"], meta[name^="twitter:"], link[rel="canonical"], script[type="application/ld+json"])';
 
 /**
- * Puts in this page the one its first script asked for, if it came: `parts`, a
- * selector of what it has of the text, and its head. Then shows it.
+ * Puts in this page the one its first script asked for: `parts`, a selector of
+ * what it has of the text, and its head. Then shows it. One that did not come,
+ * or that another version of the site gave, without this language or with other
+ * parts, leaves the page as it is.
  */
 export async function takeText(parts: string): Promise<void> {
+  const root = document.documentElement;
+  const language = root.dataset.text;
   const text = window.pageText;
   delete window.pageText;
   const page = await text;
-  if (page) {
-    document.documentElement.lang = page.documentElement.lang;
-    for (const selector of [HEAD, parts]) {
-      const own = page.querySelectorAll(selector);
-      document
-        .querySelectorAll(selector)
-        .forEach((part, index) => part.replaceWith(own[index]));
+  if (page && page.documentElement.lang === language) {
+    const pairs = [HEAD, parts].map(
+      (selector) =>
+        [
+          [...document.querySelectorAll(selector)],
+          [...page.querySelectorAll(selector)],
+        ] as const,
+    );
+    if (pairs.every(([here, own]) => here.length === own.length)) {
+      root.lang = language;
+      for (const [here, own] of pairs)
+        here.forEach((part, index) => part.replaceWith(own[index]));
     }
   }
   showText();
