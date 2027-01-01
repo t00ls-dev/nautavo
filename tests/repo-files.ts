@@ -52,7 +52,7 @@ export const sourceFiles = (): string[] =>
 
 /** Binary and generated files, never read as text. */
 const NOT_TEXT =
-  /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|fit|gz|zip)$|^package-lock\.json$/;
+  /\.(png|jpe?g|gif|webp|avif|ico|woff2?|ttf|fit|gz|zip)$|^package-lock\.json$/;
 
 /** Every text file the repository tracks, as paths like `src/seo.ts`. */
 export const trackedTextFiles = (): string[] =>
