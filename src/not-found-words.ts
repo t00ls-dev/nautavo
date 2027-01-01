@@ -24,4 +24,10 @@ export const NOT_FOUND: Record<
     text: 'Esta dirección no existe o está mal escrita.',
     back: 'Planificar una ruta',
   },
+  'id-ID': {
+    title: 'Nautavo: Halaman tidak ditemukan',
+    heading: 'Halaman tidak ditemukan',
+    text: 'Alamat ini tidak ada atau salah ketik.',
+    back: 'Rencanakan rute',
+  },
 };

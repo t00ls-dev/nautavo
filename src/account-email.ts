@@ -90,6 +90,28 @@ const TEXTS = {
       why: 'Enviado porque se pidió eliminar la cuenta desde un navegador con la sesión iniciada.',
     },
   },
+  'id-ID': {
+    expiry: 'Kode berlaku 10 menit dan hanya bisa dipakai sekali.',
+    share: 'Jangan berikan kode ini kepada siapa pun.',
+    'sign-in': {
+      subject: (code: string) => `${code} adalah kode verifikasi Nautavo Anda`,
+      intro: 'Kode verifikasi untuk masuk ke Nautavo:',
+      ignore: 'Jika Anda tidak memintanya, abaikan email ini.',
+      title: 'Kode verifikasi Anda',
+      lead: 'Masukkan kode ini di layar masuk Nautavo.',
+      why: 'Dikirim karena ada permintaan kode masuk untuk alamat email ini.',
+    },
+    deletion: {
+      subject: (code: string) =>
+        `${code} adalah kode verifikasi untuk menghapus akun Nautavo Anda`,
+      intro: 'Kode verifikasi untuk menghapus akun Nautavo Anda:',
+      ignore:
+        'Jika Anda tidak memintanya, abaikan email ini: akun Anda tetap seperti semula.',
+      title: 'Kode verifikasi untuk menghapus akun Anda',
+      lead: 'Masukkan kode ini di Nautavo. Akun baru dihapus pada langkah terakhir.',
+      why: 'Dikirim karena ada permintaan penghapusan akun dari browser yang sudah masuk.',
+    },
+  },
 } satisfies Record<Language, unknown>;
 
 /**

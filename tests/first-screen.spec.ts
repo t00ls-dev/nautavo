@@ -54,6 +54,10 @@ const WORDS = {
     ],
     saved: ['Nautavo: Guardados', 'Guardados'],
   },
+  'id-ID': {
+    plan: ['Nautavo: Perencana Rute & Ekspor GPX', 'Rencanakan rute'],
+    saved: ['Nautavo: Tersimpan', 'Tersimpan'],
+  },
 } as const;
 type Language = keyof typeof WORDS;
 /** What a part of the page that cannot load says. */
@@ -139,6 +143,12 @@ for (const { how, language, locale, query, kept } of [
   { how: 'of the device', language: 'pt-BR', locale: 'pt-BR', query: '' },
   { how: 'of its address', language: 'es', locale: 'en-US', query: '?lang=es' },
   { how: 'of the device', language: 'es', locale: 'es-MX', query: '' },
+  {
+    how: 'of its address',
+    language: 'id-ID',
+    locale: 'en-US',
+    query: '?lang=id-ID',
+  },
   {
     how: 'chosen before',
     language: 'en-US',

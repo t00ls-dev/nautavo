@@ -306,8 +306,8 @@ export function setupShareImage(deps: {
         {
           icon: 'clock',
           label: t('Time'),
-          value: durationLabel(
-            travelTimeSeconds(route.distance, deps.speedKmh()),
+          value: t(
+            durationLabel(travelTimeSeconds(route.distance, deps.speedKmh())),
           ),
         },
       ],
@@ -477,7 +477,7 @@ export function setupShareImage(deps: {
         {
           icon: 'clock',
           label: t('Moving time'),
-          value: durationLabel(activity.moving / 1000),
+          value: t(durationLabel(activity.moving / 1000)),
         },
         {
           icon: 'speed',

@@ -1,0 +1,196 @@
+<article lang="id-ID" id="privacy-id">
+  <h1>Privasi</h1>
+  <p>
+    Nautavo adalah perencana rute yang berjalan di browser Anda. Halaman ini
+    menjelaskan apa yang tetap di perangkat Anda, apa yang disimpan akun, apa
+    yang dikirim aplikasi ke layanan yang diperlukannya, dan apa yang dilihat
+    penghitungan kunjungan.
+  </p>
+  <h2>Yang tetap di perangkat Anda</h2>
+  <ul>
+    <li>
+      Rute dan tempat favorit yang Anda simpan dengan nama, di penyimpanan
+      browser ini. Simpan cadangan, di Pengaturan, menyalinnya ke file.
+    </li>
+    <li>
+      Preferensi Anda, seperti bahasa, satuan, dan kecepatan rata-rata, tampilan
+      peta terakhir, dan waktu pencarian terakhir.
+    </li>
+    <li>
+      Email yang terakhir Anda pakai untuk masuk, agar Akun saya bisa mengisinya
+      lain kali. Email ini tetap ada setelah Anda keluar, dan dihapus setelah
+      browser ini memastikan bahwa Anda menghapus akun, atau saat Anda menghapus
+      data situs ini di browser. Jika Anda menghapus akun di perangkat lain,
+      email tetap di sini sampai Anda menghapus data itu atau masuk dengan email
+      lain. Kode tidak pernah disimpan.
+    </li>
+    <li>
+      Selama Anda bernavigasi, tab ini menyimpan rute dan jarak yang sudah
+      ditempuh sampai navigasi berakhir; posisi Anda tidak pernah disimpan.
+    </li>
+    <li>
+      Waktu, detak jantung, dan nilai sensor lain dari aktivitas terekam, hanya
+      selama halaman terbuka.
+    </li>
+  </ul>
+  <p>
+    Nautavo menyimpan rute tersimpan Anda di server hanya jika Anda masuk ke
+    akun. Permintaan rute dan pencarian yang melewati servernya hanya tinggal di
+    cache Cloudflare selama beberapa jam atau hari, seperti dijelaskan di bawah,
+    tanpa apa pun tentang siapa yang meminta. Sebelum Anda masuk, Nautavo tidak
+    memasang cookie. Servernya sendiri memberi tahu aplikasi perkiraan wilayah
+    koneksi Anda, untuk membuka peta di dekat Anda, dan tidak mencatatnya; Buka
+    di dekat saya di Pengaturan mematikan hal ini. Tautan rute memuat
+    titik-titik rute, jadi siapa pun yang menerima tautan itu bisa melihatnya.
+  </p>
+  <h2 id="account-id">Akun</h2>
+  <p>
+    Masuk, di Akun saya, menyimpan rute tersimpan dan tempat favorit Anda di
+    server Nautavo, untuk menyinkronkannya di antara perangkat Anda. Akun
+    diperuntukkan bagi orang berusia 18 tahun ke atas, dan tidak memiliki kata
+    sandi: Anda masuk dengan kode yang dikirim ke email Anda.
+  </p>
+  <ul>
+    <li>
+      Yang disimpan akun: alamat email Anda, kapan akun dibuat, rute tersimpan
+      dan tempat favorit sebagaimana dikirim perangkat Anda, dan, untuk rute
+      atau tempat yang Anda hapus, tanda beserta tanggalnya agar perangkat Anda
+      yang lain juga menghapusnya.
+    </li>
+    <li>
+      Di mana: di database Cloudflare D1, yang dijalankan server Nautavo di
+      Cloudflare. Rute tidak dienkripsi ujung ke ujung: server menyimpannya
+      sebagaimana dikirim perangkat Anda dan bisa membacanya.
+    </li>
+    <li>
+      Saat masuk: kode berlaku 10 menit. Sesi berlangsung 30 hari dan disimpan
+      dalam cookie situs ini, yang hanya dikirim ke alamat web bagian akun;
+      cookie ini diperlukan agar akun berfungsi dan tidak melacak apa pun. Sesi
+      tidak menyimpan alamat IP atau browser Anda.
+    </li>
+    <li>
+      Email kode: Resend mengirimnya, dari Amerika Serikat, sesuai ketentuan
+      pemrosesan datanya; layanan ini menerima alamat Anda dan kodenya. Email
+      tidak memiliki pelacakan; logo dan gambar Navi di dalamnya berasal dari
+      situs ini, file yang sama untuk semua orang.
+    </li>
+    <li>
+      Pemeriksaan terhadap penyalahgunaan: Cloudflare Turnstile memeriksa
+      browser saat Akun saya menampilkan layar masuk atau mengirim kode kepada
+      Anda, dan menerima alamat IP Anda serta sinyal dari browser untuk
+      pemeriksaan itu. Server membatasi jumlah kode dan permintaan dari satu
+      alamat atau koneksi, dalam catatan yang dinamai dengan kunci, tidak pernah
+      dengan alamat atau IP secara terbuka.
+    </li>
+    <li>
+      Kendali Anda: Unduh data akun saya, di bagian Privasi di Akun saya,
+      mengunduh semua yang disimpan akun. Keluar menghentikan sinkronisasi di
+      perangkat itu. Hapus akun langsung menghapus akun dan semua yang
+      disimpannya; salinan pemulihan database, yang disimpan hingga 7 hari, lalu
+      kedaluwarsa. Rute di perangkat Anda tetap ada.
+    </li>
+    <li>
+      Akun hanya digunakan untuk menyinkronkan data Anda. Data itu tidak pernah
+      dijual, dibagikan untuk iklan, atau digunakan untuk mengidentifikasi Anda
+      dalam penghitungan kunjungan.
+    </li>
+  </ul>
+  <p>
+    Untuk permintaan apa pun tentang data Anda, tulis ke
+    <a href="mailto:privacy@nautavo.com">privacy@nautavo.com</a>.
+  </p>
+  <h2>Yang dikirim aplikasi agar berfungsi</h2>
+  <p>
+    Untuk menghitung rute, menemukan tempat, menampilkan cuaca, dan menggambar
+    peta, aplikasi mengirim permintaan ke layanan berikut. Setiap layanan yang
+    diminta langsung menerima permintaan beserta alamat IP Anda, seperti layanan
+    apa pun di internet.
+  </p>
+  <ul>
+    <li>
+      Rute: server Nautavo sendiri menerima titik dan opsi rute, trek impor
+      (untuk mencocokkannya dengan jalan) dan, selama Anda bernavigasi, posisi
+      Anda pada saat diperlukan rute baru untuk kembali ke rute yang
+      direncanakan. Server itu memintanya ke OSRM dan Valhalla atas namanya
+      sendiri, tanpa alamat IP Anda, menyimpan setiap permintaan rute dan
+      jawabannya di cache Cloudflare hingga 6 jam, tanpa apa pun tentang siapa
+      yang meminta, agar rute yang sama tidak diminta lagi, dan tidak menyimpan
+      log permintaan; rute kembali dari posisi Anda tidak pernah disimpan. Jika
+      gagal, aplikasi meminta langsung ke OSRM atau Valhalla satu kali.
+    </li>
+    <li>
+      Pencarian: Photon menerima apa yang Anda ketik di kolom suatu titik dan
+      bagian tengah peta, dibulatkan ke sekitar 11 km, agar tempat terdekat
+      muncul lebih dulu. Jika browser mengizinkan lokasi, posisi Anda juga
+      mengurutkan tempat yang ditemukan, hanya di perangkat ini: posisi itu
+      tidak pernah dikirim ke pencarian. Alamat yang Anda cari dengan Enter,
+      beserta wilayah peta yang dibulatkan ke sekitar 100 km, atau dengan Cari
+      di wilayah lain, tanpa wilayah itu, dan lokasi titik yang Anda pindahkan
+      dikirim ke server Nautavo sendiri, yang memintanya ke Nominatim atas
+      namanya sendiri, tanpa alamat IP Anda. Server itu menyimpan setiap
+      pencarian dan jawabannya di cache Cloudflare hingga 7 hari, tanpa apa pun
+      tentang siapa yang meminta, agar pencarian yang sama tidak diminta lagi,
+      dan tidak menyimpan log permintaan. Jika gagal, aplikasi meminta langsung
+      ke Nominatim satu kali.
+    </li>
+    <li>
+      Cuaca dan ketinggian: Open-Meteo menerima tempat-tempat di sepanjang rute
+      dan waktu Anda melewatinya.
+    </li>
+    <li>
+      Peta: OpenFreeMap dan EOX (citra satelit) menerima permintaan untuk area
+      yang terlihat. Petak ketinggian peta Topografi diminta melalui server
+      Nautavo sendiri, yang mengambilnya dari Amazon S3 atas namanya sendiri,
+      tanpa alamat IP Anda, dan menyimpannya di cache Cloudflare, tanpa apa pun
+      tentang siapa yang meminta; jika gagal, atau jatah petaknya untuk hari itu
+      sudah habis, aplikasi meminta petak langsung ke Amazon S3 selama sisa
+      kunjungan.
+    </li>
+  </ul>
+  <p>Server Nautavo sendiri tidak mencatat isi permintaan dalam log.</p>
+  <p>
+    Halaman <a href="./help" data-page-link>bantuan</a> menjelaskan kapan setiap
+    permintaan dikirim dan memuat tautan ke ketentuan dan kebijakan Nominatim,
+    Open-Meteo, OpenFreeMap, dan server rute FOSSGIS.
+  </p>
+  <h2>Cara kunjungan dihitung</h2>
+  <p>
+    Nautavo menghitung kunjungan, dan seberapa sering setiap fitur digunakan,
+    dengan PostHog, di servernya di Uni Eropa, tanpa cookie dan tanpa
+    mengidentifikasi Anda.
+  </p>
+  <ul>
+    <li>
+      Tidak ada yang disimpan di perangkat Anda untuk ini: tanpa cookie dan
+      tanpa penyimpanan browser.
+    </li>
+    <li>
+      PostHog membedakan pengunjung dengan kode yang dihitung di servernya dari
+      alamat IP dan browser, dengan kunci yang berganti setiap hari lalu
+      dihapus. Orang yang sama dihitung sebagai pengunjung baru setiap hari, dan
+      tidak ada yang bisa diikuti dari satu hari ke hari berikutnya.
+    </li>
+    <li>
+      Yang diterima: alamat halaman tanpa rute (hanya halaman dan bahasanya),
+      browser, sistem, ukuran layar dan jendela, bahasa browser dan zona
+      waktunya, situs asal Anda, dan fitur yang digunakan: rute yang dihitung,
+      dengan jumlah titik sebagai rentang; file yang diimpor atau diekspor,
+      dengan formatnya; rute yang dicetak atau dibagikan lewat tautan; aktivitas
+      yang diputar; navigasi yang dimulai; preferensi yang diubah, dengan
+      namanya dan bukan nilainya; bahasa yang diubah; akun yang masuk, keluar,
+      diekspor, atau dihapus, tanpa menyebut siapa.
+    </li>
+    <li>
+      PostHog tidak pernah menerima koordinat, nama tempat, alamat, apa yang
+      Anda ketik di pencarian, garis rute, tanggal atau waktu keberangkatan,
+      rute tersimpan dan tempat favorit Anda, atau alamat email Anda. Sesi,
+      klik, dan ketikan tidak direkam.
+    </li>
+  </ul>
+  <h2>Perubahan</h2>
+  <p>
+    Perubahan pada halaman ini dicantumkan di
+    <a href="./changelog" data-page-link>Yang baru</a>.
+    <a href="./terms" data-page-link>Ketentuan penggunaan</a> memuat selebihnya.
+  </p>
+</article>

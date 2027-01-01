@@ -98,4 +98,36 @@ export const faq: Faq = {
         'No. El enlace conserva los puntos y las opciones de la ruta, y la ruta se calcula de nuevo al abrirlo. Para conservar un trazado importado, guarda la ruta o exporta el archivo.',
     },
   ],
+  'id-ID': [
+    {
+      question: 'Apa itu file GPX?',
+      answer:
+        'Format file terbuka untuk data GPS. Isinya trek untuk diikuti, titik jalan bernama, dan sering kali ketinggian, dan sebagian besar perangkat GPS, jam tangan, dan aplikasi navigasi bisa membukanya.',
+    },
+    {
+      question: 'Bagaimana cara membuat file GPX dari rute?',
+      answer:
+        'Rencanakan rute di peta di Nautavo, pilih Ekspor, pilih GPX, dan unduh filenya. Isinya trek lengkap dan singgahan Anda.',
+    },
+    {
+      question: 'Apakah file GPX menyertakan ketinggian?',
+      answer:
+        'Ya, jika halaman memilikinya: ketinggian yang terekam dalam file impor, atau profil yang dimuat saat Anda membuka Ketinggian. Buka Ketinggian sebelum mengunduh untuk menyertakannya.',
+    },
+    {
+      question: 'Bisakah saya mengonversi file FIT atau TCX ke GPX?',
+      answer:
+        'Ya. Impor filenya, gunakan sebagai rute, dan ekspor sebagai GPX. Trek dan titik-titiknya ikut terbawa; waktu terekam dan data sensor tidak.',
+    },
+    {
+      question: 'GPX, TCX, atau FIT: mana yang sebaiknya saya gunakan?',
+      answer:
+        'GPX adalah format yang paling banyak didukung dan menyimpan trek lengkap. Pilih course TCX atau FIT untuk perangkat yang mengumumkan belokan, dan FIT untuk perangkat yang hanya membuka course FIT.',
+    },
+    {
+      question: 'Apakah tautan rute menyimpan trek impor?',
+      answer:
+        'Tidak. Tautan menyimpan titik dan opsi rute, dan rute dihitung ulang saat dibuka. Untuk menyimpan trek impor, simpan rute atau ekspor filenya.',
+    },
+  ],
 };

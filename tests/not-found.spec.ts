@@ -70,7 +70,8 @@ for (const { kept, device, query, shows, plan } of [
   { device: 'pt-BR', query: '', shows: 'pt-BR', plan: '/plan?lang=pt-BR' },
   { device: 'en-US', query: '', shows: 'en-US', plan: '/plan' },
   { device: 'es-MX', query: '', shows: 'es', plan: '/plan?lang=es' },
-  { device: 'fr-FR', query: '', shows: 'en-US', plan: '/plan' },
+  { device: 'id-ID', query: '', shows: 'id-ID', plan: '/plan?lang=id-ID' },
+  { device: 'sv-SE', query: '', shows: 'en-US', plan: '/plan' },
   // The one chosen, over the device's.
   { kept: 'en-US', device: 'pt-BR', query: '', shows: 'en-US', plan: '/plan' },
   {

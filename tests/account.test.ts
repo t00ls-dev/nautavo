@@ -322,6 +322,28 @@ describe('account routes', () => {
       ignore:
         'Si no lo pediste, ignora este correo: tu cuenta sigue como está.',
     },
+    {
+      why: 'sign-in',
+      language: 'id-ID',
+      subject: '012345 adalah kode verifikasi Nautavo Anda',
+      purpose: 'Kode verifikasi untuk masuk ke Nautavo:',
+      lead: 'Masukkan kode ini di layar masuk Nautavo.',
+      expiry: 'Kode berlaku 10 menit dan hanya bisa dipakai sekali.',
+      share: 'Jangan berikan kode ini kepada siapa pun.',
+      ignore: 'Jika Anda tidak memintanya, abaikan email ini.',
+    },
+    {
+      why: 'deletion',
+      language: 'id-ID',
+      subject:
+        '012345 adalah kode verifikasi untuk menghapus akun Nautavo Anda',
+      purpose: 'Kode verifikasi untuk menghapus akun Nautavo Anda:',
+      lead: 'Masukkan kode ini di Nautavo. Akun baru dihapus pada langkah terakhir.',
+      expiry: 'Kode berlaku 10 menit dan hanya bisa dipakai sekali.',
+      share: 'Jangan berikan kode ini kepada siapa pun.',
+      ignore:
+        'Jika Anda tidak memintanya, abaikan email ini: akun Anda tetap seperti semula.',
+    },
   ] as const)(
     'give the six digits alone in both parts of the $why email, in $language',
     async ({ why, language, subject, purpose, ...says }) => {

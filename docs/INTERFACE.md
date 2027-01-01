@@ -111,7 +111,7 @@ Still open, declared in comments and not traced: cookie-es in `better-call`, pol
 
 ### Repository language and README scope
 
-All repository documentation, templates, code comments, commit messages, pull request titles and bodies, and GitHub repository text must be in English only. Portuguese and Spanish are supported only in the website interface, including `src/translations/`, help and localized metadata. Preserve tests and acceptance scripts that exercise UI text in those languages, language options that describe the website interface, and user-provided names and required attribution.
+All repository documentation, templates, code comments, commit messages, pull request titles and bodies, and GitHub repository text must be in English only. The other languages are supported only in the website interface, including `src/translations/`, help and localized metadata. Preserve tests and acceptance scripts that exercise UI text in those languages, language options that describe the website interface, and user-provided names and required attribution.
 
 Maintain a single, short English `README.md`: what Nautavo is, its main features, the link to the app, the essential limits and privacy, development, links to the documents, and the complete credits and licenses. Detail belongs in the help or in the document of its subject. Keep public introductions neutral.
 

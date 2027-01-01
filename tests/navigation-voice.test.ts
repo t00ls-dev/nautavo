@@ -124,6 +124,15 @@ describe('voice announcements', () => {
     expect(spokenDistance(100, 'imperial', 'en-US')).toBe('350 feet');
   });
 
+  it('keeps grouped thousands whole beside the unit', () => {
+    expect(spokenDistance(1_250_000, 'metric', 'fr-FR')).toBe(
+      '1\u202f250 kilometers',
+    );
+    expect(spokenDistance(1_250_000, 'metric', 'ru-RU')).toBe(
+      '1\u00a0250 kilometers',
+    );
+  });
+
   it('speaks Portuguese, without the banner abbreviations', () => {
     expect(
       translate('In 400 meters, turn right onto Rua Uruguai.', 'pt-BR'),
@@ -165,6 +174,55 @@ describe('voice announcements', () => {
     ['You have arrived.', 'Has llegado.'],
   ])('speaks Spanish: %j', (text, spanish) => {
     expect(translate(text, 'es')).toBe(spanish);
+  });
+
+  it.each([
+    [
+      'In 400 meters, turn right onto Jalan Raya Tengah.',
+      'Dalam 400 meter, belok kanan ke Jalan Raya Tengah.',
+    ],
+    [
+      'In 1.5 kilometers, you will arrive.',
+      'Dalam 1.5 kilometer, Anda akan sampai di tujuan.',
+    ],
+    ['In 1 kilometers, keep left.', 'Dalam 1 kilometer, tetap di kiri.'],
+    ['Turn left now.', 'Sekarang belok kiri.'],
+    ['Sharp right now.', 'Sekarang belok tajam ke kanan.'],
+    ['Slight left now.', 'Sekarang serong kiri.'],
+    ['Straight now.', 'Sekarang lurus terus.'],
+    ['U-turn now.', 'Sekarang putar balik.'],
+    ['In 90 meters, continue.', 'Dalam 90 meter, lanjutkan perjalanan.'],
+    ['In 90 meters, merge left.', 'Dalam 90 meter, bergabung ke kiri.'],
+    [
+      'In 90 meters, ramp right.',
+      'Dalam 90 meter, ambil jalur penghubung kanan.',
+    ],
+    ['In 90 meters, roundabout.', 'Dalam 90 meter, masuk bundaran.'],
+    [
+      'In 90 meters, roundabout, exit 2 onto Jalan Danau.',
+      'Dalam 90 meter, di bundaran ambil jalan keluar kedua ke Jalan Danau.',
+    ],
+    [
+      'In 90 meters, leave roundabout.',
+      'Dalam 90 meter, keluar dari bundaran.',
+    ],
+    ['In 90 meters, exit 12.', 'Dalam 90 meter, ambil jalan keluar 12.'],
+    [
+      'In 90 meters, you reach Pelabuhan.',
+      'Dalam 90 meter, Anda akan sampai di Pelabuhan.',
+    ],
+    [
+      'In 90 meters, you reach Stop 2.',
+      'Dalam 90 meter, Anda akan sampai di singgahan 2.',
+    ],
+    [
+      'In 90 meters, you reach Return to start.',
+      'Dalam 90 meter, Anda akan kembali ke titik awal.',
+    ],
+    ['You are off the route.', 'Anda keluar dari rute.'],
+    ['You have arrived.', 'Anda sudah sampai.'],
+  ])('speaks Indonesian: %j', (text, own) => {
+    expect(translate(text, 'id-ID')).toBe(own);
   });
 });
 
@@ -226,5 +284,16 @@ describe('the variant the voice speaks', () => {
     ['en-US', ['en-GB'], [{ lang: 'en-GB', localService: false }], 'en-US'],
   ] as const)('%s on a device in %j', (language, wanted, voices, spoken) => {
     expect(spokenLanguage(language, wanted, voices)).toBe(spoken);
+  });
+  it('is said and shown in Indonesian', () => {
+    expect(translate('Sunset in 30 minutes.', 'id-ID')).toBe(
+      'Matahari terbenam dalam 30 menit.',
+    );
+    expect(translate('Sunset in 1 minute.', 'id-ID')).toBe(
+      'Matahari terbenam dalam 1 menit.',
+    );
+    expect(translate('Sunrise in 60 min', 'id-ID')).toBe(
+      'Matahari terbit dalam 60\u00a0menit',
+    );
   });
 });
