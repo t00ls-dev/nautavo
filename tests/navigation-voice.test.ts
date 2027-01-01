@@ -124,6 +124,15 @@ describe('voice announcements', () => {
     expect(spokenDistance(100, 'imperial', 'en-US')).toBe('350 feet');
   });
 
+  it('keeps grouped thousands whole beside the unit', () => {
+    expect(spokenDistance(1_250_000, 'metric', 'fr-FR')).toBe(
+      '1\u202f250 kilometers',
+    );
+    expect(spokenDistance(1_250_000, 'metric', 'ru-RU')).toBe(
+      '1\u00a0250 kilometers',
+    );
+  });
+
   it('speaks Portuguese, without the banner abbreviations', () => {
     expect(
       translate('In 400 meters, turn right onto Rua Uruguai.', 'pt-BR'),

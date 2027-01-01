@@ -8,6 +8,15 @@ export type DistanceUnits = 'metric' | 'imperial';
  */
 export const withUnit = (value: string | number, unit: string) =>
   `${value}\u00a0${unit}`;
+/**
+ * The number and the unit of a label, split at the no-break space `withUnit`
+ * joins them with: the last one, as some languages also group thousands with
+ * one. A label without it is all number.
+ */
+export function splitUnit(label: string): [number: string, unit: string] {
+  const at = label.lastIndexOf('\u00a0');
+  return at < 0 ? [label, ''] : [label.slice(0, at), label.slice(at + 1)];
+}
 export type TemperatureUnits = 'celsius' | 'fahrenheit';
 export function distanceLabel(
   meters: number,
