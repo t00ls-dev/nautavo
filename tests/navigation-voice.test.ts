@@ -282,6 +282,8 @@ describe('the variant the voice speaks', () => {
     ['es', [], [], 'es'],
     // A remote voice is the browser's choice alone.
     ['en-US', ['en-GB'], [{ lang: 'en-GB', localService: false }], 'en-US'],
+    // Android may name Indonesian by its old code.
+    ['id-ID', ['in-ID'], voices('in_ID'), 'in-ID'],
   ] as const)('%s on a device in %j', (language, wanted, voices, spoken) => {
     expect(spokenLanguage(language, wanted, voices)).toBe(spoken);
   });

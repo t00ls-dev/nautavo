@@ -1,5 +1,6 @@
 import { validCoord, type Coord } from './core';
 import { PREFERENCE, readPreference } from './preferences';
+import { baseOf } from './languages';
 
 export interface View {
   center: Coord;
@@ -89,7 +90,7 @@ export function defaultView(
     const parts = language.split('-');
     const country = parts.slice(1).find((p) => /^[A-Z]{2}$/i.test(p));
     const match =
-      countries[country?.toUpperCase() ?? languages[parts[0].toLowerCase()]];
+      countries[country?.toUpperCase() ?? languages[baseOf(language)]];
     if (match) return match;
   }
   return view(20, 0, 1);

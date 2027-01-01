@@ -45,8 +45,14 @@ export const KEPT_AHEAD: readonly TranslatedLanguage[] = ['pt-BR'];
 export const isLanguage = (value: unknown): value is Language =>
   typeof value === 'string' && Object.hasOwn(LANGUAGES, value);
 
-/** A code's language, without its region: `pt` for `pt-BR`. */
-export const baseOf = (code: string) => code.toLowerCase().split('-')[0];
+/**
+ * A code's language, without its region: `pt` for `pt-BR`. Some devices still
+ * send `in`, the code Indonesian had before `id` (Android and Java kept it).
+ */
+export const baseOf = (code: string) => {
+  const base = code.toLowerCase().split('-')[0];
+  return base === 'in' ? 'id' : base;
+};
 
 /**
  * The first language of `wanted`, a person's own in order, that there is: the

@@ -191,6 +191,14 @@ describe('account routes', () => {
     expect(sent[0].html).toContain('lang="es"');
   });
 
+  it('write the email in Indonesian for the old code of the language', async () => {
+    await ask('/api/auth/email-otp/send-verification-otp', {
+      body: { email: 'ana@example.com', type: 'sign-in' },
+      headers: { [TURNSTILE_HEADER]: PASS, 'Accept-Language': 'in-ID,in' },
+    });
+    expect(sent[0].html).toContain('lang="id-ID"');
+  });
+
   it('write the email in Portuguese when the request asks for it', async () => {
     await ask('/api/auth/email-otp/send-verification-otp', {
       body: { email: 'ana@example.com', type: 'sign-in' },

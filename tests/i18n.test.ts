@@ -226,12 +226,11 @@ describe('the registry of languages', () => {
   });
 });
 
-/** Words only some languages share with English. */
-const sameInOne: Record<TranslatedLanguage, string[]> = {
-  // The saved routes and favorites file.
-  'pt-BR': ['Backup', 'Experimental'],
-  es: ['General', 'Color', 'Experimental'],
-  'id-ID': ['Legal', 'Format', 'Email'],
+/** Words a page shares with English: the published languages have none. */
+const sameOnPages: Record<TranslatedLanguage, string[]> = {
+  'pt-BR': [],
+  es: [],
+  'id-ID': ['Legal'],
 };
 
 describe('the pages beside the app', () => {
@@ -273,7 +272,7 @@ describe('the pages beside the app', () => {
             ...new Set(
               own.filter(
                 (text, i) =>
-                  text === english[i] && !sameInOne[language].includes(text),
+                  text === english[i] && !sameOnPages[language].includes(text),
               ),
             ),
           ],
@@ -351,6 +350,12 @@ describe('language preference', () => {
       expect(detectLanguage([code]), code).toBe('es');
     for (const code of ['id', 'ID-id'])
       expect(detectLanguage([code]), code).toBe('id-ID');
+    // The old code some devices still send, which no address takes.
+    for (const code of ['in', 'in-ID'])
+      expect(detectLanguage([code]), code).toBe('id-ID');
+    expect(askedLanguage('?lang=in')).toBeUndefined();
+    expect(isLanguage('in')).toBe(false);
+    expect(partOf('#help-in')).toBeUndefined();
     expect(detectLanguage(['sv-SE', 'pt-PT', 'en-US'])).toBe('pt-BR');
   });
   it('moves a choice from before the variants to its code', () => {
@@ -423,6 +428,13 @@ describe('translation coverage', () => {
     'EOX 2016 · CC BY 4.0',
     'Android',
   ]);
+  /** Words only some languages share with English. */
+  const sameInOne: Record<TranslatedLanguage, string[]> = {
+    // The saved routes and favorites file.
+    'pt-BR': ['Backup', 'Experimental'],
+    es: ['General', 'Color', 'Experimental'],
+    'id-ID': ['Legal', 'Format', 'Email'],
+  };
   // Thrown only to callers that replace them with a translated message.
   const internalErrors = new Set([
     'Superseded route',

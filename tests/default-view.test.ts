@@ -14,6 +14,7 @@ it('uses a known timezone before language, then region and language fallbacks', 
     defaultView('Unknown', ['es']).center,
   );
   expect(defaultView('Unknown', ['id']).center).toEqual([-6.2, 106.8]);
+  expect(defaultView('Unknown', ['in']).center).toEqual([-6.2, 106.8]);
   expect(defaultView('Unknown', ['unknown', 'ja']).center).toEqual([36, 138]);
 });
 it('has a world fallback with no network access', () => {
