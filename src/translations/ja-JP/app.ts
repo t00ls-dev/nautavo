@@ -20,7 +20,7 @@ const ja: Record<string, string> = {
     '実際の道路でルートを計画し、GPX・FIT・TCXをインポート。アクティビティの再生、天気、標高、路面、橋やトンネルの確認、印刷、共有、GPXのダウンロードができます。',
   'Nautavo: Route Planner': 'Nautavo: ルートプランナー',
   'Nautavo: Saved': 'Nautavo: 保存済み',
-  'Nautavo: My account': 'Nautavo: マイアカウント',
+  'Nautavo: My account': 'Nautavo: アカウント',
   'Nautavo: Settings': 'Nautavo: 設定',
   'Nautavo: Route Planning & GPX Help': 'Nautavo: ルート計画とGPXのヘルプ',
   'Learn to plan and edit routes, import GPX, FIT and TCX, replay activities, read weather, elevation, surface and crossings, print, navigate and share routes.':
@@ -74,7 +74,7 @@ const ja: Record<string, string> = {
   'Avoid handling the phone while moving: use a mount in view and check the route before you leave.':
     '移動中はスマートフォンを操作しないでください。見やすいホルダーに固定し、出発前にルートを確認しましょう。',
   'Keep this tab open and the screen on, or the browser stops following you.':
-    'このタブを開いたまま、画面をつけたままにしてください。そうしないと、ブラウザによる追跡が止まります。',
+    'このタブを開いたまま、画面をつけたままにしてください。そうしないと、ブラウザが現在地を取得できなくなります。',
   "Don't show this notice again": 'このお知らせを今後表示しない',
   'Show the start notice': '開始時のお知らせを表示',
   'Off the route, a way back is recalculated when online; turn it off to follow the planned track exactly.':
@@ -120,7 +120,7 @@ const ja: Record<string, string> = {
   'Voice on': '音声オン',
   'Voice off': '音声オフ',
   'Upcoming turns': 'この先の右左折',
-  Now: '今すぐ',
+  Now: '現在',
   'Place or coordinates': '場所または座標',
   'Your location is not available.': '位置情報を利用できません。',
   'Search is unavailable right now.': '現在、検索を利用できません。',
@@ -300,7 +300,7 @@ const ja: Record<string, string> = {
     'オフラインです。検索には接続が必要です。',
   'The search is busy. Wait a moment and try again.':
     '検索が混み合っています。少し待ってからもう一度お試しください。',
-  'Place the start with the crosshair': '照準で出発地を指定',
+  'Place the start with the crosshair': '十字マークで出発地を指定',
   'Plan a route': 'ルートを計画',
   'GPX, FIT or TCX': 'GPX、FIT、TCX',
   Standard: '標準',
@@ -394,7 +394,7 @@ const ja: Record<string, string> = {
   'Save backup': 'バックアップを保存',
   'Import backup': 'バックアップをインポート',
   // The optional account (src/app/account/).
-  'My account': 'マイアカウント',
+  'My account': 'アカウント',
   'Sent to': '送信先',
   'Edit email': 'メールアドレスを変更',
   Next: '次へ',
@@ -413,7 +413,7 @@ const ja: Record<string, string> = {
   'Too many attempts. Try again later.':
     '試行回数が多すぎます。しばらくしてからもう一度お試しください。',
   'Too many codes were requested. Try again later.':
-    'コードの請求が多すぎます。しばらくしてからもう一度お試しください。',
+    'コードの送信回数が多すぎます。しばらくしてからもう一度お試しください。',
   'By signing in you accept the':
     'ログインすると、次の内容に同意したことになります：',
   Terms: '利用規約',
@@ -449,7 +449,7 @@ const ja: Record<string, string> = {
   'The copies already saved in this browser stay.':
     'このブラウザに保存済みのコピーは残ります。',
   "Ask for a one-time code to confirm that you have access to the account's email.":
-    'アカウントのメールを受け取れることを確認するため、1回限りのコードを請求してください。',
+    'アカウントのメールを受け取れることを確認するため、1回限りのコードを送信します。',
   'Account email': 'アカウントのメールアドレス',
   '6-digit code': '6桁のコード',
   'Send a new code': '新しいコードを送信',
@@ -457,7 +457,7 @@ const ja: Record<string, string> = {
   'Deletion is permanent. It erases the account and its synced routes and favorites.':
     '削除すると元に戻せません。アカウントと、同期されたルートとお気に入りが消去されます。',
   'The confirmation expired. Ask for a new code.':
-    '確認の有効期限が切れました。新しいコードを請求してください。',
+    '確認の有効期限が切れました。新しいコードを送信してください。',
   'Account deleted': 'アカウントを削除しました',
   'Your session has ended. The routes and favorites already in this browser are still in Saved.':
     'セッションが終了しました。このブラウザにあるルートとお気に入りは、「保存済み」に残っています。',
@@ -513,9 +513,9 @@ const ja: Record<string, string> = {
   'Wrong code. Check it and try again.':
     'コードが違います。確かめて、もう一度お試しください。',
   'This code has expired. Ask for a new one.':
-    'このコードは有効期限が切れています。新しいコードを請求してください。',
+    'このコードは有効期限が切れています。新しいコードを送信してください。',
   'Too many tries. Ask for a new code.':
-    '試行回数が多すぎます。新しいコードを請求してください。',
+    '試行回数が多すぎます。新しいコードを送信してください。',
   'The check did not pass. Try again.':
     '確認を通過できませんでした。もう一度お試しください。',
   'The code could not be sent. Try again later.':
@@ -540,7 +540,7 @@ const ja: Record<string, string> = {
   General: '全般',
   'Move points': '地点の動かし方',
   Magnifier: '拡大鏡',
-  Crosshair: '照準',
+  Crosshair: '十字マーク',
   Cancel: 'キャンセル',
   'Drag or use the arrow keys to reorder': 'ドラッグまたは矢印キーで並べ替え',
   Confirm: '決定',
@@ -751,8 +751,8 @@ const ja: Record<string, string> = {
   Exit: '出口',
   'Exit left': '左の出口',
   'Exit right': '右の出口',
-  'Keep left': '左側を進む',
-  'Keep right': '右側を進む',
+  'Keep left': '左方向に進む',
+  'Keep right': '右方向に進む',
   'Keep straight': 'そのまま直進',
   Merge: '合流',
   'Merge left': '左に合流',
@@ -918,7 +918,7 @@ const ja: Record<string, string> = {
   'Cad.': '回転',
   'Pwr.': '出力',
   'Alt.': '標高',
-  Clock: '時計',
+  Clock: '時刻',
   'Time of day': '時刻',
   Altitude: '標高',
   'Highest point': '最高地点',
@@ -1056,6 +1056,13 @@ const ja: Record<string, string> = {
     '含めるには、パネルの「注意」をタップしてください',
   'Surface, crossings and shoulders are printed once loaded on the map.':
     '路面、橋・トンネル等、路肩は、地図に読み込むと印刷されます。',
+  Experimental: '試験的',
+  'Auto (km)': '自動（km）',
+  'Auto (mi)': '自動（mi）',
+  'Auto (°C)': '自動（°C）',
+  'Auto (°F)': '自動（°F）',
+  Celsius: '摂氏（°C）',
+  Fahrenheit: '華氏（°F）',
 };
 const patterns: Words['patterns'] = [
   [/^Edit favorite: (.+)$/, (name) => `お気に入りを編集：${name}`],
@@ -1071,8 +1078,10 @@ const patterns: Words['patterns'] = [
     (n, taken, failed) =>
       [
         n && `お気に入りを${n}件元に戻しました。`,
-        taken && `元に戻せません。名前が使用中です：${taken}。`,
-        failed && `元に戻せません。保存に失敗しました：${failed}。`,
+        taken &&
+          `元に戻せません。名前が使用中です：${taken.replaceAll(', ', '、')}。`,
+        failed &&
+          `元に戻せません。保存に失敗しました：${failed.replaceAll(', ', '、')}。`,
       ]
         .filter(Boolean)
         .join(''),
@@ -1295,7 +1304,7 @@ const patterns: Words['patterns'] = [
   [
     /^Too many codes were requested\. Try again in (\d+)(s| min| h)\.$/,
     (n, unit) =>
-      `コードの請求が多すぎます。${wait(n, unit)}後にもう一度お試しください。`,
+      `コードの送信回数が多すぎます。${wait(n, unit)}後にもう一度お試しください。`,
   ],
   [
     /^Too many attempts\. Try again in (\d+)(s| min| h)\.$/,
@@ -1335,7 +1344,13 @@ const patterns: Words['patterns'] = [
   [
     /^(Route ready\. )?Off the road: (.*?)\.( The route uses the nearest road\.)?$/,
     (ready, p, nearest) =>
-      `${ready ? 'ルートの準備ができました。' : ''}道路から離れています：${p}。${nearest ? 'ルートは最寄りの道路を使います。' : ''}`,
+      `${ready ? 'ルートの準備ができました。' : ''}道路から離れています：${p
+        .replaceAll('point ', '地点')
+        .replace(/ \(([^)]*)\)/g, '（$1）')
+        .replaceAll(
+          ', ',
+          '、',
+        )}。${nearest ? 'ルートは最寄りの道路を使います。' : ''}`,
   ],
   [
     /^Route imported, without (\d+) points? of the file\. Edits recalculate only the changed sections\.$/,

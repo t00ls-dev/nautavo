@@ -24,7 +24,7 @@ const PLACES: Record<Language, string[]> = {
   'en-US': ['Plan', 'Saved', 'My account', 'Settings'],
   'pt-BR': ['Planejar', 'Salvos', 'Minha conta', 'Ajustes'],
   es: ['Planificar', 'Guardados', 'Mi cuenta', 'Ajustes'],
-  'ja-JP': ['計画', '保存済み', 'マイアカウント', '設定'],
+  'ja-JP': ['計画', '保存済み', 'アカウント', '設定'],
 };
 /** The pages of text beside them, in the rail or behind More. */
 const TEXT_PLACES: Record<Language, string[]> = {

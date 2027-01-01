@@ -6,7 +6,7 @@ import {
   type Route,
   type Step,
 } from '../../core';
-import { locale, t } from '../../i18n';
+import { labelled, locale, t } from '../../i18n';
 import {
   maneuverIcon,
   maneuverPositions,
@@ -107,7 +107,10 @@ function StepRow({
       className="step-item maneuver-link"
       title={whole}
       aria-controls="map"
-      aria-label={`${t('Show on map')}: ${place ? `${place} · ` : ''}${whole}`}
+      aria-label={labelled(
+        t('Show on map'),
+        `${place ? `${place} · ` : ''}${whole}`,
+      )}
       onClick={() => show(step.at!)}
     >
       {row}

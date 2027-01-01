@@ -11,7 +11,7 @@ import {
   type ElevationSource,
   type ProfilePoint,
 } from './elevation';
-import { ended, labelled, listed, t } from './i18n';
+import { ended, labelled, listed, space, t } from './i18n';
 import { icon, iconControl, type IconName } from './icons';
 import { ATTENTION_KINDS, type AttentionKind, type Stretch } from './attention';
 import {
@@ -272,7 +272,7 @@ export function setupPrint(deps: {
         at: at === null ? '' : along(at),
         icon: maneuverIcon(s),
         instruction: instruction ? t(instruction) : '',
-        road: nameless ? sign : [shortRoad, sign].filter(Boolean).join(', '),
+        road: nameless ? sign : listed([shortRoad, sign].filter(Boolean)),
         then: stepDistanceLabel(s.distance, units(), locale()),
         time: at === null ? '' : passage(at),
         point: s.kind === 'depart' || s.kind === 'arrive',
@@ -398,7 +398,10 @@ export function setupPrint(deps: {
       day: 'numeric',
       month: 'long',
     });
-    return `${day.charAt(0).toLocaleUpperCase(locale())}${day.slice(1)}, ${clock(start)}`;
+    return listed([
+      `${day.charAt(0).toLocaleUpperCase(locale())}${day.slice(1)}`,
+      clock(start),
+    ]);
   }
 
   function stats(size: PageSize) {
@@ -844,7 +847,7 @@ export function setupPrint(deps: {
     if (found?.length) {
       const parts = crossingTotals(found).map(({ kind, count, length }) => {
         const [one, many] = CROSSING_WORDS[kind];
-        const words = `${count} ${t(count === 1 ? one : many)}`;
+        const words = `${count}${space()}${t(count === 1 ? one : many)}`;
         return isStretch(kind)
           ? `${words} (${distanceLabel(length, units(), locale())})`
           : words;
@@ -894,7 +897,7 @@ export function setupPrint(deps: {
       out.push(
         ended(
           listed([
-            `${t('Times at the average speed of')} ${withUnit(speed, units() === 'imperial' ? 'mph' : 'km/h')}`,
+            `${t('Times at the average speed of')}${space()}${withUnit(speed, units() === 'imperial' ? 'mph' : 'km/h')}`,
             t('no stops'),
           ]),
         ),
@@ -1008,7 +1011,7 @@ export function setupPrint(deps: {
             text(
               'span',
               [
-                card.from ? `${card.wind}, ${t(card.from)}` : card.wind,
+                card.from ? listed([card.wind, t(card.from)]) : card.wind,
                 card.uv,
                 ...card.alerts,
               ]

@@ -4,11 +4,15 @@ import {
   askedLanguage,
   DEFAULT_LANGUAGE,
   detectLanguage,
+  ended,
+  getLanguage,
   isLanguage,
   KEPT_AHEAD,
+  labelled,
   type Language,
   languageQuery,
   languages,
+  listed,
   ofShortCode,
   otherParameters,
   pageQuery,
@@ -18,12 +22,14 @@ import {
   rememberLanguage,
   setLanguage,
   shortCode,
+  space,
+  speakLanguage,
   storedLanguage,
   t,
-  translatedLanguages,
   translate,
-  translateDocument,
   type TranslatedLanguage,
+  translatedLanguages,
+  translateDocument,
   withLanguage,
 } from '../src/i18n';
 import { PLACE } from '../src/page-text';
@@ -229,8 +235,8 @@ describe('the registry of languages', () => {
 /** Words one language alone shares with English. */
 const sameInOne: Record<TranslatedLanguage, string[]> = {
   // The saved routes and favorites file.
-  'pt-BR': ['Backup'],
-  es: ['General', 'Color'],
+  'pt-BR': ['Backup', 'Experimental'],
+  es: ['General', 'Color', 'Experimental'],
   'ja-JP': [],
 };
 
@@ -416,8 +422,6 @@ describe('translation coverage', () => {
     // Automatic units: the same short word in every language.
     'Auto (km)',
     'Auto (°C)',
-    // The navigation notice's tag: the same word in every language.
-    'Experimental',
     'km',
     'mi',
     'Celsius',
@@ -615,6 +619,12 @@ describe('in Spanish', () => {
 
 describe('in Japanese', () => {
   it.each([
+    ['Auto (km)', '自動（km）'],
+    ['Auto (°F)', '自動（°F）'],
+    [
+      'Off the road: point 3 (1,2 km), point 5 (800 m). The route uses the nearest road.',
+      '道路から離れています：地点3（1,2 km）、地点5（800 m）。ルートは最寄りの道路を使います。',
+    ],
     ['7 points', '7地点'],
     ['1 local road section · 0.8 km', '生活道路1区間 · 0.8 km'],
     ['3 local road sections · 6.2 km', '生活道路3区間 · 6.2 km'],
@@ -653,3 +663,17 @@ describe('in Japanese', () => {
     expect(translate(text, 'ja-JP')).toBe(own);
   });
 });
+
+it.each([
+  ['en-US', 'A: B, 2 C.'],
+  ['pt-BR', 'A: B, 2 C.'],
+  ['ja-JP', 'A：B、2C。'],
+] as const)(
+  'joins what is already translated with the marks of %s',
+  (language, joined) => {
+    const before = getLanguage();
+    speakLanguage(language);
+    expect(ended(labelled('A', listed(['B', `2${space()}C`])))).toBe(joined);
+    speakLanguage(before);
+  },
+);

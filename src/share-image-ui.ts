@@ -446,7 +446,7 @@ export function setupShareImage(deps: {
       if (!found || !limits || !shares) continue;
       bars.push({
         title: t(found.label),
-        note: `${t('time in each band')}, ${found.unit}`,
+        note: listed([t('time in each band'), found.unit]),
         colors,
         shares,
         labels: ZONES.map((_, i) =>

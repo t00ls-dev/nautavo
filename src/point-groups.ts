@@ -1,5 +1,5 @@
 import type { Coord } from './core';
-import { t } from './i18n';
+import { labelled, listed, t } from './i18n';
 import type { Arranger } from './map-arranger';
 import {
   DOT_FROM,
@@ -100,7 +100,10 @@ export function setupPointGroups(
   }
   /** What it shows first, so voice control finds it, then its points. */
   const labelOf = ({ label }: PinGroup, members: PointPin[]) =>
-    `${label}, ${t(`${members.length} points close together`)}: ${members.map(({ title }) => t(title)).join(', ')}`;
+    labelled(
+      listed([label, t(`${members.length} points close together`)]),
+      listed(members.map(({ title }) => t(title))),
+    );
   function make(group: PinGroup, pins: PointPin[], made: string): Shared {
     const members = group.members.map((i) => pins[i]);
     const pin = document.createElement('b');

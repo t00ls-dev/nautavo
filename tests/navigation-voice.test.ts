@@ -175,7 +175,7 @@ describe('voice announcements', () => {
       'In 1.5 kilometers, you will arrive.',
       '1.5キロメートル先、目的地に到着します。',
     ],
-    ['In 1 kilometers, keep left.', '1キロメートル先、左側を進みます。'],
+    ['In 1 kilometers, keep left.', '1キロメートル先、左方向に進みます。'],
     ['Turn left now.', 'ここで、左折します。'],
     ['Sharp right now.', 'ここで、大きく右折します。'],
     ['Slight left now.', 'ここで、斜め左方向に進みます。'],
