@@ -4,9 +4,9 @@ export const home: Record<string, string> = {
   'Skip to content': 'Zum Inhalt springen',
   'Plan a route': 'Route planen',
   'See the whole route before you leave':
-    'Sieh die ganze Route, bevor du losfährst',
+    'Sieh dir die ganze Route an, bevor du losfährst',
   'Plan your way on the map and know the climbs, the weather and the road conditions beforehand.':
-    'Plane deinen Weg auf der Karte und kenne Anstiege, Wetter und Straßenzustand schon vorher.',
+    'Plane deinen Weg auf der Karte und informiere dich vorab über Anstiege, Wetter und Straßenzustand.',
   'See an example': 'Beispiel ansehen',
   'Fictional place: station to lighthouse, 20.8 mi':
     'Fiktiver Ort: vom Bahnhof zum Leuchtturm, 33,5 km',
@@ -21,7 +21,7 @@ export const home: Record<string, string> = {
     'Sieh, wo sie liegen und wie steil sie werden, damit du dich vorbereiten kannst.',
   Weather: 'Wetter',
   'Rain, wind and temperature at the time you pass each place.':
-    'Regen, Wind und Temperatur zu der Zeit, zu der du jeden Ort passierst.',
+    'Regen, Wind und Temperatur zu deiner Durchfahrtszeit an jedem Ort.',
   Roads: 'Straßen',
   'Know where there are unpaved, very steep or dark stretches.':
     'Erkenne unbefestigte, sehr steile oder dunkle Abschnitte.',
@@ -40,10 +40,10 @@ export const home: Record<string, string> = {
   'Also in Nautavo': 'Auch in Nautavo',
   'Start from a route you have': 'Beginne mit einer vorhandenen Route',
   'Open the file you received or recorded and check the way and the climbs.':
-    'Öffne die erhaltene oder aufgezeichnete Datei und prüfe den Weg und die Anstiege.',
+    'Öffne die Datei, die du bekommen oder aufgenommen hast, und prüfe den Weg und die Anstiege.',
   'Look back at how it went': 'Sieh dir an, wie es war',
   'Replay a recorded activity on the map, from start to finish.':
-    'Spiele eine aufgezeichnete Aktivität auf der Karte ab, vom Anfang bis zum Ende.',
+    'Spiele deine Aktivität auf der Karte ab, vom Anfang bis zum Ende.',
   'Keep it for next time': 'Behalte sie für das nächste Mal',
   'Save routes and favorite places, and use an account to take them to your other devices.':
     'Speichere Routen und Lieblingsorte und nimm sie mit einem Konto auf deine anderen Geräte mit.',

@@ -14,7 +14,7 @@ test('the home works without JavaScript in the language of its address and links
       ['en-US', 'See the whole route before you leave'],
       ['pt-BR', 'Veja a rota inteira antes de sair'],
       ['es', 'Mira toda la ruta antes de salir'],
-      ['de-DE', 'Sieh die ganze Route, bevor du losfährst'],
+      ['de-DE', 'Sieh dir die ganze Route an, bevor du losfährst'],
     ] as const) {
       const query = languageQuery(language);
       await page.goto(previewBase + query);

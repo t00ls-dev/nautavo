@@ -190,6 +190,11 @@ describe('voice announcements', () => {
       'In 90 Metern erreichst du Zwischenstopp 2.',
     ],
     [
+      'In 90 meters, you reach Stop.',
+      'In 90 Metern erreichst du einen Zwischenstopp.',
+    ],
+    ['In 200 meters, take the ferry.', 'In 200 Metern die Fähre nehmen.'],
+    [
       'In 90 meters, you reach Return to start.',
       'In 90 Metern erreichst du wieder den Start.',
     ],

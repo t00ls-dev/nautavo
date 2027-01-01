@@ -54,7 +54,7 @@ const de: Record<string, string> = {
     'Was Nautavo auf deinem Gerät und in deinem Konto speichert, was es an Routing-, Such-, Wetter- und Kartendienste sendet und wie Besuche gezählt werden.',
   'Nautavo: Terms of Use': 'Nautavo: Nutzungsbedingungen',
   'The terms for using Nautavo: a route planner offered as it is, the account and its sync, map data and services, and the traffic rules on the way.':
-    'Die Bedingungen für Nautavo: ein Routenplaner, wie er ist, das Konto und seine Synchronisierung, Kartendaten und Dienste und die Verkehrsregeln unterwegs.',
+    'Die Bedingungen für Nautavo: Nutzung ohne Gewähr, das Konto und seine Synchronisierung, Kartendaten und Dienste und die Verkehrsregeln unterwegs.',
   Navigate: 'Navigieren',
   'Start navigation': 'Navigation starten',
   'End navigation': 'Navigation beenden',
@@ -93,7 +93,7 @@ const de: Record<string, string> = {
   'Compass imprecise. Move the phone in a figure 8.':
     'Kompass ungenau. Bewege das Handy in Form einer 8.',
   'This browser cannot draw the map. The panel still plans and exports the route.':
-    'Dieser Browser kann die Karte nicht zeichnen. Im Bedienfeld lässt sich die Route weiter planen und exportieren.',
+    'Dieser Browser kann die Karte nicht zeichnen. Im Routenbereich lässt sich die Route weiter planen und exportieren.',
   'The map could not be loaded. The route still shows.':
     'Die Karte konnte nicht geladen werden. Die Route wird trotzdem angezeigt.',
   'Terrain Tiles by Mapzen on AWS Open Data':
@@ -119,8 +119,8 @@ const de: Record<string, string> = {
   Development: 'Entwicklung',
   Build: 'Build',
   'Show Turnstile while it checks': 'Turnstile während der Prüfung anzeigen',
-  'Voice on': 'Ton ein',
-  'Voice off': 'Ton aus',
+  'Voice on': 'Sprachansagen ein',
+  'Voice off': 'Sprachansagen aus',
   'Upcoming turns': 'Nächste Anweisungen',
   Now: 'Jetzt',
   'Place or coordinates': 'Ort oder Koordinaten',
@@ -233,7 +233,7 @@ const de: Record<string, string> = {
     'Wähle eine Abfahrt, um das Wetter entlang der Route zu sehen.',
   'Choose a departure date and time.': 'Wähle Datum und Uhrzeit der Abfahrt.',
   'Departure and arrival, including the weather margin, must fit within the 16-day forecast.':
-    'Abfahrt und Ankunft müssen samt Wetterspielraum in der 16-Tage-Vorhersage liegen.',
+    'Abfahrt und Ankunft müssen, mit etwas Puffer für das Wetter, in der 16-Tage-Vorhersage liegen.',
   'Calculate or import a route first.':
     'Berechne oder importiere zuerst eine Route.',
   'Weather service returned an invalid response.':
@@ -263,7 +263,7 @@ const de: Record<string, string> = {
   'Freezing fog': 'Gefrierender Nebel',
   'Light drizzle': 'Leichter Nieselregen',
   'Moderate drizzle': 'Mäßiger Nieselregen',
-  'Dense drizzle': 'Dichter Nieselregen',
+  'Dense drizzle': 'Starker Nieselregen',
   'Freezing drizzle': 'Gefrierender Nieselregen',
   'Light rain': 'Leichter Regen',
   'Moderate rain': 'Mäßiger Regen',
@@ -572,7 +572,7 @@ const de: Record<string, string> = {
   'Zoom out': 'Verkleinern',
   'Plan your route': 'Plane deine Route',
   Points: 'Punkte',
-  'Add stop': 'Zwischenstopp hinzufügen',
+  'Add stop': 'Stopp hinzufügen',
   Reverse: 'Umkehren',
   'Starting point': 'Startpunkt',
   'Choose on map': 'Auf der Karte wählen',
@@ -581,7 +581,7 @@ const de: Record<string, string> = {
   'Drag to add a stop': 'Ziehen, um einen Zwischenstopp einzufügen',
   'Add a stop here': 'Hier Zwischenstopp einfügen',
   'Remove start': 'Start entfernen',
-  'Remove stop': 'Zwischenstopp entfernen',
+  'Remove stop': 'Stopp entfernen',
   'Remove destination': 'Ziel entfernen',
   'Move point': 'Punkt verschieben',
   'Drag here to remove': 'Zum Entfernen hierher ziehen',
@@ -652,13 +652,13 @@ const de: Record<string, string> = {
   'Directions unavailable. Try again later.':
     'Anweisungen nicht verfügbar. Versuche es später erneut.',
   'Highlighted roads are local sections to review.':
-    'Hervorgehobene Straßen sind lokale Abschnitte, die du prüfen solltest.',
+    'Hervorgehoben sind Abschnitte auf kleinen Straßen, die du prüfen solltest.',
   'Import GPX, FIT or TCX': 'GPX, FIT oder TCX importieren',
   'Route points': 'Routenpunkte',
   'Round trip': 'Hin und zurück',
   'Trip options': 'Fahrtoptionen',
   'More actions': 'Weitere Aktionen',
-  'Route summary': 'Routenübersicht',
+  'Route summary': 'Zusammenfassung der Route',
   'Route details': 'Routendetails',
   "What's new": 'Neuigkeiten',
   Import: 'Importieren',
@@ -755,7 +755,7 @@ const de: Record<string, string> = {
   'Exit right': 'Ausfahrt rechts',
   'Keep left': 'Links halten',
   'Keep right': 'Rechts halten',
-  'Keep straight': 'Geradeaus halten',
+  'Keep straight': 'Geradeaus weiterfahren',
   Merge: 'Einfädeln',
   'Merge left': 'Links einfädeln',
   'Merge right': 'Rechts einfädeln',
@@ -830,7 +830,7 @@ const de: Record<string, string> = {
   Sunrise: 'Sonnenaufgang',
   Sunset: 'Sonnenuntergang',
   Distance: 'Distanz',
-  Time: 'Dauer',
+  Time: 'Zeit',
   Arrival: 'Ankunft',
   Start: 'Start',
   Destination: 'Ziel',
@@ -1003,12 +1003,12 @@ const de: Record<string, string> = {
   'No crossing mapped on this route.':
     'Auf dieser Route ist keine Querung eingetragen.',
   Attention: 'Achtung',
-  'Steep grade (8%+)': 'Starke Steigung (8%+)',
+  'Steep grade (8%+)': 'Steiler Abschnitt (8%+)',
   'No surface data': 'Keine Belagsdaten',
   'Grades not checked: elevation unavailable.':
     'Steigungen nicht geprüft: Höhe nicht verfügbar.',
   'Steep grades, unpaved roads and the dark':
-    'Starke Steigungen, unbefestigte Straßen und Dunkelheit',
+    'Steile Abschnitte, unbefestigte Straßen und Dunkelheit',
   'No steep, unpaved or dark stretch on this route.':
     'Kein steiler, unbefestigter oder dunkler Abschnitt auf dieser Route.',
   'No steep or unpaved stretch on this route.':
@@ -1028,8 +1028,9 @@ const de: Record<string, string> = {
     'Querungen sind für eine so lange Route nicht verfügbar.',
   'No connection. The shoulders will load when the connection returns.':
     'Keine Verbindung. Die Seitenstreifen werden geladen, sobald die Verbindung wieder da ist.',
-  'A booklet or pocket book, as a PDF': 'Ein Heft oder Taschenbuch als PDF',
-  'Open Elevation to include it': 'Öffne Höhe, um es aufzunehmen',
+  'A booklet or pocket book, as a PDF':
+    'Als Heft oder im Taschenformat, als PDF',
+  'Open Elevation to include it': 'Öffne Höhe, um sie aufzunehmen',
   'Scan to open the route': 'Scannen, um die Route zu öffnen',
   sunset: 'Sonnenuntergang',
   'from North': 'aus Nord',
@@ -1059,9 +1060,10 @@ const de: Record<string, string> = {
   'Grades not loaded.': 'Steigungen nicht geladen.',
   'Surface not loaded.': 'Belag nicht geladen.',
   'Tap Attention in the panel to include it':
-    'Tippe im Routenbereich auf Achtung, um es aufzunehmen',
+    'Tippe im Routenbereich auf Achtung, um die Abschnitte aufzunehmen',
   'Surface, crossings and shoulders are printed once loaded on the map.':
     'Belag, Querungen und Seitenstreifen werden gedruckt, sobald sie auf der Karte geladen sind.',
+  Experimental: 'Experimentell',
 };
 const patterns: Words['patterns'] = [
   [/^Edit favorite: (.+)$/, (name) => `Favorit bearbeiten: ${name}`],
@@ -1177,11 +1179,11 @@ const patterns: Words['patterns'] = [
   [
     /^(Steep|Unpaved) (in|for) ([\d.,].*)$/,
     (kind, when, distance) =>
-      `${kind === 'Steep' ? 'Starke Steigung' : 'Unbefestigt'} ${when === 'in' ? 'in' : 'auf'} ${distance}`,
+      `${kind === 'Steep' ? 'Steil' : 'Unbefestigt'} ${when === 'in' ? 'in' : 'auf'} ${distance}`,
   ],
   [
     /^(\d+) steep grades?$/,
-    (n) => `${n} ${n === '1' ? 'starke Steigung' : 'starke Steigungen'}`,
+    (n) => `${n} ${n === '1' ? 'steiler Abschnitt' : 'steile Abschnitte'}`,
   ],
   [/^([\d.,].*) unpaved$/, (distance) => `${distance} unbefestigt`],
   [
@@ -1332,13 +1334,14 @@ const patterns: Words['patterns'] = [
   [/^(\d) of (\d)$/, (a, b) => `${a} von ${b}`],
   [
     /^We sent a code to (.+)\. It is valid for 10 minutes\.$/,
-    (email) => `Wir haben einen Code an ${email} gesendet. Er gilt 10 Minuten.`,
+    (email) =>
+      `Wir haben einen Code an ${email} gesendet. Er ist 10 Minuten gültig.`,
   ],
   [/^Climbs \((\d+)\)$/, (n) => `Anstiege (${n})`],
   [/^Roundabout, exit (\d+)$/, (n) => `Kreisverkehr, ${n}. Ausfahrt`],
   [
     /^Weather sampled at (\d+) of (\d+) stops\.$/,
-    (a, b) => `Wetter an ${a} von ${b} Zwischenstopps geprüft.`,
+    (a, b) => `Wetter an ${a} von ${b} Routenpunkten geprüft.`,
   ],
   [/^Point (\d+)$/, (n) => `Punkt ${n}`],
   [
@@ -1362,7 +1365,7 @@ const patterns: Words['patterns'] = [
   [
     /^(Route ready\. )?Off the road: (.*?)\.( The route uses the nearest road\.)?$/,
     (ready, p, nearest) =>
-      `${ready ? 'Route bereit. ' : ''}Abseits der Straße: ${p}.${nearest ? ' Die Route nutzt die nächstgelegene Straße.' : ''}`,
+      `${ready ? 'Route bereit. ' : ''}Abseits der Straße: ${p.replaceAll('point ', 'Punkt ')}.${nearest ? ' Die Route nutzt die nächstgelegene Straße.' : ''}`,
   ],
   [
     /^Route imported, without (\d+) points? of the file\. Edits recalculate only the changed sections\.$/,
@@ -1429,9 +1432,9 @@ function spokenDistance(distance: string): string {
 }
 /** What a spoken arrival reaches, with the article of what the app named. */
 function spokenStop(stop: string): string {
-  return stop === 'Return to start'
-    ? 'wieder den Start'
-    : translate(stop, 'de-DE');
+  if (stop === 'Return to start') return 'wieder den Start';
+  if (stop === 'Stop') return 'einen Zwischenstopp';
+  return translate(stop, 'de-DE');
 }
 const ORDINALS = [
   'erste',
@@ -1455,6 +1458,7 @@ function spokenInstruction(instruction: string): string {
     .replace(/^Geradeaus$/, 'geradeaus weiterfahren')
     .replace(/^(Links|Rechts)$/, (_, side: string) => `${side} abbiegen`)
     .replace(/^(Auffahrt|Ausfahrt)\b(.*)$/, 'die $1$2 nehmen')
+    .replace(/^Fähre nehmen$/, 'die Fähre nehmen')
     .replace(/^Kreisverkehr$/, 'in den Kreisverkehr fahren')
     .replace(/^Kreisverkehr verlassen$/, 'den Kreisverkehr verlassen')
     .replace(

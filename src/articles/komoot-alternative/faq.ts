@@ -102,7 +102,7 @@ export const faq: Faq = {
     {
       question: 'Ist Nautavo eine Alternative zu Komoot?',
       answer:
-        'Zum Planen ja: Es erstellt Routen auf echten Straßen, importiert GPX, FIT und TCX, exportiert GPX, TCX und FIT und zeigt Wetter, Höhe, Belag und Querungen unterwegs. Für Navigation mit Stimme und Offline-Karten ist die Komoot-App die bessere Wahl.',
+        'Zum Planen ja: Es erstellt Routen auf echten Straßen, importiert GPX, FIT und TCX, exportiert GPX, TCX und FIT und zeigt Wetter, Höhe, Belag und Querungen unterwegs. Für Navigation mit Sprachansagen und Offline-Karten ist die Komoot-App die bessere Wahl.',
     },
     {
       question: 'Wie bringe ich meine Routen von Komoot zu Nautavo?',
@@ -127,7 +127,7 @@ export const faq: Faq = {
     {
       question: 'Funktioniert Nautavo offline?',
       answer:
-        'Nein. Nautavo braucht zum Öffnen eine Verbindung. Eine bereits geöffnete Seite behält deine gespeicherten Routen, und was das Netz braucht, wird wieder geladen, sobald die Verbindung zurück ist.',
+        'Nein. Nautavo braucht zum Öffnen eine Verbindung. Eine bereits geöffnete Seite behält deine gespeicherten Routen, und alles, was eine Verbindung braucht, wird wieder geladen, sobald sie zurück ist.',
     },
   ],
 };

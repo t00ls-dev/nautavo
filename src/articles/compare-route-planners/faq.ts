@@ -87,12 +87,12 @@ export const faq: Faq = {
     {
       question: 'Welcher Routenplaner ist der beste?',
       answer:
-        'Das hängt davon ab, was du brauchst. Um im Browser zu planen, Wetter, Höhe, Belag und Querungen entlang der Route zu sehen und sie als Datei, Ausdruck oder Link mitzunehmen: Nautavo. Für Navigation mit Stimme und Offline-Karten: Komoot oder Ride with GPS. Für Training und einen sozialen Feed: Strava. Für viele Bearbeitungswerkzeuge auf einer Website: Plotaroute.',
+        'Das hängt davon ab, was du brauchst. Um im Browser zu planen, Wetter, Höhe, Belag und Querungen entlang der Route zu sehen und sie als Datei, Ausdruck oder Link mitzunehmen: Nautavo. Für Navigation mit Sprachansagen und Offline-Karten: Komoot oder Ride with GPS. Für Training und einen sozialen Feed: Strava. Für viele Bearbeitungswerkzeuge auf einer Website: Plotaroute.',
     },
     {
       question: 'Welche zeigen das Wetter entlang der Route?',
       answer:
-        'Nautavo zeigt die Vorhersage zu der Zeit, zu der du jeden Ort passierst, und Komoot zeigt das Wetter entlang der Route. Ride with GPS zeigt Windvorhersagen und Wetterwarnungen für eine Route, und Plotaroute zeigt eine Vorhersage für einen Ort.',
+        'Nautavo zeigt die Vorhersage zu deiner Durchfahrtszeit an jedem Ort, und Komoot zeigt das Wetter entlang der Route. Ride with GPS zeigt Windvorhersagen und Wetterwarnungen für eine Route, und Plotaroute zeigt eine Vorhersage für einen Ort.',
     },
     {
       question: 'Welche Routenplaner exportieren GPX?',

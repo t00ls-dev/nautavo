@@ -117,7 +117,7 @@ export const faq: Faq = {
     {
       question: 'Zeigt es den Wind entlang der Route?',
       answer:
-        'Ja. Jede Wetterkarte vergleicht den vorhergesagten Wind mit deiner Richtung an diesem Ort und zu dieser Stunde und nennt Gegenwind, Rückenwind oder Seitenwind.',
+        'Ja. Jede Karte unter Wetter vergleicht den vorhergesagten Wind mit deiner Richtung an diesem Ort und zu dieser Stunde und nennt Gegenwind, Rückenwind oder Seitenwind.',
     },
     {
       question: 'Kann ich die Route an meinen Fahrradcomputer senden?',
