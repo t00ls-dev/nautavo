@@ -29,28 +29,26 @@ const rememberAutoReroute = (on: boolean) =>
 
 /**
  * The code the browser speaks `language` by: that of a voice this device has,
- * in the variant the person uses (`wanted`, the device's languages in order),
- * then in the interface's own. Without one, the interface's own code, and the
- * browser decides. Only what is heard changes, never the words.
+ * in the first variant of it among the device's languages (`wanted`, in
+ * order). The interface's own, where it comes before or none has a voice, and
+ * the browser decides. Only what is heard changes, never the words.
  */
 export function spokenLanguage(
   language: Language,
   wanted: readonly string[],
   voices: readonly Pick<SpeechSynthesisVoice, 'lang' | 'localService'>[],
 ): string {
-  // Android writes "pt_BR". A remote voice would be given the text: the
-  // browser may choose one, as it always could, but nothing here asks for it.
-  const spoken = voices
-    .filter(({ localService }) => localService)
-    .map(({ lang }) => lang.replaceAll('_', '-'));
-  const own = [...wanted, language].filter(
-    (code) => baseOf(code) === baseOf(language),
-  );
-  for (const code of own) {
-    const voice = spoken.find(
-      (lang) => lang.toLowerCase() === code.toLowerCase(),
+  for (const code of wanted) {
+    if (baseOf(code) !== baseOf(language)) continue;
+    if (code === language) break;
+    // A remote voice would be given the text: the browser may choose one, as
+    // it always could, but nothing here asks for it. Android writes "pt_PT".
+    const voice = voices.find(
+      ({ lang, localService }) =>
+        localService &&
+        lang.replaceAll('_', '-').toLowerCase() === code.toLowerCase(),
     );
-    if (voice) return voice;
+    if (voice) return code;
   }
   return language;
 }
@@ -92,6 +90,11 @@ export function navigationSwitches(deps: { screen: HTMLDialogElement }) {
     );
     speechSynthesis.speak(utterance);
   }
+  /** Asks for the voices before the first words, as some browsers only then
+   * start to load them: every phrase then has the same one. */
+  function loadVoices() {
+    if ('speechSynthesis' in window) speechSynthesis.getVoices();
+  }
   function silence() {
     if ('speechSynthesis' in window) speechSynthesis.cancel();
   }
@@ -102,6 +105,7 @@ export function navigationSwitches(deps: { screen: HTMLDialogElement }) {
     voiceButton = $<HTMLButtonElement>('nav-voice');
   let voiceOn = voiceWanted();
   const showVoice = () => {
+    if (voiceOn) loadVoices();
     voiceNotice.checked = voiceSetting.checked = voiceOn;
     iconControl(
       voiceButton,
@@ -148,6 +152,7 @@ export function navigationSwitches(deps: { screen: HTMLDialogElement }) {
     syncNotice() {
       autoNotice.checked = autoReroute;
       voiceNotice.checked = voiceOn;
+      loadVoices();
     },
     /** What was changed in the start notice counts from here on: until then
      * it is only on the notice, so closing it leaves every choice as it was. */

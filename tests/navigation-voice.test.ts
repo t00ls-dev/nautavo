@@ -214,6 +214,9 @@ describe('the variant the voice speaks', () => {
     ['en-US', ['en-GB', 'en-US'], voices('en-US', 'en-GB'), 'en-GB'],
     ['es', ['ca-ES', 'es-MX'], voices('es-ES', 'es-MX'), 'es-MX'],
     ['pt-BR', ['pt-PT'], voices('pt_BR', 'pt_PT'), 'pt-PT'],
+    // The interface's, where the person has it first, with a voice or not.
+    ['pt-BR', ['pt-BR', 'pt-PT'], voices('pt-PT'), 'pt-BR'],
+    ['en-US', ['en-US', 'en-GB'], voices('en-GB'), 'en-US'],
     // One it has no voice for leaves the interface's.
     ['pt-BR', ['pt-PT'], voices('pt_BR', 'en_US'), 'pt-BR'],
     // Another language of the device is never spoken.

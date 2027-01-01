@@ -2527,11 +2527,17 @@ test.describe('phone navigation', () => {
     await page.addInitScript((voices) => {
       const said: string[][] = [];
       (window as unknown as { said: string[][] }).said = said;
+      let asked = false;
       Object.defineProperty(window, 'speechSynthesis', {
         value: {
           speak: (u: SpeechSynthesisUtterance) => said.push([u.text, u.lang]),
           cancel: () => undefined,
-          getVoices: () => voices,
+          // Chrome only then starts to load them.
+          getVoices: () => {
+            const loaded = asked ? voices : [];
+            asked = true;
+            return loaded;
+          },
         },
       });
     }, voices);
