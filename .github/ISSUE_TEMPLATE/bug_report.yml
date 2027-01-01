@@ -65,6 +65,7 @@ body:
         - English
         - Português
         - Español
+        - Deutsch
     validations:
       required: true
   - type: input

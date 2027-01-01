@@ -24,4 +24,10 @@ export const NOT_FOUND: Record<
     text: 'Esta dirección no existe o está mal escrita.',
     back: 'Planificar una ruta',
   },
+  'de-DE': {
+    title: 'Nautavo: Seite nicht gefunden',
+    heading: 'Seite nicht gefunden',
+    text: 'Diese Adresse gibt es nicht, oder sie enthält einen Tippfehler.',
+    back: 'Route planen',
+  },
 };

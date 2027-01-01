@@ -98,4 +98,36 @@ export const faq: Faq = {
         'Sí, con Navegar, que por ahora es experimental: funciona en el navegador y necesita la pantalla encendida y la pestaña abierta. Para recorridos largos, exporta la ruta a una app de navegación.',
     },
   ],
+  'de-DE': [
+    {
+      question: 'Kann Nautavo eine Radroute planen?',
+      answer:
+        'Ja. Es plant Routen auf Straßen nach den Verkehrsregeln, mit Zeiten nach dem eingestellten Durchschnittstempo. Auf Radwegen oder Pfaden plant es nicht; dafür importiere einen anderswo gezeichneten GPX-Track, und Nautavo behält seine Form.',
+    },
+    {
+      question: 'Wie vermeide ich unbefestigte Straßen?',
+      answer:
+        'Lass Unbefestigte Straßen meiden eingeschaltet, wie es anfangs ist. Es fordert eine Route ohne die in OpenStreetMap eingetragenen unbefestigten Straßen an; wenn dieser Router ausfällt, kann die Route sie nutzen, und die Zeile Achtung sagt es. Die Farbe Belag zeigt, was entlang der Route übrig bleibt.',
+    },
+    {
+      question: 'Wie sehe ich die Anstiege einer Route?',
+      answer:
+        'Öffne Höhe für das Profil und die Anstiege oder wähle die Farbe Steigung unter Ebenen und Analysen, um sie auf der Linie der Route zu sehen.',
+    },
+    {
+      question: 'Zeigt es den Wind entlang der Route?',
+      answer:
+        'Ja. Jede Wetterkarte vergleicht den vorhergesagten Wind mit deiner Richtung an diesem Ort und zu dieser Stunde und nennt Gegenwind, Rückenwind oder Seitenwind.',
+    },
+    {
+      question: 'Kann ich die Route an meinen Fahrradcomputer senden?',
+      answer:
+        'Ja. Exportiere eine TCX- oder FIT-Strecke mit einem Streckenpunkt an jeder Abbiegung oder GPX mit dem vollständigen Track und lade die Datei auf das Gerät.',
+    },
+    {
+      question: 'Kann ich der Route auf dem Handy folgen?',
+      answer:
+        'Ja, mit Navigieren, das derzeit experimentell ist: Es läuft im Browser, und der Bildschirm muss an und der Tab offen sein. Für lange Fahrten exportiere die Route in eine Navigations-App.',
+    },
+  ],
 };

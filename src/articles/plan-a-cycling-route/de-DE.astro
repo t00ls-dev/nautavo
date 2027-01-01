@@ -1,0 +1,109 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="de-DE" id="cycling-de">
+  <h1>So planst du eine Radroute</h1>
+  <p>
+    Nautavo plant eine Route auf echten Straßen und zeigt, was dich unterwegs
+    erwartet: das Wetter zu der Zeit, zu der du jeden Ort passierst, die
+    Anstiege, den Belag und die Querungen. Diese Anleitung führt durch die
+    Planung einer Radroute, vom ersten Punkt bis zur Datei auf deinem
+    Fahrradcomputer. Zur Datei selbst siehe
+    <a href="./create-a-gpx-file" data-page-link
+      >So erstellst du eine GPX-Datei</a
+    >.
+  </p>
+  <h2>Route planen</h2>
+  <p>
+    Öffne <a href="./plan" data-page-link>Nautavo</a> und gib Start und Ziel
+    ein: eine Adresse, Breite und Länge oder einen Punkt auf der Karte. Füge
+    Zwischenstopps hinzu, wo die Fahrt entlangführen muss, zieh die Linie der
+    Route, damit sie eine andere Straße nimmt, und zieh die Punkte in der Liste,
+    um ihre Reihenfolge zu ändern. Hin und zurück führt die Route zurück zum
+    Start, und Umkehren kehrt ihre Richtung um. Die Route wird nach jeder
+    Änderung neu berechnet.
+  </p>
+  <h2>Straßenvorlieben wählen</h2>
+  <p>
+    Zwei Optionen formen die Route, und beide sind anfangs eingeschaltet.
+    Hauptstraßen bevorzugen führt über große Straßen und kennzeichnet die
+    verbleibenden lokalen Abschnitte ab 500 m; ausgeschaltet wird die Route
+    nicht mehr dorthin gelenkt. Unbefestigte Straßen meiden lässt die in
+    OpenStreetMap eingetragenen unbefestigten Straßen weg, auch wenn Start und
+    Ende noch an einer liegen können; wird die Route dadurch viel länger, nennt
+    ein Hinweis, um wie viel. Beide sind Vorlieben, keine Garantien.
+  </p>
+  <p>
+    Nautavo plant auf Straßen und folgt den Verkehrsregeln; es plant nicht auf
+    Radwegen oder Pfaden. Für eine Route dort importiere einen anderswo
+    gezeichneten GPX-Track: Nautavo behält seine Form.
+  </p>
+  <h2>Tempo und Abfahrt einstellen</h2>
+  <p>
+    Die Zeiten entlang der Route ergeben sich aus dem eingestellten
+    Durchschnittstempo, sodass die Ankunft und die Zeit an jedem Ort zu deinem
+    Tempo passen. Die Abfahrt beginnt zur nächsten vollen oder halben Stunde und
+    rückt von selbst vor; wähle Datum und Uhrzeit, um eine Fahrt an einem
+    anderen Tag zu planen, bis zu 16 Tage im Voraus.
+  </p>
+  <h2>Das Wetter zur Durchfahrtszeit prüfen</h2>
+  <p>
+    Wetter prüft die Route in regelmäßigen Abständen und zeigt die Vorhersage
+    jedes Orts für die Stunde, in der du ihn erreichst: die Bedingungen, die
+    Temperatur, den Regen und den Wind. Der Wind wird mit deiner Richtung dort
+    verglichen, sodass jede Karte Gegenwind, Rückenwind oder Seitenwind nennt.
+    Karten werden gelb, orange oder rot bei Risiken wie starkem Regen, Gewitter,
+    starken Böen, Eis oder extremer Hitze. Liegt ein Teil der Fahrt im Dunkeln,
+    sagt das ein Hinweis unter der Fahrtzeile, und die Farbe Tageslicht zeigt,
+    welche Abschnitte es sind.
+  </p>
+  <h2>Höhe und Anstiege prüfen</h2>
+  <p>
+    Höhe zeigt das Profil der Route und die Anstiege, die es findet. Die Farbe
+    Steigung unter Ebenen und Analysen färbt die Route selbst: grau für flache
+    Abschnitte unter 3&nbsp;%, orange für Anstiege von 3 bis 8&nbsp;%, rot für
+    steilere und blau für Gefälle. Eine Datei mit aufgezeichneter Höhe verwendet
+    diese direkt.
+  </p>
+  <h2>Belag und Querungen prüfen</h2>
+  <p>
+    Die Farbe Belag färbt die Route nach Straßenbelag, mit dem Anteil jedes
+    Belags in der Legende. Die Daten stammen aus OpenStreetMap: Wo für eine
+    Straße kein Belag eingetragen ist, gelten gewöhnliche Straßen als befestigt,
+    daher kann ein als befestigt gezeigter Abschnitt trotzdem unbefestigt sein.
+    Die Farbe Querungen zeigt Brücken, Tunnel und Fähren entlang der Route sowie
+    Mautstellen, Tore und Grenzkontrollen als Symbole auf der Linie.
+  </p>
+  <h2>Die Route mitnehmen</h2>
+  <ul>
+    <li>
+      Exportiere den vollständigen Track als GPX oder eine TCX- oder FIT-Strecke
+      mit einem Streckenpunkt an jeder Abbiegung für einen Fahrradcomputer oder
+      eine Uhr.
+    </li>
+    <li>
+      Route drucken erstellt ein PDF-Heft für A4-Papier mit Karte, Profil,
+      Anweisungen Schritt für Schritt und Wetter.
+    </li>
+    <li>
+      Link kopieren schickt die Route an andere, und Bild der Route zeichnet sie
+      für soziale Medien.
+    </li>
+    <li>Speichern behält sie unter einem Namen auf diesem Gerät.</li>
+    <li>
+      Navigieren folgt der Route auf dem Handy. Es ist derzeit experimentell: Es
+      läuft im Browser, und der Bildschirm muss an und der Tab offen sein.
+    </li>
+  </ul>
+  <p>
+    Die <a href="./help" data-page-link>Hilfe</a> erklärt jeden Teil, und
+    <a href="./compare-route-planners" data-page-link
+      >Routenplaner im Vergleich</a
+    >
+    zeigt, wie sich Nautavo neben anderen Apps einordnet.
+  </p>
+  <h2>Häufige Fragen</h2>
+  <Faq questions={faq['de-DE']} />
+</article>

@@ -11,6 +11,7 @@ import {
   isTranslated,
   type TranslatedLanguage,
 } from '../languages';
+import { home as deDE } from '../translations/de-DE/home';
 import { home as es } from '../translations/es/home';
 import { home as ptBR } from '../translations/pt-BR/home';
 
@@ -19,6 +20,7 @@ import { home as ptBR } from '../translations/pt-BR/home';
 const words: Record<TranslatedLanguage, Record<string, string>> = {
   'pt-BR': ptBR,
   es,
+  'de-DE': deDE,
 };
 /** Another than the default at src/pages/languages/. */
 const asked = Astro.params.language;
