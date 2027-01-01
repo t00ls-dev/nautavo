@@ -20,7 +20,7 @@ const it: Record<string, string> = {
     'Pianifica percorsi su strade reali, importa GPX, FIT o TCX, rivedi attività, controlla meteo, altitudine e fondo, poi stampa, condividi o scarica il GPX.',
   'Nautavo: Route Planner': 'Nautavo: Pianificatore di percorsi',
   'Nautavo: Saved': 'Nautavo: Salvati',
-  'Nautavo: My account': 'Nautavo: Il mio account',
+  'Nautavo: My account': 'Nautavo: Account',
   'Nautavo: Settings': 'Nautavo: Impostazioni',
   'Nautavo: Route Planning & GPX Help':
     'Nautavo: Guida alla pianificazione e ai GPX',
@@ -212,7 +212,7 @@ const it: Record<string, string> = {
   'South-west': 'Sud-ovest',
   West: 'Ovest',
   'North-west': 'Nord-ovest',
-  'Calm wind': 'Vento calmo',
+  'Calm wind': 'Vento assente',
   'Wind unavailable': 'Vento non disponibile',
   'Departure must be within the last 90 days.':
     'La partenza deve rientrare negli ultimi 90 giorni.',
@@ -397,7 +397,7 @@ const it: Record<string, string> = {
   'Save backup': 'Salva backup',
   'Import backup': 'Importa backup',
   // The optional account (src/app/account/).
-  'My account': 'Il mio account',
+  'My account': 'Account',
   'Sent to': 'Inviato a',
   'Edit email': 'Modifica e-mail',
   Next: 'Avanti',
@@ -418,8 +418,8 @@ const it: Record<string, string> = {
     'Troppi codici richiesti. Riprova più tardi.',
   'By signing in you accept the': 'Accedendo accetti i',
   Terms: 'Termini',
-  'and the': 'e la',
-  'Privacy notice': 'Nota sulla privacy',
+  'and the': 'e la nostra',
+  'Privacy notice': 'Informativa sulla privacy',
   'Sign in': 'Accedi',
   'New code': 'Nuovo codice',
   'A code was sent to this email less than a minute ago.':
@@ -470,7 +470,7 @@ const it: Record<string, string> = {
     "1 elemento non è stato letto qui ed è nel file così com'era salvato.",
   '1 item only on this device': '1 elemento solo su questo dispositivo',
   'To keep a copy, go to Settings and tap Save backup.':
-    'Per conservare una copia, vai in Impostazioni e tocca Salva backup.',
+    'Per conservare una copia, vai nelle Impostazioni e tocca Salva backup.',
   'Over the size limit for a route':
     'Oltre il limite di dimensione per un percorso',
   'Over the size limit for a place':
@@ -538,7 +538,7 @@ const it: Record<string, string> = {
   'Route name': 'Nome del percorso',
   'Average speed': 'Velocità media',
   General: 'Generali',
-  'Move points': 'Spostare i punti',
+  'Move points': 'Spostamento dei punti',
   Magnifier: 'Lente',
   Crosshair: 'Mirino',
   Cancel: 'Annulla',
@@ -597,7 +597,7 @@ const it: Record<string, string> = {
   // Opening a saved route over unsaved work (src/app/SavedArea.tsx).
   'Open another route?': 'Aprire un altro percorso?',
   'The route you are editing is not saved. Opening this one replaces it; Undo brings it back.':
-    'Il percorso che stai modificando non è salvato. Se ne apri un altro viene sostituito; potrai ritrovarlo con Annulla, tra gli strumenti della mappa.',
+    "Il percorso che stai modificando non è salvato e verrà sostituito. Dopo l'apertura puoi recuperarlo con la freccia Annulla, tra gli strumenti della mappa.",
   'Open route': 'Apri percorso',
   Units: 'Unità',
   'Map and points': 'Mappa e punti',
@@ -808,7 +808,7 @@ const it: Record<string, string> = {
   Grade: 'Pendenza',
   'Steep descent (8%+)': 'Discesa ripida (8%+)',
   'Descent (3–8%)': 'Discesa (3–8%)',
-  'Flat (under 3%)': 'Pianura (sotto 3%)',
+  'Flat (under 3%)': 'In piano (sotto il 3%)',
   'Climb (3–8%)': 'Salita (3–8%)',
   'Steep climb (8%+)': 'Salita ripida (8%+)',
   None: 'Nessuno',
@@ -830,11 +830,11 @@ const it: Record<string, string> = {
   Sunrise: 'Alba',
   Sunset: 'Tramonto',
   Distance: 'Distanza',
-  Time: 'Durata',
+  Time: 'Tempo',
   Arrival: 'Arrivo',
   Start: 'Partenza',
   Destination: 'Destinazione',
-  Via: 'Via',
+  Via: 'Tappa',
   // Recorded activities (#156).
   'Recorded activity': 'Attività registrata',
   // Share image (#45).
@@ -858,7 +858,7 @@ const it: Record<string, string> = {
     'Apri Meteo con una partenza per includerlo',
   Climbs: 'Salite',
   'Time in each speed band and the top speed':
-    'Tempo in ogni fascia di velocità e la velocità massima',
+    'Tempo in ogni fascia di velocità e velocità massima',
   'Health data: average, highest and time in each band':
     'Dati sulla salute: media, massimo e tempo in ogni fascia',
   'Average and time in each band': 'Media e tempo in ogni fascia',
@@ -972,7 +972,7 @@ const it: Record<string, string> = {
   'The forecast changes: check it again before leaving.':
     'Le previsioni cambiano: ricontrollale prima di partire.',
   Notes: 'Note',
-  Printed: 'Stampato il',
+  Printed: 'Data di stampa:',
   'Making the PDF…': 'Creazione del PDF…',
   // Crossings (#39).
   Crossings: 'Attraversamenti',
@@ -1001,12 +1001,12 @@ const it: Record<string, string> = {
   'No crossing mapped on this route.':
     'Nessun attraversamento mappato su questo percorso.',
   Attention: 'Attenzione',
-  'Steep grade (8%+)': 'Pendenza ripida (8%+)',
+  'Steep grade (8%+)': 'Forte pendenza (8%+)',
   'No surface data': 'Nessun dato sul fondo',
   'Grades not checked: elevation unavailable.':
     'Pendenze non verificate: altitudine non disponibile.',
   'Steep grades, unpaved roads and the dark':
-    'Pendenze ripide, strade non asfaltate e buio',
+    'Forti pendenze, strade non asfaltate e buio',
   'No steep, unpaved or dark stretch on this route.':
     'Nessun tratto ripido, non asfaltato o al buio su questo percorso.',
   'No steep or unpaved stretch on this route.':
@@ -1042,7 +1042,7 @@ const it: Record<string, string> = {
   'Front only: fold, cut the middle, fold into a book.':
     'Solo fronte: piega, taglia al centro, piega a libretto.',
   'Arrows: where the wind blows, thicker when stronger.':
-    'Frecce: dove soffia il vento, più spesse se è più forte.',
+    'Frecce: verso dove soffia il vento, più spesse se è più forte.',
   'The PDF could not be made.': 'Impossibile creare il PDF.',
   'PDF download started.': 'Download del PDF avviato.',
   'PDF download started. A map in it is missing or incomplete.':
@@ -1060,6 +1060,7 @@ const it: Record<string, string> = {
     'Tocca Attenzione nel pannello per includerla',
   'Surface, crossings and shoulders are printed once loaded on the map.':
     'Fondo, attraversamenti e banchine vengono stampati una volta caricati sulla mappa.',
+  Experimental: 'Sperimentale',
 };
 const patterns: Words['patterns'] = [
   [/^Edit favorite: (.+)$/, (name) => `Modifica preferito: ${name}`],
@@ -1185,7 +1186,7 @@ const patterns: Words['patterns'] = [
   ],
   [
     /^(\d+) steep grades?$/,
-    (n) => `${n} ${n === '1' ? 'pendenza ripida' : 'pendenze ripide'}`,
+    (n) => `${n} ${n === '1' ? 'forte pendenza' : 'forti pendenze'}`,
   ],
   [/^([\d.,].*) unpaved$/, (distance) => `${distance} non asfaltati`],
   [
@@ -1214,7 +1215,7 @@ const patterns: Words['patterns'] = [
   [
     /^Daylight at the start from (.+)\.$/,
     (time) =>
-      `Luce del giorno alla partenza ${moment(time)
+      `Alla partenza c'è luce ${moment(time)
         .replace(/^alle /, 'dalle ')
         .replace(/^il /, 'dal ')
         .replace(/^l'/, "dall'")}.`,
@@ -1351,7 +1352,8 @@ const patterns: Words['patterns'] = [
   [/^Roundabout, exit (\d+)$/, (n) => `Rotatoria, ${n}ª uscita`],
   [
     /^Weather sampled at (\d+) of (\d+) stops\.$/,
-    (a, b) => `Meteo rilevato in ${a} tappe su ${b}.`,
+    (a, b) =>
+      `Meteo rilevato in ${a} ${a === '1' ? 'tappa' : 'tappe'} su ${b}.`,
   ],
   [/^Point (\d+)$/, (n) => `Punto ${n}`],
   [
@@ -1375,12 +1377,12 @@ const patterns: Words['patterns'] = [
   [
     /^(Route ready\. )?Off the road: (.*?)\.( The route uses the nearest road\.)?$/,
     (ready, p, nearest) =>
-      `${ready ? 'Percorso pronto. ' : ''}Fuori strada: ${p}.${nearest ? ' Il percorso usa la strada più vicina.' : ''}`,
+      `${ready ? 'Percorso pronto. ' : ''}Fuori strada: ${p.replaceAll('point ', 'punto ')}.${nearest ? ' Il percorso usa la strada più vicina.' : ''}`,
   ],
   [
     /^Route imported, without (\d+) points? of the file\. Edits recalculate only the changed sections\.$/,
     (n) =>
-      `Percorso importato, senza ${n} ${n === '1' ? 'punto' : 'punti'} del file. Le modifiche ricalcolano solo le parti cambiate.`,
+      `Percorso importato, senza ${n} ${n === '1' ? 'punto' : 'punti'} del file. Le modifiche ricalcolano solo i tratti cambiati.`,
   ],
 
   [/^1 local road section · (.+)$/, (d) => `1 tratto su strada locale · ${d}`],
@@ -1397,7 +1399,10 @@ const patterns: Words['patterns'] = [
   [/^(\d+) points$/, (n) => `${n} punti`],
   [/^(\d+) points at this place$/, (n) => `${n} punti in questo luogo`],
   [/^(\d+) points close together$/, (n) => `${n} punti vicini tra loro`],
-  [/^See the (\d+) points$/, (n) => `Vedi i ${n} punti`],
+  [
+    /^See the (\d+) points$/,
+    (n) => `Vedi ${/^(?:8|11)$/.test(n) ? 'gli' : 'i'} ${n} punti`,
+  ],
   [/^(\d+) crossings here$/, (n) => `${n} attraversamenti qui`],
   [/^(\d+) instructions$/, (n) => `${n} indicazioni`],
   [
@@ -1442,14 +1447,24 @@ function spokenDistance(distance: string): string {
 /** Where a spoken arrival is, with the article of what the app named itself. */
 function toStop(stop: string): string {
   if (stop === 'Return to start') return 'al punto di partenza';
+  if (stop === 'Stop') return 'a una tappa';
   const [, number] = /^Stop (\d+)$/.exec(stop) ?? [];
   return number ? `alla tappa ${number}` : `a ${translate(stop, 'it-IT')}`;
 }
-/** The road a turn leads to: "in Via Roma", "su SS12". */
-const onto = (road: string | undefined) =>
-  road
-    ? ` ${/^(?:via|viale|vicolo|corso|piazza|piazzale|largo|strada|contrada|borgo)\b/i.test(road) ? 'in' : 'su'} ${road}`
-    : '';
+/** The road a turn leads to: "in Via Roma", "sulla SS12", "sull'A1". */
+const onto = (road: string | undefined) => {
+  if (!road) return '';
+  if (
+    /^(?:strada (?:statale|provinciale|regionale|comunale)|tangenziale|circonvallazione)\b|^(?:SS|SP|SR|E) ?\d/i.test(
+      road,
+    )
+  )
+    return ` sulla ${road}`;
+  if (/^autostrada\b|^A ?\d/i.test(road)) return ` sull'${road}`;
+  if (/^(?:lungo\p{L}+|raccordo|ponte)(?!\p{L})/iu.test(road))
+    return ` sul ${road}`;
+  return ` ${/^(?:via|viale|vicolo|corso|piazza|piazzale|largo|strada|contrada|borgo)\b/i.test(road) ? 'in' : 'su'} ${road}`;
+};
 const ORDINALS = [
   'prima',
   'seconda',

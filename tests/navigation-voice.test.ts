@@ -178,7 +178,19 @@ describe('voice announcements', () => {
     ['In 1 kilometers, keep left.', 'Tra 1 chilometro, mantieni la sinistra.'],
     [
       'In 2 miles, slight right onto SS12.',
-      'Tra 2 miglia, svolta leggermente a destra su SS12.',
+      'Tra 2 miglia, svolta leggermente a destra sulla SS12.',
+    ],
+    [
+      'In 400 meters, keep left onto A1.',
+      "Tra 400 metri, mantieni la sinistra sull'A1.",
+    ],
+    [
+      'In 400 meters, turn right onto Strada Statale 12.',
+      'Tra 400 metri, svolta a destra sulla Strada Statale 12.',
+    ],
+    [
+      'In 400 meters, turn right onto Lungotevere Testaccio.',
+      'Tra 400 metri, svolta a destra sul Lungotevere Testaccio.',
     ],
     ['Turn left now.', 'Ora svolta a sinistra.'],
     ['Straight now.', 'Ora prosegui dritto.'],
@@ -192,6 +204,7 @@ describe('voice announcements', () => {
       'In 90 meters, you reach Stop 2.',
       'Tra 90 metri, arriverai alla tappa 2.',
     ],
+    ['In 90 meters, you reach Stop.', 'Tra 90 metri, arriverai a una tappa.'],
     [
       'In 90 meters, you reach Return to start.',
       'Tra 90 metri, arriverai al punto di partenza.',

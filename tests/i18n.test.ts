@@ -229,17 +229,9 @@ describe('the registry of languages', () => {
 /** Words one language alone shares with English. */
 const sameInOne: Record<TranslatedLanguage, string[]> = {
   // The saved routes and favorites file.
-  'pt-BR': ['Backup'],
-  es: ['General', 'Color'],
-  'it-IT': [
-    'Standard',
-    'Satellite',
-    'Backup',
-    'Via',
-    'Privacy',
-    'Account',
-    'max',
-  ],
+  'pt-BR': ['Backup', 'Experimental'],
+  es: ['General', 'Color', 'Experimental'],
+  'it-IT': ['Standard', 'Satellite', 'Backup', 'Privacy', 'Account', 'max'],
 };
 
 describe('the pages beside the app', () => {
@@ -421,8 +413,6 @@ describe('translation coverage', () => {
     // Automatic units: the same short word in every language.
     'Auto (km)',
     'Auto (°C)',
-    // The navigation notice's tag: the same word in every language.
-    'Experimental',
     'km',
     'mi',
     'Celsius',
@@ -620,6 +610,10 @@ describe('in Spanish', () => {
 
 describe('in Italian', () => {
   it.each([
+    [
+      'Off the road: point 3 (1,2 km), point 5 (800 m). The route uses the nearest road.',
+      'Fuori strada: punto 3 (1,2 km), punto 5 (800 m). Il percorso usa la strada più vicina.',
+    ],
     ['7 points', '7 punti'],
     ['1 local road section · 0.8 km', '1 tratto su strada locale · 0.8 km'],
     ['3 local road sections · 6,2 km', '3 tratti su strade locali · 6,2 km'],
@@ -648,11 +642,11 @@ describe('in Italian', () => {
     ],
     [
       'Daylight at the start from 05:42.',
-      'Luce del giorno alla partenza dalle 05:42.',
+      "Alla partenza c'è luce dalle 05:42.",
     ],
     [
       'Daylight at the start from 8 nov, 05:42.',
-      "Luce del giorno alla partenza dall'8 nov, 05:42.",
+      "Alla partenza c'è luce dall'8 nov, 05:42.",
     ],
     [
       'Weather usage limit reached. Try again in 30s.',

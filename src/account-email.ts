@@ -91,7 +91,7 @@ const TEXTS = {
     },
   },
   'it-IT': {
-    expiry: 'Scade tra 10 minuti e vale una sola volta.',
+    expiry: 'Scade tra 10 minuti e si può usare una sola volta.',
     share: 'Non condividere questo codice.',
     'sign-in': {
       subject: (code: string) => `${code} è il tuo codice di verifica Nautavo`,

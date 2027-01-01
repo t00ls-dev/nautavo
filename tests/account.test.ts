@@ -328,7 +328,7 @@ describe('account routes', () => {
       subject: '012345 è il tuo codice di verifica Nautavo',
       purpose: 'Il tuo codice di verifica per accedere a Nautavo:',
       lead: 'Inserisci questo codice nella schermata di accesso di Nautavo.',
-      expiry: 'Scade tra 10 minuti e vale una sola volta.',
+      expiry: 'Scade tra 10 minuti e si può usare una sola volta.',
       share: 'Non condividere questo codice.',
       ignore: "Se non l'hai richiesto, ignora questa e-mail.",
     },
@@ -340,7 +340,7 @@ describe('account routes', () => {
       purpose:
         'Il tuo codice di verifica per eliminare il tuo account Nautavo:',
       lead: "Inserisci questo codice in Nautavo. L'account viene eliminato solo nell'ultimo passaggio.",
-      expiry: 'Scade tra 10 minuti e vale una sola volta.',
+      expiry: 'Scade tra 10 minuti e si può usare una sola volta.',
       share: 'Non condividere questo codice.',
       ignore:
         "Se non l'hai richiesto, ignora questa e-mail: il tuo account resta com'è.",
