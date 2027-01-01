@@ -1078,10 +1078,8 @@ const patterns: Words['patterns'] = [
     (n, taken, failed) =>
       [
         n && `お気に入りを${n}件元に戻しました。`,
-        taken &&
-          `元に戻せません。名前が使用中です：${taken.replaceAll(', ', '、')}。`,
-        failed &&
-          `元に戻せません。保存に失敗しました：${failed.replaceAll(', ', '、')}。`,
+        taken && `元に戻せません。名前が使用中です：${taken}。`,
+        failed && `元に戻せません。保存に失敗しました：${failed}。`,
       ]
         .filter(Boolean)
         .join(''),

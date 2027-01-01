@@ -147,6 +147,10 @@ const FONT = "system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
  * take nothing. That rule has a style block of its own: a client that refuses
  * it keeps the other.
  */
+/** Sentences one after the other: a full-width stop takes no space after it. */
+const together = (...sentences: string[]) =>
+  sentences.join(' ').replaceAll('。 ', '。');
+
 function codeEmail(
   code: string,
   language: Language,
@@ -159,7 +163,7 @@ function codeEmail(
   const navi = new URL(NAVI_PATH, site).href;
   return {
     subject: text.subject(code),
-    text: `${text.intro}\n\n${code}\n\n${text.expiry}\n${text.share} ${text.ignore}\n`,
+    text: `${text.intro}\n\n${code}\n\n${text.expiry}\n${together(text.share, text.ignore)}\n`,
     html: `<!DOCTYPE html>
 <html lang="${language}">
 <head>
@@ -176,7 +180,7 @@ function codeEmail(
 </style>
 </head>
 <body style="margin:0;padding:0;background:${PAGE};font-family:${FONT}">
-<div style="display:none;max-height:0;overflow:hidden">${text.expiry} ${text.lead}</div>
+<div style="display:none;max-height:0;overflow:hidden">${together(text.expiry, text.lead)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAGE}"><tr><td align="center" style="padding:24px 8px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;font-family:${FONT};background:#ffffff;border:1px solid ${LINE};border-radius:20px">
 <tr><td class="n-pad" style="padding:24px 16px 8px">
