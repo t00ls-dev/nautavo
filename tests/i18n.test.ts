@@ -226,7 +226,7 @@ describe('the registry of languages', () => {
   });
 });
 
-/** Words one language alone shares with English. */
+/** Words only some languages share with English. */
 const sameInOne: Record<TranslatedLanguage, string[]> = {
   // The saved routes and favorites file.
   'pt-BR': ['Backup', 'Experimental'],
@@ -615,6 +615,8 @@ describe('in Italian', () => {
       'Fuori strada: punto 3 (1,2 km), punto 5 (800 m). Il percorso usa la strada più vicina.',
     ],
     ['7 points', '7 punti'],
+    ['See the 11 points', 'Vedi gli 11 punti'],
+    ['See the 12 points', 'Vedi i 12 punti'],
     ['1 local road section · 0.8 km', '1 tratto su strada locale · 0.8 km'],
     ['3 local road sections · 6,2 km', '3 tratti su strade locali · 6,2 km'],
     [
@@ -642,11 +644,11 @@ describe('in Italian', () => {
     ],
     [
       'Daylight at the start from 05:42.',
-      "Alla partenza c'è luce dalle 05:42.",
+      'Parti dalle 05:42 in poi per avere luce alla partenza.',
     ],
     [
       'Daylight at the start from 8 nov, 05:42.',
-      "Alla partenza c'è luce dall'8 nov, 05:42.",
+      "Parti dall'8 nov, 05:42 in poi per avere luce alla partenza.",
     ],
     [
       'Weather usage limit reached. Try again in 30s.',

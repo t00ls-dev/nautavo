@@ -111,7 +111,7 @@ const it: Record<string, string> = {
   'Could not recalculate the route': 'Impossibile ricalcolare il percorso',
   'Off the route': 'Fuori percorso',
   'You have arrived.': 'Sei a destinazione.',
-  'You are off the route.': 'Sei uscito dal percorso.',
+  'You are off the route.': 'Sei fuori percorso.',
   'Back on the route.': 'Di nuovo sul percorso.',
   'Route recalculated.': 'Percorso ricalcolato.',
   'Navigation started.': 'Navigazione avviata.',
@@ -1215,10 +1215,10 @@ const patterns: Words['patterns'] = [
   [
     /^Daylight at the start from (.+)\.$/,
     (time) =>
-      `Alla partenza c'è luce ${moment(time)
+      `Parti ${moment(time)
         .replace(/^alle /, 'dalle ')
         .replace(/^il /, 'dal ')
-        .replace(/^l'/, "dall'")}.`,
+        .replace(/^l'/, "dall'")} in poi per avere luce alla partenza.`,
   ],
   [
     /^UV (\d+(?:–\d+)?) · (Low|Moderate|High|Very high|Extreme)$/,
@@ -1455,15 +1455,19 @@ function toStop(stop: string): string {
 const onto = (road: string | undefined) => {
   if (!road) return '';
   if (
-    /^(?:strada (?:statale|provinciale|regionale|comunale)|tangenziale|circonvallazione)\b|^(?:SS|SP|SR|E) ?\d/i.test(
+    /^(?:strada (?:statale|provinciale|regionale|comunale)|superstrada|tangenziale|circonvallazione)\b|^(?:SS|SP|SR|E) ?\d/i.test(
       road,
     )
   )
     return ` sulla ${road}`;
   if (/^autostrada\b|^A ?\d/i.test(road)) return ` sull'${road}`;
-  if (/^(?:lungo\p{L}+|raccordo|ponte)(?!\p{L})/iu.test(road))
+  if (
+    /^(?:lung(?:o|ar|ad)\p{L}*|(?:grande )?raccordo|viadotto|ponte)(?!\p{L})/iu.test(
+      road,
+    )
+  )
     return ` sul ${road}`;
-  return ` ${/^(?:via|viale|vicolo|corso|piazza|piazzale|largo|strada|contrada|borgo)\b/i.test(road) ? 'in' : 'su'} ${road}`;
+  return ` ${/^(?:via|viale|vicolo|corso|piazza|piazzale|piazzetta|largo|strada|contrada|borgo|salita|galleria)\b/i.test(road) ? 'in' : 'su'} ${road}`;
 };
 const ORDINALS = [
   'prima',
@@ -1485,6 +1489,7 @@ function spokenInstruction(instruction: string): string {
   const source = instruction.charAt(0).toUpperCase() + instruction.slice(1);
   const words = translate(source, 'it-IT')
     .replace(/^Leggermente a/, 'svolta leggermente a')
+    .replace(/^Svolta stretta a/, 'svolta bruscamente a')
     .replace(
       /^(Sinistra|Destra)$/,
       (_, side: string) => `svolta a ${side.toLowerCase()}`,

@@ -102,7 +102,7 @@ export const faq: Faq = {
     {
       question: 'Nautavo può pianificare un percorso in bici?',
       answer:
-        'Sì. Pianifica percorsi su vie e strade, seguendo le regole del traffico, con orari dalla velocità media che imposti. Non pianifica lungo piste ciclabili o sentieri; per quelli, importa una traccia GPX disegnata altrove, e Nautavo ne mantiene la forma.',
+        'Sì. Pianifica percorsi su vie e strade, seguendo le regole stradali, con orari dalla velocità media che imposti. Non pianifica lungo piste ciclabili o sentieri; per quelli, importa una traccia GPX disegnata altrove, e Nautavo ne mantiene la forma.',
     },
     {
       question: 'Come evito le strade non asfaltate?',

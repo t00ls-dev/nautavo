@@ -117,7 +117,7 @@ export const faq: Faq = {
     {
       question: 'Che tipo di percorsi pianifica Nautavo?',
       answer:
-        'Percorsi su vie e strade. Le indicazioni seguono le regole del traffico, e gli orari vengono dalla velocità media che imposti, quindi il piano rispetta il tuo ritmo.',
+        'Percorsi su vie e strade. Le indicazioni seguono le regole stradali, e gli orari vengono dalla velocità media che imposti, quindi il piano rispetta il tuo ritmo.',
     },
     {
       question: 'Nautavo ha la navigazione vocale?',

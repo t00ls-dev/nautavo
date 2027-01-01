@@ -189,6 +189,18 @@ describe('voice announcements', () => {
       'Tra 400 metri, svolta a destra sulla Strada Statale 12.',
     ],
     [
+      'In 400 meters, turn right onto Lungarno Corsini.',
+      'Tra 400 metri, svolta a destra sul Lungarno Corsini.',
+    ],
+    [
+      'In 400 meters, merge onto Grande Raccordo Anulare.',
+      'Tra 400 metri, immettiti sul Grande Raccordo Anulare.',
+    ],
+    [
+      'In 200 meters, sharp right.',
+      'Tra 200 metri, svolta bruscamente a destra.',
+    ],
+    [
       'In 400 meters, turn right onto Lungotevere Testaccio.',
       'Tra 400 metri, svolta a destra sul Lungotevere Testaccio.',
     ],
@@ -209,7 +221,7 @@ describe('voice announcements', () => {
       'In 90 meters, you reach Return to start.',
       'Tra 90 metri, arriverai al punto di partenza.',
     ],
-    ['You are off the route.', 'Sei uscito dal percorso.'],
+    ['You are off the route.', 'Sei fuori percorso.'],
     ['You have arrived.', 'Sei a destinazione.'],
   ])('speaks Italian: %j', (text, own) => {
     expect(translate(text, 'it-IT')).toBe(own);

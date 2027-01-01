@@ -31,7 +31,7 @@ export const home: Record<string, string> = {
   'On your GPS': 'Sul tuo GPS',
   'Follow it on the device or app you already use.':
     "Seguilo sul dispositivo o nell'app che usi già.",
-  'In the chat': 'Nella chat',
+  'In the chat': 'In chat',
   'Send whoever is coming the times, the weather and the climbs.':
     'Invia a chi viene con te gli orari, il meteo e le salite.',
   'On paper': 'Su carta',
