@@ -41,6 +41,8 @@ export function setupWeatherMarkers(
   let placed: Placed[] = [];
   /** The one being looked for, until it has the focus. */
   let sought: Placed | null = null;
+  /** The cards asked for so far: the last one alone counts. */
+  let asked = 0;
   arranger.join({
     forecasts: {
       read: () => ({
@@ -213,10 +215,11 @@ export function setupWeatherMarkers(
     /** Shows the marker of a card, close enough to stand on its own, once the
      * map is there: the last one asked for, unless the focus went elsewhere. */
     focus(card: string) {
+      const turn = ++asked;
       map.ready(
         whileFocusStays(() => {
           const chosen = placed.find((p) => p.card === card);
-          if (!chosen) return;
+          if (!chosen || turn !== asked) return;
           const { marker, coord } = chosen;
           map.stop();
           sought = chosen;

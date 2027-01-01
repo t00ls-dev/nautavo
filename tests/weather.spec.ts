@@ -2353,7 +2353,15 @@ for (const mobile of [false, true])
     await setup(page);
     await date(page);
     await fetchWeather(page);
-    await page.locator('.weather-card').nth(3).click();
+    // Pressed with no focus on them, as Safari does: the last one counts.
+    for (const at of [1, 3])
+      await page
+        .locator('.weather-card')
+        .nth(at)
+        .evaluate((card: HTMLElement) => {
+          (document.activeElement as HTMLElement).blur();
+          card.click();
+        });
     come();
     const marker = page.locator('.weather-marker').nth(3);
     await expect(marker).toBeFocused();
