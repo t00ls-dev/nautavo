@@ -11,7 +11,7 @@ import {
 } from './units';
 import { distanceUnits, temperatureUnits } from './unit-preferences';
 
-const elapsed = (ms: number) => durationLabel(ms / 1000);
+const elapsed = (ms: number) => t(durationLabel(ms / 1000));
 
 /** What the activity view says of a recorded activity, in words. */
 export function activitySummary(activity: Activity, locale: string) {

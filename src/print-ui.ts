@@ -422,7 +422,7 @@ export function setupPrint(deps: {
       ],
       [
         'Time',
-        durationLabel(duration),
+        t(durationLabel(duration)),
         `at ${withUnit(speed, units() === 'imperial' ? 'mph' : 'km/h')}`,
       ],
     ];
@@ -714,7 +714,10 @@ export function setupPrint(deps: {
           'span',
           labelled(
             `${t('Climb')} ${i + 1}`,
-            `${distanceLabel(c.length, units(), locale())}, ${Math.round(c.grade).toLocaleString(locale())}%`,
+            listed([
+              distanceLabel(c.length, units(), locale()),
+              `${Math.round(c.grade).toLocaleString(locale())}%`,
+            ]),
           ),
         ),
       );
@@ -878,7 +881,7 @@ export function setupPrint(deps: {
     return node(
       'div',
       'print-foot',
-      text('span', notes.map(t).join(' ')),
+      text('span', notes.map(t).join(space())),
       text('span', `${page} / ${pages}`, 'print-page-number'),
     );
   }
@@ -1246,7 +1249,7 @@ export function setupPrint(deps: {
       page.body.splice(
         -1,
         0,
-        text('p', `+${count} ${t(what)}`, 'print-muted print-more'),
+        text('p', `+${count}${space()}${t(what)}`, 'print-muted print-more'),
       );
     };
     const room = POCKET_PAGES - summary.length - 1;

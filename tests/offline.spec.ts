@@ -196,9 +196,11 @@ for (const width of [320, 1280])
     await page.setViewportSize({ width, height: 800 });
     await mockServices(context);
     await page.goto(`${base}plan`);
-    await context.setOffline(true);
     for (const language of languages) {
+      // Without a connection most could not be chosen, and another would show.
+      await context.setOffline(false);
       await setLanguage(page, language);
+      await context.setOffline(true);
       const notice = page.locator('#offline-notice');
       await expect(notice).toBeVisible();
       const fit = await notice.evaluate((element) => {

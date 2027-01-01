@@ -422,7 +422,7 @@ const ja: Record<string, string> = {
   'Sign in': 'ログイン',
   'New code': '新しいコード',
   'A code was sent to this email less than a minute ago.':
-    'このメールアドレスには、1分以内にコードを送信しています。',
+    'このメールアドレスにコードを送信してから、まだ1分たっていません。',
   'Code sent.': 'コードを送信しました。',
   'Download my account data': 'アカウントデータをダウンロード',
   'Keep a copy before deleting': '削除する前に控えを残せます',
@@ -457,7 +457,7 @@ const ja: Record<string, string> = {
   'Deletion is permanent. It erases the account and its synced routes and favorites.':
     '削除すると元に戻せません。アカウントと、同期されたルートとお気に入りが消去されます。',
   'The confirmation expired. Ask for a new code.':
-    '確認の有効期限が切れました。新しいコードを送信してください。',
+    '確認の有効期限が切れました。新しいコードをリクエストしてください。',
   'Account deleted': 'アカウントを削除しました',
   'Your session has ended. The routes and favorites already in this browser are still in Saved.':
     'セッションが終了しました。このブラウザにあるルートとお気に入りは、「保存済み」に残っています。',
@@ -513,9 +513,9 @@ const ja: Record<string, string> = {
   'Wrong code. Check it and try again.':
     'コードが違います。確かめて、もう一度お試しください。',
   'This code has expired. Ask for a new one.':
-    'このコードは有効期限が切れています。新しいコードを送信してください。',
+    'このコードは有効期限が切れています。新しいコードをリクエストしてください。',
   'Too many tries. Ask for a new code.':
-    '試行回数が多すぎます。新しいコードを送信してください。',
+    '試行回数が多すぎます。新しいコードをリクエストしてください。',
   'The check did not pass. Try again.':
     '確認を通過できませんでした。もう一度お試しください。',
   'The code could not be sent. Try again later.':
@@ -1221,6 +1221,9 @@ const patterns: Words['patterns'] = [
   [/^Stop of (\d+) min skipped$/, (n) => `${n}分の停止を省略`],
   [/^total (.+)$/, (value) => `合計${value}`],
   // Sunset and sunrise ahead while navigating, on screen and spoken.
+  // A duration, as src/units.ts writes it.
+  [/^(\d+)\u00a0min$/, (m) => `${m}分`],
+  [/^(\d+)h (\d+)\u00a0min$/, (h, m) => `${h}時間${m}分`],
   [/^Sunset in (\d+) min$/, (n) => `日の入りまで${n}分`],
   [/^Sunrise in (\d+) min$/, (n) => `日の出まで${n}分`],
   [/^Sunset in (\d+) minutes?\.$/, (n) => `あと${n}分で日の入りです。`],
@@ -1403,7 +1406,7 @@ function spokenDistance(distance: string): string {
 }
 /**
  * A maneuver instruction to be spoken: what the banner shortens, as a polite
- * sentence, with the road before it: "中央通りへ右折します".
+ * sentence, with the road before it: "中央通りへ、右折します".
  */
 function spokenInstruction(instruction: string, road?: string): string {
   const source = instruction.charAt(0).toUpperCase() + instruction.slice(1);

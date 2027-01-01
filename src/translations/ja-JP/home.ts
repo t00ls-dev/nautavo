@@ -26,7 +26,7 @@ export const home: Record<string, string> = {
     '未舗装、急勾配、暗い時間に通る区間がわかります。',
   'Real Nautavo screens, with a fictional place and data.':
     '実際のNautavoの画面です。場所とデータは架空のものです。',
-  'Take the route with you': 'ルートを持ち出す',
+  'Take the route with you': 'ルートを持って出かける',
   'On your GPS': 'GPSで',
   'Follow it on the device or app you already use.':
     'いつもの端末やアプリでルートをたどれます。',
@@ -40,7 +40,7 @@ export const home: Record<string, string> = {
   'Start from a route you have': '手元のルートから始める',
   'Open the file you received or recorded and check the way and the climbs.':
     '受け取ったファイルや記録したファイルを開き、道と上り坂を確認できます。',
-  'Look back at how it went': '走った記録を振り返る',
+  'Look back at how it went': '移動の記録を振り返る',
   'Replay a recorded activity on the map, from start to finish.':
     '記録したアクティビティを、地図で最初から最後まで再生できます。',
   'Keep it for next time': '次のために残しておく',

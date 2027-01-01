@@ -1012,7 +1012,7 @@ export function setupNavigation(deps: {
     if (!tracker) return;
     const remaining = r ? r.remaining : tracker.total;
     const seconds = travelTimeSeconds(remaining, arrivalSpeed());
-    $('nav-time').textContent = r ? durationLabel(seconds) : MISSING;
+    $('nav-time').textContent = r ? t(durationLabel(seconds)) : MISSING;
     // Until a pass is chosen (#191), the distance left is not known either.
     if (tracker.choices) {
       $('nav-rest').textContent = MISSING;

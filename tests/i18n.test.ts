@@ -232,7 +232,7 @@ describe('the registry of languages', () => {
   });
 });
 
-/** Words one language alone shares with English. */
+/** Words only some languages share with English. */
 const sameInOne: Record<TranslatedLanguage, string[]> = {
   // The saved routes and favorites file.
   'pt-BR': ['Backup', 'Experimental'],
@@ -626,6 +626,8 @@ describe('in Japanese', () => {
       '道路から離れています：地点3（1,2 km）、地点5（800 m）。ルートは最寄りの道路を使います。',
     ],
     ['7 points', '7地点'],
+    ['18\u00a0min', '18分'],
+    ['1h 48\u00a0min', '1時間48分'],
     ['1 local road section · 0.8 km', '生活道路1区間 · 0.8 km'],
     ['3 local road sections · 6.2 km', '生活道路3区間 · 6.2 km'],
     [
@@ -667,13 +669,17 @@ describe('in Japanese', () => {
 it.each([
   ['en-US', 'A: B, 2 C.'],
   ['pt-BR', 'A: B, 2 C.'],
+  ['es', 'A: B, 2 C.'],
   ['ja-JP', 'A：B、2C。'],
 ] as const)(
   'joins what is already translated with the marks of %s',
   (language, joined) => {
     const before = getLanguage();
-    speakLanguage(language);
-    expect(ended(labelled('A', listed(['B', `2${space()}C`])))).toBe(joined);
-    speakLanguage(before);
+    try {
+      speakLanguage(language);
+      expect(ended(labelled('A', listed(['B', `2${space()}C`])))).toBe(joined);
+    } finally {
+      speakLanguage(before);
+    }
   },
 );
