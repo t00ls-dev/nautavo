@@ -101,9 +101,14 @@ async function setup(page: Page) {
   return requests;
 }
 
-async function openRoute(page: Page, lang: Language, long = false) {
+async function openRoute(
+  page: Page,
+  lang: Language,
+  long = false,
+  name = long ? 'A very long route name '.repeat(6).trim() : 'Lake loop',
+) {
   const state = osrmFirstState();
-  state.name = long ? 'A very long route name '.repeat(6).trim() : 'Lake loop';
+  state.name = name;
   state.points = [
     {
       name: long ? 'Town square '.repeat(12).trim() : 'Town square',
@@ -295,6 +300,36 @@ test('Print route makes a PDF of a booklet or a pocket book (#25)', async ({
   await expect(page.locator('#print-document .print-scale')).toHaveCount(1);
   // Nothing was asked for printing but the map style and tiles.
   expect(requests.filter((url) => /open-meteo/.test(url))).toEqual([]);
+});
+
+test('a title without spaces between its words prints on each of its lines', async ({
+  page,
+}) => {
+  const title = '山の上の灯台までゆっくり走る海沿いの長い道の記録です';
+  await setup(page);
+  await page.addInitScript(() => {
+    const drawn: { text: string; y: number }[] = [];
+    Object.assign(window, { drawn });
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with this
+    const draw = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
+      drawn.push({ text, y });
+      draw.call(this, text, x, y);
+    };
+  });
+  await openRoute(page, 'en-US', false, title);
+  await exportAs(page, 'print-route');
+  await ready(page);
+  const lines = await page.evaluate((title) => {
+    const { drawn } = window as unknown as {
+      drawn: { text: string; y: number }[];
+    };
+    return drawn.filter(
+      ({ text, y }, i) =>
+        text + drawn[i + 1]?.text === title && drawn[i + 1].y > y + 10,
+    ).length;
+  }, title);
+  expect(lines).toBeGreaterThan(0);
 });
 
 test('a cancelled share of the PDF says nothing and leaves Print route open', async ({
