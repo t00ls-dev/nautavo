@@ -98,4 +98,36 @@ export const faq: Faq = {
         'No. El enlace conserva los puntos y las opciones de la ruta, y la ruta se calcula de nuevo al abrirlo. Para conservar un trazado importado, guarda la ruta o exporta el archivo.',
     },
   ],
+  'ko-KR': [
+    {
+      question: 'GPX 파일은 무엇인가요?',
+      answer:
+        'GPS 데이터를 위한 개방형 파일 형식입니다. 따라갈 트랙, 이름이 있는 웨이포인트, 그리고 흔히 고도가 들어 있으며 대부분의 GPS 기기, 시계, 내비게이션 앱에서 열 수 있습니다.',
+    },
+    {
+      question: '경로로 GPX 파일을 어떻게 만드나요?',
+      answer:
+        "Nautavo의 지도에서 경로를 계획하고 '내보내기'를 선택한 뒤 GPX를 골라 파일을 내려받으세요. 전체 트랙과 경유지가 들어 있습니다.",
+    },
+    {
+      question: 'GPX 파일에 고도가 들어가나요?',
+      answer:
+        "네, 페이지에 고도가 있으면 들어갑니다. 가져온 파일에 기록된 고도나 '고도'를 열 때 불러온 그래프입니다. 포함하려면 내려받기 전에 '고도'를 여세요.",
+    },
+    {
+      question: 'FIT나 TCX 파일을 GPX로 바꿀 수 있나요?',
+      answer:
+        '네. 파일을 가져와 경로로 사용한 뒤 GPX로 내보내세요. 트랙과 지점은 옮겨지지만 기록된 시간과 센서 데이터는 옮겨지지 않습니다.',
+    },
+    {
+      question: 'GPX, TCX, FIT 중에서 무엇을 써야 하나요?',
+      answer:
+        'GPX는 가장 널리 읽히는 형식이며 전체 트랙을 담습니다. 회전을 알려 주는 기기에는 TCX나 FIT 코스를, FIT 코스만 여는 기기에는 FIT를 선택하세요.',
+    },
+    {
+      question: '경로 링크에 가져온 트랙이 들어가나요?',
+      answer:
+        '아니요. 링크에는 경로의 지점과 옵션이 들어가며 열 때 경로를 다시 계산합니다. 가져온 트랙을 보관하려면 경로를 저장하거나 파일로 내보내세요.',
+    },
+  ],
 };

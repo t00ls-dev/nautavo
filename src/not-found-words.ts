@@ -24,4 +24,10 @@ export const NOT_FOUND: Record<
     text: 'Esta dirección no existe o está mal escrita.',
     back: 'Planificar una ruta',
   },
+  'ko-KR': {
+    title: 'Nautavo: 페이지를 찾을 수 없음',
+    heading: '페이지를 찾을 수 없습니다',
+    text: '이 주소는 없거나 잘못 입력되었습니다.',
+    back: '경로 계획하기',
+  },
 };

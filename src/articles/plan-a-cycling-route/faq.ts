@@ -98,4 +98,36 @@ export const faq: Faq = {
         'Sí, con Navegar, que por ahora es experimental: funciona en el navegador y necesita la pantalla encendida y la pestaña abierta. Para recorridos largos, exporta la ruta a una app de navegación.',
     },
   ],
+  'ko-KR': [
+    {
+      question: 'Nautavo로 자전거 경로를 계획할 수 있나요?',
+      answer:
+        '네. 교통 법규에 따라 시내 도로와 일반 도로에서 경로를 계획하며 시간은 설정한 평균 속도로 계산합니다. 자전거 도로나 산길을 따라 계획하지는 않습니다. 그런 길은 다른 곳에서 그린 GPX 트랙을 가져오면 Nautavo가 모양을 그대로 유지합니다.',
+    },
+    {
+      question: '비포장도로는 어떻게 피하나요?',
+      answer:
+        "처음에 켜져 있는 '비포장도로 피하기'를 그대로 켜 두세요. OpenStreetMap에 비포장으로 표시된 도로를 뺀 경로를 요청합니다. 해당 경로 서비스가 실패하면 그런 도로를 지날 수 있으며 '주의' 줄에서 알려 줍니다. '노면' 색상에서 경로에 남은 비포장 구간을 볼 수 있습니다.",
+    },
+    {
+      question: '경로의 오르막은 어떻게 보나요?',
+      answer:
+        "'고도'를 열어 고도 그래프와 오르막을 보거나 '레이어 및 분석'에서 '경사도' 색상을 선택해 경로의 선에서 확인하세요.",
+    },
+    {
+      question: '경로의 바람을 보여 주나요?',
+      answer:
+        '네. 각 날씨 카드는 예보된 바람을 그 장소와 시각에 내가 가는 방향과 비교해 맞바람, 뒷바람, 옆바람인지 알려 줍니다.',
+    },
+    {
+      question: '경로를 자전거 컴퓨터로 보낼 수 있나요?',
+      answer:
+        '네. 회전마다 코스 포인트가 있는 TCX나 FIT 코스 또는 전체 트랙이 담긴 GPX로 내보낸 뒤 파일을 기기에 넣으세요.',
+    },
+    {
+      question: '휴대전화에서 경로를 따라갈 수 있나요?',
+      answer:
+        "네, '길 안내'로 할 수 있으며 현재는 실험적 기능입니다. 브라우저에서 실행되며 화면을 켜고 탭을 열어 두어야 합니다. 먼 거리를 탈 때는 경로를 내비게이션 앱으로 내보내세요.",
+    },
+  ],
 };

@@ -8,16 +8,19 @@ export const MONTHS: ({ page: string } & Record<Language, string>)[] = [
     'en-US': 'December 2026',
     'pt-BR': 'dezembro de 2026',
     es: 'diciembre de 2026',
+    'ko-KR': '2026년 12월',
   },
   {
     page: 'changelog-2026-11',
     'en-US': 'November 2026',
     'pt-BR': 'novembro de 2026',
     es: 'noviembre de 2026',
+    'ko-KR': '2026년 11월',
   },
 ];
 export const EARLIER: Record<Language, string> = {
   'en-US': 'Earlier changes:',
   'pt-BR': 'Mudanças anteriores:',
   es: 'Cambios anteriores:',
+  'ko-KR': '이전 변경 사항:',
 };

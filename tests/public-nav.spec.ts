@@ -24,17 +24,20 @@ const PLACES: Record<Language, string[]> = {
   'en-US': ['Plan', 'Saved', 'My account', 'Settings'],
   'pt-BR': ['Planejar', 'Salvos', 'Minha conta', 'Ajustes'],
   es: ['Planificar', 'Guardados', 'Mi cuenta', 'Ajustes'],
+  'ko-KR': ['계획', '저장됨', '내 계정', '설정'],
 };
 /** The pages of text beside them, in the rail or behind More. */
 const TEXT_PLACES: Record<Language, string[]> = {
   'en-US': ['Help', "What's new"],
   'pt-BR': ['Ajuda', 'Novidades'],
   es: ['Ayuda', 'Novedades'],
+  'ko-KR': ['도움말', '새로운 기능'],
 };
 const MORE: Record<Language, string> = {
   'en-US': 'More',
   'pt-BR': 'Mais',
   es: 'Más',
+  'ko-KR': '더보기',
 };
 
 // Help and What's new as areas of the planner (src/app-pages.ts), which keep
@@ -428,7 +431,9 @@ const exploreBar = (page: Page) =>
  * answers by itself. */
 async function elementsOf(page: Page, role: 'navigation' | 'group') {
   const named =
-    role === 'navigation' ? ['Main', 'Principal'] : Object.values(MORE);
+    role === 'navigation'
+      ? ['Main', 'Principal', '주 메뉴']
+      : Object.values(MORE);
   const session = await page.context().newCDPSession(page);
   const { nodes } = await session.send('Accessibility.getFullAXTree');
   await session.detach();

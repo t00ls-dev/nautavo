@@ -1879,6 +1879,7 @@ body:not(.plan-empty) .point-box {
 }
 /* Ascent loads on a tap (#302): the button sits where the value goes. */
 .stats .ascent-show {
+  justify-content: flex-start;
   min-height: 0;
   padding: 0;
   border: 0;
@@ -3864,7 +3865,7 @@ dialog.nav-notice.account-delete-sheet::after {
    choices, so the menu fits a 320 px phone without scrolling. */
 .layer-options {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(min-content, 1fr));
   gap: 6px;
 }
 #layers-menu .layer-options button {
@@ -4989,6 +4990,10 @@ html[data-text] .help-page :is(main, .app-nav) {
 @media (max-width: 299px) {
   .help-navi {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .help-article .help-navi h3 {
+    font-size: 17px;
+    overflow-wrap: anywhere;
   }
   .help-navi-art {
     order: -1;
@@ -7952,4 +7957,10 @@ body.route-shown #itinerary ul {
   #map-controls:disabled .check input:checked {
     background-color: GrayText;
   }
+}
+
+/* Korean has spaces between words: a line breaks there, not within one. */
+:lang(ko) body {
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }

@@ -90,6 +90,27 @@ const TEXTS = {
       why: 'Enviado porque se pidió eliminar la cuenta desde un navegador con la sesión iniciada.',
     },
   },
+  'ko-KR': {
+    expiry: '코드는 10분 동안 유효하며 한 번만 사용할 수 있습니다.',
+    share: '이 코드를 다른 사람에게 알려 주지 마세요.',
+    'sign-in': {
+      subject: (code: string) => `${code}: Nautavo 코드`,
+      intro: 'Nautavo에 로그인하기 위한 코드:',
+      ignore: '요청하지 않았다면 이 이메일을 무시하세요.',
+      title: '로그인 코드',
+      lead: 'Nautavo 로그인 화면에 이 코드를 입력하세요.',
+      why: '이 주소로 로그인 코드가 요청되어 이 이메일을 보냈습니다.',
+    },
+    deletion: {
+      subject: (code: string) => `${code}: Nautavo 계정 삭제 코드`,
+      intro: 'Nautavo 계정을 삭제하기 위한 코드:',
+      ignore:
+        '요청하지 않았다면 이 이메일을 무시하세요. 계정은 그대로 유지됩니다.',
+      title: '계정 삭제 코드',
+      lead: 'Nautavo에 이 코드를 입력하세요. 계정은 마지막 단계에서만 삭제됩니다.',
+      why: '로그인된 브라우저에서 계정 삭제가 요청되어 이 이메일을 보냈습니다.',
+    },
+  },
 } satisfies Record<Language, unknown>;
 
 /**

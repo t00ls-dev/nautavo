@@ -98,4 +98,36 @@ export const faq: Faq = {
         'No. Nautavo necesita conexión para abrirse. Una página que ya está abierta conserva tus rutas guardadas, y lo que necesita la red se carga de nuevo cuando vuelve la conexión.',
     },
   ],
+  'ko-KR': [
+    {
+      question: 'Nautavo는 Komoot의 대안이 되나요?',
+      answer:
+        '계획용으로는 그렇습니다. 실제 도로에서 경로를 만들고 GPX, FIT, TCX를 가져오고 GPX, TCX, FIT로 내보내며 그 길의 날씨, 고도, 노면, 다리와 터널을 보여 줍니다. 음성과 오프라인 지도로 길 안내를 받으려면 Komoot 앱이 더 낫습니다.',
+    },
+    {
+      question: 'Komoot의 경로를 Nautavo로 어떻게 가져오나요?',
+      answer:
+        'Komoot에서 각 경로를 GPX 파일로 내려받아 Nautavo에서 가져오세요. 트랙의 모양은 그대로 유지되며 이름을 붙여 저장할 수 있습니다.',
+    },
+    {
+      question: '경로를 GPS 기기로 보낼 수 있나요?',
+      answer:
+        '네. 경로를 GPX로, 또는 회전마다 코스 포인트가 있는 TCX나 FIT 코스로 내보낸 뒤 파일을 기기에 넣으세요.',
+    },
+    {
+      question: 'Nautavo는 어떤 경로를 계획하나요?',
+      answer:
+        '시내 도로와 일반 도로를 지나는 경로입니다. 안내는 교통 법규를 따르고 시간은 설정한 평균 속도로 계산하므로 계획이 내 속도에 맞습니다.',
+    },
+    {
+      question: 'Nautavo에 음성 길 안내가 있나요?',
+      answer:
+        '네, 브라우저에서 실행되는 실험적 기능으로 제공합니다. 화면을 켜고 탭을 열어 두지 않으면 브라우저가 추적을 멈춥니다. 먼 거리를 이동할 때는 경로를 내비게이션 앱이나 GPS 기기로 내보내세요.',
+    },
+    {
+      question: 'Nautavo를 오프라인에서 쓸 수 있나요?',
+      answer:
+        '아니요. Nautavo를 열려면 인터넷 연결이 필요합니다. 이미 열린 페이지에서는 저장된 경로를 계속 쓸 수 있고 네트워크가 필요한 것은 연결이 돌아오면 다시 불러옵니다.',
+    },
+  ],
 };

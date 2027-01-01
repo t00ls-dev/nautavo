@@ -2,7 +2,7 @@
 
 > Nautavo is a route planner with GPX export that runs in the browser. It plans routes on real roads from addresses, coordinates and map points, imports GPX, FIT and TCX files, and exports GPX plus TCX and FIT courses with turns.
 
-Along a route, Nautavo shows the weather at the time you pass each place, the elevation profile and climbs, the road surface, and bridges, tunnels, ferries, tolls and border controls. It prints a route as a PDF booklet, replays recorded activities, shares routes by link and offers experimental turn-by-turn navigation in the browser. The interface is in English, Portuguese and Spanish; each page below has a Portuguese version at the same address with `?lang=pt-BR` and a Spanish one with `?lang=es`.
+Along a route, Nautavo shows the weather at the time you pass each place, the elevation profile and climbs, the road surface, and bridges, tunnels, ferries, tolls and border controls. It prints a route as a PDF booklet, replays recorded activities, shares routes by link and offers experimental turn-by-turn navigation in the browser. The interface is in English, Portuguese, Spanish and Korean; each page below has a version in every one of them but English at the same address with `?lang=pt-BR` (Portuguese), `?lang=es` (Spanish) and `?lang=ko-KR` (Korean).
 
 ## Pages
 
@@ -54,3 +54,18 @@ Along a route, Nautavo shows the weather at the time you pass each place, the el
 - [Cómo planificar una ruta en bicicleta](https://nautavo.com/plan-a-cycling-route?lang=es)
 - [Privacidad](https://nautavo.com/privacy?lang=es)
 - [Términos de uso](https://nautavo.com/terms?lang=es)
+
+## Korean
+
+- [Home](https://nautavo.com/?lang=ko-KR)
+- [Nautavo](https://nautavo.com/plan?lang=ko-KR): 경로 플래너
+- [도움말](https://nautavo.com/help?lang=ko-KR)
+- [새로운 기능](https://nautavo.com/changelog?lang=ko-KR)
+- [2026년 12월의 새로운 기능](https://nautavo.com/changelog-2026-12?lang=ko-KR)
+- [2026년 11월의 새로운 기능](https://nautavo.com/changelog-2026-11?lang=ko-KR)
+- [Nautavo와 Komoot](https://nautavo.com/komoot-alternative?lang=ko-KR)
+- [경로 플래너 비교](https://nautavo.com/compare-route-planners?lang=ko-KR)
+- [GPX 파일 만드는 방법](https://nautavo.com/create-a-gpx-file?lang=ko-KR)
+- [자전거 경로 계획하는 방법](https://nautavo.com/plan-a-cycling-route?lang=ko-KR)
+- [개인정보 보호](https://nautavo.com/privacy?lang=ko-KR)
+- [이용약관](https://nautavo.com/terms?lang=ko-KR)

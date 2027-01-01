@@ -54,6 +54,10 @@ const WORDS = {
     ],
     saved: ['Nautavo: Guardados', 'Guardados'],
   },
+  'ko-KR': {
+    plan: ['Nautavo: 경로 플래너 및 GPX 내보내기', '경로 계획하기'],
+    saved: ['Nautavo: 저장됨', '저장됨'],
+  },
 } as const;
 type Language = keyof typeof WORDS;
 /** What a part of the page that cannot load says. */
@@ -139,6 +143,12 @@ for (const { how, language, locale, query, kept } of [
   { how: 'of the device', language: 'pt-BR', locale: 'pt-BR', query: '' },
   { how: 'of its address', language: 'es', locale: 'en-US', query: '?lang=es' },
   { how: 'of the device', language: 'es', locale: 'es-MX', query: '' },
+  {
+    how: 'of its address',
+    language: 'ko-KR',
+    locale: 'en-US',
+    query: '?lang=ko-KR',
+  },
   {
     how: 'chosen before',
     language: 'en-US',

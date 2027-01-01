@@ -1,0 +1,207 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="ko-KR" id="compare-ko">
+  <h1>경로 플래너 비교</h1>
+  <p>
+    Nautavo, Komoot, Strava, Ride with GPS, Plotaroute는 모두 지도에서 경로를
+    계획하지만 중심에 둔 것이 서로 다릅니다. Nautavo는 계획을 위해 만들었습니다.
+    브라우저에서 실행되고 각 장소를 지나는 시간의 날씨를 보여 주며 경로를 GPX,
+    TCX, FIT 파일이나 인쇄한 소책자로 제공합니다. 표에서 다섯 가지를 비교하고
+    아래에서 각각 어디에 알맞은지 설명합니다. Nautavo 사용법은
+    <a href="./help" data-page-link>도움말</a>에서 확인하세요.
+  </p>
+  <h2>비교 표</h2>
+  <div
+    class="compare-table"
+    tabindex="0"
+    role="region"
+    aria-label="경로 플래너 비교"
+  >
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">기능</th>
+          <th scope="col">Nautavo</th>
+          <th scope="col">Komoot</th>
+          <th scope="col">Strava</th>
+          <th scope="col">Ride with GPS</th>
+          <th scope="col">Plotaroute</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">경로의 날씨</th>
+          <td>각 장소를 지나는 시간의 예보</td>
+          <td>있음</td>
+          <td></td>
+          <td>바람 예보와 알림</td>
+          <td>한 장소의 예보</td>
+        </tr>
+        <tr>
+          <th scope="row">파일 내보내기</th>
+          <td>전체 GPX 트랙, 가능하면 회전 안내가 있는 TCX 및 FIT 코스</td>
+          <td>GPX</td>
+          <td>GPX, TCX</td>
+          <td>GPX, TCX 및 FIT 코스, KML, CSV</td>
+          <td>GPX, TCX, KML</td>
+        </tr>
+        <tr>
+          <th scope="row">인쇄</th>
+          <td>
+            지도와, 가능하면 고도 그래프, 회전 안내, 날씨가 담긴 PDF 소책자
+          </td>
+          <td></td>
+          <td></td>
+          <td>PDF 지도와 큐 시트</td>
+          <td>경로 가이드</td>
+        </tr>
+        <tr>
+          <th scope="row">실행 환경</th>
+          <td>모든 웹 브라우저, 설치할 것 없음</td>
+          <td>앱과 웹사이트</td>
+          <td>앱과 웹사이트</td>
+          <td>앱과 웹사이트</td>
+          <td>웹사이트와 모바일 앱</td>
+        </tr>
+        <tr>
+          <th scope="row">파일 가져오기</th>
+          <td>GPX, FIT, TCX, 원할 때 도로에 맞춤</td>
+          <td>GPX, FIT, TCX</td>
+          <td>GPX</td>
+          <td>GPX, FIT, TCX, KML, KMZ</td>
+          <td>GPX, FIT, TCX, KML</td>
+        </tr>
+        <tr>
+          <th scope="row">도로 정보</th>
+          <td>노면, 다리, 터널, 페리, 통행료</td>
+          <td>길과 노면의 종류</td>
+          <td>포장 또는 비포장 선호</td>
+          <td>노면의 종류</td>
+          <td>도로 노면</td>
+        </tr>
+        <tr>
+          <th scope="row">고도 그래프</th>
+          <td>있음, 오르막 포함</td>
+          <td>있음</td>
+          <td></td>
+          <td>있음</td>
+          <td>있음</td>
+        </tr>
+        <tr>
+          <th scope="row">경로 계획</th>
+          <td>도로 위주, '주요 도로 우선'과 '비포장도로 피하기' 제공</td>
+          <td>운동 종류별</td>
+          <td>운동 종류별, 포장 또는 비포장</td>
+          <td>자전거용, 노면별</td>
+          <td>걷기, 달리기, 자전거</td>
+        </tr>
+        <tr>
+          <th scope="row">음성 길 안내</th>
+          <td>실험적 기능, 브라우저에서 사용</td>
+          <td>있음</td>
+          <td>달리기, 걷기, 하이킹</td>
+          <td>있음</td>
+          <td>있음, 베타</td>
+        </tr>
+        <tr>
+          <th scope="row">오프라인 지도</th>
+          <td>없음</td>
+          <td>있음</td>
+          <td>오프라인 경로</td>
+          <td>있음</td>
+          <td></td>
+        </tr>
+        <tr>
+          <th scope="row">커뮤니티</th>
+          <td>없음</td>
+          <td>Highlights</td>
+          <td>Segments, 커뮤니티 경로</td>
+          <td>클럽, 경로 라이브러리</td>
+          <td>클럽, 포럼, 공개 경로</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Nautavo가 돋보이는 점</h2>
+  <ul>
+    <li>
+      출발 시간과 설정한 평균 속도를 기준으로 각 장소를 지나는 시간의 날씨를
+      보여 줍니다.
+    </li>
+    <li>
+      전체 트랙은 GPX로, 회전마다 코스 포인트가 있는 코스는 TCX와 FIT로
+      내보냅니다.
+    </li>
+    <li>
+      지도, 고도 그래프, 회전별 안내, 날씨가 담긴 PDF 소책자를 인쇄할 수
+      있습니다.
+    </li>
+    <li>
+      설치할 것이 없습니다. 어느 휴대전화나 컴퓨터에서든 브라우저에서
+      실행됩니다.
+    </li>
+    <li>GPX, FIT, TCX를 가져오고 원할 때 가져온 트랙을 도로에 맞춥니다.</li>
+    <li>경로의 노면과 다리, 터널, 페리, 통행료, 국경 검문소를 보여 줍니다.</li>
+    <li>기록된 활동을 속도, 심박수, 케이던스, 파워와 함께 재생합니다.</li>
+    <li>링크로 경로를 공유합니다.</li>
+  </ul>
+  <p>
+    오프라인 지도와 커뮤니티는 없으며 길 안내는 실험적 기능입니다.
+    <a href="./komoot-alternative" data-page-link
+      >Nautavo와 Komoot를 나란히 비교</a
+    >한 페이지를 보세요.
+  </p>
+  <h2>Komoot</h2>
+  <p>
+    iOS와 Android용 아웃도어 앱이며 계획을 위한 웹사이트가 있습니다. 운동
+    종류별로 계획하고 길과 노면의 종류, 고도 그래프, 경로의 날씨를 보여 주며
+    오프라인 지도로 음성 길 안내를 합니다. 커뮤니티에서 Highlights를 공유합니다.
+    GPX, FIT, TCX를 가져오고 경로 선만 담은 GPX로 내보냅니다.
+  </p>
+  <h2>Strava</h2>
+  <p>
+    웹사이트와 앱에 경로 작성 도구가 있는 훈련 및 소셜 플랫폼입니다. 이 도구는
+    운동 종류별로 계획하고 인기 있는 길이나 곧은 길을 따르며 포장 또는 비포장
+    노면을 우선하고 히트맵과 Segments를 보여 줍니다. GPX 파일로 경로를 만들고
+    GPX와 TCX로 내보냅니다. 회전별 음성 길 안내는 달리기, 걷기, 하이킹에서 쓸 수
+    있으며 경로를 저장해 오프라인에서 사용할 수 있습니다.
+  </p>
+  <h2>Ride with GPS와 Plotaroute</h2>
+  <p>
+    Ride with GPS는 자전거를 위해 만들었습니다. 플래너에서 노면의 종류와 고도
+    그래프를 보여 주고 큐 시트를 만들며 PDF 지도를 인쇄하고 TCX 및 FIT 코스를
+    내보냅니다. 앱에는 음성 길 안내와 오프라인 지도가 있고 Route Conditions에서
+    경로의 바람 예보와 날씨 알림를 보여 줍니다. 클럽은 경로 라이브러리를 함께
+    씁니다.
+  </p>
+  <p>
+    Plotaroute는 걷기, 달리기, 자전거 경로를 위한 웹사이트이며 다양한 편집 도구,
+    도로 노면, 고도 통계, 인쇄용 경로 가이드를 제공합니다. 모바일 앱은 베타
+    버전의 음성 길 안내로 경로를 따라가고 클럽과 포럼에서 공개 경로를
+    공유합니다.
+  </p>
+  <h2>고르는 방법</h2>
+  <ul>
+    <li>
+      브라우저에서 계획하며 경로의 날씨, 고도, 노면, 다리와 터널을 확인하고
+      파일, 인쇄물, 링크로 가져가려면: Nautavo.
+    </li>
+    <li>
+      휴대전화에서 음성과 오프라인 지도로 길 안내를 받으려면: Komoot 또는 Ride
+      with GPS.
+    </li>
+    <li>훈련하고 소셜 피드를 보려면: Strava.</li>
+    <li>웹사이트에서 다양한 경로 편집 도구를 쓰려면: Plotaroute.</li>
+  </ul>
+  <h2>비교한 방법</h2>
+  <p>
+    각 기능은 2026년 12월에 서비스의 공식 웹사이트와 도움말 페이지에서
+    확인했습니다. 기능은 바뀌므로 고르기 전에 해당 서비스를 확인하세요. 이
+    비교는 Nautavo가 작성했습니다.
+  </p>
+  <h2>자주 묻는 질문</h2>
+  <Faq questions={faq['ko-KR']} />
+</article>
