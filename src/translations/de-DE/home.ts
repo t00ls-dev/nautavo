@@ -38,7 +38,7 @@ export const home: Record<string, string> = {
   'Print the map, the points and the times.':
     'Drucke die Karte, die Punkte und die Zeiten.',
   'Also in Nautavo': 'Auch in Nautavo',
-  'Start from a route you have': 'Beginne mit einer vorhandenen Route',
+  'Start from a route you have': 'Beginne mit einer fertigen Route',
   'Open the file you received or recorded and check the way and the climbs.':
     'Öffne die Datei, die du bekommen oder aufgenommen hast, und prüfe den Weg und die Anstiege.',
   'Look back at how it went': 'Sieh dir an, wie es war',

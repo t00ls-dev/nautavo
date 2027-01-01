@@ -108,6 +108,8 @@ for (const view of [
   { width: 1280, height: 800, language: 'es' },
   { width: 320, height: 568, language: 'de-DE' },
   { width: 1280, height: 800, language: 'de-DE' },
+  { width: 360, height: 640, language: 'de-DE' },
+  { width: 430, height: 932, language: 'de-DE' },
 ] satisfies View[]) {
   const where = `at ${view.width} px (${view.language})`;
   test.describe(() => {
