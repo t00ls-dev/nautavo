@@ -24,4 +24,10 @@ export const NOT_FOUND: Record<
     text: 'Esta dirección no existe o está mal escrita.',
     back: 'Planificar una ruta',
   },
+  'ja-JP': {
+    title: 'Nautavo: ページが見つかりません',
+    heading: 'ページが見つかりません',
+    text: 'このアドレスは存在しないか、入力に誤りがあります。',
+    back: 'ルートを計画',
+  },
 };

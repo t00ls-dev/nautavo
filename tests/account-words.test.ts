@@ -74,24 +74,28 @@ describe("Sync now's note", () => {
         'Did not finish. Try again.',
         'Não terminou. Tente de novo.',
         'No terminó. Inténtalo de nuevo.',
+        '完了しませんでした。もう一度お試しください。',
       ],
       limited: [
         'Too many requests. Try later.',
         'Muitos pedidos. Tente depois.',
         'Demasiadas solicitudes. Inténtalo más tarde.',
+        'リクエストが多すぎます。しばらくしてからお試しください。',
       ],
       'other-tab': [
         'Another tab was syncing',
         'Outra aba estava sincronizando',
         'Otra pestaña estaba sincronizando',
+        '別のタブが同期していました',
       ],
       changes: [
         'Some changes not synced',
         'Há alterações não sincronizadas',
         'Hay cambios sin sincronizar',
+        '一部の変更が同期されていません',
       ],
-    } satisfies Record<SyncReason, [string, string, string]>;
-    for (const [reason, [en, pt, es]] of Object.entries(words)) {
+    } satisfies Record<SyncReason, [string, string, string, string]>;
+    for (const [reason, [en, pt, es, ja]] of Object.entries(words)) {
       const note = syncNote(
         account(EARLIER),
         ended(reason as SyncReason),
@@ -100,6 +104,7 @@ describe("Sync now's note", () => {
       expect(note).toBe(en);
       expect(translate(en, 'pt-BR')).toBe(pt);
       expect(translate(en, 'es')).toBe(es);
+      expect(translate(en, 'ja-JP')).toBe(ja);
     }
   });
 

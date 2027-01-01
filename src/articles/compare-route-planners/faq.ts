@@ -83,4 +83,31 @@ export const faq: Faq = {
         'Komoot, Ride with GPS y Plotaroute (en fase beta) en sus apps, y Strava para correr, caminar y hacer senderismo. En Nautavo es experimental y funciona en el navegador.',
     },
   ],
+  'ja-JP': [
+    {
+      question: 'いちばん良いルートプランナーはどれですか？',
+      answer:
+        '必要なものによります。ブラウザで計画し、ルート沿いの天気、標高、路面、橋やトンネルを確認して、ファイル、印刷、リンクで持ち出すならNautavo。音声とオフライン地図でのナビならKomootまたはRide with GPS。トレーニングとSNSのフィードならStrava。ウェブサイトでの多くの編集ツールならPlotarouteです。',
+    },
+    {
+      question: 'ルート沿いの天気を表示できるのはどれですか？',
+      answer:
+        'Nautavoは、それぞれの場所を通過する時刻の予報を表示し、Komootはルート沿いの天気を表示します。Ride with GPSはルートの風の予報と気象警告を、Plotarouteは1か所の予報を表示します。',
+    },
+    {
+      question: 'GPXをエクスポートできるルートプランナーはどれですか？',
+      answer:
+        '5つすべてです。Nautavoはトラック全体をGPXで、利用できる場合は右左折付きのTCX・FITコースもエクスポートします。Ride with GPSもTCX・FITコースを、StravaとPlotarouteはTCXを、KomootはGPXだけをエクスポートします。',
+    },
+    {
+      question: 'アプリをインストールせずに使えるのはどれですか？',
+      answer:
+        '5つとも、ウェブサイトでルートを計画できます。Nautavoはナビを含めてすべてブラウザで動作し、ほかはモバイルアプリでナビをします。',
+    },
+    {
+      question: '音声ナビがあるルートプランナーはどれですか？',
+      answer:
+        'Komoot、Ride with GPS、Plotaroute（ベータ版）はアプリで、Stravaはランニング、ウォーキング、ハイキングで使えます。Nautavoでは試験的な機能で、ブラウザで動作します。',
+    },
+  ],
 };

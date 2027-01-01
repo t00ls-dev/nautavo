@@ -1,16 +1,25 @@
 import { expect, test, type Page } from '@playwright/test';
-import { setWords, translate } from '../src/dictionary';
+import { setWords, translate, type Words } from '../src/dictionary';
 import type { TranslatedLanguage } from '../src/languages';
-import { dictionary } from '../src/translations/es/app';
+import { dictionary as es } from '../src/translations/es/app';
+import { dictionary as jaJP } from '../src/translations/ja-JP/app';
 import { closeDevices } from './account-browser';
 import { resetAccounts, startAccounts, stopAccounts } from './account-harness';
 import { accountWalk, WALKS, type Screen, type View } from './screens';
 
-// Every screen of the site in Spanish, whose words are the longest: whole at
-// each width, in DejaVu Sans, wider than the fonts of phones, and without a
-// text left in English.
+// Every screen of the site in the languages whose words are long, and in those
+// of another script: whole at each width, in DejaVu Sans, wider than the fonts
+// of phones, and without a text left in English. Spanish goes through every
+// width; the others, the narrowest phone and a computer.
 
-setWords('es', dictionary);
+/** The words of each language looked over. */
+const WORDS = {
+  es,
+  'ja-JP': jaJP,
+} satisfies Partial<Record<TranslatedLanguage, Words>>;
+type Looked = keyof typeof WORDS;
+for (const language of Object.keys(WORDS) as Looked[])
+  setWords(language, WORDS[language]);
 
 /** The words that leave their box or the page, and the texts shown. */
 const look = (page: Page) =>
@@ -76,12 +85,17 @@ const look = (page: Page) =>
     return { outside, texts };
   });
 
-async function check(page: Page, screen: Screen, language: TranslatedLanguage) {
+async function check(page: Page, screen: Screen, language: Looked) {
+  // A word of the language may be an English one too, as the French "Routes",
+  // which are roads.
+  const own = new Set(Object.values(WORDS[language].words));
   const { outside, texts } = await look(page);
   expect.soft(outside, screen).toEqual([]);
   expect
     .soft(
-      texts.filter((text) => translate(text, language) !== text),
+      texts.filter(
+        (text) => translate(text, language) !== text && !own.has(text),
+      ),
       `left in English in ${screen}`,
     )
     .toEqual([]);
@@ -92,6 +106,8 @@ for (const view of [
   { width: 360, height: 640, language: 'es' },
   { width: 430, height: 932, language: 'es' },
   { width: 1280, height: 800, language: 'es' },
+  { width: 320, height: 568, language: 'ja-JP' },
+  { width: 1280, height: 800, language: 'ja-JP' },
 ] satisfies View[]) {
   const where = `at ${view.width} px (${view.language})`;
   test.describe(() => {

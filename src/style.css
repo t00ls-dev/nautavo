@@ -3864,7 +3864,7 @@ dialog.nav-notice.account-delete-sheet::after {
    choices, so the menu fits a 320 px phone without scrolling. */
 .layer-options {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(min-content, 1fr));
   gap: 6px;
 }
 #layers-menu .layer-options button {
@@ -4989,6 +4989,10 @@ html[data-text] .help-page :is(main, .app-nav) {
 @media (max-width: 299px) {
   .help-navi {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .help-article .help-navi h3 {
+    font-size: 17px;
+    overflow-wrap: anywhere;
   }
   .help-navi-art {
     order: -1;
@@ -7952,4 +7956,10 @@ body.route-shown #itinerary ul {
   #map-controls:disabled .check input:checked {
     background-color: GrayText;
   }
+}
+
+/* Japanese has no spaces: a title breaks between phrases, where the browser
+   can tell them, rather than within a word. */
+:lang(ja) :is(h1, h2, h3) {
+  word-break: auto-phrase;
 }

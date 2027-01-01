@@ -40,7 +40,7 @@ The [Development](README.md#development) section of the README lists the support
 
 ## Rules for changes
 
-Repository documentation, templates, code comments, commit messages, pull request titles and bodies, and GitHub repository text must be in English. Preserve Portuguese and Spanish website interface text and tests, localized metadata, user-provided names and required attribution.
+Repository documentation, templates, code comments, commit messages, pull request titles and bodies, and GitHub repository text must be in English. Preserve the website interface text and tests in the other languages, localized metadata, user-provided names and required attribution.
 
 - UI text changes update [`src/translations/`](src/translations/) with the English key and its translation in each language ([Internationalization](docs/INTERNATIONALIZATION.md)); check switching between them in every direction.
 - User-visible behavior changes update the README ([`README.md`](README.md)) and the help page ([`src/articles/help/`](src/articles/help/)).

@@ -149,7 +149,7 @@ header {
   color: #fff;
   font-size: 0.9375rem;
   font-weight: 650;
-  white-space: nowrap;
+  text-align: center;
   text-decoration: none;
 }
 .primary:hover {
@@ -832,4 +832,10 @@ footer li a:hover {
   html {
     scroll-behavior: auto;
   }
+}
+
+/* Japanese has no spaces: a title breaks between phrases, where the browser
+   can tell them, rather than within a word. */
+:lang(ja) :is(h1, h2, h3) {
+  word-break: auto-phrase;
 }

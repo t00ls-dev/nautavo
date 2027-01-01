@@ -16,6 +16,7 @@ const LANGUAGES = {
   'pt-BR': { name: 'Português', social: 'pt_BR' },
   /** Neutral, for every country; `es_LA` is Open Graph's own for that. */
   es: { name: 'Español', social: 'es_LA' },
+  'ja-JP': { name: '日本語', social: 'ja_JP' },
 } as const satisfies Record<string, { name: string; social: string }>;
 
 export type Language = keyof typeof LANGUAGES;

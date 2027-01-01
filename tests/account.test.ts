@@ -322,6 +322,27 @@ describe('account routes', () => {
       ignore:
         'Si no lo pediste, ignora este correo: tu cuenta sigue como está.',
     },
+    {
+      why: 'sign-in',
+      language: 'ja-JP',
+      subject: '012345 はNautavoの確認コードです',
+      purpose: 'Nautavoにログインするための確認コード：',
+      lead: 'このコードをNautavoのログイン画面に入力してください。',
+      expiry: '有効期間は10分で、1回だけ使えます。',
+      share: 'このコードを他人に教えないでください。',
+      ignore: '心当たりがない場合は、このメールを無視してください。',
+    },
+    {
+      why: 'deletion',
+      language: 'ja-JP',
+      subject: '012345 はNautavoアカウントを削除するための確認コードです',
+      purpose: 'Nautavoアカウントを削除するための確認コード：',
+      lead: 'このコードをNautavoに入力してください。アカウントは最後の手順で初めて削除されます。',
+      expiry: '有効期間は10分で、1回だけ使えます。',
+      share: 'このコードを他人に教えないでください。',
+      ignore:
+        '心当たりがない場合は、このメールを無視してください。アカウントはそのまま残ります。',
+    },
   ] as const)(
     'give the six digits alone in both parts of the $why email, in $language',
     async ({ why, language, subject, purpose, ...says }) => {

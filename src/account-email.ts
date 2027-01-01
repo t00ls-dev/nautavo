@@ -90,6 +90,28 @@ const TEXTS = {
       why: 'Enviado porque se pidió eliminar la cuenta desde un navegador con la sesión iniciada.',
     },
   },
+  'ja-JP': {
+    expiry: '有効期間は10分で、1回だけ使えます。',
+    share: 'このコードを他人に教えないでください。',
+    'sign-in': {
+      subject: (code: string) => `${code} はNautavoの確認コードです`,
+      intro: 'Nautavoにログインするための確認コード：',
+      ignore: '心当たりがない場合は、このメールを無視してください。',
+      title: '確認コード',
+      lead: 'このコードをNautavoのログイン画面に入力してください。',
+      why: 'このメールアドレスでログインコードが請求されたため、お送りしています。',
+    },
+    deletion: {
+      subject: (code: string) =>
+        `${code} はNautavoアカウントを削除するための確認コードです`,
+      intro: 'Nautavoアカウントを削除するための確認コード：',
+      ignore:
+        '心当たりがない場合は、このメールを無視してください。アカウントはそのまま残ります。',
+      title: 'アカウントを削除するための確認コード',
+      lead: 'このコードをNautavoに入力してください。アカウントは最後の手順で初めて削除されます。',
+      why: 'ログイン中のブラウザでアカウントの削除が請求されたため、お送りしています。',
+    },
+  },
 } satisfies Record<Language, unknown>;
 
 /**

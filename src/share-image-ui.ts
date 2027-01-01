@@ -12,7 +12,7 @@ import {
   type ElevationSource,
   type ProfilePoint,
 } from './elevation';
-import { t } from './i18n';
+import { listed, t } from './i18n';
 import { iconControl } from './icons';
 import { coloringColor } from './route-overlays';
 import {
@@ -259,7 +259,7 @@ export function setupShareImage(deps: {
       const temperature = (c: number | null) =>
         temperatureLabel(c, temperatureUnits(), locale);
       const parts = weatherSummary(samples, temperature, clock).map(t);
-      const summary = parts.join(', ');
+      const summary = listed(parts);
       weather = {
         title: t('On the way'),
         summary: capitalize(summary, locale),

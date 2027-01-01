@@ -57,6 +57,23 @@ export function pageQuery(lang: Language): string {
 export function t(value: string): string {
   return translate(value, language);
 }
+/** What each language writes between a label and its value, between the items of a list and at the end of a sentence. */
+const MARKS: Record<Language, { colon: string; comma: string; stop: string }> =
+  {
+    'en-US': { colon: ': ', comma: ', ', stop: '.' },
+    'pt-BR': { colon: ': ', comma: ', ', stop: '.' },
+    es: { colon: ': ', comma: ', ', stop: '.' },
+    'ja-JP': { colon: '：', comma: '、', stop: '。' },
+  };
+/** A label and its value, both already translated, as one text. */
+export const labelled = (label: string, value: string): string =>
+  label + MARKS[language].colon + value;
+/** A list of texts already translated. */
+export const listed = (items: string[]): string =>
+  items.join(MARKS[language].comma);
+/** A sentence already translated, with its end. */
+export const ended = (sentence: string): string =>
+  sentence + MARKS[language].stop;
 /**
  * A text's English source and the translation written for it: a value the
  * code sets later differs from that translation, so it becomes the new source

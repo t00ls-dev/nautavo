@@ -165,6 +165,43 @@ describe('voice announcements', () => {
   ])('speaks Spanish: %j', (text, spanish) => {
     expect(translate(text, 'es')).toBe(spanish);
   });
+
+  it.each([
+    [
+      'In 400 meters, turn right onto 中央通り.',
+      '400メートル先、中央通りへ、右折します。',
+    ],
+    [
+      'In 1.5 kilometers, you will arrive.',
+      '1.5キロメートル先、目的地に到着します。',
+    ],
+    ['In 1 kilometers, keep left.', '1キロメートル先、左側を進みます。'],
+    ['Turn left now.', 'ここで、左折します。'],
+    ['Sharp right now.', 'ここで、大きく右折します。'],
+    ['Slight left now.', 'ここで、斜め左方向に進みます。'],
+    ['Straight now.', 'ここで、直進します。'],
+    ['U-turn now.', 'ここで、Uターンします。'],
+    ['In 90 meters, continue.', '90メートル先、道なりに進みます。'],
+    ['In 90 meters, merge left.', '90メートル先、左に合流します。'],
+    ['In 90 meters, ramp right.', '90メートル先、右のランプに進みます。'],
+    ['In 90 meters, roundabout.', '90メートル先、環状交差点に入ります。'],
+    [
+      'In 90 meters, roundabout, exit 2 onto 湖岸通り.',
+      '90メートル先、湖岸通りへ、環状交差点で2番目の出口に進みます。',
+    ],
+    ['In 90 meters, leave roundabout.', '90メートル先、環状交差点を出ます。'],
+    ['In 90 meters, exit 12.', '90メートル先、出口12に進みます。'],
+    ['In 90 meters, you reach 京都.', '90メートル先、京都に到着します。'],
+    ['In 90 meters, you reach Stop 2.', '90メートル先、経由地2に到着します。'],
+    [
+      'In 90 meters, you reach Return to start.',
+      '90メートル先、出発地に戻ります。',
+    ],
+    ['You are off the route.', 'ルートを外れました。'],
+    ['You have arrived.', '到着しました。'],
+  ])('speaks Japanese: %j', (text, own) => {
+    expect(translate(text, 'ja-JP')).toBe(own);
+  });
 });
 
 describe('sunset ahead', () => {
@@ -202,5 +239,14 @@ describe('sunset ahead', () => {
       'El sol se pone en un minuto.',
     );
     expect(translate('Sunrise in 60 min', 'es')).toBe('El sol sale en 60 min');
+  });
+  it('is said and shown in Japanese', () => {
+    expect(translate('Sunset in 30 minutes.', 'ja-JP')).toBe(
+      'あと30分で日の入りです。',
+    );
+    expect(translate('Sunset in 1 minute.', 'ja-JP')).toBe(
+      'あと1分で日の入りです。',
+    );
+    expect(translate('Sunrise in 60 min', 'ja-JP')).toBe('日の出まで60分');
   });
 });

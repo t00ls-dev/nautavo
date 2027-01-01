@@ -98,4 +98,36 @@ export const faq: Faq = {
         'No. El enlace conserva los puntos y las opciones de la ruta, y la ruta se calcula de nuevo al abrirlo. Para conservar un trazado importado, guarda la ruta o exporta el archivo.',
     },
   ],
+  'ja-JP': [
+    {
+      question: 'GPXファイルとは何ですか？',
+      answer:
+        'GPSデータのための公開されたファイル形式です。たどるためのトラック、名前付きのウェイポイント、多くの場合は標高が入っており、ほとんどのGPS端末、時計、ナビアプリで開けます。',
+    },
+    {
+      question: 'ルートからGPXファイルを作るには？',
+      answer:
+        'Nautavoの地図でルートを計画し、「エクスポート」で「GPX」を選んでダウンロードします。トラック全体と経由地が入ります。',
+    },
+    {
+      question: 'GPXファイルに標高は入りますか？',
+      answer:
+        'はい、ページに標高があるときは入ります。インポートしたファイルに記録された標高、または「標高」を開いたときに読み込まれた標高です。含めるには、ダウンロードする前に「標高」を開いてください。',
+    },
+    {
+      question: 'FITやTCXファイルをGPXに変換できますか？',
+      answer:
+        'はい。ファイルをインポートし、ルートとして使い、GPXでエクスポートします。トラックと地点は引き継がれますが、記録された時刻とセンサーデータは引き継がれません。',
+    },
+    {
+      question: 'GPX、TCX、FITのどれを使えばよいですか？',
+      answer:
+        'GPXは最も広く対応されている形式で、トラック全体を保てます。右左折を案内する端末にはTCXまたはFITコースを、FITコースしか開けない端末にはFITを選びます。',
+    },
+    {
+      question: 'ルートのリンクに、インポートしたトラックは残りますか？',
+      answer:
+        'いいえ。リンクにはルートの地点とオプションが入り、開くとルートが再計算されます。インポートしたトラックを残すには、ルートを保存するか、ファイルをエクスポートしてください。',
+    },
+  ],
 };
