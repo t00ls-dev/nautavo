@@ -229,8 +229,8 @@ describe('the registry of languages', () => {
 /** Words one language alone shares with English. */
 const sameInOne: Record<TranslatedLanguage, string[]> = {
   // The saved routes and favorites file.
-  'pt-BR': ['Backup'],
-  es: ['General', 'Color'],
+  'pt-BR': ['Backup', 'Experimental'],
+  es: ['General', 'Color', 'Experimental'],
   'fr-FR': [
     'Points',
     '2 points',
@@ -425,8 +425,6 @@ describe('translation coverage', () => {
     // Automatic units: the same short word in every language.
     'Auto (km)',
     'Auto (°C)',
-    // The navigation notice's tag: the same word in every language.
-    'Experimental',
     'km',
     'mi',
     'Celsius',
@@ -624,7 +622,17 @@ describe('in Spanish', () => {
 
 describe('in French', () => {
   it.each([
+    [
+      'Off the road: point 3 (1,2 km), point 5 (800 m). The route uses the nearest road.',
+      "Hors de la route\u00a0: point 3 (1,2 km), point 5 (800 m). L'itinéraire prend la route la plus proche.",
+    ],
     ['7 points', '7 points'],
+    ['12,3 km of 1 234,6 km', '12,3 km sur 1 234,6 km'],
+    ['1 234,6 km of 2 345,7 km', '1 234,6 km sur 2 345,7 km'],
+    ['300 W, max. 1 250', '300\u00a0W, max. 1 250'],
+    ['0,8 km unpaved', '0,8 km non revêtu'],
+    ['3,3 km unpaved', '3,3 km non revêtus'],
+    ['Weather sampled at 1 of 5 stops.', 'Météo relevée à 1 étape sur 5.'],
     ['1 local road section · 0.8 km', '1 tronçon de route locale · 0.8 km'],
     ['3 local road sections · 6,2 km', '3 tronçons de routes locales · 6,2 km'],
     [

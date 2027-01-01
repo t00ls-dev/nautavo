@@ -147,6 +147,12 @@ for (const { how, language, locale, query, kept } of [
   { how: 'of its address', language: 'es', locale: 'en-US', query: '?lang=es' },
   { how: 'of the device', language: 'es', locale: 'es-MX', query: '' },
   {
+    how: 'of its address',
+    language: 'fr-FR',
+    locale: 'en-US',
+    query: '?lang=fr-FR',
+  },
+  {
     how: 'chosen before',
     language: 'en-US',
     locale: 'pt-BR',

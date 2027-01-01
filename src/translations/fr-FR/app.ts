@@ -48,7 +48,7 @@ const fr: Record<string, string> = {
     'Nautavo, Komoot, Strava, Ride with GPS et Plotaroute comparés\u00a0: itinéraires, import et export, météo, altitude, cartes hors connexion et navigation.',
   'Nautavo: How to Create a GPX File': 'Nautavo: Comment créer un fichier GPX',
   'Create a GPX file from a route you plan on the map: add points, check the route and export the full track as GPX, or TCX and FIT courses with turns.':
-    "Créez un fichier GPX à partir d'un itinéraire tracé sur la carte\u00a0: placez les points, vérifiez le parcours et exportez la trace en GPX, TCX ou FIT.",
+    "Créez un fichier GPX à partir d'un itinéraire tracé sur la carte\u00a0: placez les points, vérifiez-le et exportez la trace en GPX, TCX ou FIT.",
   'Nautavo: How to Plan a Cycling Route':
     'Nautavo: Comment planifier un itinéraire à vélo',
   'Plan a cycling route on real roads, check the weather at the time you pass, the climbs, the surface and crossings, then export, print or share it.':
@@ -201,7 +201,7 @@ const fr: Record<string, string> = {
   'No connection. Directions will be added when the connection returns.':
     'Pas de connexion. Les indications seront ajoutées au retour de la connexion.',
   'You are offline. The route on screen and saved routes still work; routing, search, weather, elevation and surface need a connection.':
-    "Vous êtes hors connexion. L'itinéraire affiché et ceux enregistrés restent disponibles\u00a0; le calcul, la recherche, la météo, l'altitude et le revêtement ont besoin d'une connexion.",
+    "Vous êtes hors connexion. L'itinéraire affiché et les itinéraires enregistrés restent disponibles\u00a0; le calcul, la recherche, la météo, l'altitude et le revêtement ont besoin d'une connexion.",
   'View weather': 'Voir la météo',
   'Show on map': 'Afficher sur la carte',
   Weather: 'Météo',
@@ -348,7 +348,7 @@ const fr: Record<string, string> = {
   'Show ascent': 'Afficher le dénivelé',
   'No departure': "Pas d'heure de départ",
   'Main roads': 'Routes principales',
-  'Avoid unpaved': 'Éviter les non revêtues',
+  'Avoid unpaved': 'Sans routes non revêtues',
   'Avoid unpaved roads': 'Éviter les routes non revêtues',
   'This route may use unpaved roads.':
     'Cet itinéraire peut emprunter des routes non revêtues.',
@@ -607,7 +607,7 @@ const fr: Record<string, string> = {
   // Opening a saved route over unsaved work (src/app/SavedArea.tsx).
   'Open another route?': 'Ouvrir un autre itinéraire\u00a0?',
   'The route you are editing is not saved. Opening this one replaces it; Undo brings it back.':
-    "L'itinéraire en cours n'est pas enregistré. Ouvrir celui-ci le remplace\u00a0; Annuler le fait revenir.",
+    "L'itinéraire en cours n'est pas enregistré. Ouvrir celui-ci le remplace\u00a0; vous pourrez le retrouver avec Annuler, dans les outils de la carte.",
   'Open route': "Ouvrir l'itinéraire",
   Units: 'Unités',
   'Map and points': 'Carte et points',
@@ -767,7 +767,7 @@ const fr: Record<string, string> = {
   'Exit right': 'Sortie à droite',
   'Keep left': 'Restez à gauche',
   'Keep right': 'Restez à droite',
-  'Keep straight': 'Restez au centre',
+  'Keep straight': 'Continuez tout droit',
   Merge: 'Insérez-vous',
   'Merge left': 'Insérez-vous à gauche',
   'Merge right': 'Insérez-vous à droite',
@@ -842,7 +842,7 @@ const fr: Record<string, string> = {
   Sunrise: 'Lever du soleil',
   Sunset: 'Coucher du soleil',
   Distance: 'Distance',
-  Time: 'Durée',
+  Time: 'Temps',
   Arrival: 'Arrivée',
   Start: 'Départ',
   Destination: 'Destination',
@@ -1075,6 +1075,7 @@ const fr: Record<string, string> = {
     "Touchez Vigilance dans le panneau pour l'inclure",
   'Surface, crossings and shoulders are printed once loaded on the map.':
     "Le revêtement, les franchissements et les accotements s'impriment une fois chargés sur la carte.",
+  Experimental: 'Expérimental',
 };
 const patterns: Words['patterns'] = [
   [/^Edit favorite: (.+)$/, (name) => `Modifier le favori\u00a0: ${name}`],
@@ -1200,7 +1201,11 @@ const patterns: Words['patterns'] = [
     /^(\d+) steep grades?$/,
     (n) => `${n} ${n === '1' ? 'forte pente' : 'fortes pentes'}`,
   ],
-  [/^([\d.,].*) unpaved$/, (distance) => `${distance} non revêtus`],
+  [
+    /^([\d.,].*) unpaved$/,
+    (distance) =>
+      `${distance} ${Number.parseFloat(distance.replace(',', '.')) < 2 ? 'non revêtu' : 'non revêtus'}`,
+  ],
   [
     /^([\d.,].*) without surface data$/,
     (distance) => `${distance} sans données de revêtement`,
@@ -1236,7 +1241,7 @@ const patterns: Words['patterns'] = [
       `UV ${value} · ${({ Low: 'faible', Moderate: 'modéré', High: 'fort', 'Very high': 'très fort', Extreme: 'extrême' } as Record<string, string>)[category]}`,
   ],
   [
-    /^(\S+\s(?:km|mi)) of (\S+\s(?:km|mi))$/,
+    /^([\d.,\s]+\s(?:km|mi)) of ([\d.,\s]+\s(?:km|mi))$/,
     (done, all) => `${done} sur ${all}`,
   ],
   // Recorded activities (#156).
@@ -1248,7 +1253,7 @@ const patterns: Words['patterns'] = [
   [/^Under (.+)$/, (value) => `Moins de ${value}`],
   [/^(.+) and over$/, (value) => `${value} ou plus`],
   [
-    /^(\S+)\s(bpm|W), max\. (\S+)$/,
+    /^([\d.,\s]+)\s(bpm|W), max\. ([\d.,\s]+)$/,
     (n, unit, max) => `${n}\u00a0${unit}, max. ${max}`,
   ],
   [/^Stop of (\d+) min skipped$/, (n) => `Arrêt de ${n} min ignoré`],
@@ -1366,7 +1371,8 @@ const patterns: Words['patterns'] = [
   [/^Roundabout, exit (\d+)$/, (n) => `Rond-point, ${nth(n)} sortie`],
   [
     /^Weather sampled at (\d+) of (\d+) stops\.$/,
-    (a, b) => `Météo relevée à ${a} étapes sur ${b}.`,
+    (a, b) =>
+      `Météo relevée à ${a} ${a === '1' ? 'étape' : 'étapes'} sur ${b}.`,
   ],
   [/^Point (\d+)$/, (n) => `Point ${n}`],
   [
@@ -1457,6 +1463,7 @@ function spokenDistance(distance: string): string {
 /** Where a spoken arrival is, with the article of what the app named itself. */
 function toStop(stop: string): string {
   if (stop === 'Return to start') return 'au point de départ';
+  if (stop === 'Stop') return 'à une étape';
   const [, number] = /^Stop (\d+)$/.exec(stop) ?? [];
   return number ? `à l'étape ${number}` : `à ${translate(stop, 'fr-FR')}`;
 }

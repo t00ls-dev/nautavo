@@ -13,7 +13,7 @@ export const home: Record<string, string> = {
   'Know what is ahead of you': 'Sachez ce qui vous attend',
   'Check it in one place, while you can still change the plan.':
     'Vérifiez tout au même endroit, tant que vous pouvez encore changer de plan.',
-  Route: 'Parcours',
+  Route: 'Itinéraire',
   'Choose the start and the destination. To go through another place, drag the line on the map.':
     'Choisissez le départ et la destination. Pour passer par un autre endroit, faites glisser la ligne sur la carte.',
   Climbs: 'Montées',

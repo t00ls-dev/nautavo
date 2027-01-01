@@ -23,7 +23,7 @@
       quand ce navigateur confirme que vous avez supprimé le compte, ou quand
       vous y effacez les données de ce site. Si vous supprimez le compte sur un
       autre appareil, elle reste ici jusqu'à ce que vous effaciez ces données ou
-      vous connectiez avec une autre adresse. Les codes ne sont jamais
+      que vous vous connectiez avec une autre adresse. Les codes ne sont jamais
       conservés.
     </li>
     <li>
@@ -133,12 +133,13 @@
       appareil seulement&nbsp;: elle n'est jamais envoyée à une recherche.
       L'adresse que vous cherchez avec Entrée, avec la région de la carte
       arrondie à environ 100 km, ou avec Chercher dans une autre région, sans
-      elle, et l'emplacement d'un point que vous avez déplacé vont au serveur de
-      Nautavo, qui les demande à Nominatim en son propre nom, sans votre adresse
-      IP. Ce serveur garde chaque recherche et sa réponse dans le cache de
-      Cloudflare pendant 7 jours au plus, sans rien sur qui l'a faite, pour ne
-      pas refaire la même recherche, et ne tient aucun journal des demandes.
-      S'il échoue, l'application interroge directement Nominatim une seule fois.
+      cette région, et l'emplacement d'un point que vous avez déplacé vont au
+      serveur de Nautavo, qui les demande à Nominatim en son propre nom, sans
+      votre adresse IP. Ce serveur garde chaque recherche et sa réponse dans le
+      cache de Cloudflare pendant 7 jours au plus, sans rien sur qui l'a faite,
+      pour ne pas refaire la même recherche, et ne tient aucun journal des
+      demandes. S'il échoue, l'application interroge directement Nominatim une
+      seule fois.
     </li>
     <li>
       Météo et altitude&nbsp;: Open-Meteo reçoit des endroits le long de
@@ -158,7 +159,7 @@
   <p>
     L'<a href="./help" data-page-link>aide</a> explique quand chaque demande est
     faite et donne les liens vers les conditions et politiques de Nominatim,
-    d'Open-Meteo, d'OpenFreeMap et des serveurs d'itinéraires de la FOSSGIS.
+    d'Open-Meteo, d'OpenFreeMap et des serveurs d'itinéraires de FOSSGIS.
   </p>
   <h2>Comment les visites sont comptées</h2>
   <p>
@@ -188,10 +189,10 @@
       compte connecté, déconnecté, exporté ou supprimé, sans dire lequel.
     </li>
     <li>
-      Il ne reçoit jamais de coordonnées, de noms de lieux, d'adresses, ce que
-      vous saisissez dans une recherche, la ligne de l'itinéraire, la date ou
-      l'heure de départ, vos itinéraires enregistrés et lieux favoris, ni votre
-      adresse e-mail. Il n'enregistre ni sessions, ni clics, ni saisies.
+      Il ne reçoit jamais les coordonnées, les noms de lieux, les adresses, ce
+      que vous saisissez dans une recherche, la ligne de l'itinéraire, la date
+      ou l'heure de départ, vos itinéraires enregistrés et lieux favoris, ni
+      votre adresse e-mail. Il n'enregistre ni sessions, ni clics, ni saisies.
     </li>
   </ul>
   <h2>Modifications</h2>
