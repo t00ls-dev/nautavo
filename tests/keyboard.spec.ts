@@ -160,10 +160,13 @@ for (const view of [
     const close = page.locator('.point-popup-close');
     await putAt(page, COAST_LOOP.points[0].coord!, view.width / 2, 40);
     await expect(close).not.toBeInViewport();
+    await startRound(page);
     await page.keyboard.press('Shift+Tab');
     await expect(close).toBeFocused();
     await settled(page);
     await expect(close).toBeInViewport({ ratio: 1 });
+    // Nor under what stands over the map.
+    expect(await hidden(page, 'focus-hidden')).toEqual([]);
   });
 
   test(`a point of the map takes the focus where the arrows left the map, ${where}`, async ({
