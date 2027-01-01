@@ -205,7 +205,7 @@ const fr: Record<string, string> = {
   'View weather': 'Voir la météo',
   'Show on map': 'Afficher sur la carte',
   Weather: 'Météo',
-  'Wind toward': 'Vent vers',
+  'Wind toward': 'Vent direction',
   'Zoom in to see them': 'Zoomez pour les voir',
   'Zoom in to separate them': 'Zoomer pour les séparer',
   North: 'Nord',
@@ -472,7 +472,7 @@ const fr: Record<string, string> = {
   'Go to Saved': 'Aller à Enregistrés',
   Privacy: 'Confidentialité',
   'Could not confirm whether the account was deleted.':
-    'Impossible de confirmer si le compte a été supprimé.',
+    'Impossible de savoir si le compte a été supprimé.',
   'Syncing…': 'Synchronisation…',
   '1 item could not be read here and is in the file as stored.':
     "1 élément n'a pas pu être lu ici et figure dans le fichier tel qu'il était enregistré.",
@@ -492,7 +492,7 @@ const fr: Record<string, string> = {
   'This route is only on this device.':
     'Cet itinéraire est seulement sur cet appareil.',
   'Could not confirm whether the account has a copy of this route.':
-    'Impossible de confirmer si le compte a une copie de cet itinéraire.',
+    'Impossible de savoir si le compte a une copie de cet itinéraire.',
   'No room to sync the changes':
     'Pas de place pour synchroniser les modifications',
   'Not synced yet': 'Pas encore synchronisé',
@@ -1204,7 +1204,7 @@ const patterns: Words['patterns'] = [
   [
     /^([\d.,].*) unpaved$/,
     (distance) =>
-      `${distance} ${Number.parseFloat(distance.replace(',', '.')) < 2 ? 'non revêtu' : 'non revêtus'}`,
+      `${distance} ${Number.parseFloat(distance.replace(/\s/g, '').replace(',', '.')) < 2 ? 'non revêtu' : 'non revêtus'}`,
   ],
   [
     /^([\d.,].*) without surface data$/,

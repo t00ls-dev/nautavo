@@ -632,6 +632,7 @@ describe('in French', () => {
     ['300 W, max. 1 250', '300\u00a0W, max. 1 250'],
     ['0,8 km unpaved', '0,8 km non revêtu'],
     ['3,3 km unpaved', '3,3 km non revêtus'],
+    ['1 234,5 km unpaved', '1 234,5 km non revêtus'],
     ['Weather sampled at 1 of 5 stops.', 'Météo relevée à 1 étape sur 5.'],
     ['1 local road section · 0.8 km', '1 tronçon de route locale · 0.8 km'],
     ['3 local road sections · 6,2 km', '3 tronçons de routes locales · 6,2 km'],

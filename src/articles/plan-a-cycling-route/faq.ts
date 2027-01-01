@@ -107,7 +107,7 @@ export const faq: Faq = {
     {
       question: 'Comment éviter les routes non revêtues\u00a0?',
       answer:
-        "Laissez Éviter les routes non revêtues activée, comme au départ. L'option demande un itinéraire sans les routes qu'OpenStreetMap indique comme non revêtues\u00a0; si le serveur d'itinéraires échoue, l'itinéraire peut les emprunter, et la ligne Vigilance le signale. La couleur Revêtement montre ce qu'il en reste le long de l'itinéraire.",
+        "Laissez Éviter les routes non revêtues activée, comme par défaut. L'option demande un itinéraire sans les routes qu'OpenStreetMap indique comme non revêtues\u00a0; si le serveur d'itinéraires échoue, l'itinéraire peut les emprunter, et la ligne Vigilance le signale. La couleur Revêtement montre ce qu'il en reste le long de l'itinéraire.",
     },
     {
       question: "Comment voir les montées d'un itinéraire\u00a0?",

@@ -194,6 +194,10 @@ describe('voice announcements', () => {
       "Dans 90 mètres, vous arriverez à l'étape 2.",
     ],
     [
+      'In 90 meters, you reach Stop.',
+      'Dans 90 mètres, vous arriverez à une étape.',
+    ],
+    [
       'In 90 meters, you reach Return to start.',
       'Dans 90 mètres, vous arriverez au point de départ.',
     ],
