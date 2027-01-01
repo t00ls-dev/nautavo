@@ -265,9 +265,9 @@ test('a route and the other parameters go through the areas and a reload in the 
     );
     if (area === 'help') await page.goBack();
   }
-  await expect
-    .poll(() => fields(page))
-    .toEqual(EDITED.points.map(({ name }) => name));
+  // The address and the language are the page's HTML's too; the names are not.
+  await taken(page);
+  expect(await fields(page)).toEqual(EDITED.points.map(({ name }) => name));
 });
 test('?lang=en is no other name of en-US: the language kept shows, with the other parameters', async ({
   page,
