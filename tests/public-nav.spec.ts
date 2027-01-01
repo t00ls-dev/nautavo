@@ -469,11 +469,14 @@ for (const { width, height, insets } of [
       await (await safeArea(page)).set(insets);
       const room = width >= 600;
       const names = [...PLACES[language], MORE[language]];
-      const check = async (where: string, behind: boolean) => {
+      const check = async (
+        where: string,
+        { behind = false, above = true } = {},
+      ) => {
         const found = await exploreBar(page);
         expect(found.points, where).toBeGreaterThan(1000);
         expect(found.wrong, where).toEqual([]);
-        expect(found.pageAbove, where).toBe(true);
+        if (above) expect(found.pageAbove, where).toBe(true);
         if (behind) expect(found.behind, where).toBeGreaterThan(0);
         expect(await elementsOf(page, 'navigation'), where).toEqual(
           names.filter((_, i) => room || i !== 3),
@@ -483,8 +486,9 @@ for (const { width, height, insets } of [
         await page.goto(`${base}${path}?lang=${language}`);
         await expect(page.locator('#nav-more .button-label')).toBeVisible();
         await page.evaluate(() => scrollTo(0, 700));
-        // What's new may be too short to reach the bar early in a month.
-        await check(path, path !== 'changelog');
+        // Early in a month, What's new may end before the bar.
+        const long = path !== 'changelog';
+        await check(path, { behind: long, above: long });
       }
       await page.goto(`${base}plan?lang=${language}`);
       for (const area of [
@@ -498,7 +502,7 @@ for (const { width, height, insets } of [
         await openArea(page, area);
         if (area === 'help' || area === 'changelog')
           await expect(page.locator(`#${area}-area h2`).first()).toBeAttached();
-        await check(`${area} area`, false);
+        await check(`${area} area`);
       }
     });
 
