@@ -305,7 +305,10 @@ test('Print route makes a PDF of a booklet or a pocket book (#25)', async ({
 test('a title without spaces between its words prints on each of its lines', async ({
   page,
 }) => {
-  const title = '山の上の灯台までゆっくり走る海沿いの長い道の記録です';
+  // Long enough for two lines in any font, as CI's, which has none for it.
+  const title = '山の上の灯台までゆっくり走る海沿いの長い道の記録です'.repeat(
+    3,
+  );
   await setup(page);
   await page.addInitScript(() => {
     const drawn: { text: string; y: number }[] = [];
@@ -326,7 +329,10 @@ test('a title without spaces between its words prints on each of its lines', asy
     };
     return drawn.filter(
       ({ text, y }, i) =>
-        text + drawn[i + 1]?.text === title && drawn[i + 1].y > y + 10,
+        text &&
+        drawn[i + 1] &&
+        title.startsWith(text + drawn[i + 1].text) &&
+        drawn[i + 1].y > y + 10,
     ).length;
   }, title);
   expect(lines).toBeGreaterThan(0);
