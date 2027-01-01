@@ -1879,6 +1879,7 @@ body:not(.plan-empty) .point-box {
 }
 /* Ascent loads on a tap (#302): the button sits where the value goes. */
 .stats .ascent-show {
+  justify-content: flex-start;
   min-height: 0;
   padding: 0;
   border: 0;
