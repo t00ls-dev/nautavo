@@ -17,6 +17,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 ### Fixed
 
 - In Portuguese, a stop without a name in an imported file is now called Parada, as a stop, and no longer Parar.
+- On the map, a control of an open popup that takes the keyboard's focus out of sight, as its Close button could after the map moved to a mark, comes into view.
 
 ## 2026-12-31
 

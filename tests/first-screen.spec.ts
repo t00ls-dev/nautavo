@@ -128,6 +128,17 @@ const titleSeen = (page: Page) =>
       (window as unknown as { seen: { titles: string[]; moves: number } }).seen,
   );
 
+// A partial repaint that cuts across a point number can change the color
+// of its edge in Chromium. Rasterize whole tiles for both pictures.
+const pictureTest = test.extend({
+  launchOptions: async ({ launchOptions }, use) => {
+    await use({
+      ...launchOptions,
+      args: [...(launchOptions.args ?? []), '--disable-partial-raster'],
+    });
+  },
+});
+
 for (const { how, language, locale, query, kept } of [
   { how: 'by default', language: 'en-US', locale: 'en-US', query: '' },
   {
@@ -154,9 +165,8 @@ for (const { how, language, locale, query, kept } of [
     for (const size of [PHONE, COMPUTER])
       test.describe(() => {
         test.use({ locale });
-        test(`${area} shows its title in the language ${how} (${language}) before React, which changes nothing of it, at ${size.width} px`, async ({
-          page,
-        }) => {
+        const what = `${area} shows its title in the language ${how} (${language}) before React, which changes nothing of it, at ${size.width} px`;
+        pictureTest(what, async ({ page }) => {
           const errors = errorsOf(page);
           const [title, heading] = WORDS[language][area];
           await page.setViewportSize(size);

@@ -3024,21 +3024,23 @@ test('Sync now after the session ended asks to sign in again, saying so once, wi
         'ana@example.com',
       );
     }
+    const said = {
+      'the answer': ['Syncing…', ENDED],
+      'another tab ended it': [ENDED],
+      'another tab signed out': [],
+      'the answer, on Plan': ['Syncing…', ENDED],
+      'the answer to an automatic one': [],
+      'signed out meanwhile': [
+        'Syncing…',
+        'Signed out. Your routes stay on this device.',
+      ],
+    }[what];
+    // The words come after what shows: the end is told once the device's copy
+    // is read again, then a moment after its live region is made.
+    await expect.poll(heard, { message: what }).toEqual(said);
     // Proving that nothing more is said or asked takes time on purpose.
     await page.waitForTimeout(500);
-    expect(await heard(), what).toEqual(
-      {
-        'the answer': ['Syncing…', ENDED],
-        'another tab ended it': [ENDED],
-        'another tab signed out': [],
-        'the answer, on Plan': ['Syncing…', ENDED],
-        'the answer to an automatic one': [],
-        'signed out meanwhile': [
-          'Syncing…',
-          'Signed out. Your routes stay on this device.',
-        ],
-      }[what],
-    );
+    expect(await heard(), what).toEqual(said);
     expect(requests.filter((path) => path === 'POST')).toEqual([]);
     expect(await names(page, 'favorites')).toContain('Home');
     await page.context().close();
