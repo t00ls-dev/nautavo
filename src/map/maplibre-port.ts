@@ -2,7 +2,7 @@ import type { Activity } from '../activity';
 import { setupActivityCharts } from '../activity-charts';
 import { ACTIVITY_GROUP, setupActivityMap } from '../activity-map';
 import type { Coord, Route } from '../core';
-import { locale, t } from '../i18n';
+import { listed, locale, t } from '../i18n';
 import { routeLineColor, setupMapLayers } from '../map-layers';
 import { compactLayout } from '../panel';
 import { highlightLayers, PlannerMap, type MapMarker } from '../planner-map';
@@ -425,7 +425,7 @@ export class MapLibrePort implements MapPort {
     tip.textContent = name;
     element.append(tip);
     // The number drawn on it first, so voice control finds it.
-    element.setAttribute('aria-label', `${index + 1}, ${name}`);
+    element.setAttribute('aria-label', listed([`${index + 1}`, name]));
 
     // A drag ends with a click on the marker, which chooses nothing.
     let dragged = false;

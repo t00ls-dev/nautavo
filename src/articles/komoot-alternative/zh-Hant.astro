@@ -1,0 +1,185 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="zh-Hant" id="komoot-zh-hant">
+  <h1>Nautavo，規劃路線的 Komoot 替代選擇</h1>
+  <p>
+    Nautavo
+    在瀏覽器中規劃路線，並顯示沿途的情況：你經過每個地點時的天氣、海拔、路面和橋隧渡口。Komoot
+    是以導航和社群為核心的戶外應用程式。本頁將兩者並排比較，說明各自的優勢，並介紹如何把
+    Komoot 中的路線帶到 Nautavo。Komoot 的功能於 2026 年 12
+    月在其官方網站和說明頁面上核對。
+  </p>
+  <h2>Nautavo 與 Komoot 概覽</h2>
+  <p>
+    Nautavo
+    是在任何網頁瀏覽器中執行的路線規劃工具，手機和電腦均可使用，無需安裝。你可以建立和編輯路線，查看沿途的天氣、海拔、路面和橋隧渡口，並以
+    GPX、TCX 或 FIT 檔案、列印小冊子或連結的形式帶走。Komoot 是適用於 iOS 和
+    Android
+    的戶外應用程式，並有網站，提供依運動類型的路線規劃、離線地圖、語音導航，以及分享
+    Highlights 的社群。
+  </p>
+  <h2>並排比較</h2>
+  <div
+    class="compare-table"
+    tabindex="0"
+    role="region"
+    aria-label="Nautavo 與 Komoot 比較"
+  >
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">功能</th>
+          <th scope="col">Nautavo</th>
+          <th scope="col">Komoot</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">沿途天氣</th>
+          <td>你經過每個地點時的預報</td>
+          <td>有</td>
+        </tr>
+        <tr>
+          <th scope="row">檔案匯出</th>
+          <td>完整的 GPX 軌跡，以及在可用時帶轉彎提示的 TCX 和 FIT 路線</td>
+          <td>GPX，僅路線的線條</td>
+        </tr>
+        <tr>
+          <th scope="row">列印</th>
+          <td>PDF 小冊子，含地圖，以及可用時的剖面圖、轉彎和天氣</td>
+          <td></td>
+        </tr>
+        <tr>
+          <th scope="row">執行平台</th>
+          <td>任何網頁瀏覽器，手機或電腦均可</td>
+          <td>iOS 和 Android 應用程式，以及網站</td>
+        </tr>
+        <tr>
+          <th scope="row">檔案匯入</th>
+          <td>GPX、FIT 和 TCX，可依你的要求與道路對齊</td>
+          <td>GPX、FIT 和 TCX</td>
+        </tr>
+        <tr>
+          <th scope="row">道路詳情</th>
+          <td>
+            來自 Open<wbr />Street<wbr />Map
+            的路面，以及橋梁、隧道、渡輪和收費站
+          </td>
+          <td>道路類型和路面類型</td>
+        </tr>
+        <tr>
+          <th scope="row">海拔剖面圖</th>
+          <td>有，含爬坡</td>
+          <td>有</td>
+        </tr>
+        <tr>
+          <th scope="row">路線規劃</th>
+          <td>沿道路規劃，可優先走主要道路並避開未鋪設道路</td>
+          <td>沿道路和小徑，依運動類型</td>
+        </tr>
+        <tr>
+          <th scope="row">語音導航</th>
+          <td>實驗性，在瀏覽器中，需保持螢幕亮起</td>
+          <td>有，在應用程式中</td>
+        </tr>
+        <tr>
+          <th scope="row">離線地圖</th>
+          <td>無</td>
+          <td>有</td>
+        </tr>
+        <tr>
+          <th scope="row">社群</th>
+          <td>無</td>
+          <td>有，Highlights</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Nautavo 更好的方面</h2>
+  <ul>
+    <li>
+      到達那裡時的天氣。Nautavo
+      會根據出發時間和你設定的平均速度，顯示你經過每個地點時的預報。
+    </li>
+    <li>
+      適用於你裝置的檔案。它會將完整軌跡匯出為
+      GPX，並可匯出在每個轉彎處帶有路線提示點的 TCX 和 FIT 路線。
+    </li>
+    <li>
+      列印。「列印路線」會產生適用於 A4 紙的 PDF
+      小冊子，含地圖、剖面圖、逐步指示和天氣。
+    </li>
+    <li>無需安裝。它可在任何手機或電腦的瀏覽器中開啟。</li>
+    <li>
+      匯入檔案。它可匯入 GPX、FIT 和 TCX，並可依你的要求將匯入的軌跡與道路對齊。
+    </li>
+    <li>
+      路面和橋隧渡口。它會依路面為路線上色，並顯示沿途的橋梁、隧道、渡輪、收費站和邊境關卡。
+    </li>
+    <li>
+      已記錄的活動。記錄會在獨立的頁面中開啟，你可以重播，並查看速度、心率、踏頻和功率。
+    </li>
+    <li>
+      分享。連結會開啟相同的路線地點，「路線圖片」會繪製用於社群媒體的路線；匯入的軌跡以檔案形式分享。
+    </li>
+    <li>
+      你的資料。已儲存的路線和收藏地點留在你的裝置上，或與你的帳號同步；<a
+        href="./privacy"
+        data-page-link
+        >造訪統計不使用 Cookie，也不識別你的身分</a
+      >。
+    </li>
+  </ul>
+  <h2>Komoot 更好的方面</h2>
+  <ul>
+    <li>
+      語音導航。Komoot
+      應用程式提供逐步語音指示，並在你偏離路線時尋找新的路徑。Nautavo
+      中的導航是實驗性功能，在瀏覽器中執行，螢幕關閉後瀏覽器會停止追蹤位置。
+    </li>
+    <li>
+      手機應用程式和離線地圖。下載地圖後，Komoot 在沒有訊號時仍可使用。開啟
+      Nautavo 需要連上網路。
+    </li>
+    <li>
+      依運動類型規劃。Komoot
+      會針對公路車、登山車或健行採用不同的規劃方式。Nautavo
+      沿道路規劃，路線指示遵循交通規則。
+    </li>
+    <li>
+      社群。Komoot 使用者會分享 Highlights、照片和關於各地的建議。Nautavo
+      沒有社群功能。
+    </li>
+  </ul>
+  <h2>如何從 Komoot 轉到 Nautavo</h2>
+  <ol>
+    <li>
+      在 Komoot 中，開啟已儲存的路線並選擇下載 GPX 檔案。Komoot
+      每次只能匯出一條路線。
+    </li>
+    <li>在 Nautavo 中，選擇「匯入」並選取檔案。GPX、FIT 和 TCX 檔案都可以。</li>
+    <li>
+      如需將軌跡與道路對齊，請點一下「計算路線」。吻合的路段會沿道路走，其餘部分保持記錄時的樣子。
+    </li>
+    <li>
+      如需保留路線，請選擇「儲存路線」並為它命名。如需帶到裝置上，請使用「匯出」。
+    </li>
+  </ol>
+  <p>
+    匯入的軌跡在你對齊之前會保持記錄時的樣子。開啟「路線指示」或匯出帶轉彎提示的路線時，會載入它的轉彎指示。各部分的用法請看<a
+      href="./help"
+      data-page-link
+      >說明</a
+    >。
+  </p>
+  <h2>常見問題</h2>
+  <Faq questions={faq['zh-Hant']} />
+  <p class="compare-links">
+    另請參閱：<a href="./compare-route-planners" data-page-link
+      >路線規劃工具比較</a
+    >。
+  </p>
+</article>

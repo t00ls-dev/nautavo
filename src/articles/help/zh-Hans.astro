@@ -1,0 +1,500 @@
+---
+import navi from '../../brand/navi.webp?url';
+---
+
+<article lang="zh-Hans" id="help-zh-hans" class="help-article">
+  <h1>帮助</h1>
+  <p>在首页选择「规划路线」即可打开规划工具。</p>
+  <p>最近的变化请看<a href="./changelog" data-page-link>新功能</a>。</p>
+  <nav class="help-index" aria-label="目录">
+    <ul>
+      <li>
+        <a href="#start-zh-hans" data-section="start">从这里开始</a>
+        <ul>
+          <li><a href="#create-zh-hans" data-section="create">创建路线</a></li>
+          <li>
+            <a href="#saved-zh-hans" data-section="saved">已保存的路线</a>
+          </li>
+          <li>
+            <a href="#gpx-zh-hans" data-section="gpx">导出和分享路线</a>
+          </li>
+          <li><a href="#import-zh-hans" data-section="import">导入文件</a></li>
+          <li>
+            <a href="#account-zh-hans" data-section="account">账户与同步</a>
+          </li>
+        </ul>
+      </li>
+      <li>
+        <a href="#tasks-zh-hans" data-section="tasks">常见操作</a>
+        <ul>
+          <li>
+            <a href="#main-roads-zh-hans" data-section="main-roads"
+              >选择主要道路</a
+            >
+          </li>
+          <li><a href="#time-zh-hans" data-section="time">行程时间</a></li>
+          <li>
+            <a href="#weather-zh-hans" data-section="weather">出发时间与天气</a>
+          </li>
+          <li>
+            <a href="#elevation-zh-hans" data-section="elevation">海拔</a>
+          </li>
+          <li><a href="#navigate-zh-hans" data-section="navigate">导航</a></li>
+          <li><a href="#travel-zh-hans" data-section="travel">模拟路线</a></li>
+          <li>
+            <a href="#activities-zh-hans" data-section="activities"
+              >已记录的活动</a
+            >
+          </li>
+          <li><a href="#image-zh-hans" data-section="image">分享图片</a></li>
+          <li><a href="#print-zh-hans" data-section="print">打印路线</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="#analyses-zh-hans" data-section="analyses">路线详情</a>
+        <ul>
+          <li>
+            <a href="#layers-zh-hans" data-section="layers">图层与分析</a>
+          </li>
+          <li>
+            <a href="#attention-zh-hans" data-section="attention">注意事项</a>
+          </li>
+          <li><a href="#surface-zh-hans" data-section="surface">路面</a></li>
+          <li>
+            <a href="#crossings-zh-hans" data-section="crossings">桥隧渡口</a>
+          </li>
+          <li><a href="#shoulder-zh-hans" data-section="shoulder">路肩</a></li>
+          <li><a href="#daylight-zh-hans" data-section="daylight">昼夜</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="#controls-zh-hans" data-section="controls">控件与设置</a>
+        <ul>
+          <li><a href="#map-zh-hans" data-section="map">地图与位置</a></li>
+          <li>
+            <a href="#touch-zh-hans" data-section="touch">触控与搜索建议</a>
+          </li>
+          <li><a href="#units-zh-hans" data-section="units">单位与撤销</a></li>
+          <li><a href="#lock-zh-hans" data-section="lock">锁定编辑</a></li>
+          <li><a href="#settings-zh-hans" data-section="settings">设置</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="#about-zh-hans" data-section="about">服务与隐私</a>
+        <ul>
+          <li>
+            <a href="#privacy-zh-hans" data-section="privacy">公共服务与隐私</a>
+          </li>
+          <li>
+            <a href="#credits-zh-hans" data-section="credits">来源说明与许可</a>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
+  <h2 id="start-zh-hans">从这里开始</h2>
+  <div class="help-navi">
+    <div>
+      <p class="help-navi-hello">你好，我是 Navi</p>
+      <h3 id="create-zh-hans">创建路线</h3>
+      <p class="help-navi-lead">先设置起点和终点，再按你的需要调整路径。</p>
+    </div>
+    <img
+      class="help-navi-art"
+      src={navi}
+      width="288"
+      height="362"
+      alt=""
+      data-wave
+    />
+  </div>
+  <p>
+    在「起点」和「终点」中输入地址或坐标并选择建议，或按 Enter
+    键搜索。路线会自动计算，每次更改后也会重新计算。如果计算失败，请点按「重试」。
+  </p>
+  <p>
+    正在使用的输入框还会提供「我的位置」「在地图上选择」和你的收藏地点。在电脑上，点击地图会设置下一个空白地点。
+  </p>
+  <ul>
+    <li>移动地点：拖动它的标记。</li>
+    <li>
+      改走另一条路：拖动路线；在触摸屏上，请先点按路线。这样会在那里添加一个途经点。
+    </li>
+    <li>添加途经点：点按「添加途经点」。</li>
+    <li>调整顺序：有三个或更多地点时，拖动输入框旁的 ≡ 手柄。</li>
+    <li>移除途经点：点按输入框旁的 ×，或把它的标记拖到地图上的垃圾桶。</li>
+    <li>返回起点：「往返」会添加返程。「反向」会调换方向。</li>
+    <li>改变主意：「撤销」和「重做」在地图工具中。</li>
+  </ul>
+  <p>
+    「未找到门牌号」表示搜索没有确认该号码。请选择该地点，并在地图上标记准确位置。
+  </p>
+  <p>距离很近的地点会共用一个标记。点按它即可选择其中一个。</p>
+  <h3 id="saved-zh-hans">已保存的路线</h3>
+  <p>
+    点按「保存路线」并为路线命名。路线不会自动保存：更改已保存的路线后，请点按「更新已保存的路线」。
+  </p>
+  <p>
+    「已保存」有两个标签：「路线」和「收藏地点」。点按名称可打开路线，或在地图上查看地点。垃圾桶图标用于删除，几秒内可以撤销。
+  </p>
+  <p>
+    对于常用的地点，在「收藏地点」中点按「添加收藏」。之后，它会出现在每个地点的搜索中。
+  </p>
+  <p>
+    保存的路线和地点留在此浏览器中，清除浏览器数据可能会删除它们。「设置」中的「保存备份」会把它们存入文件，可在此设备或其他设备上用「导入备份」读取。<a
+      href="#account-zh-hans"
+      data-section="account"
+      >账户</a
+    >会让它们在各设备间保持同步。
+  </p>
+  <p>
+    打开 Nautavo 需要联网。如果页面打开期间断网，你仍可打开已保存的路线并下载为
+    GPX。
+  </p>
+  <h3 id="gpx-zh-hans">导出和分享路线</h3>
+  <p>
+    如需打开文件，请看<a href="#import-zh-hans" data-section="import"
+      >导入文件</a
+    >。关于返程，请看<a href="#create-zh-hans" data-section="create">创建路线</a
+    >中的「往返」。
+  </p>
+  <p>点按「导出」，选择你需要的内容：</p>
+  <ul>
+    <li>GPX：完整的轨迹和你的途经点，适用于大多数应用和设备。</li>
+    <li>TCX 或 FIT：带转弯提示的轨迹，适用于会播报转弯的码表和手表。</li>
+    <li>复制链接：打开链接的人会看到你的地点，路线会重新计算。</li>
+    <li>
+      路线图片：请看<a href="#image-zh-hans" data-section="image">分享图片</a>。
+    </li>
+    <li>
+      打印路线：请看<a href="#print-zh-hans" data-section="print">打印路线</a>。
+    </li>
+  </ul>
+  <p>
+    如果轨迹必须完全一致（例如导入的文件），或者路线过长无法生成链接，请发送文件而不是链接。
+  </p>
+  <p>如需在文件中包含海拔，请在导出前打开「海拔」。</p>
+  <p>
+    在支持分享文件的手机上，「分享」会打开系统的分享菜单，可以发送或保存文件。
+  </p>
+  <h3 id="import-zh-hans">导入文件</h3>
+  <p>
+    「导入」可读取不超过 10 MB 的 GPX、FIT 和 TCX 文件，包括 .gz 或 .zip
+    中的文件，例如从 Strava 和 Garmin Connect 导出的文件。
+  </p>
+  <p>
+    带有记录时间的文件会作为<a
+      href="#activities-zh-hans"
+      data-section="activities"
+      >已记录的活动</a
+    >打开。如需用它来规划，请点按「用作路线」。
+  </p>
+  <p>
+    轨迹会保持记录时的样子，其中的航点会成为途经点，最多 48
+    个。编辑某个地点时，只会重新计算它附近的轨迹。
+  </p>
+  <p>
+    「计算路线」会把轨迹与道路对齐，并在两者吻合处去除 GPS
+    误差。「保留记录的轨迹」或「撤销」可以取消这项更改。不沿任何道路的路段会在地图上突出显示。
+  </p>
+  <h3 id="account-zh-hans">账户与同步</h3>
+  <p>
+    账户会在你的设备之间同步已保存的路线和收藏地点。偏好设置留在各自的设备上。账户仅供年满
+    18 岁的人使用。
+  </p>
+  <p>
+    如需登录，请打开「我的账户」，输入邮箱并点按「登录」。然后输入或粘贴发送给你的
+    6 位验证码；无需密码。如果没有收到验证码，60
+    秒后可以用「重新发送」再发一个。
+  </p>
+  <p>
+    联网时，更改会自动同步。如需立即同步，例如在换设备之前，请点按邮箱所在的那一行。
+  </p>
+  <p>
+    当路线或地点仅在此设备上时，会有提示，「查看路线」会说明原因。账户空间为
+    2,000 KB；「保存备份」可以为放不下的内容保留一份副本。
+  </p>
+  <p>
+    在「我的账户」的「隐私」中，「下载我的账户数据」会保存账户内所有内容的副本。「删除账户」会要求输入发送到你邮箱的验证码，然后输入「删除」。删除账户或退出登录后，路线仍会留在你的设备上。
+  </p>
+  <p><a href="./privacy" data-page-link>隐私</a>页面说明了账户会保存什么。</p>
+  <h2 id="tasks-zh-hans">常见操作</h2>
+  <h3 id="main-roads-zh-hans">选择主要道路</h3>
+  <p>
+    在「行程选项」中，「优先走主要道路」会优先选择干线道路，「避开未铺装道路」会避开地图上标为未铺装的道路。两项默认开启，更改任意一项都会重新计算路线。
+  </p>
+  <p>
+    两者都不能保证：支路可能是唯一的通道，未铺装的道路也可能没有在地图上标出。当路线可能经过未铺装道路、需要乘坐渡轮或明显变长时，行程信息下方会有提示。
+  </p>
+  <p>路线和指示是为驾车制作的。步行或骑行时，请确认每条道路都可以通行。</p>
+  <p>如需走某条道路，请在那条路上添加途经点，或把路线拖到那里。</p>
+  <h3 id="time-zh-hans">行程时间</h3>
+  <p>
+    时间和到达时间根据距离和「行程选项」中的「平均速度」计算，不包括停留和交通状况。
+  </p>
+  <p>
+    速度的初始值为 20 km/h（13
+    mph），并保存在此设备上。链接和已保存的路线不含速度。
+  </p>
+  <p>「路线指示」按顺序列出转弯和道路及其距离。点按某一步即可在地图上查看。</p>
+  <h3 id="weather-zh-hans">出发时间与天气</h3>
+  <p>
+    在「行程选项」中选择「出发」时间，或保持「自动设置出发时间」开启，以使用下一个半点或整点。「天气」会显示你经过各个地点时的预报，最多
+    16 天，包括今天。对于过去 90 天，会显示当时天气的估算值。
+  </p>
+  <p>
+    每张卡片都有时间、气温、降雨和相对于行进方向的风，白天还有紫外线指数。彩色标签会指出主要风险，例如「大雨」。点按卡片可在地图上查看对应的地点。
+  </p>
+  <p>
+    在地图上，箭头指向风吹去的方向。颜色表示强度：灰色为微弱，琥珀色为中等，红色为强。图标放不下时，其中一个会显示
+    +N 的数量：点按它或放大地图即可查看全部。
+  </p>
+  <p>
+    预报可能会漏掉局部阵雨，时间也取决于你的停留。预警用于帮助你规划，并非官方警报。
+  </p>
+  <h3 id="elevation-zh-hans">海拔</h3>
+  <p>
+    打开「海拔」即可查看剖面图、累计爬升和累计下降；它在手机上是一个标签，在电脑上是地图底部的按钮。在图表上移动，可在地图上查看对应的点。
+  </p>
+  <p>
+    「爬坡」会列出较长的爬坡及其长度、爬升和坡度。点按其中一项可在地图上查看；山顶图标标出最难的一段。
+  </p>
+  <p>
+    如需查看任意地点的海拔，请在地图上长按该处，或点击鼠标右键，然后选择「此处海拔」。
+  </p>
+  <p>
+    导入的文件如果有海拔，会使用文件中的数据。其他海拔来自地形模型，属于估算值：在悬崖、建筑、水域、隧道和桥梁附近可能有偏差。
+  </p>
+  <h3 id="navigate-zh-hans">导航</h3>
+  <p>
+    导航是实验性功能，可能会出错，尤其是在没有信号时。屏幕关闭或标签页被隐藏时，浏览器会停止跟踪你的位置，iOS
+    的 Safari
+    尤其如此。长途出行或前往信号较差的地方时，请导出路线，并在导航应用或设备中使用。OsmAnd
+    和 Organic Maps 等开源应用可以导入 GPX，并使用你下载的地图离线工作。
+  </p>
+  <p>
+    在手机上，点按路线摘要中的「导航」。出发前请检查路线，把手机固定在视线范围内的支架上，保持标签页打开、屏幕常亮，移动时不要手持手机。
+  </p>
+  <ul>
+    <li>查看接下来的转弯：点按底部的栏。</li>
+    <li>移动地图后重新跟随你的位置：点按「回到当前位置」。</li>
+    <li>
+      收听路线指示：点按扬声器按钮。在 iPhone
+      上，请关闭静音模式；语音会暂停音乐和播客。语音由你的浏览器或系统提供，部分语音由远程服务处理。
+    </li>
+    <li>
+      返回路线：箭头以直线指向路线，并非沿道路；请走通往那里的街道。联网时，15
+      秒后会计算新的返回路径；如需严格按规划的轨迹行进，请在「设置」中关闭「偏离路线时重新计算」。
+    </li>
+    <li>校准指南针：远离金属和磁铁，拿着手机画「8」字。</li>
+    <li>重新加载后继续：在 30 分钟内点按「继续导航」。</li>
+  </ul>
+  <p>到达时间会根据你的实际速度调整。没有实时路况。</p>
+  <p>导航期间，你的位置绝不会被存储。只有在计算返回路线的路径时才会发送。</p>
+  <h3 id="travel-zh-hans">模拟路线</h3>
+  <p>
+    「模拟路线」（手机上为「模拟」）让你在出发前看到导航的样子。按下播放并选择速度，或拖动滑块。它不使用你的位置。
+  </p>
+  <h3 id="activities-zh-hans">已记录的活动</h3>
+  <p>
+    带有记录时间的 GPX、FIT 或 TCX
+    文件会作为活动打开，与你正在规划的路线分开。它会显示距离、时间和速度，以及文件中的心率、踏频、功率和温度。
+  </p>
+  <p>
+    在「图表」上移动可查看每个点的数值。「播放活动」会在地图上回放，「显示的数值」用于选择卡片的内容。「图层与分析」中的「路线着色」可按速度、心率、功率或坡度为轨迹着色。
+  </p>
+  <p>
+    「用作路线」会把它变成路线。「关闭活动」会回到你正在规划的路线。活动仅在此设备上读取：不会保存，也不会发送。
+  </p>
+  <h3 id="image-zh-hans">分享图片</h3>
+  <p>
+    「导出」中的「路线图片」会生成一张路线图片，包含地图、时间、距离、天气和爬坡。已记录的活动中的「分享图片」会使用活动的数值生成图片。
+  </p>
+  <p>
+    选择 Feed 4:5 或 Stories
+    9:16，以及要显示的内容。如需天气和爬坡，请先打开「天气」和「海拔」。
+  </p>
+  <p>
+    如需隐藏开始和结束的位置，请取消选中「起点和终点」：图片中会去掉它们的名称以及两端各
+    500 米内的路线。建议的消息也会去掉链接，因为链接会显示所有地点。
+  </p>
+  <h3 id="print-zh-hans">打印路线</h3>
+  <p>「导出」中的「打印路线」会生成适用于 A4 纸的 PDF。</p>
+  <ul>
+    <li>小册子：双面打印，把纸叠好，一起对折。</li>
+    <li>
+      口袋书：单面打印一张，折成八份后展开，沿中间的粗线剪开，再折成小书。大约可容纳二十条指示。
+    </li>
+  </ul>
+  <p>
+    地图可选「灰度」「线条」或「彩色」。如需打印海拔、天气、注意事项以及「路面」「桥隧渡口」或「路肩」着色，请先打开它们再打印；打印窗口会说明哪些内容尚未加载。封底有路线链接的二维码。
+  </p>
+  <h2 id="analyses-zh-hans">路线详情</h2>
+  <h3 id="layers-zh-hans">图层与分析</h3>
+  <p>
+    选择「标准」「地形」或「卫星」地图。卫星地图由多张影像拼接而成，并非实时画面。
+  </p>
+  <p>
+    「路线着色」每次按一个主题为路线着色，并在地图上显示图例。「坡度」中，下坡为蓝色，平路为灰色，上坡为橙色，8%
+    起为红色。其他主题见下文。
+  </p>
+  <p>
+    「路线标记」用于开启或关闭地图上的方向箭头和天气图标。地图上的 i
+    按钮会打开来源说明和许可。
+  </p>
+  <h3 id="attention-zh-hans">注意事项</h3>
+  <p>
+    行程信息下方的「注意事项」会指出出发前值得留意的内容：8%
+    或以上的坡度、未铺装道路、黑夜路段和没有路面数据的路段。黑夜路段会立即显示。点按该行还会检查坡度和路面，并在地图上显示这些路段。
+  </p>
+  <h3 id="surface-zh-hans">路面</h3>
+  <p>
+    在「路线着色」中选择「路面」，即可查看哪些路段已铺装或未铺装，以及各占路线的多少。
+  </p>
+  <p>
+    数据来自
+    OpenStreetMap。没有路面信息的普通道路会算作已铺装，因此土路也可能显示为「已铺装」。「未知」表示该路段没有匹配到任何道路。请在出发前核实。
+  </p>
+  <h3 id="crossings-zh-hans">桥隧渡口</h3>
+  <p>
+    在「路线着色」中选择「桥隧渡口」，即可查看桥梁、隧道、渡轮、收费站、栅栏门和边境口岸。点按图例中的一项即可在地图上找到它。带有
+    +N 数量的图标包含多个：点按即可列出。
+  </p>
+  <p>OpenStreetMap 中没有的项目不会显示。</p>
+  <h3 id="shoulder-zh-hans">路肩</h3>
+  <p>
+    在「路线着色」中选择「路肩」，即可用绿色查看地图数据中有路肩的地方。「无地图数据」并不表示道路没有路肩：大多数道路没有这项信息。
+  </p>
+  <h3 id="daylight-zh-hans">昼夜</h3>
+  <p>
+    在「路线着色」中选择「昼夜」，即可根据出发时间和平均速度，查看哪些路段会在白天、晨昏或黑夜经过。
+  </p>
+  <p>
+    如果部分行程在黑夜，「注意事项」会建议能避开黑夜的出发时间（如果有）。山、云和路灯会影响实际的光线。
+  </p>
+  <h2 id="controls-zh-hans">控件与设置</h2>
+  <h3 id="map-zh-hans">地图与位置</h3>
+  <p>
+    Nautavo
+    有四个区域：「规划」「已保存」「设置」和「我的账户」。在手机上，「更多」包含「帮助」和「新功能」，导航栏放不下时也包含「设置」。你可以前往其他区域再返回，正在编辑的路线不会丢失。
+  </p>
+  <p>
+    在手机上，上下拖动路线面板，可以多看面板或多看地图。「显示完整路线」会显示整条路线；它与「全屏」和「锁定编辑」可能在「更多地图工具」（…）中。
+  </p>
+  <p>
+    用两指或双击缩放。扭转两指可旋转地图，也可以按住鼠标右键拖动；点按指南针会恢复正北朝上。
+  </p>
+  <p>
+    「使用我的位置」会把地图移到你所在的位置。如果无法使用，请在浏览器设置中允许此网站访问位置；如需关闭，请在那里禁止。只有在地点的输入框中选择「我的位置」时，你的位置才会加入路线。
+  </p>
+  <p>
+    没有你的位置时，地图会在上次离开的地方打开，或在你大致所在的地区附近打开，该地区由你的网络连接得出。如需停止使用该地区，请在「设置」中关闭「在我附近打开」。
+  </p>
+  <h3 id="touch-zh-hans">触控与搜索建议</h3>
+  <p>
+    输入 3
+    个字符后会显示建议。街道和门牌号的顺序不限；你附近或地图附近的地点会排在前面。对于远处的地点，请加上城市，或选择「在其他地区搜索」。如果没有建议，请按
+    Enter 键搜索。
+  </p>
+  <p>
+    如果不方便拖动标记，请在「设置」的「移动地点的方式」中选择「十字准星」：点按标记，在固定的标记下移动地图，然后点按「确认」。
+  </p>
+  <h3 id="units-zh-hans">单位与撤销</h3>
+  <p>
+    「设置」中的「距离」和「温度」初始为「自动」，会依据设备的时区。分享的路线会以打开者的单位显示。
+  </p>
+  <p>
+    「撤销」最多可以取消此标签页中的 50 次更改。快捷键：撤销为 Ctrl+Z 或
+    ⌘Z，重做为 Ctrl+Shift+Z、Ctrl+Y 或 ⇧⌘Z。
+  </p>
+  <h3 id="lock-zh-hans">锁定编辑</h3>
+  <p>
+    地图工具中的挂锁可防止意外更改。开启后，路线不能编辑或替换，但仍可查看、保存、导出和分享。在你解锁或重新加载页面之前，它会一直开启。
+  </p>
+  <h3 id="settings-zh-hans">设置</h3>
+  <p>
+    「设置」位于主导航中，在手机上也可能在「更多」中，包含语言、单位、地图与地点、导航和备份。更改会立即生效。
+  </p>
+  <h2 id="about-zh-hans">服务与隐私</h2>
+  <h3 id="privacy-zh-hans">公共服务与隐私</h3>
+  <p>
+    为了运行，应用会向公共服务请求你使用的内容；这些服务容量有限，由所有人共用。各服务会收到以下内容：
+  </p>
+  <ul>
+    <li>
+      路线：OSRM 和 Valhalla
+      会收到路线的地点和选项、导入的轨迹（在你计算路线或请求路线指示时），以及导航计算返回路径时你的位置。
+    </li>
+    <li>
+      路面、桥隧渡口和路肩：当你选择其中一项、选择「坡度」或「注意事项」、打开「海拔」或显示爬升时，Valhalla
+      会收到路线的线条。
+    </li>
+    <li>
+      搜索：Photon 会在你输入时收到地址和地图中心的大致位置。当你按 Enter
+      键或在其他地区搜索时，Nominatim
+      会收到地址；移动地点后，也会收到该地点的位置。
+    </li>
+    <li>天气：设有出发时间时，Open-Meteo 会收到沿途的地点和你经过的时间。</li>
+    <li>
+      海拔：当你打开「海拔」、显示爬升，或按「坡度」或「注意事项」着色时，Open-Meteo
+      会收到沿途的地点；选择「此处海拔」时，会收到一个地点。
+    </li>
+    <li>
+      地图：OpenFreeMap 会收到所显示的区域。「地形」会加入 Terrain Tiles
+      的地形起伏，「卫星」会加入 EOX 的影像。
+    </li>
+  </ul>
+  <p>
+    路线、道路数据、地形起伏和发往 Nominatim 的内容会经过 Nautavo
+    的服务器，由它代为请求，且不附带你的 IP
+    地址；如果服务器出错，应用会直接请求该服务。其他服务会收到你的 IP
+    地址，任何服务都可能保留自己的日志。
+  </p>
+  <p>
+    路线链接包含其中的地点，因此拿到链接的人都能看到。其余内容请看<a
+      href="./privacy"
+      data-page-link
+      >隐私</a
+    >页面：哪些留在你的设备上，账户保存什么，以及如何统计访问。
+  </p>
+  <p>
+    条款与政策：<a
+      href="https://operations.osmfoundation.org/policies/nominatim/"
+      >Nominatim</a
+    >
+    · <a href="https://openfreemap.org/tos/">OpenFreeMap</a> ·
+    <a href="https://open-meteo.com/en/terms">Open-Meteo</a> ·
+    <a href="https://routing.openstreetmap.de/about.html">FOSSGIS 路线服务器</a>
+  </p>
+  <h3 id="credits-zh-hans">
+    <span id="open-source-zh-hans">来源说明与许可</span>
+  </h3>
+  <p>
+    地图数据 ©
+    <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 贡献者</a
+    >，采用 ODbL。地图由 MapLibre GL JS 和 OpenFreeMap 提供，©
+    OpenMapTiles；地形起伏来自 Terrain Tiles (Mapzen)，卫星影像来自
+    EOX（Sentinel-2 cloudless 2025，CC BY-NC-SA 4.0）。地图上的 i
+    按钮提供各图层的链接和许可。
+  </p>
+  <p>
+    天气数据来自 <a href="https://open-meteo.com/">Open-Meteo</a>，采用
+    <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a
+    >；途经时间和风险摘要由 Nautavo 计算。海拔数据来自 Copernicus DEM
+    GLO-90，经由 Open-Meteo。指南针方向使用 World Magnetic Model（NOAA NCEI 和
+    BGS，公有领域）校正为真北。
+  </p>
+  <p>
+    使用 MapLibre GL JS、OSRM、Valhalla、Nominatim 和 Photon 构建。MapLibre GL
+    JS 和 maplibre-contour 采用 BSD 3-Clause，fflate 采用
+    MIT；请看<a href="./THIRD_PARTY_NOTICES.txt">完整的第三方声明</a>。
+  </p>
+  <p>
+    如需与其他规划工具比较，请看
+    <a href="./komoot-alternative" data-page-link>Nautavo 与 Komoot</a>
+    和<a href="./compare-route-planners" data-page-link>路线规划工具对比</a
+    >。指南介绍如何<a href="./create-a-gpx-file" data-page-link>创建 GPX 文件</a
+    >和<a href="./plan-a-cycling-route" data-page-link>规划骑行路线</a
+    >。<a href="./terms" data-page-link>使用条款</a>说明了 Nautavo 的提供方式。
+  </p>
+</article>

@@ -489,7 +489,7 @@ for (const path of separatePages)
       await expect(page.locator('html')).toHaveAttribute('lang', language);
       await expect(page.locator('article:visible')).toHaveCount(1);
       const id = (await page.locator('article:visible').getAttribute('id'))!;
-      name = id.replace(/-en$|-pt$|-es$/, '');
+      name = id.replace(/-(en|pt|es|zh-hans|zh-hant)$/, '');
       expect(id).toBe(partId(name, language));
       const parts = page.locator(`#${id}`).locator('h1, h2, h3, p, li');
       counts.add(await parts.count());
@@ -582,7 +582,7 @@ for (const language of languages)
   });
 
 /** A page read from a script, in another language. */
-const TEXTS = /\?lang=(pt-BR|es)$/;
+const TEXTS = /\?lang=(pt-BR|es|zh-Hans|zh-Hant)$/;
 /** The pages read so from now on, as `/help?lang=es`. */
 function textsAsked(page: Page) {
   const asked: string[] = [];

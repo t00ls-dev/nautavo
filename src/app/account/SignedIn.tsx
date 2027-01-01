@@ -6,7 +6,7 @@ import {
   syncNote,
 } from '../../account-words';
 import { ignoreHeldEnter } from '../../dom';
-import { t } from '../../i18n';
+import { labelled, t } from '../../i18n';
 import type { IconName } from '../../icons';
 import { pause } from '../../http';
 import { anotherTabSyncing, type OnlyHere } from '../../sync';
@@ -242,7 +242,7 @@ export function SignedIn({
             id="account-sync"
             type="button"
             title={address}
-            aria-label={`${address}: ${t('Sync now')}`}
+            aria-label={labelled(address, t('Sync now'))}
             aria-describedby="account-sync-status"
             aria-disabled={syncing || offline || undefined}
             onClick={() => void account.sync()}

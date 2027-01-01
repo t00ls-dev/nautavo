@@ -1,5 +1,5 @@
 import { byId as $ } from './dom';
-import { baseOf, getLanguage, t, type Language } from './i18n';
+import { getLanguage, t, writtenIn, type Language } from './i18n';
 import { icon, iconControl } from './icons';
 import { PREFERENCE, readPreference, writePreference } from './preferences';
 
@@ -27,6 +27,13 @@ const autoRerouteWanted = () =>
 const rememberAutoReroute = (on: boolean) =>
   writePreference(PREFERENCE.autoReroute, on ? null : 'off');
 
+/** A voice's code names a region and no script: `zh-TW` for `zh-Hant`. */
+function voiceCode(code: string): string {
+  const own = new Intl.Locale(code);
+  return own.script
+    ? `${own.language}-${own.region ?? own.maximize().region}`
+    : code;
+}
 /**
  * The code the browser speaks `language` by: that of a voice this device has,
  * in the first variant of it among the device's languages (`wanted`, in
@@ -39,18 +46,19 @@ export function spokenLanguage(
   voices: readonly Pick<SpeechSynthesisVoice, 'lang' | 'localService'>[],
 ): string {
   for (const code of wanted) {
-    if (baseOf(code) !== baseOf(language)) continue;
-    if (code === language) break;
+    if (writtenIn(code) !== writtenIn(language)) continue;
+    if (voiceCode(code) === voiceCode(language)) break;
     // A remote voice would be given the text: the browser may choose one, as
     // it always could, but nothing here asks for it. Android writes "pt_PT".
     const voice = voices.find(
       ({ lang, localService }) =>
         localService &&
-        lang.replaceAll('_', '-').toLowerCase() === code.toLowerCase(),
+        lang.replaceAll('_', '-').toLowerCase() ===
+          voiceCode(code).toLowerCase(),
     );
-    if (voice) return code;
+    if (voice) return voiceCode(code);
   }
-  return language;
+  return voiceCode(language);
 }
 
 export function navigationSwitches(deps: { screen: HTMLDialogElement }) {

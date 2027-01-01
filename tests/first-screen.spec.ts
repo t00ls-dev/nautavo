@@ -54,6 +54,14 @@ const WORDS = {
     ],
     saved: ['Nautavo: Guardados', 'Guardados'],
   },
+  'zh-Hans': {
+    plan: ['Nautavo: 路线规划与 GPX 导出', '规划路线'],
+    saved: ['Nautavo: 已保存', '已保存'],
+  },
+  'zh-Hant': {
+    plan: ['Nautavo: 路線規劃與 GPX 匯出', '規劃路線'],
+    saved: ['Nautavo: 已儲存', '已儲存'],
+  },
 } as const;
 type Language = keyof typeof WORDS;
 /** What a part of the page that cannot load says. */
@@ -139,6 +147,18 @@ for (const { how, language, locale, query, kept } of [
   { how: 'of the device', language: 'pt-BR', locale: 'pt-BR', query: '' },
   { how: 'of its address', language: 'es', locale: 'en-US', query: '?lang=es' },
   { how: 'of the device', language: 'es', locale: 'es-MX', query: '' },
+  {
+    how: 'of its address',
+    language: 'zh-Hans',
+    locale: 'en-US',
+    query: '?lang=zh-Hans',
+  },
+  {
+    how: 'of its address',
+    language: 'zh-Hant',
+    locale: 'en-US',
+    query: '?lang=zh-Hant',
+  },
   {
     how: 'chosen before',
     language: 'en-US',

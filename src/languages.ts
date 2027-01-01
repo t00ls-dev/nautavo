@@ -17,6 +17,8 @@ const LANGUAGES = {
   'pt-BR': { name: 'Português (Brasil)', social: 'pt_BR' },
   /** Neutral, for every country; `es_LA` is Open Graph's own for that. */
   es: { name: 'Español', social: 'es_LA' },
+  'zh-Hans': { name: '简体中文', social: 'zh_CN' },
+  'zh-Hant': { name: '繁體中文', social: 'zh_TW' },
 } as const satisfies Record<string, { name: string; social: string }>;
 
 export type Language = keyof typeof LANGUAGES;
@@ -45,17 +47,32 @@ export const isLanguage = (value: unknown): value is Language =>
   typeof value === 'string' && Object.hasOwn(LANGUAGES, value);
 
 /** A code's language, without its region: `pt` for `pt-BR`. */
-export const baseOf = (code: string) => code.toLowerCase().split('-')[0];
+const baseOf = (code: string) => code.toLowerCase().split('-')[0];
+
+/**
+ * A code's language with the script it is written in, which its region tells
+ * where the code does not: `zh-Hant` for `zh-TW`, `pt-Latn` for `pt`.
+ */
+export function writtenIn(code: string): string {
+  try {
+    const { language, script } = new Intl.Locale(code).maximize();
+    return `${language}-${script ?? ''}`;
+  } catch {
+    return baseOf(code); // No code of a language.
+  }
+}
 
 /**
  * The first language of `wanted`, a person's own in order, that there is: the
- * very variant, else another of the same language (Portuguese for `pt-PT`);
- * without any, the default.
+ * very variant, else the one of the same language in the same script
+ * (Portuguese for `pt-PT`, Traditional Chinese for `zh-HK`), else any of the
+ * same language; without any, the default.
  */
 export function detectLanguage(wanted: readonly string[]): Language {
   for (const code of wanted) {
     const found =
       languages.find((own) => own.toLowerCase() === code.toLowerCase()) ??
+      languages.find((own) => writtenIn(own) === writtenIn(code)) ??
       languages.find((own) => baseOf(own) === baseOf(code));
     if (found) return found;
   }
@@ -97,16 +114,24 @@ function joined(parts: string[]): string {
 /**
  * The id of `part` of a page in the text in `language` (`help-pt`). It names
  * the language alone: these are addresses, which links from before the
- * variants still name.
+ * variants still name. Only a language with two texts has the whole code
+ * (`help-zh-hant`).
  */
 export const partId = (part: string, language: Language) =>
-  `${part}-${baseOf(language)}`;
+  `${part}-${idOf(language)}`;
+const idOf = (language: Language) => {
+  const base = baseOf(language);
+  return languages.filter((own) => baseOf(own) === base).length > 1
+    ? language.toLowerCase()
+    : base;
+};
 /** The part an address names (`#import-en`), in whatever language. */
 export function partOf(hash: string): string | undefined {
-  const [, part, base] = /^#([a-z\d-]{1,40})-([a-z]{2,3})$/.exec(hash) ?? [];
-  return languages.some((language) => baseOf(language) === base)
-    ? part
-    : undefined;
+  const language = languages.find((own) => hash.endsWith(partId('', own)));
+  return (
+    language &&
+    /^#([a-z\d-]{1,40})$/.exec(hash.slice(0, -partId('', language).length))?.[1]
+  );
 }
 
 /**

@@ -188,7 +188,7 @@ describe('SEO metadata', () => {
     '%s JSON-LD has an Article and any visible FAQ in each language',
     (page, file) => {
       const clean = (text: string | null) =>
-        (text ?? '').replace(/\s+/g, ' ').trim();
+        (text ?? '').replace(/[^\S\u00a0]+/g, ' ').trim();
       for (const language of languages) {
         load(file);
         updateSeo(language, page);

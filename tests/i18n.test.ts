@@ -4,11 +4,15 @@ import {
   askedLanguage,
   DEFAULT_LANGUAGE,
   detectLanguage,
+  ended,
+  getLanguage,
   isLanguage,
   KEPT_AHEAD,
+  labelled,
   type Language,
   languageQuery,
   languages,
+  listed,
   ofShortCode,
   otherParameters,
   pageQuery,
@@ -18,17 +22,21 @@ import {
   rememberLanguage,
   setLanguage,
   shortCode,
+  space,
+  speakLanguage,
   storedLanguage,
   t,
-  translatedLanguages,
   translate,
-  translateDocument,
   type TranslatedLanguage,
+  translatedLanguages,
+  translateDocument,
   withLanguage,
 } from '../src/i18n';
 import { PLACE } from '../src/page-text';
 import { home as homeEs } from '../src/translations/es/home';
 import { home as homePt } from '../src/translations/pt-BR/home';
+import { home as homeZhHans } from '../src/translations/zh-Hans/home';
+import { home as homeZhHant } from '../src/translations/zh-Hant/home';
 import {
   builtPages,
   pageFile,
@@ -134,16 +142,16 @@ it('translates generated stop names and short status messages', () => {
 
 describe('the registry of languages', () => {
   it('offers only the languages whose texts are all there', () => {
-    expect(languages).toEqual(['en-US', 'pt-BR', 'es']);
+    expect(languages).toEqual(['en-US', 'pt-BR', 'es', 'zh-Hans', 'zh-Hant']);
     expect(DEFAULT_LANGUAGE).toBe('en-US');
-    expect(translatedLanguages).toEqual(['pt-BR', 'es']);
+    expect(translatedLanguages).toEqual(['pt-BR', 'es', 'zh-Hans', 'zh-Hant']);
     // Planned, or from before the variants, or an object's own names.
     for (const code of [
       'es-ES',
       'es-419',
       'ES',
-      'de-DE',
-      'ja-JP',
+      'sv-SE',
+      'ko-KR',
       'pt',
       'en',
       'PT-BR',
@@ -163,7 +171,7 @@ describe('the registry of languages', () => {
       '?lang=pt',
       '?lang=en',
       '?lang=es-MX',
-      '?lang=de-DE',
+      '?lang=sv-SE',
       '?lang=',
     ])
       expect(askedLanguage(search), search).toBeUndefined();
@@ -198,7 +206,11 @@ describe('the registry of languages', () => {
     expect(partId('help', 'es')).toBe('help-es');
     expect(partOf('#open-source-en')).toBe('open-source');
     expect(partOf('#import-es')).toBe('import');
-    for (const hash of ['', '#help', '#help-de', '#v2=ab-pt', '#top-xpt'])
+    // Two texts of one language: the whole code.
+    expect(partId('help', 'zh-Hant')).toBe('help-zh-hant');
+    expect(partOf('#import-zh-hans')).toBe('import');
+    expect(partOf('#import-zh')).toBeUndefined();
+    for (const hash of ['', '#help', '#help-sv', '#v2=ab-pt', '#top-xpt'])
       expect(partOf(hash), hash).toBeUndefined();
   });
   it('has different parts of a page in each language', () => {
@@ -216,7 +228,7 @@ describe('the registry of languages', () => {
     // One that came later is in no link: an older version would refuse it.
     expect(shortCode('es')).toBeUndefined();
     expect(ofShortCode('es')).toBeUndefined();
-    expect(ofShortCode('de')).toBeUndefined();
+    expect(ofShortCode('sv')).toBeUndefined();
     expect(ofShortCode('toString')).toBeUndefined();
   });
   it('brings ahead of need Portuguese alone', () => {
@@ -224,6 +236,15 @@ describe('the registry of languages', () => {
     expect(KEPT_AHEAD).toEqual(['pt-BR']);
   });
 });
+
+/** Words only some languages share with English. */
+const sameInOne: Record<TranslatedLanguage, string[]> = {
+  // The saved routes and favorites file.
+  'pt-BR': ['Backup', 'Experimental'],
+  es: ['General', 'Color', 'Experimental'],
+  'zh-Hans': [],
+  'zh-Hant': [],
+};
 
 describe('the pages beside the app', () => {
   const pages = builtPages().filter(
@@ -246,9 +267,12 @@ describe('the pages beside the app', () => {
     // The names on the home page's drawn map.
     for (const e of doc.body.querySelectorAll<HTMLElement>('[data-names]'))
       shown.push(...(JSON.parse(e.dataset.names!) as string[]));
-    return shown
-      .map((text) => text.trim().replace(/[^\S\u00a0]+/g, ' '))
-      .filter((text) => /\p{L}{2}/u.test(text));
+    return (
+      shown
+        .map((text) => text.trim().replace(/[^\S\u00a0]+/g, ' '))
+        // One character is a word of Chinese.
+        .filter((text) => /\p{L}{2}|\p{Script=Han}/u.test(text))
+    );
   };
 
   it('are whole in every other language, with nothing left in English', () => {
@@ -260,7 +284,14 @@ describe('the pages beside the app', () => {
         const own = words(file, language);
         expect(own, `${file} ${language}`).toHaveLength(english.length);
         expect(
-          [...new Set(own.filter((text, i) => text === english[i]))],
+          [
+            ...new Set(
+              own.filter(
+                (text, i) =>
+                  text === english[i] && !sameInOne[language].includes(text),
+              ),
+            ),
+          ],
           `${file} ${language}`,
         ).toEqual(['Nautavo']);
       }
@@ -268,7 +299,7 @@ describe('the pages beside the app', () => {
   });
   it('have no word of the home page that it does not use', () => {
     const english = new Set(words('index.html', 'en-US'));
-    for (const home of [homePt, homeEs])
+    for (const home of [homePt, homeEs, homeZhHans, homeZhHant])
       expect(Object.keys(home).filter((text) => !english.has(text))).toEqual(
         [],
       );
@@ -319,13 +350,13 @@ it('no page loads the words of a language before its first screen, whatever that
 describe('language preference', () => {
   afterEach(() => localStorage.clear());
   it('detects the first supported browser language by prefix', () => {
-    expect(detectLanguage(['de-DE', 'pt-BR'])).toBe('pt-BR');
+    expect(detectLanguage(['sv-SE', 'pt-BR'])).toBe('pt-BR');
     expect(detectLanguage(['es-ES', 'pt-BR'])).toBe('es');
     expect(detectLanguage(['pt-BR', 'es-ES'])).toBe('pt-BR');
     expect(detectLanguage(['EN-gb', 'pt-BR'])).toBe('en-US');
   });
   it('falls back to English when no browser language is supported', () => {
-    expect(detectLanguage(['de-DE', 'fr'])).toBe('en-US');
+    expect(detectLanguage(['sv-SE', 'ko'])).toBe('en-US');
     expect(detectLanguage([])).toBe('en-US');
   });
   it('takes the very variant before another of its language', () => {
@@ -333,7 +364,11 @@ describe('language preference', () => {
     expect(detectLanguage(['PT'])).toBe('pt-BR');
     for (const code of ['es', 'es-MX', 'es-419', 'es-AR', 'ES-es'])
       expect(detectLanguage([code]), code).toBe('es');
-    expect(detectLanguage(['de-DE', 'pt-PT', 'en-US'])).toBe('pt-BR');
+    for (const code of ['zh', 'zh-CN', 'zh-SG', 'zh-Hans-CN', 'ZH-hans'])
+      expect(detectLanguage([code]), code).toBe('zh-Hans');
+    for (const code of ['zh-TW', 'zh-HK', 'zh-MO', 'zh-Hant-HK', 'ZH-hant'])
+      expect(detectLanguage([code]), code).toBe('zh-Hant');
+    expect(detectLanguage(['sv-SE', 'pt-PT', 'en-US'])).toBe('pt-BR');
   });
   it('moves a choice from before the variants to its code', () => {
     vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['pt-BR']);
@@ -391,11 +426,11 @@ describe('translation coverage', () => {
     'English (US)',
     'Português (Brasil)',
     'Español',
+    '简体中文',
+    '繁體中文',
     // Automatic units: the same short word in every language.
     'Auto (km)',
     'Auto (°C)',
-    // The navigation notice's tag: the same word in every language.
-    'Experimental',
     'km',
     'mi',
     'Celsius',
@@ -406,12 +441,6 @@ describe('translation coverage', () => {
     'EOX 2016 · CC BY 4.0',
     'Android',
   ]);
-  /** Words one language alone shares with English. */
-  const sameInOne: Record<TranslatedLanguage, string[]> = {
-    // The saved routes and favorites file.
-    'pt-BR': ['Backup'],
-    es: ['General', 'Color'],
-  };
   // Thrown only to callers that replace them with a translated message.
   const internalErrors = new Set([
     'Superseded route',
@@ -594,5 +623,121 @@ describe('in Spanish', () => {
     expect(document.querySelector('h1')?.textContent).toBe('Crear ruta');
     expect(document.querySelector('input')?.value).toBe('Save route');
     expect(document.querySelector('input')?.placeholder).toBe('Mi viaje');
+  });
+});
+
+describe('in Simplified Chinese', () => {
+  it.each([
+    ['Auto (km)', '自动（公里）'],
+    ['Auto (°F)', '自动（°F）'],
+    [
+      'Off the road: point 3 (1,2 km), point 5 (800 m). The route uses the nearest road.',
+      '不在道路上：地点 3（1,2 km）、地点 5（800 m）。路线使用最近的道路。',
+    ],
+    ['7 points', '7 个地点'],
+    ['18\u00a0min', '18\u00a0分钟'],
+    ['1h 48\u00a0min', '1\u00a0小时 48\u00a0分钟'],
+    ['1 local road section · 0.8 km', '1 段支路 · 0.8 km'],
+    ['3 local road sections · 6.2 km', '3 段支路 · 6.2 km'],
+    [
+      'Imported 1 route. Existing names were kept.',
+      '已导入 1 条路线。已有的名称保持不变。',
+    ],
+    [
+      'Imported 2 routes and 1 favorite. Existing names were kept.',
+      '已导入 2 条路线和 1 个收藏。已有的名称保持不变。',
+    ],
+    ['Favorite deleted.', '已删除收藏。'],
+    ['Light to moderate headwind', '微弱至中等的逆风'],
+    [
+      'Very strong crosswind, direction unavailable',
+      '很强的侧风（风向不可用）',
+    ],
+    ['rain possible around 13:00', '13:00 左右可能有雨'],
+    [
+      'Leave by 17:35 to arrive before sunset.',
+      '在 17:35 前出发，可在日落前到达。',
+    ],
+    ['Daylight at the start from 05:42.', '从 05:42 起出发，起点已天亮。'],
+    [
+      'Weather usage limit reached. Try again in 30s.',
+      '天气服务已达到使用上限。请在 30 秒后重试。',
+    ],
+    [
+      'Elevation usage limit reached. Try again in 2 min.',
+      '海拔服务已达到使用上限。请在 2 分钟后重试。',
+    ],
+    ['Roundabout, exit 1', '环岛，第 1 个出口'],
+    ['Set stop 2 on the map', '在地图上设置途经点 2'],
+    ['2 sheets, 16 pages', '2 张纸，16 页'],
+  ])('writes %j as a person would', (text, own) => {
+    expect(translate(text, 'zh-Hans')).toBe(own);
+  });
+});
+
+it.each([
+  ['en-US', 'A: B, 2 C.'],
+  ['pt-BR', 'A: B, 2 C.'],
+  ['es', 'A: B, 2 C.'],
+  ['zh-Hans', 'A：B，2C。'],
+] as const)(
+  'joins what is already translated with the marks of %s',
+  (language, joined) => {
+    const before = getLanguage();
+    try {
+      speakLanguage(language);
+      expect(ended(labelled('A', listed(['B', `2${space()}C`])))).toBe(joined);
+    } finally {
+      speakLanguage(before);
+    }
+  },
+);
+
+describe('in Traditional Chinese', () => {
+  it.each([
+    ['Auto (km)', '自動（公里）'],
+    ['Auto (°F)', '自動（°F）'],
+    [
+      'Off the road: point 3 (1,2 km), point 5 (800 m). The route uses the nearest road.',
+      '不在道路上：地點 3（1,2 km）、地點 5（800 m）。路線使用最近的道路。',
+    ],
+    ['7 points', '7 個地點'],
+    ['18\u00a0min', '18\u00a0分鐘'],
+    ['1h 48\u00a0min', '1\u00a0小時 48\u00a0分鐘'],
+    ['1 local road section · 0.8 km', '1 段地方道路 · 0.8 km'],
+    ['3 local road sections · 6.2 km', '3 段地方道路 · 6.2 km'],
+    [
+      'Imported 1 route. Existing names were kept.',
+      '已匯入 1 條路線。已有的名稱保持不變。',
+    ],
+    [
+      'Imported 2 routes and 1 favorite. Existing names were kept.',
+      '已匯入 2 條路線和 1 個收藏。已有的名稱保持不變。',
+    ],
+    ['Favorite deleted.', '已刪除收藏。'],
+    ['Light to moderate headwind', '微弱至中等的逆風'],
+    [
+      'Very strong crosswind, direction unavailable',
+      '很強的側風（風向不可用）',
+    ],
+    ['rain possible around 13:00', '13:00 左右可能有雨'],
+    [
+      'Leave by 17:35 to arrive before sunset.',
+      '在 17:35 前出發，可在日落前到達。',
+    ],
+    ['Daylight at the start from 05:42.', '從 05:42 起出發，起點已天亮。'],
+    [
+      'Weather usage limit reached. Try again in 30s.',
+      '天氣服務已達到使用上限。請在 30 秒後重試。',
+    ],
+    [
+      'Elevation usage limit reached. Try again in 2 min.',
+      '海拔服務已達到使用上限。請在 2 分鐘後重試。',
+    ],
+    ['Roundabout, exit 1', '圓環，第 1 個出口'],
+    ['Set stop 2 on the map', '在地圖上設定停靠點 2'],
+    ['2 sheets, 16 pages', '2 張紙，16 頁'],
+  ])('writes %j as a person would', (text, own) => {
+    expect(translate(text, 'zh-Hant')).toBe(own);
   });
 });

@@ -16,6 +16,8 @@ const FILES: Record<TranslatedLanguage, () => Promise<{ dictionary: Words }>> =
   {
     'pt-BR': () => import('../translations/pt-BR/app'),
     es: () => import('../translations/es/app'),
+    'zh-Hans': () => import('../translations/zh-Hans/app'),
+    'zh-Hant': () => import('../translations/zh-Hant/app'),
   };
 
 const loading = new Map<TranslatedLanguage, Promise<void>>();

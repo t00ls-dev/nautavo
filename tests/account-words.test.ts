@@ -74,24 +74,34 @@ describe("Sync now's note", () => {
         'Did not finish. Try again.',
         'Não terminou. Tente de novo.',
         'No terminó. Inténtalo de nuevo.',
+        '未完成。请重试。',
+        '未完成。請重試。',
       ],
       limited: [
         'Too many requests. Try later.',
         'Muitos pedidos. Tente depois.',
         'Demasiadas solicitudes. Inténtalo más tarde.',
+        '请求过多。请稍后再试。',
+        '請求過多。請稍後再試。',
       ],
       'other-tab': [
         'Another tab was syncing',
         'Outra aba estava sincronizando',
         'Otra pestaña estaba sincronizando',
+        '另一个标签页刚才在同步',
+        '另一個分頁剛才在同步',
       ],
       changes: [
         'Some changes not synced',
         'Há alterações não sincronizadas',
         'Hay cambios sin sincronizar',
+        '部分更改未同步',
+        '部分變更未同步',
       ],
-    } satisfies Record<SyncReason, [string, string, string]>;
-    for (const [reason, [en, pt, es]] of Object.entries(words)) {
+    } satisfies Record<SyncReason, [string, string, string, string, string]>;
+    for (const [reason, [en, pt, es, zhHans, zhHant]] of Object.entries(
+      words,
+    )) {
       const note = syncNote(
         account(EARLIER),
         ended(reason as SyncReason),
@@ -100,6 +110,8 @@ describe("Sync now's note", () => {
       expect(note).toBe(en);
       expect(translate(en, 'pt-BR')).toBe(pt);
       expect(translate(en, 'es')).toBe(es);
+      expect(translate(en, 'zh-Hans')).toBe(zhHans);
+      expect(translate(en, 'zh-Hant')).toBe(zhHant);
     }
   });
 

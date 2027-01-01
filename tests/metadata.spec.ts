@@ -338,7 +338,7 @@ test('a language not there yet opens in English and is not offered', async ({
     if (request.url().includes('i18n')) words.push(request.url());
   });
   for (const path of ['help', 'plan']) {
-    await page.goto(`${previewBase}${path}?lang=de-DE`);
+    await page.goto(`${previewBase}${path}?lang=sv-SE`);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
     // A page of text has its own words: it brings none of the app's.
     if (path === 'help') expect(words).toEqual([]);
@@ -348,6 +348,8 @@ test('a language not there yet opens in English and is not offered', async ({
     'English (US)',
     'Português (Brasil)',
     'Español',
+    '简体中文',
+    '繁體中文',
   ]);
 });
 test('manifest and icon files resolve at the custom-domain root', async ({
@@ -555,9 +557,13 @@ for (const language of languages)
     const article = page.locator(`#${partId('help', language)}`);
     const links = article.locator('.help-index a');
     const link = links.filter({
-      hasText: { 'en-US': 'Attention', 'pt-BR': 'Atenção', es: 'Atención' }[
-        language
-      ],
+      hasText: {
+        'en-US': 'Attention',
+        'pt-BR': 'Atenção',
+        es: 'Atención',
+        'zh-Hans': '注意事项',
+        'zh-Hant': '注意事項',
+      }[language],
     });
     await expect(link).toHaveAttribute(
       'href',
@@ -634,6 +640,8 @@ for (const language of languages)
           'en-US': 'Create a route',
           'pt-BR': 'Criar uma rota',
           es: 'Crear una ruta',
+          'zh-Hans': '创建路线',
+          'zh-Hant': '建立路線',
         }[language],
       );
       expect(

@@ -1,0 +1,185 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="zh-Hans" id="komoot-zh-hans">
+  <h1>Nautavo，规划路线的 Komoot 替代选择</h1>
+  <p>
+    Nautavo
+    在浏览器中规划路线，并显示沿途的情况：你经过每个地点时的天气、海拔、路面和桥隧渡口。Komoot
+    是以导航和社区为核心的户外应用。本页将两者并排比较，说明各自的优势，并介绍如何把
+    Komoot 中的路线带到 Nautavo。Komoot 的功能于 2026 年 12
+    月在其官方网站和帮助页面上核对。
+  </p>
+  <h2>Nautavo 与 Komoot 概览</h2>
+  <p>
+    Nautavo
+    是在任何网页浏览器中运行的路线规划工具，手机和电脑均可使用，无需安装。你可以创建和编辑路线，查看沿途的天气、海拔、路面和桥隧渡口，并以
+    GPX、TCX 或 FIT 文件、打印小册子或链接的形式带走。Komoot 是适用于 iOS 和
+    Android
+    的户外应用，并有网站，提供按运动类型的路线规划、离线地图、语音导航，以及分享
+    Highlights 的社区。
+  </p>
+  <h2>并排比较</h2>
+  <div
+    class="compare-table"
+    tabindex="0"
+    role="region"
+    aria-label="Nautavo 与 Komoot 对比"
+  >
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">功能</th>
+          <th scope="col">Nautavo</th>
+          <th scope="col">Komoot</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">沿途天气</th>
+          <td>你经过每个地点时的预报</td>
+          <td>有</td>
+        </tr>
+        <tr>
+          <th scope="row">文件导出</th>
+          <td>完整的 GPX 轨迹，以及在可用时带转弯提示的 TCX 和 FIT 路线</td>
+          <td>GPX，仅路线的线条</td>
+        </tr>
+        <tr>
+          <th scope="row">打印</th>
+          <td>PDF 小册子，含地图，以及可用时的剖面图、转弯和天气</td>
+          <td></td>
+        </tr>
+        <tr>
+          <th scope="row">运行平台</th>
+          <td>任何网页浏览器，手机或电脑均可</td>
+          <td>iOS 和 Android 应用，以及网站</td>
+        </tr>
+        <tr>
+          <th scope="row">文件导入</th>
+          <td>GPX、FIT 和 TCX，可按你的要求与道路对齐</td>
+          <td>GPX、FIT 和 TCX</td>
+        </tr>
+        <tr>
+          <th scope="row">道路详情</th>
+          <td>
+            来自 Open<wbr />Street<wbr />Map
+            的路面，以及桥梁、隧道、渡轮和收费站
+          </td>
+          <td>道路类型和路面类型</td>
+        </tr>
+        <tr>
+          <th scope="row">海拔剖面图</th>
+          <td>有，含爬坡</td>
+          <td>有</td>
+        </tr>
+        <tr>
+          <th scope="row">路线规划</th>
+          <td>沿道路规划，可优先走主要道路并避开未铺装道路</td>
+          <td>沿道路和小径，按运动类型</td>
+        </tr>
+        <tr>
+          <th scope="row">语音导航</th>
+          <td>实验性，在浏览器中，需保持屏幕常亮</td>
+          <td>有，在应用中</td>
+        </tr>
+        <tr>
+          <th scope="row">离线地图</th>
+          <td>无</td>
+          <td>有</td>
+        </tr>
+        <tr>
+          <th scope="row">社区</th>
+          <td>无</td>
+          <td>有，Highlights</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Nautavo 更好的方面</h2>
+  <ul>
+    <li>
+      到达那里时的天气。Nautavo
+      会根据出发时间和你设置的平均速度，显示你经过每个地点时的预报。
+    </li>
+    <li>
+      适用于你设备的文件。它会将完整轨迹导出为
+      GPX，并可导出在每个转弯处带有路线提示点的 TCX 和 FIT 路线。
+    </li>
+    <li>
+      打印。「打印路线」会生成适用于 A4 纸的 PDF
+      小册子，含地图、剖面图、逐步指示和天气。
+    </li>
+    <li>无需安装。它可在任何手机或电脑的浏览器中打开。</li>
+    <li>
+      导入文件。它可导入 GPX、FIT 和 TCX，并可按你的要求将导入的轨迹与道路对齐。
+    </li>
+    <li>
+      路面和桥隧渡口。它会按路面为路线着色，并显示沿途的桥梁、隧道、渡轮、收费站和边境口岸。
+    </li>
+    <li>
+      已记录的活动。记录会在单独的页面中打开，你可以回放，并查看速度、心率、踏频和功率。
+    </li>
+    <li>
+      分享。链接会打开相同的路线地点，「路线图片」会绘制用于社交媒体的路线；导入的轨迹以文件形式分享。
+    </li>
+    <li>
+      你的数据。已保存的路线和收藏地点留在你的设备上，或与你的账户同步；<a
+        href="./privacy"
+        data-page-link
+        >访问统计不使用 Cookie，也不识别你的身份</a
+      >。
+    </li>
+  </ul>
+  <h2>Komoot 更好的方面</h2>
+  <ul>
+    <li>
+      语音导航。Komoot
+      应用提供逐步语音指示，并在你偏离路线时寻找新的路径。Nautavo
+      中的导航是实验性功能，在浏览器中运行，屏幕关闭后浏览器会停止跟踪位置。
+    </li>
+    <li>
+      手机应用和离线地图。下载地图后，Komoot 在没有信号时仍可使用。打开 Nautavo
+      需要联网。
+    </li>
+    <li>
+      按运动类型规划。Komoot
+      会针对公路骑行、山地骑行或徒步采用不同的规划方式。Nautavo
+      沿道路规划，路线指示遵循交通规则。
+    </li>
+    <li>
+      社区。Komoot 用户会分享 Highlights、照片和关于各地的建议。Nautavo
+      没有社交功能。
+    </li>
+  </ul>
+  <h2>如何从 Komoot 转到 Nautavo</h2>
+  <ol>
+    <li>
+      在 Komoot 中，打开已保存的路线并选择下载 GPX 文件。Komoot
+      每次只能导出一条路线。
+    </li>
+    <li>在 Nautavo 中，选择「导入」并选取文件。GPX、FIT 和 TCX 文件都可以。</li>
+    <li>
+      如需将轨迹与道路对齐，请点按「计算路线」。吻合的路段会沿道路走，其余部分保持记录时的样子。
+    </li>
+    <li>
+      如需保留路线，请选择「保存路线」并为它命名。如需带到设备上，请使用「导出」。
+    </li>
+  </ol>
+  <p>
+    导入的轨迹在你对齐之前会保持记录时的样子。打开「路线指示」或导出带转弯提示的路线时，会加载它的转弯指示。各部分的用法请看<a
+      href="./help"
+      data-page-link
+      >帮助</a
+    >。
+  </p>
+  <h2>常见问题</h2>
+  <Faq questions={faq['zh-Hans']} />
+  <p class="compare-links">
+    另请参阅：<a href="./compare-route-planners" data-page-link
+      >路线规划工具对比</a
+    >。
+  </p>
+</article>

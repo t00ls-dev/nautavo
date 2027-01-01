@@ -1,0 +1,506 @@
+---
+import navi from '../../brand/navi.webp?url';
+---
+
+<article lang="zh-Hant" id="help-zh-hant" class="help-article">
+  <h1>說明</h1>
+  <p>在首頁選擇「規劃路線」即可開啟規劃工具。</p>
+  <p>最近的變化請看<a href="./changelog" data-page-link>新功能</a>。</p>
+  <nav class="help-index" aria-label="目錄">
+    <ul>
+      <li>
+        <a href="#start-zh-hant" data-section="start">從這裡開始</a>
+        <ul>
+          <li><a href="#create-zh-hant" data-section="create">建立路線</a></li>
+          <li>
+            <a href="#saved-zh-hant" data-section="saved">已儲存的路線</a>
+          </li>
+          <li>
+            <a href="#gpx-zh-hant" data-section="gpx">匯出和分享路線</a>
+          </li>
+          <li><a href="#import-zh-hant" data-section="import">匯入檔案</a></li>
+          <li>
+            <a href="#account-zh-hant" data-section="account">帳號與同步</a>
+          </li>
+        </ul>
+      </li>
+      <li>
+        <a href="#tasks-zh-hant" data-section="tasks">常見操作</a>
+        <ul>
+          <li>
+            <a href="#main-roads-zh-hant" data-section="main-roads"
+              >選擇主要道路</a
+            >
+          </li>
+          <li><a href="#time-zh-hant" data-section="time">行程時間</a></li>
+          <li>
+            <a href="#weather-zh-hant" data-section="weather">出發時間與天氣</a>
+          </li>
+          <li>
+            <a href="#elevation-zh-hant" data-section="elevation">海拔</a>
+          </li>
+          <li><a href="#navigate-zh-hant" data-section="navigate">導航</a></li>
+          <li><a href="#travel-zh-hant" data-section="travel">模擬路線</a></li>
+          <li>
+            <a href="#activities-zh-hant" data-section="activities"
+              >已記錄的活動</a
+            >
+          </li>
+          <li><a href="#image-zh-hant" data-section="image">分享圖片</a></li>
+          <li><a href="#print-zh-hant" data-section="print">列印路線</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="#analyses-zh-hant" data-section="analyses">路線詳情</a>
+        <ul>
+          <li>
+            <a href="#layers-zh-hant" data-section="layers">圖層與分析</a>
+          </li>
+          <li>
+            <a href="#attention-zh-hant" data-section="attention">注意事項</a>
+          </li>
+          <li><a href="#surface-zh-hant" data-section="surface">路面</a></li>
+          <li>
+            <a href="#crossings-zh-hant" data-section="crossings">橋隧渡口</a>
+          </li>
+          <li><a href="#shoulder-zh-hant" data-section="shoulder">路肩</a></li>
+          <li><a href="#daylight-zh-hant" data-section="daylight">晝夜</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="#controls-zh-hant" data-section="controls">控制項與設定</a>
+        <ul>
+          <li><a href="#map-zh-hant" data-section="map">地圖與位置</a></li>
+          <li>
+            <a href="#touch-zh-hant" data-section="touch">觸控與搜尋建議</a>
+          </li>
+          <li><a href="#units-zh-hant" data-section="units">單位與復原</a></li>
+          <li><a href="#lock-zh-hant" data-section="lock">鎖定編輯</a></li>
+          <li><a href="#settings-zh-hant" data-section="settings">設定</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="#about-zh-hant" data-section="about">服務與隱私權</a>
+        <ul>
+          <li>
+            <a href="#privacy-zh-hant" data-section="privacy"
+              >公共服務與隱私權</a
+            >
+          </li>
+          <li>
+            <a href="#credits-zh-hant" data-section="credits">資料出處與授權</a>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
+  <h2 id="start-zh-hant">從這裡開始</h2>
+  <div class="help-navi">
+    <div>
+      <p class="help-navi-hello">你好，我是 Navi</p>
+      <h3 id="create-zh-hant">建立路線</h3>
+      <p class="help-navi-lead">先設定起點和終點，再依你的需要調整路徑。</p>
+    </div>
+    <img
+      class="help-navi-art"
+      src={navi}
+      width="288"
+      height="362"
+      alt=""
+      data-wave
+    />
+  </div>
+  <p>
+    在「起點」和「終點」中輸入地址或座標並選擇建議，或按 Enter
+    鍵搜尋。路線會自動計算，每次變更後也會重新計算。如果計算失敗，請點一下「重試」。
+  </p>
+  <p>
+    正在使用的輸入框還會提供「我的位置」、「在地圖上選擇」和你的收藏地點。在電腦上，點選地圖會設定下一個空白地點。
+  </p>
+  <ul>
+    <li>移動地點：拖曳它的標記。</li>
+    <li>
+      改走另一條路：拖曳路線；在觸控螢幕上，請先點一下路線。這樣會在那裡新增一個停靠點。
+    </li>
+    <li>新增停靠點：點一下「新增停靠點」。</li>
+    <li>調整順序：有三個或更多地點時，拖曳輸入框旁的 ≡ 把手。</li>
+    <li>移除停靠點：點一下輸入框旁的 ×，或把它的標記拖到地圖上的垃圾桶。</li>
+    <li>返回起點：「往返」會新增返程。「反向」會調換方向。</li>
+    <li>改變主意：「復原」和「重做」在地圖工具中。</li>
+  </ul>
+  <p>
+    「找不到門牌號碼」表示搜尋沒有確認該號碼。請選擇該地點，並在地圖上標記準確位置。
+  </p>
+  <p>距離很近的地點會共用一個標記。點一下它即可選擇其中一個。</p>
+  <h3 id="saved-zh-hant">已儲存的路線</h3>
+  <p>
+    點一下「儲存路線」並為路線命名。路線不會自動儲存：變更已儲存的路線後，請點一下「更新已儲存的路線」。
+  </p>
+  <p>
+    「已儲存」有兩個標籤：「路線」和「收藏地點」。點一下名稱可開啟路線，或在地圖上查看地點。垃圾桶圖示用於刪除，幾秒內可以復原。
+  </p>
+  <p>
+    對於常用的地點，在「收藏地點」中點一下「新增收藏」。之後，它會出現在每個地點的搜尋中。
+  </p>
+  <p>
+    儲存的路線和地點留在此瀏覽器中，清除瀏覽器資料可能會刪除它們。「設定」中的「儲存備份」會把它們存入檔案，可在此裝置或其他裝置上用「匯入備份」讀取。<a
+      href="#account-zh-hant"
+      data-section="account"
+      >帳號</a
+    >會讓它們在各裝置間保持同步。
+  </p>
+  <p>
+    開啟 Nautavo
+    需要連上網路。如果頁面開啟期間斷線，你仍可開啟已儲存的路線並下載為 GPX。
+  </p>
+  <h3 id="gpx-zh-hant">匯出和分享路線</h3>
+  <p>
+    如需開啟檔案，請看<a href="#import-zh-hant" data-section="import"
+      >匯入檔案</a
+    >。關於返程，請看<a href="#create-zh-hant" data-section="create">建立路線</a
+    >中的「往返」。
+  </p>
+  <p>點一下「匯出」，選擇你需要的內容：</p>
+  <ul>
+    <li>GPX：完整的軌跡和你的停靠點，適用於大多數應用程式和裝置。</li>
+    <li>TCX 或 FIT：帶轉彎提示的軌跡，適用於會播報轉彎的碼錶和手錶。</li>
+    <li>複製連結：開啟連結的人會看到你的地點，路線會重新計算。</li>
+    <li>
+      路線圖片：請看<a href="#image-zh-hant" data-section="image">分享圖片</a>。
+    </li>
+    <li>
+      列印路線：請看<a href="#print-zh-hant" data-section="print">列印路線</a>。
+    </li>
+  </ul>
+  <p>
+    如果軌跡必須完全一致（例如匯入的檔案），或者路線過長無法產生連結，請傳送檔案而不是連結。
+  </p>
+  <p>如需在檔案中包含海拔，請在匯出前開啟「海拔」。</p>
+  <p>
+    在支援分享檔案的手機上，「分享」會開啟系統的分享選單，可以傳送或儲存檔案。
+  </p>
+  <h3 id="import-zh-hant">匯入檔案</h3>
+  <p>
+    「匯入」可讀取不超過 10 MB 的 GPX、FIT 和 TCX 檔案，包括 .gz 或 .zip
+    中的檔案，例如從 Strava 和 Garmin Connect 匯出的檔案。
+  </p>
+  <p>
+    帶有記錄時間的檔案會作為<a
+      href="#activities-zh-hant"
+      data-section="activities"
+      >已記錄的活動</a
+    >開啟。如需用它來規劃，請點一下「用作路線」。
+  </p>
+  <p>
+    軌跡會保持記錄時的樣子，其中的航點會成為停靠點，最多 48
+    個。編輯某個地點時，只會重新計算它附近的軌跡。
+  </p>
+  <p>
+    「計算路線」會把軌跡與道路對齊，並在兩者吻合處去除 GPS
+    誤差。「保留記錄的軌跡」或「復原」可以取消這項變更。不沿任何道路的路段會在地圖上突出顯示。
+  </p>
+  <h3 id="account-zh-hant">帳號與同步</h3>
+  <p>
+    帳號會在你的裝置之間同步已儲存的路線和收藏地點。偏好設定留在各自的裝置上。帳號僅供年滿
+    18 歲的人使用。
+  </p>
+  <p>
+    如需登入，請開啟「我的帳號」，輸入電子郵件並點一下「登入」。然後輸入或貼上寄給你的
+    6 位數驗證碼；無需密碼。如果沒有收到驗證碼，60
+    秒後可以用「重新傳送」再寄一組。
+  </p>
+  <p>
+    連上網路時，變更會自動同步。如需立即同步，例如在換裝置之前，請點一下電子郵件所在的那一行。
+  </p>
+  <p>
+    當路線或地點僅在此裝置上時，會有提示，「查看路線」會說明原因。帳號空間為
+    2,000 KB；「儲存備份」可以為放不下的內容保留一份副本。
+  </p>
+  <p>
+    在「我的帳號」的「隱私權」中，「下載我的帳號資料」會儲存帳號內所有內容的副本。「刪除帳號」會要求輸入寄到你信箱的驗證碼，然後輸入「刪除」。刪除帳號或登出後，路線仍會留在你的裝置上。
+  </p>
+  <p><a href="./privacy" data-page-link>隱私權</a>頁面說明了帳號會儲存什麼。</p>
+  <h2 id="tasks-zh-hant">常見操作</h2>
+  <h3 id="main-roads-zh-hant">選擇主要道路</h3>
+  <p>
+    在「行程選項」中，「優先走主要道路」會優先選擇幹線道路，「避開未鋪設道路」會避開地圖上標為未鋪設的道路。兩項預設開啟，變更任意一項都會重新計算路線。
+  </p>
+  <p>
+    兩者都不能保證：地方道路可能是唯一的通道，未鋪設的道路也可能沒有在地圖上標出。當路線可能經過未鋪設道路、需要搭乘渡輪或明顯變長時，行程資訊下方會有提示。
+  </p>
+  <p>路線和指示是為開車製作的。步行或騎自行車時，請確認每條道路都可以通行。</p>
+  <p>如需走某條道路，請在那條路上新增停靠點，或把路線拖到那裡。</p>
+  <h3 id="time-zh-hant">行程時間</h3>
+  <p>
+    時間和到達時間根據距離和「行程選項」中的「平均速度」計算，不包括停留和交通狀況。
+  </p>
+  <p>
+    速度的初始值為 20 km/h（13
+    mph），並儲存在此裝置上。連結和已儲存的路線不含速度。
+  </p>
+  <p>
+    「路線指示」依順序列出轉彎和道路及其距離。點一下某一步即可在地圖上查看。
+  </p>
+  <h3 id="weather-zh-hant">出發時間與天氣</h3>
+  <p>
+    在「行程選項」中選擇「出發」時間，或保持「自動設定出發時間」開啟，以使用下一個半點或整點。「天氣」會顯示你經過各個地點時的預報，最多
+    16 天，包括今天。對於過去 90 天，會顯示當時天氣的估算值。
+  </p>
+  <p>
+    每張卡片都有時間、氣溫、降雨和相對於行進方向的風，白天還有紫外線指數。彩色標籤會指出主要風險，例如「大雨」。點一下卡片可在地圖上查看對應的地點。
+  </p>
+  <p>
+    在地圖上，箭頭指向風吹去的方向。顏色表示強度：灰色為微弱，琥珀色為中等，紅色為強。圖示放不下時，其中一個會顯示
+    +N 的數量：點一下它或放大地圖即可查看全部。
+  </p>
+  <p>
+    預報可能會漏掉局部陣雨，時間也取決於你的停留。警示用於協助你規劃，並非官方警報。
+  </p>
+  <h3 id="elevation-zh-hant">海拔</h3>
+  <p>
+    開啟「海拔」即可查看剖面圖、累計爬升和累計下降；它在手機上是一個標籤，在電腦上是地圖底部的按鈕。在圖表上移動，可在地圖上查看對應的點。
+  </p>
+  <p>
+    「爬坡」會列出較長的爬坡及其長度、爬升和坡度。點一下其中一項可在地圖上查看；山頂圖示標出最難的一段。
+  </p>
+  <p>
+    如需查看任意地點的海拔，請在地圖上長按該處，或按滑鼠右鍵，然後選擇「此處海拔」。
+  </p>
+  <p>
+    匯入的檔案如果有海拔，會使用檔案中的資料。其他海拔來自地形模型，屬於估算值：在懸崖、建築物、水域、隧道和橋梁附近可能有偏差。
+  </p>
+  <h3 id="navigate-zh-hant">導航</h3>
+  <p>
+    導航是實驗性功能，可能會出錯，尤其是在沒有訊號時。螢幕關閉或分頁被隱藏時，瀏覽器會停止追蹤你的位置，iOS
+    的 Safari
+    尤其如此。長途旅程或前往訊號較差的地方時，請匯出路線，並在導航應用程式或裝置中使用。OsmAnd
+    和 Organic Maps 等開源應用程式可以匯入 GPX，並可搭配你下載的地圖離線使用。
+  </p>
+  <p>
+    在手機上，點一下路線摘要中的「導航」。出發前請檢查路線，把手機固定在視線範圍內的支架上，保持分頁開啟、螢幕亮起，移動時不要手持手機。
+  </p>
+  <ul>
+    <li>查看接下來的轉彎：點一下底部的列。</li>
+    <li>移動地圖後重新跟隨你的位置：點一下「回到目前位置」。</li>
+    <li>
+      收聽路線指示：點一下揚聲器按鈕。在 iPhone
+      上，請關閉靜音模式；語音會暫停音樂和
+      Podcast。語音由你的瀏覽器或系統提供，部分語音由遠端服務處理。
+    </li>
+    <li>
+      返回路線：箭頭以直線指向路線，並非沿道路；請走通往那裡的街道。連上網路時，15
+      秒後會計算新的返回路徑；如需嚴格依規劃的軌跡行進，請在「設定」中關閉「偏離路線時重新計算」。
+    </li>
+    <li>校準指南針：遠離金屬和磁鐵，拿著手機畫「8」字。</li>
+    <li>重新載入後繼續：在 30 分鐘內點一下「繼續導航」。</li>
+  </ul>
+  <p>到達時間會根據你的實際速度調整。沒有即時路況。</p>
+  <p>導航期間，你的位置絕不會被儲存。只有在計算返回路線的路徑時才會傳送。</p>
+  <h3 id="travel-zh-hant">模擬路線</h3>
+  <p>
+    「模擬路線」（手機上為「模擬」）讓你在出發前看到導航的樣子。按下播放並選擇速度，或拖曳滑桿。它不使用你的位置。
+  </p>
+  <h3 id="activities-zh-hant">已記錄的活動</h3>
+  <p>
+    帶有記錄時間的 GPX、FIT 或 TCX
+    檔案會作為活動開啟，與你正在規劃的路線分開。它會顯示距離、時間和速度，以及檔案中的心率、踏頻、功率和溫度。
+  </p>
+  <p>
+    在「圖表」上移動可查看每個點的數值。「播放活動」會在地圖上重播，「顯示的數值」用於選擇卡片的內容。「圖層與分析」中的「路線上色」可依速度、心率、功率或坡度為軌跡上色。
+  </p>
+  <p>
+    「用作路線」會把它變成路線。「關閉活動」會回到你正在規劃的路線。活動僅在此裝置上讀取：不會儲存，也不會傳送。
+  </p>
+  <h3 id="image-zh-hant">分享圖片</h3>
+  <p>
+    「匯出」中的「路線圖片」會產生一張路線圖片，包含地圖、時間、距離、天氣和爬坡。已記錄的活動中的「分享圖片」會使用活動的數值產生圖片。
+  </p>
+  <p>
+    選擇 Feed 4:5 或 Stories
+    9:16，以及要顯示的內容。如需天氣和爬坡，請先開啟「天氣」和「海拔」。
+  </p>
+  <p>
+    如需隱藏開始和結束的位置，請取消選取「起點和終點」：圖片中會去掉它們的名稱以及兩端各
+    500 公尺內的路線。建議的訊息也會去掉連結，因為連結會顯示所有地點。
+  </p>
+  <h3 id="print-zh-hant">列印路線</h3>
+  <p>「匯出」中的「列印路線」會產生適用於 A4 紙的 PDF。</p>
+  <ul>
+    <li>小冊子：雙面列印，把紙疊好，一起對折。</li>
+    <li>
+      口袋書：單面列印一張，摺成八份後展開，沿中間的粗線剪開，再摺成小書。大約可容納二十條指示。
+    </li>
+  </ul>
+  <p>
+    地圖可選「灰階」、「線條」或「彩色」。如需列印海拔、天氣、注意事項以及「路面」、「橋隧渡口」或「路肩」上色，請先開啟它們再列印；列印視窗會說明哪些內容尚未載入。封底有路線連結的
+    QR Code。
+  </p>
+  <h2 id="analyses-zh-hant">路線詳情</h2>
+  <h3 id="layers-zh-hant">圖層與分析</h3>
+  <p>
+    選擇「標準」、「地形」或「衛星」地圖。衛星地圖由多張影像拼接而成，並非即時畫面。
+  </p>
+  <p>
+    「路線上色」每次依一個主題為路線上色，並在地圖上顯示圖例。「坡度」中，下坡為藍色，平路為灰色，上坡為橙色，8%
+    起為紅色。其他主題見下文。
+  </p>
+  <p>
+    「路線標記」用於開啟或關閉地圖上的方向箭頭和天氣圖示。地圖上的 i
+    按鈕會開啟資料出處和授權。
+  </p>
+  <h3 id="attention-zh-hant">注意事項</h3>
+  <p>
+    行程資訊下方的「注意事項」會指出出發前值得留意的內容：8%
+    或以上的坡度、未鋪設道路、黑夜路段和沒有路面資料的路段。黑夜路段會立即顯示。點一下該行還會檢查坡度和路面，並在地圖上顯示這些路段。
+  </p>
+  <h3 id="surface-zh-hant">路面</h3>
+  <p>
+    在「路線上色」中選擇「路面」，即可查看哪些路段已鋪設或未鋪設，以及各佔路線的多少。
+  </p>
+  <p>
+    資料來自
+    OpenStreetMap。沒有路面資訊的普通道路會算作已鋪設，因此泥土路也可能顯示為「已鋪設」。「未知」表示該路段沒有對應到任何道路。請在出發前核實。
+  </p>
+  <h3 id="crossings-zh-hant">橋隧渡口</h3>
+  <p>
+    在「路線上色」中選擇「橋隧渡口」，即可查看橋梁、隧道、渡輪、收費站、柵門和邊境關卡。點一下圖例中的一項即可在地圖上找到它。帶有
+    +N 數量的圖示包含多個：點一下即可列出。
+  </p>
+  <p>OpenStreetMap 中沒有的項目不會顯示。</p>
+  <h3 id="shoulder-zh-hant">路肩</h3>
+  <p>
+    在「路線上色」中選擇「路肩」，即可用綠色查看地圖資料中有路肩的地方。「無地圖資料」並不表示道路沒有路肩：大多數道路沒有這項資訊。
+  </p>
+  <h3 id="daylight-zh-hant">晝夜</h3>
+  <p>
+    在「路線上色」中選擇「晝夜」，即可根據出發時間和平均速度，查看哪些路段會在白天、晨昏或黑夜經過。
+  </p>
+  <p>
+    如果部分行程在黑夜，「注意事項」會建議能避開黑夜的出發時間（如果有）。山、雲和路燈會影響實際的光線。
+  </p>
+  <h2 id="controls-zh-hant">控制項與設定</h2>
+  <h3 id="map-zh-hant">地圖與位置</h3>
+  <p>
+    Nautavo
+    有四個區域：「規劃」、「已儲存」、「設定」和「我的帳號」。在手機上，「更多」包含「說明」和「新功能」，導覽列放不下時也包含「設定」。你可以前往其他區域再返回，正在編輯的路線不會遺失。
+  </p>
+  <p>
+    在手機上，上下拖曳路線面板，可以多看面板或多看地圖。「顯示完整路線」會顯示整條路線；它與「全螢幕」和「鎖定編輯」可能在「更多地圖工具」（…）中。
+  </p>
+  <p>
+    用兩指或雙擊縮放。扭轉兩指可旋轉地圖，也可以按住滑鼠右鍵拖曳；點一下指南針會恢復正北朝上。
+  </p>
+  <p>
+    「使用我的位置」會把地圖移到你所在的位置。如果無法使用，請在瀏覽器設定中允許此網站存取位置；如需關閉，請在那裡禁止。只有在地點的輸入框中選擇「我的位置」時，你的位置才會加入路線。
+  </p>
+  <p>
+    沒有你的位置時，地圖會在上次離開的地方開啟，或在你大致所在的地區附近開啟，該地區由你的網路連線得出。如需停止使用該地區，請在「設定」中關閉「在我附近開啟」。
+  </p>
+  <h3 id="touch-zh-hant">觸控與搜尋建議</h3>
+  <p>
+    輸入 3
+    個字元後會顯示建議。街道和門牌號碼的順序不限；你附近或地圖附近的地點會排在前面。對於遠處的地點，請加上城市，或選擇「在其他地區搜尋」。如果沒有建議，請按
+    Enter 鍵搜尋。
+  </p>
+  <p>
+    如果不方便拖曳標記，請在「設定」的「移動地點的方式」中選擇「十字準星」：點一下標記，在固定的標記下移動地圖，然後點一下「確認」。
+  </p>
+  <h3 id="units-zh-hant">單位與復原</h3>
+  <p>
+    「設定」中的「距離」和「溫度」初始為「自動」，會依據裝置的時區。分享的路線會以開啟者的單位顯示。
+  </p>
+  <p>
+    「復原」最多可以取消此分頁中的 50 次變更。快速鍵：復原為 Ctrl+Z 或
+    ⌘Z，重做為 Ctrl+Shift+Z、Ctrl+Y 或 ⇧⌘Z。
+  </p>
+  <h3 id="lock-zh-hant">鎖定編輯</h3>
+  <p>
+    地圖工具中的掛鎖可防止意外變更。開啟後，路線不能編輯或替換，但仍可查看、儲存、匯出和分享。在你解鎖或重新載入頁面之前，它會一直開啟。
+  </p>
+  <h3 id="settings-zh-hant">設定</h3>
+  <p>
+    「設定」位於主選單中，在手機上也可能在「更多」中，包含語言、單位、地圖與地點、導航和備份。變更會立即生效。
+  </p>
+  <h2 id="about-zh-hant">服務與隱私權</h2>
+  <h3 id="privacy-zh-hant">公共服務與隱私權</h3>
+  <p>
+    為了運作，應用程式會向公共服務請求你使用的內容；這些服務容量有限，由所有人共用。各服務會收到以下內容：
+  </p>
+  <ul>
+    <li>
+      路線：OSRM 和 Valhalla
+      會收到路線的地點和選項、匯入的軌跡（在你計算路線或請求路線指示時），以及導航計算返回路徑時你的位置。
+    </li>
+    <li>
+      路面、橋隧渡口和路肩：當你選擇其中一項、選擇「坡度」或「注意事項」、開啟「海拔」或顯示爬升時，Valhalla
+      會收到路線的線條。
+    </li>
+    <li>
+      搜尋：Photon 會在你輸入時收到地址和地圖中心的大致位置。當你按 Enter
+      鍵或在其他地區搜尋時，Nominatim
+      會收到地址；移動地點後，也會收到該地點的位置。
+    </li>
+    <li>天氣：設有出發時間時，Open-Meteo 會收到沿途的地點和你經過的時間。</li>
+    <li>
+      海拔：當你開啟「海拔」、顯示爬升，或依「坡度」或「注意事項」上色時，Open-Meteo
+      會收到沿途的地點；選擇「此處海拔」時，會收到一個地點。
+    </li>
+    <li>
+      地圖：OpenFreeMap 會收到所顯示的區域。「地形」會加入 Terrain Tiles
+      的地形起伏，「衛星」會加入 EOX 的影像。
+    </li>
+  </ul>
+  <p>
+    路線、道路資料、地形起伏和發往 Nominatim 的內容會經過 Nautavo
+    的伺服器，由它代為請求，且不附帶你的 IP
+    位址；如果伺服器出錯，應用程式會直接請求該服務。其他服務會收到你的 IP
+    位址，任何服務都可能保留自己的紀錄。
+  </p>
+  <p>
+    路線連結包含其中的地點，因此拿到連結的人都能看到。其餘內容請看<a
+      href="./privacy"
+      data-page-link
+      >隱私權</a
+    >頁面：哪些留在你的裝置上，帳號儲存什麼，以及如何統計造訪。
+  </p>
+  <p>
+    條款與政策：<a
+      href="https://operations.osmfoundation.org/policies/nominatim/"
+      >Nominatim</a
+    >
+    · <a href="https://openfreemap.org/tos/">OpenFreeMap</a> ·
+    <a href="https://open-meteo.com/en/terms">Open-Meteo</a> ·
+    <a href="https://routing.openstreetmap.de/about.html">FOSSGIS 路線伺服器</a>
+  </p>
+  <h3 id="credits-zh-hant">
+    <span id="open-source-zh-hant">資料出處與授權</span>
+  </h3>
+  <p>
+    地圖資料 ©
+    <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 貢獻者</a
+    >，採用 ODbL。地圖由 MapLibre GL JS 和 OpenFreeMap 提供，©
+    OpenMapTiles；地形起伏來自 Terrain Tiles (Mapzen)，衛星影像來自
+    EOX（Sentinel-2 cloudless 2025，CC BY-NC-SA 4.0）。地圖上的 i
+    按鈕提供各圖層的連結和授權。
+  </p>
+  <p>
+    天氣資料來自 <a href="https://open-meteo.com/">Open-Meteo</a>，採用
+    <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a
+    >；途經時間和風險摘要由 Nautavo 計算。海拔資料來自 Copernicus DEM
+    GLO-90，經由 Open-Meteo。指南針方向使用 World Magnetic Model（NOAA NCEI 和
+    BGS，公有領域）校正為真北。
+  </p>
+  <p>
+    使用 MapLibre GL JS、OSRM、Valhalla、Nominatim 和 Photon 建置。MapLibre GL
+    JS 和 maplibre-contour 採用 BSD 3-Clause，fflate 採用
+    MIT；請看<a href="./THIRD_PARTY_NOTICES.txt">完整的第三方聲明</a>。
+  </p>
+  <p>
+    如需與其他規劃工具比較，請看
+    <a href="./komoot-alternative" data-page-link>Nautavo 與 Komoot</a>
+    和<a href="./compare-route-planners" data-page-link>路線規劃工具比較</a
+    >。指南介紹如何<a href="./create-a-gpx-file" data-page-link>建立 GPX 檔案</a
+    >和<a href="./plan-a-cycling-route" data-page-link>規劃自行車路線</a
+    >。<a href="./terms" data-page-link>使用條款</a>說明了 Nautavo 的提供方式。
+  </p>
+</article>

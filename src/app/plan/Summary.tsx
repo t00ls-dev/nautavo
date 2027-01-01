@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { Coord } from '../../core';
 import { fitLines } from '../../field-place';
-import { locale, t } from '../../i18n';
+import { labelled, locale, t } from '../../i18n';
 import { compactLayout, fitRouteActions } from '../../panel';
 import { pointsOffRoad, summaryFigures } from '../../summary-words';
 import {
@@ -285,7 +285,7 @@ function Alignment() {
                   <button
                     type="button"
                     className="link-button"
-                    aria-label={`${t('Show on map')}: ${place}`}
+                    aria-label={labelled(t('Show on map'), place)}
                     onClick={() => show(coords)}
                   >
                     {place}

@@ -2,7 +2,7 @@ import { coordinatesMeant, placeHeadings, type SearchResult } from './places';
 import { photonSearch } from './search';
 import { parseCoordinates, type Coord } from './core';
 import { icon, type IconName } from './icons';
-import { t } from './i18n';
+import { listed, t } from './i18n';
 import { scrollersOf } from './screen-keyboard';
 import { dragged, type TouchAt } from './tap-hold';
 import { swallowNextClick } from './touch-click';
@@ -234,7 +234,7 @@ export function addressAutocomplete(
     }
     if (config.after && action.look !== 'saved') button.append(icon('chevron'));
     const spoken = [action.label, action.note, action.detail].filter(Boolean);
-    if (spoken.length > 1) button.setAttribute('aria-label', spoken.join(', '));
+    if (spoken.length > 1) button.setAttribute('aria-label', listed(spoken));
   };
   /** The places found for the field's text, after its favorites, and what is
    * offered beyond them. */
@@ -414,7 +414,7 @@ export function placeOption(
   }
   button.setAttribute(
     'aria-label',
-    [title, ...detail.split(' · '), mark, away].filter(Boolean).join(', '),
+    listed([title, ...detail.split(' · '), mark, away].filter(Boolean)),
   );
   return button;
 }

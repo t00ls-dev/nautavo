@@ -90,6 +90,46 @@ const TEXTS = {
       why: 'Enviado porque se pidió eliminar la cuenta desde un navegador con la sesión iniciada.',
     },
   },
+  'zh-Hans': {
+    expiry: '验证码 10 分钟内有效，只能使用一次。',
+    share: '请勿将此验证码告诉他人。',
+    'sign-in': {
+      subject: (code: string) => `${code} 是你的 Nautavo 验证码`,
+      intro: '用于登录 Nautavo 的验证码：',
+      ignore: '如果不是你本人请求的，请忽略此邮件。',
+      title: '你的验证码',
+      lead: '请在 Nautavo 的登录界面输入此验证码。',
+      why: '你收到此邮件，是因为有人请求向此邮箱发送登录验证码。',
+    },
+    deletion: {
+      subject: (code: string) => `${code} 是用于删除 Nautavo 账户的验证码`,
+      intro: '用于删除 Nautavo 账户的验证码：',
+      ignore: '如果不是你本人请求的，请忽略此邮件，你的账户不会有任何变化。',
+      title: '用于删除账户的验证码',
+      lead: '请在 Nautavo 中输入此验证码。只有完成最后一步，账户才会被删除。',
+      why: '你收到此邮件，是因为有人在已登录的浏览器中请求删除账户。',
+    },
+  },
+  'zh-Hant': {
+    expiry: '驗證碼 10 分鐘內有效，只能使用一次。',
+    share: '請勿將此驗證碼告訴他人。',
+    'sign-in': {
+      subject: (code: string) => `${code} 是你的 Nautavo 驗證碼`,
+      intro: '用於登入 Nautavo 的驗證碼：',
+      ignore: '如果不是你本人要求的，請忽略此郵件。',
+      title: '你的驗證碼',
+      lead: '請在 Nautavo 的登入畫面輸入此驗證碼。',
+      why: '你收到此郵件，是因為有人要求向此電子郵件地址寄送登入驗證碼。',
+    },
+    deletion: {
+      subject: (code: string) => `${code} 是用於刪除 Nautavo 帳號的驗證碼`,
+      intro: '用於刪除 Nautavo 帳號的驗證碼：',
+      ignore: '如果不是你本人要求的，請忽略此郵件，你的帳號不會有任何變化。',
+      title: '用於刪除帳號的驗證碼',
+      lead: '請在 Nautavo 中輸入此驗證碼。只有完成最後一步，帳號才會被刪除。',
+      why: '你收到此郵件，是因為有人在已登入的瀏覽器中要求刪除帳號。',
+    },
+  },
 } satisfies Record<Language, unknown>;
 
 /**

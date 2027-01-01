@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react';
 import type { PageArea } from '../../app-nav';
 import { opensElsewhere } from '../../app-nav';
-import { t } from '../../i18n';
+import { ended, space, t } from '../../i18n';
 import { address } from '../address';
 import { useArea } from '../areas';
 import { Icon } from '../Icon';
@@ -87,10 +87,14 @@ export function SignIn({ account }: { account: AccountStore }) {
           words="Sign in"
         />
         <p className="hint account-terms">
-          <span>{t('By signing in you accept the')}</span>{' '}
-          <PageLink page="terms" words="Terms" /> <span>{t('and the')}</span>{' '}
+          <span>{t('By signing in you accept the')}</span>
+          {space()}
+          <PageLink page="terms" words="Terms" />
+          {space()}
+          <span>{t('and the')}</span>
+          {space()}
           <PageLink page="privacy" words="Privacy notice" />
-          <span>.</span>
+          <span>{ended('')}</span>
         </p>
       </form>
       <form

@@ -166,6 +166,68 @@ describe('voice announcements', () => {
   ])('speaks Spanish: %j', (text, spanish) => {
     expect(translate(text, 'es')).toBe(spanish);
   });
+
+  it.each([
+    [
+      'In 400 meters, turn right onto 中央大道.',
+      '400 米后右转，进入中央大道。',
+    ],
+    ['In 1.5 kilometers, you will arrive.', '1.5 公里后到达目的地。'],
+    ['In 1 kilometers, keep left.', '1 公里后靠左行驶。'],
+    ['Turn left now.', '现在左转。'],
+    ['Sharp right now.', '现在向右急转。'],
+    ['Slight left now.', '现在向左前方行驶。'],
+    ['Straight now.', '现在直行。'],
+    ['U-turn now.', '现在掉头。'],
+    ['In 90 meters, continue.', '90 米后继续前行。'],
+    ['In 90 meters, merge left.', '90 米后向左汇入。'],
+    ['In 90 meters, ramp right.', '90 米后驶入右侧匝道。'],
+    ['In 90 meters, roundabout.', '90 米后进入环岛。'],
+    [
+      'In 90 meters, roundabout, exit 2 onto 湖滨路.',
+      '90 米后进入环岛，从第 2 个出口驶出，进入湖滨路。',
+    ],
+    ['In 90 meters, leave roundabout.', '90 米后驶出环岛。'],
+    ['In 90 meters, exit 12.', '90 米后从 12 号出口驶出。'],
+    ['In 90 meters, you reach 港口.', '90 米后到达港口。'],
+    ['In 90 meters, you reach Stop 2.', '90 米后到达途经点 2。'],
+    ['In 90 meters, you reach Return to start.', '90 米后回到起点。'],
+    ['You are off the route.', '你已偏离路线。'],
+    ['You have arrived.', '你已到达。'],
+  ])('speaks Simplified Chinese: %j', (text, own) => {
+    expect(translate(text, 'zh-Hans')).toBe(own);
+  });
+
+  it.each([
+    [
+      'In 400 meters, turn right onto 中央大道.',
+      '400 公尺後右轉，進入中央大道。',
+    ],
+    ['In 1.5 kilometers, you will arrive.', '1.5 公里後到達目的地。'],
+    ['In 1 kilometers, keep left.', '1 公里後靠左行駛。'],
+    ['Turn left now.', '現在左轉。'],
+    ['Sharp right now.', '現在向右急轉。'],
+    ['Slight left now.', '現在向左前方行駛。'],
+    ['Straight now.', '現在直行。'],
+    ['U-turn now.', '現在迴轉。'],
+    ['In 90 meters, continue.', '90 公尺後繼續前行。'],
+    ['In 90 meters, merge left.', '90 公尺後向左匯入。'],
+    ['In 90 meters, ramp right.', '90 公尺後駛入右側匝道。'],
+    ['In 90 meters, roundabout.', '90 公尺後進入圓環。'],
+    [
+      'In 90 meters, roundabout, exit 2 onto 湖濱路.',
+      '90 公尺後進入圓環，從第 2 個出口駛出，進入湖濱路。',
+    ],
+    ['In 90 meters, leave roundabout.', '90 公尺後駛出圓環。'],
+    ['In 90 meters, exit 12.', '90 公尺後從 12 號出口駛出。'],
+    ['In 90 meters, you reach 港口.', '90 公尺後到達港口。'],
+    ['In 90 meters, you reach Stop 2.', '90 公尺後到達停靠點 2。'],
+    ['In 90 meters, you reach Return to start.', '90 公尺後回到起點。'],
+    ['You are off the route.', '你已偏離路線。'],
+    ['You have arrived.', '你已到達。'],
+  ])('speaks Traditional Chinese: %j', (text, own) => {
+    expect(translate(text, 'zh-Hant')).toBe(own);
+  });
 });
 
 describe('sunset ahead', () => {
@@ -222,9 +284,28 @@ describe('the variant the voice speaks', () => {
     // Another language of the device is never spoken.
     ['pt-BR', ['en-GB', 'fr-FR'], voices('en-GB', 'fr-FR'), 'pt-BR'],
     ['es', [], [], 'es'],
+    // Chinese: a voice names a region, and the script decides which are of it.
+    ['zh-Hant', ['zh-Hant-HK'], voices('zh-TW', 'zh-HK'), 'zh-HK'],
+    ['zh-Hant', ['zh-CN'], voices('zh_CN', 'zh_TW'), 'zh-TW'],
+    ['zh-Hans', ['en-US'], voices('en-US'), 'zh-CN'],
+    ['zh-Hans', ['zh-TW', 'zh-SG'], voices('zh-TW', 'zh-CN'), 'zh-CN'],
     // A remote voice is the browser's choice alone.
     ['en-US', ['en-GB'], [{ lang: 'en-GB', localService: false }], 'en-US'],
   ] as const)('%s on a device in %j', (language, wanted, voices, spoken) => {
     expect(spokenLanguage(language, wanted, voices)).toBe(spoken);
+  });
+  it('is said and shown in Simplified Chinese', () => {
+    expect(translate('Sunset in 30 minutes.', 'zh-Hans')).toBe(
+      '30 分钟后日落。',
+    );
+    expect(translate('Sunset in 1 minute.', 'zh-Hans')).toBe('1 分钟后日落。');
+    expect(translate('Sunrise in 60 min', 'zh-Hans')).toBe('60 分钟后日出');
+  });
+  it('is said and shown in Traditional Chinese', () => {
+    expect(translate('Sunset in 30 minutes.', 'zh-Hant')).toBe(
+      '30 分鐘後日落。',
+    );
+    expect(translate('Sunset in 1 minute.', 'zh-Hant')).toBe('1 分鐘後日落。');
+    expect(translate('Sunrise in 60 min', 'zh-Hant')).toBe('60 分鐘後日出');
   });
 });
