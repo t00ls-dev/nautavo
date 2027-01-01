@@ -43,10 +43,10 @@ describe('public site', () => {
   it.each(texts)('%s does not present Nautavo as open source', (_, text) => {
     // The apps of others that the help and a guide name are open source.
     expect(text).not.toMatch(
-      /open[- ]source(?! apps such as OsmAnd|-(en|pt|es)\b)|código abierto(?! como OsmAnd)|código aberto(?! como OsmAnd)|código[^.<]{0,20} (é aberto|es abierto)/i,
+      /open[- ]source(?! apps such as OsmAnd|-(en|pt|es|th)\b)|código abierto(?! como OsmAnd)|código aberto(?! como OsmAnd)|código[^.<]{0,20} (é aberto|es abierto)|(?<!แอป)โอเพนซอร์ส|ซอร์สโค้ด/i,
     );
     expect(text).not.toMatch(
-      /opensource\.org|(under the|sob a|bajo la|,) (MIT license|licença MIT|licencia MIT)|MIT[- ]licensed|licensed under (the )?MIT|(source code|código-fonte|código fuente) (on|no|en) GitHub|software li[bv]re/i,
+      /opensource\.org|(under the|sob a|bajo la|,) (MIT license|licença MIT|licencia MIT)|MIT[- ]licensed|licensed under (the )?MIT|(source code|código-fonte|código fuente) (on|no|en) GitHub|software li[bv]re|Nautavo[^<]{0,60}สัญญาอนุญาต MIT|ซอฟต์แวร์เสรี/i,
     );
   });
 
@@ -55,7 +55,7 @@ describe('public site', () => {
     (_, text) => {
       // Facts of the account (what is kept only after signing in) are allowed.
       expect(text).not.toMatch(
-        /\bfree (to use|of charge|forever|route|planner|app)\b|\b(for|100%|is|always|completely) free\b|\bat no cost\b|isAccessibleForFree|"price"|priceCurrency|gr[aá]tis|gratuit[oa]|\bde graça\b|\bs(em|in) (custos?|costos?|coste|pagar)\b/i,
+        /\bfree (to use|of charge|forever|route|planner|app)\b|\b(for|100%|is|always|completely) free\b|\bat no cost\b|isAccessibleForFree|"price"|priceCurrency|gr[aá]tis|gratuit[oa]|\bde graça\b|\bs(em|in) (custos?|costos?|coste|pagar)\b|ฟรี|ไม่มีค่าใช้จ่าย|ไม่เสียค่า/i,
       );
       expect(text).not.toMatch(
         /\bno (account|sign-?up|login|registration)\b|\b(works?|use it|usable|plan) without (an account|signing in)|(not|n't) need an account|optional account|account[^.<]{0,20} optional/i,
@@ -65,6 +65,9 @@ describe('public site', () => {
       );
       expect(text).not.toMatch(
         /(funciona|usa|usar|úsalo|planifica) sin (una )?cuenta\b|sin (necesidad de |necesitar |crear )(una )?cuenta\b|\bsin (registro|registrarte|iniciar sesión)\b|necesit[ao]s? (tener |crear )?(una )?cuenta|cuenta[^.<]{0,15} opcional/i,
+      );
+      expect(text).not.toMatch(
+        /ไม่(ต้อง|จำเป็นต้อง)(มี|สร้าง|ใช้)?(บัญชี|สมัคร|ลงทะเบียน|เข้าสู่ระบบ)|บัญชี[^<]{0,10}ไม่บังคับ/i,
       );
     },
   );

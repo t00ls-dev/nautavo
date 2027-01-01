@@ -8,7 +8,7 @@ import {
 import naviUrl from '../brand/navi.webp?url';
 import { optionalById } from '../dom';
 import { coordText, FAVORITE_ICONS } from '../favorite-dialog';
-import { locale, t } from '../i18n';
+import { labelled, locale, t } from '../i18n';
 import { compactLayout } from '../panel';
 import { tabKeys } from '../route-tabs';
 import type { Favorite, Refusal, SavedRoute } from '../saved-routes';
@@ -264,7 +264,7 @@ function Places() {
               }
               name={name}
               detail={place ?? coordText(coord)}
-              label={`${t('Show on map')}: ${name}`}
+              label={labelled(t('Show on map'), name)}
               open={() => find(favorite)}
               actions={[
                 {

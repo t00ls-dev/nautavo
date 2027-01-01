@@ -322,21 +322,44 @@ describe('account routes', () => {
       ignore:
         'Si no lo pediste, ignora este correo: tu cuenta sigue como está.',
     },
+    {
+      why: 'sign-in',
+      language: 'th-TH',
+      subject: '012345 คือรหัส Nautavo ของคุณ',
+      purpose: 'รหัสสำหรับเข้าสู่ระบบ Nautavo:',
+      lead: 'ป้อนรหัสนี้ในหน้าเข้าสู่ระบบของ Nautavo',
+      expiry: 'รหัสใช้ได้ 10 นาทีและใช้ได้ครั้งเดียว',
+      share: 'อย่าบอกรหัสนี้กับผู้อื่น',
+      ignore: 'หากคุณไม่ได้ขอรหัสนี้ ไม่ต้องสนใจอีเมลฉบับนี้',
+    },
+    {
+      why: 'deletion',
+      language: 'th-TH',
+      subject: '012345 คือรหัสสำหรับลบบัญชี Nautavo ของคุณ',
+      purpose: 'รหัสสำหรับลบบัญชี Nautavo ของคุณ:',
+      lead: 'ป้อนรหัสนี้ใน Nautavo บัญชีจะถูกลบเมื่อถึงขั้นตอนสุดท้ายเท่านั้น',
+      expiry: 'รหัสใช้ได้ 10 นาทีและใช้ได้ครั้งเดียว',
+      share: 'อย่าบอกรหัสนี้กับผู้อื่น',
+      ignore: 'หากคุณไม่ได้ขอรหัสนี้ ไม่ต้องสนใจอีเมลฉบับนี้ บัญชีของคุณจะยังคงเดิม',
+    },
   ] as const)(
     'give the six digits alone in both parts of the $why email, in $language',
     async ({ why, language, subject, purpose, ...says }) => {
       const { subject: line, text, html } = await emailOf(why, language);
+      // No space after a full-width stop.
+      const together = (...said: string[]) =>
+        said.join(' ').replaceAll('。 ', '。');
       expect(line).toBe(subject);
       // The plain text: what the code is for, then the code on its own line.
       expect(text).toBe(
-        `${purpose}\n\n012345\n\n${says.expiry}\n${says.share} ${says.ignore}\n`,
+        `${purpose}\n\n012345\n\n${says.expiry}\n${together(says.share, says.ignore)}\n`,
       );
       // The HTML: once, whole and alone in its element.
       expect(html.split('012345')).toHaveLength(2);
       expect(html).toMatch(/<p class="n-code"[^>]*>012345<\/p>/);
       for (const words of Object.values(says)) expect(html).toContain(words);
       // The preview text starts with the hidden line, which has no code.
-      const hidden = `overflow:hidden">${says.expiry} ${says.lead}</div>`;
+      const hidden = `overflow:hidden">${together(says.expiry, says.lead)}</div>`;
       expect(html).toContain(hidden);
       expect(html.indexOf(hidden)).toBeLessThan(html.indexOf('012345'));
     },

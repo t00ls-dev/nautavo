@@ -149,7 +149,7 @@ header {
   color: #fff;
   font-size: 0.9375rem;
   font-weight: 650;
-  white-space: nowrap;
+  text-align: center;
   text-decoration: none;
 }
 .primary:hover {

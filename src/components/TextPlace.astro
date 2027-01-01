@@ -13,12 +13,13 @@ interface Props {
   language: TranslatedLanguage;
 }
 const { page, language } = Astro.props;
-/** What says where the text is: before the link and the link. */
-const WHERE: Record<TranslatedLanguage, [string, string]> = {
+/** What says where the text is: before the link, the link and its end. */
+const WHERE: Record<TranslatedLanguage, [string, string, string?]> = {
   'pt-BR': ['Este texto em português tem ', 'uma página própria'],
   es: ['Este texto en español tiene ', 'su propia página'],
+  'th-TH': ['ข้อความนี้ฉบับภาษาไทยอยู่ใน', 'อีกหน้าหนึ่ง', ''],
 };
-const [before, open] = WHERE[language];
+const [before, open, end = '.'] = WHERE[language];
 const title = pageTexts(page, language)[0].replace(/^Nautavo: /, '');
 ---
 
@@ -35,6 +36,6 @@ const title = pageTexts(page, language)[0].replace(/^Nautavo: /, '');
       target="_blank"
       rel="noopener"
       >{open}</a
-    >.
+    >{end}
   </p>
 </article>

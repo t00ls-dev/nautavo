@@ -24,4 +24,10 @@ export const NOT_FOUND: Record<
     text: 'Esta dirección no existe o está mal escrita.',
     back: 'Planificar una ruta',
   },
+  'th-TH': {
+    title: 'Nautavo: ไม่พบหน้านี้',
+    heading: 'ไม่พบหน้านี้',
+    text: 'ที่อยู่นี้ไม่มีอยู่หรือพิมพ์ไม่ถูกต้อง',
+    back: 'วางแผนเส้นทาง',
+  },
 };

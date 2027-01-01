@@ -164,6 +164,13 @@ function line(
   ctx.fillText(shown, x, y);
 }
 
+/**
+ * The letters of `text`, each with the marks written over, under or after it,
+ * as the vowels and tones of Thai.
+ */
+export const lettersOf = (text: string): string[] =>
+  text.match(/\P{M}[\p{M}\u0e33]*/gu) ?? [];
+
 /** Letter-spaced capitals, as the section labels of the pass. */
 function kicker(
   ctx: CanvasRenderingContext2D,
@@ -176,7 +183,7 @@ function kicker(
   ctx.fillStyle = COLOR.primaryStrong;
   ctx.textAlign = 'left';
   let at = x;
-  for (const ch of text.toUpperCase()) {
+  for (const ch of lettersOf(text.toUpperCase())) {
     ctx.fillText(ch, at, y);
     at += ctx.measureText(ch).width + size * 0.14;
   }

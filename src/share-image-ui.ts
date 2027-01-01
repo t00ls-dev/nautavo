@@ -12,7 +12,7 @@ import {
   type ElevationSource,
   type ProfilePoint,
 } from './elevation';
-import { t } from './i18n';
+import { listed, t } from './i18n';
 import { iconControl } from './icons';
 import { coloringColor } from './route-overlays';
 import {
@@ -259,7 +259,7 @@ export function setupShareImage(deps: {
       const temperature = (c: number | null) =>
         temperatureLabel(c, temperatureUnits(), locale);
       const parts = weatherSummary(samples, temperature, clock).map(t);
-      const summary = parts.join(', ');
+      const summary = listed(parts);
       weather = {
         title: t('On the way'),
         summary: capitalize(summary, locale),
@@ -306,8 +306,8 @@ export function setupShareImage(deps: {
         {
           icon: 'clock',
           label: t('Time'),
-          value: durationLabel(
-            travelTimeSeconds(route.distance, deps.speedKmh()),
+          value: t(
+            durationLabel(travelTimeSeconds(route.distance, deps.speedKmh())),
           ),
         },
       ],
@@ -446,7 +446,7 @@ export function setupShareImage(deps: {
       if (!found || !limits || !shares) continue;
       bars.push({
         title: t(found.label),
-        note: `${t('time in each band')}, ${found.unit}`,
+        note: listed([t('time in each band'), found.unit]),
         colors,
         shares,
         labels: ZONES.map((_, i) =>
@@ -477,7 +477,7 @@ export function setupShareImage(deps: {
         {
           icon: 'clock',
           label: t('Moving time'),
-          value: durationLabel(activity.moving / 1000),
+          value: t(durationLabel(activity.moving / 1000)),
         },
         {
           icon: 'speed',

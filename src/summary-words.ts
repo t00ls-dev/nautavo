@@ -6,6 +6,7 @@ import {
   type State,
 } from './core';
 import { distanceLabel, durationLabel, withUnit } from './units';
+import { t } from './i18n';
 import { distanceUnits } from './unit-preferences';
 import { calendarDays, speedFromKmh, travelTimeSeconds } from './travel-time';
 
@@ -42,7 +43,7 @@ export function summaryFigures(
   const arrival = new Date(departure + duration * 1000);
   return {
     distance: distanceLabel(route.distance, distanceUnits(), locale),
-    time: durationLabel(duration),
+    time: t(durationLabel(duration)),
     arrival: Number.isFinite(departure)
       ? {
           time: arrival.toLocaleTimeString(locale, {

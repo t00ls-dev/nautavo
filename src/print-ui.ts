@@ -11,7 +11,7 @@ import {
   type ElevationSource,
   type ProfilePoint,
 } from './elevation';
-import { t } from './i18n';
+import { ended, labelled, listed, space, t } from './i18n';
 import { icon, iconControl, type IconName } from './icons';
 import { ATTENTION_KINDS, type AttentionKind, type Stretch } from './attention';
 import {
@@ -272,7 +272,7 @@ export function setupPrint(deps: {
         at: at === null ? '' : along(at),
         icon: maneuverIcon(s),
         instruction: instruction ? t(instruction) : '',
-        road: nameless ? sign : [shortRoad, sign].filter(Boolean).join(', '),
+        road: nameless ? sign : listed([shortRoad, sign].filter(Boolean)),
         then: stepDistanceLabel(s.distance, units(), locale()),
         time: at === null ? '' : passage(at),
         point: s.kind === 'depart' || s.kind === 'arrive',
@@ -398,7 +398,10 @@ export function setupPrint(deps: {
       day: 'numeric',
       month: 'long',
     });
-    return `${day.charAt(0).toLocaleUpperCase(locale())}${day.slice(1)}, ${clock(start)}`;
+    return listed([
+      `${day.charAt(0).toLocaleUpperCase(locale())}${day.slice(1)}`,
+      clock(start),
+    ]);
   }
 
   function stats(size: PageSize) {
@@ -419,7 +422,7 @@ export function setupPrint(deps: {
       ],
       [
         'Time',
-        durationLabel(duration),
+        t(durationLabel(duration)),
         `at ${withUnit(speed, units() === 'imperial' ? 'mph' : 'km/h')}`,
       ],
     ];
@@ -709,7 +712,13 @@ export function setupPrint(deps: {
       labels.append(
         text(
           'span',
-          `${t('Climb')} ${i + 1}: ${distanceLabel(c.length, units(), locale())}, ${Math.round(c.grade).toLocaleString(locale())}%`,
+          labelled(
+            `${t('Climb')} ${i + 1}`,
+            listed([
+              distanceLabel(c.length, units(), locale()),
+              `${Math.round(c.grade).toLocaleString(locale())}%`,
+            ]),
+          ),
         ),
       );
     });
@@ -800,9 +809,11 @@ export function setupPrint(deps: {
         (c) => temperatureLabel(c, temperatureUnits(), locale()),
         clock,
       ).map(t);
-      const sentence = parts.join(', ');
+      const sentence = listed(parts);
       lines.push(
-        `${sentence.charAt(0).toLocaleUpperCase(locale())}${sentence.slice(1)}.`,
+        ended(
+          `${sentence.charAt(0).toLocaleUpperCase(locale())}${sentence.slice(1)}`,
+        ),
       );
     }
     // The sun on the departure's day at the start, and the dark on the way.
@@ -812,12 +823,17 @@ export function setupPrint(deps: {
       const sun = sunTimes(start, from);
       if (sun.sunrise !== null && sun.sunset !== null)
         lines.push(
-          `${t('Sunrise')} ${clock(sun.sunrise)}, ${t('sunset')} ${clock(sun.sunset)}.`,
+          ended(
+            listed([
+              `${t('Sunrise')} ${clock(sun.sunrise)}`,
+              `${t('sunset')} ${clock(sun.sunset)}`,
+            ]),
+          ),
         );
       const dark = daylightOf(route, start, deps.speedKmh()).nightDistance;
       if (dark > 0)
         lines.push(
-          `${t(`${distanceLabel(dark, units(), locale())} in the dark`)}.`,
+          ended(t(`${distanceLabel(dark, units(), locale())} in the dark`)),
         );
     }
     // The surface, when the Surface coloring has loaded it.
@@ -827,19 +843,19 @@ export function setupPrint(deps: {
         (k) =>
           `${t(k.label).toLocaleLowerCase(locale())} ${kindShare(surface, k.kind)}`,
       );
-      lines.push(`${t('Surface')}: ${parts.join(', ')}.`);
+      lines.push(labelled(t('Surface'), ended(listed(parts))));
     }
     // The crossings, when the Crossings coloring has loaded them.
     const found = deps.crossings();
     if (found?.length) {
       const parts = crossingTotals(found).map(({ kind, count, length }) => {
         const [one, many] = CROSSING_WORDS[kind];
-        const words = `${count} ${t(count === 1 ? one : many)}`;
+        const words = counted(`${count}`, count === 1 ? one : many);
         return isStretch(kind)
           ? `${words} (${distanceLabel(length, units(), locale())})`
           : words;
       });
-      lines.push(`${t('Crossings')}: ${parts.join(', ')}.`);
+      lines.push(labelled(t('Crossings'), ended(listed(parts))));
     }
     // The mapped shoulders, when the road attributes are loaded and some are.
     const shoulders = deps.shoulders();
@@ -851,7 +867,7 @@ export function setupPrint(deps: {
         ),
       );
     const roads = highways(route.steps);
-    if (roads.length) lines.push(`${t('Roads')}: ${roads.join(', ')}.`);
+    if (roads.length) lines.push(labelled(t('Roads'), ended(listed(roads))));
     if (!lines.length) return null;
     return node(
       'section',
@@ -865,7 +881,7 @@ export function setupPrint(deps: {
     return node(
       'div',
       'print-foot',
-      text('span', notes.map(t).join(' ')),
+      text('span', notes.map(t).join(space())),
       text('span', `${page} / ${pages}`, 'print-page-number'),
     );
   }
@@ -882,12 +898,17 @@ export function setupPrint(deps: {
     const out: string[] = [];
     if (parts.includes('time'))
       out.push(
-        `${t('Times at the average speed of')} ${withUnit(speed, units() === 'imperial' ? 'mph' : 'km/h')}, ${t('no stops')}.`,
+        ended(
+          listed([
+            `${t('Times at the average speed of')}${space()}${withUnit(speed, units() === 'imperial' ? 'mph' : 'km/h')}`,
+            t('no stops'),
+          ]),
+        ),
       );
-    if (parts.includes('map') && o.map !== 'line') out.push(`${CREDIT}.`);
-    if (parts.includes('weather')) out.push(`${t(WEATHER_CREDIT)}.`);
+    if (parts.includes('map') && o.map !== 'line') out.push(ended(CREDIT));
+    if (parts.includes('weather')) out.push(ended(t(WEATHER_CREDIT)));
     if (parts.includes('profile') && deps.profile()?.source === 'terrain')
-      out.push(`${t(ELEVATION_CREDIT)}.`);
+      out.push(ended(t(ELEVATION_CREDIT)));
     return out;
   }
 
@@ -993,7 +1014,7 @@ export function setupPrint(deps: {
             text(
               'span',
               [
-                card.from ? `${card.wind}, ${t(card.from)}` : card.wind,
+                card.from ? listed([card.wind, t(card.from)]) : card.wind,
                 card.uv,
                 ...card.alerts,
               ]
@@ -1228,7 +1249,7 @@ export function setupPrint(deps: {
       page.body.splice(
         -1,
         0,
-        text('p', `+${count} ${t(what)}`, 'print-muted print-more'),
+        text('p', counted(`+${count}`, what), 'print-muted print-more'),
       );
     };
     const room = POCKET_PAGES - summary.length - 1;
@@ -1543,6 +1564,13 @@ const CROSSING_WORDS: Record<CrossingKind, [string, string]> = {
   gate: ['gate', 'gates'],
   border: ['border', 'borders'],
 };
+
+/** A count and its word, whole where the language joins them its own way. */
+function counted(count: string, what: string): string {
+  const source = `${count} ${what}`;
+  const whole = t(source);
+  return whole === source ? `${count}${space()}${t(what)}` : whole;
+}
 
 /** A, B, C... for the weather cards and their marks. */
 const letter = (i: number) =>

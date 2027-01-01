@@ -9,6 +9,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 ### Added
 
 - Nautavo is in Spanish too, neutral for every country: the whole app, its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Español, and a device in Spanish opens in it by itself; its addresses end in `?lang=es`. Units go on following the device, not the language.
+- Nautavo is in Thai too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as ไทย, and a device in Thai opens in it by itself; its addresses end in `?lang=th-TH`. Units go on following the device, not the language.
 
 ### Changed
 

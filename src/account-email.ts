@@ -90,6 +90,26 @@ const TEXTS = {
       why: 'Enviado porque se pidió eliminar la cuenta desde un navegador con la sesión iniciada.',
     },
   },
+  'th-TH': {
+    expiry: 'รหัสใช้ได้ 10 นาทีและใช้ได้ครั้งเดียว',
+    share: 'อย่าบอกรหัสนี้กับผู้อื่น',
+    'sign-in': {
+      subject: (code: string) => `${code} คือรหัส Nautavo ของคุณ`,
+      intro: 'รหัสสำหรับเข้าสู่ระบบ Nautavo:',
+      ignore: 'หากคุณไม่ได้ขอรหัสนี้ ไม่ต้องสนใจอีเมลฉบับนี้',
+      title: 'รหัสของคุณ',
+      lead: 'ป้อนรหัสนี้ในหน้าเข้าสู่ระบบของ Nautavo',
+      why: 'คุณได้รับอีเมลนี้เพราะมีการขอรหัสเข้าสู่ระบบสำหรับที่อยู่อีเมลนี้',
+    },
+    deletion: {
+      subject: (code: string) => `${code} คือรหัสสำหรับลบบัญชี Nautavo ของคุณ`,
+      intro: 'รหัสสำหรับลบบัญชี Nautavo ของคุณ:',
+      ignore: 'หากคุณไม่ได้ขอรหัสนี้ ไม่ต้องสนใจอีเมลฉบับนี้ บัญชีของคุณจะยังคงเดิม',
+      title: 'รหัสสำหรับลบบัญชีของคุณ',
+      lead: 'ป้อนรหัสนี้ใน Nautavo บัญชีจะถูกลบเมื่อถึงขั้นตอนสุดท้ายเท่านั้น',
+      why: 'คุณได้รับอีเมลนี้เพราะมีการขอลบบัญชีจากเบราว์เซอร์ที่เข้าสู่ระบบอยู่',
+    },
+  },
 } satisfies Record<Language, unknown>;
 
 /**
@@ -125,6 +145,10 @@ const FONT = "system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
  * take nothing. That rule has a style block of its own: a client that refuses
  * it keeps the other.
  */
+/** Sentences one after the other: a full-width stop takes no space after it. */
+const together = (...sentences: string[]) =>
+  sentences.join(' ').replaceAll('。 ', '。');
+
 function codeEmail(
   code: string,
   language: Language,
@@ -137,7 +161,7 @@ function codeEmail(
   const navi = new URL(NAVI_PATH, site).href;
   return {
     subject: text.subject(code),
-    text: `${text.intro}\n\n${code}\n\n${text.expiry}\n${text.share} ${text.ignore}\n`,
+    text: `${text.intro}\n\n${code}\n\n${text.expiry}\n${together(text.share, text.ignore)}\n`,
     html: `<!DOCTYPE html>
 <html lang="${language}">
 <head>
@@ -154,7 +178,7 @@ function codeEmail(
 </style>
 </head>
 <body style="margin:0;padding:0;background:${PAGE};font-family:${FONT}">
-<div style="display:none;max-height:0;overflow:hidden">${text.expiry} ${text.lead}</div>
+<div style="display:none;max-height:0;overflow:hidden">${together(text.expiry, text.lead)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAGE}"><tr><td align="center" style="padding:24px 8px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;font-family:${FONT};background:#ffffff;border:1px solid ${LINE};border-radius:20px">
 <tr><td class="n-pad" style="padding:24px 16px 8px">
