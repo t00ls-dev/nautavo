@@ -39,7 +39,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '.library-open',
-    name: /^(Open saved route|Abrir rota salva|Abrir ruta guardada|保存済みルートを開く): Coast loop$|^(Show on map|Mostrar no mapa|Mostrar en el mapa|地図に表示): Bakery$/,
+    name: /^(Open saved route|Abrir rota salva|Abrir ruta guardada|保存済みルートを開く)(?:: |：)Coast loop$|^(Show on map|Mostrar no mapa|Mostrar en el mapa|地図に表示)(?:: |：)Bakery$/,
     screens: ['Saved routes', 'Favorite places'],
     context:
       'A route shows "Coast loop 42 km" and is named "Open saved route: Coast loop"; a favorite shows its place and is named "Show on map: Bakery". A screen reader says neither the distance nor the place, and a voice command with all the row shows does not open it. The second line should be in the name too.',
@@ -79,7 +79,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '.weather-marker',
-    name: /^20\skm\/h · (View weather|Ver clima|天気を見る): /,
+    name: /^20\skm\/h · (View weather|Ver clima|天気を見る)(?:: |：)/,
     screens: [
       'Plan with a route',
       'Itinerary',
@@ -99,7 +99,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '.suggestion-place',
-    name: /^Coast road, Rio de Janeiro, Brazil, (Number not found|Número não localizado|Número no encontrado|番地が見つかりません)$/,
+    name: /^Coast road(?:, |、)Rio de Janeiro(?:, |、)Brazil(?:, |、)(Number not found|Número não localizado|Número no encontrado|番地が見つかりません)$/,
     screens: ['Places found for a point'],
     context:
       'A false alarm to a person, as each line shown is in the name, in order. The lines are elements of a grid with no space between them in the text, which the rule reads as "Coast roadRio de Janeiro".',
