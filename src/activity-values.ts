@@ -9,7 +9,13 @@ import { iconControl, type IconName } from './icons';
 import { PREFERENCE, readPreference, writePreference } from './preferences';
 import { speedFromKmh } from './travel-time';
 import { distanceUnits, temperatureUnits } from './unit-preferences';
-import { elevationLabel, MISSING, speedLabel, withUnit } from './units';
+import {
+  elevationLabel,
+  MISSING,
+  speedLabel,
+  withUnit,
+  unitName,
+} from './units';
 
 /**
  * The data page of the activity replay (#156), as bike computers show a
@@ -178,7 +184,7 @@ export function activityValues(locale: () => string, onChange: () => void) {
         reading.className = 'nav-activity-reading';
         reading.append(
           text('b', MISSING),
-          text('small', k.field === 'clock' ? '' : unitOf(k.field)),
+          text('small', k.field === 'clock' ? '' : unitName(unitOf(k.field))),
         );
         cell.append(text('span', k.short, 'nav-activity-label'), reading);
         cells.set(k.field, cell);
@@ -239,7 +245,7 @@ export function activityValues(locale: () => string, onChange: () => void) {
         shown = raw === undefined ? MISSING : valueLabel(field, raw, locale());
         // A value not known yet, such as the grade over the first 50 m,
         // shows the hyphen alone.
-        label = shown === MISSING ? '' : unitOf(field);
+        label = shown === MISSING ? '' : unitName(unitOf(field));
       }
       const unit = cell.querySelector('small');
       if (unit && unit.textContent !== label) unit.textContent = label;

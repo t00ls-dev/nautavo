@@ -28,6 +28,7 @@ for (const view of [
   { ...PHONE, language: 'en-US' },
   { ...PHONE, language: 'pt-BR' },
   { ...PHONE, language: 'es' },
+  { ...PHONE, language: 'ru-RU' },
   { ...COMPUTER, language: 'en-US' },
   { ...COMPUTER, language: 'pt-BR' },
   { ...COMPUTER, language: 'es' },

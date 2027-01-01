@@ -2,7 +2,7 @@
 
 > Nautavo is a route planner with GPX export that runs in the browser. It plans routes on real roads from addresses, coordinates and map points, imports GPX, FIT and TCX files, and exports GPX plus TCX and FIT courses with turns.
 
-Along a route, Nautavo shows the weather at the time you pass each place, the elevation profile and climbs, the road surface, and bridges, tunnels, ferries, tolls and border controls. It prints a route as a PDF booklet, replays recorded activities, shares routes by link and offers experimental turn-by-turn navigation in the browser. The interface is in English, Portuguese and Spanish; each page below has a Portuguese version at the same address with `?lang=pt-BR` and a Spanish one with `?lang=es`.
+Along a route, Nautavo shows the weather at the time you pass each place, the elevation profile and climbs, the road surface, and bridges, tunnels, ferries, tolls and border controls. It prints a route as a PDF booklet, replays recorded activities, shares routes by link and offers experimental turn-by-turn navigation in the browser. The interface is in English, Portuguese, Spanish and Russian; each page below has a version in every one of them but English at the same address with `?lang=pt-BR` (Portuguese), `?lang=es` (Spanish) and `?lang=ru-RU` (Russian).
 
 ## Pages
 
@@ -54,3 +54,18 @@ Along a route, Nautavo shows the weather at the time you pass each place, the el
 - [Cómo planificar una ruta en bicicleta](https://nautavo.com/plan-a-cycling-route?lang=es)
 - [Privacidad](https://nautavo.com/privacy?lang=es)
 - [Términos de uso](https://nautavo.com/terms?lang=es)
+
+## Russian
+
+- [Home](https://nautavo.com/?lang=ru-RU)
+- [Nautavo](https://nautavo.com/plan?lang=ru-RU): Планировщик маршрутов
+- [Справка](https://nautavo.com/help?lang=ru-RU)
+- [Что нового](https://nautavo.com/changelog?lang=ru-RU)
+- [Что нового в декабре 2026](https://nautavo.com/changelog-2026-12?lang=ru-RU)
+- [Что нового в ноябре 2026](https://nautavo.com/changelog-2026-11?lang=ru-RU)
+- [Nautavo и Komoot](https://nautavo.com/komoot-alternative?lang=ru-RU)
+- [Сравнение планировщиков маршрутов](https://nautavo.com/compare-route-planners?lang=ru-RU)
+- [Как создать файл GPX](https://nautavo.com/create-a-gpx-file?lang=ru-RU)
+- [Как спланировать веломаршрут](https://nautavo.com/plan-a-cycling-route?lang=ru-RU)
+- [Конфиденциальность](https://nautavo.com/privacy?lang=ru-RU)
+- [Условия использования](https://nautavo.com/terms?lang=ru-RU)

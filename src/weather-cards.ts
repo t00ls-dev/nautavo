@@ -1,5 +1,5 @@
 import type { Coord, Route } from './core';
-import { t } from './i18n';
+import { labelled, listed, space, t } from './i18n';
 import type { IconName } from './icons';
 import { weatherPasses } from './route-passes';
 import type { PrintedWeather, ShareWeather } from './share-data';
@@ -11,6 +11,7 @@ import {
   precipitationLabel,
   temperatureLabel,
   withUnit,
+  unitName,
 } from './units';
 import {
   nearestHour,
@@ -329,7 +330,7 @@ export function weatherCards(
       uv,
       risks: extra,
       // What the card shows first comes first, so voice control finds it.
-      label: `${main ? `${t(main)} ` : ''}${heading} ${place} · ${t('Show on map')}${date ? '' : `, ${day(passage[first])}`} · ${sky} · ${temperature} · ${t('Rain')} ${rain} · ${windLine}${uv ? ` · ${uv.text}` : ''}${
+      label: `${main ? `${t(main)} ` : ''}${heading} ${place} · ${listed([t('Show on map'), ...(date ? [] : [day(passage[first])])])} · ${sky} · ${temperature} · ${t('Rain')} ${rain} · ${windLine}${uv ? ` · ${uv.text}` : ''}${
         main
           ? risks
               .slice(1)
@@ -348,9 +349,9 @@ export function weatherCards(
           hour.wind === null
             ? MISSING
             : speedNumber(hour.wind, hour.wind < 100 ? 1 : 0),
-        unit: speedUnit,
+        unit: unitName(speedUnit),
         // The speed drawn on it first, so voice control finds it.
-        label: `${markSpeed === null ? '' : `${markSpeed} · `}${t('View weather')}: ${when} · ${place} · ${sky} · ${t(windText([hour.wind], relation))}${flow ? ` · ${t('Wind toward')} ${t(flow.compass)}` : ''}`,
+        label: `${markSpeed === null ? '' : `${markSpeed} · `}${labelled(t('View weather'), when)} · ${place} · ${sky} · ${t(windText([hour.wind], relation))}${flow ? ` · ${t('Wind toward')}${space()}${t(flow.compass)}` : ''}`,
         item: {
           severity,
           condition: weather.icon,

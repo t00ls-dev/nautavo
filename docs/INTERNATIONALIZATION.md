@@ -9,6 +9,7 @@ How Nautavo has more than one language: where each decision lives, every point t
 | `en-US` | English (US)        | Shipped, the source and default        |
 | `pt-BR` | Portuguese (Brazil) | Shipped                                |
 | `es`    | Spanish (neutral)   | Shipped                                |
+| `ru-RU` | Russian             | Shipped                                |
 | `de-DE` | German              | Planned, not in the code until written |
 | `fr-FR` | French              | Planned, not in the code until written |
 | `it-IT` | Italian             | Planned, not in the code until written |
@@ -30,6 +31,7 @@ How Nautavo has more than one language: where each decision lives, every point t
 ## Words and files
 
 - Spanish is neutral, for every country: it says "tú", and prefers the word most of them share (the glossary at the top of `src/translations/es/app.ts`). `es-MX`, `es-419` and `es-ES` on a device all open it.
+- Russian writes its units in its own letters (`unitName` in `src/units.ts`) and its nouns in the form each number takes (`plural` in `src/translations/ru-RU/app.ts`, where the glossary is too). A place or a road keeps the case it is written in, so the spoken directions name it after a comma.
 - `src/translations/<code>/app.ts` has the app's dictionary, by its English source: the exact texts, the patterns for texts with values, and the titles and descriptions of all pages. `home.ts` beside it has the home page's own, apart because the same English there may have another translation.
 - `src/dictionary.ts` is `translate`, `src/language.ts` the page's language, and `src/i18n.ts` what the code imports: with every dictionary for the build, the development server and the unit tests, and with none in the site's files (`wordsApart` in `config/app-files.ts`).
 - The app loads one dictionary at a time (`src/app/words.ts`), each a file of its own (`app-i18n-<code>`), as it does the drawn first screen (`app-words-<code>`). An English page needs none. `KEPT_AHEAD` lists those brought after the first screen of every visit, so they can be chosen without a connection: Portuguese alone. A new language stays out of it unless the maintainer decides otherwise: it comes when it is the page's or is chosen, and choosing it for the first time needs a connection.

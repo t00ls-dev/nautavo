@@ -149,7 +149,7 @@ header {
   color: #fff;
   font-size: 0.9375rem;
   font-weight: 650;
-  white-space: nowrap;
+  text-align: center;
   text-decoration: none;
 }
 .primary:hover {
@@ -832,4 +832,11 @@ footer li a:hover {
   html {
     scroll-behavior: auto;
   }
+}
+
+/* Russian has long words, which at twice the text size leave the narrowest
+   screens: they break there. */
+:lang(ru) body {
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }

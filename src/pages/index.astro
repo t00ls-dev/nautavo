@@ -13,12 +13,14 @@ import {
 } from '../languages';
 import { home as es } from '../translations/es/home';
 import { home as ptBR } from '../translations/pt-BR/home';
+import { home as ru } from '../translations/ru-RU/home';
 
 /** What the page says in every other language: its own words, which the app
  * does not have, or has with another meaning. */
 const words: Record<TranslatedLanguage, Record<string, string>> = {
   'pt-BR': ptBR,
   es,
+  'ru-RU': ru,
 };
 /** Another than the default at src/pages/languages/. */
 const asked = Astro.params.language;

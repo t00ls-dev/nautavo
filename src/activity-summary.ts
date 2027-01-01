@@ -1,5 +1,5 @@
 import type { Activity } from './activity';
-import { t } from './i18n';
+import { listed, t } from './i18n';
 import type { IconName } from './icons';
 import {
   distanceLabel,
@@ -11,7 +11,7 @@ import {
 } from './units';
 import { distanceUnits, temperatureUnits } from './unit-preferences';
 
-const elapsed = (ms: number) => durationLabel(ms / 1000);
+const elapsed = (ms: number) => t(durationLabel(ms / 1000));
 
 /** What the activity view says of a recorded activity, in words. */
 export function activitySummary(activity: Activity, locale: string) {
@@ -73,7 +73,14 @@ export function activitySummary(activity: Activity, locale: string) {
     whole = elapsed(activity.end - activity.start);
   return {
     name: activity.name || 'Recorded activity',
-    when: `${start.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })}, ${start.toLocaleTimeString(locale, time)}–${end.toLocaleTimeString(locale, time)}`,
+    when: listed([
+      start.toLocaleDateString(locale, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }),
+      `${start.toLocaleTimeString(locale, time)}–${end.toLocaleTimeString(locale, time)}`,
+    ]),
     /** On the closed sheet's handle. */
     peek: `${distance} · ${whole}`,
     stats: [

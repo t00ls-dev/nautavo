@@ -39,7 +39,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '.library-open',
-    name: /^(Open saved route|Abrir rota salva|Abrir ruta guardada): Coast loop$|^(Show on map|Mostrar no mapa|Mostrar en el mapa): Bakery$/,
+    name: /^(Open saved route|Abrir rota salva|Abrir ruta guardada|Открыть сохранённый маршрут): Coast loop$|^(Show on map|Mostrar no mapa|Mostrar en el mapa|Показать на карте): Bakery$/,
     screens: ['Saved routes', 'Favorite places'],
     context:
       'A route shows "Coast loop 42 km" and is named "Open saved route: Coast loop"; a favorite shows its place and is named "Show on map: Bakery". A screen reader says neither the distance nor the place, and a voice command with all the row shows does not open it. The second line should be in the name too.',
@@ -49,7 +49,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '#share, #share-image, #print-route',
-    name: /^(Copy link|Route image|Print route|Copiar link|Imagem da rota|Imprimir rota|Copiar enlace|Imagen de la ruta|Imprimir ruta)$/,
+    name: /^(Copy link|Route image|Print route|Copiar link|Imagem da rota|Imprimir rota|Copiar enlace|Imagen de la ruta|Imprimir ruta|Скопировать ссылку|Картинка маршрута|Распечатать маршрут)$/,
     screens: ['Export'],
     context:
       'Under "Copy link" the button shows "Recalculated when opened", which only who sees it gets to know. The second line should describe the button (aria-describedby) or be in its name.',
@@ -59,7 +59,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '.weather-card',
-    name: /(Show on map|Mostrar no mapa|Mostrar en el mapa).*(Rain|Chuva|Lluvia) 80%/,
+    name: /(Show on map|Mostrar no mapa|Mostrar en el mapa|Показать на карте).*(Rain|Chuva|Lluvia|Дождь) 80%/,
     screens: ['Weather'],
     context:
       'All the card shows is in its name, with "Show on map", the date and "Rain" in between, so a voice command has to say it as the name does. Those words belong before or after what the card shows.',
@@ -79,7 +79,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '.weather-marker',
-    name: /^20\skm\/h · (View weather|Ver clima): /,
+    name: /^20\s(?:km\/h|км\/ч) · (View weather|Ver clima|Смотреть погоду): /,
     screens: [
       'Plan with a route',
       'Itinerary',
@@ -99,7 +99,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '.suggestion-place',
-    name: /^Coast road, Rio de Janeiro, Brazil, (Number not found|Número não localizado|Número no encontrado)$/,
+    name: /^Coast road, Rio de Janeiro, Brazil, (Number not found|Número não localizado|Número no encontrado|Номер дома не найден)$/,
     screens: ['Places found for a point'],
     context:
       'A false alarm to a person, as each line shown is in the name, in order. The lines are elements of a grid with no space between them in the text, which the rule reads as "Coast roadRio de Janeiro".',
@@ -109,7 +109,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '#account-resend, #account-delete-resend',
-    name: /^(New code|Novo código|Send a new code|Enviar novo código|Nuevo código|Enviar un nuevo código)$/,
+    name: /^(New code|Novo código|Send a new code|Enviar novo código|Nuevo código|Enviar un nuevo código|Новый код|Отправить новый код)$/,
     screens: ['My account, its code', 'Delete account, step 3'],
     context:
       'A choice of the code (waitWords in src/app/account/): the button shows "New code in 58s" and keeps the plain name, so a screen reader is not told each second. A voice command finds it by "New code". The time left could describe the button instead.',

@@ -24,4 +24,10 @@ export const NOT_FOUND: Record<
     text: 'Esta dirección no existe o está mal escrita.',
     back: 'Planificar una ruta',
   },
+  'ru-RU': {
+    title: 'Nautavo: Страница не найдена',
+    heading: 'Страница не найдена',
+    text: 'Такого адреса нет, или он введён с ошибкой.',
+    back: 'Спланировать маршрут',
+  },
 };

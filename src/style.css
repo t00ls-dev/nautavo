@@ -3864,7 +3864,7 @@ dialog.nav-notice.account-delete-sheet::after {
    choices, so the menu fits a 320 px phone without scrolling. */
 .layer-options {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(min-content, 1fr));
   gap: 6px;
 }
 #layers-menu .layer-options button {
@@ -4989,6 +4989,10 @@ html[data-text] .help-page :is(main, .app-nav) {
 @media (max-width: 299px) {
   .help-navi {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .help-article .help-navi h3 {
+    font-size: 17px;
+    overflow-wrap: anywhere;
   }
   .help-navi-art {
     order: -1;
@@ -7951,5 +7955,12 @@ body.route-shown #itinerary ul {
   }
   #map-controls:disabled .check input:checked {
     background-color: GrayText;
+  }
+}
+
+/* Russian has the longest names of the bar: smaller where it is narrowest. */
+@media (max-width: 339px) {
+  :lang(ru) .app-nav .button-label {
+    font-size: 11px;
   }
 }
