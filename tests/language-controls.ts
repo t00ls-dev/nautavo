@@ -17,7 +17,7 @@ export function languageControls(
 ): LanguageControl[] {
   /** A language, or the word itself, in a name, as "Read in Portuguese". */
   const LANGUAGE =
-    /(^|[^\p{L}])(english|ingl[eê]s|portuguese|portugu[eê]s|spanish|español|espanhol|dutch|nederlands|neerland[eê]s|holand[eê]s|néerlandais|olandese|talen?|languages?|idiomas?)(?!\p{L})/iu;
+    /(^|[^\p{L}])(english|ingl[eê]s|portuguese|portugu[eê]s|spanish|español|espanhol|dutch|nederlands|neerland[eê]s|holand[eê]s|néerlandais|olandese|taal|talen|languages?|idiomas?)(?!\p{L})/iu;
   /** Its code, only as the whole name, alone or as "PT / EN". */
   const CODE =
     /^(en|pt|es|nl)(-[a-z]{2})?(\s*[/|·-]\s*(en|pt|es|nl)(-[a-z]{2})?)*$/i;

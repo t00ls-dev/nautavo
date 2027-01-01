@@ -107,7 +107,7 @@ export const faq: Faq = {
     {
       question: 'Hoe vermijd ik onverharde wegen?',
       answer:
-        'Laat Onverharde wegen vermijden aan, zoals standaard. Het vraagt om een route zonder de wegen die in OpenStreetMap als onverhard staan; als die berekening mislukt, kan de route er toch over gaan, en dat zegt de regel Let op. De kleur Wegdek toont wat er langs de route overblijft.',
+        'Laat Onverharde wegen vermijden aan; dat is de standaardinstelling. Het vraagt om een route zonder de wegen die in OpenStreetMap als onverhard staan; als die berekening mislukt, kan de route er toch over gaan, en dat zegt de regel Let op. De kleur Wegdek toont wat er langs de route overblijft.',
     },
     {
       question: 'Hoe zie ik de klimmen van een route?',

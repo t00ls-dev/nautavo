@@ -180,6 +180,7 @@ describe('voice announcements', () => {
     ['Sharp right now.', 'Sla nu scherp rechtsaf.'],
     ['Straight now.', 'Ga nu rechtdoor.'],
     ['U-turn now.', 'Keer nu om.'],
+    ['In 400 meters, merge onto A2.', 'Voeg over 400 meter in op A2.'],
     ['In 90 meters, merge left.', 'Voeg over 90 meter links in.'],
     ['In 90 meters, ramp right.', 'Neem over 90 meter de oprit rechts.'],
     [

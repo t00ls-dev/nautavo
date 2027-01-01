@@ -55,7 +55,7 @@ describe('public site', () => {
     (_, text) => {
       // Facts of the account (what is kept only after signing in) are allowed.
       expect(text).not.toMatch(
-        /\bfree (to use|of charge|forever|route|planner|app)\b|\b(for|100%|is|always|completely) free\b|\bat no cost\b|isAccessibleForFree|"price"|priceCurrency|gr[aá]tis|gratuit[oa]|\bde graça\b|\bs(em|in) (custos?|costos?|coste|pagar)\b|\bgratis(?! limiet)|\bkosteloos\b|\bzonder (kosten|betaling)\b/i,
+        /\bfree (to use|of charge|forever|route|planner|app)\b|\b(for|100%|is|always|completely) free\b|\bat no cost\b|isAccessibleForFree|"price"|priceCurrency|gr[aá]tis|gratuit[oa]|\bde graça\b|\bs(em|in) (custos?|costos?|coste|pagar)\b|\bkosteloos\b|\bzonder (kosten|betaling)\b/i,
       );
       expect(text).not.toMatch(
         /\bno (account|sign-?up|login|registration)\b|\b(works?|use it|usable|plan) without (an account|signing in)|(not|n't) need an account|optional account|account[^.<]{0,20} optional/i,

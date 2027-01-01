@@ -66,8 +66,8 @@
     <li>
       Inloggen: een code is 10 minuten geldig. Een sessie duurt 30 dagen en
       staat in een cookie van deze site, die alleen naar de accountadressen
-      wordt gestuurd; die is nodig om het account te laten werken en volgt
-      niets. De sessie bewaart je IP-adres en browser niet.
+      wordt gestuurd; die is nodig om het account te laten werken en volgt je
+      niet. De sessie bewaart je IP-adres en browser niet.
     </li>
     <li>
       De e-mail met de code: Resend verstuurt die vanuit de Verenigde Staten,
@@ -79,15 +79,15 @@
       De controle tegen misbruik: Cloudflare Turnstile controleert de browser
       als Mijn account het inloggen toont of je een code stuurt, en ontvangt
       daarvoor je IP-adres en signalen van de browser. De server beperkt hoeveel
-      codes en verzoeken van één adres of verbinding komen, in gegevens onder
-      een sleutel, nooit onder het leesbare adres of IP-adres.
+      codes en verzoeken van één adres of verbinding komen, en bewaart dat onder
+      een sleutel, nooit onder je leesbare e-mailadres of IP-adres.
     </li>
     <li>
       Jij beslist: Mijn accountgegevens downloaden, bij Privacy in Mijn account,
       downloadt alles wat het account bewaart. Uitloggen stopt de synchronisatie
       op dat apparaat. Account verwijderen wist meteen het account en alles wat
-      het bewaart; de herstelkopieën van de database, die tot 7 dagen worden
-      bewaard, verlopen daarna. De routes op je apparaten blijven.
+      het bewaart; de herstelkopieën van de database, die maximaal 7 dagen
+      worden bewaard, verlopen daarna. De routes op je apparaten blijven.
     </li>
     <li>
       Het account dient alleen om je gegevens te synchroniseren. Het wordt nooit
@@ -102,21 +102,21 @@
   <h2>Wat de app verstuurt om te werken</h2>
   <p>
     Om routes te berekenen, plekken te vinden, het weer te tonen en de kaart te
-    tekenen, stuurt de app verzoeken naar deze diensten. Elke dienst die hij
-    rechtstreeks vraagt, ontvangt het verzoek met je IP-adres, zoals elke dienst
-    op internet.
+    tekenen, stuurt de app verzoeken naar deze diensten. Elke dienst die de app
+    rechtstreeks bevraagt, ontvangt het verzoek met je IP-adres, zoals elke
+    dienst op internet.
   </p>
   <ul>
     <li>
       Routes: de punten en opties van de route, een geïmporteerde track (om die
       met de wegen te vergelijken) en, terwijl je navigeert, je positie op het
       moment dat een nieuwe weg terug naar de geplande route nodig is, gaan naar
-      de eigen server van Nautavo, die ze op eigen naam aan OSRM en Valhalla
-      vraagt, zonder je IP-adres. Die server bewaart elk routeverzoek en het
-      antwoord tot 6 uur in de cache van Cloudflare, zonder gegevens over wie
-      het deed, zodat dezelfde route niet opnieuw wordt gevraagd, en houdt geen
-      logboek van verzoeken bij; de weg terug vanaf je positie wordt nooit
-      bewaard. Als dat mislukt, vraagt de app het OSRM of Valhalla één keer
+      de eigen server van Nautavo, die op eigen naam de route bij OSRM en
+      Valhalla opvraagt, zonder je IP-adres. Die server bewaart elk routeverzoek
+      en het antwoord maximaal 6 uur in de cache van Cloudflare, zonder gegevens
+      over wie het deed, zodat dezelfde route niet opnieuw wordt gevraagd, en
+      houdt geen logboek van verzoeken bij; de weg terug vanaf je positie wordt
+      nooit bewaard. Als dat mislukt, bevraagt de app OSRM of Valhalla één keer
       rechtstreeks.
     </li>
     <li>
@@ -127,12 +127,12 @@
       zoekdienst gestuurd. Het adres dat je met Enter zoekt, met de regio van de
       kaart afgerond op ongeveer 100 km, of met In een andere regio zoeken,
       zonder die regio, en de plek van een punt dat je hebt verplaatst, gaan
-      naar de eigen server van Nautavo, die ze op eigen naam aan Nominatim
-      vraagt, zonder je IP-adres. Die server bewaart elke zoekopdracht en het
-      antwoord tot 7 dagen in de cache van Cloudflare, zonder gegevens over wie
-      die deed, zodat dezelfde zoekopdracht niet opnieuw wordt gevraagd, en
-      houdt geen logboek van verzoeken bij. Als dat mislukt, vraagt de app het
-      Nominatim één keer rechtstreeks.
+      naar de eigen server van Nautavo, die op eigen naam bij Nominatim zoekt,
+      zonder je IP-adres. Die server bewaart elke zoekopdracht en het antwoord
+      maximaal 7 dagen in de cache van Cloudflare, zonder gegevens over wie die
+      deed, zodat dezelfde zoekopdracht niet opnieuw wordt gevraagd, en houdt
+      geen logboek van verzoeken bij. Als dat mislukt, bevraagt de app Nominatim
+      één keer rechtstreeks.
     </li>
     <li>
       Weer en hoogte: Open-Meteo ontvangt plekken langs de route en het tijdstip
@@ -169,8 +169,7 @@
       PostHog onderscheidt bezoekers met een code die het op zijn servers
       berekent uit het IP-adres en de browser, met een sleutel die elke dag
       verandert en daarna wordt verwijderd. Dezelfde persoon telt elke dag als
-      een nieuwe bezoeker, en niemand kan van de ene dag op de andere worden
-      gevolgd.
+      een nieuwe bezoeker, en niemand kan over meerdere dagen worden gevolgd.
     </li>
     <li>
       Het ontvangt het adres van de pagina zonder de route (alleen de pagina en

@@ -296,7 +296,7 @@ const nl: Record<string, string> = {
   'You are offline. The search needs a connection.':
     'Je bent offline. Zoeken heeft een verbinding nodig.',
   'The search is busy. Wait a moment and try again.':
-    'Het zoeken is druk bezet. Wacht even en probeer het opnieuw.',
+    'De zoekdienst is druk bezet. Wacht even en probeer het opnieuw.',
   'Place the start with the crosshair': 'Plaats de start met het vizier',
   'Plan a route': 'Route plannen',
   'GPX, FIT or TCX': 'GPX, FIT of TCX',
@@ -576,9 +576,9 @@ const nl: Record<string, string> = {
   'Add a stop': 'Een tussenstop toevoegen',
   'Drag to add a stop': 'Sleep om een tussenstop toe te voegen',
   'Add a stop here': 'Hier een tussenstop toevoegen',
-  'Remove start': 'Start wissen',
-  'Remove stop': 'Tussenstop wissen',
-  'Remove destination': 'Bestemming wissen',
+  'Remove start': 'Verwijderen',
+  'Remove stop': 'Verwijderen',
+  'Remove destination': 'Verwijderen',
   'Move point': 'Punt verplaatsen',
   'Drag here to remove': 'Sleep hierheen om te verwijderen',
   'Release to remove': 'Laat los om te verwijderen',
@@ -912,7 +912,7 @@ const nl: Record<string, string> = {
   'L/R': 'L/R',
   'Grd.': 'Hel.',
   'Power balance': 'Vermogensbalans',
-  'Spd.': 'Snel.',
+  'Spd.': 'Snelh.',
   'Cad.': 'Cad.',
   'Pwr.': 'Verm.',
   'Alt.': 'Hgt.',
@@ -966,7 +966,7 @@ const nl: Record<string, string> = {
   'The directions follow traffic rules.':
     'De aanwijzingen volgen de verkeersregels.',
   'The forecast changes: check it again before leaving.':
-    'De verwachting verandert: bekijk hem nog eens voor je vertrekt.',
+    'De verwachting verandert: bekijk die nog eens voor je vertrekt.',
   Notes: 'Notities',
   Printed: 'Geprint op',
   'Making the PDF…': 'PDF maken…',
@@ -1412,7 +1412,7 @@ const moment = (time: string) =>
 /** The road a maneuver leads to, or goes on along: "naar Kerkstraat", "op N201". */
 const onto = (instruction: string, road: string | undefined) =>
   road
-    ? ` ${/^(?:continue|straight)$/i.test(instruction) ? 'op' : 'naar'} ${road}`
+    ? ` ${/^(?:continue|straight|keep straight|merge(?: left| right)?)$/i.test(instruction) ? 'op' : 'naar'} ${road}`
     : '';
 /** How long to wait, with the no-break space that goes before the unit. */
 const wait = (n: string, unit: string) =>

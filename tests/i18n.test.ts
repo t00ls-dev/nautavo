@@ -226,7 +226,7 @@ describe('the registry of languages', () => {
   });
 });
 
-/** Words one language alone shares with English. */
+/** Words only some languages share with English. */
 const sameInOne: Record<TranslatedLanguage, string[]> = {
   // The saved routes and favorites file.
   'pt-BR': ['Backup', 'Experimental'],

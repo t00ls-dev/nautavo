@@ -773,6 +773,8 @@ export async function setLanguage(page: Page, language: string) {
   await page
     .locator('#language')
     .selectOption({ label: languageName(language as Language) });
+  // Its words come apart: a reload before them would lose the choice.
+  await expect(page.locator('html')).toHaveAttribute('lang', language);
   if (from !== 'settings') await openArea(page, from);
 }
 
