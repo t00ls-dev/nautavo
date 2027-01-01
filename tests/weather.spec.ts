@@ -1,4 +1,10 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+  type Route,
+} from '@playwright/test';
 import { shortCode } from '../src/languages';
 import { readFile } from 'node:fs/promises';
 import { defaults, decodeState, encodeState } from '../src/core';
@@ -2336,6 +2342,41 @@ for (const mobile of [false, true])
   });
 
 for (const mobile of [false, true])
+  test(`a weather card chosen before the map is there finds its point once it is: ${mobile ? 'mobile' : 'desktop'}`, async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize(
+      mobile ? { width: 390, height: 844 } : { width: 1280, height: 900 },
+    );
+    const come = await withoutMapLibrary(page, request);
+    await setup(page);
+    await date(page);
+    await fetchWeather(page);
+    await page.locator('.weather-card').nth(3).click();
+    come();
+    const marker = page.locator('.weather-marker').nth(3);
+    await expect(marker).toBeFocused();
+    await expect(marker).toBeInViewport();
+  });
+
+test('a weather card chosen before the map is there takes no focus from a field used since', async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const come = await withoutMapLibrary(page, request);
+  await setup(page);
+  await date(page);
+  await fetchWeather(page);
+  await page.locator('.weather-card').nth(3).click();
+  await page.locator('#route-name').focus();
+  come();
+  await expect(page.locator('.weather-marker').first()).toBeVisible();
+  await expect(page.locator('#route-name')).toBeFocused();
+});
+
+for (const mobile of [false, true])
   test(`long routes share a maximum of 20 weather cards, markers and queried points: ${mobile ? 'mobile' : 'desktop'}`, async ({
     page,
   }) => {
@@ -2499,10 +2540,8 @@ async function expectCentered(page: Page) {
   expect(geometry.y).toBeCloseTo(12, 2);
 }
 
-test('a forecast that comes before the map has its icons centered too', async ({
-  page,
-  request,
-}) => {
+/** Keeps MapLibre from the page until the function it returns is called. */
+async function withoutMapLibrary(page: Page, request: APIRequestContext) {
   const mapFile = await mapLibrary(request, `${base}plan`);
   let come = () => {};
   const wait = new Promise<void>((resolve) => (come = resolve));
@@ -2513,6 +2552,14 @@ test('a forecast that comes before the map has its icons centered too', async ({
       await route.continue();
     },
   );
+  return come;
+}
+
+test('a forecast that comes before the map has its icons centered too', async ({
+  page,
+  request,
+}) => {
+  const come = await withoutMapLibrary(page, request);
   await setup(page);
   await date(page);
   await fetchWeather(page);
