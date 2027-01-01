@@ -46,6 +46,9 @@ const MARGIN = 8;
 const SHEET_STILL = 3;
 /** Without a change of the sheet's height for so long, it has settled, ms. */
 const SHEET_SETTLES = 100;
+/** A pan to a mark can leave the open popup outside the map by the time
+ * Tab reaches its controls. Both move with the map. */
+const FOLLOW_FOCUS = '.maplibregl-marker, .map-popup *';
 /** Pixels a marker moves under the pointer before it is dragged. */
 const DRAG_THRESHOLD = 3;
 /** Web Mercator world width in pixels at zoom 0 (MapLibre's tile size). */
@@ -571,16 +574,16 @@ export class PlannerMap {
             );
     this.framedChanged();
   }
-  /** The mark in use by the keyboard, kept in view as the sheet moves. */
+  /** The mark or popup control in use by the keyboard, kept in view as the sheet moves. */
   private followed: ResizeObserver | null = null;
   /** The map moves to show it: another may take its place at once. */
   private following = false;
   /** Set while the focus goes back to a mark, not to another. */
   private refocusing = false;
-  /** Brings the mark that takes the keyboard's focus into view. */
+  /** Brings the map control that takes the keyboard's focus into view. */
   private follow(mark: HTMLElement) {
     this.followed?.disconnect();
-    if (this.refocusing || !mark.matches('.maplibregl-marker')) return;
+    if (this.refocusing || !mark.matches(FOLLOW_FOCUS)) return;
     this.bring(mark);
     let settles = 0;
     this.followed = new ResizeObserver(() => {
@@ -597,7 +600,7 @@ export class PlannerMap {
       // Another mark may show its point by then.
       void map.once('moveend', () => {
         const now = document.activeElement as HTMLElement;
-        if (now.matches('.maplibregl-marker')) this.bring(now);
+        if (now.matches(FOLLOW_FOCUS)) this.bring(now);
       });
       return;
     }

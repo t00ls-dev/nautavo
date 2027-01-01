@@ -9,12 +9,14 @@ import {
 import {
   base,
   closeNetwork,
+  COAST_LOOP,
   COMPUTER,
   expectSaved,
   gpxPoints,
   PHONE,
   routeReady,
 } from './app-helpers';
+import { putAt } from './busy-map';
 import { focused, round, settled, startRound, tabTo } from './keyboard-round';
 import { mapCanvas, mapReady } from './map-helpers';
 import { isPhone, WALKS, type View } from './screens';
@@ -147,6 +149,21 @@ for (const view of [
         .soft(await hidden(page, 'focus-hidden'), `${above} px above the foot`)
         .toEqual([]);
     }
+  });
+
+  test(`a popup control takes the focus after the map moved it out of sight, ${where}`, async ({
+    page,
+  }) => {
+    await WALKS['points that share a pin'](page, view).next();
+    await settled(page);
+    await page.locator('.map-list-row').first().focus();
+    const close = page.locator('.point-popup-close');
+    await putAt(page, COAST_LOOP.points[0].coord!, view.width / 2, 40);
+    await expect(close).not.toBeInViewport();
+    await page.keyboard.press('Shift+Tab');
+    await expect(close).toBeFocused();
+    await settled(page);
+    await expect(close).toBeInViewport({ ratio: 1 });
   });
 
   test(`a point of the map takes the focus where the arrows left the map, ${where}`, async ({
