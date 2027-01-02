@@ -205,6 +205,11 @@ describe('the events that may leave the page', () => {
         'Sprache des Browsers',
         'Größe von Bildschirm und Fenster',
       ],
+      'it-IT': [
+        'fuso orario',
+        'lingua del browser',
+        'dimensioni dello schermo',
+      ],
     };
     for (const language of languages) {
       const page = readPageIn('privacy.html', language)

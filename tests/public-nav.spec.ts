@@ -26,6 +26,7 @@ const PLACES: Record<Language, string[]> = {
   es: ['Planificar', 'Guardados', 'Mi cuenta', 'Ajustes'],
   'fr-FR': ['Planifier', 'Enregistrés', 'Mon compte', 'Réglages'],
   'de-DE': ['Planen', 'Gespeichert', 'Mein Konto', 'Einstellungen'],
+  'it-IT': ['Pianifica', 'Salvati', 'Account', 'Impostazioni'],
 };
 /** The pages of text beside them, in the rail or behind More. */
 const TEXT_PLACES: Record<Language, string[]> = {
@@ -34,6 +35,7 @@ const TEXT_PLACES: Record<Language, string[]> = {
   es: ['Ayuda', 'Novedades'],
   'fr-FR': ['Aide', 'Nouveautés'],
   'de-DE': ['Hilfe', 'Neuigkeiten'],
+  'it-IT': ['Guida', 'Novità'],
 };
 const MORE: Record<Language, string> = {
   'en-US': 'More',
@@ -41,6 +43,7 @@ const MORE: Record<Language, string> = {
   es: 'Más',
   'fr-FR': 'Plus',
   'de-DE': 'Mehr',
+  'it-IT': 'Altro',
 };
 
 // Help and What's new as areas of the planner (src/app-pages.ts), which keep

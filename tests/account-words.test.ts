@@ -76,6 +76,7 @@ describe("Sync now's note", () => {
         'No terminó. Inténtalo de nuevo.',
         'Non terminé. Réessayez.',
         'Nicht abgeschlossen. Versuche es erneut.',
+        'Non completato. Riprova.',
       ],
       limited: [
         'Too many requests. Try later.',
@@ -83,6 +84,7 @@ describe("Sync now's note", () => {
         'Demasiadas solicitudes. Inténtalo más tarde.',
         'Trop de demandes. Réessayez plus tard.',
         'Zu viele Anfragen. Versuche es später.',
+        'Troppe richieste. Riprova più tardi.',
       ],
       'other-tab': [
         'Another tab was syncing',
@@ -90,6 +92,7 @@ describe("Sync now's note", () => {
         'Otra pestaña estaba sincronizando',
         'Un autre onglet synchronisait',
         'Ein anderer Tab hat synchronisiert',
+        "Un'altra scheda stava sincronizzando",
       ],
       changes: [
         'Some changes not synced',
@@ -97,9 +100,13 @@ describe("Sync now's note", () => {
         'Hay cambios sin sincronizar',
         'Modifications non synchronisées',
         'Einige Änderungen nicht synchronisiert',
+        'Alcune modifiche non sincronizzate',
       ],
-    } satisfies Record<SyncReason, [string, string, string, string, string]>;
-    for (const [reason, [en, pt, es, fr, de]] of Object.entries(words)) {
+    } satisfies Record<
+      SyncReason,
+      [string, string, string, string, string, string]
+    >;
+    for (const [reason, [en, pt, es, fr, de, it]] of Object.entries(words)) {
       const note = syncNote(
         account(EARLIER),
         ended(reason as SyncReason),
@@ -110,6 +117,7 @@ describe("Sync now's note", () => {
       expect(translate(en, 'es')).toBe(es);
       expect(translate(en, 'fr-FR')).toBe(fr);
       expect(translate(en, 'de-DE')).toBe(de);
+      expect(translate(en, 'it-IT')).toBe(it);
     }
   });
 

@@ -4,6 +4,7 @@ import type { TranslatedLanguage } from '../src/languages';
 import { dictionary as deDE } from '../src/translations/de-DE/app';
 import { dictionary as es } from '../src/translations/es/app';
 import { dictionary as frFR } from '../src/translations/fr-FR/app';
+import { dictionary as itIT } from '../src/translations/it-IT/app';
 import { closeDevices } from './account-browser';
 import { resetAccounts, startAccounts, stopAccounts } from './account-harness';
 import { accountWalk, WALKS, type Screen, type View } from './screens';
@@ -18,6 +19,7 @@ const WORDS = {
   es,
   'fr-FR': frFR,
   'de-DE': deDE,
+  'it-IT': itIT,
 } satisfies Partial<Record<TranslatedLanguage, Words>>;
 type Looked = keyof typeof WORDS;
 for (const language of Object.keys(WORDS) as Looked[])
@@ -114,6 +116,8 @@ for (const view of [
   { width: 1280, height: 800, language: 'de-DE' },
   { width: 360, height: 640, language: 'de-DE' },
   { width: 430, height: 932, language: 'de-DE' },
+  { width: 320, height: 568, language: 'it-IT' },
+  { width: 1280, height: 800, language: 'it-IT' },
 ] satisfies View[]) {
   const where = `at ${view.width} px (${view.language})`;
   test.describe(() => {

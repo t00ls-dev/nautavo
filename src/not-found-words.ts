@@ -36,4 +36,10 @@ export const NOT_FOUND: Record<
     text: 'Diese Adresse gibt es nicht, oder sie enthält einen Tippfehler.',
     back: 'Route planen',
   },
+  'it-IT': {
+    title: 'Nautavo: Pagina non trovata',
+    heading: 'Pagina non trovata',
+    text: 'Questo indirizzo non esiste o contiene un errore di battitura.',
+    back: 'Pianifica un percorso',
+  },
 };

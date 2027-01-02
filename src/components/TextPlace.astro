@@ -19,6 +19,7 @@ const WHERE: Record<TranslatedLanguage, [string, string]> = {
   es: ['Este texto en español tiene ', 'su propia página'],
   'fr-FR': ['Ce texte en français a ', 'sa propre page'],
   'de-DE': ['Dieser Text hat auf Deutsch ', 'eine eigene Seite'],
+  'it-IT': ['Questo testo in italiano ha ', 'una pagina tutta sua'],
 };
 const [before, open] = WHERE[language];
 const title = pageTexts(page, language)[0].replace(/^Nautavo: /, '');

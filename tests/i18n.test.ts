@@ -31,6 +31,7 @@ import { home as homeEs } from '../src/translations/es/home';
 import { home as homePt } from '../src/translations/pt-BR/home';
 import { home as homeFr } from '../src/translations/fr-FR/home';
 import { home as homeDe } from '../src/translations/de-DE/home';
+import { home as homeIt } from '../src/translations/it-IT/home';
 import {
   builtPages,
   pageFile,
@@ -136,9 +137,22 @@ it('translates generated stop names and short status messages', () => {
 
 describe('the registry of languages', () => {
   it('offers only the languages whose texts are all there', () => {
-    expect(languages).toEqual(['en-US', 'pt-BR', 'es', 'fr-FR', 'de-DE']);
+    expect(languages).toEqual([
+      'en-US',
+      'pt-BR',
+      'es',
+      'fr-FR',
+      'de-DE',
+      'it-IT',
+    ]);
     expect(DEFAULT_LANGUAGE).toBe('en-US');
-    expect(translatedLanguages).toEqual(['pt-BR', 'es', 'fr-FR', 'de-DE']);
+    expect(translatedLanguages).toEqual([
+      'pt-BR',
+      'es',
+      'fr-FR',
+      'de-DE',
+      'it-IT',
+    ]);
     // Planned, or from before the variants, or an object's own names.
     for (const code of [
       'es-ES',
@@ -246,6 +260,7 @@ const sameInOne: Record<TranslatedLanguage, string[]> = {
     'Invitation',
   ],
   'de-DE': ['Start', 'Standard', 'Navigation', 'Name', 'Format', 'Route'],
+  'it-IT': ['Standard', 'Satellite', 'Backup', 'Privacy', 'Account', 'max'],
 };
 
 describe('the pages beside the app', () => {
@@ -298,7 +313,7 @@ describe('the pages beside the app', () => {
   });
   it('have no word of the home page that it does not use', () => {
     const english = new Set(words('index.html', 'en-US'));
-    for (const home of [homePt, homeEs, homeFr, homeDe])
+    for (const home of [homePt, homeEs, homeFr, homeDe, homeIt])
       expect(Object.keys(home).filter((text) => !english.has(text))).toEqual(
         [],
       );
@@ -367,6 +382,8 @@ describe('language preference', () => {
       expect(detectLanguage([code]), code).toBe('fr-FR');
     for (const code of ['de', 'de-AT', 'de-CH', 'DE-de'])
       expect(detectLanguage([code]), code).toBe('de-DE');
+    for (const code of ['it', 'it-CH', 'IT-it'])
+      expect(detectLanguage([code]), code).toBe('it-IT');
     expect(detectLanguage(['sv-SE', 'pt-PT', 'en-US'])).toBe('pt-BR');
   });
   it('moves a choice from before the variants to its code', () => {
@@ -427,6 +444,7 @@ describe('translation coverage', () => {
     'Español',
     'Français',
     'Deutsch',
+    'Italiano',
     // Automatic units: the same short word in every language.
     'Auto (km)',
     'Auto (°C)',
@@ -456,6 +474,7 @@ describe('translation coverage', () => {
     'Invalid saved route points.',
     'Invalid saved route geometry.',
     // Ends a sync exchange, which says it did not finish (src/sync.ts).
+    'Signed out.',
     'Another account signed in.',
   ]);
   /** The markup of the dialogs the modules of src/ draw in. */
@@ -740,5 +759,58 @@ describe('in German', () => {
     ['150 bpm and over', 'Ab 150 bpm'],
   ])('writes %j as a person would', (text, own) => {
     expect(translate(text, 'de-DE')).toBe(own);
+  });
+});
+
+describe('in Italian', () => {
+  it.each([
+    [
+      'Off the road: point 3 (1,2 km), point 5 (800 m). The route uses the nearest road.',
+      'Fuori strada: punto 3 (1,2 km), punto 5 (800 m). Il percorso usa la strada più vicina.',
+    ],
+    ['7 points', '7 punti'],
+    ['See the 11 points', 'Vedi gli 11 punti'],
+    ['See the 12 points', 'Vedi i 12 punti'],
+    ['1 local road section · 0.8 km', '1 tratto su strada locale · 0.8 km'],
+    ['3 local road sections · 6,2 km', '3 tratti su strade locali · 6,2 km'],
+    [
+      'Imported 1 route. Existing names were kept.',
+      '1 percorso importato. I nomi esistenti sono stati mantenuti.',
+    ],
+    [
+      'Imported 2 routes and 1 favorite. Existing names were kept.',
+      '2 percorsi e 1 preferito importati. I nomi esistenti sono stati mantenuti.',
+    ],
+    ['Favorite deleted.', 'Preferito eliminato.'],
+    ['Light to moderate headwind', 'Vento contrario da debole a moderato'],
+    [
+      'Strong crosswind, direction unavailable',
+      'Vento laterale forte, direzione non disponibile',
+    ],
+    ['rain possible around 13:00', 'pioggia possibile verso le 13:00'],
+    [
+      'Leave by 17:35 to arrive before sunset.',
+      'Parti entro le 17:35 per arrivare prima del tramonto.',
+    ],
+    [
+      'Leave by 9 nov, 17:35 to arrive before sunset.',
+      'Parti entro il 9 nov, 17:35 per arrivare prima del tramonto.',
+    ],
+    [
+      'Daylight at the start from 05:42.',
+      'Parti dalle 05:42 in poi per avere luce alla partenza.',
+    ],
+    [
+      'Daylight at the start from 8 nov, 05:42.',
+      "Parti dall'8 nov, 05:42 in poi per avere luce alla partenza.",
+    ],
+    [
+      'Weather usage limit reached. Try again in 30s.',
+      'Limite di utilizzo del meteo raggiunto. Riprova tra 30\u00a0s.',
+    ],
+    ['Roundabout, exit 1', 'Rotatoria, 1ª uscita'],
+    ['Set stop 2 on the map', 'Imposta la tappa 2 sulla mappa'],
+  ])('writes %j as a person would', (text, own) => {
+    expect(translate(text, 'it-IT')).toBe(own);
   });
 });

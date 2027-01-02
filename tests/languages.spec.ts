@@ -30,6 +30,7 @@ for (const view of [
   { ...PHONE, language: 'es' },
   { ...PHONE, language: 'fr-FR' },
   { ...PHONE, language: 'de-DE' },
+  { ...PHONE, language: 'it-IT' },
   { ...COMPUTER, language: 'en-US' },
   { ...COMPUTER, language: 'pt-BR' },
   { ...COMPUTER, language: 'es' },
