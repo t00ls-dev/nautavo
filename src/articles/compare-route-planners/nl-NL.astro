@@ -1,0 +1,227 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="nl-NL" id="compare-nl">
+  <h1>Routeplanners vergeleken</h1>
+  <p>
+    Nautavo, Komoot, Strava, Ride with GPS en Plotaroute plannen allemaal routes
+    op een kaart, maar elk is rond iets anders gebouwd. Nautavo is gemaakt om te
+    plannen: het draait in de browser, toont het weer op het moment dat je langs
+    elke plek komt en geeft je de route als GPX-, TCX- en FIT-bestand of als
+    geprint boekje. De tabel vergelijkt de vijf, en de delen hieronder zeggen
+    waar elk bij past. Zie de <a href="./help" data-page-link>help</a> om
+    Nautavo te leren gebruiken.
+  </p>
+  <h2>Vergelijkingstabel</h2>
+  <div
+    class="compare-table"
+    tabindex="0"
+    role="region"
+    aria-label="Routeplanners vergeleken"
+  >
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Functie</th>
+          <th scope="col">Nautavo</th>
+          <th scope="col">Komoot</th>
+          <th scope="col">Strava</th>
+          <th scope="col">Ride with GPS</th>
+          <th scope="col">Plotaroute</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Weer langs de route</th>
+          <td>Verwachting op het moment dat je langs elke plek komt</td>
+          <td>Ja</td>
+          <td></td>
+          <td>Windverwachting en waarschuwingen</td>
+          <td>Verwachting voor een plek</td>
+        </tr>
+        <tr>
+          <th scope="row">Bestanden exporteren</th>
+          <td>
+            Volledige GPX-track, TCX- en FIT-routes met afslagen indien
+            beschikbaar
+          </td>
+          <td>GPX</td>
+          <td>GPX, TCX</td>
+          <td>GPX, TCX- en FIT-routes, KML, CSV</td>
+          <td>GPX, TCX, KML</td>
+        </tr>
+        <tr>
+          <th scope="row">Printen</th>
+          <td>
+            PDF-boekje met de kaart en, indien beschikbaar, profiel, afslagen en
+            weer
+          </td>
+          <td></td>
+          <td></td>
+          <td>PDF-kaarten en routebladen</td>
+          <td>Routegidsen</td>
+        </tr>
+        <tr>
+          <th scope="row">Waar het draait</th>
+          <td>Elke webbrowser, niets te installeren</td>
+          <td>Apps en website</td>
+          <td>App en website</td>
+          <td>App en website</td>
+          <td>Website en mobiele app</td>
+        </tr>
+        <tr>
+          <th scope="row">Bestanden importeren</th>
+          <td>GPX, FIT, TCX, op de wegen gelegd als je dat vraagt</td>
+          <td>GPX, FIT, TCX</td>
+          <td>GPX</td>
+          <td>GPX, FIT, TCX, KML, KMZ</td>
+          <td>GPX, FIT, TCX, KML</td>
+        </tr>
+        <tr>
+          <th scope="row">Details van de wegen</th>
+          <td>Wegdek, bruggen, tunnels, veerboten en tol</td>
+          <td>Soorten wegen en wegdek</td>
+          <td>Voorkeur voor verhard of onverhard</td>
+          <td>Soorten wegdek</td>
+          <td>Wegdek</td>
+        </tr>
+        <tr>
+          <th scope="row">Hoogteprofiel</th>
+          <td>Ja, met klimmen</td>
+          <td>Ja</td>
+          <td></td>
+          <td>Ja</td>
+          <td>Ja</td>
+        </tr>
+        <tr>
+          <th scope="row">Routes plannen</th>
+          <td>
+            Over wegen, met Voorkeur voor hoofdwegen en Onverharde wegen
+            vermijden
+          </td>
+          <td>Per sport</td>
+          <td>Per sport, verhard of onverhard</td>
+          <td>Voor fietsen, per soort wegdek</td>
+          <td>Wandelen, hardlopen en fietsen</td>
+        </tr>
+        <tr>
+          <th scope="row">Gesproken navigatie</th>
+          <td>Experimenteel, in de browser</td>
+          <td>Ja</td>
+          <td>Hardlopen, wandelen en trektochten</td>
+          <td>Ja</td>
+          <td>Ja, in bèta</td>
+        </tr>
+        <tr>
+          <th scope="row">Offline kaarten</th>
+          <td>Nee</td>
+          <td>Ja</td>
+          <td>Offline routes</td>
+          <td>Ja</td>
+          <td></td>
+        </tr>
+        <tr>
+          <th scope="row">Community</th>
+          <td>Nee</td>
+          <td>Highlights</td>
+          <td>Segmenten, routes van de community</td>
+          <td>Clubs, routebibliotheek</td>
+          <td>Clubs, forums, openbare routes</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Waarin Nautavo opvalt</h2>
+  <ul>
+    <li>
+      Het weer op het moment dat je langs elke plek komt, op basis van je
+      vertrek en de gemiddelde snelheid die je instelt.
+    </li>
+    <li>
+      De volledige track als GPX, plus TCX- en FIT-routes met een
+      waarschuwingspunt bij elke afslag.
+    </li>
+    <li>
+      Een geprint PDF-boekje met de kaart, het profiel, aanwijzingen stap voor
+      stap en het weer.
+    </li>
+    <li>
+      Niets te installeren: het draait in de browser op elke telefoon of
+      computer.
+    </li>
+    <li>
+      GPX, FIT en TCX importeren, met de geïmporteerde track op de wegen gelegd
+      als je dat vraagt.
+    </li>
+    <li>
+      Het wegdek, en de bruggen, tunnels, veerboten, tolpunten en
+      grensovergangen op de route.
+    </li>
+    <li>
+      Opgenomen activiteiten afspelen met snelheid, hartslag, cadans en
+      vermogen.
+    </li>
+    <li>Routes delen met een link.</li>
+  </ul>
+  <p>
+    Het heeft geen offline kaarten of community, en de navigatie is
+    experimenteel. Zie
+    <a href="./komoot-alternative" data-page-link
+      >Nautavo en Komoot naast elkaar</a
+    >.
+  </p>
+  <h2>Komoot</h2>
+  <p>
+    Een outdoor-app voor iOS en Android, met een website om te plannen. Hij
+    plant per sport, toont soorten wegen en wegdek, het hoogteprofiel en het
+    weer langs de route, en biedt gesproken navigatie en offline kaarten. De
+    community deelt Highlights. Hij importeert GPX, FIT en TCX en exporteert
+    GPX, alleen de lijn van de route.
+  </p>
+  <h2>Strava</h2>
+  <p>
+    Een platform voor training en sociaal contact met een routemaker op de
+    website en in de app. De routemaker plant per sport, volgt populaire of
+    directe wegen, geeft verhard of onverhard voorrang en toont de heatmap en
+    segmenten. Hij maakt routes van GPX-bestanden en exporteert GPX en TCX.
+    Gesproken navigatie, stap voor stap, is er voor hardlopen, wandelen en
+    trektochten, en routes kunnen voor offline gebruik worden opgeslagen.
+  </p>
+  <h2>Ride with GPS en Plotaroute</h2>
+  <p>
+    Ride with GPS is gemaakt voor fietsen. De planner toont soorten wegdek en
+    het hoogteprofiel, maakt routebladen, print PDF-kaarten en exporteert TCX-
+    en FIT-routes. De app heeft gesproken navigatie en offline kaarten, en Route
+    Conditions toont de windverwachting en weerwaarschuwingen voor een route.
+    Clubs delen een routebibliotheek.
+  </p>
+  <p>
+    Plotaroute is een website voor wandel-, hardloop- en fietsroutes, met veel
+    bewerkingsgereedschap, wegdek, hoogtestatistieken en geprinte routegidsen.
+    De mobiele app volgt een route met gesproken navigatie in bèta, en de clubs
+    en forums delen openbare routes.
+  </p>
+  <h2>Hoe je kiest</h2>
+  <ul>
+    <li>
+      Plannen in de browser, het weer, de hoogte, het wegdek en de passages
+      langs de route zien en hem meenemen als bestand, print of link: Nautavo.
+    </li>
+    <li>
+      Gesproken navigatie en offline kaarten op je telefoon: Komoot of Ride with
+      GPS.
+    </li>
+    <li>Trainen en een sociale feed volgen: Strava.</li>
+    <li>Veel gereedschap om routes te bewerken op een website: Plotaroute.</li>
+  </ul>
+  <h2>Hoe we hebben vergeleken</h2>
+  <p>
+    Elke functie is in december 2026 gecontroleerd op de officiële website en de
+    helppagina's van de dienst. Functies veranderen, dus bekijk de dienst zelf
+    voor je kiest. Deze vergelijking is geschreven door Nautavo.
+  </p>
+  <h2>Veelgestelde vragen</h2>
+  <Faq questions={faq['nl-NL']} />
+</article>

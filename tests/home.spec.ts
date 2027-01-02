@@ -14,6 +14,11 @@ test('the home works without JavaScript in the language of its address and links
       ['en-US', 'See the whole route before you leave'],
       ['pt-BR', 'Veja a rota inteira antes de sair'],
       ['es', 'Mira toda la ruta antes de salir'],
+      ['fr-FR', "Voyez tout l'itinéraire avant de partir"],
+      ['de-DE', 'Sieh dir die ganze Route an, bevor du losfährst'],
+      ['it-IT', 'Guarda tutto il percorso prima di partire'],
+      ['nl-NL', 'Bekijk de hele route voor je vertrekt'],
+      ['ja-JP', '出発する前に、ルート全体を見渡す'],
       ['zh-Hans', '出发前，先看清整条路线'],
       ['zh-Hant', '出發前，先看清整條路線'],
     ] as const) {
@@ -41,6 +46,11 @@ test('the home at its bare address shows the language this device reads, as its 
   for (const [locale, language] of [
     ['pt-BR', 'pt-BR'],
     ['es-MX', 'es'],
+    ['fr-CA', 'fr-FR'],
+    ['de-AT', 'de-DE'],
+    ['it-CH', 'it-IT'],
+    ['nl-BE', 'nl-NL'],
+    ['JA-jp', 'ja-JP'],
     ['zh-CN', 'zh-Hans'],
     ['zh-HK', 'zh-Hant'],
   ] as const) {

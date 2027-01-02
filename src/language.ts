@@ -68,6 +68,11 @@ const MARKS: Record<
   'en-US': { colon: ': ', comma: ', ', stop: '.', space: ' ' },
   'pt-BR': { colon: ': ', comma: ', ', stop: '.', space: ' ' },
   es: { colon: ': ', comma: ', ', stop: '.', space: ' ' },
+  'fr-FR': { colon: '\u00a0: ', comma: ', ', stop: '.', space: ' ' },
+  'de-DE': { colon: ': ', comma: ', ', stop: '.', space: ' ' },
+  'it-IT': { colon: ': ', comma: ', ', stop: '.', space: ' ' },
+  'nl-NL': { colon: ': ', comma: ', ', stop: '.', space: ' ' },
+  'ja-JP': { colon: '：', comma: '、', stop: '。', space: '' },
   'zh-Hans': { colon: '：', comma: '，', stop: '。', space: '' },
   'zh-Hant': { colon: '：', comma: '，', stop: '。', space: '' },
 };

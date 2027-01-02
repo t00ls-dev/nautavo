@@ -9,6 +9,7 @@ import {
   distanceLabel,
   MISSING,
   precipitationLabel,
+  splitUnit,
   temperatureLabel,
   withUnit,
 } from './units';
@@ -128,7 +129,7 @@ function range(
   const low = Math.min(...known),
     high = Math.max(...known);
   const top = label(high);
-  return label(low) === top ? top : `${label(low).split(/\s/)[0]}–${top}`;
+  return label(low) === top ? top : `${splitUnit(label(low))[0]}–${top}`;
 }
 
 /**

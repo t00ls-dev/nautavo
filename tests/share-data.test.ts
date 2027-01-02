@@ -36,6 +36,15 @@ const celsius = (c: number) => `${c}\u00a0°C`;
 const clock = (time: number) => `${time / HOUR}:00`;
 
 describe('share image data (#45)', () => {
+  it('keeps grouped thousands whole in a temperature range', () => {
+    for (const space of ['\u202f', '\u00a0']) {
+      const label = (value: number) => `1${space}${value}\u00a0°C`;
+      expect(
+        weatherSummary([sample(7, 200), sample(9, 250)], label, clock)[0],
+      ).toBe(`1${space}200–1${space}250\u00a0°C`);
+    }
+  });
+
   it('keeps the first and last weather samples and spreads the rest in time', () => {
     expect(stripIndices([0, 1, 2])).toEqual([0, 1, 2]);
     const times = [0, 1, 2, 3, 4, 5, 6, 9].map((h) => h * HOUR);

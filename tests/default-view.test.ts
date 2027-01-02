@@ -13,6 +13,7 @@ it('uses a known timezone before language, then region and language fallbacks', 
   expect(defaultView('Unknown', ['es-MX']).center).not.toEqual(
     defaultView('Unknown', ['es']).center,
   );
+  expect(defaultView('Unknown', ['nl']).center).toEqual([52.2, 5.3]);
   expect(defaultView('Unknown', ['zh-Hant-TW']).center).toEqual([23.7, 121]);
   expect(defaultView('Unknown', ['unknown', 'ja']).center).toEqual([36, 138]);
 });

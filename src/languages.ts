@@ -17,6 +17,11 @@ const LANGUAGES = {
   'pt-BR': { name: 'Português (Brasil)', social: 'pt_BR' },
   /** Neutral, for every country; `es_LA` is Open Graph's own for that. */
   es: { name: 'Español', social: 'es_LA' },
+  'fr-FR': { name: 'Français', social: 'fr_FR' },
+  'de-DE': { name: 'Deutsch', social: 'de_DE' },
+  'it-IT': { name: 'Italiano', social: 'it_IT' },
+  'nl-NL': { name: 'Nederlands', social: 'nl_NL' },
+  'ja-JP': { name: '日本語', social: 'ja_JP' },
   'zh-Hans': { name: '简体中文', social: 'zh_CN' },
   'zh-Hant': { name: '繁體中文', social: 'zh_TW' },
 } as const satisfies Record<string, { name: string; social: string }>;

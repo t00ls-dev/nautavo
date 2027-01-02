@@ -1,7 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { setWords, translate, type Words } from '../src/dictionary';
 import type { TranslatedLanguage } from '../src/languages';
+import { dictionary as deDE } from '../src/translations/de-DE/app';
 import { dictionary as es } from '../src/translations/es/app';
+import { dictionary as frFR } from '../src/translations/fr-FR/app';
+import { dictionary as itIT } from '../src/translations/it-IT/app';
+import { dictionary as nlNL } from '../src/translations/nl-NL/app';
+import { dictionary as jaJP } from '../src/translations/ja-JP/app';
 import { dictionary as zhHans } from '../src/translations/zh-Hans/app';
 import { dictionary as zhHant } from '../src/translations/zh-Hant/app';
 import { closeDevices } from './account-browser';
@@ -16,6 +21,11 @@ import { accountWalk, WALKS, type Screen, type View } from './screens';
 /** The words of each language looked over. */
 const WORDS = {
   es,
+  'fr-FR': frFR,
+  'de-DE': deDE,
+  'it-IT': itIT,
+  'nl-NL': nlNL,
+  'ja-JP': jaJP,
   'zh-Hans': zhHans,
   'zh-Hant': zhHant,
 } satisfies Partial<Record<TranslatedLanguage, Words>>;
@@ -108,6 +118,18 @@ for (const view of [
   { width: 360, height: 640, language: 'es' },
   { width: 430, height: 932, language: 'es' },
   { width: 1280, height: 800, language: 'es' },
+  { width: 320, height: 568, language: 'fr-FR' },
+  { width: 1280, height: 800, language: 'fr-FR' },
+  { width: 320, height: 568, language: 'de-DE' },
+  { width: 1280, height: 800, language: 'de-DE' },
+  { width: 360, height: 640, language: 'de-DE' },
+  { width: 430, height: 932, language: 'de-DE' },
+  { width: 320, height: 568, language: 'it-IT' },
+  { width: 1280, height: 800, language: 'it-IT' },
+  { width: 320, height: 568, language: 'nl-NL' },
+  { width: 1280, height: 800, language: 'nl-NL' },
+  { width: 320, height: 568, language: 'ja-JP' },
+  { width: 1280, height: 800, language: 'ja-JP' },
   { width: 320, height: 568, language: 'zh-Hans' },
   { width: 1280, height: 800, language: 'zh-Hans' },
   { width: 320, height: 568, language: 'zh-Hant' },

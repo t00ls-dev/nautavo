@@ -17,10 +17,10 @@ export function languageControls(
 ): LanguageControl[] {
   /** A language, or the word itself, in a name, as "Read in Portuguese". */
   const LANGUAGE =
-    /(^|[^\p{L}])(english|ingl[eê]s|portuguese|portugu[eê]s|spanish|español|espanhol|chinese|chin[eê]s|chino|chinois|chinesisch|cinese|chinees|languages?|idiomas?)(?!\p{L})|中文|语言|語言/iu;
+    /(^|[^\p{L}])(english|englisch|engels|anglais|ingl[eê]s|inglese|portuguese|portugu[eê]s|spanish|español|espanhol|chinese|chin[eê]s|chino|chinois|chinesisch|cinese|chinees|japanese|japon[eê]s|japonais|japanisch|giapponese|japans|french|français|francés|francês|german|deutsch|alem[aáã]n|alemão|italian|italiano|italien|lingu[ae]|dutch|nederlands|neerland[eê]s|holand[eê]s|néerlandais|olandese|taal|talen|sprachen?|langues?|languages?|idiomas?)(?!\p{L})|日本語|言語|中文|语言|語言/iu;
   /** Its code, only as the whole name, alone or as "PT / EN". */
   const CODE =
-    /^(en|pt|es|zh)(-[a-z]{2}|-han[st])?(\s*[/|·-]\s*(en|pt|es|zh)(-[a-z]{2}|-han[st])?)*$/i;
+    /^(en|pt|es|fr|de|it|nl|ja|zh)(-[a-z]{2}|-han[st])?(\s*[/|·-]\s*(en|pt|es|fr|de|it|nl|ja|zh)(-[a-z]{2}|-han[st])?)*$/i;
   const text = (e: Element) => (e.textContent ?? '').trim();
   /** The language of a code, with the script of Chinese, which has two. */
   const spoken = (code: string) =>
@@ -54,7 +54,7 @@ export function languageControls(
     const url = new URL(href, own);
     if (url.origin !== new URL(own).origin) return false;
     const to =
-      /-(en|pt|es|zh-hans|zh-hant)$/.exec(url.hash)?.[1] ??
+      /-(en|pt|es|fr|de|it|nl|ja|zh-hans|zh-hant)$/.exec(url.hash)?.[1] ??
       url.searchParams.get('lang') ??
       '';
     return to !== '' && spoken(to) !== speaks(e);

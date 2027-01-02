@@ -35,6 +35,11 @@ import {
 import { PLACE } from '../src/page-text';
 import { home as homeEs } from '../src/translations/es/home';
 import { home as homePt } from '../src/translations/pt-BR/home';
+import { home as homeFr } from '../src/translations/fr-FR/home';
+import { home as homeDe } from '../src/translations/de-DE/home';
+import { home as homeIt } from '../src/translations/it-IT/home';
+import { home as homeNl } from '../src/translations/nl-NL/home';
+import { home as homeJa } from '../src/translations/ja-JP/home';
 import { home as homeZhHans } from '../src/translations/zh-Hans/home';
 import { home as homeZhHant } from '../src/translations/zh-Hant/home';
 import {
@@ -142,9 +147,30 @@ it('translates generated stop names and short status messages', () => {
 
 describe('the registry of languages', () => {
   it('offers only the languages whose texts are all there', () => {
-    expect(languages).toEqual(['en-US', 'pt-BR', 'es', 'zh-Hans', 'zh-Hant']);
+    expect(languages).toEqual([
+      'en-US',
+      'pt-BR',
+      'es',
+      'fr-FR',
+      'de-DE',
+      'it-IT',
+      'nl-NL',
+      'ja-JP',
+      'zh-Hans',
+      'zh-Hant',
+    ]);
     expect(DEFAULT_LANGUAGE).toBe('en-US');
-    expect(translatedLanguages).toEqual(['pt-BR', 'es', 'zh-Hans', 'zh-Hant']);
+    expect(translatedLanguages).toEqual([
+      'pt-BR',
+      'es',
+      'fr-FR',
+      'de-DE',
+      'it-IT',
+      'nl-NL',
+      'ja-JP',
+      'zh-Hans',
+      'zh-Hant',
+    ]);
     // Planned, or from before the variants, or an object's own names.
     for (const code of [
       'es-ES',
@@ -242,6 +268,34 @@ const sameInOne: Record<TranslatedLanguage, string[]> = {
   // The saved routes and favorites file.
   'pt-BR': ['Backup', 'Experimental'],
   es: ['General', 'Color', 'Experimental'],
+  'fr-FR': [
+    'Points',
+    '2 points',
+    'Destination',
+    'Standard',
+    'Satellite',
+    'Distance',
+    'Miles',
+    'Navigation',
+    'Format',
+    'Cadence',
+    'Invitation',
+  ],
+  'de-DE': ['Start', 'Standard', 'Navigation', 'Name', 'Format', 'Route'],
+  'it-IT': ['Standard', 'Satellite', 'Backup', 'Privacy', 'Account', 'max'],
+  'nl-NL': [
+    'Start',
+    'Station',
+    'Kilometers',
+    'Via',
+    'Route',
+    'Routes',
+    'Help',
+    'Privacy',
+    'Offline',
+    'Build',
+  ],
+  'ja-JP': [],
   'zh-Hans': [],
   'zh-Hant': [],
 };
@@ -270,7 +324,7 @@ describe('the pages beside the app', () => {
     return (
       shown
         .map((text) => text.trim().replace(/[^\S\u00a0]+/g, ' '))
-        // One character is a word of Chinese.
+        // One character is a word of Japanese or Chinese.
         .filter((text) => /\p{L}{2}|\p{Script=Han}/u.test(text))
     );
   };
@@ -299,7 +353,17 @@ describe('the pages beside the app', () => {
   });
   it('have no word of the home page that it does not use', () => {
     const english = new Set(words('index.html', 'en-US'));
-    for (const home of [homePt, homeEs, homeZhHans, homeZhHant])
+    for (const home of [
+      homePt,
+      homeEs,
+      homeFr,
+      homeDe,
+      homeIt,
+      homeNl,
+      homeJa,
+      homeZhHans,
+      homeZhHant,
+    ])
       expect(Object.keys(home).filter((text) => !english.has(text))).toEqual(
         [],
       );
@@ -364,6 +428,16 @@ describe('language preference', () => {
     expect(detectLanguage(['PT'])).toBe('pt-BR');
     for (const code of ['es', 'es-MX', 'es-419', 'es-AR', 'ES-es'])
       expect(detectLanguage([code]), code).toBe('es');
+    for (const code of ['fr', 'fr-CA', 'fr-BE', 'FR-fr'])
+      expect(detectLanguage([code]), code).toBe('fr-FR');
+    for (const code of ['de', 'de-AT', 'de-CH', 'DE-de'])
+      expect(detectLanguage([code]), code).toBe('de-DE');
+    for (const code of ['it', 'it-CH', 'IT-it'])
+      expect(detectLanguage([code]), code).toBe('it-IT');
+    for (const code of ['nl', 'nl-BE', 'NL-nl'])
+      expect(detectLanguage([code]), code).toBe('nl-NL');
+    for (const code of ['ja', 'JA-jp'])
+      expect(detectLanguage([code]), code).toBe('ja-JP');
     for (const code of ['zh', 'zh-CN', 'zh-SG', 'zh-Hans-CN', 'ZH-hans'])
       expect(detectLanguage([code]), code).toBe('zh-Hans');
     for (const code of ['zh-TW', 'zh-HK', 'zh-MO', 'zh-Hant-HK', 'ZH-hant'])
@@ -426,6 +500,11 @@ describe('translation coverage', () => {
     'English (US)',
     'Português (Brasil)',
     'Español',
+    'Français',
+    'Deutsch',
+    'Italiano',
+    'Nederlands',
+    '日本語',
     '简体中文',
     '繁體中文',
     // Automatic units: the same short word in every language.
@@ -625,6 +704,294 @@ describe('in Spanish', () => {
     expect(document.querySelector('input')?.placeholder).toBe('Mi viaje');
   });
 });
+
+describe('in French', () => {
+  it.each([
+    [
+      'Off the road: point 3 (1,2 km), point 5 (800 m). The route uses the nearest road.',
+      "Hors de la route\u00a0: point 3 (1,2 km), point 5 (800 m). L'itinéraire prend la route la plus proche.",
+    ],
+    ['7 points', '7 points'],
+    ['12,3 km of 1 234,6 km', '12,3 km sur 1 234,6 km'],
+    ['1 234,6 km of 2 345,7 km', '1 234,6 km sur 2 345,7 km'],
+    ['300 W, max. 1 250', '300\u00a0W, max. 1 250'],
+    ['0,8 km unpaved', '0,8 km non revêtu'],
+    ['3,3 km unpaved', '3,3 km non revêtus'],
+    ['1 234,5 km unpaved', '1 234,5 km non revêtus'],
+    ['Weather sampled at 1 of 5 stops.', 'Météo relevée à 1 étape sur 5.'],
+    ['1 local road section · 0.8 km', '1 tronçon de route locale · 0.8 km'],
+    ['3 local road sections · 6,2 km', '3 tronçons de routes locales · 6,2 km'],
+    [
+      'Imported 1 route. Existing names were kept.',
+      '1 itinéraire importé. Les noms existants ont été conservés.',
+    ],
+    [
+      'Imported 2 routes and 1 favorite. Existing names were kept.',
+      '2 itinéraires et 1 favori importés. Les noms existants ont été conservés.',
+    ],
+    ['Favorite deleted.', 'Favori supprimé.'],
+    [
+      '2 favorites restored. Could not restore, name in use: Home.',
+      '2 favoris rétablis. Non rétabli, nom déjà utilisé\u00a0: Home.',
+    ],
+    ['Light to moderate headwind', 'Vent de face léger à modéré'],
+    [
+      'Strong crosswind, direction unavailable',
+      'Vent de côté fort, direction indisponible',
+    ],
+    [
+      'Leave by 17:35 to arrive before sunset.',
+      'Partez au plus tard à 17:35 pour arriver avant le coucher du soleil.',
+    ],
+    [
+      'Leave by 8 nov., 17:35 to arrive before sunset.',
+      'Partez au plus tard le 8 nov., 17:35 pour arriver avant le coucher du soleil.',
+    ],
+    [
+      'Daylight at the start from 05:42.',
+      'Lumière du jour au départ à partir de 05:42.',
+    ],
+    [
+      'Daylight at the start from 8 nov., 05:42.',
+      'Lumière du jour au départ à partir du 8 nov., 05:42.',
+    ],
+    [
+      'Weather usage limit reached. Try again in 30s.',
+      "Limite d'utilisation de la météo atteinte. Réessayez dans 30\u00a0s.",
+    ],
+    ['Roundabout, exit 1', 'Rond-point, 1re sortie'],
+    ['Set stop 2 on the map', "Placez l'étape 2 sur la carte"],
+  ])('writes %j as a person would', (text, own) => {
+    expect(translate(text, 'fr-FR')).toBe(own);
+  });
+});
+
+describe('in German', () => {
+  it.each([
+    ['Steep in 600 m', 'Steil in 600 m'],
+    ['4 steep grades', '4 steile Abschnitte'],
+    [
+      'Weather sampled at 3 of 5 stops.',
+      'Wetter an 3 von 5 Routenpunkten geprüft.',
+    ],
+    [
+      'Off the road: point 3 (1,2 km), point 5 (800 m). The route uses the nearest road.',
+      'Abseits der Straße: Punkt 3 (1,2 km), Punkt 5 (800 m). Die Route nutzt die nächstgelegene Straße.',
+    ],
+    ['7 points', '7 Punkte'],
+    [
+      '1 local road section · 0.8 km',
+      '1 Abschnitt auf kleiner Straße · 0.8 km',
+    ],
+    [
+      '3 local road sections · 6,2 km',
+      '3 Abschnitte auf kleinen Straßen · 6,2 km',
+    ],
+    [
+      'Imported 1 route. Existing names were kept.',
+      '1 Route importiert. Vorhandene Namen wurden beibehalten.',
+    ],
+    [
+      'Imported 2 routes and 1 favorite. Existing names were kept.',
+      '2 Routen und 1 Favorit importiert. Vorhandene Namen wurden beibehalten.',
+    ],
+    ['Favorite deleted.', 'Favorit gelöscht.'],
+    ['Light to moderate headwind', 'Leichter bis mäßiger Gegenwind'],
+    [
+      'Very strong crosswind, direction unavailable',
+      'Sehr starker Seitenwind, Richtung nicht verfügbar',
+    ],
+    ['rain possible around 13:00', 'gegen 13:00 Regen möglich'],
+    [
+      'Leave by 17:35 to arrive before sunset.',
+      'Fahr spätestens um 17:35 los, um vor Sonnenuntergang anzukommen.',
+    ],
+    [
+      'Leave by 8. Nov., 17:35 to arrive before sunset.',
+      'Fahr spätestens am 8. Nov., 17:35 los, um vor Sonnenuntergang anzukommen.',
+    ],
+    ['Daylight at the start from 05:42.', 'Tageslicht am Start ab 05:42.'],
+    [
+      'Weather usage limit reached. Try again in 30s.',
+      'Nutzungslimit für das Wetter erreicht. Versuche es in 30\u00a0s erneut.',
+    ],
+    ['Roundabout, exit 1', 'Kreisverkehr, 1. Ausfahrt'],
+    ['Set stop 2 on the map', 'Zwischenstopp 2 auf der Karte setzen'],
+    ['150 bpm and over', 'Ab 150 bpm'],
+  ])('writes %j as a person would', (text, own) => {
+    expect(translate(text, 'de-DE')).toBe(own);
+  });
+});
+
+describe('in Italian', () => {
+  it.each([
+    [
+      'Off the road: point 3 (1,2 km), point 5 (800 m). The route uses the nearest road.',
+      'Fuori strada: punto 3 (1,2 km), punto 5 (800 m). Il percorso usa la strada più vicina.',
+    ],
+    ['7 points', '7 punti'],
+    ['See the 11 points', 'Vedi gli 11 punti'],
+    ['See the 12 points', 'Vedi i 12 punti'],
+    ['1 local road section · 0.8 km', '1 tratto su strada locale · 0.8 km'],
+    ['3 local road sections · 6,2 km', '3 tratti su strade locali · 6,2 km'],
+    [
+      'Imported 1 route. Existing names were kept.',
+      '1 percorso importato. I nomi esistenti sono stati mantenuti.',
+    ],
+    [
+      'Imported 2 routes and 1 favorite. Existing names were kept.',
+      '2 percorsi e 1 preferito importati. I nomi esistenti sono stati mantenuti.',
+    ],
+    ['Favorite deleted.', 'Preferito eliminato.'],
+    ['Light to moderate headwind', 'Vento contrario da debole a moderato'],
+    [
+      'Strong crosswind, direction unavailable',
+      'Vento laterale forte, direzione non disponibile',
+    ],
+    ['rain possible around 13:00', 'pioggia possibile verso le 13:00'],
+    [
+      'Leave by 17:35 to arrive before sunset.',
+      'Parti entro le 17:35 per arrivare prima del tramonto.',
+    ],
+    [
+      'Leave by 9 nov, 17:35 to arrive before sunset.',
+      'Parti entro il 9 nov, 17:35 per arrivare prima del tramonto.',
+    ],
+    [
+      'Daylight at the start from 05:42.',
+      'Parti dalle 05:42 in poi per avere luce alla partenza.',
+    ],
+    [
+      'Daylight at the start from 8 nov, 05:42.',
+      "Parti dall'8 nov, 05:42 in poi per avere luce alla partenza.",
+    ],
+    [
+      'Weather usage limit reached. Try again in 30s.',
+      'Limite di utilizzo del meteo raggiunto. Riprova tra 30\u00a0s.',
+    ],
+    ['Roundabout, exit 1', 'Rotatoria, 1ª uscita'],
+    ['Set stop 2 on the map', 'Imposta la tappa 2 sulla mappa'],
+  ])('writes %j as a person would', (text, own) => {
+    expect(translate(text, 'it-IT')).toBe(own);
+  });
+});
+
+describe('in Dutch', () => {
+  it.each([
+    [
+      'Off the road: point 3 (1,2 km), point 5 (800 m). The route uses the nearest road.',
+      'Niet aan de weg: punt 3 (1,2 km), punt 5 (800 m). De route gebruikt de dichtstbijzijnde weg.',
+    ],
+    ['Steep for 1 km', 'Nog 1 km steil'],
+    ['Unpaved in 300 m', 'Over 300 m onverhard'],
+    [
+      'Too many attempts. Try again in 1 h.',
+      'Te veel pogingen. Probeer het over 1\u00a0uur opnieuw.',
+    ],
+    ['7 points', '7 punten'],
+    ['1 local road section · 0.8 km', '1 stuk lokale weg · 0.8 km'],
+    ['3 local road sections · 6,2 km', '3 stukken lokale weg · 6,2 km'],
+    [
+      'Imported 1 route. Existing names were kept.',
+      '1 route geïmporteerd. Bestaande namen zijn behouden.',
+    ],
+    [
+      'Imported 2 routes and 1 favorite. Existing names were kept.',
+      '2 routes en 1 favoriet geïmporteerd. Bestaande namen zijn behouden.',
+    ],
+    ['Favorite deleted.', 'Favoriet verwijderd.'],
+    ['Light to moderate headwind', 'Zwakke tot matige tegenwind'],
+    [
+      'Very strong crosswind, direction unavailable',
+      'Zeer sterke zijwind, richting niet beschikbaar',
+    ],
+    ['rain possible around 13:00', 'rond 13:00 kans op regen'],
+    [
+      'Leave by 17:35 to arrive before sunset.',
+      'Vertrek uiterlijk om 17:35 om voor zonsondergang aan te komen.',
+    ],
+    [
+      'Leave by 8 nov, 17:35 to arrive before sunset.',
+      'Vertrek uiterlijk op 8 nov, 17:35 om voor zonsondergang aan te komen.',
+    ],
+    ['Daylight at the start from 05:42.', 'Daglicht bij de start vanaf 05:42.'],
+    [
+      'Weather usage limit reached. Try again in 30s.',
+      'Gebruikslimiet voor het weer bereikt. Probeer het over 30\u00a0s opnieuw.',
+    ],
+    ['Roundabout, exit 1', 'Rotonde, 1e afslag'],
+    ['Set stop 2 on the map', 'Zet tussenstop 2 op de kaart'],
+  ])('writes %j as a person would', (text, own) => {
+    expect(translate(text, 'nl-NL')).toBe(own);
+  });
+});
+
+describe('in Japanese', () => {
+  it.each([
+    ['Auto (km)', '自動（km）'],
+    ['Auto (°F)', '自動（°F）'],
+    [
+      'Off the road: point 3 (1,2 km), point 5 (800 m). The route uses the nearest road.',
+      '道路から離れています：地点3（1,2 km）、地点5（800 m）。ルートは最寄りの道路を使います。',
+    ],
+    ['7 points', '7地点'],
+    ['18\u00a0min', '18分'],
+    ['1h 48\u00a0min', '1時間48分'],
+    ['1 local road section · 0.8 km', '生活道路1区間 · 0.8 km'],
+    ['3 local road sections · 6.2 km', '生活道路3区間 · 6.2 km'],
+    [
+      'Imported 1 route. Existing names were kept.',
+      'ルート1件をインポートしました。既存の名前はそのまま残しました。',
+    ],
+    [
+      'Imported 2 routes and 1 favorite. Existing names were kept.',
+      'ルート2件とお気に入り1件をインポートしました。既存の名前はそのまま残しました。',
+    ],
+    ['Favorite deleted.', 'お気に入りを削除しました。'],
+    ['Light to moderate headwind', '弱い～中程度の向かい風'],
+    [
+      'Very strong crosswind, direction unavailable',
+      '非常に強い横風（風向は不明）',
+    ],
+    ['rain possible around 13:00', '13:00頃に雨の可能性'],
+    [
+      'Leave by 17:35 to arrive before sunset.',
+      '17:35までに出発すると、日の入り前に到着します。',
+    ],
+    ['Daylight at the start from 05:42.', '出発地は05:42から明るくなります。'],
+    [
+      'Weather usage limit reached. Try again in 30s.',
+      '天気の利用上限に達しました。30秒後にもう一度お試しください。',
+    ],
+    [
+      'Elevation usage limit reached. Try again in 2 min.',
+      '標高の利用上限に達しました。2分後にもう一度お試しください。',
+    ],
+    ['Roundabout, exit 1', '環状交差点、1番目の出口'],
+    ['Set stop 2 on the map', '地図で経由地2を指定'],
+    ['2 sheets, 16 pages', '2枚、16ページ'],
+  ])('writes %j as a person would', (text, own) => {
+    expect(translate(text, 'ja-JP')).toBe(own);
+  });
+});
+
+it.each([
+  ['en-US', 'A: B, 2 C.'],
+  ['pt-BR', 'A: B, 2 C.'],
+  ['es', 'A: B, 2 C.'],
+  ['ja-JP', 'A：B、2C。'],
+] as const)(
+  'joins what is already translated with the marks of %s',
+  (language, joined) => {
+    const before = getLanguage();
+    try {
+      speakLanguage(language);
+      expect(ended(labelled('A', listed(['B', `2${space()}C`])))).toBe(joined);
+    } finally {
+      speakLanguage(before);
+    }
+  },
+);
 
 describe('in Simplified Chinese', () => {
   it.each([

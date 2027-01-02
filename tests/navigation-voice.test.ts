@@ -124,6 +124,15 @@ describe('voice announcements', () => {
     expect(spokenDistance(100, 'imperial', 'en-US')).toBe('350 feet');
   });
 
+  it('keeps grouped thousands whole beside the unit', () => {
+    expect(spokenDistance(1_250_000, 'metric', 'fr-FR')).toBe(
+      '1\u202f250 kilometers',
+    );
+    expect(spokenDistance(1_250_000, 'metric', 'ru-RU')).toBe(
+      '1\u00a0250 kilometers',
+    );
+  });
+
   it('speaks Portuguese, without the banner abbreviations', () => {
     expect(
       translate('In 400 meters, turn right onto Rua Uruguai.', 'pt-BR'),
@@ -165,6 +174,229 @@ describe('voice announcements', () => {
     ['You have arrived.', 'Has llegado.'],
   ])('speaks Spanish: %j', (text, spanish) => {
     expect(translate(text, 'es')).toBe(spanish);
+  });
+
+  it.each([
+    [
+      'In 400 meters, turn right onto Rue de Rivoli.',
+      'Dans 400 mètres, tournez à droite sur Rue de Rivoli.',
+    ],
+    [
+      'In 1,5 kilometers, you will arrive.',
+      'Dans 1,5 kilomètre, vous arriverez à destination.',
+    ],
+    [
+      'In 2,5 kilometers, you will arrive.',
+      'Dans 2,5 kilomètres, vous arriverez à destination.',
+    ],
+    ['Turn left now.', 'Maintenant, tournez à gauche.'],
+    ['Sharp right now.', 'Maintenant, tournez fortement à droite.'],
+    [
+      'In 90 meters, roundabout, exit 2 onto Rue Foch.',
+      'Dans 90 mètres, au rond-point, prenez la deuxième sortie sur Rue Foch.',
+    ],
+    [
+      'In 90 meters, you reach Annecy.',
+      'Dans 90 mètres, vous arriverez à Annecy.',
+    ],
+    [
+      'In 90 meters, you reach Stop 2.',
+      "Dans 90 mètres, vous arriverez à l'étape 2.",
+    ],
+    [
+      'In 90 meters, you reach Stop.',
+      'Dans 90 mètres, vous arriverez à une étape.',
+    ],
+    [
+      'In 90 meters, you reach Return to start.',
+      'Dans 90 mètres, vous arriverez au point de départ.',
+    ],
+    ['You are off the route.', "Vous avez quitté l'itinéraire."],
+    ['You have arrived.', 'Vous êtes arrivé à destination.'],
+  ])('speaks French: %j', (text, own) => {
+    expect(translate(text, 'fr-FR')).toBe(own);
+  });
+
+  it.each([
+    [
+      'In 400 meters, turn right onto Lindenstraße.',
+      'In 400 Metern rechts abbiegen, Lindenstraße.',
+    ],
+    [
+      'In 1,5 kilometers, you will arrive.',
+      'In 1,5 Kilometern erreichst du dein Ziel.',
+    ],
+    ['In 1 kilometers, keep left.', 'In 1 Kilometer links halten.'],
+    ['Turn left now.', 'Jetzt links abbiegen.'],
+    ['Sharp right now.', 'Jetzt scharf rechts abbiegen.'],
+    ['Straight now.', 'Jetzt geradeaus weiterfahren.'],
+    [
+      'In 90 meters, roundabout, exit 2 onto Seestraße.',
+      'In 90 Metern im Kreisverkehr die zweite Ausfahrt nehmen, Seestraße.',
+    ],
+    ['In 90 meters, exit 12.', 'In 90 Metern die Ausfahrt 12 nehmen.'],
+    ['In 90 meters, you reach Lindau.', 'In 90 Metern erreichst du Lindau.'],
+    [
+      'In 90 meters, you reach Stop 2.',
+      'In 90 Metern erreichst du Zwischenstopp 2.',
+    ],
+    [
+      'In 90 meters, you reach Stop.',
+      'In 90 Metern erreichst du einen Zwischenstopp.',
+    ],
+    ['In 200 meters, take the ferry.', 'In 200 Metern die Fähre nehmen.'],
+    [
+      'In 90 meters, you reach Return to start.',
+      'In 90 Metern erreichst du wieder den Start.',
+    ],
+    ['You are off the route.', 'Du hast die Route verlassen.'],
+    ['You have arrived.', 'Du bist am Ziel angekommen.'],
+  ])('speaks German: %j', (text, own) => {
+    expect(translate(text, 'de-DE')).toBe(own);
+  });
+
+  it.each([
+    [
+      'In 400 meters, turn right onto Via Roma.',
+      'Tra 400 metri, svolta a destra in Via Roma.',
+    ],
+    [
+      'In 1,5 kilometers, you will arrive.',
+      'Tra 1,5 chilometri, arriverai a destinazione.',
+    ],
+    ['In 1 kilometers, keep left.', 'Tra 1 chilometro, mantieni la sinistra.'],
+    [
+      'In 2 miles, slight right onto SS12.',
+      'Tra 2 miglia, svolta leggermente a destra sulla SS12.',
+    ],
+    [
+      'In 400 meters, keep left onto A1.',
+      "Tra 400 metri, mantieni la sinistra sull'A1.",
+    ],
+    [
+      'In 400 meters, turn right onto Strada Statale 12.',
+      'Tra 400 metri, svolta a destra sulla Strada Statale 12.',
+    ],
+    [
+      'In 400 meters, turn right onto Lungarno Corsini.',
+      'Tra 400 metri, svolta a destra sul Lungarno Corsini.',
+    ],
+    [
+      'In 400 meters, merge onto Grande Raccordo Anulare.',
+      'Tra 400 metri, immettiti sul Grande Raccordo Anulare.',
+    ],
+    [
+      'In 200 meters, sharp right.',
+      'Tra 200 metri, svolta bruscamente a destra.',
+    ],
+    [
+      'In 400 meters, turn right onto Lungotevere Testaccio.',
+      'Tra 400 metri, svolta a destra sul Lungotevere Testaccio.',
+    ],
+    ['Turn left now.', 'Ora svolta a sinistra.'],
+    ['Straight now.', 'Ora prosegui dritto.'],
+    [
+      'In 90 meters, roundabout, exit 2 onto Corso Italia.',
+      'Tra 90 metri, alla rotatoria prendi la seconda uscita in Corso Italia.',
+    ],
+    ['In 90 meters, exit 12.', "Tra 90 metri, prendi l'uscita 12."],
+    ['In 90 meters, you reach Lucca.', 'Tra 90 metri, arriverai a Lucca.'],
+    [
+      'In 90 meters, you reach Stop 2.',
+      'Tra 90 metri, arriverai alla tappa 2.',
+    ],
+    ['In 90 meters, you reach Stop.', 'Tra 90 metri, arriverai a una tappa.'],
+    [
+      'In 90 meters, you reach Return to start.',
+      'Tra 90 metri, arriverai al punto di partenza.',
+    ],
+    ['You are off the route.', 'Sei fuori percorso.'],
+    ['You have arrived.', 'Sei a destinazione.'],
+  ])('speaks Italian: %j', (text, own) => {
+    expect(translate(text, 'it-IT')).toBe(own);
+  });
+
+  it.each([
+    [
+      'In 400 meters, turn right onto Kerkstraat.',
+      'Sla over 400 meter rechtsaf naar Kerkstraat.',
+    ],
+    [
+      'In 1,5 kilometers, you will arrive.',
+      'Over 1,5 kilometer bereik je je bestemming.',
+    ],
+    ['In 1 kilometers, keep left.', 'Houd over 1 kilometer links aan.'],
+    ['Turn left now.', 'Sla nu linksaf.'],
+    ['Sharp right now.', 'Sla nu scherp rechtsaf.'],
+    ['Straight now.', 'Ga nu rechtdoor.'],
+    ['U-turn now.', 'Keer nu om.'],
+    ['In 400 meters, merge onto A2.', 'Voeg over 400 meter in op A2.'],
+    ['In 90 meters, merge left.', 'Voeg over 90 meter links in.'],
+    ['In 90 meters, ramp right.', 'Neem over 90 meter de oprit rechts.'],
+    [
+      'In 90 meters, roundabout, exit 2 onto Dorpsweg.',
+      'Neem over 90 meter op de rotonde de tweede afslag naar Dorpsweg.',
+    ],
+    ['In 90 meters, leave roundabout.', 'Verlaat over 90 meter de rotonde.'],
+    ['In 90 meters, exit 12.', 'Neem over 90 meter afrit 12.'],
+    ['In 400 meters, continue onto N201.', 'Ga over 400 meter verder op N201.'],
+    ['Continue now.', 'Ga nu verder.'],
+    ['In 400 meters, take the ferry.', 'Neem over 400 meter de veerboot.'],
+    ['Take the ferry now.', 'Neem nu de veerboot.'],
+    ['In 90 meters, you reach Utrecht.', 'Over 90 meter bereik je Utrecht.'],
+    [
+      'In 90 meters, you reach Stop 2.',
+      'Over 90 meter bereik je Tussenstop 2.',
+    ],
+    [
+      'In 90 meters, you reach Stop.',
+      'Over 90 meter bereik je een tussenstop.',
+    ],
+    [
+      'In 90 meters, you reach Return to start.',
+      'Over 90 meter bereik je weer de start.',
+    ],
+    ['You are off the route.', 'Je bent van de route af.'],
+    ['You have arrived.', 'Je bent er.'],
+  ])('speaks Dutch: %j', (text, own) => {
+    expect(translate(text, 'nl-NL')).toBe(own);
+  });
+
+  it.each([
+    [
+      'In 400 meters, turn right onto 中央通り.',
+      '400メートル先、中央通りへ、右折します。',
+    ],
+    [
+      'In 1.5 kilometers, you will arrive.',
+      '1.5キロメートル先、目的地に到着します。',
+    ],
+    ['In 1 kilometers, keep left.', '1キロメートル先、左方向に進みます。'],
+    ['Turn left now.', 'ここで、左折します。'],
+    ['Sharp right now.', 'ここで、大きく右折します。'],
+    ['Slight left now.', 'ここで、斜め左方向に進みます。'],
+    ['Straight now.', 'ここで、直進します。'],
+    ['U-turn now.', 'ここで、Uターンします。'],
+    ['In 90 meters, continue.', '90メートル先、道なりに進みます。'],
+    ['In 90 meters, merge left.', '90メートル先、左に合流します。'],
+    ['In 90 meters, ramp right.', '90メートル先、右のランプに進みます。'],
+    ['In 90 meters, roundabout.', '90メートル先、環状交差点に入ります。'],
+    [
+      'In 90 meters, roundabout, exit 2 onto 湖岸通り.',
+      '90メートル先、湖岸通りへ、環状交差点で2番目の出口に進みます。',
+    ],
+    ['In 90 meters, leave roundabout.', '90メートル先、環状交差点を出ます。'],
+    ['In 90 meters, exit 12.', '90メートル先、出口12に進みます。'],
+    ['In 90 meters, you reach 京都.', '90メートル先、京都に到着します。'],
+    ['In 90 meters, you reach Stop 2.', '90メートル先、経由地2に到着します。'],
+    [
+      'In 90 meters, you reach Return to start.',
+      '90メートル先、出発地に戻ります。',
+    ],
+    ['You are off the route.', 'ルートを外れました。'],
+    ['You have arrived.', '到着しました。'],
+  ])('speaks Japanese: %j', (text, own) => {
+    expect(translate(text, 'ja-JP')).toBe(own);
   });
 
   it.each([
@@ -266,6 +498,50 @@ describe('sunset ahead', () => {
     );
     expect(translate('Sunrise in 60 min', 'es')).toBe('El sol sale en 60 min');
   });
+  it('is said and shown in French', () => {
+    expect(translate('Sunset in 30 minutes.', 'fr-FR')).toBe(
+      'Le soleil se couche dans 30 minutes.',
+    );
+    expect(translate('Sunset in 1 minute.', 'fr-FR')).toBe(
+      'Le soleil se couche dans une minute.',
+    );
+    expect(translate('Sunrise in 60 min', 'fr-FR')).toBe(
+      'Lever du soleil dans 60\u00a0min',
+    );
+  });
+  it('is said and shown in German', () => {
+    expect(translate('Sunset in 30 minutes.', 'de-DE')).toBe(
+      'Die Sonne geht in 30 Minuten unter.',
+    );
+    expect(translate('Sunset in 1 minute.', 'de-DE')).toBe(
+      'Die Sonne geht in einer Minute unter.',
+    );
+    expect(translate('Sunrise in 60 min', 'de-DE')).toBe(
+      'Sonnenaufgang in 60\u00a0min',
+    );
+  });
+  it('is said and shown in Italian', () => {
+    expect(translate('Sunset in 30 minutes.', 'it-IT')).toBe(
+      'Il sole tramonta tra 30 minuti.',
+    );
+    expect(translate('Sunset in 1 minute.', 'it-IT')).toBe(
+      'Il sole tramonta tra un minuto.',
+    );
+    expect(translate('Sunrise in 60 min', 'it-IT')).toBe(
+      'Alba tra 60\u00a0min',
+    );
+  });
+  it('is said and shown in Dutch', () => {
+    expect(translate('Sunset in 30 minutes.', 'nl-NL')).toBe(
+      'De zon gaat over 30 minuten onder.',
+    );
+    expect(translate('Sunset in 1 minute.', 'nl-NL')).toBe(
+      'De zon gaat over een minuut onder.',
+    );
+    expect(translate('Sunrise in 60 min', 'nl-NL')).toBe(
+      'Zonsopkomst over 60\u00a0min',
+    );
+  });
 });
 
 describe('the variant the voice speaks', () => {
@@ -293,6 +569,15 @@ describe('the variant the voice speaks', () => {
     ['en-US', ['en-GB'], [{ lang: 'en-GB', localService: false }], 'en-US'],
   ] as const)('%s on a device in %j', (language, wanted, voices, spoken) => {
     expect(spokenLanguage(language, wanted, voices)).toBe(spoken);
+  });
+  it('is said and shown in Japanese', () => {
+    expect(translate('Sunset in 30 minutes.', 'ja-JP')).toBe(
+      'あと30分で日の入りです。',
+    );
+    expect(translate('Sunset in 1 minute.', 'ja-JP')).toBe(
+      'あと1分で日の入りです。',
+    );
+    expect(translate('Sunrise in 60 min', 'ja-JP')).toBe('日の出まで60分');
   });
   it('is said and shown in Simplified Chinese', () => {
     expect(translate('Sunset in 30 minutes.', 'zh-Hans')).toBe(

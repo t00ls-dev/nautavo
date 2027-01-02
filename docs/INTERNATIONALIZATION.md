@@ -4,18 +4,18 @@ How Nautavo has more than one language: where each decision lives, every point t
 
 ## Languages
 
-| Code      | Language            | State                                  |
-| --------- | ------------------- | -------------------------------------- |
-| `en-US`   | English (US)        | Shipped, the source and default        |
-| `pt-BR`   | Portuguese (Brazil) | Shipped                                |
-| `es`      | Spanish (neutral)   | Shipped                                |
-| `zh-Hans` | Simplified Chinese  | Shipped                                |
-| `zh-Hant` | Traditional Chinese | Shipped                                |
-| `de-DE`   | German              | Planned, not in the code until written |
-| `fr-FR`   | French              | Planned, not in the code until written |
-| `it-IT`   | Italian             | Planned, not in the code until written |
-| `nl-NL`   | Dutch               | Planned, not in the code until written |
-| `ja-JP`   | Japanese            | Planned, not in the code until written |
+| Code      | Language            | State                           |
+| --------- | ------------------- | ------------------------------- |
+| `en-US`   | English (US)        | Shipped, the source and default |
+| `pt-BR`   | Portuguese (Brazil) | Shipped                         |
+| `es`      | Spanish (neutral)   | Shipped                         |
+| `fr-FR`   | French              | Shipped                         |
+| `de-DE`   | German              | Shipped                         |
+| `it-IT`   | Italian             | Shipped                         |
+| `nl-NL`   | Dutch               | Shipped                         |
+| `ja-JP`   | Japanese            | Shipped                         |
+| `zh-Hans` | Simplified Chinese  | Shipped                         |
+| `zh-Hant` | Traditional Chinese | Shipped                         |
 
 `src/languages.ts` is the registry and the only place that lists languages. It imports nothing, so the app, the Worker, the build and the scripts share it. A language enters it only whole: never a partial translation, nor a code that nobody can choose yet.
 
@@ -32,6 +32,11 @@ How Nautavo has more than one language: where each decision lives, every point t
 ## Words and files
 
 - Spanish is neutral, for every country: it says "tú", and prefers the word most of them share (the glossary at the top of `src/translations/es/app.ts`). `es-MX`, `es-419` and `es-ES` on a device all open it.
+- French is the one of France, for every country: it says "vous", and a no-break space goes before `:`, `;`, `?` and `!` (`\u00a0` in the code, `&nbsp;` in the pages), but not in the titles `Nautavo: <subject>`. Its glossary is at the top of `src/translations/fr-FR/app.ts`. `fr-CA`, `fr-BE` and `fr-CH` on a device open it. The pages write a percentage with a no-break space (`8 %`); the app writes `8%`, as in every language.
+- German is the one of Germany, for every country: it says "du". Its glossary is at the top of `src/translations/de-DE/app.ts`. `de-AT` and `de-CH` on a device open it. The pages write a percentage with a no-break space (`8 %`); the app writes `8%`, as in every language.
+- Italian is the one of Italy, for every country: it says "tu". Its glossary is at the top of `src/translations/it-IT/app.ts`. `it-CH` on a device opens it.
+- Dutch is the one of the Netherlands, for every country: it says "je". Its glossary is at the top of `src/translations/nl-NL/app.ts`. `nl-BE` on a device opens it.
+- Japanese is in the polite form. Its glossary is at the top of `src/translations/ja-JP/app.ts`. What the code joins (a label and its value, a list, the end of a sentence) goes through `labelled`, `listed` and `ended` of `src/language.ts`, which know its marks.
 - Chinese has two variants, told apart by the script: Simplified (`zh-Hans`) and Traditional (`zh-Hant`), each with texts of its own. A device that names only a region opens the script of that region: `zh-CN` and `zh-SG` the first, `zh-TW`, `zh-HK` and `zh-MO` the second. The glossaries are at the top of their `app.ts`. The marks the code joins with are in `src/language.ts` (`labelled`, `listed`, `ended`, `space`).
 - `src/translations/<code>/app.ts` has the app's dictionary, by its English source: the exact texts, the patterns for texts with values, and the titles and descriptions of all pages. `home.ts` beside it has the home page's own, apart because the same English there may have another translation.
 - `src/dictionary.ts` is `translate`, `src/language.ts` the page's language, and `src/i18n.ts` what the code imports: with every dictionary for the build, the development server and the unit tests, and with none in the site's files (`wordsApart` in `config/app-files.ts`).

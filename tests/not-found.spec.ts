@@ -70,6 +70,11 @@ for (const { kept, device, query, shows, plan } of [
   { device: 'pt-BR', query: '', shows: 'pt-BR', plan: '/plan?lang=pt-BR' },
   { device: 'en-US', query: '', shows: 'en-US', plan: '/plan' },
   { device: 'es-MX', query: '', shows: 'es', plan: '/plan?lang=es' },
+  { device: 'fr-FR', query: '', shows: 'fr-FR', plan: '/plan?lang=fr-FR' },
+  { device: 'de-DE', query: '', shows: 'de-DE', plan: '/plan?lang=de-DE' },
+  { device: 'it-IT', query: '', shows: 'it-IT', plan: '/plan?lang=it-IT' },
+  { device: 'nl-NL', query: '', shows: 'nl-NL', plan: '/plan?lang=nl-NL' },
+  { device: 'ja-JP', query: '', shows: 'ja-JP', plan: '/plan?lang=ja-JP' },
   {
     device: 'zh-Hans',
     query: '',

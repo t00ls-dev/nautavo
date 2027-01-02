@@ -265,9 +265,9 @@ test('a route and the other parameters go through the areas and a reload in the 
     );
     if (area === 'help') await page.goBack();
   }
-  await expect
-    .poll(() => fields(page))
-    .toEqual(EDITED.points.map(({ name }) => name));
+  // The address and the language are the page's HTML's too; the names are not.
+  await taken(page);
+  expect(await fields(page)).toEqual(EDITED.points.map(({ name }) => name));
 });
 test('?lang=en is no other name of en-US: the language kept shows, with the other parameters', async ({
   page,
@@ -348,6 +348,11 @@ test('a language not there yet opens in English and is not offered', async ({
     'English (US)',
     'Português (Brasil)',
     'Español',
+    'Français',
+    'Deutsch',
+    'Italiano',
+    'Nederlands',
+    '日本語',
     '简体中文',
     '繁體中文',
   ]);
@@ -561,6 +566,11 @@ for (const language of languages)
         'en-US': 'Attention',
         'pt-BR': 'Atenção',
         es: 'Atención',
+        'fr-FR': 'Vigilance',
+        'de-DE': 'Achtung',
+        'it-IT': 'Attenzione',
+        'nl-NL': 'Let op',
+        'ja-JP': '注意',
         'zh-Hans': '注意事项',
         'zh-Hant': '注意事項',
       }[language],
@@ -640,6 +650,11 @@ for (const language of languages)
           'en-US': 'Create a route',
           'pt-BR': 'Criar uma rota',
           es: 'Crear una ruta',
+          'fr-FR': 'Créer un itinéraire',
+          'de-DE': 'Route erstellen',
+          'it-IT': 'Creare un percorso',
+          'nl-NL': 'Een route maken',
+          'ja-JP': 'ルートを作る',
           'zh-Hans': '创建路线',
           'zh-Hant': '建立路線',
         }[language],

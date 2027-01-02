@@ -7958,3 +7958,9 @@ body.route-shown #itinerary ul {
     background-color: GrayText;
   }
 }
+
+/* Japanese has no spaces: a title breaks between phrases, where the browser
+   can tell them, rather than within a word. */
+:lang(ja) :is(h1, h2, h3) {
+  word-break: auto-phrase;
+}

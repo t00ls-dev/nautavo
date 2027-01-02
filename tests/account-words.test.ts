@@ -82,6 +82,11 @@ describe("Sync now's note", () => {
         'Did not finish. Try again.',
         'Não terminou. Tente de novo.',
         'No terminó. Inténtalo de nuevo.',
+        'Non terminé. Réessayez.',
+        'Nicht abgeschlossen. Versuche es erneut.',
+        'Non completato. Riprova.',
+        'Niet voltooid. Probeer het opnieuw.',
+        '完了しませんでした。もう一度お試しください。',
         '未完成。请重试。',
         '未完成。請重試。',
       ],
@@ -89,6 +94,11 @@ describe("Sync now's note", () => {
         'Too many requests. Try later.',
         'Muitos pedidos. Tente depois.',
         'Demasiadas solicitudes. Inténtalo más tarde.',
+        'Trop de demandes. Réessayez plus tard.',
+        'Zu viele Anfragen. Versuche es später.',
+        'Troppe richieste. Riprova più tardi.',
+        'Te veel verzoeken. Probeer het later.',
+        'リクエストが多すぎます。しばらくしてからお試しください。',
         '请求过多。请稍后再试。',
         '請求過多。請稍後再試。',
       ],
@@ -96,6 +106,11 @@ describe("Sync now's note", () => {
         'Another tab was syncing',
         'Outra aba estava sincronizando',
         'Otra pestaña estaba sincronizando',
+        'Un autre onglet synchronisait',
+        'Ein anderer Tab hat synchronisiert',
+        "Un'altra scheda stava sincronizzando",
+        'Een ander tabblad was aan het synchroniseren',
+        '別のタブが同期していました',
         '另一个标签页刚才在同步',
         '另一個分頁剛才在同步',
       ],
@@ -103,13 +118,33 @@ describe("Sync now's note", () => {
         'Some changes not synced',
         'Há alterações não sincronizadas',
         'Hay cambios sin sincronizar',
+        'Modifications non synchronisées',
+        'Einige Änderungen nicht synchronisiert',
+        'Alcune modifiche non sincronizzate',
+        'Sommige wijzigingen niet gesynchroniseerd',
+        '一部の変更が同期されていません',
         '部分更改未同步',
         '部分變更未同步',
       ],
-    } satisfies Record<SyncReason, [string, string, string, string, string]>;
-    for (const [reason, [en, pt, es, zhHans, zhHant]] of Object.entries(
-      words,
-    )) {
+    } satisfies Record<
+      SyncReason,
+      [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+      ]
+    >;
+    for (const [
+      reason,
+      [en, pt, es, fr, de, it, nl, ja, zhHans, zhHant],
+    ] of Object.entries(words)) {
       const note = syncNote(
         account(EARLIER),
         ended(reason as SyncReason),
@@ -118,6 +153,11 @@ describe("Sync now's note", () => {
       expect(note).toBe(en);
       expect(translate(en, 'pt-BR')).toBe(pt);
       expect(translate(en, 'es')).toBe(es);
+      expect(translate(en, 'fr-FR')).toBe(fr);
+      expect(translate(en, 'de-DE')).toBe(de);
+      expect(translate(en, 'it-IT')).toBe(it);
+      expect(translate(en, 'nl-NL')).toBe(nl);
+      expect(translate(en, 'ja-JP')).toBe(ja);
       expect(translate(en, 'zh-Hans')).toBe(zhHans);
       expect(translate(en, 'zh-Hant')).toBe(zhHant);
     }
