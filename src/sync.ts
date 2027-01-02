@@ -13,8 +13,9 @@ import { onlineAttempt } from './offline';
 import {
   applyRechecked,
   applySynced,
-  bindSyncAccount,
+  bindDuringSync,
   confirmSent,
+  endSyncSession,
   libraryChanges,
   markSynced,
   nothingWaits,
@@ -24,7 +25,7 @@ import {
   readRoute,
   recordAnswers,
   recordSpace,
-  setSyncActive,
+  sameSignIn,
   syncAccount,
   type AbsentEntry,
   type LibraryRow,
@@ -151,43 +152,54 @@ export function batches<T extends { entry: SyncEntry }>(changes: T[]): T[][] {
   return groups;
 }
 
-/** Asks the account's sync route; an expired session turns syncing off. */
+/** Asks the account's sync route; an expired session turns syncing off,
+ * unless another sign-in took its place meanwhile. */
 async function call<T>(url: string, body?: string): Promise<T> {
+  const asked = await syncAccount();
   const response = await request(url, DEADLINE_MS, {
     session: true,
     noStore: true,
     ...(body !== undefined ? { body } : {}),
   });
-  if (response.status === 401) await setSyncActive(false);
+  if (response.status === 401) await endSyncSession(asked);
   if (!response.ok) throw new ServerError(response.status);
   return (await response.json()) as T;
 }
 
+/** The sign-in an exchange goes on with: a sign-out ends it, and nothing
+ * more is asked. */
+async function signedIn(): Promise<SyncAccount> {
+  const now = await syncAccount();
+  if (!now?.active) throw new Error('Signed out.');
+  return now;
+}
+
 /**
  * Reads and applies the account's changes since the device's cursor, and
- * gives the cursor it ended at. A page is applied only while the cursor is
- * where it started; a backup restored meanwhile sets it back to the start
- * (#441), and reading goes on from there, as it does from the start of
- * another account signed in to meanwhile, whose device a late page of the
- * earlier one never changes.
+ * gives the account as read, at the cursor it ended at. A page is applied
+ * only while the cursor is where it started; a backup restored meanwhile sets
+ * it back to the start (#441), and reading goes on from there, as it does
+ * from the start of another account signed in to meanwhile, whose device a
+ * late page of the earlier one never changes. A sign-out meanwhile ends the
+ * exchange.
  */
-async function pull(): Promise<string> {
-  let account = await syncAccount();
-  let cursor = account?.cursor ?? '';
+async function pull(): Promise<SyncAccount> {
+  let account = await signedIn();
+  let cursor = account.cursor;
   for (;;) {
     const page = await call<SyncPage>(
       `${SYNC_PATH}?after=${encodeURIComponent(cursor)}`,
     );
-    if (page.account !== account?.account) {
-      const now = await syncAccount();
-      // Signed out meanwhile: a late answer must not sign in again.
-      if (!now?.active) throw new Error('Signed out.');
-      if (now.account !== account?.account && now.account !== page.account) {
-        account = now;
-        cursor = now.cursor;
+    if (page.account !== account.account) {
+      const bound = await bindDuringSync(page.account, account);
+      // Signed in again meanwhile: a late answer binds nothing, and reading
+      // goes on from where that sign-in is.
+      if (!bound) {
+        account = await signedIn();
+        cursor = account.cursor;
         continue;
       }
-      account = await bindSyncAccount(page.account);
+      account = bound;
       // Another account than before: read it from the start.
       if (cursor !== account.cursor) {
         cursor = account.cursor;
@@ -200,16 +212,16 @@ async function pull(): Promise<string> {
       page.cursor,
       page.account,
     );
-    account = await syncAccount();
-    const kept = account?.cursor ?? '';
-    if (account?.account !== page.account || kept !== page.cursor) {
+    account = await signedIn();
+    const kept = account.cursor;
+    if (account.account !== page.account || kept !== page.cursor) {
       cursor = kept;
       continue;
     }
     cursor = page.cursor;
     if (!page.more) {
       await keepSpace(page.account, page.space);
-      return cursor;
+      return account;
     }
   }
 }
@@ -257,14 +269,16 @@ let rechecked = false;
  * Reads again the pages of the entries that did not read, a few a page
  * load; the cursor stays where it is. A page that fails ends them for this
  * page load, its entries still unread, and passes the turn to the next, so
- * the sends go on; an ended session or another account stops the exchange.
+ * the sends go on; an ended session, a sign-out or another account's page
+ * stops the exchange, and another sign-in meanwhile only these reads.
  */
 async function recheck(): Promise<void> {
   if (rechecked) return;
   rechecked = true;
-  const account = await syncAccount();
-  if (!account?.account || !account.unread?.length) return;
+  const account = await signedIn();
+  if (!account.account || !account.unread?.length) return;
   for (const from of rechecks(account.unread, account.recheckAfter)) {
+    if (!sameSignIn(await signedIn(), account)) return;
     let page: SyncPage;
     try {
       page = await call<SyncPage>(
@@ -358,22 +372,23 @@ const keptHere = (
 
 /**
  * Sends the entries changed here and notes those the account did not take,
- * when the device's cursor is still `read`, where the last read ended; says
+ * when the device's cursor is still where the last read ended (`read`); says
  * whether it sent them, or the account had a newer copy of any (`stale`),
  * which the next read brings, or the cursor moved (`moved`): a backup
  * restored since then, whose entries are sent only once the account has
- * been read again (#441).
+ * been read again (#441), or another sign-in, whose account is read first.
+ * A sign-out meanwhile ends the exchange, and nothing more is sent.
  */
-async function push(read: string): Promise<'sent' | 'stale' | 'moved'> {
+async function push(read: SyncAccount): Promise<'sent' | 'stale' | 'moved'> {
   const refused: OnlyHere[] = [];
   const notThere: AbsentEntry[] = [];
-  const known = await syncAccount();
-  const unread = known?.unread ?? [];
+  const known = await signedIn();
+  const unread = known.unread ?? [];
   // What the account answered for each entry, kept for the account it
   // came from (`recordAnswers`), so the list shows it on a later page too.
   const answers: SyncAnswer[] = [];
   const keep = async () => {
-    if (known?.account && answers.length)
+    if (known.account && answers.length)
       await recordAnswers(
         known.account,
         answers.splice(0),
@@ -381,7 +396,8 @@ async function push(read: string): Promise<'sent' | 'stale' | 'moved'> {
       );
   };
   const { cursor, pending } = await pendingEntries();
-  if (cursor !== read) return 'moved';
+  // Another sign-in may have the same cursor: an account read from the start.
+  if (cursor !== read.cursor || !sameSignIn(known, read)) return 'moved';
   const sending = pending
     // A copy older than the account's unread one would only come back stale.
     .filter(
@@ -412,6 +428,7 @@ async function push(read: string): Promise<'sent' | 'stale' | 'moved'> {
   await keep();
   let stale = false;
   for (const batch of batches(sending)) {
+    if (!sameSignIn(await signedIn(), known)) return 'moved';
     const { results, space } = await call<SyncReply>(
       SYNC_PATH,
       JSON.stringify({ changes: batch.map(({ entry }) => entry) }),
@@ -456,10 +473,10 @@ async function push(read: string): Promise<'sent' | 'stale' | 'moved'> {
           ]
         : [];
     });
-    await confirmSent(kept, known?.account);
+    await confirmSent(kept, known.account);
     await keep();
     // The account's space once this request's writes were done.
-    if (known?.account) await keepSpace(known.account, space);
+    if (known.account) await keepSpace(known.account, space);
   }
   onlyHere = refused;
   absent = notThere;
@@ -535,17 +552,19 @@ async function syncOnce(requested: boolean): Promise<void> {
     await settle(account, 'failed');
     return;
   }
+  /** The sign-in whose account the exchange last read. */
+  let served = account;
   const exchange = async (): Promise<undefined> => {
     exchanged = true;
     // What waits is read after this: a change made later has its own sync.
     if (requested) clearTimeout(settling);
     setSyncing(true);
-    let read = await pull();
+    served = await pull();
     await recheck();
     for (;;) {
-      const sent = await push(read);
+      const sent = await push(served);
       if (sent === 'sent') return;
-      read = await pull();
+      served = await pull();
       if (sent === 'stale') return;
     }
   };
@@ -561,6 +580,10 @@ async function syncOnce(requested: boolean): Promise<void> {
   );
   lastSync = Date.now();
   await settle(account, failure);
+  // A sign-in made since, whose account it did not read, has a sync of its
+  // own: one made in another tab left it to this page.
+  const now = await syncAccount().catch(() => undefined);
+  if (now?.active && signInOf(now) !== signInOf(served)) again = true;
 }
 
 /** Syncs, and once more for each time it was asked for meanwhile. */
@@ -589,10 +612,11 @@ export function syncNow(): Promise<void> {
 /** When Sync now was last pressed, whatever came of it. */
 let pressed = 0;
 /**
- * The sync a press of Sync now asks for, one exchange at most, and its end;
- * null when the press asks for nothing: while this page is at a sync, or as
- * the same press again (a double tap, Enter held down). Offline it ends at
- * once. It leaves nothing to be done later in any case.
+ * The sync a press of Sync now asks for, one exchange at most (and one for a
+ * sign-in made during it, whose account it did not read), and its end; null
+ * when the press asks for nothing: while this page is at a sync, or as the
+ * same press again (a double tap, Enter held down). Offline it ends at once.
+ * It leaves nothing to be done later in any case.
  */
 export function requestSync(): Promise<void> | null {
   const now = Date.now();
