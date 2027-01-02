@@ -4,21 +4,45 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page and those of the months before it (`src/articles/changelog/` and its neighbors) show only the new features and improvements among them that matter most to who uses the site, in short words, in each language of the site (`docs/INTERFACE.md`, What the public site says). This file keeps the complete record.
 
+## 2027-01-02
+
+### Added
+
+- Nautavo is in French too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Français, and a device in French opens in it by itself; its addresses end in `?lang=fr-FR`. Units go on following the device, not the language.
+- Nautavo is in German too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Deutsch, and a device in German opens in it by itself; its addresses end in `?lang=de-DE`. Units go on following the device, not the language.
+- Nautavo is in Italian too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Italiano, and a device in Italian opens in it by itself; its addresses end in `?lang=it-IT`. Units go on following the device, not the language.
+- Nautavo is in Dutch too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Nederlands, and a device in Dutch opens in it by itself; its addresses end in `?lang=nl-NL`. The map of a device in the Netherlands opens there when no other place is known. Units go on following the device, not the language.
+- Nautavo is in Japanese too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as 日本語, and a device in Japanese opens in it by itself; its addresses end in `?lang=ja-JP`. Units go on following the device, not the language.
+- Nautavo is in Simplified Chinese too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as 简体中文, and a device in Simplified Chinese opens in it by itself; its addresses end in `?lang=zh-Hans`. Units go on following the device, not the language.
+- Nautavo is in Traditional Chinese too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as 繁體中文, and a device in Traditional Chinese opens in it by itself; its addresses end in `?lang=zh-Hant`. In any language, the map opens over Hong Kong, Macau or Taiwan on a device there. Units go on following the device, not the language.
+- Nautavo is in Thai too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as ไทย, and a device in Thai opens in it by itself; its addresses end in `?lang=th-TH`. Units go on following the device, not the language.
+- Nautavo is in Russian too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Русский, and a device in Russian opens in it by itself; its addresses end in `?lang=ru-RU`. Units go on following the device, not the language.
+- Nautavo is in Korean too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as 한국어, and a device in Korean opens in it by itself; its addresses end in `?lang=ko-KR`. Units go on following the device, not the language.
+
+### Changed
+
+- Settings lists the languages as English (US), Português (Brasil), Español, Français, Deutsch, Italiano, Nederlands, 日本語, 简体中文, 繁體中文, ไทย, Русский and 한국어. The voice directions use the variant of your device where it has a voice for it, such as British English, and the texts stay as they are.
+
+### Fixed
+
+- A weather card chosen while the map is still loading shows its place and gives it the focus once the map is there, unless something else was used since.
+- In a TCX or FIT file, the name of a stop too long for the format keeps the number it ends in, such as 12 in Roadside viewpoint 12, so stops with the same words stay apart.
+- Signing out right as the first sync is answered stays signed out: a late answer no longer shows the account again on the device.
+
 ## 2027-01-01
 
 ### Added
 
 - Nautavo is in Spanish too, neutral for every country: the whole app, its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Español, and a device in Spanish opens in it by itself; its addresses end in `?lang=es`. Units go on following the device, not the language.
-- Nautavo is in Korean too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as 한국어, and a device in Korean opens in it by itself; its addresses end in `?lang=ko-KR`. Units go on following the device, not the language.
 
 ### Changed
 
-- Settings lists the languages as English (US), Português (Brasil) and Español. The voice directions use the variant of your device where it has a voice for it, such as British English, and the texts stay as they are.
 - The home page and the pages of text now come whole in the language of their address, and in that one alone: `help?lang=pt-BR` is in Portuguese from its first byte, title and description included, also without JavaScript, and its links keep the language. Each is about half its earlier size. An address without `?lang=` is in English and changes to your language as before. Without JavaScript, the earlier address of a text in Portuguese (`help#help-pt`) shows a line in Portuguese with the way to it.
 
 ### Fixed
 
 - In Portuguese, a stop without a name in an imported file is now called Parada, as a stop, and no longer Parar.
+- On the map, a control of an open popup that takes the keyboard's focus out of sight, as its Close button could after the map moved to a mark, comes into view.
 
 ## 2026-12-31
 

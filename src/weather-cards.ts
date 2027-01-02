@@ -9,8 +9,10 @@ import {
   distanceLabel,
   MISSING,
   precipitationLabel,
+  splitUnit,
   temperatureLabel,
   withUnit,
+  unitName,
 } from './units';
 import {
   nearestHour,
@@ -128,7 +130,7 @@ function range(
   const low = Math.min(...known),
     high = Math.max(...known);
   const top = label(high);
-  return label(low) === top ? top : `${label(low).split(/\s/)[0]}–${top}`;
+  return label(low) === top ? top : `${splitUnit(label(low))[0]}–${top}`;
 }
 
 /**
@@ -348,7 +350,7 @@ export function weatherCards(
           hour.wind === null
             ? MISSING
             : speedNumber(hour.wind, hour.wind < 100 ? 1 : 0),
-        unit: speedUnit,
+        unit: unitName(speedUnit),
         // The speed drawn on it first, so voice control finds it.
         label: `${markSpeed === null ? '' : `${markSpeed} · `}${labelled(t('View weather'), when)} · ${place} · ${sky} · ${t(windText([hour.wind], relation))}${flow ? ` · ${t('Wind toward')}${space()}${t(flow.compass)}` : ''}`,
         item: {

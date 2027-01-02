@@ -7959,6 +7959,19 @@ body.route-shown #itinerary ul {
   }
 }
 
+/* Japanese has no spaces: a title breaks between phrases, where the browser
+   can tell them, rather than within a word. */
+:lang(ja) :is(h1, h2, h3) {
+  word-break: auto-phrase;
+}
+
+/* Russian has the longest names of the bar: smaller where it is narrowest. */
+@media (max-width: 339px) {
+  :lang(ru) .app-nav .button-label {
+    font-size: 11px;
+  }
+}
+
 /* Korean has spaces between words: a line breaks there, not within one. */
 :lang(ko) body {
   word-break: keep-all;

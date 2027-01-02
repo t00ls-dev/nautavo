@@ -834,6 +834,27 @@ footer li a:hover {
   }
 }
 
+/* Japanese has no spaces: a title breaks between phrases, where the browser
+   can tell them, rather than within a word. */
+:lang(ja) :is(h1, h2, h3) {
+  word-break: auto-phrase;
+}
+
+/* Thai has marks above and below its letters: lines apart enough for both. */
+:lang(th) :is(.hero h1, h2) {
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+/* Russian has long words, which at twice the text size leave the narrowest
+   screens: they break there. */
+@media (max-width: 390px) {
+  :lang(ru) body {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+}
+
 /* Korean has spaces between words: a line breaks there, not within one. */
 :lang(ko) body {
   word-break: keep-all;

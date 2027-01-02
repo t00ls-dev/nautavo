@@ -13,7 +13,7 @@ import {
   speedNotches,
   speedToKmh,
 } from '../../travel-time';
-import { distanceLabel, withUnit } from '../../units';
+import { distanceLabel, withUnit, unitName } from '../../units';
 import { Icon } from '../Icon';
 import { analyses, device, planner } from '../sessions';
 import { useNativeChange } from '../use-native-change';
@@ -105,7 +105,7 @@ function Speed() {
         <output id="average-speed-value" htmlFor="average-speed">
           {value}
         </output>
-        <span id="speed-unit">{unit}</span>
+        <span id="speed-unit">{unitName(unit)}</span>
       </div>
       <p id="speed-range" className="hint">
         {withUnit(`1–${max}`, unit)}

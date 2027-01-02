@@ -24,6 +24,15 @@ const PLACES: Record<Language, string[]> = {
   'en-US': ['Plan', 'Saved', 'My account', 'Settings'],
   'pt-BR': ['Planejar', 'Salvos', 'Minha conta', 'Ajustes'],
   es: ['Planificar', 'Guardados', 'Mi cuenta', 'Ajustes'],
+  'fr-FR': ['Planifier', 'Enregistrés', 'Mon compte', 'Réglages'],
+  'de-DE': ['Planen', 'Gespeichert', 'Mein Konto', 'Einstellungen'],
+  'it-IT': ['Pianifica', 'Salvati', 'Account', 'Impostazioni'],
+  'nl-NL': ['Plannen', 'Opgeslagen', 'Mijn account', 'Instellingen'],
+  'ja-JP': ['計画', '保存済み', 'アカウント', '設定'],
+  'zh-Hans': ['规划', '已保存', '我的账户', '设置'],
+  'zh-Hant': ['規劃', '已儲存', '我的帳號', '設定'],
+  'th-TH': ['วางแผน', 'ที่บันทึกไว้', 'บัญชีของฉัน', 'การตั้งค่า'],
+  'ru-RU': ['Маршрут', 'Сохранённое', 'Мой аккаунт', 'Настройки'],
   'ko-KR': ['계획', '저장됨', '내 계정', '설정'],
 };
 /** The pages of text beside them, in the rail or behind More. */
@@ -31,12 +40,30 @@ const TEXT_PLACES: Record<Language, string[]> = {
   'en-US': ['Help', "What's new"],
   'pt-BR': ['Ajuda', 'Novidades'],
   es: ['Ayuda', 'Novedades'],
+  'fr-FR': ['Aide', 'Nouveautés'],
+  'de-DE': ['Hilfe', 'Neuigkeiten'],
+  'it-IT': ['Guida', 'Novità'],
+  'nl-NL': ['Help', 'Nieuws'],
+  'ja-JP': ['ヘルプ', '新着情報'],
+  'zh-Hans': ['帮助', '新功能'],
+  'zh-Hant': ['說明', '新功能'],
+  'th-TH': ['ความช่วยเหลือ', 'มีอะไรใหม่'],
+  'ru-RU': ['Справка', 'Что нового'],
   'ko-KR': ['도움말', '새로운 기능'],
 };
 const MORE: Record<Language, string> = {
   'en-US': 'More',
   'pt-BR': 'Mais',
   es: 'Más',
+  'fr-FR': 'Plus',
+  'de-DE': 'Mehr',
+  'it-IT': 'Altro',
+  'nl-NL': 'Meer',
+  'ja-JP': 'その他',
+  'zh-Hans': '更多',
+  'zh-Hant': '更多',
+  'th-TH': 'เพิ่มเติม',
+  'ru-RU': 'Ещё',
   'ko-KR': '더보기',
 };
 
@@ -432,7 +459,19 @@ const exploreBar = (page: Page) =>
 async function elementsOf(page: Page, role: 'navigation' | 'group') {
   const named =
     role === 'navigation'
-      ? ['Main', 'Principal', '주 메뉴']
+      ? [
+          'Main',
+          'Principal',
+          'Principale',
+          'Hauptnavigation',
+          'Hoofdnavigatie',
+          'メイン',
+          '主导航',
+          '主選單',
+          'เมนูหลัก',
+          'Основное меню',
+          '주 메뉴',
+        ]
       : Object.values(MORE);
   const session = await page.context().newCDPSession(page);
   const { nodes } = await session.send('Accessibility.getFullAXTree');

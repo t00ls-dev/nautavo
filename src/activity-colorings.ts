@@ -11,7 +11,7 @@ import type { Coloring } from './route-overlays';
 import type { Range } from './route-slices';
 import { speedFromKmh } from './travel-time';
 import { distanceUnits } from './unit-preferences';
-import { withUnit } from './units';
+import { withUnit, unitName } from './units';
 
 /**
  * Route colorings of a recorded activity (#156): speed, heart rate and
@@ -109,7 +109,7 @@ export function activityZones(
     series,
     limits: zoneLimits(series, movingPoints(activity)),
     label: source.label,
-    unit: source.unit(),
+    unit: unitName(source.unit()),
   };
 }
 
@@ -175,7 +175,7 @@ export function activityColorings(deps: {
     get scale() {
       return {
         start: source.icon,
-        unit: source.unit(),
+        unit: unitName(source.unit()),
         limits: (drawn(source)?.limits ?? []).map(number),
       };
     },

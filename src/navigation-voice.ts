@@ -5,7 +5,7 @@ import {
   type NavigationManeuver,
   type NavigationReadout,
 } from './navigation';
-import type { DistanceUnits } from './units';
+import { type DistanceUnits, splitUnit, unitName } from './units';
 
 /**
  * Spoken announcements while navigating (#190): what to say and when, as
@@ -42,8 +42,13 @@ export function spokenDistance(
   locale: string,
 ): string {
   const label = navigationDistanceLabel(meters, units, locale);
-  const [value, unit] = label.split(/\s/);
-  const word = { m: 'meters', km: 'kilometers', ft: 'feet', mi: 'miles' }[unit];
+  const [value, unit] = splitUnit(label);
+  const word = {
+    [unitName('m')]: 'meters',
+    [unitName('km')]: 'kilometers',
+    [unitName('ft')]: 'feet',
+    [unitName('mi')]: 'miles',
+  }[unit];
   return word ? `${value} ${word}` : label;
 }
 

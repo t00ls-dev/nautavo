@@ -1,0 +1,231 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="it-IT" id="compare-it">
+  <h1>Pianificatori di percorsi a confronto</h1>
+  <p>
+    Nautavo, Komoot, Strava, Ride with GPS e Plotaroute pianificano tutti
+    percorsi su una mappa, ma ognuno è costruito intorno a qualcosa di diverso.
+    Nautavo è fatto per pianificare: funziona nel browser, mostra il meteo
+    all'ora in cui passi da ogni luogo e ti dà il percorso in file GPX, TCX e
+    FIT o in un libretto stampato. La tabella mette a confronto i cinque, e le
+    sezioni qui sotto dicono a cosa è adatto ciascuno. Per imparare a usare
+    Nautavo, consulta la <a href="./help" data-page-link>guida</a>.
+  </p>
+  <h2>Tabella di confronto</h2>
+  <div
+    class="compare-table"
+    tabindex="0"
+    role="region"
+    aria-label="Pianificatori di percorsi a confronto"
+  >
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Funzione</th>
+          <th scope="col">Nautavo</th>
+          <th scope="col">Komoot</th>
+          <th scope="col">Strava</th>
+          <th scope="col">Ride with GPS</th>
+          <th scope="col">Plotaroute</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Meteo lungo il percorso</th>
+          <td>Previsioni all'ora in cui passi da ogni luogo</td>
+          <td>Sì</td>
+          <td></td>
+          <td>Previsioni del vento e avvisi</td>
+          <td>Previsioni per un luogo</td>
+        </tr>
+        <tr>
+          <th scope="row">Esportazione di file</th>
+          <td>
+            Traccia GPX completa, percorsi TCX e FIT con le svolte quando
+            disponibili
+          </td>
+          <td>GPX</td>
+          <td>GPX, TCX</td>
+          <td>GPX, percorsi TCX e FIT, KML, CSV</td>
+          <td>GPX, TCX, KML</td>
+        </tr>
+        <tr>
+          <th scope="row">Stampa</th>
+          <td>
+            Libretto PDF con la mappa e, quando disponibili, profilo, svolte e
+            meteo
+          </td>
+          <td></td>
+          <td></td>
+          <td>Mappe PDF e fogli di indicazioni</td>
+          <td>Guide del percorso</td>
+        </tr>
+        <tr>
+          <th scope="row">Dove funziona</th>
+          <td>Qualsiasi browser, niente da installare</td>
+          <td>App e sito web</td>
+          <td>App e sito web</td>
+          <td>App e sito web</td>
+          <td>Sito web e app per telefono</td>
+        </tr>
+        <tr>
+          <th scope="row">Importazione di file</th>
+          <td>GPX, FIT, TCX, allineati alle strade quando lo chiedi</td>
+          <td>GPX, FIT, TCX</td>
+          <td>GPX</td>
+          <td>GPX, FIT, TCX, KML, KMZ</td>
+          <td>GPX, FIT, TCX, KML</td>
+        </tr>
+        <tr>
+          <th scope="row">Dettagli delle strade</th>
+          <td>Fondo, ponti, gallerie, traghetti e pedaggi</td>
+          <td>Tipi di via e di fondo</td>
+          <td>Preferenza tra asfalto e sterrato</td>
+          <td>Tipi di fondo</td>
+          <td>Fondo stradale</td>
+        </tr>
+        <tr>
+          <th scope="row">Profilo altimetrico</th>
+          <td>Sì, con le salite</td>
+          <td>Sì</td>
+          <td></td>
+          <td>Sì</td>
+          <td>Sì</td>
+        </tr>
+        <tr>
+          <th scope="row">Pianificazione del percorso</th>
+          <td>
+            Su strada, con Preferisci le strade principali ed Evita le strade
+            non asfaltate
+          </td>
+          <td>Per sport</td>
+          <td>Per sport, su asfalto o sterrato</td>
+          <td>Per il ciclismo, in base al fondo</td>
+          <td>Camminata, corsa e bici</td>
+        </tr>
+        <tr>
+          <th scope="row">Navigazione vocale</th>
+          <td>Sperimentale, nel browser</td>
+          <td>Sì</td>
+          <td>Corse, camminate ed escursioni</td>
+          <td>Sì</td>
+          <td>Sì, in beta</td>
+        </tr>
+        <tr>
+          <th scope="row">Mappe offline</th>
+          <td>No</td>
+          <td>Sì</td>
+          <td>Percorsi offline</td>
+          <td>Sì</td>
+          <td></td>
+        </tr>
+        <tr>
+          <th scope="row">Comunità</th>
+          <td>No</td>
+          <td>Highlight</td>
+          <td>Segmenti, percorsi della comunità</td>
+          <td>Club, raccolta di percorsi</td>
+          <td>Club, forum, percorsi pubblici</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Dove Nautavo si distingue</h2>
+  <ul>
+    <li>
+      Il meteo all'ora in cui passi da ogni luogo, in base alla partenza e alla
+      velocità media che imposti.
+    </li>
+    <li>
+      La traccia completa in GPX, più percorsi TCX e FIT con un punto di avviso
+      a ogni svolta.
+    </li>
+    <li>
+      Un libretto PDF stampato con la mappa, il profilo, le indicazioni passo
+      per passo e il meteo.
+    </li>
+    <li>
+      Niente da installare: funziona nel browser su qualsiasi telefono o
+      computer.
+    </li>
+    <li>
+      Importazione di GPX, FIT e TCX, con la traccia importata allineata alle
+      strade quando lo chiedi.
+    </li>
+    <li>
+      Il fondo stradale, e i ponti, le gallerie, i traghetti, i pedaggi e i
+      valichi di confine del percorso.
+    </li>
+    <li>
+      Attività registrate da rivedere con velocità, frequenza cardiaca, cadenza
+      e potenza.
+    </li>
+    <li>Percorsi condivisi con un link.</li>
+  </ul>
+  <p>
+    Non ha mappe offline né una comunità, e la sua navigazione è sperimentale.
+    Vedi
+    <a href="./komoot-alternative" data-page-link
+      >Nautavo e Komoot a confronto</a
+    >.
+  </p>
+  <h2>Komoot</h2>
+  <p>
+    Un'app per attività all'aperto per iOS e Android, con un sito web per
+    pianificare. Pianifica per sport, mostra i tipi di via e di fondo, il
+    profilo altimetrico e il meteo lungo il percorso, e offre la navigazione
+    vocale con mappe offline. La sua comunità condivide gli Highlight. Importa
+    GPX, FIT e TCX ed esporta in GPX, solo la linea del percorso.
+  </p>
+  <h2>Strava</h2>
+  <p>
+    Una piattaforma di allenamento e social con un editor di percorsi sul sito e
+    nell'app. L'editor pianifica per sport, segue strade popolari o dirette,
+    privilegia asfalto o sterrato e mostra la mappa di calore e i segmenti. Crea
+    percorsi da file GPX ed esporta in GPX e TCX. La navigazione audio passo per
+    passo copre corse, camminate ed escursioni, e i percorsi si possono salvare
+    per l'uso offline.
+  </p>
+  <h2>Ride with GPS e Plotaroute</h2>
+  <p>
+    Ride with GPS è fatto per il ciclismo. Il suo pianificatore mostra i tipi di
+    fondo e il profilo altimetrico, genera fogli di indicazioni, stampa mappe
+    PDF ed esporta percorsi TCX e FIT. La sua app ha navigazione vocale e mappe
+    offline, e Route Conditions mostra previsioni del vento e avvisi meteo per
+    un percorso. I club condividono una raccolta di percorsi.
+  </p>
+  <p>
+    Plotaroute è un sito web per percorsi a piedi, di corsa e in bici, con molti
+    strumenti di modifica, fondo stradale, statistiche di altitudine e guide del
+    percorso da stampare. La sua app per telefono segue un percorso con
+    navigazione vocale in beta, e i suoi club e forum condividono percorsi
+    pubblici.
+  </p>
+  <h2>Come scegliere</h2>
+  <ul>
+    <li>
+      Per pianificare nel browser, vedere meteo, altitudine, fondo e
+      attraversamenti lungo il percorso e portarlo con te come file, stampa o
+      link: Nautavo.
+    </li>
+    <li>
+      Per navigare con la voce e le mappe offline sul telefono: Komoot o Ride
+      with GPS.
+    </li>
+    <li>Per allenarti e seguire un feed social: Strava.</li>
+    <li>
+      Per tanti strumenti di modifica dei percorsi su un sito web: Plotaroute.
+    </li>
+  </ul>
+  <h2>Come abbiamo confrontato</h2>
+  <p>
+    Ogni funzione è stata verificata sul sito ufficiale e nelle pagine di aiuto
+    del servizio a dicembre 2026. Le funzioni cambiano, quindi controlla il
+    servizio stesso prima di scegliere. Questo confronto è scritto da Nautavo.
+  </p>
+  <h2>Domande frequenti</h2>
+  <Faq questions={faq['it-IT']} />
+</article>

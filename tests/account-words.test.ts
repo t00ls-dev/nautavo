@@ -5,6 +5,7 @@ import {
   syncedLine,
   syncNote,
 } from '../src/account-words';
+import { emailLanguage } from '../src/account-email';
 import { translate } from '../src/i18n';
 import type { SyncAccount } from '../src/saved-routes';
 import type { SyncOutcome, SyncReason } from '../src/sync';
@@ -33,6 +34,13 @@ beforeAll(() => {
 });
 afterAll(() => {
   vi.useRealTimers();
+});
+
+it.each([
+  ['zh-TW,zh;q=0.9', 'zh-Hant'],
+  ['zh-CN,zh;q=0.9', 'zh-Hans'],
+])('writes the emails of a browser in %s in %s', (asked, language) => {
+  expect(emailLanguage(asked)).toBe(language);
 });
 
 describe("the sync's line", () => {
@@ -74,28 +82,84 @@ describe("Sync now's note", () => {
         'Did not finish. Try again.',
         'Não terminou. Tente de novo.',
         'No terminó. Inténtalo de nuevo.',
+        'Non terminé. Réessayez.',
+        'Nicht abgeschlossen. Versuche es erneut.',
+        'Non completato. Riprova.',
+        'Niet voltooid. Probeer het opnieuw.',
+        '完了しませんでした。もう一度お試しください。',
+        '未完成。请重试。',
+        '未完成。請重試。',
+        'ทำไม่เสร็จ ลองอีกครั้ง',
+        'Не завершено. Повторите попытку.',
         '완료하지 못했습니다. 다시 시도하세요.',
       ],
       limited: [
         'Too many requests. Try later.',
         'Muitos pedidos. Tente depois.',
         'Demasiadas solicitudes. Inténtalo más tarde.',
+        'Trop de demandes. Réessayez plus tard.',
+        'Zu viele Anfragen. Versuche es später.',
+        'Troppe richieste. Riprova più tardi.',
+        'Te veel verzoeken. Probeer het later.',
+        'リクエストが多すぎます。しばらくしてからお試しください。',
+        '请求过多。请稍后再试。',
+        '請求過多。請稍後再試。',
+        'คำขอมากเกินไป ลองใหม่ภายหลัง',
+        'Слишком много запросов. Повторите позже.',
         '요청이 너무 많습니다. 나중에 시도하세요.',
       ],
       'other-tab': [
         'Another tab was syncing',
         'Outra aba estava sincronizando',
         'Otra pestaña estaba sincronizando',
+        'Un autre onglet synchronisait',
+        'Ein anderer Tab hat synchronisiert',
+        "Un'altra scheda stava sincronizzando",
+        'Een ander tabblad was aan het synchroniseren',
+        '別のタブが同期していました',
+        '另一个标签页刚才在同步',
+        '另一個分頁剛才在同步',
+        'แท็บอื่นกำลังซิงค์อยู่',
+        'Синхронизация шла в другой вкладке',
         '다른 탭에서 동기화하고 있었습니다',
       ],
       changes: [
         'Some changes not synced',
         'Há alterações não sincronizadas',
         'Hay cambios sin sincronizar',
+        'Modifications non synchronisées',
+        'Einige Änderungen nicht synchronisiert',
+        'Alcune modifiche non sincronizzate',
+        'Sommige wijzigingen niet gesynchroniseerd',
+        '一部の変更が同期されていません',
+        '部分更改未同步',
+        '部分變更未同步',
+        'การเปลี่ยนแปลงบางส่วนยังไม่ซิงค์',
+        'Не все изменения синхронизированы',
         '일부 변경 사항이 동기화되지 않음',
       ],
-    } satisfies Record<SyncReason, [string, string, string, string]>;
-    for (const [reason, [en, pt, es, ko]] of Object.entries(words)) {
+    } satisfies Record<
+      SyncReason,
+      [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+      ]
+    >;
+    for (const [
+      reason,
+      [en, pt, es, fr, de, it, nl, ja, zhHans, zhHant, th, ru, ko],
+    ] of Object.entries(words)) {
       const note = syncNote(
         account(EARLIER),
         ended(reason as SyncReason),
@@ -104,6 +168,15 @@ describe("Sync now's note", () => {
       expect(note).toBe(en);
       expect(translate(en, 'pt-BR')).toBe(pt);
       expect(translate(en, 'es')).toBe(es);
+      expect(translate(en, 'fr-FR')).toBe(fr);
+      expect(translate(en, 'de-DE')).toBe(de);
+      expect(translate(en, 'it-IT')).toBe(it);
+      expect(translate(en, 'nl-NL')).toBe(nl);
+      expect(translate(en, 'ja-JP')).toBe(ja);
+      expect(translate(en, 'zh-Hans')).toBe(zhHans);
+      expect(translate(en, 'zh-Hant')).toBe(zhHant);
+      expect(translate(en, 'th-TH')).toBe(th);
+      expect(translate(en, 'ru-RU')).toBe(ru);
       expect(translate(en, 'ko-KR')).toBe(ko);
     }
   });
