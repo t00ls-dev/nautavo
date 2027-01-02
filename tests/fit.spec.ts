@@ -11,6 +11,7 @@ import { dictionary as zhHans } from '../src/translations/zh-Hans/app';
 import { dictionary as zhHant } from '../src/translations/zh-Hant/app';
 import { dictionary as th } from '../src/translations/th-TH/app';
 import { dictionary as ru } from '../src/translations/ru-RU/app';
+import { dictionary as ko } from '../src/translations/ko-KR/app';
 import { closeDevices } from './account-browser';
 import { resetAccounts, startAccounts, stopAccounts } from './account-harness';
 import { accountWalk, WALKS, type Screen, type View } from './screens';
@@ -32,6 +33,7 @@ const WORDS = {
   'zh-Hant': zhHant,
   'th-TH': th,
   'ru-RU': ru,
+  'ko-KR': ko,
 } satisfies Partial<Record<TranslatedLanguage, Words>>;
 type Looked = keyof typeof WORDS;
 for (const language of Object.keys(WORDS) as Looked[])
@@ -142,6 +144,8 @@ for (const view of [
   { width: 1280, height: 800, language: 'th-TH' },
   { width: 320, height: 568, language: 'ru-RU' },
   { width: 1280, height: 800, language: 'ru-RU' },
+  { width: 320, height: 568, language: 'ko-KR' },
+  { width: 1280, height: 800, language: 'ko-KR' },
 ] satisfies View[]) {
   const where = `at ${view.width} px (${view.language})`;
   test.describe(() => {

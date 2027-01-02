@@ -309,6 +309,13 @@ describe('names cut for a device', () => {
     ]);
   });
 
+  it('measures a decomposed name as it is once composed', () => {
+    const stops = ['한글정류장 12', 'Café Açaí 2'];
+    const composed = names(stops);
+    expect(composed.tcx).toEqual(['한글정류장 12', 'Café Aça 2']);
+    expect(names(stops.map((name) => name.normalize('NFD')))).toEqual(composed);
+  });
+
   it('never splits a letter from its marks, nor a joined emoji', () => {
     const { tcx, fit } = names(['ที่ที่ที่ 3', 'abcdefg👍🏽 5']);
     expect(tcx).toEqual(['ที่ที่ 3', 'abcdefg 5']);
@@ -393,4 +400,37 @@ describe('encodeFit', () => {
     // "Aça" is 4 bytes: the "í" would not leave room for the zero.
     expect(read.name).toBe('Aça');
   });
+});
+
+it('composes decomposed Hangul before it cuts a name', () => {
+  // Each syllable is three code points and one once composed.
+  const course = '한'.repeat(20).normalize('NFD');
+  const line = route([]);
+  const tcx = xml(generateTcx(line, course, [], { speedKmh: 20 }));
+  expect(tcx.querySelector('Course > Name')!.textContent).toBe('한'.repeat(15));
+  expect(
+    readTrackFile(generateFit(line, course, [], { speedKmh: 20 })).name,
+  ).toBe('한'.repeat(20));
+  // Room for one syllable and the zero, not for two.
+  expect(
+    readTrackFile(
+      encodeFit([
+        { global: 31, fields: [[5, 'string', '한글'.normalize('NFD'), 6]] },
+        {
+          global: 20,
+          fields: [
+            [0, 'sint32', 0],
+            [1, 'sint32', 0],
+          ],
+        },
+        {
+          global: 20,
+          fields: [
+            [0, 'sint32', 1000],
+            [1, 'sint32', 0],
+          ],
+        },
+      ]),
+    ).name,
+  ).toBe('한');
 });

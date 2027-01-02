@@ -42,6 +42,7 @@ describe('the control of the language', () => {
     '<a href="./help">阅读中文版</a>',
     '<a href="./help">อ่านฉบับภาษาไทย</a>',
     '<a href="./help">Читать на русском</a>',
+    '<a href="./help">한국어로 읽기</a>',
     '<button>Cambiar idioma</button>',
     '<button>EN / PT / ES</button>',
     '<button>zh-Hant</button>',
@@ -69,6 +70,7 @@ describe('the control of the language', () => {
     '<article lang="zh-Hant"><a href="./help#help-zh-hant">說明</a></article>',
     '<article lang="th-TH"><a href="./help#help-th">ความช่วยเหลือ</a></article>',
     '<article lang="ru-RU"><a href="./help#help-ru">Справка</a></article>',
+    '<article lang="ko-KR"><a href="./help#help-ko">도움말</a></article>',
     '<select><option>Kilometers</option><option>Miles</option></select>',
   ])('is not taken for %s', (html) => {
     expect(controls(html)).toEqual([]);

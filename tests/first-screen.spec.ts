@@ -99,6 +99,10 @@ const WORDS = {
     ],
     saved: ['Nautavo: Сохранённое', 'Сохранённое'],
   },
+  'ko-KR': {
+    plan: ['Nautavo: 경로 플래너 및 GPX 내보내기', '경로 계획하기'],
+    saved: ['Nautavo: 저장됨', '저장됨'],
+  },
 } as const;
 type Language = keyof typeof WORDS;
 /** What a part of the page that cannot load says. */
@@ -248,6 +252,12 @@ for (const { how, language, locale, query, kept } of [
     language: 'ru-RU',
     locale: 'en-US',
     query: '?lang=ru-RU',
+  },
+  {
+    how: 'of its address',
+    language: 'ko-KR',
+    locale: 'en-US',
+    query: '?lang=ko-KR',
   },
   {
     how: 'chosen before',

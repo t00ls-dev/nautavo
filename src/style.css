@@ -7971,3 +7971,9 @@ body.route-shown #itinerary ul {
     font-size: 11px;
   }
 }
+
+/* Korean has spaces between words: a line breaks there, not within one. */
+:lang(ko) body {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}

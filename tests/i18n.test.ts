@@ -44,6 +44,7 @@ import { home as homeZhHans } from '../src/translations/zh-Hans/home';
 import { home as homeZhHant } from '../src/translations/zh-Hant/home';
 import { home as homeTh } from '../src/translations/th-TH/home';
 import { home as homeRu } from '../src/translations/ru-RU/home';
+import { home as homeKo } from '../src/translations/ko-KR/home';
 import {
   builtPages,
   pageFile,
@@ -162,6 +163,7 @@ describe('the registry of languages', () => {
       'zh-Hant',
       'th-TH',
       'ru-RU',
+      'ko-KR',
     ]);
     expect(DEFAULT_LANGUAGE).toBe('en-US');
     expect(translatedLanguages).toEqual([
@@ -176,6 +178,7 @@ describe('the registry of languages', () => {
       'zh-Hant',
       'th-TH',
       'ru-RU',
+      'ko-KR',
     ]);
     // Planned, or from before the variants, or an object's own names.
     for (const code of [
@@ -183,7 +186,7 @@ describe('the registry of languages', () => {
       'es-419',
       'ES',
       'sv-SE',
-      'ko-KR',
+      'pl-PL',
       'pt',
       'en',
       'PT-BR',
@@ -306,6 +309,7 @@ const sameInOne: Record<TranslatedLanguage, string[]> = {
   'zh-Hant': [],
   'th-TH': [],
   'ru-RU': [],
+  'ko-KR': [],
 };
 
 /** The words of a language that the pages beside the app share with English:
@@ -322,6 +326,7 @@ const sameOnPages: Record<TranslatedLanguage, string[]> = {
   'zh-Hant': [],
   'th-TH': [],
   'ru-RU': [],
+  'ko-KR': [],
 };
 
 describe('the pages beside the app', () => {
@@ -348,9 +353,13 @@ describe('the pages beside the app', () => {
     return (
       shown
         .map((text) => text.trim().replace(/[^\S\u00a0]+/g, ' '))
-        // One character is a word of Japanese or Chinese, and a word of Thai
+        // One character is a word of Japanese, Chinese or Korean, and a word of Thai
         // may have one letter and its marks.
-        .filter((text) => /\p{L}{2}|\p{Script=Han}|\p{Script=Thai}/u.test(text))
+        .filter((text) =>
+          /\p{L}{2}|\p{Script=Han}|\p{Script=Thai}|\p{Script=Hangul}/u.test(
+            text,
+          ),
+        )
     );
   };
 
@@ -397,6 +406,7 @@ describe('the pages beside the app', () => {
       homeZhHant,
       homeTh,
       homeRu,
+      homeKo,
     ])
       expect(Object.keys(home).filter((text) => !english.has(text))).toEqual(
         [],
@@ -454,7 +464,7 @@ describe('language preference', () => {
     expect(detectLanguage(['EN-gb', 'pt-BR'])).toBe('en-US');
   });
   it('falls back to English when no browser language is supported', () => {
-    expect(detectLanguage(['sv-SE', 'ko'])).toBe('en-US');
+    expect(detectLanguage(['sv-SE', 'pl'])).toBe('en-US');
     expect(detectLanguage([])).toBe('en-US');
   });
   it('takes the very variant before another of its language', () => {
@@ -480,6 +490,8 @@ describe('language preference', () => {
       expect(detectLanguage([code]), code).toBe('th-TH');
     for (const code of ['ru', 'RU-ru', 'ru-BY'])
       expect(detectLanguage([code]), code).toBe('ru-RU');
+    for (const code of ['ko', 'KO-kr'])
+      expect(detectLanguage([code]), code).toBe('ko-KR');
     expect(detectLanguage(['sv-SE', 'pt-PT', 'en-US'])).toBe('pt-BR');
   });
   it('moves a choice from before the variants to its code', () => {
@@ -547,6 +559,7 @@ describe('translation coverage', () => {
     '繁體中文',
     'ไทย',
     'Русский',
+    '한국어',
     // Automatic units: the same short word in every language.
     'Auto (km)',
     'Auto (°C)',
@@ -1177,6 +1190,7 @@ it.each(
     'zh-Hant': 'A：B，2C。',
     'th-TH': 'A: B, 2 C',
     'ru-RU': 'A: B, 2 C.',
+    'ko-KR': 'A: B, 2 C.',
   } satisfies Record<Language, string>) as [Language, string][],
 )(
   'joins what is already translated with the marks of %s',
@@ -1237,5 +1251,54 @@ describe('in Russian', () => {
     ['2 sheets, 16 pages', '2 листа, 16 страниц'],
   ])('writes %j as a person would', (text, own) => {
     expect(translate(text, 'ru-RU')).toBe(own);
+  });
+});
+
+describe('in Korean', () => {
+  it.each([
+    ['Auto (km)', '자동(km)'],
+    ['Auto (°F)', '자동(°F)'],
+    [
+      'Off the road: point 3 (1,2 km), point 5 (800 m). The route uses the nearest road.',
+      '도로에서 벗어남: 지점 3 (1,2 km), 지점 5 (800 m). 경로는 가장 가까운 도로를 사용합니다.',
+    ],
+    ['7 points', '지점 7개'],
+    ['18\u00a0min', '18분'],
+    ['1h 48\u00a0min', '1시간 48분'],
+    ['1 local road section · 0.8 km', '이면도로 1구간 · 0.8 km'],
+    ['3 local road sections · 6.2 km', '이면도로 3구간 · 6.2 km'],
+    [
+      'Imported 1 route. Existing names were kept.',
+      '경로 1개를 가져왔습니다. 기존 이름은 그대로 두었습니다.',
+    ],
+    [
+      'Imported 2 routes and 1 favorite. Existing names were kept.',
+      '경로 2개와 즐겨찾기 1개를 가져왔습니다. 기존 이름은 그대로 두었습니다.',
+    ],
+    ['Favorite deleted.', '즐겨찾기를 삭제했습니다.'],
+    ['Light to moderate headwind', '맞바람(약함~보통)'],
+    [
+      'Very strong crosswind, direction unavailable',
+      '매우 강한 옆바람, 방향 정보 없음',
+    ],
+    ['rain possible around 13:00', '13:00경 비 가능성'],
+    [
+      'Leave by 17:35 to arrive before sunset.',
+      '일몰 전에 도착하려면 17:35까지 출발하세요.',
+    ],
+    ['Daylight at the start from 05:42.', '출발지는 05:42부터 밝습니다.'],
+    [
+      'Weather usage limit reached. Try again in 30s.',
+      '날씨 사용 한도에 도달했습니다. 30초 뒤에 다시 시도하세요.',
+    ],
+    [
+      'Elevation usage limit reached. Try again in 2 min.',
+      '고도 사용 한도에 도달했습니다. 2분 뒤에 다시 시도하세요.',
+    ],
+    ['Roundabout, exit 1', '회전교차로, 1번째 출구'],
+    ['Set stop 2 on the map', '지도에서 경유지 2 지정'],
+    ['2 sheets, 16 pages', '종이 2장, 16쪽'],
+  ])('writes %j as a person would', (text, own) => {
+    expect(translate(text, 'ko-KR')).toBe(own);
   });
 });

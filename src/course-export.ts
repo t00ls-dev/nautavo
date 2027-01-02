@@ -53,8 +53,9 @@ const COURSE_NAME_LENGTH = 15;
 const CUE_NAME_LENGTH = 10;
 const ROUNDABOUT = /roundabout|rotary/;
 
+/** Composed first, so a cut never falls inside a decomposed Hangul syllable. */
 const cut = (text: string, length: number) =>
-  [...text].slice(0, length).join('').trim();
+  [...text.normalize('NFC')].slice(0, length).join('').trim();
 
 const characters = (text: string) => [...text].length;
 const graphemes = new Intl.Segmenter();
@@ -85,7 +86,7 @@ function keepNumber(
 
 /** A cue's name before its format cuts it: only a route point's is prepared. */
 const cueName = (cue: Cue, limit: number, size: (text: string) => number) =>
-  cue.point ? keepNumber(cue.name, limit, size) : cue.name;
+  cue.point ? keepNumber(cue.name.normalize('NFC'), limit, size) : cue.name;
 
 function cueType(kind: string | undefined, modifier: string | undefined) {
   if (!modifier || ROUNDABOUT.test(kind ?? '') || modifier === 'uturn')

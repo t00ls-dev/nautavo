@@ -91,6 +91,7 @@ describe("Sync now's note", () => {
         '未完成。請重試。',
         'ทำไม่เสร็จ ลองอีกครั้ง',
         'Не завершено. Повторите попытку.',
+        '완료하지 못했습니다. 다시 시도하세요.',
       ],
       limited: [
         'Too many requests. Try later.',
@@ -105,6 +106,7 @@ describe("Sync now's note", () => {
         '請求過多。請稍後再試。',
         'คำขอมากเกินไป ลองใหม่ภายหลัง',
         'Слишком много запросов. Повторите позже.',
+        '요청이 너무 많습니다. 나중에 시도하세요.',
       ],
       'other-tab': [
         'Another tab was syncing',
@@ -119,6 +121,7 @@ describe("Sync now's note", () => {
         '另一個分頁剛才在同步',
         'แท็บอื่นกำลังซิงค์อยู่',
         'Синхронизация шла в другой вкладке',
+        '다른 탭에서 동기화하고 있었습니다',
       ],
       changes: [
         'Some changes not synced',
@@ -133,6 +136,7 @@ describe("Sync now's note", () => {
         '部分變更未同步',
         'การเปลี่ยนแปลงบางส่วนยังไม่ซิงค์',
         'Не все изменения синхронизированы',
+        '일부 변경 사항이 동기화되지 않음',
       ],
     } satisfies Record<
       SyncReason,
@@ -149,11 +153,12 @@ describe("Sync now's note", () => {
         string,
         string,
         string,
+        string,
       ]
     >;
     for (const [
       reason,
-      [en, pt, es, fr, de, it, nl, ja, zhHans, zhHant, th, ru],
+      [en, pt, es, fr, de, it, nl, ja, zhHans, zhHant, th, ru, ko],
     ] of Object.entries(words)) {
       const note = syncNote(
         account(EARLIER),
@@ -172,6 +177,7 @@ describe("Sync now's note", () => {
       expect(translate(en, 'zh-Hant')).toBe(zhHant);
       expect(translate(en, 'th-TH')).toBe(th);
       expect(translate(en, 'ru-RU')).toBe(ru);
+      expect(translate(en, 'ko-KR')).toBe(ko);
     }
   });
 

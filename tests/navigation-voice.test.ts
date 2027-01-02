@@ -532,6 +532,47 @@ describe('voice announcements', () => {
   ])('speaks Russian: %j', (text, own) => {
     expect(translate(text, 'ru-RU')).toBe(own);
   });
+
+  it.each([
+    [
+      'In 400 meters, turn right onto 중앙로.',
+      '400미터 앞에서 중앙로 방면으로 우회전하세요.',
+    ],
+    [
+      'In 1.5 kilometers, you will arrive.',
+      '목적지까지 1.5킬로미터 남았습니다.',
+    ],
+    ['In 1 kilometers, keep left.', '1킬로미터 앞에서 왼쪽 길로 계속 가세요.'],
+    ['Turn left now.', '지금 좌회전하세요.'],
+    ['Sharp right now.', '지금 오른쪽으로 크게 꺾으세요.'],
+    ['Slight left now.', '지금 약간 왼쪽으로 가세요.'],
+    ['Straight now.', '지금 직진하세요.'],
+    ['U-turn now.', '지금 유턴하세요.'],
+    ['In 90 meters, continue.', '90미터 앞에서 계속 진행하세요.'],
+    ['In 90 meters, merge left.', '90미터 앞에서 왼쪽으로 합류하세요.'],
+    ['In 90 meters, ramp right.', '90미터 앞에서 오른쪽 램프로 가세요.'],
+    ['In 90 meters, roundabout.', '90미터 앞에서 회전교차로로 들어가세요.'],
+    [
+      'In 90 meters, roundabout, exit 2 onto 호수길.',
+      '90미터 앞 회전교차로에서 호수길 방면 두 번째 출구로 나가세요.',
+    ],
+    [
+      'In 90 meters, leave roundabout.',
+      '90미터 앞에서 회전교차로를 빠져나가세요.',
+    ],
+    ['In 90 meters, exit 12.', '90미터 앞에서 12번 출구로 나가세요.'],
+    ['In 90 meters, take the ferry.', '90미터 앞에서 페리를 이용하세요.'],
+    ['In 90 meters, you reach 항구.', '90미터 뒤 항구에 도착합니다.'],
+    ['In 90 meters, you reach Stop 2.', '90미터 뒤 2번 경유지에 도착합니다.'],
+    [
+      'In 90 meters, you reach Return to start.',
+      '90미터 뒤 출발지에 도착합니다.',
+    ],
+    ['You are off the route.', '경로를 벗어났습니다.'],
+    ['You have arrived.', '도착했습니다.'],
+  ])('speaks Korean: %j', (text, own) => {
+    expect(translate(text, 'ko-KR')).toBe(own);
+  });
 });
 
 describe('sunset ahead', () => {
@@ -686,5 +727,14 @@ describe('the variant the voice speaks', () => {
     expect(translate('Sunrise in 60 min', 'th-TH')).toBe(
       'ดวงอาทิตย์ขึ้นในอีก 60\u00a0นาที',
     );
+  });
+  it('is said and shown in Korean', () => {
+    expect(translate('Sunset in 30 minutes.', 'ko-KR')).toBe(
+      '30분 뒤에 해가 집니다.',
+    );
+    expect(translate('Sunset in 1 minute.', 'ko-KR')).toBe(
+      '1분 뒤에 해가 집니다.',
+    );
+    expect(translate('Sunrise in 60 min', 'ko-KR')).toBe('일출까지 60분');
   });
 });
