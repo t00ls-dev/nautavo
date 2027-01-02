@@ -344,6 +344,7 @@ const es: Record<string, string> = {
   Help: 'Ayuda',
   'Terms of use': 'Términos de uso',
   'Save route': 'Guardar ruta',
+  'Save route (title)': 'Guardar ruta',
   Export: 'Exportar',
   Ascent: 'Ascenso',
   Show: 'Mostrar',

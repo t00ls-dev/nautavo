@@ -331,6 +331,7 @@ const ko: Record<string, string> = {
   Help: '도움말',
   'Terms of use': '이용약관',
   'Save route': '경로 저장',
+  'Save route (title)': '경로 저장',
   Export: '내보내기',
   Ascent: '상승 고도',
   Show: '표시',

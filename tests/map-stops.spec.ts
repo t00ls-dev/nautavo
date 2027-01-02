@@ -5,6 +5,8 @@ import { test, expect, type Page } from '@playwright/test';
 import {
   base,
   mockRouting,
+  drawIn,
+  textFrom,
   routedPoints,
   setLanguage,
   pressMapTool,
@@ -45,7 +47,7 @@ async function setup(
     { name: 'Destination', coord: destination },
   ];
   await page.goto(
-    `${base}${lang === 'pt-BR' ? '?lang=pt-BR' : ''}${encodeState(state)}`,
+    `${base}${lang === 'en-US' ? '' : `?lang=${lang}`}${encodeState(state)}`,
   );
   if (lang === 'en-US') await setLanguage(page, 'en-US');
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
@@ -299,6 +301,65 @@ test.describe('phone', () => {
       await remove.tap();
       await expect(pointFields(page)).toHaveCount(2);
     });
+
+  // In Dutch each point's button names its point: one word, Verwijderen,
+  // said neither which point nor matched the other controls.
+  /** Opens each point's popup and measures its button, under `tallest`. */
+  const eachDutchPopup = async (page: Page, width: number, tallest: number) => {
+    await page.setViewportSize({ width, height: 700 });
+    await setup(page, { stop: true, lang: 'nl-NL' });
+    await closePanel(page);
+    await drawIn(page, 'DejaVu Sans');
+    const names = [
+      'Start verwijderen',
+      'Tussenstop verwijderen',
+      'Bestemming verwijderen',
+    ];
+    for (const [n, name] of names.entries()) {
+      await markers(page).nth(n).tap();
+      const remove = popup(page).getByRole('button', { name, exact: true });
+      await expect(remove).toHaveText(name);
+      // The map pans it into view, over some frames.
+      await expect
+        .poll(
+          async () => {
+            const { x, width: w } = (await popup(page).boundingBox())!;
+            return x >= 0 && x + w <= width;
+          },
+          { message: name },
+        )
+        .toBe(true);
+      const { box, button, words } = await remove.evaluate((e) => {
+        const range = document.createRange();
+        range.selectNodeContents(e);
+        const edges = (r: DOMRect) => ({ left: r.left, right: r.right });
+        return {
+          box: edges(e.closest('.point-popup')!.getBoundingClientRect()),
+          button: {
+            ...edges(e.getBoundingClientRect()),
+            height: e.getBoundingClientRect().height,
+          },
+          words: edges(range.getBoundingClientRect()),
+        };
+      });
+      expect(button.height, name).toBeLessThan(tallest);
+      expect(words.left, name).toBeGreaterThanOrEqual(button.left);
+      expect(words.right, name).toBeLessThanOrEqual(button.right);
+      expect(button.right, name).toBeLessThanOrEqual(box.right);
+      await page.keyboard.press('Escape');
+    }
+  };
+  for (const width of [320, 390])
+    test(`each Dutch popup names the point it removes, whole at ${width} px`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: 'dark', forcedColors: 'active' });
+      await eachDutchPopup(page, width, 60);
+    });
+  textFrom(18)(
+    'each Dutch popup names the point it removes, whole at 320 px with text no smaller than 18 px',
+    async ({ page }) => eachDutchPopup(page, 320, 70),
+  );
 
   test('with the crosshair, a tapped stop offers Move point', async ({
     page,

@@ -333,6 +333,7 @@ const pt: Record<string, string> = {
   Help: 'Ajuda',
   'Terms of use': 'Termos de uso',
   'Save route': 'Salvar rota',
+  'Save route (title)': 'Salvar rota',
   Export: 'Exportar',
   Ascent: 'Subida',
   Show: 'Mostrar',

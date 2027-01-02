@@ -708,6 +708,32 @@ header button.icon-control {
     height: 56px;
     padding-inline: 0;
   }
+  /* From the narrowest phone the site is made for: under it, as on a zoomed
+     page, the words stay smaller. */
+  @media (min-width: 320px) {
+    .app-nav :is(button, a) {
+      font-size: 13px;
+    }
+  }
+  /* Where an equal share is too narrow for the longest names (a narrow phone,
+     one held sideways and, in Russian, a common one), each takes its name's
+     width and a share of what is left. They still shrink, so More stays on
+     the screen where the browser draws the words larger. */
+  @media (min-width: 320px) and (max-width: 359.98px),
+    (min-width: 320px) and (max-width: 699.98px) and (max-height: 500px) {
+    .app-nav :is(button, a) {
+      flex-basis: auto;
+      min-width: 44px;
+      padding-inline: 2px;
+    }
+  }
+  @media (min-width: 360px) and (max-width: 399.98px) {
+    :lang(ru) .app-nav :is(button, a) {
+      flex-basis: auto;
+      min-width: 44px;
+      padding-inline: 2px;
+    }
+  }
   /* Each control's part of the bar, from its border down through the safe
      area, with no blank left for a screen reader to look behind
      (`navControl`, src/app-nav.ts). */
@@ -6673,8 +6699,10 @@ input[type='range'].range-input:disabled {
   gap: 8px;
   margin-top: 8px;
 }
-.point-popup-actions button {
-  white-space: nowrap;
+/* Whole beside a long name that takes a second line, as the Dutch ones in
+   a wide font. */
+.point-popup-actions svg {
+  flex: none;
 }
 /* Above the point's pin, which shows whose popup it is. */
 .point-popup {
@@ -6685,10 +6713,6 @@ input[type='range'].range-input:disabled {
 }
 .point-popup-number.unselected {
   background: var(--color-primary);
-}
-/* What stands for several places, opened (src/map-list-popup.ts). */
-.map-list-popup .point-popup-actions button {
-  white-space: normal;
 }
 /* A crossing's mark is lower than a pin. */
 .point-popup.crossing-popup {
@@ -7965,8 +7989,9 @@ body.route-shown #itinerary ul {
   word-break: auto-phrase;
 }
 
-/* Russian has the longest names of the bar: smaller where it is narrowest. */
-@media (max-width: 339px) {
+/* Russian has the longest names of the bar: smaller under the narrowest
+   phone, as on a zoomed page. */
+@media (max-width: 319.98px) {
   :lang(ru) .app-nav .button-label {
     font-size: 11px;
   }

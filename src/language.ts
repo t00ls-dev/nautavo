@@ -58,6 +58,14 @@ export function pageQuery(lang: Language): string {
 export function t(value: string): string {
   return translate(value, language);
 }
+/** A text whose English serves another use too, such as a title that says
+ * more than the button in other languages: its key names the use, and a
+ * language without it shows the text's own words. */
+export function tAs(value: string, use: string): string {
+  const key = `${value} (${use})`;
+  const words = t(key);
+  return words === key ? t(value) : words;
+}
 /**
  * What each language writes between a label and its value, between the items
  * of a list, at the end of a sentence and between words the code joins.

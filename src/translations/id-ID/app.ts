@@ -334,6 +334,7 @@ const idID: Record<string, string> = {
   Help: 'Bantuan',
   'Terms of use': 'Ketentuan penggunaan',
   'Save route': 'Simpan rute',
+  'Save route (title)': 'Simpan rute',
   Export: 'Ekspor',
   Ascent: 'Kenaikan',
   Show: 'Tampilkan',

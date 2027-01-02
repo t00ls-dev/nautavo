@@ -7,7 +7,7 @@ import {
   overlayFeatures,
   overlayLines,
 } from './map-helpers';
-import type { Language } from '../src/languages';
+import { languages, type Language } from '../src/languages';
 import {
   decodeState,
   defaults,
@@ -41,6 +41,8 @@ import {
   exportAs,
   saveRoute,
   setLanguage,
+  drawIn,
+  textFrom,
   mockTurnDirections,
   openTab,
   openSavedRoutes,
@@ -2573,6 +2575,79 @@ test('the save sheet keeps each button on one line at 320 px', async ({
   expect(bottom.edge).toBeCloseTo(640, 0);
   expect(bottom.edge - above).toBeCloseTo(bottom.padding, 0);
 });
+// The button is short beside Export; the sheet it opens says what is saved.
+const SAVE_TITLES: Record<Language, string> = {
+  'en-US': 'Save route',
+  'pt-BR': 'Salvar rota',
+  es: 'Guardar ruta',
+  'fr-FR': "Enregistrer l'itinéraire",
+  'de-DE': 'Route speichern',
+  'it-IT': 'Salva percorso',
+  'nl-NL': 'Route opslaan',
+  'ja-JP': 'ルートを保存',
+  'zh-Hans': '保存路线',
+  'zh-Hant': '儲存路線',
+  'th-TH': 'บันทึกเส้นทาง',
+  'ru-RU': 'Сохранить маршрут',
+  'ko-KR': '경로 저장',
+  'id-ID': 'Simpan rute',
+};
+/** The sheet's title and name in `language`, and none of it past the sheet. */
+async function expectSaveTitle(page: Page, language: Language) {
+  const title = page.locator('#save-title');
+  const name = SAVE_TITLES[language];
+  await page.locator('#save-route').click();
+  await expect(title, language).toHaveText(name);
+  await expect(
+    page.getByRole('dialog', { name, exact: true }),
+    language,
+  ).toBeVisible();
+  expect(
+    await title.evaluate((e) => {
+      const words = document.createRange();
+      words.selectNodeContents(e);
+      const { left, right } = words.getBoundingClientRect();
+      const box = e.closest('dialog')!.getBoundingClientRect();
+      return left >= box.left && right <= box.right;
+    }),
+    language,
+  ).toBe(true);
+  await page.locator('#save-cancel').click();
+}
+/** A saved route open at `width`, in a font wider than those of phones. */
+async function savedRouteAt(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 640 });
+  await setup(page);
+  await fillPair(page);
+  await saveRoute(page, 'Weekend route');
+  await expectSaved(page, { routes: 1 });
+  await drawIn(page, 'DejaVu Sans');
+}
+for (const width of [320, 390])
+  test(`the save sheet's title says what it saves, whole, at ${width} px`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await savedRouteAt(page, width);
+    for (const language of languages) {
+      await setLanguage(page, language);
+      await expectSaveTitle(page, language);
+    }
+    await page.emulateMedia({ colorScheme: 'dark', forcedColors: 'active' });
+    await setLanguage(page, 'ru-RU');
+    await expectSaveTitle(page, 'ru-RU');
+  });
+textFrom(24)(
+  "the save sheet's title is whole at 320 px with text no smaller than 24 px",
+  async ({ page }) => {
+    await savedRouteAt(page, 320);
+    for (const language of ['ru-RU', 'fr-FR'] as const) {
+      await setLanguage(page, language);
+      await expectSaveTitle(page, language);
+    }
+  },
+);
+
 test('route backups restore deleted routes and skip existing names', async ({
   page,
 }) => {

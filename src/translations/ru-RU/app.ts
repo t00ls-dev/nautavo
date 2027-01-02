@@ -336,6 +336,7 @@ const ru: Record<string, string> = {
   Help: 'Справка',
   'Terms of use': 'Условия использования',
   'Save route': 'Сохранить',
+  'Save route (title)': 'Сохранить маршрут',
   Export: 'Экспорт',
   Ascent: 'Набор',
   Show: 'Показать',

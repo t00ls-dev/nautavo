@@ -324,6 +324,7 @@ const th: Record<string, string> = {
   Help: 'ความช่วยเหลือ',
   'Terms of use': 'ข้อกำหนดการใช้งาน',
   'Save route': 'บันทึกเส้นทาง',
+  'Save route (title)': 'บันทึกเส้นทาง',
   Export: 'ส่งออก',
   Ascent: 'ความสูงสะสม',
   Show: 'แสดง',

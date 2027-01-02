@@ -1,4 +1,5 @@
 import {
+  test,
   expect,
   type APIRequestContext,
   type BrowserContext,
@@ -548,6 +549,30 @@ export function libraryEntry(
     [LIBRARY_DATABASE, store, key ?? null] as const,
   );
 }
+
+/**
+ * A test whose browser draws no text smaller than `px`, as its setting for a
+ * minimum size does: the styles size text in px, so a larger default size
+ * changes nothing.
+ */
+export const textFrom = (px: number) =>
+  test.extend({
+    launchOptions: async ({ launchOptions }, use) => {
+      await use({
+        ...launchOptions,
+        args: [
+          ...(launchOptions.args ?? []),
+          `--blink-settings=minimumFontSize=${px}`,
+        ],
+      });
+    },
+    page: async ({ page }, use) => {
+      await page.setContent('<i style="font-size: 1px">x</i>');
+      const drawn = (await page.locator('i').boundingBox())!;
+      expect(drawn.height).toBeGreaterThanOrEqual(px);
+      await use(page);
+    },
+  });
 
 /** Draws every text of the page in `font`, as DejaVu Sans, CI's wider one. */
 export const drawIn = (page: Page, font: string) =>
