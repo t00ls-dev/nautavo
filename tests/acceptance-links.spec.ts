@@ -476,7 +476,11 @@ async function showsAlone(page: Page, id: string) {
 }
 /** The page's name in its article's id, as `help` in `help-pt`. */
 const textName = (id: string) =>
-  id.replace(/-(en|pt|es|fr|de|it|nl|ja|zh-hans|zh-hant|th|ru)$/, '');
+  languages.reduce(
+    (name, language) =>
+      name.replace(new RegExp(`${partId('', language)}$`), ''),
+    id,
+  );
 for (const path of separatePages)
   test(`without JavaScript, ${path} reads whole in the language of its address`, async ({
     browser,
@@ -596,8 +600,7 @@ for (const language of languages)
   });
 
 /** A page read from a script, in another language. */
-const TEXTS =
-  /\?lang=(pt-BR|es|fr-FR|de-DE|it-IT|nl-NL|ja-JP|zh-Hans|zh-Hant|th-TH|ru-RU)$/;
+const TEXTS = new RegExp(`\\?lang=(${translatedLanguages.join('|')})$`);
 /** The pages read so from now on, as `/help?lang=es`. */
 function textsAsked(page: Page) {
   const asked: string[] = [];
@@ -615,13 +618,13 @@ const choose = (page: Page, language: Language) =>
     language,
   ] as const);
 
-test('a page whose address names its language comes in it and asks for no other, whatever this device reads', async ({
-  page,
-}) => {
-  await closeNetwork(page);
-  await choose(page, 'es');
-  const asked = textsAsked(page);
-  for (const language of languages)
+for (const language of languages)
+  test(`a page whose address names ${language} comes in it and asks for no other, whatever this device reads`, async ({
+    page,
+  }) => {
+    await closeNetwork(page);
+    await choose(page, 'es');
+    const asked = textsAsked(page);
     for (const path of ['', ...separatePages]) {
       const answer = (await page.goto(
         `${previewBase}${path}?lang=${language}`,
@@ -638,8 +641,8 @@ test('a page whose address names its language comes in it and asks for no other,
       await expect(page.locator('html')).toHaveAttribute('lang', language);
       await expect(page.locator('h1:visible')).toHaveCount(1);
     }
-  expect(asked).toEqual([]);
-});
+    expect(asked).toEqual([]);
+  });
 
 for (const language of translatedLanguages)
   test(`the bare address of a page waits for its text in ${language} where this device reads it, and asks for no other`, async ({
