@@ -1,0 +1,219 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="fr-FR" id="komoot-fr">
+  <h1>Nautavo, une alternative à Komoot pour planifier vos itinéraires</h1>
+  <p>
+    Nautavo planifie des itinéraires dans le navigateur et montre ce qui vous
+    attend en chemin&nbsp;: la météo à l'heure où vous passez à chaque endroit,
+    l'altitude, le revêtement et les franchissements. Komoot est une application
+    de plein air construite autour de la navigation et de sa communauté. Cette
+    page les compare côte à côte, dit où chacun est meilleur et montre comment
+    apporter vos itinéraires de Komoot à Nautavo. Les fonctions de Komoot ont
+    été vérifiées sur son site officiel et ses pages d'aide en décembre 2026.
+  </p>
+  <h2>Nautavo et Komoot en bref</h2>
+  <p>
+    Nautavo est un planificateur d'itinéraires qui fonctionne dans n'importe
+    quel navigateur web, sur téléphone ou ordinateur, sans rien installer. Vous
+    créez et modifiez un itinéraire, vérifiez la météo, l'altitude, le
+    revêtement et les franchissements, et l'emportez en fichier GPX, TCX ou FIT,
+    en livret imprimé ou par un lien. Komoot est une application de plein air
+    pour iOS et Android avec un site web, la planification par sport, des cartes
+    hors connexion, la navigation vocale et une communauté qui partage des
+    Highlights.
+  </p>
+  <h2>Côte à côte</h2>
+  <div
+    class="compare-table"
+    tabindex="0"
+    role="region"
+    aria-label="Nautavo et Komoot comparés"
+  >
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Fonction</th>
+          <th scope="col">Nautavo</th>
+          <th scope="col">Komoot</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Météo le long de l'itinéraire</th>
+          <td>Prévisions à l'heure où vous passez à chaque endroit</td>
+          <td>Oui</td>
+        </tr>
+        <tr>
+          <th scope="row">Export de fichiers</th>
+          <td>
+            Trace GPX complète, ainsi que parcours TCX et FIT avec virages si
+            disponibles
+          </td>
+          <td>GPX, la ligne de l'itinéraire seulement</td>
+        </tr>
+        <tr>
+          <th scope="row">Impression</th>
+          <td>
+            Livret PDF avec la carte et, si disponibles, le profil, les virages
+            et la météo
+          </td>
+          <td></td>
+        </tr>
+        <tr>
+          <th scope="row">Où il fonctionne</th>
+          <td>N'importe quel navigateur web, sur téléphone ou ordinateur</td>
+          <td>Applications iOS et Android, et un site web</td>
+        </tr>
+        <tr>
+          <th scope="row">Import de fichiers</th>
+          <td>GPX, FIT et TCX, alignés sur les routes à la demande</td>
+          <td>GPX, FIT et TCX</td>
+        </tr>
+        <tr>
+          <th scope="row">Détails des routes</th>
+          <td>
+            Revêtement d'Open<wbr />Street<wbr />Map, ponts, tunnels, ferrys et
+            péages
+          </td>
+          <td>Types de voies et de revêtements</td>
+        </tr>
+        <tr>
+          <th scope="row">Profil d'altitude</th>
+          <td>Oui, avec les montées</td>
+          <td>Oui</td>
+        </tr>
+        <tr>
+          <th scope="row">Création d'itinéraires</th>
+          <td>
+            Sur les routes, avec Préférer les routes principales et Éviter les
+            routes non revêtues
+          </td>
+          <td>Sur routes et chemins, par sport</td>
+        </tr>
+        <tr>
+          <th scope="row">Navigation vocale</th>
+          <td>Expérimentale, dans le navigateur, écran allumé</td>
+          <td>Oui, dans l'application</td>
+        </tr>
+        <tr>
+          <th scope="row">Cartes hors connexion</th>
+          <td>Non</td>
+          <td>Oui</td>
+        </tr>
+        <tr>
+          <th scope="row">Communauté</th>
+          <td>Non</td>
+          <td>Oui, les Highlights</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Où Nautavo est meilleur</h2>
+  <ul>
+    <li>
+      La météo à votre passage. Nautavo montre les prévisions à l'heure où vous
+      passez à chaque endroit, d'après votre départ et la vitesse moyenne que
+      vous indiquez.
+    </li>
+    <li>
+      Des fichiers pour votre appareil. Il exporte la trace complète en GPX,
+      ainsi que des parcours TCX et FIT avec un point à chaque virage.
+    </li>
+    <li>
+      L'impression. Imprimer l'itinéraire crée un livret PDF au format A4 avec
+      la carte, le profil, les indications pas à pas et la météo.
+    </li>
+    <li>
+      Rien à installer. Il s'ouvre dans le navigateur de tout téléphone ou
+      ordinateur.
+    </li>
+    <li>
+      L'import de fichiers. Il importe GPX, FIT et TCX, et aligne une trace
+      importée sur les routes à la demande.
+    </li>
+    <li>
+      Le revêtement et les franchissements. Il colore l'itinéraire selon le
+      revêtement et montre ses ponts, tunnels, ferrys, péages et
+      postes-frontières.
+    </li>
+    <li>
+      Les activités enregistrées. Un enregistrement s'ouvre sur sa propre page,
+      où vous pouvez le rejouer avec sa vitesse, sa fréquence cardiaque, sa
+      cadence et sa puissance.
+    </li>
+    <li>
+      Le partage. Un lien ouvre les mêmes points d'itinéraire, et Image de
+      l'itinéraire le dessine pour les réseaux sociaux&nbsp;; une trace importée
+      se partage par son fichier.
+    </li>
+    <li>
+      Vos données. Les itinéraires enregistrés et les lieux favoris restent sur
+      votre appareil ou se synchronisent avec votre compte&nbsp;;
+      <a href="./privacy" data-page-link
+        >les visites sont comptées sans cookies et sans vous identifier</a
+      >.
+    </li>
+  </ul>
+  <h2>Où Komoot est meilleur</h2>
+  <ul>
+    <li>
+      La navigation vocale. L'application Komoot donne des indications vocales
+      pas à pas et trouve un nouveau chemin quand vous quittez l'itinéraire. La
+      navigation de Nautavo est expérimentale et fonctionne dans le navigateur,
+      qui cesse de vous suivre quand l'écran s'éteint.
+    </li>
+    <li>
+      Application mobile et cartes hors connexion. Komoot continue de
+      fonctionner sans réseau une fois ses cartes téléchargées. Nautavo a besoin
+      d'une connexion pour s'ouvrir.
+    </li>
+    <li>
+      La planification par sport. Komoot planifie différemment pour le vélo de
+      route, le VTT ou la randonnée. Nautavo planifie sur les routes, avec des
+      indications qui suivent le code de la route.
+    </li>
+    <li>
+      La communauté. Les utilisateurs de Komoot partagent des Highlights, des
+      photos et des conseils sur des lieux. Nautavo n'a pas de fonctions
+      sociales.
+    </li>
+  </ul>
+  <h2>Comment passer de Komoot à Nautavo</h2>
+  <ol>
+    <li>
+      Dans Komoot, ouvrez un itinéraire enregistré et choisissez de télécharger
+      le fichier GPX. Komoot exporte un itinéraire à la fois.
+    </li>
+    <li>
+      Dans Nautavo, choisissez Importer et sélectionnez le fichier. Les fichiers
+      GPX, FIT et TCX conviennent tous.
+    </li>
+    <li>
+      Pour aligner la trace sur les routes, touchez Calculer l'itinéraire. Les
+      tronçons qui correspondent suivent la route, et le reste demeure tel
+      qu'enregistré.
+    </li>
+    <li>
+      Pour garder l'itinéraire, choisissez Enregistrer et donnez-lui un nom.
+      Pour le mettre sur un appareil, utilisez Exporter.
+    </li>
+  </ol>
+  <p>
+    Une trace importée reste telle qu'enregistrée jusqu'à ce que vous
+    l'aligniez. Ses indications se chargent quand vous ouvrez Indications ou
+    exportez un parcours avec virages. Voir
+    l'<a href="./help" data-page-link>aide</a> pour l'utilisation de chaque
+    partie.
+  </p>
+  <h2>Questions fréquentes</h2>
+  <Faq questions={faq['fr-FR']} />
+  <p class="compare-links">
+    Voir aussi&nbsp;:
+    <a href="./compare-route-planners" data-page-link
+      >comparatif de planificateurs d'itinéraires</a
+    >.
+  </p>
+</article>

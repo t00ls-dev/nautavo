@@ -98,4 +98,36 @@ export const faq: Faq = {
         'Sí, con Navegar, que por ahora es experimental: funciona en el navegador y necesita la pantalla encendida y la pestaña abierta. Para recorridos largos, exporta la ruta a una app de navegación.',
     },
   ],
+  'fr-FR': [
+    {
+      question: 'Nautavo peut-il planifier un itinéraire à vélo\u00a0?',
+      answer:
+        'Oui. Il planifie des itinéraires sur les rues et les routes, en suivant le code de la route, avec des heures calculées à partir de la vitesse moyenne que vous indiquez. Il ne planifie pas sur les pistes cyclables ni les sentiers\u00a0; pour ceux-ci, importez une trace GPX dessinée ailleurs, et Nautavo garde sa forme.',
+    },
+    {
+      question: 'Comment éviter les routes non revêtues\u00a0?',
+      answer:
+        "Laissez Éviter les routes non revêtues activée, comme par défaut. L'option demande un itinéraire sans les routes qu'OpenStreetMap indique comme non revêtues\u00a0; si le serveur d'itinéraires échoue, l'itinéraire peut les emprunter, et la ligne Vigilance le signale. La couleur Revêtement montre ce qu'il en reste le long de l'itinéraire.",
+    },
+    {
+      question: "Comment voir les montées d'un itinéraire\u00a0?",
+      answer:
+        "Ouvrez Altitude pour voir le profil et les montées, ou choisissez la couleur Pente dans Calques et analyses pour les voir sur la ligne de l'itinéraire.",
+    },
+    {
+      question: "Le vent est-il indiqué le long de l'itinéraire\u00a0?",
+      answer:
+        'Oui. Chaque fiche météo compare le vent prévu à votre direction à cet endroit et à cette heure, et indique vent de face, vent arrière ou vent de côté.',
+    },
+    {
+      question: "Puis-je envoyer l'itinéraire à mon compteur de vélo\u00a0?",
+      answer:
+        "Oui. Exportez un parcours TCX ou FIT avec un point à chaque virage, ou un GPX avec la trace complète, et chargez le fichier sur l'appareil.",
+    },
+    {
+      question: "Puis-je suivre l'itinéraire sur mon téléphone\u00a0?",
+      answer:
+        "Oui, avec Naviguer, une fonction expérimentale aujourd'hui\u00a0: elle s'exécute dans le navigateur et a besoin que l'écran soit allumé et l'onglet ouvert. Pour les longues sorties, exportez l'itinéraire vers une application de navigation.",
+    },
+  ],
 };

@@ -124,6 +124,15 @@ describe('voice announcements', () => {
     expect(spokenDistance(100, 'imperial', 'en-US')).toBe('350 feet');
   });
 
+  it('keeps grouped thousands whole beside the unit', () => {
+    expect(spokenDistance(1_250_000, 'metric', 'fr-FR')).toBe(
+      '1\u202f250 kilometers',
+    );
+    expect(spokenDistance(1_250_000, 'metric', 'ru-RU')).toBe(
+      '1\u00a0250 kilometers',
+    );
+  });
+
   it('speaks Portuguese, without the banner abbreviations', () => {
     expect(
       translate('In 400 meters, turn right onto Rua Uruguai.', 'pt-BR'),
@@ -166,6 +175,47 @@ describe('voice announcements', () => {
   ])('speaks Spanish: %j', (text, spanish) => {
     expect(translate(text, 'es')).toBe(spanish);
   });
+
+  it.each([
+    [
+      'In 400 meters, turn right onto Rue de Rivoli.',
+      'Dans 400 mètres, tournez à droite sur Rue de Rivoli.',
+    ],
+    [
+      'In 1,5 kilometers, you will arrive.',
+      'Dans 1,5 kilomètre, vous arriverez à destination.',
+    ],
+    [
+      'In 2,5 kilometers, you will arrive.',
+      'Dans 2,5 kilomètres, vous arriverez à destination.',
+    ],
+    ['Turn left now.', 'Maintenant, tournez à gauche.'],
+    ['Sharp right now.', 'Maintenant, tournez fortement à droite.'],
+    [
+      'In 90 meters, roundabout, exit 2 onto Rue Foch.',
+      'Dans 90 mètres, au rond-point, prenez la deuxième sortie sur Rue Foch.',
+    ],
+    [
+      'In 90 meters, you reach Annecy.',
+      'Dans 90 mètres, vous arriverez à Annecy.',
+    ],
+    [
+      'In 90 meters, you reach Stop 2.',
+      "Dans 90 mètres, vous arriverez à l'étape 2.",
+    ],
+    [
+      'In 90 meters, you reach Stop.',
+      'Dans 90 mètres, vous arriverez à une étape.',
+    ],
+    [
+      'In 90 meters, you reach Return to start.',
+      'Dans 90 mètres, vous arriverez au point de départ.',
+    ],
+    ['You are off the route.', "Vous avez quitté l'itinéraire."],
+    ['You have arrived.', 'Vous êtes arrivé à destination.'],
+  ])('speaks French: %j', (text, own) => {
+    expect(translate(text, 'fr-FR')).toBe(own);
+  });
 });
 
 describe('sunset ahead', () => {
@@ -203,6 +253,17 @@ describe('sunset ahead', () => {
       'El sol se pone en un minuto.',
     );
     expect(translate('Sunrise in 60 min', 'es')).toBe('El sol sale en 60 min');
+  });
+  it('is said and shown in French', () => {
+    expect(translate('Sunset in 30 minutes.', 'fr-FR')).toBe(
+      'Le soleil se couche dans 30 minutes.',
+    );
+    expect(translate('Sunset in 1 minute.', 'fr-FR')).toBe(
+      'Le soleil se couche dans une minute.',
+    );
+    expect(translate('Sunrise in 60 min', 'fr-FR')).toBe(
+      'Lever du soleil dans 60\u00a0min',
+    );
   });
 });
 

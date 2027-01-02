@@ -113,3 +113,42 @@ it('keeps a light wind apart from its strong gusts', () => {
   expect(card.badge).toBe('Strong wind gusts');
   expect(card.severity).toBe(2);
 });
+
+it('keeps grouped thousands whole in a range of distances', () => {
+  const points: WeatherPoint[] = [1_200_000, 1_250_000].map((distance, i) => ({
+    coord: [0, i / 10],
+    distance,
+    bearing: 90,
+  }));
+  const hour = {
+    time: DEPARTURE,
+    temperature: 20,
+    probability: 0,
+    precipitation: 0,
+    code: 0,
+    wind: 5,
+    windDirection: 90,
+    gusts: 10,
+    visibility: 20000,
+    uv: 0,
+  } satisfies WeatherHour;
+  const input = {
+    route,
+    points,
+    passage: [DEPARTURE, DEPARTURE],
+    departure: DEPARTURE,
+    forecast: {
+      hours: [[hour], [hour]],
+      start: DEPARTURE,
+      end: DEPARTURE + HOUR,
+    },
+  };
+  rememberDistanceUnits('metric');
+  for (const [locale, space] of [
+    ['fr-FR', '\u202f'],
+    ['ru-RU', '\u00a0'],
+  ] as const)
+    expect(weatherCards(input, locale).cards[0].printed.place).toBe(
+      `1${space}200–1${space}250\u00a0km`,
+    );
+});

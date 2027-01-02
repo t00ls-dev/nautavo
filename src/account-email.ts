@@ -90,6 +90,30 @@ const TEXTS = {
       why: 'Enviado porque se pidió eliminar la cuenta desde un navegador con la sesión iniciada.',
     },
   },
+  'fr-FR': {
+    expiry: "Il expire dans 10 minutes et ne sert qu'une fois.",
+    share: 'Ne partagez pas ce code.',
+    'sign-in': {
+      subject: (code: string) =>
+        `${code} est votre code de vérification Nautavo`,
+      intro: 'Votre code de vérification pour vous connecter à Nautavo\u00a0:',
+      ignore: "Si vous ne l'avez pas demandé, ignorez cet e-mail.",
+      title: 'Votre code de vérification',
+      lead: "Saisissez ce code sur l'écran de connexion de Nautavo.",
+      why: "Envoyé parce qu'un code de connexion a été demandé pour cette adresse.",
+    },
+    deletion: {
+      subject: (code: string) =>
+        `${code} est votre code de vérification pour supprimer votre compte Nautavo`,
+      intro:
+        'Votre code de vérification pour supprimer votre compte Nautavo\u00a0:',
+      ignore:
+        "Si vous ne l'avez pas demandé, ignorez cet e-mail\u00a0: votre compte reste tel quel.",
+      title: 'Votre code de vérification pour supprimer le compte',
+      lead: "Saisissez ce code dans Nautavo. Le compte n'est supprimé qu'à la dernière étape.",
+      why: 'Envoyé parce que la suppression du compte a été demandée depuis un navigateur connecté.',
+    },
+  },
 } satisfies Record<Language, unknown>;
 
 /**

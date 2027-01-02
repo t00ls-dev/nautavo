@@ -9,8 +9,8 @@ How Nautavo has more than one language: where each decision lives, every point t
 | `en-US` | English (US)        | Shipped, the source and default        |
 | `pt-BR` | Portuguese (Brazil) | Shipped                                |
 | `es`    | Spanish (neutral)   | Shipped                                |
+| `fr-FR` | French              | Shipped                                |
 | `de-DE` | German              | Planned, not in the code until written |
-| `fr-FR` | French              | Planned, not in the code until written |
 | `it-IT` | Italian             | Planned, not in the code until written |
 | `nl-NL` | Dutch               | Planned, not in the code until written |
 | `ja-JP` | Japanese            | Planned, not in the code until written |
@@ -30,6 +30,7 @@ How Nautavo has more than one language: where each decision lives, every point t
 ## Words and files
 
 - Spanish is neutral, for every country: it says "tú", and prefers the word most of them share (the glossary at the top of `src/translations/es/app.ts`). `es-MX`, `es-419` and `es-ES` on a device all open it.
+- French is the one of France, for every country: it says "vous", and a no-break space goes before `:`, `;`, `?` and `!` (`\u00a0` in the code, `&nbsp;` in the pages), but not in the titles `Nautavo: <subject>`. Its glossary is at the top of `src/translations/fr-FR/app.ts`. `fr-CA`, `fr-BE` and `fr-CH` on a device open it. The pages write a percentage with a no-break space (`8 %`); the app writes `8%`, as in every language.
 - `src/translations/<code>/app.ts` has the app's dictionary, by its English source: the exact texts, the patterns for texts with values, and the titles and descriptions of all pages. `home.ts` beside it has the home page's own, apart because the same English there may have another translation.
 - `src/dictionary.ts` is `translate`, `src/language.ts` the page's language, and `src/i18n.ts` what the code imports: with every dictionary for the build, the development server and the unit tests, and with none in the site's files (`wordsApart` in `config/app-files.ts`).
 - The app loads one dictionary at a time (`src/app/words.ts`), each a file of its own (`app-i18n-<code>`), as it does the drawn first screen (`app-words-<code>`). An English page needs none. `KEPT_AHEAD` lists those brought after the first screen of every visit, so they can be chosen without a connection: Portuguese alone. A new language stays out of it unless the maintainer decides otherwise: it comes when it is the page's or is chosen, and choosing it for the first time needs a connection.

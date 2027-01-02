@@ -6,13 +6,18 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ## 2027-01-02
 
+### Added
+
+- Nautavo is in French too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Français, and a device in French opens in it by itself; its addresses end in `?lang=fr-FR`. Units go on following the device, not the language.
+
 ### Changed
 
-- Settings lists the languages as English (US), Português (Brasil) and Español. The voice directions use the variant of your device where it has a voice for it, such as British English, and the texts stay as they are.
+- Settings lists the languages as English (US), Português (Brasil), Español and Français. The voice directions use the variant of your device where it has a voice for it, such as British English, and the texts stay as they are.
 
 ### Fixed
 
 - A weather card chosen while the map is still loading shows its place and gives it the focus once the map is there, unless something else was used since.
+- In a TCX or FIT file, the name of a stop too long for the format keeps the number it ends in, such as 12 in Roadside viewpoint 12, so stops with the same words stay apart.
 
 ## 2027-01-01
 
