@@ -613,9 +613,10 @@ export function syncNow(): Promise<void> {
 let pressed = 0;
 /**
  * The sync a press of Sync now asks for, one exchange at most (and one for a
- * sign-in made during it, whose account it did not read), and its end; null when the press asks for nothing: while this page is at a sync, or as
- * the same press again (a double tap, Enter held down). Offline it ends at
- * once. It leaves nothing to be done later in any case.
+ * sign-in made during it, whose account it did not read), and its end; null
+ * when the press asks for nothing: while this page is at a sync, or as the
+ * same press again (a double tap, Enter held down). Offline it ends at once.
+ * It leaves nothing to be done later in any case.
  */
 export function requestSync(): Promise<void> | null {
   const now = Date.now();
