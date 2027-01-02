@@ -508,6 +508,7 @@ describe('translation coverage', () => {
     'Invalid saved route points.',
     'Invalid saved route geometry.',
     // Ends a sync exchange, which says it did not finish (src/sync.ts).
+    'Signed out.',
     'Another account signed in.',
   ]);
   /** The markup of the dialogs the modules of src/ draw in. */
