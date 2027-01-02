@@ -1,13 +1,34 @@
-import { DEFAULT_LANGUAGE } from './languages';
+import { DEFAULT_LANGUAGE, getLanguage, type Language } from './language';
 import { speedFromKmh } from './travel-time';
 
 export type DistanceUnits = 'metric' | 'imperial';
+/** The units of a language that writes them in letters of its own. */
+const UNITS: Partial<Record<Language, Record<string, string>>> = {
+  'ru-RU': {
+    km: 'км',
+    mi: 'ми',
+    'km/h': 'км/ч',
+    mph: 'миль/ч',
+    m: 'м',
+    ft: 'фт',
+    mm: 'мм',
+    in: 'дюйм.',
+    min: 'мин',
+    bpm: 'уд/мин',
+    rpm: 'об/мин',
+    W: 'Вт',
+    s: 'с',
+  },
+};
+/** A unit as the interface's language writes it: the symbol, as a rule. */
+export const unitName = (unit: string): string =>
+  UNITS[getLanguage()]?.[unit] ?? unit;
 /**
  * A number and its unit joined by a no-break space, so a line never ends
  * between them ("1,308 m", not "1,308" with the "m" alone below).
  */
 export const withUnit = (value: string | number, unit: string) =>
-  `${value}\u00a0${unit}`;
+  `${value}\u00a0${unitName(unit)}`;
 /**
  * The number and the unit of a label, split at the no-break space `withUnit`
  * joins them with: the last one, as some languages also group thousands with
@@ -68,7 +89,7 @@ export function milepostLabel(
 ): string {
   const value = units === 'imperial' ? meters / 1609.344 : meters / 1000;
   // Unit first, so the no-break space goes before the number.
-  return `${units === 'imperial' ? 'mi' : 'km'}\u00a0${value.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
+  return `${unitName(units === 'imperial' ? 'mi' : 'km')}\u00a0${value.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
 }
 export function shortDistanceLabel(
   meters: number,

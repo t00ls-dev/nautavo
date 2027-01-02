@@ -845,3 +845,12 @@ footer li a:hover {
   line-height: 1.3;
   letter-spacing: 0;
 }
+
+/* Russian has long words, which at twice the text size leave the narrowest
+   screens: they break there. */
+@media (max-width: 390px) {
+  :lang(ru) body {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+}

@@ -77,6 +77,7 @@ const MARKS: Record<
   'zh-Hans': { colon: '：', comma: '，', stop: '。', space: '' },
   'zh-Hant': { colon: '：', comma: '，', stop: '。', space: '' },
   'th-TH': { colon: ': ', comma: ', ', stop: '', space: ' ' },
+  'ru-RU': { colon: ': ', comma: ', ', stop: '.', space: ' ' },
 };
 /** A label and its value, both already translated, as one text. */
 export const labelled = (label: string, value: string): string =>

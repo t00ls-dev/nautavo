@@ -75,6 +75,7 @@ import {
   stepDistanceLabel,
   temperatureLabel,
   withUnit,
+  unitName,
 } from './units';
 import { extent } from './arrays';
 
@@ -918,7 +919,7 @@ export function setupPrint(deps: {
     const head = node('tr', '');
     const withTime = departure() !== null && size !== 'eighth';
     for (const label of [
-      size === 'eighth' ? '' : units() === 'imperial' ? 'mi' : 'km',
+      size === 'eighth' ? '' : unitName(units() === 'imperial' ? 'mi' : 'km'),
       '',
       'Stretch',
       ...(withTime ? ['Time'] : []),
@@ -951,7 +952,7 @@ export function setupPrint(deps: {
     const head = node('tr', '');
     const withTime = departure() !== null && size !== 'eighth';
     for (const label of [
-      size === 'eighth' ? '' : units() === 'imperial' ? 'mi' : 'km',
+      size === 'eighth' ? '' : unitName(units() === 'imperial' ? 'mi' : 'km'),
       '',
       'Instruction',
       ...(size === 'eighth' ? [] : ['Then']),

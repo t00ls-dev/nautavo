@@ -92,6 +92,13 @@ const WORDS = {
     plan: ['Nautavo: วางแผนเส้นทางและส่งออก GPX', 'วางแผนเส้นทาง'],
     saved: ['Nautavo: ที่บันทึกไว้', 'ที่บันทึกไว้'],
   },
+  'ru-RU': {
+    plan: [
+      'Nautavo: Планировщик маршрутов и экспорт GPX',
+      'Спланировать маршрут',
+    ],
+    saved: ['Nautavo: Сохранённое', 'Сохранённое'],
+  },
 } as const;
 type Language = keyof typeof WORDS;
 /** What a part of the page that cannot load says. */
@@ -235,6 +242,12 @@ for (const { how, language, locale, query, kept } of [
     language: 'th-TH',
     locale: 'en-US',
     query: '?lang=th-TH',
+  },
+  {
+    how: 'of its address',
+    language: 'ru-RU',
+    locale: 'en-US',
+    query: '?lang=ru-RU',
   },
   {
     how: 'chosen before',

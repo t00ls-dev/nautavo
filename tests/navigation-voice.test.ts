@@ -491,6 +491,47 @@ describe('voice announcements', () => {
   ])('speaks Thai: %j', (text, own) => {
     expect(translate(text, 'th-TH')).toBe(own);
   });
+
+  it.each([
+    [
+      'In 400 meters, turn right onto Центральная улица.',
+      'Через 400 метров поверните направо, Центральная улица.',
+    ],
+    [
+      'In 1.5 kilometers, you will arrive.',
+      'Через 1.5 километра вы будете на месте.',
+    ],
+    ['In 1 kilometers, keep left.', 'Через 1 километр держитесь левее.'],
+    ['Turn left now.', 'Сейчас поверните налево.'],
+    ['Sharp right now.', 'Сейчас резко поверните направо.'],
+    ['Slight left now.', 'Сейчас плавно поверните налево.'],
+    ['Straight now.', 'Сейчас двигайтесь прямо.'],
+    ['U-turn now.', 'Сейчас развернитесь.'],
+    [
+      'In 90 meters, continue.',
+      'Через 90 метров продолжайте движение по дороге.',
+    ],
+    ['In 90 meters, merge left.', 'Через 90 метров влейтесь в поток слева.'],
+    ['In 90 meters, ramp right.', 'Через 90 метров съезжайте направо.'],
+    ['In 90 meters, roundabout.', 'Через 90 метров въезжайте на кольцо.'],
+    [
+      'In 90 meters, roundabout, exit 2 onto Озёрная улица.',
+      'Через 90 метров въезжайте на кольцо, второй съезд, Озёрная улица.',
+    ],
+    ['In 90 meters, leave roundabout.', 'Через 90 метров съезжайте с кольца.'],
+    ['In 90 meters, exit 12.', 'Через 90 метров используйте съезд 12.'],
+    ['In 90 meters, take the ferry.', 'Через 90 метров садитесь на паром.'],
+    ['In 90 meters, you reach Порт.', 'Через 90 метров будет Порт.'],
+    ['In 90 meters, you reach Stop 2.', 'Через 90 метров остановка 2.'],
+    [
+      'In 90 meters, you reach Return to start.',
+      'Через 90 метров вы вернётесь к старту.',
+    ],
+    ['You are off the route.', 'Вы отклонились от маршрута.'],
+    ['You have arrived.', 'Вы на месте.'],
+  ])('speaks Russian: %j', (text, own) => {
+    expect(translate(text, 'ru-RU')).toBe(own);
+  });
 });
 
 describe('sunset ahead', () => {
@@ -571,6 +612,17 @@ describe('sunset ahead', () => {
     );
     expect(translate('Sunrise in 60 min', 'nl-NL')).toBe(
       'Zonsopkomst over 60\u00a0min',
+    );
+  });
+  it('is said and shown in Russian', () => {
+    expect(translate('Sunset in 30 minutes.', 'ru-RU')).toBe(
+      'Закат через 30 минут.',
+    );
+    expect(translate('Sunset in 1 minute.', 'ru-RU')).toBe(
+      'Закат через 1 минуту.',
+    );
+    expect(translate('Sunrise in 60 min', 'ru-RU')).toBe(
+      'Восход через 60\u00a0мин',
     );
   });
 });

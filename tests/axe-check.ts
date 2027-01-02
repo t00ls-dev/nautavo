@@ -9,7 +9,7 @@ import {
 import type { Screen } from './screens';
 
 // The rules of WCAG 2.2, levels A and AA, that axe-core checks on one screen
-// (accessibility.spec.ts, first-screen.spec.ts).
+// (page-accessibility.spec.ts, first-screen.spec.ts).
 const LEVELS = [
   'wcag2a',
   'wcag2aa',

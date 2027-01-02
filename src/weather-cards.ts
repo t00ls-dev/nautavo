@@ -12,6 +12,7 @@ import {
   splitUnit,
   temperatureLabel,
   withUnit,
+  unitName,
 } from './units';
 import {
   nearestHour,
@@ -349,7 +350,7 @@ export function weatherCards(
           hour.wind === null
             ? MISSING
             : speedNumber(hour.wind, hour.wind < 100 ? 1 : 0),
-        unit: speedUnit,
+        unit: unitName(speedUnit),
         // The speed drawn on it first, so voice control finds it.
         label: `${markSpeed === null ? '' : `${markSpeed} · `}${labelled(t('View weather'), when)} · ${place} · ${sky} · ${t(windText([hour.wind], relation))}${flow ? ` · ${t('Wind toward')}${space()}${t(flow.compass)}` : ''}`,
         item: {

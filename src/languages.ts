@@ -25,6 +25,7 @@ const LANGUAGES = {
   'zh-Hans': { name: '简体中文', social: 'zh_CN' },
   'zh-Hant': { name: '繁體中文', social: 'zh_TW' },
   'th-TH': { name: 'ไทย', social: 'th_TH' },
+  'ru-RU': { name: 'Русский', social: 'ru_RU' },
 } as const satisfies Record<string, { name: string; social: string }>;
 
 export type Language = keyof typeof LANGUAGES;

@@ -43,6 +43,7 @@ import { home as homeJa } from '../src/translations/ja-JP/home';
 import { home as homeZhHans } from '../src/translations/zh-Hans/home';
 import { home as homeZhHant } from '../src/translations/zh-Hant/home';
 import { home as homeTh } from '../src/translations/th-TH/home';
+import { home as homeRu } from '../src/translations/ru-RU/home';
 import {
   builtPages,
   pageFile,
@@ -160,6 +161,7 @@ describe('the registry of languages', () => {
       'zh-Hans',
       'zh-Hant',
       'th-TH',
+      'ru-RU',
     ]);
     expect(DEFAULT_LANGUAGE).toBe('en-US');
     expect(translatedLanguages).toEqual([
@@ -173,6 +175,7 @@ describe('the registry of languages', () => {
       'zh-Hans',
       'zh-Hant',
       'th-TH',
+      'ru-RU',
     ]);
     // Planned, or from before the variants, or an object's own names.
     for (const code of [
@@ -302,6 +305,23 @@ const sameInOne: Record<TranslatedLanguage, string[]> = {
   'zh-Hans': [],
   'zh-Hant': [],
   'th-TH': [],
+  'ru-RU': [],
+};
+
+/** The words of a language that the pages beside the app share with English:
+ * far fewer than `sameInOne`, and each of them shown by some page. */
+const sameOnPages: Record<TranslatedLanguage, string[]> = {
+  'pt-BR': [],
+  es: [],
+  'fr-FR': [],
+  'de-DE': ['Route'],
+  'it-IT': ['Privacy'],
+  'nl-NL': ['Help', 'Privacy', 'Route', 'Station'],
+  'ja-JP': [],
+  'zh-Hans': [],
+  'zh-Hant': [],
+  'th-TH': [],
+  'ru-RU': [],
 };
 
 describe('the pages beside the app', () => {
@@ -336,25 +356,32 @@ describe('the pages beside the app', () => {
 
   it('are whole in every other language, with nothing left in English', () => {
     expect(pages.length).toBeGreaterThan(5);
+    const shared = new Set<string>();
     for (const file of pages) {
       const english = words(file, 'en-US');
       expect(english.length, file).toBeGreaterThan(8);
       for (const language of translatedLanguages) {
         const own = words(file, language);
         expect(own, `${file} ${language}`).toHaveLength(english.length);
+        const same = own.filter((text, i) => text === english[i]);
+        same.forEach((text) => shared.add(`${language} ${text}`));
         expect(
-          [
-            ...new Set(
-              own.filter(
-                (text, i) =>
-                  text === english[i] && !sameInOne[language].includes(text),
-              ),
-            ),
-          ],
+          [...new Set(same)].filter(
+            (text) => !sameOnPages[language].includes(text),
+          ),
           `${file} ${language}`,
         ).toEqual(['Nautavo']);
       }
     }
+    expect(
+      [...shared].filter((text) => !text.endsWith(' Nautavo')).sort(),
+    ).toEqual(
+      translatedLanguages
+        .flatMap((language) =>
+          sameOnPages[language].map((text) => `${language} ${text}`),
+        )
+        .sort(),
+    );
   });
   it('have no word of the home page that it does not use', () => {
     const english = new Set(words('index.html', 'en-US'));
@@ -369,6 +396,7 @@ describe('the pages beside the app', () => {
       homeZhHans,
       homeZhHant,
       homeTh,
+      homeRu,
     ])
       expect(Object.keys(home).filter((text) => !english.has(text))).toEqual(
         [],
@@ -450,6 +478,8 @@ describe('language preference', () => {
       expect(detectLanguage([code]), code).toBe('zh-Hant');
     for (const code of ['th', 'TH-th'])
       expect(detectLanguage([code]), code).toBe('th-TH');
+    for (const code of ['ru', 'RU-ru', 'ru-BY'])
+      expect(detectLanguage([code]), code).toBe('ru-RU');
     expect(detectLanguage(['sv-SE', 'pt-PT', 'en-US'])).toBe('pt-BR');
   });
   it('moves a choice from before the variants to its code', () => {
@@ -516,6 +546,7 @@ describe('translation coverage', () => {
     '简体中文',
     '繁體中文',
     'ไทย',
+    'Русский',
     // Automatic units: the same short word in every language.
     'Auto (km)',
     'Auto (°C)',
@@ -1145,6 +1176,7 @@ it.each(
     'zh-Hans': 'A：B，2C。',
     'zh-Hant': 'A：B，2C。',
     'th-TH': 'A: B, 2 C',
+    'ru-RU': 'A: B, 2 C.',
   } satisfies Record<Language, string>) as [Language, string][],
 )(
   'joins what is already translated with the marks of %s',
@@ -1158,3 +1190,52 @@ it.each(
     }
   },
 );
+
+describe('in Russian', () => {
+  it.each([
+    ['Auto (km)', 'Авто (км)'],
+    ['Auto (°F)', 'Авто (°F)'],
+    [
+      'Off the road: point 3 (1,2 km), point 5 (800 m). The route uses the nearest road.',
+      'Не на дороге: точка 3 (1,2 km), точка 5 (800 m). Маршрут идёт по ближайшей дороге.',
+    ],
+    ['7 points', '7 точек'],
+    ['18\u00a0min', '18\u00a0мин'],
+    ['1h 48\u00a0min', '1\u00a0ч 48\u00a0мин'],
+    ['1 local road section · 0.8 km', '1 участок местных дорог · 0.8 km'],
+    ['3 local road sections · 6.2 km', '3 участка местных дорог · 6.2 km'],
+    [
+      'Imported 1 route. Existing names were kept.',
+      'Импортировано: 1 маршрут. Существующие названия сохранены.',
+    ],
+    [
+      'Imported 2 routes and 1 favorite. Existing names were kept.',
+      'Импортировано: 2 маршрута и 1 избранное место. Существующие названия сохранены.',
+    ],
+    ['Favorite deleted.', 'Место удалено из избранного.'],
+    ['Light to moderate headwind', 'Встречный ветер, слабый до умеренного'],
+    [
+      'Very strong crosswind, direction unavailable',
+      'Боковой ветер, очень сильный, направление неизвестно',
+    ],
+    ['rain possible around 13:00', 'возможен дождь около 13:00'],
+    [
+      'Leave by 17:35 to arrive before sunset.',
+      'Выезжайте не позже 17:35, чтобы прибыть до заката.',
+    ],
+    ['Daylight at the start from 05:42.', 'На старте светло с 05:42.'],
+    [
+      'Weather usage limit reached. Try again in 30s.',
+      'Достигнут лимит запросов погоды. Повторите через 30\u00a0с.',
+    ],
+    [
+      'Elevation usage limit reached. Try again in 2 min.',
+      'Достигнут лимит запросов высоты. Повторите через 2\u00a0мин.',
+    ],
+    ['Roundabout, exit 1', 'Круговое движение, 1-й съезд'],
+    ['Set stop 2 on the map', 'Укажите остановку 2 на карте'],
+    ['2 sheets, 16 pages', '2 листа, 16 страниц'],
+  ])('writes %j as a person would', (text, own) => {
+    expect(translate(text, 'ru-RU')).toBe(own);
+  });
+});

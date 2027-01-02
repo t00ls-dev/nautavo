@@ -16,6 +16,7 @@ export const MONTHS: ({ page: string } & Record<Language, string>)[] = [
     'zh-Hans': '2026 年 12 月',
     'zh-Hant': '2026 年 12 月',
     'th-TH': 'ธันวาคม 2026',
+    'ru-RU': 'Декабрь 2026',
   },
   {
     page: 'changelog-2026-11',
@@ -30,6 +31,7 @@ export const MONTHS: ({ page: string } & Record<Language, string>)[] = [
     'zh-Hans': '2026 年 11 月',
     'zh-Hant': '2026 年 11 月',
     'th-TH': 'พฤศจิกายน 2026',
+    'ru-RU': 'Ноябрь 2026',
   },
 ];
 export const EARLIER: Record<Language, string> = {
@@ -44,4 +46,5 @@ export const EARLIER: Record<Language, string> = {
   'zh-Hans': '更早的更新：',
   'zh-Hant': '更早的更新：',
   'th-TH': 'การเปลี่ยนแปลงก่อนหน้า:',
+  'ru-RU': 'Прошлые изменения:',
 };
