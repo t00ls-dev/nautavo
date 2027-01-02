@@ -6,7 +6,7 @@ What a test can tell and what needs a person are kept apart: a pass of the tests
 
 ## What the tests check
 
-- `tests/accessibility.spec.ts` runs axe-core over every screen of the site: its rules for WCAG 2.2, levels A and AA, on a phone (390 by 844 px) and on a computer (1280 by 800 px), in every language of the site, each panel scrolled view by view, with less motion asked for, so a notice that fades is never read half gone. My account past its sign-in runs on the site's Worker. `@axe-core/playwright` is a dependency of the tests alone; nothing of it reaches the site.
+- `tests/page-accessibility.spec.ts` runs axe-core over every screen of the site: its rules for WCAG 2.2, levels A and AA, on a phone (390 by 844 px) and on a computer (1280 by 800 px), in every language of the site, each panel scrolled view by view, with less motion asked for, so a notice that fades is never read half gone. My account past its sign-in runs on the site's Worker. `@axe-core/playwright` is a dependency of the tests alone; nothing of it reaches the site.
 - `tests/keyboard.spec.ts` goes round the same screens with Tab: every control is reached, in the page's order, in sight and with a ring. The focus stays in sight at the foot of a page of text and on a map the arrows moved. What the keyboard opens takes the focus and gives it back, and a route is made, saved, opened from Saved and exported with nothing but the keyboard. The first comment of the file says which specs hold the rest of the focus and of the keyboard.
 - `tests/screens.ts` is the list of those screens and of how a person gets to each. A new screen, sheet or menu joins it in the change that adds it.
 
