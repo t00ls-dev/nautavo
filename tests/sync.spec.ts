@@ -3392,9 +3392,12 @@ test('an Undo that waited while the page was hidden brings back a favorite whose
   const line = page.locator('#favorite-status');
   await expect(line).toContainText('Favorite deleted.');
   await setHidden(page, true);
-  await page.clock.runFor(60_000);
+  // The page's clock also runs a request's deadline: the minute the Undo waits
+  // passes only once the sync is over.
+  await page.clock.runFor(PAST_TIMERS);
   await expect.poll(server).toEqual({ entries: 1, deleted: 1 });
   await expect.poll(() => libraryEntry(page, 'favorites')).toEqual([]);
+  await page.clock.runFor(60_000);
   await setHidden(page, false);
   await line.getByRole('button', { name: 'Undo' }).click();
   await expect(line).toHaveText('Favorite restored.');
