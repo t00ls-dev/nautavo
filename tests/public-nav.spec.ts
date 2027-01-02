@@ -29,6 +29,8 @@ const PLACES: Record<Language, string[]> = {
   'it-IT': ['Pianifica', 'Salvati', 'Account', 'Impostazioni'],
   'nl-NL': ['Plannen', 'Opgeslagen', 'Mijn account', 'Instellingen'],
   'ja-JP': ['計画', '保存済み', 'アカウント', '設定'],
+  'zh-Hans': ['规划', '已保存', '我的账户', '设置'],
+  'zh-Hant': ['規劃', '已儲存', '我的帳號', '設定'],
 };
 /** The pages of text beside them, in the rail or behind More. */
 const TEXT_PLACES: Record<Language, string[]> = {
@@ -40,6 +42,8 @@ const TEXT_PLACES: Record<Language, string[]> = {
   'it-IT': ['Guida', 'Novità'],
   'nl-NL': ['Help', 'Nieuws'],
   'ja-JP': ['ヘルプ', '新着情報'],
+  'zh-Hans': ['帮助', '新功能'],
+  'zh-Hant': ['說明', '新功能'],
 };
 const MORE: Record<Language, string> = {
   'en-US': 'More',
@@ -50,6 +54,8 @@ const MORE: Record<Language, string> = {
   'it-IT': 'Altro',
   'nl-NL': 'Meer',
   'ja-JP': 'その他',
+  'zh-Hans': '更多',
+  'zh-Hant': '更多',
 };
 
 // Help and What's new as areas of the planner (src/app-pages.ts), which keep
@@ -451,6 +457,8 @@ async function elementsOf(page: Page, role: 'navigation' | 'group') {
           'Hauptnavigation',
           'Hoofdnavigatie',
           'メイン',
+          '主导航',
+          '主選單',
         ]
       : Object.values(MORE);
   const session = await page.context().newCDPSession(page);

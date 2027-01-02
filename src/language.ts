@@ -73,6 +73,8 @@ const MARKS: Record<
   'it-IT': { colon: ': ', comma: ', ', stop: '.', space: ' ' },
   'nl-NL': { colon: ': ', comma: ', ', stop: '.', space: ' ' },
   'ja-JP': { colon: '：', comma: '、', stop: '。', space: '' },
+  'zh-Hans': { colon: '：', comma: '，', stop: '。', space: '' },
+  'zh-Hant': { colon: '：', comma: '，', stop: '。', space: '' },
 };
 /** A label and its value, both already translated, as one text. */
 export const labelled = (label: string, value: string): string =>

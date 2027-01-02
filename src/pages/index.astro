@@ -18,6 +18,8 @@ import { home as itIT } from '../translations/it-IT/home';
 import { home as nlNL } from '../translations/nl-NL/home';
 import { home as jaJP } from '../translations/ja-JP/home';
 import { home as ptBR } from '../translations/pt-BR/home';
+import { home as zhHans } from '../translations/zh-Hans/home';
+import { home as zhHant } from '../translations/zh-Hant/home';
 
 /** What the page says in every other language: its own words, which the app
  * does not have, or has with another meaning. */
@@ -29,6 +31,8 @@ const words: Record<TranslatedLanguage, Record<string, string>> = {
   'it-IT': itIT,
   'nl-NL': nlNL,
   'ja-JP': jaJP,
+  'zh-Hans': zhHans,
+  'zh-Hant': zhHant,
 };
 /** Another than the default at src/pages/languages/. */
 const asked = Astro.params.language;

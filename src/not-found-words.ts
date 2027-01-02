@@ -54,4 +54,16 @@ export const NOT_FOUND: Record<
     text: 'このアドレスは存在しないか、入力に誤りがあります。',
     back: 'ルートを計画',
   },
+  'zh-Hans': {
+    title: 'Nautavo: 找不到页面',
+    heading: '找不到页面',
+    text: '此网址不存在，或输入有误。',
+    back: '规划路线',
+  },
+  'zh-Hant': {
+    title: 'Nautavo: 找不到頁面',
+    heading: '找不到頁面',
+    text: '此網址不存在，或輸入有誤。',
+    back: '規劃路線',
+  },
 };

@@ -219,4 +219,58 @@ export const faq: Faq = {
         'Komoot、Ride with GPS、Plotaroute（ベータ版）はアプリで、Stravaはランニング、ウォーキング、ハイキングで使えます。Nautavoでは試験的な機能で、ブラウザで動作します。',
     },
   ],
+  'zh-Hans': [
+    {
+      question: '哪个路线规划工具最好？',
+      answer:
+        '这取决于你的需要。想在浏览器中规划，查看沿途的天气、海拔、路面和桥隧渡口，并以文件、打印件或链接的形式带走，选 Nautavo。想用语音和离线地图导航，选 Komoot 或 Ride with GPS。想要训练和社交动态，选 Strava。想在网站上使用多种编辑工具，选 Plotaroute。',
+    },
+    {
+      question: '哪些会显示沿途天气？',
+      answer:
+        'Nautavo 会显示你经过每个地点时的预报，Komoot 会显示沿途天气。Ride with GPS 会显示路线的风力预报和天气预警，Plotaroute 会显示单个地点的预报。',
+    },
+    {
+      question: '哪些路线规划工具可以导出 GPX？',
+      answer:
+        '五种都可以。Nautavo 会将完整轨迹导出为 GPX，并在可用时导出带转弯提示的 TCX 和 FIT 路线。Ride with GPS 也可导出 TCX 和 FIT 路线，Strava 和 Plotaroute 可导出 TCX，Komoot 只能导出 GPX。',
+    },
+    {
+      question: '哪些无需安装应用即可使用？',
+      answer:
+        '五种都可以在网站上规划路线。Nautavo 完全在浏览器中运行，包括导航；其他工具在各自的手机应用中导航。',
+    },
+    {
+      question: '哪些路线规划工具有语音导航？',
+      answer:
+        'Komoot、Ride with GPS 和 Plotaroute（测试版）的应用中都有，Strava 则适用于跑步、步行和徒步。在 Nautavo 中，它是实验性功能，在浏览器中运行。',
+    },
+  ],
+  'zh-Hant': [
+    {
+      question: '哪個路線規劃工具最好？',
+      answer:
+        '這取決於你的需要。想在瀏覽器中規劃，查看沿途的天氣、海拔、路面和橋隧渡口，並以檔案、紙本或連結的形式帶走，選 Nautavo。想用語音和離線地圖導航，選 Komoot 或 Ride with GPS。想要訓練和社群動態，選 Strava。想在網站上使用多種編輯工具，選 Plotaroute。',
+    },
+    {
+      question: '哪些會顯示沿途天氣？',
+      answer:
+        'Nautavo 會顯示你經過每個地點時的預報，Komoot 會顯示沿途天氣。Ride with GPS 會顯示路線的風力預報和天氣警示，Plotaroute 會顯示單個地點的預報。',
+    },
+    {
+      question: '哪些路線規劃工具可以匯出 GPX？',
+      answer:
+        '五種都可以。Nautavo 會將完整軌跡匯出為 GPX，並在可用時匯出帶轉彎提示的 TCX 和 FIT 路線。Ride with GPS 也可匯出 TCX 和 FIT 路線，Strava 和 Plotaroute 可匯出 TCX，Komoot 只能匯出 GPX。',
+    },
+    {
+      question: '哪些無需安裝應用程式即可使用？',
+      answer:
+        '五種都可以在網站上規劃路線。Nautavo 完全在瀏覽器中執行，包括導航；其他工具在各自的手機應用程式中導航。',
+    },
+    {
+      question: '哪些路線規劃工具有語音導航？',
+      answer:
+        'Komoot、Ride with GPS 和 Plotaroute（測試版）的應用程式中都有，Strava 則適用於跑步、步行和健行。在 Nautavo 中，它是實驗性功能，在瀏覽器中執行。',
+    },
+  ],
 };

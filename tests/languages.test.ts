@@ -38,8 +38,14 @@ describe('the control of the language', () => {
     '<a href="./help">Leggi in italiano</a>',
     '<a href="./help">Lees in het Nederlands</a>',
     '<a href="./help">日本語で読む</a>',
+    '<a href="./help">閱讀中文版</a>',
+    '<a href="./help">阅读中文版</a>',
     '<button>Cambiar idioma</button>',
     '<button>EN / PT / ES</button>',
+    '<button>zh-Hant</button>',
+    '<button>EN / zh-Hans</button>',
+    '<article lang="zh-Hans"><a href="./help?lang=zh-Hant">A</a></article>',
+    '<article lang="zh-Hans"><a href="./help#help-zh-hant">A</a></article>',
     '<a href="./help#help-es">Ayuda</a>',
     '<select aria-label="Language"><option>Auto</option></select>',
   ])('is found in %s', (html) => {
@@ -57,6 +63,8 @@ describe('the control of the language', () => {
     '<article lang="it-IT"><a href="./help#help-it">Guida</a></article>',
     '<article lang="nl-NL"><a href="./help#help-nl">Help</a></article>',
     '<article lang="ja-JP"><a href="./help#help-ja">ヘルプ</a></article>',
+    '<article lang="zh-Hans"><a href="./help#help-zh-hans">帮助</a></article>',
+    '<article lang="zh-Hant"><a href="./help#help-zh-hant">說明</a></article>',
     '<select><option>Kilometers</option><option>Miles</option></select>',
   ])('is not taken for %s', (html) => {
     expect(controls(html)).toEqual([]);

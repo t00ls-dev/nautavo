@@ -7,6 +7,8 @@ import { dictionary as frFR } from '../src/translations/fr-FR/app';
 import { dictionary as itIT } from '../src/translations/it-IT/app';
 import { dictionary as nlNL } from '../src/translations/nl-NL/app';
 import { dictionary as jaJP } from '../src/translations/ja-JP/app';
+import { dictionary as zhHans } from '../src/translations/zh-Hans/app';
+import { dictionary as zhHant } from '../src/translations/zh-Hant/app';
 import { closeDevices } from './account-browser';
 import { resetAccounts, startAccounts, stopAccounts } from './account-harness';
 import { accountWalk, WALKS, type Screen, type View } from './screens';
@@ -24,6 +26,8 @@ const WORDS = {
   'it-IT': itIT,
   'nl-NL': nlNL,
   'ja-JP': jaJP,
+  'zh-Hans': zhHans,
+  'zh-Hant': zhHant,
 } satisfies Partial<Record<TranslatedLanguage, Words>>;
 type Looked = keyof typeof WORDS;
 for (const language of Object.keys(WORDS) as Looked[])
@@ -126,6 +130,10 @@ for (const view of [
   { width: 1280, height: 800, language: 'nl-NL' },
   { width: 320, height: 568, language: 'ja-JP' },
   { width: 1280, height: 800, language: 'ja-JP' },
+  { width: 320, height: 568, language: 'zh-Hans' },
+  { width: 1280, height: 800, language: 'zh-Hans' },
+  { width: 320, height: 568, language: 'zh-Hant' },
+  { width: 1280, height: 800, language: 'zh-Hant' },
 ] satisfies View[]) {
   const where = `at ${view.width} px (${view.language})`;
   test.describe(() => {

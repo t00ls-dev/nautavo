@@ -353,6 +353,8 @@ test('a language not there yet opens in English and is not offered', async ({
     'Italiano',
     'Nederlands',
     '日本語',
+    '简体中文',
+    '繁體中文',
   ]);
 });
 test('manifest and icon files resolve at the custom-domain root', async ({
@@ -569,6 +571,8 @@ for (const language of languages)
         'it-IT': 'Attenzione',
         'nl-NL': 'Let op',
         'ja-JP': '注意',
+        'zh-Hans': '注意事项',
+        'zh-Hant': '注意事項',
       }[language],
     });
     await expect(link).toHaveAttribute(
@@ -651,6 +655,8 @@ for (const language of languages)
           'it-IT': 'Creare un percorso',
           'nl-NL': 'Een route maken',
           'ja-JP': 'ルートを作る',
+          'zh-Hans': '创建路线',
+          'zh-Hant': '建立路線',
         }[language],
       );
       expect(

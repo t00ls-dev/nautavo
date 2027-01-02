@@ -109,6 +109,8 @@ const WIDGET_LANGUAGES: Record<Language, string> = {
   'it-IT': 'it',
   'nl-NL': 'nl',
   'ja-JP': 'ja',
+  'zh-Hans': 'zh-cn',
+  'zh-Hant': 'zh-tw',
 };
 /** What every widget of the page is rendered with. */
 const common = () => ({

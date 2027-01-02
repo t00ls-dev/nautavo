@@ -2,7 +2,7 @@
 
 > Nautavo is a route planner with GPX export that runs in the browser. It plans routes on real roads from addresses, coordinates and map points, imports GPX, FIT and TCX files, and exports GPX plus TCX and FIT courses with turns.
 
-Along a route, Nautavo shows the weather at the time you pass each place, the elevation profile and climbs, the road surface, and bridges, tunnels, ferries, tolls and border controls. It prints a route as a PDF booklet, replays recorded activities, shares routes by link and offers experimental turn-by-turn navigation in the browser. The interface is in English, Portuguese, Spanish, French, German, Italian, Dutch and Japanese; each page below has a version in every one of them but English at the same address with `?lang=pt-BR` (Portuguese), `?lang=es` (Spanish), `?lang=fr-FR` (French), `?lang=de-DE` (German), `?lang=it-IT` (Italian), `?lang=nl-NL` (Dutch) and `?lang=ja-JP` (Japanese).
+Along a route, Nautavo shows the weather at the time you pass each place, the elevation profile and climbs, the road surface, and bridges, tunnels, ferries, tolls and border controls. It prints a route as a PDF booklet, replays recorded activities, shares routes by link and offers experimental turn-by-turn navigation in the browser. The interface is in English, Portuguese, Spanish, French, German, Italian, Dutch, Japanese, Simplified Chinese and Traditional Chinese; each page below has a version in every one of them but English at the same address with `?lang=pt-BR` (Portuguese), `?lang=es` (Spanish), `?lang=fr-FR` (French), `?lang=de-DE` (German), `?lang=it-IT` (Italian), `?lang=nl-NL` (Dutch), `?lang=ja-JP` (Japanese), `?lang=zh-Hans` (Simplified Chinese) and `?lang=zh-Hant` (Traditional Chinese).
 
 ## Pages
 
@@ -129,3 +129,33 @@ Along a route, Nautavo shows the weather at the time you pass each place, the el
 - [サイクリングルートの計画方法](https://nautavo.com/plan-a-cycling-route?lang=ja-JP)
 - [プライバシー](https://nautavo.com/privacy?lang=ja-JP)
 - [利用規約](https://nautavo.com/terms?lang=ja-JP)
+
+## Simplified Chinese
+
+- [Home](https://nautavo.com/?lang=zh-Hans)
+- [Nautavo](https://nautavo.com/plan?lang=zh-Hans): 路线规划工具
+- [帮助](https://nautavo.com/help?lang=zh-Hans)
+- [新功能](https://nautavo.com/changelog?lang=zh-Hans)
+- [2026 年 12 月的新功能](https://nautavo.com/changelog-2026-12?lang=zh-Hans)
+- [2026 年 11 月的新功能](https://nautavo.com/changelog-2026-11?lang=zh-Hans)
+- [Nautavo 与 Komoot](https://nautavo.com/komoot-alternative?lang=zh-Hans)
+- [路线规划工具对比](https://nautavo.com/compare-route-planners?lang=zh-Hans)
+- [如何创建 GPX 文件](https://nautavo.com/create-a-gpx-file?lang=zh-Hans)
+- [如何规划骑行路线](https://nautavo.com/plan-a-cycling-route?lang=zh-Hans)
+- [隐私](https://nautavo.com/privacy?lang=zh-Hans)
+- [使用条款](https://nautavo.com/terms?lang=zh-Hans)
+
+## Traditional Chinese
+
+- [Home](https://nautavo.com/?lang=zh-Hant)
+- [Nautavo](https://nautavo.com/plan?lang=zh-Hant): 路線規劃工具
+- [說明](https://nautavo.com/help?lang=zh-Hant)
+- [新功能](https://nautavo.com/changelog?lang=zh-Hant)
+- [2026 年 12 月的新功能](https://nautavo.com/changelog-2026-12?lang=zh-Hant)
+- [2026 年 11 月的新功能](https://nautavo.com/changelog-2026-11?lang=zh-Hant)
+- [Nautavo 與 Komoot](https://nautavo.com/komoot-alternative?lang=zh-Hant)
+- [路線規劃工具比較](https://nautavo.com/compare-route-planners?lang=zh-Hant)
+- [如何建立 GPX 檔案](https://nautavo.com/create-a-gpx-file?lang=zh-Hant)
+- [如何規劃自行車路線](https://nautavo.com/plan-a-cycling-route?lang=zh-Hant)
+- [隱私權](https://nautavo.com/privacy?lang=zh-Hant)
+- [使用條款](https://nautavo.com/terms?lang=zh-Hant)
