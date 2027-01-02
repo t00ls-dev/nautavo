@@ -39,7 +39,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '.library-open',
-    name: /^(Open saved route|Abrir rota salva|Abrir ruta guardada|Ouvrir l'itinéraire enregistré\s|Gespeicherte Route öffnen|Apri percorso salvato|Opgeslagen route openen|保存済みルートを開く)(?:: |：) Coast loop$|^(Show on map|Mostrar no mapa|Mostrar en el mapa|Afficher sur la carte|Auf der Karte zeigen|Mostra sulla mappa|Op de kaart tonen|地図に表示)(?:: |：)Bakery$/,
+    name: /^(Open saved route|Abrir rota salva|Abrir ruta guardada|Ouvrir l'itinéraire enregistré\s|Gespeicherte Route öffnen|Apri percorso salvato|Opgeslagen route openen|保存済みルートを開く)(?:: |：)Coast loop$|^(Show on map|Mostrar no mapa|Mostrar en el mapa|Afficher sur la carte\s|Auf der Karte zeigen|Mostra sulla mappa|Op de kaart tonen|地図に表示)(?:: |：)Bakery$/,
     screens: ['Saved routes', 'Favorite places'],
     context:
       'A route shows "Coast loop 42 km" and is named "Open saved route: Coast loop"; a favorite shows its place and is named "Show on map: Bakery". A screen reader says neither the distance nor the place, and a voice command with all the row shows does not open it. The second line should be in the name too.',
@@ -79,7 +79,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '.weather-marker',
-    name: /^20\skm\/h · (View weather|Ver clima|Voir la météo|Wetter ansehen|Vedi il meteo|Weer bekijken|天気を見る)(?:: |：)/,
+    name: /^20\skm\/h · (View weather|Ver clima|Voir la météo\s|Wetter ansehen|Vedi il meteo|Weer bekijken|天気を見る)(?:: |：)/,
     screens: [
       'Plan with a route',
       'Itinerary',
