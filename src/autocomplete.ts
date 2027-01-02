@@ -1,4 +1,10 @@
-import { coordinatesMeant, placeHeadings, type SearchResult } from './places';
+import {
+  coordinatesMeant,
+  longEnough,
+  placeHeadings,
+  shortHan,
+  type SearchResult,
+} from './places';
 import { photonSearch } from './search';
 import { parseCoordinates, type Coord } from './core';
 import { icon, type IconName } from './icons';
@@ -98,7 +104,11 @@ export function addressAutocomplete(
     // The list holds only the actions, as built for typed text or not; a
     // place suggested or found is never in it then.
     actionsOnly: { typing: boolean } | null = null,
-    last: { text: string; places: SearchResult[] } | null = null;
+    last: { text: string; places: SearchResult[] } | null = null,
+    // The text suggested or about to be, until the list is closed; and whether
+    // the field's text waits for its composition to end.
+    asked = '',
+    held = false;
   watchScrolls();
   input.setAttribute('role', 'combobox');
   input.setAttribute('aria-autocomplete', 'list');
@@ -113,6 +123,8 @@ export function addressAutocomplete(
     version++;
     clearTimeout(timer);
     controller?.abort();
+    asked = '';
+    held = false;
     list.replaceChildren();
     actionsOnly = null;
     active = -1;
@@ -286,17 +298,17 @@ export function addressAutocomplete(
       showActions(typing);
     }
   });
-  input.addEventListener('input', () => {
-    close();
-    showActions(input.value !== '');
+  /** Asks for suggestions for the field's text once it has rested. */
+  const suggest = () => {
     const query = input.value.trim();
     if (
-      query.length < 3 ||
+      !longEnough(query) ||
       parseCoordinates(query) ||
       /^[\s()+\d.,;-]+$/.test(query) ||
       coordinatesMeant(query)
     )
       return;
+    asked = query;
     const requestVersion = version;
     timer = setTimeout(() => {
       config.pending();
@@ -335,6 +347,24 @@ export function addressAutocomplete(
           }
         });
     }, 300);
+  };
+  input.addEventListener('input', (event) => {
+    const query = input.value.trim();
+    // Committing a composition, or a space after it, leaves a text of two
+    // characters as it was asked for.
+    if (asked && query === asked && query.length < 3) return;
+    close();
+    showActions(input.value !== '');
+    // Japanese and Chinese conversions pass through candidates. A Korean
+    // keyboard keeps the last syllable in composition, so Hangul is not held.
+    held = event.isComposing && shortHan(query);
+    if (!held) suggest();
+  });
+  // Browsers differ in whether an input event follows this one.
+  input.addEventListener('compositionend', () => {
+    if (!held) return;
+    held = false;
+    suggest();
   });
   input.addEventListener('keydown', (event) => {
     if (event.isComposing) return;

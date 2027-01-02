@@ -4,6 +4,7 @@ import { byId as $, ignoreHeldEnter, REPEAT_MS } from './dom';
 import { focusQuietly } from './focus-ring';
 import { t } from './i18n';
 import { icon, type IconName } from './icons';
+import { longEnough } from './places';
 import {
   FavoriteNameTaken,
   type FavoriteKind,
@@ -205,7 +206,7 @@ export function favoriteDialog(services: {
     const query = where.value.trim();
     const coord = parseCoordinates(query);
     if (coord) return choose(coord);
-    if (query.length < 3) return fail('Enter a place or valid coordinates.');
+    if (!longEnough(query)) return fail('Enter a place or valid coordinates.');
     const edit = current;
     // Its answer is for another text, or My location was chosen since.
     const left = () =>

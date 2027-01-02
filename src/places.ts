@@ -339,6 +339,20 @@ function readAddress(query: string): Asked {
 export const houseNumbers = (query: string): string[] =>
   readAddress(query).numbers;
 
+/** Two Chinese characters, or two whole Korean syllables, by code point. */
+const HAN_PAIR = /^\p{Script=Han}{2}$/u;
+const HANGUL_PAIR = /^[\uAC00-\uD7A3]{2}$/u;
+
+/** Whether a trimmed text is long enough to be searched: 3 characters, or two
+ * Chinese or Korean ones, which name many cities (北京, 서울). */
+export const longEnough = (text: string): boolean =>
+  text.length >= 3 ||
+  [HAN_PAIR, HANGUL_PAIR].some((pair) => pair.test(text.normalize('NFC')));
+
+/** Two Chinese characters, which a composition may still be converting. */
+export const shortHan = (text: string): boolean =>
+  text.length < 3 && HAN_PAIR.test(text.normalize('NFC'));
+
 /** Text meant as coordinates, though it may be none: no word in it. */
 export const coordinatesMeant = (text: string): boolean =>
   /^[\s(+-]*\d/.test(text) && /[,;]/.test(text) && !/\p{L}{2}/u.test(text);
