@@ -26,6 +26,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 
 ### Fixed
 
+- Two Chinese characters or two Korean syllables, such as 北京, 서울 or 東京, now show suggestions and can be searched with Enter, as the names of many cities are that short.
 - A weather card chosen while the map is still loading shows its place and gives it the focus once the map is there, unless something else was used since.
 - In a TCX or FIT file, the name of a stop too long for the format keeps the number it ends in, such as 12 in Roadside viewpoint 12, so stops with the same words stay apart.
 - Signing out right as the first sync is answered stays signed out: a late answer no longer shows the account again on the device.

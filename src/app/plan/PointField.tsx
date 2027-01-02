@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { coordinatesMeant } from '../../places';
+import { coordinatesMeant, longEnough } from '../../places';
 import {
   addressAutocomplete,
   type PlaceMenu,
@@ -497,7 +497,7 @@ export function PointField({
       return;
     }
     const text = point.value.trim();
-    if (text.length < 3) {
+    if (!longEnough(text)) {
       refuse('Enter a place or valid coordinates.');
       return;
     }
