@@ -474,6 +474,9 @@ async function showsAlone(page: Page, id: string) {
   await expect(page.locator('article:visible')).toHaveCount(1);
   await expect(page.locator('article:visible')).toHaveAttribute('id', id);
 }
+/** The page's name in its article's id, as `help` in `help-pt`. */
+const textName = (id: string) =>
+  id.replace(/-(en|pt|es|fr|de|it|nl|ja|zh-hans|zh-hant|th|ru)$/, '');
 for (const path of separatePages)
   test(`without JavaScript, ${path} reads whole in the language of its address`, async ({
     browser,
@@ -482,17 +485,13 @@ for (const path of separatePages)
     const page = await context.newPage();
     await closeNetwork(page);
     const counts = new Set<number>();
-    let name = '';
     for (const language of languages) {
       const address = `${previewBase}${path}?lang=${language}`;
       await page.goto(address);
       await expect(page.locator('html')).toHaveAttribute('lang', language);
       await expect(page.locator('article:visible')).toHaveCount(1);
       const id = (await page.locator('article:visible').getAttribute('id'))!;
-      name = id.replace(
-        /-(en|pt|es|fr|de|it|nl|ja|zh-hans|zh-hant|th|ru)$/,
-        '',
-      );
+      const name = textName(id);
       expect(id).toBe(partId(name, language));
       const parts = page.locator(`#${id}`).locator('h1, h2, h3, p, li');
       counts.add(await parts.count());
@@ -516,11 +515,24 @@ for (const path of separatePages)
     // All of it in each: as many parts.
     expect([...counts]).toHaveLength(1);
     expect([...counts][0]).toBeGreaterThan(5);
+    await context.close();
+  });
 
-    // The earlier addresses of the texts, which name their language in the
-    // hash, say where each is now.
-    for (const width of [320, 360, 390, 430, 1280]) {
+// A test for each width: each opens a tab in every language.
+for (const path of separatePages)
+  for (const width of [320, 360, 390, 430, 1280])
+    test(`without JavaScript, the earlier addresses of ${path} say where each is now, at ${width} px`, async ({
+      browser,
+    }) => {
+      // The texts name their language in the hash of those addresses.
+      const context = await browser.newContext({ javaScriptEnabled: false });
+      const page = await context.newPage();
+      await closeNetwork(page);
       await page.setViewportSize({ width, height: 700 });
+      await page.goto(previewBase + path);
+      const name = textName(
+        (await page.locator('article:visible').getAttribute('id'))!,
+      );
       for (const language of languages) {
         const id = partId(name, language);
         await page.goto('about:blank');
@@ -548,9 +560,8 @@ for (const path of separatePages)
         await showsAlone(opened, id);
         await opened.close();
       }
-    }
-    await context.close();
-  });
+      await context.close();
+    });
 
 for (const language of languages)
   test(`without JavaScript, every part of Help opens from its index and by its address, in ${language}`, async ({
