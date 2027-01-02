@@ -86,7 +86,7 @@ function keepNumber(
 
 /** A cue's name before its format cuts it: only a route point's is prepared. */
 const cueName = (cue: Cue, limit: number, size: (text: string) => number) =>
-  cue.point ? keepNumber(cue.name, limit, size) : cue.name;
+  cue.point ? keepNumber(cue.name.normalize('NFC'), limit, size) : cue.name;
 
 function cueType(kind: string | undefined, modifier: string | undefined) {
   if (!modifier || ROUNDABOUT.test(kind ?? '') || modifier === 'uturn')

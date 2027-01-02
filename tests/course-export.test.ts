@@ -309,6 +309,13 @@ describe('names cut for a device', () => {
     ]);
   });
 
+  it('measures a decomposed name as it is once composed', () => {
+    const stops = ['한글정류장 12', 'Café Açaí 2'];
+    const composed = names(stops);
+    expect(composed.tcx).toEqual(['한글정류장 12', 'Café Aça 2']);
+    expect(names(stops.map((name) => name.normalize('NFD')))).toEqual(composed);
+  });
+
   it('never splits a letter from its marks, nor a joined emoji', () => {
     const { tcx, fit } = names(['ที่ที่ที่ 3', 'abcdefg👍🏽 5']);
     expect(tcx).toEqual(['ที่ที่ 3', 'abcdefg 5']);
