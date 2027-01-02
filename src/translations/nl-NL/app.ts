@@ -1045,7 +1045,7 @@ const nl: Record<string, string> = {
     'Download van de PDF gestart. Een kaart ontbreekt of is onvolledig.',
   'PDF shared. A map in it is missing or incomplete.':
     'PDF gedeeld. Een kaart ontbreekt of is onvolledig.',
-  'more cards: print as Booklet': 'meer kaarten: print als Boekje',
+  'more cards: print as Booklet': 'meer weerkaarten: print als Boekje',
   'more steps: print as Booklet': 'meer stappen: print als Boekje',
   'more stretches: print as Booklet': 'meer stukken: print als Boekje',
   Stretch: 'Stuk',

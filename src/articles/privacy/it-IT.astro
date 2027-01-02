@@ -52,10 +52,10 @@
   </p>
   <ul>
     <li>
-      Cosa conserva l'account: il tuo indirizzo e-mail, quando è stato creato, i
-      percorsi salvati e i luoghi preferiti così come li inviano i tuoi
-      dispositivi e, per un percorso o un luogo eliminato, un segno con la data,
-      perché anche gli altri dispositivi lo eliminino.
+      Cosa conserva l'account: il tuo indirizzo e-mail, la data in cui l'account
+      è stato creato, i percorsi salvati e i luoghi preferiti così come li
+      inviano i tuoi dispositivi e, per un percorso o un luogo eliminato, un
+      segno con la data, perché anche gli altri dispositivi lo eliminino.
     </li>
     <li>
       Dove: in un database Cloudflare D1, gestito dal server di Nautavo su
@@ -117,8 +117,8 @@
       risposta nella cache di Cloudflare fino a 6 ore, senza dati su chi l'ha
       fatta, perché lo stesso percorso non venga chiesto di nuovo, e non tiene
       registri delle richieste; il ritorno dalla tua posizione non viene mai
-      conservato. Se non risponde, l'app interroga OSRM o Valhalla direttamente
-      una volta.
+      conservato. Se la richiesta non riesce, l'app interroga OSRM o Valhalla
+      direttamente una volta.
     </li>
     <li>
       Ricerca: Photon riceve ciò che scrivi nel campo di un punto e il centro
@@ -131,8 +131,8 @@
       Nominatim a proprio nome, senza il tuo indirizzo IP. Quel server tiene
       ogni ricerca e la sua risposta nella cache di Cloudflare fino a 7 giorni,
       senza dati su chi l'ha fatta, perché la stessa ricerca non venga chiesta
-      di nuovo, e non tiene registri delle richieste. Se non risponde, l'app
-      interroga Nominatim direttamente una volta.
+      di nuovo, e non tiene registri delle richieste. Se la richiesta non
+      riesce, l'app interroga Nominatim direttamente una volta.
     </li>
     <li>
       Meteo e altitudine: Open-Meteo riceve luoghi lungo il percorso e l'ora in
@@ -143,9 +143,9 @@
       l'area visibile. I riquadri di altitudine della mappa Topografica passano
       dal server di Nautavo, che li prende da Amazon S3 a proprio nome, senza il
       tuo indirizzo IP, e li tiene nella cache di Cloudflare, senza dati su chi
-      li ha chiesti; se non risponde, o ha già servito la sua quota di riquadri
-      per quel giorno, l'app li chiede direttamente ad Amazon S3 per il resto
-      della visita.
+      li ha chiesti; se la richiesta non riesce, o ha già servito la sua quota
+      di riquadri per quel giorno, l'app li chiede direttamente ad Amazon S3 per
+      il resto della visita.
     </li>
   </ul>
   <p>Il server di Nautavo non registra il contenuto delle richieste.</p>
