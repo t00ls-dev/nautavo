@@ -1,0 +1,227 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="id-ID" id="compare-id">
+  <h1>Perbandingan perencana rute</h1>
+  <p>
+    Nautavo, Komoot, Strava, Ride with GPS, dan Plotaroute semuanya merencanakan
+    rute di peta, tetapi masing-masing dibangun untuk hal yang berbeda. Nautavo
+    dibuat untuk perencanaan: berjalan di browser, menampilkan cuaca pada waktu
+    Anda melewati setiap tempat, dan memberikan rute sebagai file GPX, TCX, dan
+    FIT atau buklet cetak. Tabel membandingkan kelimanya, dan bagian-bagian di
+    bawahnya menjelaskan kapan masing-masing cocok. Untuk mempelajari cara
+    menggunakan Nautavo, lihat <a href="./help" data-page-link>bantuan</a>.
+  </p>
+  <h2>Tabel perbandingan</h2>
+  <div
+    class="compare-table"
+    tabindex="0"
+    role="region"
+    aria-label="Perbandingan perencana rute"
+  >
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Fitur</th>
+          <th scope="col">Nautavo</th>
+          <th scope="col">Komoot</th>
+          <th scope="col">Strava</th>
+          <th scope="col">Ride with GPS</th>
+          <th scope="col">Plotaroute</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Cuaca sepanjang rute</th>
+          <td>Prakiraan pada waktu Anda melewati setiap tempat</td>
+          <td>Ya</td>
+          <td></td>
+          <td>Prakiraan dan peringatan angin</td>
+          <td>Prakiraan untuk satu tempat</td>
+        </tr>
+        <tr>
+          <th scope="row">Ekspor file</th>
+          <td>
+            Trek GPX lengkap, course TCX dan FIT dengan belokan jika tersedia
+          </td>
+          <td>GPX</td>
+          <td>GPX, TCX</td>
+          <td>Course GPX, TCX, dan FIT, KML, CSV</td>
+          <td>GPX, TCX, KML</td>
+        </tr>
+        <tr>
+          <th scope="row">Cetak</th>
+          <td>
+            Buklet PDF dengan peta dan, jika tersedia, profil, belokan, dan
+            cuaca
+          </td>
+          <td></td>
+          <td></td>
+          <td>Peta PDF dan lembar petunjuk</td>
+          <td>Panduan rute</td>
+        </tr>
+        <tr>
+          <th scope="row">Dijalankan di</th>
+          <td>Browser web apa pun, tanpa memasang apa pun</td>
+          <td>Aplikasi dan situs web</td>
+          <td>Aplikasi dan situs web</td>
+          <td>Aplikasi dan situs web</td>
+          <td>Situs web dan aplikasi seluler</td>
+        </tr>
+        <tr>
+          <th scope="row">Impor file</th>
+          <td>GPX, FIT, TCX, diselaraskan dengan jalan jika Anda minta</td>
+          <td>GPX, FIT, TCX</td>
+          <td>GPX</td>
+          <td>GPX, FIT, TCX, KML, KMZ</td>
+          <td>GPX, FIT, TCX, KML</td>
+        </tr>
+        <tr>
+          <th scope="row">Detail jalan</th>
+          <td>Permukaan, jembatan, terowongan, feri, dan tol</td>
+          <td>Jenis jalan dan permukaan</td>
+          <td>Pilihan beraspal atau tanah</td>
+          <td>Jenis permukaan</td>
+          <td>Permukaan jalan</td>
+        </tr>
+        <tr>
+          <th scope="row">Profil ketinggian</th>
+          <td>Ya, dengan tanjakan</td>
+          <td>Ya</td>
+          <td></td>
+          <td>Ya</td>
+          <td>Ya</td>
+        </tr>
+        <tr>
+          <th scope="row">Membuat rute</th>
+          <td>
+            Di jalan, dengan Utamakan jalan utama dan Hindari jalan tak beraspal
+          </td>
+          <td>Menurut olahraga</td>
+          <td>Menurut olahraga, beraspal atau tanah</td>
+          <td>Untuk bersepeda, menurut permukaan</td>
+          <td>Jalan kaki, lari, dan sepeda</td>
+        </tr>
+        <tr>
+          <th scope="row">Navigasi suara</th>
+          <td>Eksperimental, di browser</td>
+          <td>Ya</td>
+          <td>Lari, jalan kaki, dan hiking</td>
+          <td>Ya</td>
+          <td>Ya, versi beta</td>
+        </tr>
+        <tr>
+          <th scope="row">Peta offline</th>
+          <td>Tidak</td>
+          <td>Ya</td>
+          <td>Rute offline</td>
+          <td>Ya</td>
+          <td></td>
+        </tr>
+        <tr>
+          <th scope="row">Komunitas</th>
+          <td>Tidak</td>
+          <td>Highlights</td>
+          <td>Segmen, rute komunitas</td>
+          <td>Klub, pustaka rute</td>
+          <td>Klub, forum, rute publik</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Keunggulan Nautavo</h2>
+  <ul>
+    <li>
+      Cuaca pada waktu Anda melewati setiap tempat, dari keberangkatan dan
+      kecepatan rata-rata yang Anda tetapkan.
+    </li>
+    <li>
+      Trek lengkap sebagai GPX, serta course TCX dan FIT dengan titik course di
+      setiap belokan.
+    </li>
+    <li>
+      Buklet PDF cetak dengan peta, profil, petunjuk arah belokan demi belokan,
+      dan cuaca.
+    </li>
+    <li>
+      Tidak ada yang perlu dipasang: berjalan di browser pada ponsel atau
+      komputer apa pun.
+    </li>
+    <li>
+      Impor GPX, FIT, dan TCX, dengan trek impor diselaraskan dengan jalan jika
+      Anda minta.
+    </li>
+    <li>
+      Permukaan jalan, serta jembatan, terowongan, feri, tol, dan pos perbatasan
+      pada rute.
+    </li>
+    <li>
+      Aktivitas terekam yang diputar ulang dengan kecepatan, detak jantung,
+      kadens, dan dayanya.
+    </li>
+    <li>Rute yang dibagikan lewat tautan.</li>
+  </ul>
+  <p>
+    Nautavo tidak memiliki peta offline atau komunitas, dan navigasinya masih
+    eksperimental. Lihat
+    <a href="./komoot-alternative" data-page-link
+      >perbandingan Nautavo dan Komoot</a
+    >.
+  </p>
+  <h2>Komoot</h2>
+  <p>
+    Aplikasi luar ruang untuk iOS dan Android, dengan situs web untuk
+    perencanaan. Komoot merencanakan menurut olahraga, menampilkan jenis jalan
+    dan permukaan, profil ketinggian, dan cuaca sepanjang rute, serta
+    menyediakan navigasi suara dengan peta offline. Komunitasnya berbagi
+    Highlights. Komoot mengimpor GPX, FIT, dan TCX dan mengekspor GPX, hanya
+    berupa garis rute.
+  </p>
+  <h2>Strava</h2>
+  <p>
+    Platform latihan dan sosial dengan pembuat rute di situs web dan aplikasi.
+    Pembuat rutenya merencanakan menurut olahraga, mengikuti jalur populer atau
+    langsung, mengutamakan permukaan beraspal atau tanah, dan menampilkan
+    heatmap serta segmen. Strava membuat rute dari file GPX dan mengekspor GPX
+    dan TCX. Navigasi audio belokan demi belokan mencakup lari, jalan kaki, dan
+    hiking, dan rute bisa disimpan untuk pemakaian offline.
+  </p>
+  <h2>Ride with GPS dan Plotaroute</h2>
+  <p>
+    Ride with GPS dibuat untuk bersepeda. Perencananya menampilkan jenis
+    permukaan dan profil ketinggian, membuat lembar petunjuk, mencetak peta PDF,
+    dan mengekspor course TCX dan FIT. Aplikasinya memiliki navigasi suara dan
+    peta offline, dan Route Conditions menampilkan prakiraan angin dan
+    peringatan cuaca untuk suatu rute. Klub berbagi pustaka rute.
+  </p>
+  <p>
+    Plotaroute adalah situs web untuk rute jalan kaki, lari, dan sepeda, dengan
+    banyak alat pengeditan, permukaan jalan, statistik ketinggian, dan panduan
+    rute cetak. Aplikasi selulernya mengikuti rute dengan navigasi suara versi
+    beta, dan klub serta forumnya berbagi rute publik.
+  </p>
+  <h2>Cara memilih</h2>
+  <ul>
+    <li>
+      Untuk merencanakan di browser, melihat cuaca, ketinggian, permukaan, dan
+      penyeberangan sepanjang rute, lalu membawanya sebagai file, cetakan, atau
+      tautan: Nautavo.
+    </li>
+    <li>
+      Untuk bernavigasi dengan suara dan peta offline di ponsel: Komoot atau
+      Ride with GPS.
+    </li>
+    <li>Untuk berlatih dan mengikuti feed sosial: Strava.</li>
+    <li>Untuk banyak alat pengeditan rute di situs web: Plotaroute.</li>
+  </ul>
+  <h2>Cara kami membandingkan</h2>
+  <p>
+    Setiap fitur diperiksa di situs web resmi dan halaman bantuan layanannya
+    pada Desember 2026. Fitur bisa berubah, jadi cek langsung layanannya sebelum
+    memilih. Perbandingan ini ditulis oleh Nautavo.
+  </p>
+  <h2>Pertanyaan umum</h2>
+  <Faq questions={faq['id-ID']} />
+</article>

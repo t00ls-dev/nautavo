@@ -114,6 +114,7 @@ const WIDGET_LANGUAGES: Record<Language, string> = {
   'th-TH': 'th',
   'ru-RU': 'ru',
   'ko-KR': 'ko',
+  'id-ID': 'id',
 };
 /** What every widget of the page is rendered with. */
 const common = () => ({

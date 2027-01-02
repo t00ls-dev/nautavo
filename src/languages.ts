@@ -27,6 +27,7 @@ const LANGUAGES = {
   'th-TH': { name: 'ไทย', social: 'th_TH' },
   'ru-RU': { name: 'Русский', social: 'ru_RU' },
   'ko-KR': { name: '한국어', social: 'ko_KR' },
+  'id-ID': { name: 'Bahasa Indonesia', social: 'id_ID' },
 } as const satisfies Record<string, { name: string; social: string }>;
 
 export type Language = keyof typeof LANGUAGES;
@@ -54,8 +55,14 @@ export const KEPT_AHEAD: readonly TranslatedLanguage[] = ['pt-BR'];
 export const isLanguage = (value: unknown): value is Language =>
   typeof value === 'string' && Object.hasOwn(LANGUAGES, value);
 
-/** A code's language, without its region: `pt` for `pt-BR`. */
-const baseOf = (code: string) => code.toLowerCase().split('-')[0];
+/**
+ * A code's language, without its region: `pt` for `pt-BR`. Some devices still
+ * send `in`, the code Indonesian had before `id` (Android and Java kept it).
+ */
+export const baseOf = (code: string) => {
+  const base = code.toLowerCase().split('-')[0];
+  return base === 'in' ? 'id' : base;
+};
 
 /**
  * A code's language with the script it is written in, which its region tells

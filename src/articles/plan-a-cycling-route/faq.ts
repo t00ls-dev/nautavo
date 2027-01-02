@@ -418,4 +418,36 @@ export const faq: Faq = {
         "네, '길 안내'로 할 수 있으며 현재는 실험적 기능입니다. 브라우저에서 실행되며 화면을 켜고 탭을 열어 두어야 합니다. 먼 거리를 탈 때는 경로를 내비게이션 앱으로 내보내세요.",
     },
   ],
+  'id-ID': [
+    {
+      question: 'Bisakah Nautavo merencanakan rute sepeda?',
+      answer:
+        'Ya. Nautavo merencanakan rute di jalan kota dan jalan raya, mengikuti aturan lalu lintas, dengan waktu dari kecepatan rata-rata yang Anda tetapkan. Nautavo tidak merencanakan di jalur sepeda atau jalur setapak; untuk itu, impor trek GPX yang dibuat di tempat lain, dan Nautavo mempertahankan bentuknya.',
+    },
+    {
+      question: 'Bagaimana cara menghindari jalan tak beraspal?',
+      answer:
+        'Biarkan Hindari jalan tak beraspal aktif, seperti sejak awal. Opsi ini meminta rute tanpa jalan yang tercatat tak beraspal di OpenStreetMap; jika server rute itu gagal, rute mungkin melewatinya, dan baris Perhatian menyebutkannya. Pewarnaan Permukaan menunjukkan apa yang tersisa sepanjang rute.',
+    },
+    {
+      question: 'Bagaimana cara melihat tanjakan pada rute?',
+      answer:
+        'Buka Ketinggian untuk profil dan tanjakan, atau pilih pewarnaan Kemiringan di Lapisan dan analisis untuk melihatnya pada garis rute.',
+    },
+    {
+      question: 'Apakah angin sepanjang rute ditampilkan?',
+      answer:
+        'Ya. Setiap kartu cuaca membandingkan prakiraan angin dengan arah Anda di tempat dan jam itu, dan menyebutkan angin depan, angin belakang, atau angin samping.',
+    },
+    {
+      question: 'Bisakah saya mengirim rute ke komputer sepeda?',
+      answer:
+        'Ya. Ekspor course TCX atau FIT dengan titik course di setiap belokan, atau GPX dengan trek lengkap, lalu muat file itu di perangkat.',
+    },
+    {
+      question: 'Bisakah saya mengikuti rute di ponsel?',
+      answer:
+        'Ya, dengan Navigasi, yang saat ini masih eksperimental: berjalan di browser dan memerlukan layar menyala serta tab terbuka. Untuk perjalanan jauh, ekspor rute ke aplikasi navigasi.',
+    },
+  ],
 };

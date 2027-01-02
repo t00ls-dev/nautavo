@@ -354,4 +354,31 @@ export const faq: Faq = {
         'Komoot, Ride with GPS, Plotaroute(베타)는 앱에서 제공하고 Strava는 달리기, 걷기, 하이킹에서 제공합니다. Nautavo에서는 실험적 기능이며 브라우저에서 실행됩니다.',
     },
   ],
+  'id-ID': [
+    {
+      question: 'Perencana rute mana yang terbaik?',
+      answer:
+        'Tergantung kebutuhan Anda. Untuk merencanakan di browser, melihat cuaca, ketinggian, permukaan, dan penyeberangan sepanjang rute, lalu membawanya sebagai file, cetakan, atau tautan, Nautavo. Untuk navigasi dengan suara dan peta offline, Komoot atau Ride with GPS. Untuk latihan dan feed sosial, Strava. Untuk banyak alat pengeditan di situs web, Plotaroute.',
+    },
+    {
+      question: 'Mana yang menampilkan cuaca sepanjang rute?',
+      answer:
+        'Nautavo menampilkan prakiraan pada waktu Anda melewati setiap tempat, dan Komoot menampilkan cuaca sepanjang rute. Ride with GPS menampilkan prakiraan angin dan peringatan cuaca untuk suatu rute, dan Plotaroute menampilkan prakiraan untuk satu tempat.',
+    },
+    {
+      question: 'Perencana rute mana yang mengekspor GPX?',
+      answer:
+        'Kelimanya. Nautavo mengekspor trek lengkap sebagai GPX, serta course TCX dan FIT dengan belokan jika tersedia. Ride with GPS juga mengekspor course TCX dan FIT, Strava dan Plotaroute mengekspor TCX, dan Komoot hanya mengekspor GPX.',
+    },
+    {
+      question: 'Mana yang bisa dipakai tanpa memasang aplikasi?',
+      answer:
+        'Kelimanya merencanakan rute di situs web. Nautavo berjalan sepenuhnya di browser, termasuk navigasinya; yang lain bernavigasi di aplikasi selulernya.',
+    },
+    {
+      question: 'Perencana rute mana yang memiliki navigasi suara?',
+      answer:
+        'Komoot, Ride with GPS, dan Plotaroute (versi beta) di aplikasinya, dan Strava untuk lari, jalan kaki, dan hiking. Di Nautavo, fitur ini eksperimental dan berjalan di browser.',
+    },
+  ],
 };

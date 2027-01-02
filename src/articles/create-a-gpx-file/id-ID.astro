@@ -1,0 +1,97 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="id-ID" id="gpx-id">
+  <h1>Cara membuat file GPX</h1>
+  <p>
+    File GPX menyimpan rute sebagai trek dan daftar titik bernama, dan hampir
+    semua perangkat GPS, jam tangan, dan aplikasi navigasi bisa membukanya.
+    Panduan ini menunjukkan cara membuat file GPX di Nautavo dari rute yang Anda
+    rencanakan di peta, dan cara menggunakannya setelah itu.
+  </p>
+  <h2>Apa itu file GPX</h2>
+  <p>
+    GPX (GPS Exchange Format) adalah format teks terbuka. File rute memuat trek,
+    yaitu garis yang diikuti, yang terdiri dari banyak titik dengan lintang dan
+    bujurnya, dan titik jalan, yaitu tempat-tempat bernama di sepanjang
+    perjalanan. File juga bisa memuat ketinggian setiap titik. Karena formatnya
+    terbuka, file GPX yang dibuat di satu aplikasi bisa dibuka di aplikasi lain.
+  </p>
+  <h2>Membuat file GPX di Nautavo</h2>
+  <ol>
+    <li>
+      Buka <a href="./plan" data-page-link>Nautavo</a> dan masukkan titik awal
+      dan tujuan: alamat, lintang dan bujur, atau titik yang Anda pilih di peta.
+    </li>
+    <li>
+      Tambahkan singgahan di tempat yang harus dilewati rute. Agar rute melewati
+      jalan lain, seret garisnya; untuk mengubah urutan titik, seret
+      titik-titiknya di daftar.
+    </li>
+    <li>
+      Cek rute di peta dan di ringkasan: jarak, waktu dengan kecepatan rata-rata
+      Anda, dan jalan yang dilewati.
+    </li>
+    <li>
+      Pilih Ekspor, pilih GPX di bagian File rute, dan unduh filenya. Di ponsel,
+      menu berbagi bisa mengirimnya langsung ke aplikasi lain.
+    </li>
+  </ol>
+  <p>
+    Rute dihitung ulang setelah setiap perubahan, sehingga file selalu sesuai
+    dengan yang ditampilkan peta.
+  </p>
+  <h2>Isi filenya</h2>
+  <ul>
+    <li>Trek lengkap rute, dengan setiap titik geometri jalannya.</li>
+    <li>Singgahan Anda, sebagai titik jalan bernama.</li>
+    <li>
+      Segmen terpisah jika rute memilikinya, seperti trek impor yang direkam
+      dalam beberapa bagian.
+    </li>
+    <li>
+      Ketinggian yang sudah ada di halaman: yang terekam dalam file impor, atau
+      profil yang dimuat saat Anda membuka Ketinggian. Buka Ketinggian sebelum
+      mengunduh untuk menyertakannya.
+    </li>
+    <li>
+      Nama rute, yang menjadi nama file dan trek; jika tidak ada, dipakai titik
+      awal dan tujuan.
+    </li>
+  </ul>
+  <h2>Mengubah file lain menjadi GPX</h2>
+  <p>
+    Nautavo juga mengimpor file GPX, FIT, dan TCX, jadi bisa mengubah file FIT
+    atau TCX menjadi GPX. Pilih Impor dan ambil filenya. Course atau rute dibuka
+    di perencana; aktivitas dengan waktu terekam dibuka di halamannya sendiri,
+    dan Gunakan sebagai rute membawanya ke perencana. Lalu ekspor sebagai GPX.
+    Waktu terekam, detak jantung, dan data sensor lain tidak ikut dalam file
+    yang diekspor.
+  </p>
+  <h2>Menggunakan file di perangkat atau aplikasi lain</h2>
+  <p>
+    Salin file ke perangkat GPS, atau buka di aplikasi yang Anda pakai untuk
+    navigasi. Aplikasi sumber terbuka seperti OsmAnd dan Organic Maps mengimpor
+    file GPX dan bekerja offline dengan peta yang Anda unduh. Nautavo sendiri
+    saat ini tidak memiliki mode offline: berjalan di browser dan memerlukan
+    koneksi. Untuk perangkat GPS atau jam tangan yang mengumumkan belokan,
+    ekspor course TCX atau FIT: trek yang sama dengan titik course di setiap
+    belokan dan di setiap titik rute. Pilih FIT untuk perangkat yang hanya
+    membuka course FIT.
+  </p>
+  <p>
+    Untuk menyimpan rute di Nautavo, pilih Simpan rute; untuk mengirimnya kepada
+    seseorang, salin tautannya. <a href="./help" data-page-link>Bantuan</a>
+    menjelaskan cara menggunakan setiap bagian,
+    <a href="./plan-a-cycling-route" data-page-link
+      >cara merencanakan rute sepeda</a
+    >
+    membahas cuaca, tanjakan, dan permukaan sepanjang rute, dan
+    <a href="./komoot-alternative" data-page-link>Nautavo dan Komoot</a>
+    menunjukkan cara membawa rute dari Komoot.
+  </p>
+  <h2>Pertanyaan umum</h2>
+  <Faq questions={faq['id-ID']} />
+</article>

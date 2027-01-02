@@ -191,6 +191,14 @@ describe('account routes', () => {
     expect(sent[0].html).toContain('lang="es"');
   });
 
+  it('write the email in Indonesian for the old code of the language', async () => {
+    await ask('/api/auth/email-otp/send-verification-otp', {
+      body: { email: 'ana@example.com', type: 'sign-in' },
+      headers: { [TURNSTILE_HEADER]: PASS, 'Accept-Language': 'in-ID,in' },
+    });
+    expect(sent[0].html).toContain('lang="id-ID"');
+  });
+
   it('write the email in Portuguese when the request asks for it', async () => {
     await ask('/api/auth/email-otp/send-verification-otp', {
       body: { email: 'ana@example.com', type: 'sign-in' },
@@ -536,6 +544,28 @@ describe('account routes', () => {
       share: '이 코드를 다른 사람에게 알려 주지 마세요.',
       ignore:
         '요청하지 않았다면 이 이메일을 무시하세요. 계정은 그대로 유지됩니다.',
+    },
+    {
+      why: 'sign-in',
+      language: 'id-ID',
+      subject: '012345 adalah kode verifikasi Nautavo Anda',
+      purpose: 'Kode verifikasi untuk masuk ke Nautavo:',
+      lead: 'Masukkan kode ini di layar masuk Nautavo.',
+      expiry: 'Kode berlaku 10 menit dan hanya bisa dipakai sekali.',
+      share: 'Jangan berikan kode ini kepada siapa pun.',
+      ignore: 'Jika Anda tidak memintanya, abaikan email ini.',
+    },
+    {
+      why: 'deletion',
+      language: 'id-ID',
+      subject:
+        '012345 adalah kode verifikasi untuk menghapus akun Nautavo Anda',
+      purpose: 'Kode verifikasi untuk menghapus akun Nautavo Anda:',
+      lead: 'Masukkan kode ini di Nautavo. Akun baru dihapus pada langkah terakhir.',
+      expiry: 'Kode berlaku 10 menit dan hanya bisa dipakai sekali.',
+      share: 'Jangan berikan kode ini kepada siapa pun.',
+      ignore:
+        'Jika Anda tidak memintanya, abaikan email ini: akun Anda tetap seperti semula.',
     },
   ] as const)(
     'give the six digits alone in both parts of the $why email, in $language',

@@ -45,6 +45,7 @@ import { home as homeZhHant } from '../src/translations/zh-Hant/home';
 import { home as homeTh } from '../src/translations/th-TH/home';
 import { home as homeRu } from '../src/translations/ru-RU/home';
 import { home as homeKo } from '../src/translations/ko-KR/home';
+import { home as homeIdID } from '../src/translations/id-ID/home';
 import {
   builtPages,
   pageFile,
@@ -164,6 +165,7 @@ describe('the registry of languages', () => {
       'th-TH',
       'ru-RU',
       'ko-KR',
+      'id-ID',
     ]);
     expect(DEFAULT_LANGUAGE).toBe('en-US');
     expect(translatedLanguages).toEqual([
@@ -179,6 +181,7 @@ describe('the registry of languages', () => {
       'th-TH',
       'ru-RU',
       'ko-KR',
+      'id-ID',
     ]);
     // Planned, or from before the variants, or an object's own names.
     for (const code of [
@@ -310,6 +313,7 @@ const sameInOne: Record<TranslatedLanguage, string[]> = {
   'th-TH': [],
   'ru-RU': [],
   'ko-KR': [],
+  'id-ID': ['Legal', 'Format', 'Email'],
 };
 
 /** The words of a language that the pages beside the app share with English:
@@ -327,6 +331,7 @@ const sameOnPages: Record<TranslatedLanguage, string[]> = {
   'th-TH': [],
   'ru-RU': [],
   'ko-KR': [],
+  'id-ID': ['Legal'],
 };
 
 describe('the pages beside the app', () => {
@@ -407,6 +412,7 @@ describe('the pages beside the app', () => {
       homeTh,
       homeRu,
       homeKo,
+      homeIdID,
     ])
       expect(Object.keys(home).filter((text) => !english.has(text))).toEqual(
         [],
@@ -492,6 +498,14 @@ describe('language preference', () => {
       expect(detectLanguage([code]), code).toBe('ru-RU');
     for (const code of ['ko', 'KO-kr'])
       expect(detectLanguage([code]), code).toBe('ko-KR');
+    for (const code of ['id', 'ID-id'])
+      expect(detectLanguage([code]), code).toBe('id-ID');
+    // The old code some devices still send, which no address takes.
+    for (const code of ['in', 'in-ID'])
+      expect(detectLanguage([code]), code).toBe('id-ID');
+    expect(askedLanguage('?lang=in')).toBeUndefined();
+    expect(isLanguage('in')).toBe(false);
+    expect(partOf('#help-in')).toBeUndefined();
     expect(detectLanguage(['sv-SE', 'pt-PT', 'en-US'])).toBe('pt-BR');
   });
   it('moves a choice from before the variants to its code', () => {
@@ -560,6 +574,7 @@ describe('translation coverage', () => {
     'ไทย',
     'Русский',
     '한국어',
+    'Bahasa Indonesia',
     // Automatic units: the same short word in every language.
     'Auto (km)',
     'Auto (°C)',
@@ -1191,6 +1206,7 @@ it.each(
     'th-TH': 'A: B, 2 C',
     'ru-RU': 'A: B, 2 C.',
     'ko-KR': 'A: B, 2 C.',
+    'id-ID': 'A: B, 2 C.',
   } satisfies Record<Language, string>) as [Language, string][],
 )(
   'joins what is already translated with the marks of %s',
@@ -1300,5 +1316,57 @@ describe('in Korean', () => {
     ['2 sheets, 16 pages', '종이 2장, 16쪽'],
   ])('writes %j as a person would', (text, own) => {
     expect(translate(text, 'ko-KR')).toBe(own);
+  });
+});
+
+describe('in Indonesian', () => {
+  it.each([
+    ['Auto (km)', 'Auto (km)'],
+    ['Auto (°F)', 'Auto (°F)'],
+    [
+      'Off the road: point 3 (1,2 km), point 5 (800 m). The route uses the nearest road.',
+      'Di luar jalan: titik 3 (1,2 km), titik 5 (800 m). Rute memakai jalan terdekat.',
+    ],
+    ['7 points', '7 titik'],
+    ['18\u00a0min', '18\u00a0mnt'],
+    ['1h 48\u00a0min', '1\u00a0jam 48\u00a0mnt'],
+    ['1 local road section · 0.8 km', '1 bagian jalan lokal · 0.8 km'],
+    ['3 local road sections · 6.2 km', '3 bagian jalan lokal · 6.2 km'],
+    [
+      'Imported 1 route. Existing names were kept.',
+      '1 rute diimpor. Nama yang sudah ada dipertahankan.',
+    ],
+    [
+      'Imported 2 routes and 1 favorite. Existing names were kept.',
+      '2 rute dan 1 favorit diimpor. Nama yang sudah ada dipertahankan.',
+    ],
+    ['Favorite deleted.', 'Favorit dihapus.'],
+    ['Light to moderate headwind', 'Angin depan lemah hingga sedang'],
+    [
+      'Very strong crosswind, direction unavailable',
+      'Angin samping sangat kencang, arah tidak tersedia',
+    ],
+    ['rain possible around 13:00', 'mungkin hujan sekitar 13:00'],
+    [
+      'Leave by 17:35 to arrive before sunset.',
+      'Berangkat paling lambat 17:35 agar tiba sebelum matahari terbenam.',
+    ],
+    [
+      'Daylight at the start from 05:42.',
+      'Di titik awal sudah terang mulai 05:42.',
+    ],
+    [
+      'Weather usage limit reached. Try again in 30s.',
+      'Batas penggunaan cuaca tercapai. Coba lagi dalam 30\u00a0detik.',
+    ],
+    [
+      'Elevation usage limit reached. Try again in 2 min.',
+      'Batas penggunaan ketinggian tercapai. Coba lagi dalam 2\u00a0menit.',
+    ],
+    ['Roundabout, exit 1', 'Bundaran, jalan keluar ke-1'],
+    ['Set stop 2 on the map', 'Tentukan singgahan 2 di peta'],
+    ['2 sheets, 16 pages', '2 lembar, 16 halaman'],
+  ])('writes %j as a person would', (text, own) => {
+    expect(translate(text, 'id-ID')).toBe(own);
   });
 });

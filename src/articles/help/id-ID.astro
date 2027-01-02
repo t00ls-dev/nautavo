@@ -1,0 +1,695 @@
+---
+import navi from '../../brand/navi.webp?url';
+---
+
+<article lang="id-ID" id="help-id" class="help-article">
+  <h1>Bantuan</h1>
+  <p>Di halaman awal, pilih Rencanakan rute untuk membuka perencana.</p>
+  <p>
+    Lihat <a href="./changelog" data-page-link>Yang baru</a> untuk perubahan
+    terkini.
+  </p>
+  <nav class="help-index" aria-label="Daftar isi">
+    <ul>
+      <li>
+        <a href="#start-id" data-section="start">Mulai di sini</a>
+        <ul>
+          <li><a href="#create-id" data-section="create">Membuat rute</a></li>
+          <li><a href="#saved-id" data-section="saved">Rute tersimpan</a></li>
+          <li>
+            <a href="#gpx-id" data-section="gpx"
+              >Mengekspor dan membagikan rute</a
+            >
+          </li>
+          <li><a href="#import-id" data-section="import">Mengimpor file</a></li>
+          <li>
+            <a href="#account-id" data-section="account"
+              >Akun dan sinkronisasi</a
+            >
+          </li>
+        </ul>
+      </li>
+      <li>
+        <a href="#tasks-id" data-section="tasks">Tugas umum</a>
+        <ul>
+          <li>
+            <a href="#main-roads-id" data-section="main-roads"
+              >Memilih jalan utama</a
+            >
+          </li>
+          <li><a href="#time-id" data-section="time">Waktu tempuh</a></li>
+          <li>
+            <a href="#weather-id" data-section="weather"
+              >Keberangkatan dan cuaca</a
+            >
+          </li>
+          <li>
+            <a href="#elevation-id" data-section="elevation">Ketinggian</a>
+          </li>
+          <li>
+            <a href="#navigate-id" data-section="navigate"
+              >Menggunakan navigasi</a
+            >
+          </li>
+          <li>
+            <a href="#travel-id" data-section="travel">Simulasikan rute</a>
+          </li>
+          <li>
+            <a href="#activities-id" data-section="activities"
+              >Aktivitas terekam</a
+            >
+          </li>
+          <li>
+            <a href="#image-id" data-section="image">Membagikan gambar</a>
+          </li>
+          <li><a href="#print-id" data-section="print">Mencetak rute</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="#analyses-id" data-section="analyses">Rute secara rinci</a>
+        <ul>
+          <li>
+            <a href="#layers-id" data-section="layers">Lapisan dan analisis</a>
+          </li>
+          <li>
+            <a href="#attention-id" data-section="attention">Perhatian</a>
+          </li>
+          <li><a href="#surface-id" data-section="surface">Permukaan</a></li>
+          <li>
+            <a href="#crossings-id" data-section="crossings">Penyeberangan</a>
+          </li>
+          <li><a href="#shoulder-id" data-section="shoulder">Bahu jalan</a></li>
+          <li><a href="#daylight-id" data-section="daylight">Siang hari</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="#controls-id" data-section="controls"
+          >Kontrol dan pengaturan</a
+        >
+        <ul>
+          <li><a href="#map-id" data-section="map">Peta dan lokasi</a></li>
+          <li>
+            <a href="#touch-id" data-section="touch">Sentuhan dan saran</a>
+          </li>
+          <li>
+            <a href="#units-id" data-section="units">Satuan dan urungkan</a>
+          </li>
+          <li><a href="#lock-id" data-section="lock">Kunci pengeditan</a></li>
+          <li><a href="#settings-id" data-section="settings">Pengaturan</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="#about-id" data-section="about">Layanan dan privasi</a>
+        <ul>
+          <li>
+            <a href="#privacy-id" data-section="privacy"
+              >Layanan publik dan privasi</a
+            >
+          </li>
+          <li>
+            <a href="#credits-id" data-section="credits">Kredit dan lisensi</a>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
+  <h2 id="start-id">Mulai di sini</h2>
+  <div class="help-navi">
+    <div>
+      <p class="help-navi-hello">Hai, saya Navi</p>
+      <h3 id="create-id">Membuat rute</h3>
+      <p class="help-navi-lead">
+        Tentukan titik awal dan tujuan. Lalu sesuaikan jalurnya dengan keinginan
+        Anda.
+      </p>
+    </div>
+    <img
+      class="help-navi-art"
+      src={navi}
+      width="288"
+      height="362"
+      alt=""
+      data-wave
+    />
+  </div>
+  <p>
+    Ketik alamat atau koordinat di Titik awal dan Tujuan, lalu pilih saran, atau
+    tekan Enter untuk mencari. Rute dihitung otomatis, dan dihitung lagi setelah
+    setiap perubahan. Jika penghitungan gagal, ketuk Coba lagi.
+  </p>
+  <p>
+    Kolom yang sedang dipakai juga menawarkan Lokasi saya, Pilih di peta, dan
+    tempat favorit Anda. Di komputer, klik pada peta menentukan titik kosong
+    berikutnya.
+  </p>
+  <ul>
+    <li>Memindahkan titik: seret penandanya.</li>
+    <li>
+      Lewat jalan lain: seret garis rute; di layar sentuh, ketuk garisnya dulu.
+      Ini menambahkan singgahan di sana.
+    </li>
+    <li>Menambah singgahan: ketuk Tambah singgahan.</li>
+    <li>
+      Mengubah urutan: dengan tiga titik atau lebih, seret pegangan ≡ di samping
+      kolom.
+    </li>
+    <li>
+      Menghapus singgahan: ketuk × di samping kolomnya, atau seret penandanya ke
+      tempat sampah di peta.
+    </li>
+    <li>
+      Kembali ke titik awal: Pulang pergi menambahkan perjalanan pulang. Balik
+      arah menukar arahnya.
+    </li>
+    <li>Berubah pikiran: Urungkan dan Ulangi ada di alat peta.</li>
+  </ul>
+  <p>
+    Nomor tidak ditemukan berarti pencarian tidak dapat memastikan nomornya.
+    Pilih tempatnya dan tandai titik persisnya di peta.
+  </p>
+  <p>
+    Titik-titik yang berdekatan berbagi satu pin. Ketuk pin itu untuk memilih
+    salah satunya.
+  </p>
+  <h3 id="saved-id">Rute tersimpan</h3>
+  <p>
+    Ketuk Simpan rute dan beri nama rute. Rute tidak pernah disimpan otomatis:
+    setelah mengubah rute tersimpan, ketuk Perbarui rute tersimpan.
+  </p>
+  <p>
+    Tersimpan memiliki dua tab, Rute dan Tempat favorit. Ketuk nama untuk
+    membuka rute, atau untuk melihat tempatnya di peta. Ikon tempat sampah
+    menghapusnya, dan Urungkan tersedia selama beberapa detik.
+  </p>
+  <p>
+    Untuk tempat yang sering Anda gunakan, ketuk Tambah favorit di Tempat
+    favorit. Tempat itu lalu muncul di pencarian setiap titik.
+  </p>
+  <p>
+    Rute dan tempat tersimpan tetap ada di browser ini, dan menghapus data
+    browser bisa menghapusnya. Simpan cadangan, di Pengaturan, menaruhnya dalam
+    file yang bisa dibaca Impor cadangan di perangkat ini atau perangkat lain.
+    <a href="#account-id" data-section="account">Akun</a> menjaganya tetap
+    sinkron di semua perangkat Anda.
+  </p>
+  <p>
+    Nautavo memerlukan koneksi untuk dibuka. Jika koneksi terputus saat halaman
+    terbuka, Anda tetap bisa membuka rute tersimpan dan mengunduhnya sebagai
+    GPX.
+  </p>
+  <h3 id="gpx-id">Mengekspor dan membagikan rute</h3>
+  <p>
+    Untuk membuka file, lihat
+    <a href="#import-id" data-section="import">Mengimpor file</a>. Untuk
+    perjalanan pulang, lihat Pulang pergi di
+    <a href="#create-id" data-section="create">Membuat rute</a>.
+  </p>
+  <p>Ketuk Ekspor dan pilih yang Anda perlukan:</p>
+  <ul>
+    <li>
+      GPX: trek lengkap dan singgahan Anda, untuk sebagian besar aplikasi dan
+      perangkat.
+    </li>
+    <li>
+      TCX atau FIT: trek beserta belokannya, untuk komputer sepeda dan jam
+      tangan yang mengumumkannya.
+    </li>
+    <li>
+      Salin tautan: siapa pun yang membukanya melihat titik-titik Anda, dan rute
+      dihitung ulang.
+    </li>
+    <li>
+      Gambar rute: lihat
+      <a href="#image-id" data-section="image">Membagikan gambar</a>.
+    </li>
+    <li>
+      Cetak rute: lihat
+      <a href="#print-id" data-section="print">Mencetak rute</a>.
+    </li>
+  </ul>
+  <p>
+    Kirim file, bukan tautan, jika trek persisnya penting, seperti pada file
+    yang diimpor, atau jika rute terlalu panjang untuk tautan.
+  </p>
+  <p>
+    Untuk menyertakan ketinggian dalam file, buka Ketinggian sebelum mengekspor.
+  </p>
+  <p>
+    Di ponsel yang bisa membagikan file, Bagikan membuka menu berbagi sistem,
+    untuk mengirim atau menyimpan file.
+  </p>
+  <h3 id="import-id">Mengimpor file</h3>
+  <p>
+    Impor membaca file GPX, FIT, dan TCX hingga 10 MB, juga yang ada di dalam
+    .gz atau .zip, seperti hasil ekspor Strava dan Garmin Connect.
+  </p>
+  <p>
+    File dengan waktu terekam dibuka sebagai
+    <a href="#activities-id" data-section="activities">aktivitas terekam</a>.
+    Untuk merencanakan dengannya, ketuk Gunakan sebagai rute.
+  </p>
+  <p>
+    Trek tetap seperti saat direkam, dan titik jalannya menjadi singgahan,
+    hingga 48. Mengedit titik hanya menghitung ulang trek di dekatnya.
+  </p>
+  <p>
+    Hitung rute menyelaraskan trek dengan jalan dan menghilangkan derau GPS di
+    bagian yang cocok. Pertahankan trek terekam, atau Urungkan, membatalkan
+    perubahan itu. Bagian yang tidak mengikuti jalan mana pun disorot di peta.
+  </p>
+  <h3 id="account-id">Akun dan sinkronisasi</h3>
+  <p>
+    Akun menyinkronkan rute tersimpan dan tempat favorit di antara perangkat
+    Anda. Preferensi tetap di setiap perangkat. Akun diperuntukkan bagi orang
+    berusia 18 tahun ke atas.
+  </p>
+  <p>
+    Untuk masuk, buka Akun saya, masukkan email Anda, dan ketuk Masuk. Lalu
+    ketik atau tempel kode 6 digit yang dikirim kepada Anda; tidak ada kata
+    sandi. Jika kode tidak sampai, Kode baru mengirim kode lain setelah 60
+    detik.
+  </p>
+  <p>
+    Perubahan disinkronkan otomatis selama Anda online. Untuk menyinkronkan
+    sekarang, misalnya sebelum berganti perangkat, ketuk baris email.
+  </p>
+  <p>
+    Pemberitahuan muncul jika ada rute atau tempat yang hanya ada di perangkat
+    ini, dan Lihat rute menjelaskan alasannya. Akun memiliki ruang 2.000 KB;
+    Simpan cadangan menyimpan salinan dari yang tidak muat.
+  </p>
+  <p>
+    Di bagian Privasi, di Akun saya, Unduh data akun saya menyimpan salinan
+    semua isinya. Hapus akun meminta kode yang dikirim ke email Anda, lalu kata
+    HAPUS. Menghapus akun atau keluar tidak menghapus rute di perangkat Anda.
+  </p>
+  <p>
+    Halaman <a href="./privacy" data-page-link>privasi</a> menjelaskan apa yang
+    disimpan akun.
+  </p>
+  <h2 id="tasks-id">Tugas umum</h2>
+  <h3 id="main-roads-id">Memilih jalan utama</h3>
+  <p>
+    Di Opsi perjalanan, Utamakan jalan utama mengutamakan jalan raya dan Hindari
+    jalan tak beraspal menjauhi jalan yang tercatat tak beraspal. Keduanya aktif
+    sejak awal, dan mengubah salah satunya menghitung ulang rute.
+  </p>
+  <p>
+    Keduanya bukan jaminan: jalan lokal bisa jadi satu-satunya akses, dan jalan
+    tak beraspal mungkin tidak ditandai di peta. Pemberitahuan di bawah baris
+    perjalanan muncul jika rute mungkin melewati jalan tak beraspal, naik feri,
+    atau menjadi jauh lebih panjang.
+  </p>
+  <p>
+    Rute dan petunjuk arah dibuat untuk berkendara. Jika berjalan kaki atau
+    bersepeda, pastikan Anda boleh melewati setiap jalan.
+  </p>
+  <p>
+    Untuk melewati jalan tertentu, tambahkan singgahan di jalan itu atau seret
+    garis rute ke sana.
+  </p>
+  <h3 id="time-id">Waktu tempuh</h3>
+  <p>
+    Waktu dan kedatangan dihitung dari jarak dan Kecepatan rata-rata Anda, di
+    Opsi perjalanan. Singgah dan lalu lintas tidak dihitung.
+  </p>
+  <p>
+    Kecepatan awalnya 20 km/h (13 mph) dan tersimpan di perangkat ini. Tautan
+    dan rute tersimpan tidak membawanya.
+  </p>
+  <p>
+    Petunjuk arah menampilkan belokan dan jalan beserta jaraknya. Ketuk satu
+    langkah untuk melihatnya di peta.
+  </p>
+  <h3 id="weather-id">Keberangkatan dan cuaca</h3>
+  <p>
+    Pilih Keberangkatan di Opsi perjalanan, atau biarkan Keberangkatan otomatis
+    aktif untuk memakai setengah jam berikutnya. Cuaca lalu menampilkan
+    prakiraan pada waktu Anda melewati setiap tempat, hingga 16 hari ke depan,
+    termasuk hari ini. Untuk 90 hari terakhir, yang ditampilkan adalah estimasi
+    cuaca pada hari-hari tersebut.
+  </p>
+  <p>
+    Setiap kartu memuat waktu, suhu, hujan, dan angin terhadap arah Anda, dengan
+    indeks UV pada siang hari. Label berwarna menyebutkan risiko utama, seperti
+    Hujan lebat. Ketuk kartu untuk melihat tempatnya di peta.
+  </p>
+  <p>
+    Di peta, panah menunjuk ke arah angin bertiup. Warnanya adalah kekuatannya:
+    abu-abu untuk lemah, kuning tua untuk sedang, dan merah untuk kencang. Jika
+    ikon tidak muat, satu ikon menampilkan jumlah +N: ketuk ikon itu atau
+    perbesar peta untuk melihat semuanya.
+  </p>
+  <p>
+    Prakiraan bisa melewatkan hujan lokal, dan waktunya bergantung pada
+    singgahan Anda. Peringatan ini membantu perencanaan; ini bukan peringatan
+    resmi.
+  </p>
+  <h3 id="elevation-id">Ketinggian</h3>
+  <p>
+    Buka Ketinggian, berupa tab di ponsel dan tombol di bagian bawah peta di
+    komputer, untuk melihat profil, kenaikan, dan penurunan. Gerakkan penunjuk
+    di atas grafik untuk melihat setiap titik di peta.
+  </p>
+  <p>
+    Tanjakan mencantumkan tanjakan panjang beserta panjang, kenaikan, dan
+    kemiringannya. Ketuk salah satunya untuk melihatnya di peta; ikon puncak
+    menandai yang terberat.
+  </p>
+  <p>
+    Untuk mengecek tempat mana pun, tekan lama di peta, atau klik kanan, lalu
+    pilih Ketinggian di sini.
+  </p>
+  <p>
+    File impor yang memiliki ketinggian memakai datanya sendiri. Selebihnya
+    berasal dari model medan dan merupakan perkiraan: nilainya bisa meleset di
+    dekat tebing, bangunan, perairan, terowongan, dan jembatan.
+  </p>
+  <h3 id="navigate-id">Menggunakan navigasi</h3>
+  <p>
+    Navigasi masih eksperimental dan bisa keliru, terutama tanpa sinyal. Browser
+    berhenti mengikuti Anda saat layar mati atau tab tersembunyi, terutama
+    Safari di iOS. Untuk perjalanan jauh, atau tempat yang sinyalnya lemah,
+    ekspor rute dan ikuti di aplikasi atau perangkat navigasi. Aplikasi sumber
+    terbuka seperti OsmAnd dan Organic Maps mengimpor GPX dan bekerja offline
+    dengan peta yang Anda unduh.
+  </p>
+  <p>
+    Di ponsel, ketuk Navigasi di ringkasan rute. Cek rute sebelum berangkat,
+    pasang ponsel di dudukan yang terlihat, biarkan tab terbuka dan layar
+    menyala, dan jangan memegang ponsel saat bergerak.
+  </p>
+  <ul>
+    <li>Melihat belokan berikutnya: ketuk bilah di bagian bawah.</li>
+    <li>
+      Mengikuti posisi Anda lagi setelah menggeser peta: ketuk Kembali ke posisi
+      saya.
+    </li>
+    <li>
+      Mendengar petunjuk arah: ketuk tombol pengeras suara. Di iPhone, matikan
+      mode senyap; suara petunjuk menjeda musik dan podcast. Suaranya berasal
+      dari browser atau sistem Anda, dan sebagian suara diproses oleh layanan
+      jarak jauh.
+    </li>
+    <li>
+      Kembali ke rute: panah menunjuk ke rute dalam garis lurus, bukan lewat
+      jalan; ambil jalan yang menuju ke sana. Saat online, jalan kembali yang
+      baru dihitung setelah 15 detik; untuk mengikuti trek yang direncanakan
+      persis seperti aslinya, nonaktifkan Hitung ulang saat keluar rute di
+      Pengaturan.
+    </li>
+    <li>
+      Memperbaiki kompas: gerakkan ponsel membentuk angka 8, jauh dari logam dan
+      magnet.
+    </li>
+    <li>
+      Melanjutkan setelah halaman dimuat ulang: ketuk Lanjutkan navigasi, dalam
+      waktu 30 menit.
+    </li>
+  </ul>
+  <p>
+    Waktu tiba menyesuaikan dengan kecepatan Anda yang sebenarnya. Tidak ada
+    data lalu lintas langsung.
+  </p>
+  <p>
+    Selama navigasi, posisi Anda tidak pernah disimpan. Posisi hanya dikirim
+    untuk menghitung jalan kembali ke rute.
+  </p>
+  <h3 id="travel-id">Simulasikan rute</h3>
+  <p>
+    Simulasikan rute, atau Simulasi di ponsel, menunjukkan tampilan navigasi
+    sebelum Anda berangkat. Tekan putar dan pilih kecepatannya, atau seret
+    penggesernya. Lokasi Anda tidak digunakan.
+  </p>
+  <h3 id="activities-id">Aktivitas terekam</h3>
+  <p>
+    File GPX, FIT, atau TCX dengan waktu terekam dibuka sebagai aktivitas,
+    terpisah dari rute yang sedang Anda rencanakan. Yang ditampilkan adalah
+    jarak, waktu, dan kecepatan, serta detak jantung, kadens, daya, dan suhu
+    yang ada di file.
+  </p>
+  <p>
+    Gerakkan penunjuk di atas Grafik untuk melihat nilai di setiap titik. Putar
+    aktivitas memutarnya ulang di peta, dan Nilai yang ditampilkan memilih isi
+    kartunya. Pewarnaan rute, di Lapisan dan analisis, mewarnai trek menurut
+    kecepatan, detak jantung, daya, atau kemiringan.
+  </p>
+  <p>
+    Gunakan sebagai rute mengubahnya menjadi rute. Tutup aktivitas kembali ke
+    rute yang sedang Anda rencanakan. Aktivitas hanya dibaca di perangkat ini:
+    tidak disimpan atau dikirim.
+  </p>
+  <h3 id="image-id">Membagikan gambar</h3>
+  <p>
+    Gambar rute, di Ekspor, membuat gambar rute beserta peta, waktu, jarak,
+    cuaca, dan tanjakannya. Bagikan gambar, di aktivitas terekam, membuatnya
+    dengan nilai-nilai aktivitas itu.
+  </p>
+  <p>
+    Pilih Feed 4:5 atau Stories 9:16 dan apa yang ditampilkan. Untuk cuaca dan
+    tanjakan, buka Cuaca dan Ketinggian dulu.
+  </p>
+  <p>
+    Untuk menyembunyikan tempat Anda mulai dan selesai, hapus centang Titik awal
+    dan tujuan: nama dan garis dalam jarak 500 m dari masing-masing hilang dari
+    gambar. Pesan yang disarankan lalu tidak memuat tautan, yang akan
+    memperlihatkan semua titik.
+  </p>
+  <h3 id="print-id">Mencetak rute</h3>
+  <p>Cetak rute, di Ekspor, membuat PDF untuk kertas A4.</p>
+  <ul>
+    <li>
+      Buklet: cetak di dua sisi, tumpuk lembarannya, dan lipat bersama-sama
+      menjadi dua.
+    </li>
+    <li>
+      Saku: cetak satu lembar di satu sisi, lipat menjadi delapan, buka, potong
+      sepanjang garis tebal di tengah, dan lipat menjadi buku. Ruangnya cukup
+      untuk sekitar dua puluh petunjuk.
+    </li>
+  </ul>
+  <p>
+    Petanya bisa Abu-abu, Garis, atau Warna. Sebelum mencetak, buka Ketinggian,
+    Cuaca, dan Perhatian, dan pilih pewarnaan Permukaan, Penyeberangan, atau
+    Bahu jalan, agar datanya ikut dicetak; lembar cetak menyebutkan apa yang
+    belum dimuat. Sampul belakang memuat kode QR tautan rute.
+  </p>
+  <h2 id="analyses-id">Rute secara rinci</h2>
+  <h3 id="layers-id">Lapisan dan analisis</h3>
+  <p>
+    Pilih peta Standar, Topografi, atau Satelit. Satelit adalah mosaik citra,
+    bukan tampilan langsung.
+  </p>
+  <p>
+    Pewarnaan rute mewarnai garis menurut satu tema pada satu waktu, dengan
+    legenda di peta. Kemiringan berwarna biru untuk turunan, abu-abu untuk
+    bagian datar, oranye untuk tanjakan, dan merah mulai 8%. Tema lainnya ada di
+    bawah.
+  </p>
+  <p>
+    Tanda rute menampilkan atau menyembunyikan panah arah dan ikon cuaca di
+    peta. Tombol i di peta membuka kredit dan lisensinya.
+  </p>
+  <h3 id="attention-id">Perhatian</h3>
+  <p>
+    Baris Perhatian, di bawah baris perjalanan, menunjukkan apa yang perlu
+    dilihat sebelum berangkat: kemiringan 8% atau lebih, jalan tak beraspal,
+    bagian yang gelap, dan bagian tanpa data permukaan. Bagian gelap langsung
+    terlihat. Ketuk baris itu untuk memeriksa kemiringan dan permukaan juga, dan
+    untuk melihat bagian-bagiannya di peta.
+  </p>
+  <h3 id="surface-id">Permukaan</h3>
+  <p>
+    Pilih Permukaan di Pewarnaan rute untuk melihat bagian mana yang beraspal
+    atau tak beraspal, dan berapa porsi masing-masing dari rute.
+  </p>
+  <p>
+    Datanya berasal dari OpenStreetMap. Jalan biasa tanpa data permukaan
+    dianggap beraspal, jadi jalan tanah bisa tampil sebagai Beraspal. Tidak
+    diketahui berarti bagian itu tidak cocok dengan jalan mana pun. Cek sebelum
+    berangkat.
+  </p>
+  <h3 id="crossings-id">Penyeberangan</h3>
+  <p>
+    Pilih Penyeberangan di Pewarnaan rute untuk melihat jembatan, terowongan,
+    feri, tol, gerbang, dan perbatasan. Ketuk salah satunya di legenda untuk
+    menemukannya di peta. Ikon dengan jumlah +N memuat beberapa: ketuk untuk
+    melihat daftarnya.
+  </p>
+  <p>Penyeberangan yang tidak ada di OpenStreetMap tidak ditampilkan.</p>
+  <h3 id="shoulder-id">Bahu jalan</h3>
+  <p>
+    Pilih Bahu jalan di Pewarnaan rute untuk melihat, dalam warna hijau, di mana
+    bahu jalan tercatat. Tidak tercatat bukan berarti jalannya tidak punya bahu:
+    sebagian besar jalan tidak memiliki informasi ini.
+  </p>
+  <h3 id="daylight-id">Siang hari</h3>
+  <p>
+    Pilih Siang hari di Pewarnaan rute untuk melihat bagian mana yang Anda
+    lewati saat siang, fajar atau senja, atau gelap, berdasarkan keberangkatan
+    dan kecepatan rata-rata Anda.
+  </p>
+  <p>
+    Jika sebagian perjalanan gelap, baris Perhatian menyarankan keberangkatan
+    yang menghindarinya, jika ada. Gunung, awan, dan lampu jalan mengubah cahaya
+    yang sebenarnya.
+  </p>
+  <h2 id="controls-id">Kontrol dan pengaturan</h2>
+  <h3 id="map-id">Peta dan lokasi</h3>
+  <p>
+    Nautavo memiliki empat area: Rencana, Tersimpan, Pengaturan, dan Akun saya.
+    Di ponsel, Lainnya memuat Bantuan dan Yang baru, serta Pengaturan jika tidak
+    muat di bilah. Anda bisa pindah ke area lain dan kembali tanpa kehilangan
+    rute yang sedang diedit.
+  </p>
+  <p>
+    Di ponsel, seret panel rute ke atas atau ke bawah untuk melihat lebih banyak
+    isinya atau petanya. Tampilkan seluruh rute memperlihatkan rute secara utuh;
+    bersama Layar penuh dan Kunci pengeditan, tombol ini mungkin ada di Alat
+    peta lainnya (…).
+  </p>
+  <p>
+    Perbesar atau perkecil dengan dua jari atau ketuk dua kali. Putar dua jari
+    untuk memutar peta, atau seret dengan tombol kanan mouse; kompas
+    mengembalikan utara ke atas.
+  </p>
+  <p>
+    Gunakan lokasi saya memusatkan peta pada posisi Anda. Jika tidak berfungsi,
+    izinkan Lokasi untuk situs ini di pengaturan browser; untuk mematikannya,
+    blokir di sana. Posisi Anda hanya masuk ke rute jika Anda memilih Lokasi
+    saya di kolom suatu titik.
+  </p>
+  <p>
+    Tanpa lokasi Anda, peta dibuka di tempat terakhir Anda meninggalkannya atau
+    di dekat perkiraan wilayah Anda, yang diketahui dari koneksi Anda. Untuk
+    berhenti memakai wilayah itu, nonaktifkan Buka di dekat saya di Pengaturan.
+  </p>
+  <h3 id="touch-id">Sentuhan dan saran</h3>
+  <p>
+    Saran muncul setelah 3 karakter. Ketik jalan dan nomornya dalam urutan apa
+    pun; tempat di dekat Anda atau di dekat peta muncul lebih dulu. Untuk tempat
+    yang jauh, tambahkan nama kotanya atau pilih Cari di wilayah lain. Jika
+    saran gagal dimuat, tekan Enter untuk mencari.
+  </p>
+  <p>
+    Jika menyeret penanda terasa sulit, pilih Bidikan untuk Geser titik, di
+    Pengaturan: ketuk penanda, geser peta di bawah penanda yang diam, lalu ketuk
+    Konfirmasi.
+  </p>
+  <h3 id="units-id">Satuan dan urungkan</h3>
+  <p>
+    Jarak dan Suhu, di Pengaturan, awalnya Otomatis, mengikuti zona waktu
+    perangkat Anda. Rute yang dibagikan dibuka dengan satuan orang yang
+    membukanya.
+  </p>
+  <p>
+    Urungkan membatalkan hingga 50 perubahan di tab ini. Tombolnya Ctrl+Z atau
+    ⌘Z untuk mengurungkan, dan Ctrl+Shift+Z, Ctrl+Y, atau ⇧⌘Z untuk mengulangi.
+  </p>
+  <h3 id="lock-id">Kunci pengeditan</h3>
+  <p>
+    Gembok di alat peta mencegah perubahan yang tidak disengaja. Selama aktif,
+    rute tidak bisa diedit atau diganti, tetapi Anda tetap bisa melihat,
+    menyimpan, mengekspor, dan membagikannya. Kunci tetap aktif sampai Anda
+    membukanya atau memuat ulang halaman.
+  </p>
+  <h3 id="settings-id">Pengaturan</h3>
+  <p>
+    Pengaturan, di navigasi utama atau di Lainnya pada ponsel, memuat bahasa,
+    satuan, peta dan titik, navigasi, dan cadangan. Perubahan langsung berlaku.
+  </p>
+  <h2 id="about-id">Layanan dan privasi</h2>
+  <h3 id="privacy-id">Layanan publik dan privasi</h3>
+  <p>
+    Agar berfungsi, aplikasi meminta data yang Anda pakai ke layanan publik,
+    dengan kapasitas terbatas yang dipakai bersama. Inilah yang diterima
+    masing-masing:
+  </p>
+  <ul>
+    <li>
+      Rute: OSRM dan Valhalla menerima titik dan opsi rute, trek impor saat Anda
+      menghitungnya atau meminta petunjuk arahnya, dan posisi Anda saat navigasi
+      menghitung jalan kembali.
+    </li>
+    <li>
+      Permukaan, penyeberangan, dan bahu jalan: Valhalla menerima garis rute
+      saat Anda memilih salah satunya, Kemiringan, atau Perhatian, membuka
+      Ketinggian, atau menampilkan kenaikan.
+    </li>
+    <li>
+      Pencarian: Photon menerima alamat saat Anda mengetik dan perkiraan pusat
+      peta. Nominatim menerima alamat itu saat Anda menekan Enter atau mencari
+      di wilayah lain, beserta lokasi titik yang Anda pindahkan.
+    </li>
+    <li>
+      Cuaca: Open-Meteo menerima tempat-tempat di sepanjang rute dan waktu Anda
+      melewatinya, jika ada keberangkatan.
+    </li>
+    <li>
+      Ketinggian: Open-Meteo menerima tempat-tempat di sepanjang rute saat Anda
+      membuka Ketinggian, menampilkan kenaikan, atau mewarnai menurut Kemiringan
+      atau Perhatian, dan satu tempat saat Anda memilih Ketinggian di sini.
+    </li>
+    <li>
+      Peta: OpenFreeMap menerima area yang terlihat. Topografi menambahkan
+      relief dari Terrain Tiles, dan Satelit menambahkan citra dari EOX.
+    </li>
+  </ul>
+  <p>
+    Rute, data jalan, relief, dan yang dikirim ke Nominatim melewati server
+    Nautavo, yang meminta tanpa alamat IP Anda; jika gagal, aplikasi meminta
+    langsung ke layanannya. Layanan lainnya menerima alamat IP Anda, dan
+    masing-masing mungkin menyimpan lognya sendiri.
+  </p>
+  <p>
+    Tautan rute memuat titik-titiknya, jadi siapa pun yang memiliki tautan itu
+    bisa melihatnya. Halaman <a href="./privacy" data-page-link>privasi</a>
+    memuat selebihnya: apa yang tetap di perangkat Anda, apa yang disimpan akun,
+    dan bagaimana kunjungan dihitung.
+  </p>
+  <p>
+    Ketentuan dan kebijakan:
+    <a href="https://operations.osmfoundation.org/policies/nominatim/"
+      >Nominatim</a
+    >
+    · <a href="https://openfreemap.org/tos/">OpenFreeMap</a> ·
+    <a href="https://open-meteo.com/en/terms">Open-Meteo</a> ·
+    <a href="https://routing.openstreetmap.de/about.html"
+      >Server rute FOSSGIS</a
+    >
+  </p>
+  <h3 id="credits-id"><span id="open-source-id">Kredit dan lisensi</span></h3>
+  <p>
+    Data peta ©
+    <a href="https://www.openstreetmap.org/copyright"
+      >kontributor OpenStreetMap</a
+    >, di bawah ODbL. Peta oleh MapLibre GL JS dan OpenFreeMap, © OpenMapTiles;
+    relief dari Terrain Tiles (Mapzen) dan citra satelit oleh EOX (Sentinel-2
+    cloudless 2025, CC BY-NC-SA 4.0). Tombol i di peta memuat tautan dan lisensi
+    setiap lapisan.
+  </p>
+  <p>
+    Data cuaca oleh <a href="https://open-meteo.com/">Open-Meteo</a>, di bawah
+    <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; waktu
+    lewat dan ringkasan risiko dihitung oleh Nautavo. Data ketinggian dari
+    Copernicus DEM GLO-90 melalui Open-Meteo. Arah kompas dikoreksi ke utara
+    sejati dengan World Magnetic Model (NOAA NCEI dan BGS, domain publik).
+  </p>
+  <p>
+    Dibuat dengan MapLibre GL JS, OSRM, Valhalla, Nominatim, dan Photon.
+    MapLibre GL JS dan maplibre-contour menggunakan BSD 3-Clause dan fflate MIT;
+    lihat
+    <a href="./THIRD_PARTY_NOTICES.txt">pemberitahuan lengkap pihak ketiga</a>.
+  </p>
+  <p>
+    Untuk membandingkan Nautavo dengan perencana lain, lihat
+    <a href="./komoot-alternative" data-page-link>Nautavo dan Komoot</a> dan
+    <a href="./compare-route-planners" data-page-link
+      >perbandingan perencana rute</a
+    >. Panduan menunjukkan cara
+    <a href="./create-a-gpx-file" data-page-link>membuat file GPX</a> dan
+    <a href="./plan-a-cycling-route" data-page-link>merencanakan rute sepeda</a
+    >. <a href="./terms" data-page-link>Ketentuan penggunaan</a> menjelaskan
+    bagaimana Nautavo disediakan.
+  </p>
+</article>

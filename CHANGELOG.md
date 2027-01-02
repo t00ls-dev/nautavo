@@ -18,10 +18,11 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - Nautavo is in Thai too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as ไทย, and a device in Thai opens in it by itself; its addresses end in `?lang=th-TH`. Units go on following the device, not the language.
 - Nautavo is in Russian too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Русский, and a device in Russian opens in it by itself; its addresses end in `?lang=ru-RU`. Units go on following the device, not the language.
 - Nautavo is in Korean too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as 한국어, and a device in Korean opens in it by itself; its addresses end in `?lang=ko-KR`. Units go on following the device, not the language.
+- Nautavo is in Indonesian too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Bahasa Indonesia, and a device in Indonesian opens in it by itself; its addresses end in `?lang=id-ID`. Units go on following the device, not the language.
 
 ### Changed
 
-- Settings lists the languages as English (US), Português (Brasil), Español, Français, Deutsch, Italiano, Nederlands, 日本語, 简体中文, 繁體中文, ไทย, Русский and 한국어. The voice directions use the variant of your device where it has a voice for it, such as British English, and the texts stay as they are.
+- Settings lists the languages as English (US), Português (Brasil), Español, Français, Deutsch, Italiano, Nederlands, 日本語, 简体中文, 繁體中文, ไทย, Русский, 한국어 and Bahasa Indonesia. The voice directions use the variant of your device where it has a voice for it, such as British English, and the texts stay as they are.
 
 ### Fixed
 

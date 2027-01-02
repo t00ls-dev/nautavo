@@ -84,4 +84,10 @@ export const NOT_FOUND: Record<
     text: '이 주소는 없거나 잘못 입력되었습니다.',
     back: '경로 계획하기',
   },
+  'id-ID': {
+    title: 'Nautavo: Halaman tidak ditemukan',
+    heading: 'Halaman tidak ditemukan',
+    text: 'Alamat ini tidak ada atau salah ketik.',
+    back: 'Rencanakan rute',
+  },
 };

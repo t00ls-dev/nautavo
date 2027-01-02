@@ -75,6 +75,7 @@ body:
         - ไทย
         - Русский
         - 한국어
+        - Bahasa Indonesia
     validations:
       required: true
   - type: input

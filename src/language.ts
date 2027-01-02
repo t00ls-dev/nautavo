@@ -79,6 +79,7 @@ const MARKS: Record<
   'th-TH': { colon: ': ', comma: ', ', stop: '', space: ' ' },
   'ru-RU': { colon: ': ', comma: ', ', stop: '.', space: ' ' },
   'ko-KR': { colon: ': ', comma: ', ', stop: '.', space: ' ' },
+  'id-ID': { colon: ': ', comma: ', ', stop: '.', space: ' ' },
 };
 /** A label and its value, both already translated, as one text. */
 export const labelled = (label: string, value: string): string =>

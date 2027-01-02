@@ -1,6 +1,6 @@
 import { byId as $, text } from './dom';
 import { openMeteoUsage } from './open-meteo-budget';
-import { locale } from './i18n';
+import { locale, t } from './i18n';
 import {
   lastRouteSource,
   onServiceChange,
@@ -99,10 +99,13 @@ function left(until: number, now: number): string {
   const seconds = Math.max(1, Math.ceil((until - now) / 1000));
   return seconds < 120
     ? withUnit(seconds, 's')
-    : withUnit(Math.ceil(seconds / 60), 'min');
+    : t(withUnit(Math.ceil(seconds / 60), 'min'));
 }
 
-/** A status as its word and, apart, the time or the wait (not translated). */
+/**
+ * A status as its word, in English source text, and, apart, the time or the
+ * wait as it is shown.
+ */
 function statusParts(record: ServiceRecord, now: number): [string, string] {
   if (!record.outcome || record.at === undefined) return ['Not used', ''];
   const when =

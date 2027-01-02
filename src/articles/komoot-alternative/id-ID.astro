@@ -1,0 +1,210 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="id-ID" id="komoot-id">
+  <h1>Nautavo, alternatif Komoot untuk perencanaan rute</h1>
+  <p>
+    Nautavo merencanakan rute di browser dan menampilkan apa yang ada di
+    sepanjangnya: cuaca pada waktu Anda melewati setiap tempat, ketinggian,
+    permukaan, dan penyeberangan. Komoot adalah aplikasi luar ruang yang
+    dibangun di seputar navigasi dan komunitasnya. Halaman ini membandingkan
+    keduanya, menjelaskan di mana masing-masing lebih unggul, dan menunjukkan
+    cara membawa rute Anda dari Komoot ke Nautavo. Fitur Komoot diperiksa di
+    situs web resmi dan halaman bantuannya pada Desember 2026.
+  </p>
+  <h2>Nautavo dan Komoot secara singkat</h2>
+  <p>
+    Nautavo adalah perencana rute yang berjalan di browser web apa pun, di
+    ponsel atau komputer, tanpa memasang apa pun. Anda membuat dan mengedit
+    rute, mengecek cuaca, ketinggian, permukaan, dan penyeberangan di
+    sepanjangnya, lalu membawanya sebagai file GPX, TCX, atau FIT, buklet cetak,
+    atau tautan. Komoot adalah aplikasi luar ruang untuk iOS dan Android dengan
+    situs web, perencanaan rute menurut olahraga, peta offline, navigasi suara,
+    dan komunitas yang berbagi Highlights.
+  </p>
+  <h2>Perbandingan langsung</h2>
+  <div
+    class="compare-table"
+    tabindex="0"
+    role="region"
+    aria-label="Perbandingan Nautavo dan Komoot"
+  >
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Fitur</th>
+          <th scope="col">Nautavo</th>
+          <th scope="col">Komoot</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Cuaca sepanjang rute</th>
+          <td>Prakiraan pada waktu Anda melewati setiap tempat</td>
+          <td>Ya</td>
+        </tr>
+        <tr>
+          <th scope="row">Ekspor file</th>
+          <td>
+            Trek GPX lengkap, serta course TCX dan FIT dengan belokan jika
+            tersedia
+          </td>
+          <td>GPX, hanya garis rute</td>
+        </tr>
+        <tr>
+          <th scope="row">Cetak</th>
+          <td>
+            Buklet PDF dengan peta dan, jika tersedia, profil, belokan, dan
+            cuaca
+          </td>
+          <td></td>
+        </tr>
+        <tr>
+          <th scope="row">Dijalankan di</th>
+          <td>Browser web apa pun, di ponsel atau komputer</td>
+          <td>Aplikasi iOS dan Android, dan situs web</td>
+        </tr>
+        <tr>
+          <th scope="row">Impor file</th>
+          <td>GPX, FIT, dan TCX, diselaraskan dengan jalan jika Anda minta</td>
+          <td>GPX, FIT, dan TCX</td>
+        </tr>
+        <tr>
+          <th scope="row">Detail jalan</th>
+          <td>
+            Permukaan dari Open<wbr />Street<wbr />Map, jembatan, terowongan,
+            feri, dan tol
+          </td>
+          <td>Jenis jalan dan permukaan</td>
+        </tr>
+        <tr>
+          <th scope="row">Profil ketinggian</th>
+          <td>Ya, dengan tanjakan</td>
+          <td>Ya</td>
+        </tr>
+        <tr>
+          <th scope="row">Membuat rute</th>
+          <td>
+            Di jalan, dengan Utamakan jalan utama dan Hindari jalan tak beraspal
+          </td>
+          <td>Di jalan dan jalur setapak, menurut olahraga</td>
+        </tr>
+        <tr>
+          <th scope="row">Navigasi suara</th>
+          <td>Eks&shy;perimental, di browser dengan layar menyala</td>
+          <td>Ya, di aplikasi</td>
+        </tr>
+        <tr>
+          <th scope="row">Peta offline</th>
+          <td>Tidak</td>
+          <td>Ya</td>
+        </tr>
+        <tr>
+          <th scope="row">Komunitas</th>
+          <td>Tidak</td>
+          <td>Ya, Highlights</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Keunggulan Nautavo</h2>
+  <ul>
+    <li>
+      Cuaca saat Anda tiba di sana. Nautavo menampilkan prakiraan pada waktu
+      Anda melewati setiap tempat, dari keberangkatan dan kecepatan rata-rata
+      yang Anda tetapkan.
+    </li>
+    <li>
+      File untuk perangkat Anda. Nautavo mengekspor trek lengkap sebagai GPX,
+      serta course TCX dan FIT dengan titik course di setiap belokan.
+    </li>
+    <li>
+      Cetak. Cetak rute membuat buklet PDF untuk kertas A4 dengan peta, profil,
+      petunjuk arah belokan demi belokan, dan cuaca.
+    </li>
+    <li>
+      Tanpa pemasangan. Nautavo terbuka di browser pada ponsel atau komputer apa
+      pun.
+    </li>
+    <li>
+      File masuk. Nautavo mengimpor GPX, FIT, dan TCX, dan menyelaraskan trek
+      impor dengan jalan jika Anda minta.
+    </li>
+    <li>
+      Permukaan dan penyeberangan. Nautavo mewarnai rute menurut permukaan jalan
+      dan menampilkan jembatan, terowongan, feri, tol, dan pos perbatasannya.
+    </li>
+    <li>
+      Aktivitas terekam. Rekaman dibuka di halamannya sendiri, tempat Anda bisa
+      memutarnya ulang dengan kecepatan, detak jantung, kadens, dan dayanya.
+    </li>
+    <li>
+      Berbagi. Tautan membuka titik-titik rute yang sama, dan Gambar rute
+      menggambar rute untuk media sosial; trek impor dibagikan sebagai filenya.
+    </li>
+    <li>
+      Data Anda. Rute tersimpan dan tempat favorit tetap di perangkat Anda, atau
+      disinkronkan dengan akun Anda;
+      <a href="./privacy" data-page-link
+        >kunjungan dihitung tanpa cookie dan tanpa mengidentifikasi Anda</a
+      >.
+    </li>
+  </ul>
+  <h2>Keunggulan Komoot</h2>
+  <ul>
+    <li>
+      Navigasi suara. Aplikasi Komoot memberikan petunjuk suara belokan demi
+      belokan dan mencari jalan baru saat Anda keluar dari rute. Navigasi di
+      Nautavo masih eksperimental dan berjalan di browser, yang berhenti melacak
+      saat layar mati.
+    </li>
+    <li>
+      Aplikasi seluler dan peta offline. Komoot tetap berfungsi tanpa sinyal
+      setelah petanya diunduh. Nautavo memerlukan koneksi untuk dibuka.
+    </li>
+    <li>
+      Perencanaan menurut olahraga. Komoot merencanakan secara berbeda untuk
+      sepeda balap, sepeda gunung, atau hiking. Nautavo merencanakan di jalan,
+      dengan petunjuk arah yang mengikuti aturan lalu lintas.
+    </li>
+    <li>
+      Komunitas. Pengguna Komoot berbagi Highlights, foto, dan kiat tentang
+      tempat. Nautavo tidak memiliki fitur sosial.
+    </li>
+  </ul>
+  <h2>Cara berpindah dari Komoot ke Nautavo</h2>
+  <ol>
+    <li>
+      Di Komoot, buka rute tersimpan dan pilih opsi untuk mengunduh file GPX.
+      Komoot mengekspor satu rute setiap kali.
+    </li>
+    <li>
+      Di Nautavo, pilih Impor dan ambil filenya. File GPX, FIT, dan TCX semuanya
+      bisa digunakan.
+    </li>
+    <li>
+      Untuk menyelaraskan trek dengan jalan, ketuk Hitung rute. Bagian yang
+      cocok mengikuti jalan, dan sisanya tetap seperti yang terekam.
+    </li>
+    <li>
+      Untuk menyimpan rute, pilih Simpan rute dan beri nama. Untuk membawanya ke
+      perangkat, gunakan Ekspor.
+    </li>
+  </ol>
+  <p>
+    Trek impor tetap seperti yang terekam sampai Anda menyelaraskannya. Petunjuk
+    belokannya dimuat saat Anda membuka Petunjuk arah atau mengekspor course
+    dengan belokan. Lihat <a href="./help" data-page-link>bantuan</a> untuk cara
+    menggunakan setiap bagian.
+  </p>
+  <h2>Pertanyaan umum</h2>
+  <Faq questions={faq['id-ID']} />
+  <p class="compare-links">
+    Lihat juga:
+    <a href="./compare-route-planners" data-page-link
+      >perbandingan perencana rute</a
+    >.
+  </p>
+</article>

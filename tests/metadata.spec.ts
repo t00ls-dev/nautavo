@@ -358,6 +358,7 @@ test('a language not there yet opens in English and is not offered', async ({
     'ไทย',
     'Русский',
     '한국어',
+    'Bahasa Indonesia',
   ]);
 });
 test('manifest and icon files resolve at the custom-domain root', async ({
@@ -579,6 +580,7 @@ for (const language of languages)
         'th-TH': 'ข้อควรระวัง',
         'ru-RU': 'Внимание',
         'ko-KR': '주의',
+        'id-ID': 'Perhatian',
       }[language],
     });
     await expect(link).toHaveAttribute(
@@ -666,6 +668,7 @@ for (const language of languages)
           'th-TH': 'สร้างเส้นทาง',
           'ru-RU': 'Создать маршрут',
           'ko-KR': '경로 만들기',
+          'id-ID': 'Membuat rute',
         }[language],
       );
       expect(

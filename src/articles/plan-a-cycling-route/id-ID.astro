@@ -1,0 +1,108 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="id-ID" id="cycling-id">
+  <h1>Cara merencanakan rute sepeda</h1>
+  <p>
+    Nautavo merencanakan rute di jalan nyata dan menampilkan apa yang akan Anda
+    temui di sepanjangnya: cuaca pada waktu Anda melewati setiap tempat,
+    tanjakan, permukaan, dan penyeberangan. Panduan ini menjelaskan langkah demi
+    langkah cara merencanakan rute sepeda, dari titik pertama hingga file di
+    komputer sepeda Anda. Untuk filenya sendiri, lihat
+    <a href="./create-a-gpx-file" data-page-link>cara membuat file GPX</a>.
+  </p>
+  <h2>Rencanakan rutenya</h2>
+  <p>
+    Buka <a href="./plan" data-page-link>Nautavo</a> dan masukkan titik awal dan
+    tujuan: alamat, lintang dan bujur, atau titik di peta. Tambahkan singgahan
+    di tempat yang harus dilewati, seret garis rute agar melewati jalan lain,
+    dan seret titik-titik di daftar untuk mengubah urutannya. Pulang pergi
+    membawa rute kembali ke titik awal, dan Balik arah menukar arahnya. Rute
+    dihitung ulang setelah setiap perubahan.
+  </p>
+  <h2>Pilih preferensi jalan</h2>
+  <p>
+    Dua opsi membentuk rute, dan keduanya aktif sejak awal. Utamakan jalan utama
+    mengutamakan jalan utama dan menandai bagian jalan lokal sepanjang 500 m
+    atau lebih yang tersisa; jika dinonaktifkan, rute tidak lagi diarahkan ke
+    jalan utama. Hindari jalan tak beraspal menghindari jalan yang tercatat tak
+    beraspal di OpenStreetMap, meskipun awal dan akhirnya mungkin tetap berada
+    di jalan seperti itu; jika menghindarinya membuat rute jauh lebih panjang,
+    pemberitahuan menyebutkan berapa tambahannya. Keduanya adalah preferensi,
+    bukan jaminan.
+  </p>
+  <p>
+    Nautavo membuat rute di jalan kota dan jalan raya, mengikuti aturan lalu
+    lintas; Nautavo tidak merencanakan di jalur sepeda atau jalur setapak. Untuk
+    rute di jalur seperti itu, impor trek GPX yang dibuat di tempat lain:
+    Nautavo mempertahankan bentuknya.
+  </p>
+  <h2>Atur kecepatan dan keberangkatan</h2>
+  <p>
+    Waktu sepanjang rute dihitung dari kecepatan rata-rata yang Anda tetapkan,
+    sehingga kedatangan dan waktu Anda melewati setiap tempat sesuai dengan laju
+    Anda. Keberangkatan awalnya adalah jam penuh atau setengah jam berikutnya
+    dan maju dengan sendirinya; pilih tanggal dan waktu untuk merencanakan
+    perjalanan di hari lain, hingga 16 hari ke depan.
+  </p>
+  <h2>Cek cuaca pada waktu Anda lewat</h2>
+  <p>
+    Cuaca mengambil sampel rute pada jarak teratur dan menampilkan prakiraan
+    setiap tempat untuk jam Anda mencapainya: kondisi, suhu, hujan, dan angin.
+    Angin dibandingkan dengan arah Anda di sana, jadi setiap kartu menyebutkan
+    angin depan, angin belakang, atau angin samping. Kartu menjadi kuning,
+    oranye, atau merah untuk risiko seperti hujan lebat, badai petir, embusan
+    kencang, es, atau panas ekstrem. Jika sebagian perjalanan gelap,
+    pemberitahuan di bawah baris perjalanan menyebutkannya, dan pewarnaan Siang
+    hari menunjukkan bagian mana.
+  </p>
+  <h2>Cek ketinggian dan tanjakan</h2>
+  <p>
+    Ketinggian menampilkan profil rute dan tanjakan yang ditemukannya. Pewarnaan
+    Kemiringan, di Lapisan dan analisis, mewarnai rutenya sendiri: abu-abu untuk
+    bagian datar di bawah 3%, oranye untuk tanjakan 3 sampai 8%, merah untuk
+    yang lebih curam, dan biru untuk turunan. File dengan ketinggian terekam
+    memakainya secara langsung.
+  </p>
+  <h2>Cek permukaan dan penyeberangan</h2>
+  <p>
+    Pewarnaan Permukaan mewarnai rute menurut permukaan jalan, dengan porsi
+    setiap permukaan di legenda. Datanya berasal dari OpenStreetMap: jika
+    permukaan suatu jalan tidak tercatat, jalan biasa dianggap beraspal, jadi
+    bagian yang ditampilkan beraspal mungkin saja tak beraspal. Pewarnaan
+    Penyeberangan menampilkan jembatan, terowongan, dan feri sepanjang rute,
+    serta gerbang tol, gerbang, dan pos perbatasan sebagai ikon pada garisnya.
+  </p>
+  <h2>Bawa rute Anda</h2>
+  <ul>
+    <li>
+      Ekspor trek lengkap sebagai GPX, atau course TCX atau FIT dengan titik
+      course di setiap belokan untuk komputer sepeda atau jam tangan.
+    </li>
+    <li>
+      Cetak rute membuat buklet PDF untuk kertas A4 dengan peta, profil,
+      petunjuk arah belokan demi belokan, dan cuaca.
+    </li>
+    <li>
+      Salin tautan mengirim rute kepada seseorang, dan Gambar rute menggambarnya
+      untuk media sosial.
+    </li>
+    <li>Simpan rute menyimpannya di perangkat ini dengan sebuah nama.</li>
+    <li>
+      Navigasi mengikuti rute di ponsel. Saat ini fitur itu eksperimental:
+      berjalan di browser dan memerlukan layar menyala serta tab terbuka.
+    </li>
+  </ul>
+  <p>
+    <a href="./help" data-page-link>Bantuan</a> menjelaskan cara menggunakan
+    setiap bagian, dan
+    <a href="./compare-route-planners" data-page-link
+      >perbandingan perencana rute</a
+    >
+    menunjukkan posisi Nautavo di samping aplikasi lain.
+  </p>
+  <h2>Pertanyaan umum</h2>
+  <Faq questions={faq['id-ID']} />
+</article>

@@ -2,7 +2,7 @@
 
 > Nautavo is a route planner with GPX export that runs in the browser. It plans routes on real roads from addresses, coordinates and map points, imports GPX, FIT and TCX files, and exports GPX plus TCX and FIT courses with turns.
 
-Along a route, Nautavo shows the weather at the time you pass each place, the elevation profile and climbs, the road surface, and bridges, tunnels, ferries, tolls and border controls. It prints a route as a PDF booklet, replays recorded activities, shares routes by link and offers experimental turn-by-turn navigation in the browser. The interface is in English, Portuguese, Spanish, French, German, Italian, Dutch, Japanese, Simplified Chinese, Traditional Chinese, Thai, Russian and Korean; each page below has a version in every one of them but English at the same address with `?lang=pt-BR` (Portuguese), `?lang=es` (Spanish), `?lang=fr-FR` (French), `?lang=de-DE` (German), `?lang=it-IT` (Italian), `?lang=nl-NL` (Dutch), `?lang=ja-JP` (Japanese), `?lang=zh-Hans` (Simplified Chinese), `?lang=zh-Hant` (Traditional Chinese), `?lang=th-TH` (Thai), `?lang=ru-RU` (Russian) and `?lang=ko-KR` (Korean).
+Along a route, Nautavo shows the weather at the time you pass each place, the elevation profile and climbs, the road surface, and bridges, tunnels, ferries, tolls and border controls. It prints a route as a PDF booklet, replays recorded activities, shares routes by link and offers experimental turn-by-turn navigation in the browser. The interface is in English, Portuguese, Spanish, French, German, Italian, Dutch, Japanese, Simplified Chinese, Traditional Chinese, Thai, Russian, Korean and Indonesian; each page below has a version in every one of them but English at the same address with `?lang=pt-BR` (Portuguese), `?lang=es` (Spanish), `?lang=fr-FR` (French), `?lang=de-DE` (German), `?lang=it-IT` (Italian), `?lang=nl-NL` (Dutch), `?lang=ja-JP` (Japanese), `?lang=zh-Hans` (Simplified Chinese), `?lang=zh-Hant` (Traditional Chinese), `?lang=th-TH` (Thai), `?lang=ru-RU` (Russian), `?lang=ko-KR` (Korean) and `?lang=id-ID` (Indonesian).
 
 ## Pages
 
@@ -204,3 +204,18 @@ Along a route, Nautavo shows the weather at the time you pass each place, the el
 - [자전거 경로 계획하는 방법](https://nautavo.com/plan-a-cycling-route?lang=ko-KR)
 - [개인정보 보호](https://nautavo.com/privacy?lang=ko-KR)
 - [이용약관](https://nautavo.com/terms?lang=ko-KR)
+
+## Indonesian
+
+- [Home](https://nautavo.com/?lang=id-ID)
+- [Nautavo](https://nautavo.com/plan?lang=id-ID): perencana rute
+- [Bantuan](https://nautavo.com/help?lang=id-ID)
+- [Yang baru](https://nautavo.com/changelog?lang=id-ID)
+- [Yang baru pada Desember 2026](https://nautavo.com/changelog-2026-12?lang=id-ID)
+- [Yang baru pada November 2026](https://nautavo.com/changelog-2026-11?lang=id-ID)
+- [Nautavo dan Komoot](https://nautavo.com/komoot-alternative?lang=id-ID)
+- [Perbandingan perencana rute](https://nautavo.com/compare-route-planners?lang=id-ID)
+- [Cara membuat file GPX](https://nautavo.com/create-a-gpx-file?lang=id-ID)
+- [Cara merencanakan rute sepeda](https://nautavo.com/plan-a-cycling-route?lang=id-ID)
+- [Privasi](https://nautavo.com/privacy?lang=id-ID)
+- [Ketentuan penggunaan](https://nautavo.com/terms?lang=id-ID)

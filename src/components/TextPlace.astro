@@ -27,6 +27,7 @@ const WHERE: Record<TranslatedLanguage, [string, string, string?]> = {
   'th-TH': ['ข้อความนี้ฉบับภาษาไทยอยู่ใน', 'อีกหน้าหนึ่ง', ''],
   'ru-RU': ['Русская версия этого текста на ', 'отдельной странице'],
   'ko-KR': ['이 글의 한국어판은 ', '별도의 페이지', '에 있습니다.'],
+  'id-ID': ['Teks ini dalam bahasa Indonesia ada di ', 'halaman tersendiri'],
 };
 const [before, open, end = '.'] = WHERE[language];
 const title = pageTexts(page, language)[0].replace(/^Nautavo: /, '');

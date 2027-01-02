@@ -1,5 +1,6 @@
 import { validCoord, type Coord } from './core';
 import { PREFERENCE, readPreference } from './preferences';
+import { baseOf } from './languages';
 
 export interface View {
   center: Coord;
@@ -69,6 +70,7 @@ const countries: Record<string, View> = {
   TH: zones['Asia/Bangkok'],
   RU: zones['Europe/Moscow'],
   KR: zones['Asia/Seoul'],
+  ID: zones['Asia/Jakarta'],
   IN: zones['Asia/Kolkata'],
   CN: zones['Asia/Shanghai'],
   HK: zones['Asia/Hong_Kong'],
@@ -90,6 +92,7 @@ const languages: Record<string, string> = {
   th: 'TH',
   ru: 'RU',
   ko: 'KR',
+  id: 'ID',
   ja: 'JP',
   zh: 'CN',
   hi: 'IN',
@@ -103,7 +106,7 @@ export function defaultView(
     const parts = language.split('-');
     const country = parts.slice(1).find((p) => /^[A-Z]{2}$/i.test(p));
     const match =
-      countries[country?.toUpperCase() ?? languages[parts[0].toLowerCase()]];
+      countries[country?.toUpperCase() ?? languages[baseOf(language)]];
     if (match) return match;
   }
   return view(20, 0, 1);

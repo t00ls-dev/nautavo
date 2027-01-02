@@ -418,4 +418,36 @@ export const faq: Faq = {
         '아니요. Nautavo를 열려면 인터넷 연결이 필요합니다. 이미 열린 페이지에서는 저장된 경로를 계속 쓸 수 있고 네트워크가 필요한 것은 연결이 돌아오면 다시 불러옵니다.',
     },
   ],
+  'id-ID': [
+    {
+      question: 'Apakah Nautavo alternatif untuk Komoot?',
+      answer:
+        'Untuk perencanaan, ya: Nautavo membuat rute di jalan nyata, mengimpor GPX, FIT, dan TCX, mengekspor GPX, TCX, dan FIT, serta menampilkan cuaca, ketinggian, permukaan, dan penyeberangan di sepanjang jalan. Untuk navigasi dengan suara dan peta offline, aplikasi Komoot adalah pilihan yang lebih baik.',
+    },
+    {
+      question: 'Bagaimana cara membawa rute saya dari Komoot ke Nautavo?',
+      answer:
+        'Unduh setiap rute dari Komoot sebagai file GPX dan impor di Nautavo. Trek mempertahankan bentuknya, dan Anda bisa menyimpannya dengan nama.',
+    },
+    {
+      question: 'Bisakah saya mengirim rute ke perangkat GPS?',
+      answer:
+        'Ya. Ekspor rute sebagai GPX, atau sebagai course TCX atau FIT dengan titik course di setiap belokan, lalu muat file itu di perangkat.',
+    },
+    {
+      question: 'Rute seperti apa yang direncanakan Nautavo?',
+      answer:
+        'Rute di jalan kota dan jalan raya. Petunjuk arahnya mengikuti aturan lalu lintas, dan waktunya dihitung dari kecepatan rata-rata yang Anda tetapkan, sehingga rencana sesuai dengan laju Anda sendiri.',
+    },
+    {
+      question: 'Apakah Nautavo memiliki navigasi suara?',
+      answer:
+        'Ya, sebagai fitur eksperimental yang berjalan di browser. Layar harus menyala dan tab terbuka, karena jika tidak browser berhenti melacak. Untuk perjalanan jauh, ekspor rute ke aplikasi navigasi atau perangkat GPS.',
+    },
+    {
+      question: 'Apakah Nautavo bekerja offline?',
+      answer:
+        'Tidak. Nautavo memerlukan koneksi untuk dibuka. Halaman yang sudah terbuka tetap menyimpan rute tersimpan Anda, dan yang memerlukan jaringan dimuat lagi saat koneksi kembali.',
+    },
+  ],
 };
