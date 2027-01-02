@@ -4,6 +4,16 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page and those of the months before it (`src/articles/changelog/` and its neighbors) show only the new features and improvements among them that matter most to who uses the site, in short words, in each language of the site (`docs/INTERFACE.md`, What the public site says). This file keeps the complete record.
 
+## 2027-01-02
+
+### Changed
+
+- Settings lists the languages as English (US), Português (Brasil) and Español. The voice directions use the variant of your device where it has a voice for it, such as British English, and the texts stay as they are.
+
+### Fixed
+
+- A weather card chosen while the map is still loading shows its place and gives it the focus once the map is there, unless something else was used since.
+
 ## 2027-01-01
 
 ### Added

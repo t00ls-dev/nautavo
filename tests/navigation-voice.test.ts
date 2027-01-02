@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Step } from '../src/core';
 import { translate } from '../src/i18n';
 import type { NavigationReadout } from '../src/navigation';
+import { spokenLanguage } from '../src/navigation-settings';
 import {
   createVoiceSchedule,
   spokenDistance,
@@ -202,5 +203,28 @@ describe('sunset ahead', () => {
       'El sol se pone en un minuto.',
     );
     expect(translate('Sunrise in 60 min', 'es')).toBe('El sol sale en 60 min');
+  });
+});
+
+describe('the variant the voice speaks', () => {
+  const voices = (...langs: string[]) =>
+    langs.map((lang) => ({ lang, localService: true }));
+  it.each([
+    // The device's own, before the interface's.
+    ['en-US', ['en-GB', 'en-US'], voices('en-US', 'en-GB'), 'en-GB'],
+    ['es', ['ca-ES', 'es-MX'], voices('es-ES', 'es-MX'), 'es-MX'],
+    ['pt-BR', ['pt-PT'], voices('pt_BR', 'pt_PT'), 'pt-PT'],
+    // The interface's, where the person has it first, with a voice or not.
+    ['pt-BR', ['pt-BR', 'pt-PT'], voices('pt-PT'), 'pt-BR'],
+    ['en-US', ['en-US', 'en-GB'], voices('en-GB'), 'en-US'],
+    // One it has no voice for leaves the interface's.
+    ['pt-BR', ['pt-PT'], voices('pt_BR', 'en_US'), 'pt-BR'],
+    // Another language of the device is never spoken.
+    ['pt-BR', ['en-GB', 'fr-FR'], voices('en-GB', 'fr-FR'), 'pt-BR'],
+    ['es', [], [], 'es'],
+    // A remote voice is the browser's choice alone.
+    ['en-US', ['en-GB'], [{ lang: 'en-GB', localService: false }], 'en-US'],
+  ] as const)('%s on a device in %j', (language, wanted, voices, spoken) => {
+    expect(spokenLanguage(language, wanted, voices)).toBe(spoken);
   });
 });

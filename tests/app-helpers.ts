@@ -5,7 +5,7 @@ import {
   type Page,
   type Route,
 } from '@playwright/test';
-import { languageName, type Language } from '../src/languages';
+import type { Language } from '../src/languages';
 import {
   defaults,
   encodeState,
@@ -769,10 +769,10 @@ export async function setLanguage(page: Page, language: string) {
   await expect(body).toHaveAttribute('data-area', /./);
   const from = (await body.getAttribute('data-area')) as AppArea;
   if (from !== 'settings') await openArea(page, 'settings');
-  // By its name, which it has in every version of the site (switch.ts).
-  await page
-    .locator('#language')
-    .selectOption({ label: languageName(language as Language) });
+  // By its code, which every version of the site has (switch.ts).
+  await page.locator('#language').selectOption(language);
+  // Its words come apart: a reload before them would lose the choice.
+  await expect(page.locator('html')).toHaveAttribute('lang', language);
   if (from !== 'settings') await openArea(page, from);
 }
 
