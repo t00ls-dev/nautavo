@@ -333,6 +333,7 @@ const sameOnPages: Record<TranslatedLanguage, string[]> = {
   'ko-KR': [],
   'id-ID': ['Legal'],
 };
+
 describe('the pages beside the app', () => {
   const pages = builtPages().filter(
     // The app loads its own dictionary, and the page not found needs none.
