@@ -61,6 +61,10 @@ const WORDS = {
     ],
     saved: ['Nautavo: Enregistrés', 'Enregistrés'],
   },
+  'de-DE': {
+    plan: ['Nautavo: Routenplaner und GPX-Export', 'Route planen'],
+    saved: ['Nautavo: Gespeichert', 'Gespeichert'],
+  },
 } as const;
 type Language = keyof typeof WORDS;
 /** What a part of the page that cannot load says. */
@@ -162,6 +166,12 @@ for (const { how, language, locale, query, kept } of [
     language: 'fr-FR',
     locale: 'en-US',
     query: '?lang=fr-FR',
+  },
+  {
+    how: 'of its address',
+    language: 'de-DE',
+    locale: 'en-US',
+    query: '?lang=de-DE',
   },
   {
     how: 'chosen before',

@@ -17,10 +17,10 @@ export function languageControls(
 ): LanguageControl[] {
   /** A language, or the word itself, in a name, as "Read in Portuguese". */
   const LANGUAGE =
-    /(^|[^\p{L}])(english|ingl[eê]s|portuguese|portugu[eê]s|spanish|español|espanhol|french|français|francés|francês|langues?|languages?|idiomas?)(?!\p{L})/iu;
+    /(^|[^\p{L}])(english|ingl[eê]s|portuguese|portugu[eê]s|spanish|español|espanhol|french|français|francés|francês|german|deutsch|alem[aáã]n|alemão|sprachen?|langues?|languages?|idiomas?)(?!\p{L})/iu;
   /** Its code, only as the whole name, alone or as "PT / EN". */
   const CODE =
-    /^(en|pt|es|fr)(-[a-z]{2})?(\s*[/|·-]\s*(en|pt|es|fr)(-[a-z]{2})?)*$/i;
+    /^(en|pt|es|fr|de)(-[a-z]{2})?(\s*[/|·-]\s*(en|pt|es|fr|de)(-[a-z]{2})?)*$/i;
   const text = (e: Element) => (e.textContent ?? '').trim();
   const speaks = (e: Element) =>
     (e.closest('[lang]')?.getAttribute('lang') ?? 'en-US').slice(0, 2);
@@ -51,7 +51,7 @@ export function languageControls(
     const url = new URL(href, own);
     if (url.origin !== new URL(own).origin) return false;
     const to =
-      /-(en|pt|es|fr)$/.exec(url.hash)?.[1] ??
+      /-(en|pt|es|fr|de)$/.exec(url.hash)?.[1] ??
       url.searchParams.get('lang') ??
       '';
     return to !== '' && to.slice(0, 2) !== speaks(e);

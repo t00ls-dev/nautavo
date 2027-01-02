@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { setWords, translate, type Words } from '../src/dictionary';
 import type { TranslatedLanguage } from '../src/languages';
+import { dictionary as deDE } from '../src/translations/de-DE/app';
 import { dictionary as es } from '../src/translations/es/app';
 import { dictionary as frFR } from '../src/translations/fr-FR/app';
 import { closeDevices } from './account-browser';
@@ -16,6 +17,7 @@ import { accountWalk, WALKS, type Screen, type View } from './screens';
 const WORDS = {
   es,
   'fr-FR': frFR,
+  'de-DE': deDE,
 } satisfies Partial<Record<TranslatedLanguage, Words>>;
 type Looked = keyof typeof WORDS;
 for (const language of Object.keys(WORDS) as Looked[])
@@ -108,6 +110,10 @@ for (const view of [
   { width: 1280, height: 800, language: 'es' },
   { width: 320, height: 568, language: 'fr-FR' },
   { width: 1280, height: 800, language: 'fr-FR' },
+  { width: 320, height: 568, language: 'de-DE' },
+  { width: 1280, height: 800, language: 'de-DE' },
+  { width: 360, height: 640, language: 'de-DE' },
+  { width: 430, height: 932, language: 'de-DE' },
 ] satisfies View[]) {
   const where = `at ${view.width} px (${view.language})`;
   test.describe(() => {

@@ -216,6 +216,44 @@ describe('voice announcements', () => {
   ])('speaks French: %j', (text, own) => {
     expect(translate(text, 'fr-FR')).toBe(own);
   });
+
+  it.each([
+    [
+      'In 400 meters, turn right onto Lindenstraße.',
+      'In 400 Metern rechts abbiegen, Lindenstraße.',
+    ],
+    [
+      'In 1,5 kilometers, you will arrive.',
+      'In 1,5 Kilometern erreichst du dein Ziel.',
+    ],
+    ['In 1 kilometers, keep left.', 'In 1 Kilometer links halten.'],
+    ['Turn left now.', 'Jetzt links abbiegen.'],
+    ['Sharp right now.', 'Jetzt scharf rechts abbiegen.'],
+    ['Straight now.', 'Jetzt geradeaus weiterfahren.'],
+    [
+      'In 90 meters, roundabout, exit 2 onto Seestraße.',
+      'In 90 Metern im Kreisverkehr die zweite Ausfahrt nehmen, Seestraße.',
+    ],
+    ['In 90 meters, exit 12.', 'In 90 Metern die Ausfahrt 12 nehmen.'],
+    ['In 90 meters, you reach Lindau.', 'In 90 Metern erreichst du Lindau.'],
+    [
+      'In 90 meters, you reach Stop 2.',
+      'In 90 Metern erreichst du Zwischenstopp 2.',
+    ],
+    [
+      'In 90 meters, you reach Stop.',
+      'In 90 Metern erreichst du einen Zwischenstopp.',
+    ],
+    ['In 200 meters, take the ferry.', 'In 200 Metern die Fähre nehmen.'],
+    [
+      'In 90 meters, you reach Return to start.',
+      'In 90 Metern erreichst du wieder den Start.',
+    ],
+    ['You are off the route.', 'Du hast die Route verlassen.'],
+    ['You have arrived.', 'Du bist am Ziel angekommen.'],
+  ])('speaks German: %j', (text, own) => {
+    expect(translate(text, 'de-DE')).toBe(own);
+  });
 });
 
 describe('sunset ahead', () => {
@@ -263,6 +301,17 @@ describe('sunset ahead', () => {
     );
     expect(translate('Sunrise in 60 min', 'fr-FR')).toBe(
       'Lever du soleil dans 60\u00a0min',
+    );
+  });
+  it('is said and shown in German', () => {
+    expect(translate('Sunset in 30 minutes.', 'de-DE')).toBe(
+      'Die Sonne geht in 30 Minuten unter.',
+    );
+    expect(translate('Sunset in 1 minute.', 'de-DE')).toBe(
+      'Die Sonne geht in einer Minute unter.',
+    );
+    expect(translate('Sunrise in 60 min', 'de-DE')).toBe(
+      'Sonnenaufgang in 60\u00a0min',
     );
   });
 });

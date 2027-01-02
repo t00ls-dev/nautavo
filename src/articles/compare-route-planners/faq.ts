@@ -111,4 +111,31 @@ export const faq: Faq = {
         'Komoot, Ride with GPS et Plotaroute (en bêta) dans leurs applications, et Strava pour la course à pied, la marche et la randonnée. Dans Nautavo, elle est expérimentale et fonctionne dans le navigateur.',
     },
   ],
+  'de-DE': [
+    {
+      question: 'Welcher Routenplaner ist der beste?',
+      answer:
+        'Das hängt davon ab, was du brauchst. Um im Browser zu planen, Wetter, Höhe, Belag und Querungen entlang der Route zu sehen und sie als Datei, Ausdruck oder Link mitzunehmen: Nautavo. Für Navigation mit Sprachansagen und Offline-Karten: Komoot oder Ride with GPS. Für Training und einen sozialen Feed: Strava. Für viele Bearbeitungswerkzeuge auf einer Website: Plotaroute.',
+    },
+    {
+      question: 'Welche zeigen das Wetter entlang der Route?',
+      answer:
+        'Nautavo zeigt die Vorhersage zu deiner Durchfahrtszeit an jedem Ort, und Komoot zeigt das Wetter entlang der Route. Ride with GPS zeigt Windvorhersagen und Wetterwarnungen für eine Route, und Plotaroute zeigt eine Vorhersage für einen Ort.',
+    },
+    {
+      question: 'Welche Routenplaner exportieren GPX?',
+      answer:
+        'Alle fünf. Nautavo exportiert den vollständigen Track als GPX, dazu TCX- und FIT-Strecken mit Abbiegungen, falls verfügbar. Ride with GPS exportiert ebenfalls TCX- und FIT-Strecken, Strava und Plotaroute exportieren TCX, und Komoot exportiert nur GPX.',
+    },
+    {
+      question: 'Welche funktionieren, ohne eine App zu installieren?',
+      answer:
+        'Alle fünf planen Routen auf einer Website. Nautavo läuft vollständig im Browser, die Navigation eingeschlossen; die anderen navigieren in ihren mobilen Apps.',
+    },
+    {
+      question: 'Welche Routenplaner haben Sprachnavigation?',
+      answer:
+        'Komoot, Ride with GPS und Plotaroute (als Beta) in ihren Apps, und Strava für Laufen, Gehen und Wandern. In Nautavo ist sie experimentell und läuft im Browser.',
+    },
+  ],
 };

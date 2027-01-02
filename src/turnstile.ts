@@ -105,6 +105,7 @@ const WIDGET_LANGUAGES: Record<Language, string> = {
   'pt-BR': 'pt-br',
   es: 'es',
   'fr-FR': 'fr',
+  'de-DE': 'de',
 };
 /** What every widget of the page is rendered with. */
 const common = () => ({

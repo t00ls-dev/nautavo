@@ -200,6 +200,11 @@ describe('the events that may leave the page', () => {
         'la langue et le fuseau horaire du navigateur',
         "taille de l'écran et de la fenêtre",
       ],
+      'de-DE': [
+        'Zeitzone',
+        'Sprache des Browsers',
+        'Größe von Bildschirm und Fenster',
+      ],
     };
     for (const language of languages) {
       const page = readPageIn('privacy.html', language)

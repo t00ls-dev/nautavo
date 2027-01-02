@@ -130,4 +130,36 @@ export const faq: Faq = {
         "Oui, avec Naviguer, une fonction expérimentale aujourd'hui\u00a0: elle s'exécute dans le navigateur et a besoin que l'écran soit allumé et l'onglet ouvert. Pour les longues sorties, exportez l'itinéraire vers une application de navigation.",
     },
   ],
+  'de-DE': [
+    {
+      question: 'Kann Nautavo eine Radroute planen?',
+      answer:
+        'Ja. Es plant Routen auf Straßen nach den Verkehrsregeln, mit Zeiten nach dem eingestellten Durchschnittstempo. Auf Radwegen oder Pfaden plant es nicht; dafür importiere einen anderswo gezeichneten GPX-Track, und Nautavo behält seine Form.',
+    },
+    {
+      question: 'Wie vermeide ich unbefestigte Straßen?',
+      answer:
+        'Lass Unbefestigte Straßen meiden eingeschaltet, wie es anfangs ist. Es fordert eine Route ohne die in OpenStreetMap eingetragenen unbefestigten Straßen an; wenn dieser Router ausfällt, kann die Route sie nutzen, und die Zeile Achtung sagt es. Belag unter Routenfarbe zeigt, was entlang der Route übrig bleibt.',
+    },
+    {
+      question: 'Wie sehe ich die Anstiege einer Route?',
+      answer:
+        'Öffne Höhe für das Profil und die Anstiege oder wähle Steigung unter Routenfarbe, in Ebenen und Analysen, um sie auf der Linie der Route zu sehen.',
+    },
+    {
+      question: 'Zeigt es den Wind entlang der Route?',
+      answer:
+        'Ja. Jede Karte unter Wetter vergleicht den vorhergesagten Wind mit deiner Richtung an diesem Ort und zu dieser Stunde und nennt Gegenwind, Rückenwind oder Seitenwind.',
+    },
+    {
+      question: 'Kann ich die Route an meinen Fahrradcomputer senden?',
+      answer:
+        'Ja. Exportiere eine TCX- oder FIT-Strecke mit einem Streckenpunkt an jeder Abbiegung oder GPX mit dem vollständigen Track und lade die Datei auf das Gerät.',
+    },
+    {
+      question: 'Kann ich der Route auf dem Handy folgen?',
+      answer:
+        'Ja, mit Navigieren, das derzeit experimentell ist: Es läuft im Browser, und der Bildschirm muss an und der Tab offen sein. Für lange Fahrten exportiere die Route in eine Navigations-App.',
+    },
+  ],
 };

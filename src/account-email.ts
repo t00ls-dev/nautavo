@@ -114,6 +114,29 @@ const TEXTS = {
       why: 'Envoyé parce que la suppression du compte a été demandée depuis un navigateur connecté.',
     },
   },
+  'de-DE': {
+    expiry: 'Er läuft in 10 Minuten ab und gilt nur einmal.',
+    share: 'Gib diesen Code nicht weiter.',
+    'sign-in': {
+      subject: (code: string) =>
+        `${code} ist dein Bestätigungscode für Nautavo`,
+      intro: 'Dein Bestätigungscode für die Anmeldung bei Nautavo:',
+      ignore: 'Wenn du ihn nicht angefordert hast, ignoriere diese E-Mail.',
+      title: 'Dein Bestätigungscode',
+      lead: 'Gib diesen Code auf dem Anmeldebildschirm von Nautavo ein.',
+      why: 'Gesendet, weil für diese Adresse ein Anmeldecode angefordert wurde.',
+    },
+    deletion: {
+      subject: (code: string) =>
+        `${code} ist dein Bestätigungscode zum Löschen deines Nautavo-Kontos`,
+      intro: 'Dein Bestätigungscode zum Löschen deines Nautavo-Kontos:',
+      ignore:
+        'Wenn du ihn nicht angefordert hast, ignoriere diese E-Mail: Dein Konto bleibt, wie es ist.',
+      title: 'Dein Bestätigungscode zum Löschen des Kontos',
+      lead: 'Gib diesen Code in Nautavo ein. Das Konto wird erst im letzten Schritt gelöscht.',
+      why: 'Gesendet, weil das Löschen des Kontos in einem angemeldeten Browser angefordert wurde.',
+    },
+  },
 } satisfies Record<Language, unknown>;
 
 /**

@@ -346,6 +346,28 @@ describe('account routes', () => {
       ignore:
         "Si vous ne l'avez pas demandé, ignorez cet e-mail\u00a0: votre compte reste tel quel.",
     },
+    {
+      why: 'sign-in',
+      language: 'de-DE',
+      subject: '012345 ist dein Bestätigungscode für Nautavo',
+      purpose: 'Dein Bestätigungscode für die Anmeldung bei Nautavo:',
+      lead: 'Gib diesen Code auf dem Anmeldebildschirm von Nautavo ein.',
+      expiry: 'Er läuft in 10 Minuten ab und gilt nur einmal.',
+      share: 'Gib diesen Code nicht weiter.',
+      ignore: 'Wenn du ihn nicht angefordert hast, ignoriere diese E-Mail.',
+    },
+    {
+      why: 'deletion',
+      language: 'de-DE',
+      subject:
+        '012345 ist dein Bestätigungscode zum Löschen deines Nautavo-Kontos',
+      purpose: 'Dein Bestätigungscode zum Löschen deines Nautavo-Kontos:',
+      lead: 'Gib diesen Code in Nautavo ein. Das Konto wird erst im letzten Schritt gelöscht.',
+      expiry: 'Er läuft in 10 Minuten ab und gilt nur einmal.',
+      share: 'Gib diesen Code nicht weiter.',
+      ignore:
+        'Wenn du ihn nicht angefordert hast, ignoriere diese E-Mail: Dein Konto bleibt, wie es ist.',
+    },
   ] as const)(
     'give the six digits alone in both parts of the $why email, in $language',
     async ({ why, language, subject, purpose, ...says }) => {

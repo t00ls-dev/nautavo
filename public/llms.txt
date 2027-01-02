@@ -2,7 +2,7 @@
 
 > Nautavo is a route planner with GPX export that runs in the browser. It plans routes on real roads from addresses, coordinates and map points, imports GPX, FIT and TCX files, and exports GPX plus TCX and FIT courses with turns.
 
-Along a route, Nautavo shows the weather at the time you pass each place, the elevation profile and climbs, the road surface, and bridges, tunnels, ferries, tolls and border controls. It prints a route as a PDF booklet, replays recorded activities, shares routes by link and offers experimental turn-by-turn navigation in the browser. The interface is in English, Portuguese, Spanish and French; each page below has a version in every one of them but English at the same address with `?lang=pt-BR` (Portuguese), `?lang=es` (Spanish) and `?lang=fr-FR` (French).
+Along a route, Nautavo shows the weather at the time you pass each place, the elevation profile and climbs, the road surface, and bridges, tunnels, ferries, tolls and border controls. It prints a route as a PDF booklet, replays recorded activities, shares routes by link and offers experimental turn-by-turn navigation in the browser. The interface is in English, Portuguese, Spanish, French and German; each page below has a version in every one of them but English at the same address with `?lang=pt-BR` (Portuguese), `?lang=es` (Spanish), `?lang=fr-FR` (French) and `?lang=de-DE` (German).
 
 ## Pages
 
@@ -69,3 +69,18 @@ Along a route, Nautavo shows the weather at the time you pass each place, the el
 - [Comment planifier un itinéraire à vélo](https://nautavo.com/plan-a-cycling-route?lang=fr-FR)
 - [Confidentialité](https://nautavo.com/privacy?lang=fr-FR)
 - [Conditions d'utilisation](https://nautavo.com/terms?lang=fr-FR)
+
+## German
+
+- [Home](https://nautavo.com/?lang=de-DE)
+- [Nautavo](https://nautavo.com/plan?lang=de-DE): der Routenplaner
+- [Hilfe](https://nautavo.com/help?lang=de-DE)
+- [Neuigkeiten](https://nautavo.com/changelog?lang=de-DE)
+- [Neuigkeiten im Dezember 2026](https://nautavo.com/changelog-2026-12?lang=de-DE)
+- [Neuigkeiten im November 2026](https://nautavo.com/changelog-2026-11?lang=de-DE)
+- [Nautavo und Komoot](https://nautavo.com/komoot-alternative?lang=de-DE)
+- [Routenplaner im Vergleich](https://nautavo.com/compare-route-planners?lang=de-DE)
+- [So erstellst du eine GPX-Datei](https://nautavo.com/create-a-gpx-file?lang=de-DE)
+- [So planst du eine Radroute](https://nautavo.com/plan-a-cycling-route?lang=de-DE)
+- [Datenschutz](https://nautavo.com/privacy?lang=de-DE)
+- [Nutzungsbedingungen](https://nautavo.com/terms?lang=de-DE)

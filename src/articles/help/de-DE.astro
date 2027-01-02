@@ -1,0 +1,726 @@
+---
+import navi from '../../brand/navi.webp?url';
+---
+
+<article lang="de-DE" id="help-de" class="help-article">
+  <h1>Hilfe</h1>
+  <p>Wähle auf der Startseite Route planen, um den Planer zu öffnen.</p>
+  <p>
+    Was sich zuletzt geändert hat, steht unter
+    <a href="./changelog" data-page-link>Neuigkeiten</a>.
+  </p>
+  <nav class="help-index" aria-label="Inhalt">
+    <ul>
+      <li>
+        <a href="#start-de" data-section="start">Erste Schritte</a>
+        <ul>
+          <li>
+            <a href="#create-de" data-section="create">Route erstellen</a>
+          </li>
+          <li>
+            <a href="#saved-de" data-section="saved">Gespeicherte Routen</a>
+          </li>
+          <li>
+            <a href="#gpx-de" data-section="gpx"
+              >Route exportieren und teilen</a
+            >
+          </li>
+          <li>
+            <a href="#import-de" data-section="import">Datei importieren</a>
+          </li>
+          <li>
+            <a href="#account-de" data-section="account"
+              >Konto und Synchronisierung</a
+            >
+          </li>
+        </ul>
+      </li>
+      <li>
+        <a href="#tasks-de" data-section="tasks">Häufige Aufgaben</a>
+        <ul>
+          <li>
+            <a href="#main-roads-de" data-section="main-roads"
+              >Hauptstraßen wählen</a
+            >
+          </li>
+          <li><a href="#time-de" data-section="time">Fahrtdauer</a></li>
+          <li>
+            <a href="#weather-de" data-section="weather">Abfahrt und Wetter</a>
+          </li>
+          <li>
+            <a href="#elevation-de" data-section="elevation">Höhe</a>
+          </li>
+          <li><a href="#navigate-de" data-section="navigate">Navigieren</a></li>
+          <li>
+            <a href="#travel-de" data-section="travel">Route simulieren</a>
+          </li>
+          <li>
+            <a href="#activities-de" data-section="activities"
+              >Aufgezeichnete Aktivitäten</a
+            >
+          </li>
+          <li><a href="#image-de" data-section="image">Bild teilen</a></li>
+          <li><a href="#print-de" data-section="print">Route drucken</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="#analyses-de" data-section="analyses">Die Route im Detail</a>
+        <ul>
+          <li>
+            <a href="#layers-de" data-section="layers">Ebenen und Analysen</a>
+          </li>
+          <li>
+            <a href="#attention-de" data-section="attention">Achtung</a>
+          </li>
+          <li><a href="#surface-de" data-section="surface">Belag</a></li>
+          <li>
+            <a href="#crossings-de" data-section="crossings">Querungen</a>
+          </li>
+          <li>
+            <a href="#shoulder-de" data-section="shoulder">Seitenstreifen</a>
+          </li>
+          <li><a href="#daylight-de" data-section="daylight">Tageslicht</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="#controls-de" data-section="controls"
+          >Bedienung und Einstellungen</a
+        >
+        <ul>
+          <li><a href="#map-de" data-section="map">Karte und Standort</a></li>
+          <li>
+            <a href="#touch-de" data-section="touch"
+              >Touchscreen und Vorschläge</a
+            >
+          </li>
+          <li>
+            <a href="#units-de" data-section="units"
+              >Einheiten und Rückgängig</a
+            >
+          </li>
+          <li>
+            <a href="#lock-de" data-section="lock">Bearbeitung sperren</a>
+          </li>
+          <li>
+            <a href="#settings-de" data-section="settings">Einstellungen</a>
+          </li>
+        </ul>
+      </li>
+      <li>
+        <a href="#about-de" data-section="about">Dienste und Datenschutz</a>
+        <ul>
+          <li>
+            <a href="#privacy-de" data-section="privacy"
+              >Öffentliche Dienste und Datenschutz</a
+            >
+          </li>
+          <li>
+            <a href="#credits-de" data-section="credits"
+              >Nachweise und Lizenzen</a
+            >
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
+  <h2 id="start-de">Erste Schritte</h2>
+  <div class="help-navi">
+    <div>
+      <p class="help-navi-hello">Hallo, ich bin Navi</p>
+      <h3 id="create-de">Route erstellen</h3>
+      <p class="help-navi-lead">
+        Setze Start und Ziel. Passe dann den Weg an, wie es dir gefällt.
+      </p>
+    </div>
+    <img
+      class="help-navi-art"
+      src={navi}
+      width="288"
+      height="362"
+      alt=""
+      data-wave
+    />
+  </div>
+  <p>
+    Gib eine Adresse oder Koordinaten in Start und Ziel ein und wähle einen
+    Vorschlag oder drücke die Eingabetaste, um zu suchen. Die Route wird von
+    selbst berechnet, und nach jeder Änderung neu. Wenn eine Berechnung
+    fehlschlägt, tippe auf Erneut versuchen.
+  </p>
+  <p>
+    Ein aktives Feld bietet außerdem Mein Standort, Auf der Karte wählen und
+    deine Lieblingsorte. Am Computer setzt ein Klick auf die Karte den nächsten
+    leeren Punkt.
+  </p>
+  <ul>
+    <li>Punkt verschieben: Zieh seine Markierung.</li>
+    <li>
+      Andere Straße nehmen: Zieh die Linie der Route; auf einem Touchscreen
+      tippe zuerst auf die Linie. Dort entsteht ein Zwischenstopp.
+    </li>
+    <li>Stopp hinzufügen: Tippe auf Stopp hinzufügen.</li>
+    <li>
+      Reihenfolge ändern: Ab drei Punkten zieh den Griff ≡ neben einem Feld.
+    </li>
+    <li>
+      Stopp entfernen: Tippe auf das × neben seinem Feld oder zieh seine
+      Markierung in den Papierkorb auf der Karte.
+    </li>
+    <li>
+      Zurück zum Start: Hin und zurück fügt den Rückweg hinzu. Umkehren kehrt
+      die Richtung um.
+    </li>
+    <li>
+      Anders überlegt: Rückgängig und Wiederholen findest du bei den
+      Kartenwerkzeugen.
+    </li>
+  </ul>
+  <p>
+    Hausnummer nicht gefunden heißt, dass die Suche die Nummer nicht bestätigt
+    hat. Wähle den Ort und setze die genaue Stelle auf der Karte.
+  </p>
+  <p>
+    Punkte, die dicht beieinanderliegen, teilen sich eine Markierung. Tippe
+    darauf, um einen davon zu wählen.
+  </p>
+  <h3 id="saved-de">Gespeicherte Routen</h3>
+  <p>
+    Tippe auf Speichern und gib der Route einen Namen. Routen werden nie von
+    selbst gespeichert: Nach dem Ändern einer gespeicherten Route tippe auf
+    Aktualisieren.
+  </p>
+  <p>
+    Gespeichert hat zwei Tabs, Routen und Lieblingsorte. Tippe auf einen Namen,
+    um die Route zu öffnen oder den Ort auf der Karte zu sehen. Der Papierkorb
+    löscht, mit Rückgängig für einige Sekunden.
+  </p>
+  <p>
+    Für einen Ort, den du oft brauchst, tippe unter Lieblingsorte auf Favorit
+    hinzufügen. Er erscheint dann in der Suche jedes Punkts.
+  </p>
+  <p>
+    Gespeicherte Routen und Orte bleiben in diesem Browser, und wenn du seine
+    Daten löschst, können sie verloren gehen. Sicherung speichern in den
+    Einstellungen legt sie in eine Datei, die Sicherung importieren auf diesem
+    oder einem anderen Gerät liest. Ein
+    <a href="#account-de" data-section="account">Konto</a> hält sie auf deinen
+    Geräten synchron.
+  </p>
+  <p>
+    Nautavo braucht zum Öffnen eine Verbindung. Wenn sie bei geöffneter Seite
+    abbricht, kannst du weiterhin eine gespeicherte Route öffnen und als GPX
+    herunterladen.
+  </p>
+  <h3 id="gpx-de">Route exportieren und teilen</h3>
+  <p>
+    Wie du eine Datei öffnest, steht unter
+    <a href="#import-de" data-section="import">Datei importieren</a>. Den
+    Rückweg erklärt Hin und zurück unter
+    <a href="#create-de" data-section="create">Route erstellen</a>.
+  </p>
+  <p>Tippe auf Exportieren und wähle, was du brauchst:</p>
+  <ul>
+    <li>
+      GPX: der vollständige Track und deine Zwischenstopps, für die meisten Apps
+      und Geräte.
+    </li>
+    <li>
+      TCX oder FIT: der Track mit seinen Abbiegungen, für Fahrradcomputer und
+      Uhren, die sie ankündigen.
+    </li>
+    <li>
+      Link kopieren: Wer ihn öffnet, sieht deine Punkte, und die Route wird neu
+      berechnet.
+    </li>
+    <li>
+      Bild der Route: siehe
+      <a href="#image-de" data-section="image">Bild teilen</a>.
+    </li>
+    <li>
+      Route drucken: siehe
+      <a href="#print-de" data-section="print">Route drucken</a>.
+    </li>
+  </ul>
+  <p>
+    Schick die Datei statt des Links, wenn es auf den genauen Track ankommt,
+    etwa bei einer importierten Datei, oder wenn die Route für einen Link zu
+    lang ist.
+  </p>
+  <p>Damit die Datei Höhendaten enthält, öffne vor dem Export Höhe.</p>
+  <p>
+    Auf Handys, die Dateien teilen können, öffnet Teilen das Teilen-Menü des
+    Systems, um die Datei zu senden oder zu speichern.
+  </p>
+  <h3 id="import-de">Datei importieren</h3>
+  <p>
+    Importieren liest GPX-, FIT- und TCX-Dateien bis 10 MB, auch in einer .gz-
+    oder .zip-Datei, wie Strava und Garmin Connect sie exportieren.
+  </p>
+  <p>
+    Eine Datei mit aufgezeichneten Zeiten öffnet sich als
+    <a href="#activities-de" data-section="activities"
+      >aufgezeichnete Aktivität</a
+    >. Um damit zu planen, tippe auf Als Route verwenden.
+  </p>
+  <p>
+    Der Track bleibt, wie er aufgezeichnet wurde, und seine Wegpunkte werden zu
+    Zwischenstopps, höchstens 48. Wenn du einen Punkt bearbeitest, wird nur der
+    Track in seiner Nähe neu berechnet.
+  </p>
+  <p>
+    Route berechnen passt den Track an die Straßen an und entfernt GPS-Rauschen,
+    wo beide übereinstimmen. Aufgezeichneten Track behalten oder Rückgängig
+    nimmt die Änderung zurück. Abschnitte, die keiner Straße folgen, sind auf
+    der Karte hervorgehoben.
+  </p>
+  <h3 id="account-de">Konto und Synchronisierung</h3>
+  <p>
+    Das Konto synchronisiert deine gespeicherten Routen und Lieblingsorte
+    zwischen deinen Geräten. Einstellungen bleiben auf jedem Gerät. Es ist für
+    Personen ab 18 Jahren.
+  </p>
+  <p>
+    Um dich anzumelden, öffne Mein Konto, gib deine E-Mail-Adresse ein und tippe
+    auf Anmelden. Gib dann den 6-stelligen Code ein, den wir dir senden, oder
+    füge ihn ein; ein Passwort gibt es nicht. Wenn der Code nicht ankommt,
+    sendet Neuer Code nach 60 Sekunden einen weiteren.
+  </p>
+  <p>
+    Änderungen werden von selbst synchronisiert, solange du online bist. Um
+    sofort zu synchronisieren, zum Beispiel vor einem Gerätewechsel, tippe auf
+    die Zeile mit der E-Mail-Adresse.
+  </p>
+  <p>
+    Ein Hinweis sagt dir, wenn eine Route oder ein Ort nur auf diesem Gerät ist,
+    und Routen ansehen nennt den Grund. Das Konto hat Platz für 2.000 KB;
+    Sicherung speichern behält eine Kopie von allem, was nicht hineinpasst.
+  </p>
+  <p>
+    Unter Datenschutz in Mein Konto speichert Meine Kontodaten herunterladen
+    eine Kopie des gesamten Inhalts. Konto löschen verlangt einen Code, der an
+    deine E-Mail-Adresse geht, und dann das Wort LÖSCHEN. Auch nach dem Löschen
+    des Kontos oder dem Abmelden bleiben die Routen auf deinen Geräten.
+  </p>
+  <p>
+    Die Seite <a href="./privacy" data-page-link>Datenschutz</a> sagt, was das
+    Konto speichert.
+  </p>
+  <h2 id="tasks-de">Häufige Aufgaben</h2>
+  <h3 id="main-roads-de">Hauptstraßen wählen</h3>
+  <p>
+    In den Fahrtoptionen lenkt Hauptstraßen bevorzugen die Route über große
+    Straßen, und Unbefestigte Straßen meiden umgeht die als unbefestigt
+    eingetragenen Straßen. Beide sind anfangs eingeschaltet, und eine Änderung
+    berechnet die Route neu.
+  </p>
+  <p>
+    Keine der beiden ist eine Garantie: Eine kleine Straße kann der einzige
+    Zugang sein, und eine unbefestigte Straße ist vielleicht nicht in der Karte
+    eingetragen. Ein Hinweis unter der Fahrtzeile sagt, wenn die Route über
+    unbefestigte Straßen führen kann, eine Fähre nimmt oder viel länger wird.
+  </p>
+  <p>
+    Routen und Anweisungen sind für das Autofahren gemacht. Prüfe zu Fuß oder
+    mit dem Fahrrad, ob du jede Straße benutzen kannst.
+  </p>
+  <p>
+    Um eine bestimmte Straße zu nehmen, setze dort einen Zwischenstopp oder zieh
+    die Linie der Route darauf.
+  </p>
+  <h3 id="time-de">Fahrtdauer</h3>
+  <p>
+    Zeit und Ankunft ergeben sich aus der Distanz und deinem Durchschnittstempo
+    in den Fahrtoptionen. Stopps und Verkehr sind nicht enthalten.
+  </p>
+  <p>
+    Das Tempo ist anfangs 20 km/h (13 mph) und bleibt auf diesem Gerät. Links
+    und gespeicherte Routen enthalten es nicht.
+  </p>
+  <p>
+    Anweisungen listet die Abbiegungen und Straßen mit ihren Distanzen auf.
+    Tippe auf einen Schritt, um ihn auf der Karte zu sehen.
+  </p>
+  <h3 id="weather-de">Abfahrt und Wetter</h3>
+  <p>
+    Wähle in den Fahrtoptionen die Abfahrt oder lass Automatische Abfahrt
+    eingeschaltet, um die nächste halbe Stunde zu verwenden. Wetter zeigt dann
+    die Vorhersage für deine Durchfahrtszeit an jedem Ort, bis zu 16 Tage im
+    Voraus, heute eingeschlossen. Für die letzten 90 Tage zeigt es Schätzungen
+    des vergangenen Wetters.
+  </p>
+  <p>
+    Jede Karte nennt die Uhrzeit, die Temperatur, den Regen und den Wind im
+    Verhältnis zu deiner Richtung, bei Tageslicht auch den UV-Index. Ein
+    farbiges Etikett nennt das größte Risiko, zum Beispiel Starker Regen. Tippe
+    auf eine Karte, um ihren Ort auf der Landkarte zu sehen.
+  </p>
+  <p>
+    Auf der Karte zeigt der Pfeil, wohin der Wind weht. Seine Farbe steht für
+    die Stärke: Grau für leicht, Gelb für mäßig und Rot für stark. Wo Symbole
+    keinen Platz haben, zeigt eines die Zahl +N: Tippe darauf oder zoome hinein,
+    um alle zu sehen.
+  </p>
+  <p>
+    Die Vorhersage kann örtliche Schauer verfehlen, und die Zeiten hängen von
+    deinen Stopps ab. Die Hinweise helfen dir beim Planen; sie sind keine
+    amtlichen Warnungen.
+  </p>
+  <h3 id="elevation-de">Höhe</h3>
+  <p>
+    Öffne Höhe, auf Handys ein Tab und am Computer eine Schaltfläche unten auf
+    der Karte, um das Profil, den Aufstieg und den Abstieg zu sehen. Fahre über
+    das Diagramm, um jeden Punkt auf der Karte zu sehen.
+  </p>
+  <p>
+    Anstiege listet die langen Anstiege mit Länge, Höhengewinn und Steigung auf.
+    Tippe auf einen, um ihn auf der Karte zu sehen; das Gipfelsymbol markiert
+    den schwersten.
+  </p>
+  <p>
+    Um eine beliebige Stelle zu prüfen, halte sie auf der Karte gedrückt oder
+    klicke mit der rechten Maustaste darauf und wähle Höhe hier.
+  </p>
+  <p>
+    Eine importierte Datei mit Höhendaten verwendet ihre eigenen. Alle anderen
+    stammen aus einem Geländemodell und sind eine Schätzung: In der Nähe von
+    Klippen, Gebäuden, Wasser, Tunneln und Brücken können sie abweichen.
+  </p>
+  <h3 id="navigate-de">Navigieren</h3>
+  <p>
+    Die Navigation ist experimentell und kann sich irren, vor allem ohne
+    Empfang. Browser folgen dir nicht mehr, wenn der Bildschirm aus oder der Tab
+    verdeckt ist, besonders Safari auf iOS. Für lange Touren oder Gegenden mit
+    wenig Empfang exportiere die Route und folge ihr in einer Navigations-App
+    oder auf einem Gerät. Open-Source-Apps wie OsmAnd und Organic Maps
+    importieren GPX und funktionieren offline mit Karten, die du herunterlädst.
+  </p>
+  <p>
+    Auf dem Handy tippe in der Zusammenfassung der Route auf Navigieren. Prüfe
+    die Route vor der Abfahrt, befestige das Handy gut sichtbar in einer
+    Halterung, lass den Tab offen und den Bildschirm an und nimm das Handy
+    unterwegs nicht in die Hand.
+  </p>
+  <ul>
+    <li>Die nächsten Abbiegungen sehen: Tippe auf die Leiste unten.</li>
+    <li>
+      Nach dem Verschieben der Karte wieder deiner Position folgen: Tippe auf
+      Zentrieren.
+    </li>
+    <li>
+      Die Anweisungen hören: Tippe auf die Lautsprechertaste. Schalte auf einem
+      iPhone den Stummmodus aus; die Stimme hält Musik und Podcasts an. Die
+      Stimme gehört zu deinem Browser oder System, und manche Stimmen
+      verarbeitet ein externer Dienst.
+    </li>
+    <li>
+      Zurück zur Route: Ein Pfeil zeigt in Luftlinie zu ihr, nicht auf Straßen;
+      nimm die Straßen, die dorthin führen. Bei Verbindung wird nach 15 Sekunden
+      ein neuer Rückweg berechnet; um genau dem geplanten Track zu folgen,
+      schalte in den Einstellungen Abseits der Route neu berechnen aus.
+    </li>
+    <li>
+      Den Kompass korrigieren: Bewege das Handy in Form einer 8, fern von Metall
+      und Magneten.
+    </li>
+    <li>
+      Nach dem Neuladen weitermachen: Tippe innerhalb von 30 Minuten auf
+      Navigation fortsetzen.
+    </li>
+  </ul>
+  <p>
+    Die Ankunft passt sich deinem tatsächlichen Tempo an. Verkehrsdaten in
+    Echtzeit gibt es nicht.
+  </p>
+  <p>
+    Während der Navigation wird deine Position nie gespeichert. Sie wird nur
+    gesendet, um den Rückweg zur Route zu berechnen.
+  </p>
+  <h3 id="travel-de">Route simulieren</h3>
+  <p>
+    Route simulieren, auf dem Handy Simulieren, zeigt vor der Abfahrt, wie die
+    Navigation aussehen wird. Drücke auf Abspielen und wähle die Geschwindigkeit
+    oder zieh den Regler. Dein Standort wird dabei nicht verwendet.
+  </p>
+  <h3 id="activities-de">Aufgezeichnete Aktivitäten</h3>
+  <p>
+    Eine GPX-, FIT- oder TCX-Datei mit aufgezeichneten Zeiten öffnet sich als
+    Aktivität, getrennt von der Route, die du planst. Sie zeigt Distanz, Zeiten
+    und Tempo sowie Herzfrequenz, Trittfrequenz, Leistung und Temperatur, soweit
+    die Datei sie enthält.
+  </p>
+  <p>
+    Fahre über die Diagramme, um die Werte an jedem Punkt zu sehen. Aktivität
+    abspielen zeigt sie in Bewegung auf der Karte, und unter Angezeigte Werte
+    wählst du, was die Anzeige enthält. Routenfarbe unter Ebenen und Analysen
+    färbt den Track nach Tempo, Herzfrequenz, Leistung oder Steigung.
+  </p>
+  <p>
+    Als Route verwenden macht eine Route daraus. Aktivität schließen kehrt zu
+    der Route zurück, die du geplant hast. Die Aktivität wird nur auf diesem
+    Gerät gelesen: Sie wird weder gespeichert noch gesendet.
+  </p>
+  <h3 id="image-de">Bild teilen</h3>
+  <p>
+    Bild der Route unter Exportieren erstellt ein Bild der Route mit Karte,
+    Zeiten, Distanz, Wetter und Anstiegen. Bild teilen in einer aufgezeichneten
+    Aktivität macht dasselbe mit den Werten der Aktivität.
+  </p>
+  <p>
+    Wähle Feed 4:5 oder Stories 9:16 und was gezeigt werden soll. Für Wetter und
+    Anstiege öffne zuerst Wetter und Höhe.
+  </p>
+  <p>
+    Um zu verbergen, wo du startest und ankommst, schalte Start und Ziel aus: Im
+    Bild fehlen dann die Namen und die Linie im Umkreis von 500 m um beide. Der
+    vorgeschlagenen Nachricht fehlt dann der Link, der alle Punkte zeigen würde.
+  </p>
+  <h3 id="print-de">Route drucken</h3>
+  <p>Route drucken unter Exportieren erstellt ein PDF für A4-Papier.</p>
+  <ul>
+    <li>
+      Heft: Drucke beidseitig, lege die Blätter aufeinander und falte sie
+      zusammen in der Mitte.
+    </li>
+    <li>
+      Taschenformat: Drucke ein Blatt einseitig, falte es auf ein Achtel, öffne
+      es, schneide entlang der dicken Linie in der Mitte und falte es zu einem
+      Büchlein. Es hat Platz für etwa zwanzig Anweisungen.
+    </li>
+  </ul>
+  <p>
+    Die Karte kann Grau, Linien oder Farbe sein. Öffne Höhe, Wetter und Achtung
+    und wähle unter Routenfarbe Belag, Querungen oder Seitenstreifen, bevor du
+    druckst, was sie zeigen; das Druckfenster sagt, was noch nicht geladen ist.
+    Die Rückseite hat einen QR-Code mit dem Link der Route.
+  </p>
+  <h2 id="analyses-de">Die Route im Detail</h2>
+  <h3 id="layers-de">Ebenen und Analysen</h3>
+  <p>
+    Wähle die Karte Standard, Topografisch oder Satellit. Satellit ist ein
+    Mosaik aus Bildern, keine Live-Ansicht.
+  </p>
+  <p>
+    Routenfarbe färbt die Linie nach jeweils einem Thema, mit einer Legende auf
+    der Karte. Steigung ist blau bei Gefälle, grau auf flachen Abschnitten,
+    orange bei Anstiegen und rot ab 8&nbsp;%. Die anderen Themen stehen weiter
+    unten.
+  </p>
+  <p>
+    Routenmarkierungen schaltet die Richtungspfeile und die Wettersymbole auf
+    der Karte ein oder aus. Die Taste i auf der Karte öffnet Nachweise und
+    Lizenzen.
+  </p>
+  <h3 id="attention-de">Achtung</h3>
+  <p>
+    Die Zeile Achtung unter der Fahrtzeile weist auf das hin, was vor der
+    Abfahrt einen Blick verdient: Steigungen und Gefälle ab 8&nbsp;%,
+    unbefestigte Straßen, Abschnitte im Dunkeln und Abschnitte ohne Belagsdaten.
+    Die Dunkelheit erscheint sofort. Tippe auf die Zeile, um auch Steigungen und
+    Belag zu prüfen und die Abschnitte auf der Karte zu sehen.
+  </p>
+  <h3 id="surface-de">Belag</h3>
+  <p>
+    Wähle Belag unter Routenfarbe, um zu sehen, welche Abschnitte befestigt oder
+    unbefestigt sind und wie viel der Route sie ausmachen.
+  </p>
+  <p>
+    Die Daten stammen aus OpenStreetMap. Eine gewöhnliche Straße ohne
+    eingetragenen Belag zählt als befestigt, daher kann ein Feldweg als
+    Befestigt erscheinen. Unbekannt heißt, dass der Abschnitt zu keiner Straße
+    passte. Prüfe das vor der Abfahrt.
+  </p>
+  <h3 id="crossings-de">Querungen</h3>
+  <p>
+    Wähle Querungen unter Routenfarbe, um Brücken, Tunnel, Fähren, Mautstellen,
+    Tore und Grenzübergänge zu sehen. Tippe in der Legende auf eine, um sie auf
+    der Karte zu finden. Ein Symbol mit der Zahl +N enthält mehrere: Tippe
+    darauf, um sie aufzulisten.
+  </p>
+  <p>Eine Querung, die nicht in OpenStreetMap steht, wird nicht angezeigt.</p>
+  <h3 id="shoulder-de">Seitenstreifen</h3>
+  <p>
+    Wähle Seitenstreifen unter Routenfarbe, um in Grün zu sehen, wo ein
+    Seitenstreifen eingetragen ist. Nicht eingetragen heißt nicht, dass die
+    Straße keinen hat: Zu den meisten Straßen gibt es keine Angabe.
+  </p>
+  <h3 id="daylight-de">Tageslicht</h3>
+  <p>
+    Wähle Tageslicht unter Routenfarbe, um anhand deiner Abfahrt und deines
+    Durchschnittstempos zu sehen, welche Abschnitte du bei Tageslicht, in der
+    Dämmerung oder im Dunkeln fährst.
+  </p>
+  <p>
+    Wenn ein Teil der Fahrt im Dunkeln liegt, schlägt die Zeile Achtung eine
+    Abfahrt vor, die das vermeidet, falls es eine gibt. Berge, Wolken und
+    Straßenlaternen ändern das tatsächliche Licht.
+  </p>
+  <h2 id="controls-de">Bedienung und Einstellungen</h2>
+  <h3 id="map-de">Karte und Standort</h3>
+  <p>
+    Nautavo hat vier Bereiche: Planen, Gespeichert, Einstellungen und Mein
+    Konto. Auf Handys stehen unter Mehr die Hilfe und die Neuigkeiten, und die
+    Einstellungen, wenn die Leiste keinen Platz dafür hat. Du kannst in einen
+    anderen Bereich und zurück wechseln, ohne die Route zu verlieren, die du
+    bearbeitest.
+  </p>
+  <p>
+    Auf Handys zieh den Routenbereich nach oben oder unten, um mehr von ihm oder
+    von der Karte zu sehen. Mit Ganze Route zeigen siehst du die ganze Route;
+    die Schaltfläche kann, wie Vollbild und Bearbeitung sperren, unter Weitere
+    Kartenwerkzeuge (…) stehen.
+  </p>
+  <p>
+    Zoome mit zwei Fingern oder durch doppeltes Tippen. Drehe die Karte mit zwei
+    Fingern oder zieh sie mit der rechten Maustaste; der Kompass stellt Norden
+    wieder nach oben.
+  </p>
+  <p>
+    Meinen Standort verwenden zentriert die Karte auf dich. Wenn das nicht
+    klappt, erlaube den Standort für diese Website in den Einstellungen des
+    Browsers; um es abzuschalten, blockiere ihn dort. Deine Position wird nur
+    dann Teil einer Route, wenn du im Feld eines Punkts Mein Standort wählst.
+  </p>
+  <p>
+    Ohne deinen Standort öffnet sich die Karte dort, wo du sie zuletzt verlassen
+    hast, oder in deiner ungefähren Region, die sich aus deiner Verbindung
+    ergibt. Um die Region nicht mehr zu verwenden, schalte In meiner Nähe öffnen
+    in den Einstellungen aus.
+  </p>
+  <h3 id="touch-de">Touchscreen und Vorschläge</h3>
+  <p>
+    Vorschläge erscheinen ab 3 Zeichen. Gib Straße und Hausnummer in beliebiger
+    Reihenfolge ein; Orte in deiner Nähe oder in der Nähe der Karte kommen
+    zuerst. Für einen weit entfernten Ort ergänze die Stadt oder wähle In einer
+    anderen Region suchen. Wenn die Vorschläge ausfallen, drücke die
+    Eingabetaste, um zu suchen.
+  </p>
+  <p>
+    Wenn dir das Ziehen der Markierungen schwerfällt, wähle in den Einstellungen
+    Fadenkreuz für Punkte verschieben: Tippe auf eine Markierung, verschiebe die
+    Karte unter der festen Markierung und tippe auf Bestätigen.
+  </p>
+  <h3 id="units-de">Einheiten und Rückgängig</h3>
+  <p>
+    Distanz und Temperatur in den Einstellungen stehen anfangs auf Auto und
+    folgen damit der Zeitzone deines Geräts. Eine geteilte Route öffnet sich in
+    den Einheiten der Person, die sie öffnet.
+  </p>
+  <p>
+    Rückgängig nimmt bis zu 50 Änderungen in diesem Tab zurück. Die Tasten sind
+    Strg+Z oder ⌘Z für Rückgängig und Strg+Umschalt+Z, Strg+Y oder ⇧⌘Z für
+    Wiederholen.
+  </p>
+  <h3 id="lock-de">Bearbeitung sperren</h3>
+  <p>
+    Das Schloss bei den Kartenwerkzeugen verhindert versehentliche Änderungen.
+    Solange es geschlossen ist, lässt sich die Route nicht bearbeiten oder
+    ersetzen, aber weiter ansehen, speichern, exportieren und teilen. Es bleibt
+    geschlossen, bis du es öffnest oder die Seite neu lädst.
+  </p>
+  <h3 id="settings-de">Einstellungen</h3>
+  <p>
+    Die Einstellungen, in der Hauptnavigation oder auf Handys unter Mehr,
+    enthalten Sprache, Einheiten, Karte und Punkte, Navigation und Sicherung.
+    Änderungen gelten sofort.
+  </p>
+  <h2 id="about-de">Dienste und Datenschutz</h2>
+  <h3 id="privacy-de">Öffentliche Dienste und Datenschutz</h3>
+  <p>
+    Damit alles funktioniert, fragt die App für das, was du nutzt, öffentliche
+    Dienste ab, deren begrenzte Kapazität sich alle teilen. Das erhält jeder von
+    ihnen:
+  </p>
+  <ul>
+    <li>
+      Routen: OSRM und Valhalla erhalten die Punkte und Optionen der Route,
+      einen importierten Track, wenn du ihn berechnest oder Anweisungen dafür
+      abrufst, und deine Position, wenn die Navigation den Rückweg berechnet.
+    </li>
+    <li>
+      Belag, Querungen und Seitenstreifen: Valhalla erhält die Linie der Route,
+      wenn du eines davon, Steigung oder Achtung wählst, Höhe öffnest oder den
+      Aufstieg anzeigst.
+    </li>
+    <li>
+      Suche: Photon erhält die Adresse, während du tippst, und die ungefähre
+      Mitte der Karte. Nominatim erhält sie, wenn du die Eingabetaste drückst
+      oder in einer anderen Region suchst, sowie den Ort eines Punkts, den du
+      verschoben hast.
+    </li>
+    <li>
+      Wetter: Open-Meteo erhält Orte entlang der Route und die Zeiten, zu denen
+      du sie passierst, wenn eine Abfahrt gewählt ist.
+    </li>
+    <li>
+      Höhe: Open-Meteo erhält Orte entlang der Route, wenn du Höhe öffnest, den
+      Aufstieg anzeigst oder nach Steigung oder Achtung färbst, und einen Ort,
+      wenn du Höhe hier wählst.
+    </li>
+    <li>
+      Karte: OpenFreeMap erhält den sichtbaren Ausschnitt. Topografisch ergänzt
+      das Relief von Terrain Tiles, Satellit die Bilder von EOX.
+    </li>
+  </ul>
+  <p>
+    Routen, Straßendaten, Relief und alles, was an Nominatim geht, laufen über
+    den Server von Nautavo, der ohne deine IP-Adresse anfragt; wenn er ausfällt,
+    fragt die App den Dienst direkt. Die anderen Dienste erhalten deine
+    IP-Adresse, und jeder von ihnen kann eigene Protokolle führen.
+  </p>
+  <p>
+    Der Link einer Route enthält ihre Punkte, also sieht sie jeder, der den Link
+    hat. Die Seite <a href="./privacy" data-page-link>Datenschutz</a> nennt den
+    Rest: was auf deinem Gerät bleibt, was das Konto speichert und wie Besuche
+    gezählt werden.
+  </p>
+  <p>
+    Bedingungen und Richtlinien:
+    <a href="https://operations.osmfoundation.org/policies/nominatim/"
+      >Nominatim</a
+    >
+    · <a href="https://openfreemap.org/tos/">OpenFreeMap</a> ·
+    <a href="https://open-meteo.com/en/terms">Open-Meteo</a> ·
+    <a href="https://routing.openstreetmap.de/about.html"
+      >Routing-Server von FOSSGIS</a
+    >
+  </p>
+  <h3 id="credits-de">
+    <span id="open-source-de">Nachweise und Lizenzen</span>
+  </h3>
+  <p>
+    Kartendaten ©
+    <a href="https://www.openstreetmap.org/copyright"
+      >OpenStreetMap-Mitwirkende</a
+    >, unter der ODbL. Karte von MapLibre GL JS und OpenFreeMap, © OpenMapTiles;
+    Relief von Terrain Tiles (Mapzen) und Satellitenbilder von EOX (Sentinel-2
+    cloudless 2025, CC BY-NC-SA 4.0). Die Taste i auf der Karte zeigt Links und
+    Lizenzen jeder Ebene.
+  </p>
+  <p>
+    Wetterdaten von <a href="https://open-meteo.com/">Open-Meteo</a>, unter
+    <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>;
+    Durchfahrtszeiten und Zusammenfassung der Risiken von Nautavo berechnet.
+    Höhendaten aus dem Copernicus DEM GLO-90 über Open-Meteo. Kompassrichtungen
+    werden mit dem World Magnetic Model (NOAA NCEI und BGS, gemeinfrei) auf den
+    geografischen Norden korrigiert.
+  </p>
+  <p>
+    Gebaut mit MapLibre GL JS, OSRM, Valhalla, Nominatim und Photon. MapLibre GL
+    JS und maplibre-contour stehen unter BSD 3-Clause, fflate unter MIT; siehe
+    die
+    <a href="./THIRD_PARTY_NOTICES.txt"
+      >vollständigen Hinweise zu Drittanbietern</a
+    >.
+  </p>
+  <p>
+    Um Nautavo mit anderen Planern zu vergleichen, lies
+    <a href="./komoot-alternative" data-page-link>Nautavo und Komoot</a> und
+    <a href="./compare-route-planners" data-page-link
+      >Routenplaner im Vergleich</a
+    >. Anleitungen zeigen, wie du
+    <a href="./create-a-gpx-file" data-page-link>eine GPX-Datei erstellst</a>
+    und <a href="./plan-a-cycling-route" data-page-link>eine Radroute planst</a
+    >. Die <a href="./terms" data-page-link>Nutzungsbedingungen</a> sagen, wie
+    Nautavo angeboten wird.
+  </p>
+</article>
