@@ -720,7 +720,7 @@ header button.icon-control {
      width and a share of what is left. They still shrink, so More stays on
      the screen where the browser draws the words larger. */
   @media (min-width: 320px) and (max-width: 359.98px),
-    (max-width: 699.98px) and (max-height: 500px) {
+    (min-width: 320px) and (max-width: 699.98px) and (max-height: 500px) {
     .app-nav :is(button, a) {
       flex-basis: auto;
       min-width: 44px;

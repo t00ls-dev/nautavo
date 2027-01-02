@@ -494,28 +494,60 @@ for (const { width, height, bar } of [
     }
   });
 
+/** Every button of the bar on a screen of `size` and at least `least` wide, in
+ * every language, chosen at 320 px; gives the heights the bar has. */
+async function expectBarButtons(
+  page: Page,
+  size = { width: 320, height: 568 },
+  least = 44,
+) {
+  const heights = new Set<number>();
+  for (const language of languages) {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await setLanguage(page, language);
+    await page.setViewportSize(size);
+    const boxes = await page
+      .locator('#app-nav :is(button, a):visible')
+      .evaluateAll((buttons) =>
+        buttons.map((button) => {
+          const { left, right, width } = button.getBoundingClientRect();
+          return { left, past: right - innerWidth, width };
+        }),
+      );
+    expect(boxes.length, language).toBeGreaterThan(2);
+    for (const { left, past, width } of boxes) {
+      expect.soft(left, language).toBeGreaterThanOrEqual(0);
+      expect.soft(past, language).toBeLessThanOrEqual(0.5);
+      expect.soft(width, language).toBeGreaterThanOrEqual(least);
+    }
+    heights.add((await page.locator('#app-nav').boundingBox())!.height);
+  }
+  return [...heights];
+}
+// A phone of 320 px with its page zoomed to twice the size, upright and
+// sideways: the words overlap there, but More is never off the screen.
+for (const { width, height } of [
+  { width: 160, height: 284 },
+  { width: 284, height: 160 },
+])
+  test(`the bar's buttons stay on the screen in every language at ${width}×${height}`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await routed(page);
+    await drawIn(page, 'DejaVu Sans');
+    await expectBarButtons(page, { width, height }, width / 5);
+  });
+
 // Words that large have no room in some languages, but every button does.
 textFrom(18)(
   "the bar's buttons stay whole on the screen in every language at 320 px with text no smaller than 18 px",
   async ({ page }) => {
+    test.setTimeout(90_000);
     await page.setViewportSize({ width: 320, height: 568 });
     await routed(page);
     await drawIn(page, 'DejaVu Sans');
-    const label = page.locator('#nav-plan .button-label');
-    // Drawn larger: a line of 13 px text is lower.
-    expect((await label.boundingBox())!.height).toBeGreaterThan(18);
-    for (const language of languages) {
-      await setLanguage(page, language);
-      const problems = await navProblems(page);
-      expect
-        .soft(
-          problems.filter((problem) => / (off screen|small)$/.test(problem)),
-          language,
-        )
-        .toEqual([]);
-      const nav = (await page.locator('#app-nav').boundingBox())!;
-      expect.soft(nav.height, language).toBe(64);
-    }
+    expect(await expectBarButtons(page)).toEqual([64]);
   },
 );
 

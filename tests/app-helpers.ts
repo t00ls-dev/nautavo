@@ -566,6 +566,12 @@ export const textFrom = (px: number) =>
         ],
       });
     },
+    page: async ({ page }, use) => {
+      await page.setContent('<i style="font-size: 1px">x</i>');
+      const drawn = (await page.locator('i').boundingBox())!;
+      expect(drawn.height).toBeGreaterThanOrEqual(px);
+      await use(page);
+    },
   });
 
 /** Draws every text of the page in `font`, as DejaVu Sans, CI's wider one. */
