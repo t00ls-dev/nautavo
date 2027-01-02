@@ -1,9 +1,10 @@
 import { addressAutocomplete, placeOption, splitPlace } from './autocomplete';
 import { parseCoordinates, type Coord } from './core';
-import { byId as $, ignoreHeldEnter, REPEAT_MS } from './dom';
+import { byId as $, composing, ignoreHeldEnter, REPEAT_MS } from './dom';
 import { focusQuietly } from './focus-ring';
 import { t } from './i18n';
 import { icon, type IconName } from './icons';
+import { longEnough } from './places';
 import {
   FavoriteNameTaken,
   type FavoriteKind,
@@ -198,14 +199,14 @@ export function favoriteDialog(services: {
   // Enter in the place field searches (or takes coordinates); it never
   // saves the sheet.
   where.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing)
+    if (event.key !== 'Enter' || event.defaultPrevented || composing(event))
       return;
     event.preventDefault();
     closeSuggestions();
     const query = where.value.trim();
     const coord = parseCoordinates(query);
     if (coord) return choose(coord);
-    if (query.length < 3) return fail('Enter a place or valid coordinates.');
+    if (!longEnough(query)) return fail('Enter a place or valid coordinates.');
     const edit = current;
     // Its answer is for another text, or My location was chosen since.
     const left = () =>

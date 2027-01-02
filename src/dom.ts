@@ -8,8 +8,9 @@
  * `painted` waits until what was just changed is on the screen,
  * `measureApart` measures a layout on a copy out of the page's flow,
  * `SVG_NS` is the namespace of every SVG element made in code,
- * `REPEAT_MS` tells one press repeated from another and `ignoreHeldEnter`
- * leaves a key held down as one press.
+ * `REPEAT_MS` tells one press repeated from another, `ignoreHeldEnter`
+ * leaves a key held down as one press and `composing` tells a key the input
+ * method took.
  */
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 /** Enter held down repeats well within this, as does a double tap. */
@@ -20,6 +21,12 @@ export const ignoreHeldEnter = (
 ) => {
   if (event.key === 'Enter' && event.repeat) event.preventDefault();
 };
+/** For `keydown`: the key belongs to an input method. Safari ends the
+ * composition before the Enter that confirms it, and only the key's code, the
+ * one every browser gives such a key, still says so. */
+export const composing = (
+  event: Pick<KeyboardEvent, 'isComposing' | 'keyCode'>,
+): boolean => event.isComposing || event.keyCode === 229;
 export const byId = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 export const optionalById = <T extends HTMLElement = HTMLElement>(

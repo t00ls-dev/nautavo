@@ -246,3 +246,115 @@ describe('splitPlace', () => {
     expect(splitPlace('Porto, , Portugal')).toEqual(['Porto', 'Portugal']);
   });
 });
+
+/** The field's value as a keyboard leaves it, in a composition or not. */
+const typed = (input: HTMLInputElement, value: string, isComposing = false) => {
+  input.value = value;
+  input.dispatchEvent(new InputEvent('input', { isComposing }));
+};
+const composed = (input: HTMLInputElement) =>
+  input.dispatchEvent(new CompositionEvent('compositionend'));
+/** A focused field with its menu, and the texts Photon was asked for. */
+function menuField() {
+  vi.useFakeTimers();
+  document.body.innerHTML = '<input><div id="list"></div>';
+  const input = document.querySelector('input')!;
+  vi.mocked(photonSearch).mockResolvedValue([]);
+  addressAutocomplete(input, document.getElementById('list')!, {
+    base: () => 'https://example.org',
+    center: () => [0, 0],
+    valid: () => true,
+    choose: vi.fn(),
+    failed: vi.fn(),
+    pending: vi.fn(),
+    completed: vi.fn(),
+  });
+  input.focus();
+  const asked = () => vi.mocked(photonSearch).mock.calls.map(([text]) => text);
+  return { input, asked };
+}
+const rest = () => vi.advanceTimersByTimeAsync(400);
+
+it('asks for two Han characters when their composition ends, whichever event comes last', async () => {
+  const { input, asked } = menuField();
+  typed(input, '東京', true);
+  await rest();
+  expect(asked()).toEqual([]);
+  // The input event first, then the composition ends (Chrome).
+  composed(input);
+  await rest();
+  expect(asked()).toEqual(['東京']);
+  // The composition ends first, then the input event (Firefox).
+  typed(input, '大阪', true);
+  composed(input);
+  typed(input, '大阪');
+  await rest();
+  expect(asked()).toEqual(['東京', '大阪']);
+});
+
+it('asks for two Hangul syllables while composed, and once', async () => {
+  const { input, asked } = menuField();
+  // Still on its way: one answered would come from the search's cache.
+  vi.mocked(photonSearch).mockReturnValue(new Promise(() => {}));
+  typed(input, '서울', true);
+  await rest();
+  expect(asked()).toEqual(['서울']);
+  const signal = vi.mocked(photonSearch).mock.calls[0][3];
+  typed(input, '서울', true);
+  composed(input);
+  typed(input, '서울 ');
+  await rest();
+  expect(asked()).toEqual(['서울']);
+  expect(signal.aborted).toBe(false);
+});
+
+it('asks again for two characters whose suggestions failed', async () => {
+  const { input, asked } = menuField();
+  vi.mocked(photonSearch).mockRejectedValueOnce(new Error('offline'));
+  typed(input, '서울');
+  await rest();
+  typed(input, '서울 ');
+  await rest();
+  expect(asked()).toEqual(['서울', '서울']);
+});
+
+// Safari ends the composition before the Enter that confirms it: only the
+// key's code says whose it is.
+it('leaves the keys of an input method alone', async () => {
+  const { input } = menuField();
+  typed(input, '東京');
+  await rest();
+  const press = (init: KeyboardEventInit) => {
+    const event = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      cancelable: true,
+      ...init,
+    });
+    input.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  expect(press({ keyCode: 229 })).toBe(false);
+  expect(press({ isComposing: true })).toBe(false);
+  expect(press({ keyCode: 27 })).toBe(true);
+});
+
+it('asks nothing for a composition the field was closed on', async () => {
+  const { input, asked } = menuField();
+  typed(input, '北京', true);
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  composed(input);
+  await rest();
+  expect(asked()).toEqual([]);
+});
+
+it('asks as before for three characters composed, and clears the list as the field empties', async () => {
+  const { input, asked } = menuField();
+  typed(input, '上海市', true);
+  await rest();
+  expect(asked()).toEqual(['上海市']);
+  const signal = vi.mocked(photonSearch).mock.calls[0][3];
+  typed(input, '');
+  await rest();
+  expect(signal.aborted).toBe(true);
+  expect(asked()).toEqual(['上海市']);
+});

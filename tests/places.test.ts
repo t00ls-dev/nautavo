@@ -4,7 +4,9 @@ import {
   type FoundPlace,
   houseNumbers,
   placeHeadings,
+  longEnough,
   rankPlaces,
+  shortHan,
 } from '../src/places';
 import type { Coord } from '../src/core';
 
@@ -1347,3 +1349,79 @@ it('heads the places by what holds for all below', () => {
   ]);
   expect(headings(true, false, true)).toEqual([[0, 'Results']]);
 });
+
+describe('how short a search may be', () => {
+  it.each([
+    ['three characters of any kind', 'Lis'],
+    ['two Han characters', '北京'],
+    ['two traditional ones', '東京'],
+    ['two whole Hangul syllables', '서울'],
+    ['the first and last syllable there are', '가힣'],
+    ['two astral Han characters, longer than two as before', '𠮷𠮷'],
+    // Three jamo are three characters, as they were.
+    ['a decomposed syllable', '한'.normalize('NFD')],
+    ['two decomposed syllables', '서울'.normalize('NFD')],
+  ])('takes %s', (_, text) => {
+    expect(longEnough(text)).toBe(true);
+  });
+  it.each([
+    ['nothing', ''],
+    ['one Han character', '京'],
+    ['one astral Han character, two code units', '𠮷'],
+    ['two jamo', 'ㅅㅇ'],
+    ['one syllable decomposed into two jamo', '서'.normalize('NFD')],
+    ['a syllable and a jamo', '서ㅇ'],
+    ['a Han character and a syllable', '京서'],
+    ['a Han and a Latin letter', '京A'],
+    ['a digit and a Han character', '1京'],
+    ['two hiragana', 'とう'],
+    ['two katakana', 'トウ'],
+    ['a kana and a Han character', 'お台'],
+    ['two Latin letters', 'Li'],
+    ['two Cyrillic letters', 'Уф'],
+    ['two Thai letters', 'ตา'],
+    ['two digits', '12'],
+  ])('refuses %s', (_, text) => {
+    expect(longEnough(text)).toBe(false);
+  });
+  it('holds back only two Han characters while they are composed', () => {
+    expect(shortHan('東京')).toBe(true);
+    for (const text of ['서울', '京', '東京都', 'とう', 'Li'])
+      expect(shortHan(text)).toBe(false);
+  });
+});
+
+it.each([
+  ['北京', '北京市', '中国'],
+  ['서울', '서울특별시', '대한민국'],
+  ['東京', '東京都', '日本'],
+])(
+  'lists every answer for %s, a city first among them',
+  (query, name, country) => {
+    const city = place({
+      name,
+      street: '',
+      district: '',
+      city: '',
+      state: '',
+      country,
+      countryCode: '',
+      kind: 'region',
+      coord: [39.9, 116.4],
+    });
+    const others = [`${query}路`, `${query}駅`].map((other, i) => ({
+      ...city,
+      name: other,
+      city: name,
+      kind: i ? ('place' as const) : ('street' as const),
+    }));
+    // As Photon answers and Nominatim does, far from the map, the city first.
+    expect(
+      rankPlaces(query, [city, ...others], RIO).map((r) => r.title),
+    ).toEqual([name, `${query}路`, `${query}駅`]);
+    // A street first: none is dropped, and the service's order stays.
+    expect(
+      rankPlaces(query, [...others, city], RIO).map((r) => r.title),
+    ).toEqual([`${query}路`, `${query}駅`, name]);
+  },
+);
