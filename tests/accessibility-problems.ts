@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { isPhone, type Screen, type View } from './screens';
 
 // The accessibility problems this version is known to have, with what each one
-// means to a person. accessibility.spec.ts and keyboard.spec.ts, which found
+// means to a person. page-accessibility.spec.ts and keyboard.spec.ts, which found
 // them, fail on any other: another rule, control, name, reason or screen. They
 // fail as well on an entry they no longer find, so what is solved leaves this
 // list in the same change. An entry only records what was already published; a
@@ -32,7 +32,7 @@ export interface KnownProblem extends Expected {
   phones?: true;
 }
 
-/** Found by axe-core (accessibility.spec.ts). */
+/** Found by axe-core (page-accessibility.spec.ts). */
 export const AXE_PROBLEMS: readonly KnownProblem[] = [
   {
     problem: 'a row of Saved leaves its second line out of its name',
