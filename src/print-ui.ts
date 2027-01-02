@@ -850,7 +850,7 @@ export function setupPrint(deps: {
     if (found?.length) {
       const parts = crossingTotals(found).map(({ kind, count, length }) => {
         const [one, many] = CROSSING_WORDS[kind];
-        const words = `${count}${space()}${t(count === 1 ? one : many)}`;
+        const words = counted(`${count}`, count === 1 ? one : many);
         return isStretch(kind)
           ? `${words} (${distanceLabel(length, units(), locale())})`
           : words;
@@ -1249,7 +1249,7 @@ export function setupPrint(deps: {
       page.body.splice(
         -1,
         0,
-        text('p', `+${count}${space()}${t(what)}`, 'print-muted print-more'),
+        text('p', counted(`+${count}`, what), 'print-muted print-more'),
       );
     };
     const room = POCKET_PAGES - summary.length - 1;
@@ -1564,6 +1564,13 @@ const CROSSING_WORDS: Record<CrossingKind, [string, string]> = {
   gate: ['gate', 'gates'],
   border: ['border', 'borders'],
 };
+
+/** A count and its word, whole where the language joins them its own way. */
+function counted(count: string, what: string): string {
+  const source = `${count} ${what}`;
+  const whole = t(source);
+  return whole === source ? `${count}${space()}${t(what)}` : whole;
+}
 
 /** A, B, C... for the weather cards and their marks. */
 const letter = (i: number) =>

@@ -18,7 +18,7 @@ describe('help page', () => {
   }));
   /** Without its language, as `?section=` names it. */
   const nameOf = (id: string) =>
-    id.replace(/-(en|pt|es|fr|de|it|nl|ja|zh-hans|zh-hant)$/, '');
+    id.replace(/-(en|pt|es|fr|de|it|nl|ja|zh-hans|zh-hant|th)$/, '');
 
   it('has the same groups, sections, paragraphs, lists and links in every language', () => {
     const [en, ...others] = articles.map(({ article }) =>

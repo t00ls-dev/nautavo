@@ -16,6 +16,7 @@ How Nautavo has more than one language: where each decision lives, every point t
 | `ja-JP`   | Japanese            | Shipped                         |
 | `zh-Hans` | Simplified Chinese  | Shipped                         |
 | `zh-Hant` | Traditional Chinese | Shipped                         |
+| `th-TH`   | Thai                | Shipped                         |
 
 `src/languages.ts` is the registry and the only place that lists languages. It imports nothing, so the app, the Worker, the build and the scripts share it. A language enters it only whole: never a partial translation, nor a code that nobody can choose yet.
 
@@ -38,6 +39,7 @@ How Nautavo has more than one language: where each decision lives, every point t
 - Dutch is the one of the Netherlands, for every country: it says "je". Its glossary is at the top of `src/translations/nl-NL/app.ts`. `nl-BE` on a device opens it.
 - Japanese is in the polite form. Its glossary is at the top of `src/translations/ja-JP/app.ts`. What the code joins (a label and its value, a list, the end of a sentence) goes through `labelled`, `listed` and `ended` of `src/language.ts`, which know its marks.
 - Chinese has two variants, told apart by the script: Simplified (`zh-Hans`) and Traditional (`zh-Hant`), each with texts of its own. A device that names only a region opens the script of that region: `zh-CN` and `zh-SG` the first, `zh-TW`, `zh-HK` and `zh-MO` the second. The glossaries are at the top of their `app.ts`. The marks the code joins with are in `src/language.ts` (`labelled`, `listed`, `ended`, `space`).
+- Thai ends a sentence without a mark (`ended` in `src/language.ts`), and its dates keep the years of the common era (`locale`), as the site's texts do: the system's own default for Thai is the Buddhist calendar. Its glossary is at the top of `src/translations/th-TH/app.ts`.
 - `src/translations/<code>/app.ts` has the app's dictionary, by its English source: the exact texts, the patterns for texts with values, and the titles and descriptions of all pages. `home.ts` beside it has the home page's own, apart because the same English there may have another translation.
 - `src/dictionary.ts` is `translate`, `src/language.ts` the page's language, and `src/i18n.ts` what the code imports: with every dictionary for the build, the development server and the unit tests, and with none in the site's files (`wordsApart` in `config/app-files.ts`).
 - The app loads one dictionary at a time (`src/app/words.ts`), each a file of its own (`app-i18n-<code>`), as it does the drawn first screen (`app-words-<code>`). An English page needs none. `KEPT_AHEAD` lists those brought after the first screen of every visit, so they can be chosen without a connection: Portuguese alone. A new language stays out of it unless the maintainer decides otherwise: it comes when it is the page's or is chosen, and choosing it for the first time needs a connection.

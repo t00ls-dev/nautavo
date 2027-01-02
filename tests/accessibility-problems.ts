@@ -39,7 +39,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '.library-open',
-    name: /^(Open saved route|Abrir rota salva|Abrir ruta guardada|Ouvrir l'itinéraire enregistré\s|Gespeicherte Route öffnen|Apri percorso salvato|Opgeslagen route openen|保存済みルートを開く|打开已保存的路线|開啟已儲存的路線)(?:: |：)Coast loop$|^(Show on map|Mostrar no mapa|Mostrar en el mapa|Afficher sur la carte\s|Auf der Karte zeigen|Mostra sulla mappa|Op de kaart tonen|地図に表示|在地图上显示|在地圖上顯示)(?:: |：)Bakery$/,
+    name: /^(Open saved route|Abrir rota salva|Abrir ruta guardada|Ouvrir l'itinéraire enregistré\s|Gespeicherte Route öffnen|Apri percorso salvato|Opgeslagen route openen|保存済みルートを開く|打开已保存的路线|開啟已儲存的路線|เปิดเส้นทางที่บันทึกไว้)(?:: |：)Coast loop$|^(Show on map|Mostrar no mapa|Mostrar en el mapa|Afficher sur la carte\s|Auf der Karte zeigen|Mostra sulla mappa|Op de kaart tonen|地図に表示|在地图上显示|在地圖上顯示|แสดงบนแผนที่)(?:: |：)Bakery$/,
     screens: ['Saved routes', 'Favorite places'],
     context:
       'A route shows "Coast loop 42 km" and is named "Open saved route: Coast loop"; a favorite shows its place and is named "Show on map: Bakery". A screen reader says neither the distance nor the place, and a voice command with all the row shows does not open it. The second line should be in the name too.',
@@ -49,7 +49,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '#share, #share-image, #print-route',
-    name: /^(Copy link|Route image|Print route|Copiar link|Imagem da rota|Imprimir rota|Copiar enlace|Imagen de la ruta|Imprimir ruta|Copier le lien|Image de l'itinéraire|Imprimer l'itinéraire|Link kopieren|Bild der Route|Route drucken|Copia link|Immagine del percorso|Stampa percorso|Link kopiëren|Routeafbeelding|Route printen|リンクをコピー|ルート画像|ルートを印刷|复制链接|路线图片|打印路线|複製連結|路線圖片|列印路線)$/,
+    name: /^(Copy link|Route image|Print route|Copiar link|Imagem da rota|Imprimir rota|Copiar enlace|Imagen de la ruta|Imprimir ruta|Copier le lien|Image de l'itinéraire|Imprimer l'itinéraire|Link kopieren|Bild der Route|Route drucken|Copia link|Immagine del percorso|Stampa percorso|Link kopiëren|Routeafbeelding|Route printen|リンクをコピー|ルート画像|ルートを印刷|复制链接|路线图片|打印路线|複製連結|路線圖片|列印路線|คัดลอกลิงก์|ภาพเส้นทาง|พิมพ์เส้นทาง)$/,
     screens: ['Export'],
     context:
       'Under "Copy link" the button shows "Recalculated when opened", which only who sees it gets to know. The second line should describe the button (aria-describedby) or be in its name.',
@@ -59,7 +59,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '.weather-card',
-    name: /(Show on map|Mostrar no mapa|Mostrar en el mapa|Afficher sur la carte|Auf der Karte zeigen|Mostra sulla mappa|Op de kaart tonen|地図に表示|在地图上显示|在地圖上顯示).*(Rain|Chuva|Lluvia|Pluie|Regen|Pioggia|雨) 80%/,
+    name: /(Show on map|Mostrar no mapa|Mostrar en el mapa|Afficher sur la carte|Auf der Karte zeigen|Mostra sulla mappa|Op de kaart tonen|地図に表示|在地图上显示|在地圖上顯示|แสดงบนแผนที่).*(Rain|Chuva|Lluvia|Pluie|Regen|Pioggia|雨|ฝน) 80%/,
     screens: ['Weather'],
     context:
       'All the card shows is in its name, with "Show on map", the date and "Rain" in between, so a voice command has to say it as the name does. Those words belong before or after what the card shows.',
@@ -79,7 +79,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '.weather-marker',
-    name: /^20\skm\/h · (View weather|Ver clima|Voir la météo\s|Wetter ansehen|Vedi il meteo|Weer bekijken|天気を見る|查看天气|查看天氣)(?:: |：)/,
+    name: /^20\skm\/h · (View weather|Ver clima|Voir la météo\s|Wetter ansehen|Vedi il meteo|Weer bekijken|天気を見る|查看天气|查看天氣|ดูสภาพอากาศ)(?:: |：)/,
     screens: [
       'Plan with a route',
       'Itinerary',
@@ -99,7 +99,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '.suggestion-place',
-    name: /^Coast road(?:, |、|，)Rio de Janeiro(?:, |、|，)Brazil(?:, |、|，)(Number not found|Número não localizado|Número no encontrado|Numéro introuvable|Hausnummer nicht gefunden|Numero civico non trovato|Nummer niet gevonden|番地が見つかりません|未找到门牌号|找不到門牌號碼)$/,
+    name: /^Coast road(?:, |、|，)Rio de Janeiro(?:, |、|，)Brazil(?:, |、|，)(Number not found|Número não localizado|Número no encontrado|Numéro introuvable|Hausnummer nicht gefunden|Numero civico non trovato|Nummer niet gevonden|番地が見つかりません|未找到门牌号|找不到門牌號碼|ไม่พบบ้านเลขที่)$/,
     screens: ['Places found for a point'],
     context:
       'A false alarm to a person, as each line shown is in the name, in order. The lines are elements of a grid with no space between them in the text, which the rule reads as "Coast roadRio de Janeiro".',
@@ -109,7 +109,7 @@ export const AXE_PROBLEMS: readonly KnownProblem[] = [
     rule: 'label-content-name-mismatch',
     criterion: '2.5.3 Label in Name (A)',
     control: '#account-resend, #account-delete-resend',
-    name: /^(New code|Novo código|Send a new code|Enviar novo código|Nuevo código|Enviar un nuevo código|Nouveau code|Envoyer un nouveau code|Neuer Code|Neuen Code senden|Nuovo codice|Invia un nuovo codice|Nieuwe code|Nieuwe code versturen|新しいコード|新しいコードを送信|重新发送|发送新验证码|重新傳送|寄送新驗證碼)$/,
+    name: /^(New code|Novo código|Send a new code|Enviar novo código|Nuevo código|Enviar un nuevo código|Nouveau code|Envoyer un nouveau code|Neuer Code|Neuen Code senden|Nuovo codice|Invia un nuovo codice|Nieuwe code|Nieuwe code versturen|新しいコード|新しいコードを送信|重新发送|发送新验证码|重新傳送|寄送新驗證碼|รหัสใหม่|ส่งรหัสใหม่)$/,
     screens: ['My account, its code', 'Delete account, step 3'],
     context:
       'A choice of the code (waitWords in src/app/account/): the button shows "New code in 58s" and keeps the plain name, so a screen reader is not told each second. A voice command finds it by "New code". The time left could describe the button instead.',
@@ -231,6 +231,10 @@ export async function sorted(
           name:
             element?.getAttribute('aria-label') ??
             element?.textContent.replace(/\s+/g, ' ').trim().slice(0, 60),
+          shown:
+            element instanceof HTMLElement
+              ? element.innerText.replace(/\s+/g, ' ').trim()
+              : '',
           is: controls.map((control) => !!element?.matches(control)),
         };
       }),
@@ -242,7 +246,16 @@ export async function sorted(
   const known = new Set<string>();
   const others = new Set<string>();
   found.forEach(({ rule, target, why }, i) => {
-    const { name, is } = elements[i];
+    const { name, shown, is } = elements[i];
+    // axe-core takes the marks over and under Thai letters for spaces, so it
+    // does not find there a text that the name has as it shows.
+    if (
+      rule === 'label-content-name-mismatch' &&
+      shown &&
+      /\p{M}/u.test(shown + name) &&
+      name?.includes(shown)
+    )
+      return;
     const entry = expected.find(
       (e, n) =>
         e.rule === rule &&

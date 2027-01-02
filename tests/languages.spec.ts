@@ -35,6 +35,7 @@ for (const view of [
   { ...PHONE, language: 'ja-JP' },
   { ...PHONE, language: 'zh-Hans' },
   { ...PHONE, language: 'zh-Hant' },
+  { ...PHONE, language: 'th-TH' },
   { ...COMPUTER, language: 'en-US' },
   { ...COMPUTER, language: 'pt-BR' },
   { ...COMPUTER, language: 'es' },

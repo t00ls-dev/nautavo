@@ -22,7 +22,8 @@ export function getLanguage(): Language {
   return language;
 }
 /** The page's language as `Intl` takes it, for numbers and dates. */
-export const locale = (): string => language;
+export const locale = (): string =>
+  language === 'th-TH' ? 'th-TH-u-ca-gregory' : language;
 
 /** The language chosen in Settings. One kept by its short code, from before
  * the variants, is kept by its new one from now on. */
@@ -75,6 +76,7 @@ const MARKS: Record<
   'ja-JP': { colon: '：', comma: '、', stop: '。', space: '' },
   'zh-Hans': { colon: '：', comma: '，', stop: '。', space: '' },
   'zh-Hant': { colon: '：', comma: '，', stop: '。', space: '' },
+  'th-TH': { colon: ': ', comma: ', ', stop: '', space: ' ' },
 };
 /** A label and its value, both already translated, as one text. */
 export const labelled = (label: string, value: string): string =>

@@ -9,6 +9,7 @@ import { dictionary as nlNL } from '../src/translations/nl-NL/app';
 import { dictionary as jaJP } from '../src/translations/ja-JP/app';
 import { dictionary as zhHans } from '../src/translations/zh-Hans/app';
 import { dictionary as zhHant } from '../src/translations/zh-Hant/app';
+import { dictionary as th } from '../src/translations/th-TH/app';
 import { closeDevices } from './account-browser';
 import { resetAccounts, startAccounts, stopAccounts } from './account-harness';
 import { accountWalk, WALKS, type Screen, type View } from './screens';
@@ -28,6 +29,7 @@ const WORDS = {
   'ja-JP': jaJP,
   'zh-Hans': zhHans,
   'zh-Hant': zhHant,
+  'th-TH': th,
 } satisfies Partial<Record<TranslatedLanguage, Words>>;
 type Looked = keyof typeof WORDS;
 for (const language of Object.keys(WORDS) as Looked[])
@@ -134,6 +136,8 @@ for (const view of [
   { width: 1280, height: 800, language: 'zh-Hans' },
   { width: 320, height: 568, language: 'zh-Hant' },
   { width: 1280, height: 800, language: 'zh-Hant' },
+  { width: 320, height: 568, language: 'th-TH' },
+  { width: 1280, height: 800, language: 'th-TH' },
 ] satisfies View[]) {
   const where = `at ${view.width} px (${view.language})`;
   test.describe(() => {

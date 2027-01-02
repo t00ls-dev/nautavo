@@ -42,6 +42,7 @@ import { home as homeNl } from '../src/translations/nl-NL/home';
 import { home as homeJa } from '../src/translations/ja-JP/home';
 import { home as homeZhHans } from '../src/translations/zh-Hans/home';
 import { home as homeZhHant } from '../src/translations/zh-Hant/home';
+import { home as homeTh } from '../src/translations/th-TH/home';
 import {
   builtPages,
   pageFile,
@@ -158,6 +159,7 @@ describe('the registry of languages', () => {
       'ja-JP',
       'zh-Hans',
       'zh-Hant',
+      'th-TH',
     ]);
     expect(DEFAULT_LANGUAGE).toBe('en-US');
     expect(translatedLanguages).toEqual([
@@ -170,6 +172,7 @@ describe('the registry of languages', () => {
       'ja-JP',
       'zh-Hans',
       'zh-Hant',
+      'th-TH',
     ]);
     // Planned, or from before the variants, or an object's own names.
     for (const code of [
@@ -298,6 +301,7 @@ const sameInOne: Record<TranslatedLanguage, string[]> = {
   'ja-JP': [],
   'zh-Hans': [],
   'zh-Hant': [],
+  'th-TH': [],
 };
 
 describe('the pages beside the app', () => {
@@ -324,8 +328,9 @@ describe('the pages beside the app', () => {
     return (
       shown
         .map((text) => text.trim().replace(/[^\S\u00a0]+/g, ' '))
-        // One character is a word of Japanese or Chinese.
-        .filter((text) => /\p{L}{2}|\p{Script=Han}/u.test(text))
+        // One character is a word of Japanese or Chinese, and a word of Thai
+        // may have one letter and its marks.
+        .filter((text) => /\p{L}{2}|\p{Script=Han}|\p{Script=Thai}/u.test(text))
     );
   };
 
@@ -363,6 +368,7 @@ describe('the pages beside the app', () => {
       homeJa,
       homeZhHans,
       homeZhHant,
+      homeTh,
     ])
       expect(Object.keys(home).filter((text) => !english.has(text))).toEqual(
         [],
@@ -442,6 +448,8 @@ describe('language preference', () => {
       expect(detectLanguage([code]), code).toBe('zh-Hans');
     for (const code of ['zh-TW', 'zh-HK', 'zh-MO', 'zh-Hant-HK', 'ZH-hant'])
       expect(detectLanguage([code]), code).toBe('zh-Hant');
+    for (const code of ['th', 'TH-th'])
+      expect(detectLanguage([code]), code).toBe('th-TH');
     expect(detectLanguage(['sv-SE', 'pt-PT', 'en-US'])).toBe('pt-BR');
   });
   it('moves a choice from before the variants to its code', () => {
@@ -507,6 +515,7 @@ describe('translation coverage', () => {
     '日本語',
     '简体中文',
     '繁體中文',
+    'ไทย',
     // Automatic units: the same short word in every language.
     'Auto (km)',
     'Auto (°C)',
@@ -976,24 +985,6 @@ describe('in Japanese', () => {
   });
 });
 
-it.each([
-  ['en-US', 'A: B, 2 C.'],
-  ['pt-BR', 'A: B, 2 C.'],
-  ['es', 'A: B, 2 C.'],
-  ['ja-JP', 'A：B、2C。'],
-] as const)(
-  'joins what is already translated with the marks of %s',
-  (language, joined) => {
-    const before = getLanguage();
-    try {
-      speakLanguage(language);
-      expect(ended(labelled('A', listed(['B', `2${space()}C`])))).toBe(joined);
-    } finally {
-      speakLanguage(before);
-    }
-  },
-);
-
 describe('in Simplified Chinese', () => {
   it.each([
     ['Auto (km)', '自动（公里）'],
@@ -1043,24 +1034,6 @@ describe('in Simplified Chinese', () => {
   });
 });
 
-it.each([
-  ['en-US', 'A: B, 2 C.'],
-  ['pt-BR', 'A: B, 2 C.'],
-  ['es', 'A: B, 2 C.'],
-  ['zh-Hans', 'A：B，2C。'],
-] as const)(
-  'joins what is already translated with the marks of %s',
-  (language, joined) => {
-    const before = getLanguage();
-    try {
-      speakLanguage(language);
-      expect(ended(labelled('A', listed(['B', `2${space()}C`])))).toBe(joined);
-    } finally {
-      speakLanguage(before);
-    }
-  },
-);
-
 describe('in Traditional Chinese', () => {
   it.each([
     ['Auto (km)', '自動（公里）'],
@@ -1109,3 +1082,79 @@ describe('in Traditional Chinese', () => {
     expect(translate(text, 'zh-Hant')).toBe(own);
   });
 });
+
+describe('in Thai', () => {
+  it.each([
+    ['Auto (km)', 'อัตโนมัติ (km)'],
+    ['Auto (°F)', 'อัตโนมัติ (°F)'],
+    [
+      'Off the road: point 3 (1,2 km), point 5 (800 m). The route uses the nearest road.',
+      'อยู่นอกถนน: จุด 3 (1,2 km), จุด 5 (800 m) เส้นทางใช้ถนนที่ใกล้ที่สุด',
+    ],
+    ['7 points', '7 จุด'],
+    ['18\u00a0min', '18\u00a0นาที'],
+    ['1h 48\u00a0min', '1\u00a0ชม. 48\u00a0นาที'],
+    ['1 local road section · 0.8 km', 'ถนนสายย่อย 1 ช่วง · 0.8 km'],
+    ['3 local road sections · 6.2 km', 'ถนนสายย่อย 3 ช่วง · 6.2 km'],
+    [
+      'Imported 1 route. Existing names were kept.',
+      'นำเข้า 1 เส้นทางแล้ว ชื่อที่มีอยู่ยังคงเดิม',
+    ],
+    [
+      'Imported 2 routes and 1 favorite. Existing names were kept.',
+      'นำเข้า 2 เส้นทาง และรายการโปรด 1 รายการแล้ว ชื่อที่มีอยู่ยังคงเดิม',
+    ],
+    ['Favorite deleted.', 'ลบรายการโปรดแล้ว'],
+    ['Light to moderate headwind', 'ลมต้านเบาถึงปานกลาง'],
+    [
+      'Very strong crosswind, direction unavailable',
+      'ลมขวางแรงมาก ไม่มีข้อมูลทิศทาง',
+    ],
+    ['rain possible around 13:00', 'อาจมีฝนราว 13:00'],
+    [
+      'Leave by 17:35 to arrive before sunset.',
+      'ออกเดินทางภายใน 17:35 เพื่อให้ถึงก่อนดวงอาทิตย์ตก',
+    ],
+    ['Daylight at the start from 05:42.', 'จุดเริ่มต้นเริ่มสว่างตั้งแต่ 05:42'],
+    [
+      'Weather usage limit reached. Try again in 30s.',
+      'ถึงขีดจำกัดการใช้ข้อมูลสภาพอากาศแล้ว ลองอีกครั้งในอีก 30\u00a0วินาที',
+    ],
+    [
+      'Elevation usage limit reached. Try again in 2 min.',
+      'ถึงขีดจำกัดการใช้ข้อมูลความสูงแล้ว ลองอีกครั้งในอีก 2\u00a0นาที',
+    ],
+    ['Roundabout, exit 1', 'วงเวียน ทางออกที่ 1'],
+    ['Set stop 2 on the map', 'กำหนดจุดแวะ 2 บนแผนที่'],
+    ['2 sheets, 16 pages', 'กระดาษ 2 แผ่น 16 หน้า'],
+  ])('writes %j as a person would', (text, own) => {
+    expect(translate(text, 'th-TH')).toBe(own);
+  });
+});
+
+it.each(
+  Object.entries({
+    'en-US': 'A: B, 2 C.',
+    'pt-BR': 'A: B, 2 C.',
+    es: 'A: B, 2 C.',
+    'fr-FR': 'A\u00a0: B, 2 C.',
+    'de-DE': 'A: B, 2 C.',
+    'it-IT': 'A: B, 2 C.',
+    'nl-NL': 'A: B, 2 C.',
+    'ja-JP': 'A：B、2C。',
+    'zh-Hans': 'A：B，2C。',
+    'zh-Hant': 'A：B，2C。',
+    'th-TH': 'A: B, 2 C',
+  } satisfies Record<Language, string>) as [Language, string][],
+)(
+  'joins what is already translated with the marks of %s',
+  (language, joined) => {
+    const before = getLanguage();
+    try {
+      speakLanguage(language);
+      expect(ended(labelled('A', listed(['B', `2${space()}C`])))).toBe(joined);
+    } finally {
+      speakLanguage(before);
+    }
+  },
+);

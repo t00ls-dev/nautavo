@@ -31,6 +31,7 @@ const PLACES: Record<Language, string[]> = {
   'ja-JP': ['計画', '保存済み', 'アカウント', '設定'],
   'zh-Hans': ['规划', '已保存', '我的账户', '设置'],
   'zh-Hant': ['規劃', '已儲存', '我的帳號', '設定'],
+  'th-TH': ['วางแผน', 'ที่บันทึกไว้', 'บัญชีของฉัน', 'การตั้งค่า'],
 };
 /** The pages of text beside them, in the rail or behind More. */
 const TEXT_PLACES: Record<Language, string[]> = {
@@ -44,6 +45,7 @@ const TEXT_PLACES: Record<Language, string[]> = {
   'ja-JP': ['ヘルプ', '新着情報'],
   'zh-Hans': ['帮助', '新功能'],
   'zh-Hant': ['說明', '新功能'],
+  'th-TH': ['ความช่วยเหลือ', 'มีอะไรใหม่'],
 };
 const MORE: Record<Language, string> = {
   'en-US': 'More',
@@ -56,6 +58,7 @@ const MORE: Record<Language, string> = {
   'ja-JP': 'その他',
   'zh-Hans': '更多',
   'zh-Hant': '更多',
+  'th-TH': 'เพิ่มเติม',
 };
 
 // Help and What's new as areas of the planner (src/app-pages.ts), which keep
@@ -459,6 +462,7 @@ async function elementsOf(page: Page, role: 'navigation' | 'group') {
           'メイン',
           '主导航',
           '主選單',
+          'เมนูหลัก',
         ]
       : Object.values(MORE);
   const session = await page.context().newCDPSession(page);

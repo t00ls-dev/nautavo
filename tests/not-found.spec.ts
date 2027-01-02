@@ -87,6 +87,7 @@ for (const { kept, device, query, shows, plan } of [
     shows: 'zh-Hant',
     plan: '/plan?lang=zh-Hant',
   },
+  { device: 'th-TH', query: '', shows: 'th-TH', plan: '/plan?lang=th-TH' },
   { device: 'sv-SE', query: '', shows: 'en-US', plan: '/plan' },
   // The one chosen, over the device's.
   { kept: 'en-US', device: 'pt-BR', query: '', shows: 'en-US', plan: '/plan' },

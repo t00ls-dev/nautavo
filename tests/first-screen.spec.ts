@@ -88,6 +88,10 @@ const WORDS = {
     plan: ['Nautavo: 路線規劃與 GPX 匯出', '規劃路線'],
     saved: ['Nautavo: 已儲存', '已儲存'],
   },
+  'th-TH': {
+    plan: ['Nautavo: วางแผนเส้นทางและส่งออก GPX', 'วางแผนเส้นทาง'],
+    saved: ['Nautavo: ที่บันทึกไว้', 'ที่บันทึกไว้'],
+  },
 } as const;
 type Language = keyof typeof WORDS;
 /** What a part of the page that cannot load says. */
@@ -225,6 +229,12 @@ for (const { how, language, locale, query, kept } of [
     language: 'zh-Hant',
     locale: 'en-US',
     query: '?lang=zh-Hant',
+  },
+  {
+    how: 'of its address',
+    language: 'th-TH',
+    locale: 'en-US',
+    query: '?lang=th-TH',
   },
   {
     how: 'chosen before',

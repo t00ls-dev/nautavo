@@ -9,6 +9,7 @@ import { dictionary as jaJP } from './translations/ja-JP/app';
 import { dictionary as ptBR } from './translations/pt-BR/app';
 import { dictionary as zhHans } from './translations/zh-Hans/app';
 import { dictionary as zhHant } from './translations/zh-Hant/app';
+import { dictionary as th } from './translations/th-TH/app';
 
 export * from './language';
 
@@ -29,6 +30,7 @@ const DICTIONARIES: Record<TranslatedLanguage, Words> = {
   'ja-JP': jaJP,
   'zh-Hans': zhHans,
   'zh-Hant': zhHant,
+  'th-TH': th,
 };
 for (const language of translatedLanguages)
   setWords(language, DICTIONARIES[language]);

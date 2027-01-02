@@ -218,6 +218,7 @@ describe('the events that may leave the page', () => {
       'ja-JP': ['タイムゾーン', 'ブラウザの言語', '画面とウィンドウのサイズ'],
       'zh-Hans': ['时区', '浏览器的语言', '屏幕和窗口大小'],
       'zh-Hant': ['時區', '瀏覽器的語言', '螢幕和視窗大小'],
+      'th-TH': ['เขตเวลา', 'ภาษา', 'ขนาดหน้าจอและหน้าต่าง'],
     };
     for (const language of languages) {
       const page = readPageIn('privacy.html', language)

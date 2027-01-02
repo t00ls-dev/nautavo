@@ -460,6 +460,37 @@ describe('voice announcements', () => {
   ])('speaks Traditional Chinese: %j', (text, own) => {
     expect(translate(text, 'zh-Hant')).toBe(own);
   });
+
+  it.each([
+    [
+      'In 400 meters, turn right onto ถนนสายกลาง.',
+      'อีก 400 เมตร เลี้ยวขวาเข้า ถนนสายกลาง',
+    ],
+    ['In 1.5 kilometers, you will arrive.', 'อีก 1.5 กิโลเมตร จะถึงจุดหมาย'],
+    ['In 1 kilometers, keep left.', 'อีก 1 กิโลเมตร ชิดซ้าย'],
+    ['Turn left now.', 'เลี้ยวซ้ายตอนนี้'],
+    ['Sharp right now.', 'เลี้ยวขวาหักศอกตอนนี้'],
+    ['Slight left now.', 'เบี่ยงซ้ายตอนนี้'],
+    ['Straight now.', 'ตรงไปตอนนี้'],
+    ['U-turn now.', 'กลับรถตอนนี้'],
+    ['In 90 meters, continue.', 'อีก 90 เมตร ไปตามทางต่อไป'],
+    ['In 90 meters, merge left.', 'อีก 90 เมตร รวมเข้าเลนซ้าย'],
+    ['In 90 meters, ramp right.', 'อีก 90 เมตร เข้าทางเชื่อมด้านขวา'],
+    ['In 90 meters, roundabout.', 'อีก 90 เมตร เข้าวงเวียน'],
+    [
+      'In 90 meters, roundabout, exit 2 onto ถนนเลียบทะเลสาบ.',
+      'อีก 90 เมตร เข้าวงเวียน แล้วใช้ทางออกที่ 2 เข้า ถนนเลียบทะเลสาบ',
+    ],
+    ['In 90 meters, leave roundabout.', 'อีก 90 เมตร ออกจากวงเวียน'],
+    ['In 90 meters, exit 12.', 'อีก 90 เมตร ใช้ทางออก 12'],
+    ['In 90 meters, you reach ท่าเรือ.', 'อีก 90 เมตร จะถึง ท่าเรือ'],
+    ['In 90 meters, you reach Stop 2.', 'อีก 90 เมตร จะถึงจุดแวะ 2'],
+    ['In 90 meters, you reach Return to start.', 'อีก 90 เมตร จะกลับถึงจุดเริ่มต้น'],
+    ['You are off the route.', 'คุณออกนอกเส้นทางแล้ว'],
+    ['You have arrived.', 'ถึงที่หมายแล้ว'],
+  ])('speaks Thai: %j', (text, own) => {
+    expect(translate(text, 'th-TH')).toBe(own);
+  });
 });
 
 describe('sunset ahead', () => {
@@ -592,5 +623,16 @@ describe('the variant the voice speaks', () => {
     );
     expect(translate('Sunset in 1 minute.', 'zh-Hant')).toBe('1 分鐘後日落。');
     expect(translate('Sunrise in 60 min', 'zh-Hant')).toBe('60 分鐘後日出');
+  });
+  it('is said and shown in Thai', () => {
+    expect(translate('Sunset in 30 minutes.', 'th-TH')).toBe(
+      'ดวงอาทิตย์จะตกในอีก 30 นาที',
+    );
+    expect(translate('Sunset in 1 minute.', 'th-TH')).toBe(
+      'ดวงอาทิตย์จะตกในอีก 1 นาที',
+    );
+    expect(translate('Sunrise in 60 min', 'th-TH')).toBe(
+      'ดวงอาทิตย์ขึ้นในอีก 60\u00a0นาที',
+    );
   });
 });

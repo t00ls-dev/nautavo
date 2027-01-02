@@ -20,6 +20,7 @@ import { home as jaJP } from '../translations/ja-JP/home';
 import { home as ptBR } from '../translations/pt-BR/home';
 import { home as zhHans } from '../translations/zh-Hans/home';
 import { home as zhHant } from '../translations/zh-Hant/home';
+import { home as th } from '../translations/th-TH/home';
 
 /** What the page says in every other language: its own words, which the app
  * does not have, or has with another meaning. */
@@ -33,6 +34,7 @@ const words: Record<TranslatedLanguage, Record<string, string>> = {
   'ja-JP': jaJP,
   'zh-Hans': zhHans,
   'zh-Hant': zhHant,
+  'th-TH': th,
 };
 /** Another than the default at src/pages/languages/. */
 const asked = Astro.params.language;

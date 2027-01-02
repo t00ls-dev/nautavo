@@ -21,6 +21,7 @@ test('the home works without JavaScript in the language of its address and links
       ['ja-JP', '出発する前に、ルート全体を見渡す'],
       ['zh-Hans', '出发前，先看清整条路线'],
       ['zh-Hant', '出發前，先看清整條路線'],
+      ['th-TH', 'เห็นทั้งเส้นทางก่อนออกเดินทาง'],
     ] as const) {
       const query = languageQuery(language);
       await page.goto(previewBase + query);
@@ -53,6 +54,7 @@ test('the home at its bare address shows the language this device reads, as its 
     ['JA-jp', 'ja-JP'],
     ['zh-CN', 'zh-Hans'],
     ['zh-HK', 'zh-Hant'],
+    ['TH-th', 'th-TH'],
   ] as const) {
     const context = await browser.newContext({ locale });
     const page = await context.newPage();

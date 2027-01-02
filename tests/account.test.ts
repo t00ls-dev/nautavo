@@ -474,6 +474,26 @@ describe('account routes', () => {
       share: '請勿將此驗證碼告訴他人。',
       ignore: '如果不是你本人要求的，請忽略此郵件，你的帳號不會有任何變化。',
     },
+    {
+      why: 'sign-in',
+      language: 'th-TH',
+      subject: '012345 คือรหัส Nautavo ของคุณ',
+      purpose: 'รหัสสำหรับเข้าสู่ระบบ Nautavo:',
+      lead: 'ป้อนรหัสนี้ในหน้าเข้าสู่ระบบของ Nautavo',
+      expiry: 'รหัสใช้ได้ 10 นาทีและใช้ได้ครั้งเดียว',
+      share: 'อย่าบอกรหัสนี้กับผู้อื่น',
+      ignore: 'หากคุณไม่ได้ขอรหัสนี้ ไม่ต้องสนใจอีเมลฉบับนี้',
+    },
+    {
+      why: 'deletion',
+      language: 'th-TH',
+      subject: '012345 คือรหัสสำหรับลบบัญชี Nautavo ของคุณ',
+      purpose: 'รหัสสำหรับลบบัญชี Nautavo ของคุณ:',
+      lead: 'ป้อนรหัสนี้ใน Nautavo บัญชีจะถูกลบเมื่อถึงขั้นตอนสุดท้ายเท่านั้น',
+      expiry: 'รหัสใช้ได้ 10 นาทีและใช้ได้ครั้งเดียว',
+      share: 'อย่าบอกรหัสนี้กับผู้อื่น',
+      ignore: 'หากคุณไม่ได้ขอรหัสนี้ ไม่ต้องสนใจอีเมลฉบับนี้ บัญชีของคุณจะยังคงเดิม',
+    },
   ] as const)(
     'give the six digits alone in both parts of the $why email, in $language',
     async ({ why, language, subject, purpose, ...says }) => {

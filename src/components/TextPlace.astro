@@ -24,6 +24,7 @@ const WHERE: Record<TranslatedLanguage, [string, string, string?]> = {
   'ja-JP': ['この文章の日本語版：', '専用のページ', '。'],
   'zh-Hans': ['此内容的简体中文版有', '单独的页面', '。'],
   'zh-Hant': ['此內容的繁體中文版有', '獨立的頁面', '。'],
+  'th-TH': ['ข้อความนี้ฉบับภาษาไทยอยู่ใน', 'อีกหน้าหนึ่ง', ''],
 };
 const [before, open, end = '.'] = WHERE[language];
 const title = pageTexts(page, language)[0].replace(/^Nautavo: /, '');
