@@ -200,7 +200,7 @@ const ja: Record<string, string> = {
   'View weather': '天気を見る',
   'Show on map': '地図に表示',
   Weather: '天気',
-  'Wind toward': '風の向かう方向',
+  'Wind toward': '風の向かう先は',
   'Zoom in to see them': '拡大すると表示されます',
   'Zoom in to separate them': '拡大すると分かれて表示されます',
   North: '北',
