@@ -308,6 +308,22 @@ const sameInOne: Record<TranslatedLanguage, string[]> = {
   'ru-RU': [],
 };
 
+/** The words of a language that the pages beside the app share with English:
+ * far fewer than `sameInOne`, and each of them shown by some page. */
+const sameOnPages: Record<TranslatedLanguage, string[]> = {
+  'pt-BR': [],
+  es: [],
+  'fr-FR': [],
+  'de-DE': ['Route'],
+  'it-IT': ['Privacy'],
+  'nl-NL': ['Help', 'Privacy', 'Route', 'Station'],
+  'ja-JP': [],
+  'zh-Hans': [],
+  'zh-Hant': [],
+  'th-TH': [],
+  'ru-RU': [],
+};
+
 describe('the pages beside the app', () => {
   const pages = builtPages().filter(
     // The app loads its own dictionary, and the page not found needs none.
@@ -340,25 +356,32 @@ describe('the pages beside the app', () => {
 
   it('are whole in every other language, with nothing left in English', () => {
     expect(pages.length).toBeGreaterThan(5);
+    const shared = new Set<string>();
     for (const file of pages) {
       const english = words(file, 'en-US');
       expect(english.length, file).toBeGreaterThan(8);
       for (const language of translatedLanguages) {
         const own = words(file, language);
         expect(own, `${file} ${language}`).toHaveLength(english.length);
+        const same = own.filter((text, i) => text === english[i]);
+        same.forEach((text) => shared.add(`${language} ${text}`));
         expect(
-          [
-            ...new Set(
-              own.filter(
-                (text, i) =>
-                  text === english[i] && !sameInOne[language].includes(text),
-              ),
-            ),
-          ],
+          [...new Set(same)].filter(
+            (text) => !sameOnPages[language].includes(text),
+          ),
           `${file} ${language}`,
         ).toEqual(['Nautavo']);
       }
     }
+    expect(
+      [...shared].filter((text) => !text.endsWith(' Nautavo')).sort(),
+    ).toEqual(
+      translatedLanguages
+        .flatMap((language) =>
+          sameOnPages[language].map((text) => `${language} ${text}`),
+        )
+        .sort(),
+    );
   });
   it('have no word of the home page that it does not use', () => {
     const english = new Set(words('index.html', 'en-US'));
