@@ -702,19 +702,21 @@ header button.icon-control {
     bottom: calc(var(--nav-bar) + var(--view-gap, 0px) + 8px);
     max-height: calc(var(--view-height, 100dvh) - var(--nav-bar) - 16px);
   }
-  /* Equal shares, but never narrower than its word: the longest ones, as
-     the Russian, take what the shorter ones leave. */
   .app-nav :is(button, a) {
     position: relative;
     flex: 1 1 0;
     height: 56px;
-    font-size: 13px;
+    padding-inline: 0;
   }
-  /* From the narrowest phone the site is made for: under it, as on a zoomed
-     page, the equal shares keep More on the screen. */
+  /* Equal shares, but never narrower than its word: the longest ones, as the
+     Russian, take what the shorter ones leave. Only from the narrowest phone
+     the site is made for: under it, as on a zoomed page, smaller words in
+     equal shares keep More on the screen. */
   @media (min-width: 320px) {
     .app-nav :is(button, a) {
       min-width: max-content;
+      padding-inline: 2px;
+      font-size: 13px;
     }
   }
   /* Each control's part of the bar, from its border down through the safe
@@ -7969,6 +7971,14 @@ body.route-shown #itinerary ul {
    can tell them, rather than within a word. */
 :lang(ja) :is(h1, h2, h3) {
   word-break: auto-phrase;
+}
+
+/* Russian has the longest names of the bar: smaller under the narrowest
+   phone, as on a zoomed page. */
+@media (max-width: 319px) {
+  :lang(ru) .app-nav .button-label {
+    font-size: 11px;
+  }
 }
 
 /* Korean has spaces between words: a line breaks there, not within one. */
