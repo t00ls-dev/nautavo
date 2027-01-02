@@ -40,6 +40,8 @@ jobs:
     name: Browser tests (${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      FONT_PACKAGES: fonts-thai-tlwg fonts-noto-cjk
     strategy:
       fail-fast: false
       matrix:
@@ -55,6 +57,48 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install chromium
+      # Thai, Chinese, Japanese and Korean fonts, so that no text in them is
+      # drawn as empty boxes. Latin text keeps the fonts the tests measure by.
+      # Ubuntu's archive is slow at times, so their files are kept in the
+      # cache, for each runner image and list of packages.
+      - name: Name the cache of fonts
+        id: fonts
+        run: echo "key=fonts-$ImageOS-$ImageVersion-${FONT_PACKAGES// /+}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: fonts-cache
+        with:
+          path: /tmp/font-packages/*.deb
+          key: ${{ steps.fonts.outputs.key }}
+      - name: Download fonts of other scripts
+        if: steps.fonts-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/font-packages/partial
+          apt=(sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15)
+          "${apt[@]}" update
+          "${apt[@]}" install -y --no-install-recommends --download-only -o Dir::Cache::archives=/tmp/font-packages $FONT_PACKAGES
+      # Before the tests, so a shard that fails keeps them too.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.fonts-cache.outputs.cache-hit != 'true'
+        with:
+          path: /tmp/font-packages/*.deb
+          key: ${{ steps.fonts.outputs.key }}
+      - name: Install fonts of other scripts
+        run: |
+          latin() { for family in sans-serif sans-serif:bold system-ui serif monospace; do fc-match "$family"; done; }
+          before=$(latin)
+          sudo dpkg --install /tmp/font-packages/*.deb
+          for lang in th zh-cn zh-tw ja ko; do
+            if [ -z "$(fc-list ":lang=$lang")" ]; then
+              echo "::error::No font for $lang"
+              exit 1
+            fi
+          done
+          after=$(latin)
+          printf 'Latin text before:\n%s\nand after:\n%s\n' "$before" "$after"
+          if [ "$after" != "$before" ]; then
+            echo "::error::The fonts of Latin text changed"
+            exit 1
+          fi
       - run: npm run test:browser -- --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}

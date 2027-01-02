@@ -24,6 +24,30 @@ export const NOT_FOUND: Record<
     text: 'Esta dirección no existe o está mal escrita.',
     back: 'Planificar una ruta',
   },
+  'fr-FR': {
+    title: 'Nautavo: Page introuvable',
+    heading: 'Page introuvable',
+    text: "Cette adresse n'existe pas ou a été mal saisie.",
+    back: 'Planifier un itinéraire',
+  },
+  'de-DE': {
+    title: 'Nautavo: Seite nicht gefunden',
+    heading: 'Seite nicht gefunden',
+    text: 'Diese Adresse gibt es nicht, oder sie enthält einen Tippfehler.',
+    back: 'Route planen',
+  },
+  'it-IT': {
+    title: 'Nautavo: Pagina non trovata',
+    heading: 'Pagina non trovata',
+    text: 'Questo indirizzo non esiste o contiene un errore di battitura.',
+    back: 'Pianifica un percorso',
+  },
+  'nl-NL': {
+    title: 'Nautavo: Pagina niet gevonden',
+    heading: 'Pagina niet gevonden',
+    text: 'Dit adres bestaat niet of bevat een typefout.',
+    back: 'Route plannen',
+  },
   'ja-JP': {
     title: 'Nautavo: ページが見つかりません',
     heading: 'ページが見つかりません',

@@ -4,6 +4,7 @@
  * absent (created later, or on another page); `text` creates an element
  * with its text, `classVariable` reads a custom property a class sets,
  * `whenIdle` runs a task once the page has loaded and the browser is idle,
+ * `whileFocusStays` leaves a late task behind once the focus went elsewhere,
  * `painted` waits until what was just changed is on the screen,
  * `measureApart` measures a layout on a copy out of the page's flow,
  * `SVG_NS` is the namespace of every SVG element made in code,
@@ -30,6 +31,18 @@ export const text = (tag: string, value: string, className = '') => {
   e.textContent = value;
   e.className = className;
   return e;
+};
+
+/** `task` for later, which does nothing once the focus was taken elsewhere:
+ * the body has it when what held it is hidden. */
+export const whileFocusStays = <A extends unknown[]>(
+  task: (...given: A) => void,
+) => {
+  const held = document.activeElement;
+  return (...given: A) => {
+    const now = document.activeElement;
+    if (now === held || now === document.body) task(...given);
+  };
 };
 
 /**

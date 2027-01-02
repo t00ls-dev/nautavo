@@ -4,12 +4,30 @@ All notable user-visible changes to [Nautavo](https://nautavo.com/) are document
 
 The site is deployed from `main` after every merge, so there are no versions: an entry goes under the date of its merge, newest first. The [What's new](https://nautavo.com/changelog) page and those of the months before it (`src/articles/changelog/` and its neighbors) show only the new features and improvements among them that matter most to who uses the site, in short words, in each language of the site (`docs/INTERFACE.md`, What the public site says). This file keeps the complete record.
 
+## 2027-01-02
+
+### Added
+
+- Nautavo is in French too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Français, and a device in French opens in it by itself; its addresses end in `?lang=fr-FR`. Units go on following the device, not the language.
+- Nautavo is in German too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Deutsch, and a device in German opens in it by itself; its addresses end in `?lang=de-DE`. Units go on following the device, not the language.
+- Nautavo is in Italian too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Italiano, and a device in Italian opens in it by itself; its addresses end in `?lang=it-IT`. Units go on following the device, not the language.
+- Nautavo is in Dutch too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Nederlands, and a device in Dutch opens in it by itself; its addresses end in `?lang=nl-NL`. Units go on following the device, not the language.
+- Nautavo is in Japanese too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as 日本語, and a device in Japanese opens in it by itself; its addresses end in `?lang=ja-JP`. Units go on following the device, not the language.
+
+### Changed
+
+- Settings lists the languages as English (US), Português (Brasil), Español, Français, Deutsch, Italiano, Nederlands and 日本語. The voice directions use the variant of your device where it has a voice for it, such as British English, and the texts stay as they are.
+
+### Fixed
+
+- A weather card chosen while the map is still loading shows its place and gives it the focus once the map is there, unless something else was used since.
+- In a TCX or FIT file, the name of a stop too long for the format keeps the number it ends in, such as 12 in Roadside viewpoint 12, so stops with the same words stay apart.
+
 ## 2027-01-01
 
 ### Added
 
 - Nautavo is in Spanish too, neutral for every country: the whole app, its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Español, and a device in Spanish opens in it by itself; its addresses end in `?lang=es`. Units go on following the device, not the language.
-- Nautavo is in Japanese too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as 日本語, and a device in Japanese opens in it by itself; its addresses end in `?lang=ja-JP`. Units go on following the device, not the language.
 
 ### Changed
 
@@ -18,6 +36,7 @@ The site is deployed from `main` after every merge, so there are no versions: an
 ### Fixed
 
 - In Portuguese, a stop without a name in an imported file is now called Parada, as a stop, and no longer Parar.
+- On the map, a control of an open popup that takes the keyboard's focus out of sight, as its Close button could after the map moved to a mark, comes into view.
 
 ## 2026-12-31
 

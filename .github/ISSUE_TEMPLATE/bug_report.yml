@@ -62,9 +62,13 @@ body:
     attributes:
       label: Interface language
       options:
-        - English
-        - Português
+        - English (US)
+        - Português (Brasil)
         - Español
+        - Français
+        - Deutsch
+        - Italiano
+        - Nederlands
         - 日本語
     validations:
       required: true

@@ -12,7 +12,6 @@ import {
   getLanguage,
   languageName,
   languages,
-  locale,
   t,
   type Language,
 } from '../i18n';
@@ -329,7 +328,6 @@ export function SettingsArea() {
     // They have no undo, and StrictMode runs effects twice in development.
     if (wired.current) return;
     wired.current = navigationSwitches({
-      locale,
       screen: byId<HTMLDialogElement>('nav-screen'),
     });
     for (const id of WIRED) {

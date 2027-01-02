@@ -24,6 +24,10 @@ const PLACES: Record<Language, string[]> = {
   'en-US': ['Plan', 'Saved', 'My account', 'Settings'],
   'pt-BR': ['Planejar', 'Salvos', 'Minha conta', 'Ajustes'],
   es: ['Planificar', 'Guardados', 'Mi cuenta', 'Ajustes'],
+  'fr-FR': ['Planifier', 'Enregistrés', 'Mon compte', 'Réglages'],
+  'de-DE': ['Planen', 'Gespeichert', 'Mein Konto', 'Einstellungen'],
+  'it-IT': ['Pianifica', 'Salvati', 'Account', 'Impostazioni'],
+  'nl-NL': ['Plannen', 'Opgeslagen', 'Mijn account', 'Instellingen'],
   'ja-JP': ['計画', '保存済み', 'アカウント', '設定'],
 };
 /** The pages of text beside them, in the rail or behind More. */
@@ -31,12 +35,20 @@ const TEXT_PLACES: Record<Language, string[]> = {
   'en-US': ['Help', "What's new"],
   'pt-BR': ['Ajuda', 'Novidades'],
   es: ['Ayuda', 'Novedades'],
+  'fr-FR': ['Aide', 'Nouveautés'],
+  'de-DE': ['Hilfe', 'Neuigkeiten'],
+  'it-IT': ['Guida', 'Novità'],
+  'nl-NL': ['Help', 'Nieuws'],
   'ja-JP': ['ヘルプ', '新着情報'],
 };
 const MORE: Record<Language, string> = {
   'en-US': 'More',
   'pt-BR': 'Mais',
   es: 'Más',
+  'fr-FR': 'Plus',
+  'de-DE': 'Mehr',
+  'it-IT': 'Altro',
+  'nl-NL': 'Meer',
   'ja-JP': 'その他',
 };
 
@@ -432,7 +444,14 @@ const exploreBar = (page: Page) =>
 async function elementsOf(page: Page, role: 'navigation' | 'group') {
   const named =
     role === 'navigation'
-      ? ['Main', 'Principal', 'メイン']
+      ? [
+          'Main',
+          'Principal',
+          'Principale',
+          'Hauptnavigation',
+          'Hoofdnavigatie',
+          'メイン',
+        ]
       : Object.values(MORE);
   const session = await page.context().newCDPSession(page);
   const { nodes } = await session.send('Accessibility.getFullAXTree');

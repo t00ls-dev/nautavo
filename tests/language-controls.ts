@@ -17,10 +17,10 @@ export function languageControls(
 ): LanguageControl[] {
   /** A language, or the word itself, in a name, as "Read in Portuguese". */
   const LANGUAGE =
-    /(^|[^\p{L}])(english|ingl[eê]s|portuguese|portugu[eê]s|spanish|español|espanhol|japanese|japon[eê]s|japonais|japanisch|giapponese|japans|languages?|idiomas?)(?!\p{L})|日本語|言語/iu;
+    /(^|[^\p{L}])(english|ingl[eê]s|portuguese|portugu[eê]s|spanish|español|espanhol|japanese|japon[eê]s|japonais|japanisch|giapponese|japans|french|français|francés|francês|german|deutsch|alem[aáã]n|alemão|italian|italiano|italien|lingu[ae]|dutch|nederlands|neerland[eê]s|holand[eê]s|néerlandais|olandese|taal|talen|sprachen?|langues?|languages?|idiomas?)(?!\p{L})|日本語|言語/iu;
   /** Its code, only as the whole name, alone or as "PT / EN". */
   const CODE =
-    /^(en|pt|es|ja)(-[a-z]{2})?(\s*[/|·-]\s*(en|pt|es|ja)(-[a-z]{2})?)*$/i;
+    /^(en|pt|es|fr|de|it|nl|ja)(-[a-z]{2})?(\s*[/|·-]\s*(en|pt|es|fr|de|it|nl|ja)(-[a-z]{2})?)*$/i;
   const text = (e: Element) => (e.textContent ?? '').trim();
   const speaks = (e: Element) =>
     (e.closest('[lang]')?.getAttribute('lang') ?? 'en-US').slice(0, 2);
@@ -51,7 +51,7 @@ export function languageControls(
     const url = new URL(href, own);
     if (url.origin !== new URL(own).origin) return false;
     const to =
-      /-(en|pt|es|ja)$/.exec(url.hash)?.[1] ??
+      /-(en|pt|es|fr|de|it|nl|ja)$/.exec(url.hash)?.[1] ??
       url.searchParams.get('lang') ??
       '';
     return to !== '' && to.slice(0, 2) !== speaks(e);

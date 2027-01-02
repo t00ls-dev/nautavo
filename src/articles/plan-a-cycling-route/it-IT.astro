@@ -1,0 +1,106 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="it-IT" id="cycling-it">
+  <h1>Come pianificare un percorso in bici</h1>
+  <p>
+    Nautavo pianifica un percorso su strade reali e mostra cosa incontrerai: il
+    meteo all'ora in cui passi da ogni luogo, le salite, il fondo e gli
+    attraversamenti. Questa guida ti accompagna nel pianificare un percorso in
+    bici, dal primo punto al file sul tuo ciclocomputer. Per il file, vedi
+    <a href="./create-a-gpx-file" data-page-link>come creare un file GPX</a>.
+  </p>
+  <h2>Pianifica il percorso</h2>
+  <p>
+    Apri <a href="./plan" data-page-link>Nautavo</a> e inserisci la partenza e
+    la destinazione: un indirizzo, latitudine e longitudine, o un punto sulla
+    mappa. Aggiungi tappe dove il giro deve passare, trascina la linea del
+    percorso per fargli prendere un'altra strada, e trascina i punti nell'elenco
+    per cambiarne l'ordine. Andata e ritorno riporta il percorso alla partenza,
+    e Inverti ne cambia la direzione. Il percorso viene ricalcolato dopo ogni
+    modifica.
+  </p>
+  <h2>Scegli le preferenze sulle strade</h2>
+  <p>
+    Due opzioni danno forma al percorso, e all'inizio sono entrambe attive.
+    Preferisci le strade principali privilegia le grandi strade e segnala i
+    tratti locali di almeno 500 m che restano; se la disattivi, il percorso non
+    viene più guidato verso di esse. Evita le strade non asfaltate lascia fuori
+    quelle mappate come non asfaltate in OpenStreetMap, anche se l'inizio e la
+    fine possono comunque trovarsi su una di queste; quando evitarle allunga
+    molto il percorso, un avviso dice di quanto. Entrambe sono preferenze, non
+    garanzie.
+  </p>
+  <p>
+    Nautavo pianifica su vie e strade, seguendo le regole stradali; non
+    pianifica lungo piste ciclabili o sentieri. Per un percorso di quel tipo,
+    importa una traccia GPX disegnata altrove: Nautavo ne mantiene la forma.
+  </p>
+  <h2>Imposta velocità e partenza</h2>
+  <p>
+    Gli orari lungo il percorso vengono dalla velocità media che imposti, quindi
+    l'arrivo e l'ora in cui passi da ogni luogo rispettano il tuo ritmo. La
+    partenza inizia dalla prossima ora intera o mezz'ora e avanza da sola;
+    scegli una data e un'ora per pianificare un giro in un altro giorno, fino a
+    16 giorni in anticipo.
+  </p>
+  <h2>Controlla il meteo all'ora in cui passi</h2>
+  <p>
+    Meteo prende punti del percorso a distanze regolari e mostra le previsioni
+    di ogni luogo per l'ora in cui ci arrivi: le condizioni, la temperatura, la
+    pioggia e il vento. Il vento viene confrontato con la tua direzione in quel
+    punto, quindi ogni scheda dice se è contrario, a favore o laterale. Le
+    schede diventano gialle, arancioni o rosse per rischi come pioggia forte,
+    temporali, raffiche forti, ghiaccio o caldo estremo. Quando parte del giro è
+    al buio, un avviso sotto la riga del viaggio lo dice, e il colore Luce del
+    giorno mostra quali tratti.
+  </p>
+  <h2>Controlla l'altitudine e le salite</h2>
+  <p>
+    Altitudine mostra il profilo del percorso e le salite che trova. Il colore
+    Pendenza, in Livelli e analisi, colora il percorso stesso: grigio per i
+    tratti in piano sotto il 3%, arancione per le salite dal 3 all'8%, rosso per
+    quelle più ripide e blu per le discese. Un file con l'altitudine registrata
+    usa direttamente la propria.
+  </p>
+  <h2>Controlla il fondo e gli attraversamenti</h2>
+  <p>
+    Il colore Fondo colora il percorso in base al fondo stradale, con la quota
+    di ogni fondo nella legenda. Viene da OpenStreetMap: dove una strada non ha
+    un fondo mappato, le strade comuni contano come asfaltate, quindi un tratto
+    mostrato come asfaltato può non esserlo. Il colore Attraversamenti mostra i
+    ponti, le gallerie e i traghetti lungo il percorso, e i caselli, i cancelli
+    e i valichi di confine come icone sulla linea.
+  </p>
+  <h2>Porta il percorso con te</h2>
+  <ul>
+    <li>
+      Esporta la traccia completa in GPX, o un percorso TCX o FIT con un punto
+      di avviso a ogni svolta per un ciclocomputer o un orologio.
+    </li>
+    <li>
+      Stampa percorso crea un libretto PDF per carta A4 con la mappa, il
+      profilo, le indicazioni passo per passo e il meteo.
+    </li>
+    <li>
+      Copia link invia il percorso a qualcuno, e Immagine del percorso lo
+      disegna per i social.
+    </li>
+    <li>Salva lo conserva su questo dispositivo con un nome.</li>
+    <li>
+      Naviga segue il percorso sul telefono. Oggi è sperimentale: funziona nel
+      browser e richiede lo schermo acceso e la scheda aperta.
+    </li>
+  </ul>
+  <p>
+    La <a href="./help" data-page-link>guida</a> dice come usare ogni parte, e
+    <a href="./compare-route-planners" data-page-link
+      >pianificatori di percorsi a confronto</a
+    >
+    mostra come si colloca Nautavo accanto ad altre app.
+  </p>
+  <h2>Domande frequenti</h2>
+  <Faq questions={faq['it-IT']} />
+</article>

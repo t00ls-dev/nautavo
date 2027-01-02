@@ -74,28 +74,49 @@ describe("Sync now's note", () => {
         'Did not finish. Try again.',
         'Não terminou. Tente de novo.',
         'No terminó. Inténtalo de nuevo.',
+        'Non terminé. Réessayez.',
+        'Nicht abgeschlossen. Versuche es erneut.',
+        'Non completato. Riprova.',
+        'Niet voltooid. Probeer het opnieuw.',
         '完了しませんでした。もう一度お試しください。',
       ],
       limited: [
         'Too many requests. Try later.',
         'Muitos pedidos. Tente depois.',
         'Demasiadas solicitudes. Inténtalo más tarde.',
+        'Trop de demandes. Réessayez plus tard.',
+        'Zu viele Anfragen. Versuche es später.',
+        'Troppe richieste. Riprova più tardi.',
+        'Te veel verzoeken. Probeer het later.',
         'リクエストが多すぎます。しばらくしてからお試しください。',
       ],
       'other-tab': [
         'Another tab was syncing',
         'Outra aba estava sincronizando',
         'Otra pestaña estaba sincronizando',
+        'Un autre onglet synchronisait',
+        'Ein anderer Tab hat synchronisiert',
+        "Un'altra scheda stava sincronizzando",
+        'Een ander tabblad was aan het synchroniseren',
         '別のタブが同期していました',
       ],
       changes: [
         'Some changes not synced',
         'Há alterações não sincronizadas',
         'Hay cambios sin sincronizar',
+        'Modifications non synchronisées',
+        'Einige Änderungen nicht synchronisiert',
+        'Alcune modifiche non sincronizzate',
+        'Sommige wijzigingen niet gesynchroniseerd',
         '一部の変更が同期されていません',
       ],
-    } satisfies Record<SyncReason, [string, string, string, string]>;
-    for (const [reason, [en, pt, es, ja]] of Object.entries(words)) {
+    } satisfies Record<
+      SyncReason,
+      [string, string, string, string, string, string, string, string]
+    >;
+    for (const [reason, [en, pt, es, fr, de, it, nl, ja]] of Object.entries(
+      words,
+    )) {
       const note = syncNote(
         account(EARLIER),
         ended(reason as SyncReason),
@@ -104,6 +125,10 @@ describe("Sync now's note", () => {
       expect(note).toBe(en);
       expect(translate(en, 'pt-BR')).toBe(pt);
       expect(translate(en, 'es')).toBe(es);
+      expect(translate(en, 'fr-FR')).toBe(fr);
+      expect(translate(en, 'de-DE')).toBe(de);
+      expect(translate(en, 'it-IT')).toBe(it);
+      expect(translate(en, 'nl-NL')).toBe(nl);
       expect(translate(en, 'ja-JP')).toBe(ja);
     }
   });

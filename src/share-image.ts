@@ -4,6 +4,7 @@ import { icon, type IconName } from './icons';
 import type { MapShot } from './share-map';
 import { labelSpot, linePoints, MAP_MARK, mapMarks } from './share-data';
 import { extent } from './arrays';
+import { splitUnit } from './units';
 
 /**
  * Drawing of the share images (#45) on a canvas: the route as a boarding
@@ -215,17 +216,15 @@ function value(
 }
 
 /**
- * A value split at the no-break space of `withUnit` into its number and its
- * unit, with the widths `value` draws them at `size` (the unit smaller).
+ * A value split by `splitUnit` into its number and its unit, with the widths
+ * `value` draws them at `size` (the unit smaller).
  */
 function measureValue(
   ctx: CanvasRenderingContext2D,
   text: string,
   size: number,
 ) {
-  const at = text.lastIndexOf('\u00a0');
-  const number = at < 0 ? text : text.slice(0, at),
-    unit = at < 0 ? '' : text.slice(at + 1);
+  const [number, unit] = splitUnit(text);
   ctx.font = font(size, 700);
   const n = ctx.measureText(number).width;
   ctx.font = font(size * 0.55, 600);

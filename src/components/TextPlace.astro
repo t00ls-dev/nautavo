@@ -17,6 +17,10 @@ const { page, language } = Astro.props;
 const WHERE: Record<TranslatedLanguage, [string, string, string?]> = {
   'pt-BR': ['Este texto em português tem ', 'uma página própria'],
   es: ['Este texto en español tiene ', 'su propia página'],
+  'fr-FR': ['Ce texte en français a ', 'sa propre page'],
+  'de-DE': ['Dieser Text hat auf Deutsch ', 'eine eigene Seite'],
+  'it-IT': ['Questo testo in italiano ha ', 'una pagina tutta sua'],
+  'nl-NL': ['Deze tekst in het Nederlands heeft ', 'een eigen pagina'],
   'ja-JP': ['この文章の日本語版：', '専用のページ', '。'],
 };
 const [before, open, end = '.'] = WHERE[language];
