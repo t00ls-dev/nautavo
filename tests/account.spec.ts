@@ -6140,6 +6140,40 @@ for (const how of ['a failing server', 'no connection'])
     expect(asked).toHaveLength(failed + 1);
   });
 
+test('the first sync, answered after the sign-out, does not sign in again', async ({
+  browser,
+}) => {
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  let asked = 0;
+  const page = await device(browser, {
+    jar: new CookieJar(await signedIn(ADDRESS)),
+    sync: { active: true, email: ADDRESS },
+    beforeReload: async (page) => {
+      // Given before the session ended, and only then on its way.
+      const json = { account: 'one', entries: [], cursor: '', more: false };
+      await page.route(`**${SYNC_PATH}**`, async (route) => {
+        asked++;
+        await held;
+        await route.fulfill({ json });
+      });
+    },
+  });
+  await openAccount(page);
+  await expect.poll(() => asked).toBe(1);
+  await page.locator('#account-sign-out').click();
+  await expect(page.locator('#account-out')).toBeVisible();
+  const come = page.waitForResponse(`**${SYNC_PATH}**`);
+  answer();
+  await (await come).finished();
+  await page.waitForTimeout(300);
+  await expect(page.locator('#account-out')).toBeVisible();
+  await expect(page.locator('#account-in')).toBeHidden();
+  await page.reload();
+  await openArea(page, 'account');
+  await expect(page.locator('#account-out')).toBeVisible();
+});
+
 for (const { language, width } of [
   { language: 'pt-BR', width: 320 },
   { language: 'en-US', width: 1280 },

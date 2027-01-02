@@ -196,6 +196,29 @@ describe('the events that may leave the page', () => {
         'tamanho da tela e da janela',
       ],
       es: ['zona horaria', 'idioma y la zona', 'tamaño de la pantalla'],
+      'fr-FR': [
+        'la langue et le fuseau horaire du navigateur',
+        "taille de l'écran et de la fenêtre",
+      ],
+      'de-DE': [
+        'Zeitzone',
+        'Sprache des Browsers',
+        'Größe von Bildschirm und Fenster',
+      ],
+      'it-IT': [
+        'fuso orario',
+        'lingua del browser',
+        'dimensioni dello schermo',
+      ],
+      'nl-NL': [
+        'tijdzone',
+        'taal van de browser',
+        'grootte van scherm en venster',
+      ],
+      'ja-JP': ['タイムゾーン', 'ブラウザの言語', '画面とウィンドウのサイズ'],
+      'zh-Hans': ['时区', '浏览器的语言', '屏幕和窗口大小'],
+      'zh-Hant': ['時區', '瀏覽器的語言', '螢幕和視窗大小'],
+      'th-TH': ['เขตเวลา', 'ภาษา', 'ขนาดหน้าจอและหน้าต่าง'],
       'ru-RU': ['часовой пояс', 'язык браузера', 'размер экрана и окна'],
     };
     for (const language of languages) {

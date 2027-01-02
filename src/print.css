@@ -518,3 +518,8 @@
   stroke: #111;
   stroke-width: 3;
 }
+
+/* Thai has marks above and below its letters: lines apart enough for both. */
+:lang(th) .print-title {
+  line-height: 1.3;
+}

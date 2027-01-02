@@ -62,9 +62,10 @@ const graphemes = new Intl.Segmenter();
 /**
  * The name of a route point too long for `limit` (measured by `size`) that
  * ends in a number, as "Stop 12" does, cut before the number, so stops stay
- * apart; whole letters only, with their marks. Any other name, or one whose
- * number leaves no room for a letter, comes back as it is, for the format to
- * cut.
+ * apart; whole letters only, with their marks, and no Thai vowel written
+ * before a letter (U+0E40 to U+0E44) left without it. Any other name, or one
+ * whose number leaves no room for a letter, comes back as it is, for the
+ * format to cut.
  */
 function keepNumber(
   name: string,
@@ -78,6 +79,7 @@ function keepNumber(
     if (size(words + segment + number) > limit) break;
     words += segment;
   }
+  words = words.replace(/[\u0e40-\u0e44]+$/, '');
   return /\p{L}/u.test(words) ? words.trimEnd() + number : name;
 }
 

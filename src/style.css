@@ -1879,6 +1879,7 @@ body:not(.plan-empty) .point-box {
 }
 /* Ascent loads on a tap (#302): the button sits where the value goes. */
 .stats .ascent-show {
+  justify-content: flex-start;
   min-height: 0;
   padding: 0;
   border: 0;
@@ -4990,7 +4991,7 @@ html[data-text] .help-page :is(main, .app-nav) {
   .help-navi {
     grid-template-columns: minmax(0, 1fr);
   }
-  :lang(ru) .help-article .help-navi h3 {
+  .help-article .help-navi h3 {
     font-size: 17px;
     overflow-wrap: anywhere;
   }
@@ -7956,6 +7957,12 @@ body.route-shown #itinerary ul {
   #map-controls:disabled .check input:checked {
     background-color: GrayText;
   }
+}
+
+/* Japanese has no spaces: a title breaks between phrases, where the browser
+   can tell them, rather than within a word. */
+:lang(ja) :is(h1, h2, h3) {
+  word-break: auto-phrase;
 }
 
 /* Russian has the longest names of the bar: smaller where it is narrowest. */
