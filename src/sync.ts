@@ -13,8 +13,9 @@ import { onlineAttempt } from './offline';
 import {
   applyRechecked,
   applySynced,
-  bindSyncAccount,
+  bindDuringSync,
   confirmSent,
+  endSyncSession,
   libraryChanges,
   markSynced,
   nothingWaits,
@@ -24,7 +25,6 @@ import {
   readRoute,
   recordAnswers,
   recordSpace,
-  setSyncActive,
   syncAccount,
   type AbsentEntry,
   type LibraryRow,
@@ -151,16 +151,26 @@ export function batches<T extends { entry: SyncEntry }>(changes: T[]): T[][] {
   return groups;
 }
 
-/** Asks the account's sync route; an expired session turns syncing off. */
+/** Asks the account's sync route; an expired session turns syncing off,
+ * unless another sign-in took its place meanwhile. */
 async function call<T>(url: string, body?: string): Promise<T> {
+  const asked = await syncAccount();
   const response = await request(url, DEADLINE_MS, {
     session: true,
     noStore: true,
     ...(body !== undefined ? { body } : {}),
   });
-  if (response.status === 401) await setSyncActive(false);
+  if (response.status === 401) await endSyncSession(asked);
   if (!response.ok) throw new ServerError(response.status);
   return (await response.json()) as T;
+}
+
+/** The sign-in an exchange goes on with: a sign-out ends it, and nothing
+ * more is asked. */
+async function signedIn(): Promise<SyncAccount> {
+  const now = await syncAccount();
+  if (!now?.active) throw new Error('Signed out.');
+  return now;
 }
 
 /**
@@ -169,7 +179,7 @@ async function call<T>(url: string, body?: string): Promise<T> {
  * where it started; a backup restored meanwhile sets it back to the start
  * (#441), and reading goes on from there, as it does from the start of
  * another account signed in to meanwhile, whose device a late page of the
- * earlier one never changes.
+ * earlier one never changes. A sign-out meanwhile ends the exchange.
  */
 async function pull(): Promise<string> {
   let account = await syncAccount();
@@ -179,15 +189,15 @@ async function pull(): Promise<string> {
       `${SYNC_PATH}?after=${encodeURIComponent(cursor)}`,
     );
     if (page.account !== account?.account) {
-      const now = await syncAccount();
-      // Signed out meanwhile: a late answer must not sign in again.
-      if (!now?.active) throw new Error('Signed out.');
-      if (now.account !== account?.account && now.account !== page.account) {
-        account = now;
-        cursor = now.cursor;
+      const bound = await bindDuringSync(page.account, account);
+      // Signed in again meanwhile: a late answer binds nothing, and reading
+      // goes on from where that sign-in is.
+      if (!bound) {
+        account = await signedIn();
+        cursor = account.cursor;
         continue;
       }
-      account = await bindSyncAccount(page.account);
+      account = bound;
       // Another account than before: read it from the start.
       if (cursor !== account.cursor) {
         cursor = account.cursor;
@@ -200,9 +210,9 @@ async function pull(): Promise<string> {
       page.cursor,
       page.account,
     );
-    account = await syncAccount();
-    const kept = account?.cursor ?? '';
-    if (account?.account !== page.account || kept !== page.cursor) {
+    account = await signedIn();
+    const kept = account.cursor;
+    if (account.account !== page.account || kept !== page.cursor) {
       cursor = kept;
       continue;
     }

@@ -378,7 +378,7 @@ test('a route saved again, renamed, restored, imported, synced or changed in ano
   await expectOwnLines(page);
 
   // A version that arrives from the account.
-  await putRows(page, {}, { account: 'account' });
+  await putRows(page, {}, { active: true, account: 'account' });
   const arrives = {
     ...saved(3, [wave(8)]),
     changedAt: '2026-12-01T00:00:00.000Z',

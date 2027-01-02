@@ -1021,6 +1021,23 @@ function changeSyncAccount(
  */
 export const setSyncActive = (active: boolean): Promise<void> =>
   changeSyncAccount((old) => ({ ...old, active }));
+
+/** Whether the device still has the current sign-in `known` was read from:
+ * no sign-out, ended session or sign-in since. */
+const sameSignIn = (
+  old: SyncAccount | undefined,
+  known: SyncAccount | undefined,
+): boolean =>
+  old?.active === true &&
+  old.account === known?.account &&
+  old.signedInAt === known?.signedInAt;
+
+/** Turns syncing off after the Worker refused a request made for the sign-in
+ * `asked`: a late refusal never ends a later one. */
+export const endSyncSession = (asked: SyncAccount | undefined): Promise<void> =>
+  changeSyncAccount((old) =>
+    sameSignIn(old, asked) ? { ...old, active: false } : old,
+  );
 /**
  * Stops syncing after a sign-out, or after the account's deletion, which
  * also forgets its address; the entries and their confirmations stay.
@@ -1138,10 +1155,28 @@ export function markSynced(
  * sent again and the account's changes are read from the start: the local
  * entries join the new account (mixed in, as at any sign-in).
  */
-export function bindSyncAccount(
+export const bindSyncAccount = (
   account: string,
   fields: Partial<SyncAccount> = {},
-): Promise<SyncAccount> {
+): Promise<SyncAccount> =>
+  bindWhen(account, fields, () => true) as Promise<SyncAccount>;
+
+/**
+ * The bind a sync makes: only while the device still has the sign-in `known`,
+ * read before its request, checked in the same transaction, so it never undoes
+ * a sign-out or a later sign-in. Gives undefined when it wrote nothing.
+ */
+export const bindDuringSync = (
+  account: string,
+  known: SyncAccount | undefined,
+): Promise<SyncAccount | undefined> =>
+  bindWhen(account, {}, (old) => sameSignIn(old, known));
+
+function bindWhen(
+  account: string,
+  fields: Partial<SyncAccount>,
+  allows: (old: SyncAccount | undefined) => boolean,
+): Promise<SyncAccount | undefined> {
   return readWrite(
     [...STORES, SYNC_STORE],
     (tx) => {
@@ -1150,6 +1185,7 @@ export function bindSyncAccount(
       const read = sync.get('account');
       read.onsuccess = () => {
         const old = read.result as SyncAccount | undefined;
+        if (!allows(old)) return;
         if (old?.account === account) {
           bound = { ...old, ...fields };
           if (Object.keys(fields).length) sync.put(bound);
@@ -1176,7 +1212,7 @@ export function bindSyncAccount(
           };
         }
       };
-      return () => bound!;
+      return () => bound;
     },
     'synced',
   );
@@ -1349,10 +1385,10 @@ function withUnread(account: SyncAccount, unread: UnreadEntry[]): SyncAccount {
  * a name another entry here has gets a free one (`freeName`) and is sent
  * back with it, made on the one that arrived. One that does not read keeps
  * the device's copy and is kept as unread in the same transaction. Nothing
- * is written when the device's cursor is no longer `from` (a backup restored
- * meanwhile set it back to the start, #441) or it now syncs with another
- * account: the caller reads again from where it is. Says whether anything
- * changed.
+ * is written when the device is signed out, its cursor is no longer `from` (a
+ * backup restored meanwhile set it back to the start, #441) or it now syncs
+ * with another account: the caller reads again from where it is. Says whether
+ * anything changed.
  */
 export const applySynced = (
   changes: SyncedChange[],
@@ -1369,8 +1405,8 @@ export const applySynced = (
  * Applies what a page read again from `from` gives of the entries kept as
  * unread, at the version that did not read or a later one, and keeps
  * `from` as the last page read again; the cursor stays where it is.
- * Nothing is written when the device now syncs with another account than
- * `account`.
+ * Nothing is written when the device is signed out or now syncs with another
+ * account than `account`.
  */
 export const applyRechecked = (
   changes: SyncedChange[],
@@ -1405,7 +1441,7 @@ function applyChanges(
           cursor: '',
           ...(known.result as SyncAccount | undefined),
         };
-        const written = next(account);
+        const written = account.active ? next(account) : null;
         if (!written) return;
         const unread = new Map(
           (account.unread ?? []).map((entry) => [unreadKey(entry), entry]),

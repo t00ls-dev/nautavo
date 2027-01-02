@@ -1709,7 +1709,7 @@ test('an entry renamed as it arrives names the version that arrived, and waits w
 }) => {
   const page = await device(browser, {
     rows: { favorites: [{ ...favorite('Home', uuid(5)), changedAt: T0 }] },
-    sync: { account: 'one' },
+    sync: { active: true, account: 'one' },
     now: new Date(T1),
   });
   await (
@@ -1862,6 +1862,237 @@ async function holdAnswer(page: Page, cookie: string, method: 'GET' | 'POST') {
   );
   return { reached, release: () => release() };
 }
+
+// A sign-out, or a sign-in to another account, that lands while a sync is
+// under way stays as it is.
+
+/** What a sign-out leaves of the account's record (`stopSync`). */
+const SIGNED_OUT = {
+  active: false,
+  signedInAt: undefined,
+  lastSync: undefined,
+};
+/**
+ * Writes `patch` over the account's record in a transaction made just before
+ * the next one that binds the device (the first to write the entries and the
+ * record together), so it lands after all that the sync read and before what
+ * it writes, as a write of another tab may. `<html data-written>` says it did.
+ */
+const beforeBind = (page: Page, patch: object) =>
+  page.evaluate((patch) => {
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with this
+    const original = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (names, mode, options) {
+      if (mode === 'readwrite' && Array.isArray(names) && names.length === 3) {
+        IDBDatabase.prototype.transaction = original;
+        const store = original
+          .call(this, 'sync', 'readwrite')
+          .objectStore('sync');
+        const read = store.get('account');
+        read.onsuccess = () => {
+          store.put({ ...(read.result as object), ...patch });
+          document.documentElement.dataset.written = '';
+        };
+      }
+      return original.call(this, names, mode, options);
+    };
+  }, patch);
+const written = (page: Page) =>
+  expect(page.locator('html[data-written]')).toHaveCount(1);
+/** What a sign-in to `account` does on the device, without its sync. */
+const signInHere = async (page: Page, account: string) =>
+  (await libraryOf(page)).evaluate(
+    (library, account) =>
+      library.bindSyncAccount(account, {
+        active: true,
+        signedInAt: new Date().toISOString(),
+      }),
+    account,
+  );
+/** The next sign-in: to `account`, and the sync of the page that follows. */
+async function nextSignIn(page: Page, account: string) {
+  await signInHere(page, account);
+  await page.reload();
+  await expect.poll(async () => (await syncState(page))?.lastSync).toBeTruthy();
+}
+/** Waits for the sync of the page opening to end. */
+async function firstSync(page: Page) {
+  await expect.poll(async () => (await syncState(page))?.lastSync).toBeTruthy();
+  await syncOver(page);
+}
+const AWAY = favorite('Away', uuid(7));
+const HERE = favorite('Here', uuid(8));
+
+test('a sign-out between the read and the bind of a device with no account stays', async ({
+  browser,
+}) => {
+  const cookie = await signedIn();
+  const account = await userId();
+  await fromAnotherDevice(cookie, [sent('favorite', AWAY)]);
+  const requests: string[] = [];
+  let read!: Awaited<ReturnType<typeof hold>>;
+  const page = await device(browser, {
+    jar: new CookieJar(cookie),
+    rows: { routes: [record()], favorites: [HERE] },
+    sync: { active: true },
+    seen: (path) => {
+      if (path.startsWith(SYNC_PATH)) requests.push(path);
+    },
+    beforeReload: async (page) => {
+      read = await hold(page, (request) => request.method() === 'GET');
+    },
+  });
+  await read.reached;
+  await beforeBind(page, SIGNED_OUT);
+  read.release();
+  await written(page);
+  await syncOver(page);
+  const state = await syncState(page);
+  expect(state).toMatchObject({ active: false });
+  expect(state).not.toHaveProperty('account');
+  expect(requests).toHaveLength(1);
+  expect(await names(page, 'favorites')).toEqual(['Here']);
+  expect(await names(page, 'routes')).toEqual(['Weekend']);
+  expect(await server()).toEqual({ entries: 1, deleted: 0 });
+
+  await nextSignIn(page, account);
+  await expect.poll(server).toEqual({ entries: 3, deleted: 0 });
+  expect(await names(page, 'favorites')).toEqual(['Away', 'Here']);
+});
+
+test('a sign-out between the read and the bind of a page of another account stays', async ({
+  browser,
+}) => {
+  const { page, requests, ana, bob, session } = await twoAccounts(browser);
+  await firstSync(page);
+  await putRows(page, { favorites: [HERE] });
+  session(bob.cookie);
+  const read = await hold(page, (request) => request.method() === 'GET');
+  await page.reload();
+  await read.reached;
+  const before = requests.length;
+  await beforeBind(page, SIGNED_OUT);
+  read.release();
+  await written(page);
+  await syncOver(page);
+  expect(await syncState(page)).toMatchObject({
+    active: false,
+    account: ana.id,
+  });
+  expect(requests).toHaveLength(before + 1);
+  expect(await names(page, 'favorites')).toEqual(['Here']);
+  expect(await server()).toEqual({ entries: 0, deleted: 0 });
+
+  session(ana.cookie);
+  await nextSignIn(page, ana.id);
+  await expect.poll(() => hasEntry(ana.id, HERE.id)).toBe(true);
+  expect(await hasEntry(bob.id, HERE.id)).toBe(false);
+});
+
+test('a sign-in to another account between the read and the bind stays, and reads that account whole', async ({
+  browser,
+}) => {
+  const ana = await signedIn();
+  const anaId = await userId();
+  await fromAnotherDevice(ana, [sent('favorite', AWAY)]);
+  const bob = await signedIn('bob@example.com');
+  const bobId = await userId();
+  const bobs = favorite('Bobs', uuid(9));
+  await fromAnotherDevice(bob, [sent('favorite', bobs)]);
+  const jar = new CookieJar(ana);
+  const requests: string[] = [];
+  let read!: Awaited<ReturnType<typeof holdAnswer>>;
+  const page = await device(browser, {
+    jar,
+    rows: { routes: [record()], favorites: [HERE] },
+    sync: { active: true },
+    seen: (path) => {
+      if (path.startsWith(SYNC_PATH))
+        requests.push(path === SYNC_PATH ? 'POST' : path);
+    },
+    beforeReload: async (page) => {
+      read = await holdAnswer(page, ana, 'GET');
+    },
+  });
+  await read.reached;
+  jar.take(new Response(null, { headers: { 'Set-Cookie': bob } }));
+  // Signed out, then in to Bob: a record of its own, from the start.
+  await beforeBind(page, {
+    active: true,
+    account: bobId,
+    cursor: '',
+    email: 'bob@example.com',
+    signedInAt: T1,
+  });
+  read.release();
+  await written(page);
+  // The exchange began before this sign-in, so it keeps no time for it.
+  await expect.poll(() => requests).toEqual([after(''), 'POST']);
+  await syncOver(page);
+  expect(await syncState(page)).toMatchObject({
+    active: true,
+    account: bobId,
+  });
+  expect(await names(page, 'favorites')).toEqual(['Bobs', 'Here']);
+  expect(await names(page, 'routes')).toEqual(['Weekend']);
+  expect(await hasEntry(bobId, HERE.id)).toBe(true);
+  expect(await hasEntry(bobId, record().id)).toBe(true);
+  expect(await hasEntry(anaId, HERE.id)).toBe(false);
+});
+
+test('a page that arrives after the sign-out applies nothing and asks nothing more', async ({
+  browser,
+}) => {
+  const { page, requests, ana } = await twoAccounts(browser);
+  await firstSync(page);
+  await fromAnotherDevice(ana.cookie, [sent('favorite', AWAY)]);
+  await putRows(page, { favorites: [HERE] });
+  const read = await hold(page, (request) => request.method() === 'GET');
+  await page.reload();
+  await read.reached;
+  await (await libraryOf(page)).evaluate((library) => library.stopSync());
+  const before = requests.length;
+  const cursor = (await syncState(page))!.cursor;
+  read.release();
+  await expect.poll(() => requests.length).toBe(before + 1);
+  await syncOver(page);
+  expect(await names(page, 'favorites')).toEqual(['Here']);
+  expect(await syncState(page)).toMatchObject({ active: false, cursor });
+  expect(requests).toHaveLength(before + 1);
+  expect(await hasEntry(ana.id, HERE.id)).toBe(false);
+
+  await nextSignIn(page, ana.id);
+  expect(await names(page, 'favorites')).toEqual(['Away', 'Here']);
+  await expect.poll(() => hasEntry(ana.id, HERE.id)).toBe(true);
+});
+
+for (const next of ['another account', 'the same account again'] as const)
+  test(`a late 401 of the former session leaves the device syncing with ${next}`, async ({
+    browser,
+  }) => {
+    const { page, ana, bob, session } = await twoAccounts(browser);
+    await firstSync(page);
+    await putRows(page, { favorites: [HERE] });
+    // A session the Worker refuses.
+    const read = await holdAnswer(page, 'better-auth.session_token=old', 'GET');
+    await page.reload();
+    await read.reached;
+    const to = next === 'another account' ? bob : ana;
+    session(to.cookie);
+    if (to === ana)
+      await (await libraryOf(page)).evaluate((library) => library.stopSync());
+    await signInHere(page, to.id);
+    const refused = page.waitForResponse((answer) => answer.status() === 401);
+    read.release();
+    await (await refused).finished();
+    await syncOver(page);
+    expect(await syncState(page)).toMatchObject({
+      active: true,
+      account: to.id,
+    });
+    await page.reload();
+    await expect.poll(() => hasEntry(to.id, HERE.id)).toBe(true);
+  });
 
 for (const change of [
   'a sign-in in this tab',
