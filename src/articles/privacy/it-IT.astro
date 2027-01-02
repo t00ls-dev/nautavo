@@ -143,9 +143,9 @@
       l'area visibile. I riquadri di altitudine della mappa Topografica passano
       dal server di Nautavo, che li prende da Amazon S3 a proprio nome, senza il
       tuo indirizzo IP, e li tiene nella cache di Cloudflare, senza dati su chi
-      li ha chiesti; se la richiesta non riesce, o ha già servito la sua quota
-      di riquadri per quel giorno, l'app li chiede direttamente ad Amazon S3 per
-      il resto della visita.
+      li ha chiesti; se la richiesta non riesce, o se il server ha già servito
+      la sua quota di riquadri per quel giorno, l'app li chiede direttamente ad
+      Amazon S3 per il resto della visita.
     </li>
   </ul>
   <p>Il server di Nautavo non registra il contenuto delle richieste.</p>
