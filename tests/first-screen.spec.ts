@@ -76,6 +76,10 @@ const WORDS = {
     plan: ['Nautavo: Routeplanner en GPX-export', 'Route plannen'],
     saved: ['Nautavo: Opgeslagen', 'Opgeslagen'],
   },
+  'ja-JP': {
+    plan: ['Nautavo: ルート計画とGPXエクスポート', 'ルートを計画'],
+    saved: ['Nautavo: 保存済み', '保存済み'],
+  },
 } as const;
 type Language = keyof typeof WORDS;
 /** What a part of the page that cannot load says. */
@@ -195,6 +199,12 @@ for (const { how, language, locale, query, kept } of [
     language: 'nl-NL',
     locale: 'en-US',
     query: '?lang=nl-NL',
+  },
+  {
+    how: 'of its address',
+    language: 'ja-JP',
+    locale: 'en-US',
+    query: '?lang=ja-JP',
   },
   {
     how: 'chosen before',

@@ -1,0 +1,191 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="ja-JP" id="compare-ja">
+  <h1>ルートプランナーの比較</h1>
+  <p>
+    Nautavo、Komoot、Strava、Ride with
+    GPS、Plotarouteは、いずれも地図でルートを計画できますが、中心に置いているものがそれぞれ違います。Nautavoは計画のために作られています。ブラウザで動作し、それぞれの場所を通過する時刻の天気を表示し、ルートをGPX、TCX、FITファイルや印刷した冊子で持ち出せます。表で5つを比較し、その下でそれぞれに合う使い方を説明します。Nautavoの使い方は<a
+      href="./help"
+      data-page-link
+      >ヘルプ</a
+    >をご覧ください。
+  </p>
+  <h2>比較表</h2>
+  <div
+    class="compare-table"
+    tabindex="0"
+    role="region"
+    aria-label="ルートプランナーの比較"
+  >
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">機能</th>
+          <th scope="col">Nautavo</th>
+          <th scope="col">Komoot</th>
+          <th scope="col">Strava</th>
+          <th scope="col">Ride with GPS</th>
+          <th scope="col">Plotaroute</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">ルート沿いの天気</th>
+          <td>それぞれの場所を通過する時刻の予報</td>
+          <td>あり</td>
+          <td></td>
+          <td>風の予報と警告</td>
+          <td>1か所の予報</td>
+        </tr>
+        <tr>
+          <th scope="row">ファイルのエクスポート</th>
+          <td>トラック全体のGPX、利用できる場合は右左折付きのTCX・FITコース</td>
+          <td>GPX</td>
+          <td>GPX、TCX</td>
+          <td>GPX、TCX・FITコース、KML、CSV</td>
+          <td>GPX、TCX、KML</td>
+        </tr>
+        <tr>
+          <th scope="row">印刷</th>
+          <td>
+            地図と、利用できる場合は標高グラフ、右左折、天気を入れたPDFの冊子
+          </td>
+          <td></td>
+          <td></td>
+          <td>PDFの地図とキューシート</td>
+          <td>ルートガイド</td>
+        </tr>
+        <tr>
+          <th scope="row">動作環境</th>
+          <td>あらゆるウェブブラウザ、インストール不要</td>
+          <td>アプリとウェブサイト</td>
+          <td>アプリとウェブサイト</td>
+          <td>アプリとウェブサイト</td>
+          <td>ウェブサイトとモバイルアプリ</td>
+        </tr>
+        <tr>
+          <th scope="row">ファイルのインポート</th>
+          <td>GPX、FIT、TCX（指示すると道路に合わせます）</td>
+          <td>GPX、FIT、TCX</td>
+          <td>GPX</td>
+          <td>GPX、FIT、TCX、KML、KMZ</td>
+          <td>GPX、FIT、TCX、KML</td>
+        </tr>
+        <tr>
+          <th scope="row">道路の詳細</th>
+          <td>路面、橋、トンネル、フェリー、料金所</td>
+          <td>道と路面の種類</td>
+          <td>舗装または未舗装の優先</td>
+          <td>路面の種類</td>
+          <td>路面</td>
+        </tr>
+        <tr>
+          <th scope="row">標高グラフ</th>
+          <td>あり（上り坂付き）</td>
+          <td>あり</td>
+          <td></td>
+          <td>あり</td>
+          <td>あり</td>
+        </tr>
+        <tr>
+          <th scope="row">ルート計画</th>
+          <td>道路上。「幹線道路を優先」と「未舗装路を避ける」付き</td>
+          <td>スポーツ別</td>
+          <td>スポーツ別、舗装または未舗装</td>
+          <td>サイクリング向け、路面別</td>
+          <td>ウォーキング、ランニング、サイクリング</td>
+        </tr>
+        <tr>
+          <th scope="row">音声ナビ</th>
+          <td>試験的、ブラウザ内</td>
+          <td>あり</td>
+          <td>ランニング、ウォーキング、ハイキング</td>
+          <td>あり</td>
+          <td>あり（ベータ版）</td>
+        </tr>
+        <tr>
+          <th scope="row">オフライン地図</th>
+          <td>なし</td>
+          <td>あり</td>
+          <td>オフラインのルート</td>
+          <td>あり</td>
+          <td></td>
+        </tr>
+        <tr>
+          <th scope="row">コミュニティ</th>
+          <td>なし</td>
+          <td>ハイライト</td>
+          <td>セグメント、コミュニティのルート</td>
+          <td>クラブ、ルートライブラリ</td>
+          <td>クラブ、フォーラム、公開ルート</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Nautavoの特長</h2>
+  <ul>
+    <li>
+      出発時刻と設定した平均速度に基づく、それぞれの場所を通過する時刻の天気。
+    </li>
+    <li>
+      トラック全体のGPXと、右左折ごとにコースポイントの入ったTCX・FITコース。
+    </li>
+    <li>地図、標高グラフ、詳しい道順、天気を入れた印刷用PDFの冊子。</li>
+    <li>
+      インストール不要。スマートフォンでもパソコンでも、ブラウザで動作します。
+    </li>
+    <li>
+      GPX、FIT、TCXのインポート。指示すると、インポートしたトラックを道路に合わせます。
+    </li>
+    <li>路面と、ルート上の橋、トンネル、フェリー、料金所、国境。</li>
+    <li>
+      速度、心拍数、ケイデンス、パワーを表示しながらの、記録したアクティビティの再生。
+    </li>
+    <li>リンクでのルートの共有。</li>
+  </ul>
+  <p>
+    オフライン地図やコミュニティはなく、ナビは試験的な機能です。<a
+      href="./komoot-alternative"
+      data-page-link
+      >NautavoとKomootの比較</a
+    >をご覧ください。
+  </p>
+  <h2>Komoot</h2>
+  <p>
+    iOSとAndroid向けのアウトドアアプリで、計画用のウェブサイトもあります。スポーツ別に計画でき、道と路面の種類、標高グラフ、ルート沿いの天気を表示し、オフライン地図による音声ナビを備えています。コミュニティでは「ハイライト」が共有されています。GPX、FIT、TCXをインポートでき、エクスポートはルートの線だけのGPXです。
+  </p>
+  <h2>Strava</h2>
+  <p>
+    トレーニングとSNSのプラットフォームで、ウェブサイトとアプリにルート作成機能があります。スポーツ別に計画し、人気の道または最短の道を通り、舗装または未舗装を優先し、ヒートマップとセグメントを表示できます。GPXファイルからルートを作成し、GPXとTCXをエクスポートします。音声による詳しい案内はランニング、ウォーキング、ハイキングが対象で、ルートをオフライン用に保存できます。
+  </p>
+  <h2>Ride with GPSとPlotaroute</h2>
+  <p>
+    Ride with
+    GPSはサイクリングのために作られています。プランナーは路面の種類と標高グラフを表示し、キューシートを作成し、PDFの地図を印刷し、TCX・FITコースをエクスポートします。アプリには音声ナビとオフライン地図があり、Route
+    Conditionsはルートの風の予報と気象警告を表示します。クラブではルートライブラリを共有できます。
+  </p>
+  <p>
+    Plotarouteは、ウォーキング、ランニング、サイクリングのルートのためのウェブサイトで、多くの編集ツール、路面、標高の統計、印刷できるルートガイドがあります。モバイルアプリではベータ版の音声ナビでルートをたどれ、クラブとフォーラムで公開ルートが共有されています。
+  </p>
+  <h2>選び方</h2>
+  <ul>
+    <li>
+      ブラウザで計画し、ルート沿いの天気、標高、路面、橋やトンネルを確認して、ファイル、印刷、リンクで持ち出すなら：Nautavo。
+    </li>
+    <li>
+      スマートフォンで音声とオフライン地図を使ってナビをするなら：KomootまたはRide
+      with GPS。
+    </li>
+    <li>トレーニングをして、SNSのフィードを見るなら：Strava。</li>
+    <li>ウェブサイトで多くのルート編集ツールを使うなら：Plotaroute。</li>
+  </ul>
+  <h2>比較の方法</h2>
+  <p>
+    各機能は、2026年12月に各サービスの公式ウェブサイトとヘルプページで確認しました。機能は変わるため、選ぶ前に各サービスでご確認ください。この比較はNautavoが作成しています。
+  </p>
+  <h2>よくある質問</h2>
+  <Faq questions={faq['ja-JP']} />
+</article>

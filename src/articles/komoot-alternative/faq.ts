@@ -226,4 +226,36 @@ export const faq: Faq = {
         'Nee. Nautavo heeft een verbinding nodig om te openen. Een pagina die al open is, houdt je opgeslagen routes, en wat het netwerk nodig heeft, laadt opnieuw als de verbinding terug is.',
     },
   ],
+  'ja-JP': [
+    {
+      question: 'NautavoはKomootの代わりになりますか？',
+      answer:
+        '計画については、はい。実際の道路でルートを作り、GPX、FIT、TCXをインポートし、GPX、TCX、FITをエクスポートし、途中の天気、標高、路面、橋やトンネルを表示します。音声とオフライン地図でのナビには、Komootのアプリのほうが向いています。',
+    },
+    {
+      question: 'KomootのルートをNautavoに移すには？',
+      answer:
+        'Komootからルートを1つずつGPXファイルとしてダウンロードし、Nautavoにインポートします。トラックの形はそのまま残り、名前を付けて保存できます。',
+    },
+    {
+      question: 'ルートをGPS端末に送れますか？',
+      answer:
+        'はい。ルートをGPXで、または右左折ごとにコースポイントの入ったTCXかFITのコースでエクスポートし、ファイルを端末に入れます。',
+    },
+    {
+      question: 'Nautavoではどのようなルートを計画できますか？',
+      answer:
+        '街路と道路のルートです。道順は交通ルールに従い、時刻は設定した平均速度から計算されるため、自分のペースに合った計画になります。',
+    },
+    {
+      question: 'Nautavoに音声ナビはありますか？',
+      answer:
+        'はい。ブラウザで動作する試験的な機能です。画面が消えたりタブが閉じたりするとブラウザが現在地の取得を止めるため、画面をつけ、タブを開いたままにする必要があります。長距離の移動では、ルートをナビアプリやGPS端末にエクスポートしてください。',
+    },
+    {
+      question: 'Nautavoはオフラインで使えますか？',
+      answer:
+        'いいえ。Nautavoを開くには接続が必要です。すでに開いているページでは保存済みルートが使え、ネットワークが必要なものは接続が戻ると再び読み込まれます。',
+    },
+  ],
 };

@@ -4,11 +4,15 @@ import {
   askedLanguage,
   DEFAULT_LANGUAGE,
   detectLanguage,
+  ended,
+  getLanguage,
   isLanguage,
   KEPT_AHEAD,
+  labelled,
   type Language,
   languageQuery,
   languages,
+  listed,
   ofShortCode,
   otherParameters,
   pageQuery,
@@ -18,12 +22,14 @@ import {
   rememberLanguage,
   setLanguage,
   shortCode,
+  space,
+  speakLanguage,
   storedLanguage,
   t,
-  translatedLanguages,
   translate,
-  translateDocument,
   type TranslatedLanguage,
+  translatedLanguages,
+  translateDocument,
   withLanguage,
 } from '../src/i18n';
 import { PLACE } from '../src/page-text';
@@ -33,6 +39,7 @@ import { home as homeFr } from '../src/translations/fr-FR/home';
 import { home as homeDe } from '../src/translations/de-DE/home';
 import { home as homeIt } from '../src/translations/it-IT/home';
 import { home as homeNl } from '../src/translations/nl-NL/home';
+import { home as homeJa } from '../src/translations/ja-JP/home';
 import {
   builtPages,
   pageFile,
@@ -146,6 +153,7 @@ describe('the registry of languages', () => {
       'de-DE',
       'it-IT',
       'nl-NL',
+      'ja-JP',
     ]);
     expect(DEFAULT_LANGUAGE).toBe('en-US');
     expect(translatedLanguages).toEqual([
@@ -155,6 +163,7 @@ describe('the registry of languages', () => {
       'de-DE',
       'it-IT',
       'nl-NL',
+      'ja-JP',
     ]);
     // Planned, or from before the variants, or an object's own names.
     for (const code of [
@@ -276,6 +285,7 @@ const sameInOne: Record<TranslatedLanguage, string[]> = {
     'Offline',
     'Build',
   ],
+  'ja-JP': [],
 };
 
 describe('the pages beside the app', () => {
@@ -299,9 +309,12 @@ describe('the pages beside the app', () => {
     // The names on the home page's drawn map.
     for (const e of doc.body.querySelectorAll<HTMLElement>('[data-names]'))
       shown.push(...(JSON.parse(e.dataset.names!) as string[]));
-    return shown
-      .map((text) => text.trim().replace(/[^\S\u00a0]+/g, ' '))
-      .filter((text) => /\p{L}{2}/u.test(text));
+    return (
+      shown
+        .map((text) => text.trim().replace(/[^\S\u00a0]+/g, ' '))
+        // One character is a word of Japanese.
+        .filter((text) => /\p{L}{2}|\p{Script=Han}/u.test(text))
+    );
   };
 
   it('are whole in every other language, with nothing left in English', () => {
@@ -328,7 +341,7 @@ describe('the pages beside the app', () => {
   });
   it('have no word of the home page that it does not use', () => {
     const english = new Set(words('index.html', 'en-US'));
-    for (const home of [homePt, homeEs, homeFr, homeDe, homeIt, homeNl])
+    for (const home of [homePt, homeEs, homeFr, homeDe, homeIt, homeNl, homeJa])
       expect(Object.keys(home).filter((text) => !english.has(text))).toEqual(
         [],
       );
@@ -401,6 +414,8 @@ describe('language preference', () => {
       expect(detectLanguage([code]), code).toBe('it-IT');
     for (const code of ['nl', 'nl-BE', 'NL-nl'])
       expect(detectLanguage([code]), code).toBe('nl-NL');
+    for (const code of ['ja', 'JA-jp'])
+      expect(detectLanguage([code]), code).toBe('ja-JP');
     expect(detectLanguage(['sv-SE', 'pt-PT', 'en-US'])).toBe('pt-BR');
   });
   it('moves a choice from before the variants to its code', () => {
@@ -463,6 +478,7 @@ describe('translation coverage', () => {
     'Deutsch',
     'Italiano',
     'Nederlands',
+    '日本語',
     // Automatic units: the same short word in every language.
     'Auto (km)',
     'Auto (°C)',
@@ -882,3 +898,70 @@ describe('in Dutch', () => {
     expect(translate(text, 'nl-NL')).toBe(own);
   });
 });
+
+describe('in Japanese', () => {
+  it.each([
+    ['Auto (km)', '自動（km）'],
+    ['Auto (°F)', '自動（°F）'],
+    [
+      'Off the road: point 3 (1,2 km), point 5 (800 m). The route uses the nearest road.',
+      '道路から離れています：地点3（1,2 km）、地点5（800 m）。ルートは最寄りの道路を使います。',
+    ],
+    ['7 points', '7地点'],
+    ['18\u00a0min', '18分'],
+    ['1h 48\u00a0min', '1時間48分'],
+    ['1 local road section · 0.8 km', '生活道路1区間 · 0.8 km'],
+    ['3 local road sections · 6.2 km', '生活道路3区間 · 6.2 km'],
+    [
+      'Imported 1 route. Existing names were kept.',
+      'ルート1件をインポートしました。既存の名前はそのまま残しました。',
+    ],
+    [
+      'Imported 2 routes and 1 favorite. Existing names were kept.',
+      'ルート2件とお気に入り1件をインポートしました。既存の名前はそのまま残しました。',
+    ],
+    ['Favorite deleted.', 'お気に入りを削除しました。'],
+    ['Light to moderate headwind', '弱い～中程度の向かい風'],
+    [
+      'Very strong crosswind, direction unavailable',
+      '非常に強い横風（風向は不明）',
+    ],
+    ['rain possible around 13:00', '13:00頃に雨の可能性'],
+    [
+      'Leave by 17:35 to arrive before sunset.',
+      '17:35までに出発すると、日の入り前に到着します。',
+    ],
+    ['Daylight at the start from 05:42.', '出発地は05:42から明るくなります。'],
+    [
+      'Weather usage limit reached. Try again in 30s.',
+      '天気の利用上限に達しました。30秒後にもう一度お試しください。',
+    ],
+    [
+      'Elevation usage limit reached. Try again in 2 min.',
+      '標高の利用上限に達しました。2分後にもう一度お試しください。',
+    ],
+    ['Roundabout, exit 1', '環状交差点、1番目の出口'],
+    ['Set stop 2 on the map', '地図で経由地2を指定'],
+    ['2 sheets, 16 pages', '2枚、16ページ'],
+  ])('writes %j as a person would', (text, own) => {
+    expect(translate(text, 'ja-JP')).toBe(own);
+  });
+});
+
+it.each([
+  ['en-US', 'A: B, 2 C.'],
+  ['pt-BR', 'A: B, 2 C.'],
+  ['es', 'A: B, 2 C.'],
+  ['ja-JP', 'A：B、2C。'],
+] as const)(
+  'joins what is already translated with the marks of %s',
+  (language, joined) => {
+    const before = getLanguage();
+    try {
+      speakLanguage(language);
+      expect(ended(labelled('A', listed(['B', `2${space()}C`])))).toBe(joined);
+    } finally {
+      speakLanguage(before);
+    }
+  },
+);

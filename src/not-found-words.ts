@@ -48,4 +48,10 @@ export const NOT_FOUND: Record<
     text: 'Dit adres bestaat niet of bevat een typefout.',
     back: 'Route plannen',
   },
+  'ja-JP': {
+    title: 'Nautavo: ページが見つかりません',
+    heading: 'ページが見つかりません',
+    text: 'このアドレスは存在しないか、入力に誤りがあります。',
+    back: 'ルートを計画',
+  },
 };

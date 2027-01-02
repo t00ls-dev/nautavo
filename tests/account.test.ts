@@ -413,21 +413,45 @@ describe('account routes', () => {
       ignore:
         'Heb je hem niet aangevraagd, negeer deze e-mail dan: je account blijft zoals het is.',
     },
+    {
+      why: 'sign-in',
+      language: 'ja-JP',
+      subject: '012345 はNautavoの確認コードです',
+      purpose: 'Nautavoにログインするための確認コード：',
+      lead: 'このコードをNautavoのログイン画面に入力してください。',
+      expiry: '有効期間は10分で、1回だけ使えます。',
+      share: 'このコードを他人に教えないでください。',
+      ignore: '心当たりがない場合は、このメールを無視してください。',
+    },
+    {
+      why: 'deletion',
+      language: 'ja-JP',
+      subject: '012345 はNautavoアカウントを削除するための確認コードです',
+      purpose: 'Nautavoアカウントを削除するための確認コード：',
+      lead: 'このコードをNautavoに入力してください。アカウントは最後の手順で初めて削除されます。',
+      expiry: '有効期間は10分で、1回だけ使えます。',
+      share: 'このコードを他人に教えないでください。',
+      ignore:
+        '心当たりがない場合は、このメールを無視してください。アカウントはそのまま残ります。',
+    },
   ] as const)(
     'give the six digits alone in both parts of the $why email, in $language',
     async ({ why, language, subject, purpose, ...says }) => {
       const { subject: line, text, html } = await emailOf(why, language);
+      // No space after a full-width stop.
+      const together = (...said: string[]) =>
+        said.join(' ').replaceAll('。 ', '。');
       expect(line).toBe(subject);
       // The plain text: what the code is for, then the code on its own line.
       expect(text).toBe(
-        `${purpose}\n\n012345\n\n${says.expiry}\n${says.share} ${says.ignore}\n`,
+        `${purpose}\n\n012345\n\n${says.expiry}\n${together(says.share, says.ignore)}\n`,
       );
       // The HTML: once, whole and alone in its element.
       expect(html.split('012345')).toHaveLength(2);
       expect(html).toMatch(/<p class="n-code"[^>]*>012345<\/p>/);
       for (const words of Object.values(says)) expect(html).toContain(words);
       // The preview text starts with the hidden line, which has no code.
-      const hidden = `overflow:hidden">${says.expiry} ${says.lead}</div>`;
+      const hidden = `overflow:hidden">${together(says.expiry, says.lead)}</div>`;
       expect(html).toContain(hidden);
       expect(html.indexOf(hidden)).toBeLessThan(html.indexOf('012345'));
     },

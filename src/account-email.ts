@@ -181,6 +181,28 @@ const TEXTS = {
       why: 'Verstuurd omdat in een ingelogde browser is gevraagd het account te verwijderen.',
     },
   },
+  'ja-JP': {
+    expiry: '有効期間は10分で、1回だけ使えます。',
+    share: 'このコードを他人に教えないでください。',
+    'sign-in': {
+      subject: (code: string) => `${code} はNautavoの確認コードです`,
+      intro: 'Nautavoにログインするための確認コード：',
+      ignore: '心当たりがない場合は、このメールを無視してください。',
+      title: '確認コード',
+      lead: 'このコードをNautavoのログイン画面に入力してください。',
+      why: 'このメールアドレスでログインコードの送信がリクエストされたため、お送りしています。',
+    },
+    deletion: {
+      subject: (code: string) =>
+        `${code} はNautavoアカウントを削除するための確認コードです`,
+      intro: 'Nautavoアカウントを削除するための確認コード：',
+      ignore:
+        '心当たりがない場合は、このメールを無視してください。アカウントはそのまま残ります。',
+      title: 'アカウントを削除するための確認コード',
+      lead: 'このコードをNautavoに入力してください。アカウントは最後の手順で初めて削除されます。',
+      why: 'ログイン中のブラウザでアカウントの削除手続きが行われたため、お送りしています。',
+    },
+  },
 } satisfies Record<Language, unknown>;
 
 /**
@@ -199,6 +221,10 @@ const INK = '#102a43',
   PAGE = '#f1f7f5';
 /** The site's system font stack (docs/BRAND.md): no web font is loaded. */
 const FONT = "system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
+
+/** Sentences one after the other: a full-width stop takes no space after it. */
+const together = (...sentences: string[]) =>
+  sentences.join(' ').replaceAll('。 ', '。');
 
 /**
  * The email for `code` in `language`, for what `why` says: subject, text and HTML. The
@@ -228,7 +254,7 @@ function codeEmail(
   const navi = new URL(NAVI_PATH, site).href;
   return {
     subject: text.subject(code),
-    text: `${text.intro}\n\n${code}\n\n${text.expiry}\n${text.share} ${text.ignore}\n`,
+    text: `${text.intro}\n\n${code}\n\n${text.expiry}\n${together(text.share, text.ignore)}\n`,
     html: `<!DOCTYPE html>
 <html lang="${language}">
 <head>
@@ -245,7 +271,7 @@ function codeEmail(
 </style>
 </head>
 <body style="margin:0;padding:0;background:${PAGE};font-family:${FONT}">
-<div style="display:none;max-height:0;overflow:hidden">${text.expiry} ${text.lead}</div>
+<div style="display:none;max-height:0;overflow:hidden">${together(text.expiry, text.lead)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAGE}"><tr><td align="center" style="padding:24px 8px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;font-family:${FONT};background:#ffffff;border:1px solid ${LINE};border-radius:20px">
 <tr><td class="n-pad" style="padding:24px 16px 8px">

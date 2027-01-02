@@ -12,10 +12,11 @@ The site is deployed from `main` after every merge, so there are no versions: an
 - Nautavo is in German too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Deutsch, and a device in German opens in it by itself; its addresses end in `?lang=de-DE`. Units go on following the device, not the language.
 - Nautavo is in Italian too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Italiano, and a device in Italian opens in it by itself; its addresses end in `?lang=it-IT`. Units go on following the device, not the language.
 - Nautavo is in Dutch too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as Nederlands, and a device in Dutch opens in it by itself; its addresses end in `?lang=nl-NL`. The map of a device in the Netherlands opens there when no other place is known. Units go on following the device, not the language.
+- Nautavo is in Japanese too, whole: the app and its voice directions, the home page and its pictures, the help, the guides and the other pages of text, and the account's emails. Settings lists it as 日本語, and a device in Japanese opens in it by itself; its addresses end in `?lang=ja-JP`. Units go on following the device, not the language.
 
 ### Changed
 
-- Settings lists the languages as English (US), Português (Brasil), Español, Français, Deutsch, Italiano and Nederlands. The voice directions use the variant of your device where it has a voice for it, such as British English, and the texts stay as they are.
+- Settings lists the languages as English (US), Português (Brasil), Español, Français, Deutsch, Italiano, Nederlands and 日本語. The voice directions use the variant of your device where it has a voice for it, such as British English, and the texts stay as they are.
 
 ### Fixed
 

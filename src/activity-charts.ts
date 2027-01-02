@@ -280,7 +280,7 @@ export function setupActivityCharts(deps: {
         hour: '2-digit',
         minute: '2-digit',
       });
-      readout.textContent = `${distanceLabel(activity.distances[i], units, locale)} · ${durationLabel((activity.times[i] - activity.start) / 1000)} · ${clock}`;
+      readout.textContent = `${distanceLabel(activity.distances[i], units, locale)} · ${t(durationLabel((activity.times[i] - activity.start) / 1000))} · ${clock}`;
       const point = pointAtDistance(index, activity.distances[i]);
       hideCursor();
       if (point)

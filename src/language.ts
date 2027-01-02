@@ -57,19 +57,34 @@ export function pageQuery(lang: Language): string {
 export function t(value: string): string {
   return translate(value, language);
 }
-/** What each language writes between a label and its value. */
-const COLON: Record<Language, string> = {
-  'en-US': ': ',
-  'pt-BR': ': ',
-  es: ': ',
-  'fr-FR': '\u00a0: ',
-  'de-DE': ': ',
-  'it-IT': ': ',
-  'nl-NL': ': ',
+/**
+ * What each language writes between a label and its value, between the items
+ * of a list, at the end of a sentence and between words the code joins.
+ */
+const MARKS: Record<
+  Language,
+  { colon: string; comma: string; stop: string; space: string }
+> = {
+  'en-US': { colon: ': ', comma: ', ', stop: '.', space: ' ' },
+  'pt-BR': { colon: ': ', comma: ', ', stop: '.', space: ' ' },
+  es: { colon: ': ', comma: ', ', stop: '.', space: ' ' },
+  'fr-FR': { colon: '\u00a0: ', comma: ', ', stop: '.', space: ' ' },
+  'de-DE': { colon: ': ', comma: ', ', stop: '.', space: ' ' },
+  'it-IT': { colon: ': ', comma: ', ', stop: '.', space: ' ' },
+  'nl-NL': { colon: ': ', comma: ', ', stop: '.', space: ' ' },
+  'ja-JP': { colon: '：', comma: '、', stop: '。', space: '' },
 };
 /** A label and its value, both already translated, as one text. */
 export const labelled = (label: string, value: string): string =>
-  label + COLON[language] + value;
+  label + MARKS[language].colon + value;
+/** A list of texts already translated. */
+export const listed = (items: (string | null | undefined)[]): string =>
+  items.join(MARKS[language].comma);
+/** A sentence already translated, with its end. */
+export const ended = (sentence: string): string =>
+  sentence + MARKS[language].stop;
+/** What stands between two words already translated. */
+export const space = (): string => MARKS[language].space;
 /**
  * A text's English source and the translation written for it: a value the
  * code sets later differs from that translation, so it becomes the new source

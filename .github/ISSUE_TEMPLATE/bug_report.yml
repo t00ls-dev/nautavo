@@ -69,6 +69,7 @@ body:
         - Deutsch
         - Italiano
         - Nederlands
+        - 日本語
     validations:
       required: true
   - type: input

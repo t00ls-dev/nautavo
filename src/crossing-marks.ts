@@ -1,7 +1,7 @@
 import type { Coord } from './core';
 import { crossingLabel, type CrossingKind } from './crossings';
 import { text } from './dom';
-import { t } from './i18n';
+import { labelled, listed, t } from './i18n';
 import { icon, type IconName } from './icons';
 import type { Arranger } from './map-arranger';
 import { drawLine } from './map-label';
@@ -91,7 +91,10 @@ export function setupCrossingMarks(
     if (more)
       opensList(
         marker,
-        `+${more}, ${t(`${members.length} crossings here`)}: ${t(crossingLabel(kind))}`,
+        labelled(
+          listed([`+${more}`, t(`${members.length} crossings here`)]),
+          t(crossingLabel(kind)),
+        ),
         () => open(members, i),
       );
     return { marker, line };
