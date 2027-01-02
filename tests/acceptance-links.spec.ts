@@ -618,7 +618,7 @@ test('a page whose address names its language comes in it and asks for no other,
         if (other !== language)
           expect(html, path).not.toMatch(
             new RegExp(
-              `<article[^>]*id="[\\w-]+-${other.slice(0, 2)}"(?! data-place)`,
+              `<article[^>]*id="[\\w-]+${partId('', other)}"(?! data-place)`,
             ),
           );
       await expect(page.locator('html')).toHaveAttribute('lang', language);

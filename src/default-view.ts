@@ -40,7 +40,7 @@ const zones: Record<string, View> = {
   'Asia/Calcutta': view(22, 79, 4),
   'Asia/Shanghai': view(35, 105, 4),
   'Asia/Hong_Kong': view(22.35, 114.1, 9),
-  'Asia/Macau': view(22.35, 114.1, 9),
+  'Asia/Macau': view(22.16, 113.56, 11),
   'Asia/Taipei': view(23.7, 121, 6),
   'Asia/Tokyo': view(36, 138),
   'Asia/Seoul': view(36, 128),
