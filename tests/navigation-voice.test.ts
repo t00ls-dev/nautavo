@@ -315,6 +315,52 @@ describe('voice announcements', () => {
   ])('speaks Italian: %j', (text, own) => {
     expect(translate(text, 'it-IT')).toBe(own);
   });
+
+  it.each([
+    [
+      'In 400 meters, turn right onto Kerkstraat.',
+      'Sla over 400 meter rechtsaf naar Kerkstraat.',
+    ],
+    [
+      'In 1,5 kilometers, you will arrive.',
+      'Over 1,5 kilometer bereik je je bestemming.',
+    ],
+    ['In 1 kilometers, keep left.', 'Houd over 1 kilometer links aan.'],
+    ['Turn left now.', 'Sla nu linksaf.'],
+    ['Sharp right now.', 'Sla nu scherp rechtsaf.'],
+    ['Straight now.', 'Ga nu rechtdoor.'],
+    ['U-turn now.', 'Keer nu om.'],
+    ['In 400 meters, merge onto A2.', 'Voeg over 400 meter in op A2.'],
+    ['In 90 meters, merge left.', 'Voeg over 90 meter links in.'],
+    ['In 90 meters, ramp right.', 'Neem over 90 meter de oprit rechts.'],
+    [
+      'In 90 meters, roundabout, exit 2 onto Dorpsweg.',
+      'Neem over 90 meter op de rotonde de tweede afslag naar Dorpsweg.',
+    ],
+    ['In 90 meters, leave roundabout.', 'Verlaat over 90 meter de rotonde.'],
+    ['In 90 meters, exit 12.', 'Neem over 90 meter afrit 12.'],
+    ['In 400 meters, continue onto N201.', 'Ga over 400 meter verder op N201.'],
+    ['Continue now.', 'Ga nu verder.'],
+    ['In 400 meters, take the ferry.', 'Neem over 400 meter de veerboot.'],
+    ['Take the ferry now.', 'Neem nu de veerboot.'],
+    ['In 90 meters, you reach Utrecht.', 'Over 90 meter bereik je Utrecht.'],
+    [
+      'In 90 meters, you reach Stop 2.',
+      'Over 90 meter bereik je Tussenstop 2.',
+    ],
+    [
+      'In 90 meters, you reach Stop.',
+      'Over 90 meter bereik je een tussenstop.',
+    ],
+    [
+      'In 90 meters, you reach Return to start.',
+      'Over 90 meter bereik je weer de start.',
+    ],
+    ['You are off the route.', 'Je bent van de route af.'],
+    ['You have arrived.', 'Je bent er.'],
+  ])('speaks Dutch: %j', (text, own) => {
+    expect(translate(text, 'nl-NL')).toBe(own);
+  });
 });
 
 describe('sunset ahead', () => {
@@ -384,6 +430,17 @@ describe('sunset ahead', () => {
     );
     expect(translate('Sunrise in 60 min', 'it-IT')).toBe(
       'Alba tra 60\u00a0min',
+    );
+  });
+  it('is said and shown in Dutch', () => {
+    expect(translate('Sunset in 30 minutes.', 'nl-NL')).toBe(
+      'De zon gaat over 30 minuten onder.',
+    );
+    expect(translate('Sunset in 1 minute.', 'nl-NL')).toBe(
+      'De zon gaat over een minuut onder.',
+    );
+    expect(translate('Sunrise in 60 min', 'nl-NL')).toBe(
+      'Zonsopkomst over 60\u00a0min',
     );
   });
 });

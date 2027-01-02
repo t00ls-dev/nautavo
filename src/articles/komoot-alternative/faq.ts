@@ -194,4 +194,36 @@ export const faq: Faq = {
         'No. Nautavo ha bisogno di una connessione per aprirsi. Una pagina già aperta mantiene i tuoi percorsi salvati, e ciò che richiede la rete si ricarica quando torna la connessione.',
     },
   ],
+  'nl-NL': [
+    {
+      question: 'Is Nautavo een alternatief voor Komoot?',
+      answer:
+        'Voor het plannen wel: het maakt routes over echte wegen, importeert GPX, FIT en TCX, exporteert GPX, TCX en FIT, en toont weer, hoogte, wegdek en passages onderweg. Voor gesproken navigatie en offline kaarten is de app van Komoot de betere keuze.',
+    },
+    {
+      question: 'Hoe breng ik mijn routes van Komoot naar Nautavo?',
+      answer:
+        'Download elke route uit Komoot als GPX-bestand en importeer het in Nautavo. De track houdt zijn vorm, en je kunt hem met een naam opslaan.',
+    },
+    {
+      question: 'Kan ik een route naar mijn gps-apparaat sturen?',
+      answer:
+        'Ja. Exporteer de route als GPX, of als TCX of FIT met een waarschuwingspunt bij elke afslag, en zet het bestand op het apparaat.',
+    },
+    {
+      question: 'Wat voor routes plant Nautavo?',
+      answer:
+        'Routes over straten en wegen. De aanwijzingen volgen de verkeersregels, en de tijden volgen uit de gemiddelde snelheid die je instelt, zodat het plan bij je eigen tempo past.',
+    },
+    {
+      question: 'Heeft Nautavo gesproken navigatie?',
+      answer:
+        'Ja, als experimentele functie die in de browser draait. Het scherm moet aan zijn en het tabblad open, omdat browsers je anders niet meer volgen. Exporteer de route voor lange tochten naar een navigatie-app of een gps-apparaat.',
+    },
+    {
+      question: 'Werkt Nautavo offline?',
+      answer:
+        'Nee. Nautavo heeft een verbinding nodig om te openen. Een pagina die al open is, houdt je opgeslagen routes, en wat het netwerk nodig heeft, laadt opnieuw als de verbinding terug is.',
+    },
+  ],
 };

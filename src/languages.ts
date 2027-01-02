@@ -20,6 +20,7 @@ const LANGUAGES = {
   'fr-FR': { name: 'Français', social: 'fr_FR' },
   'de-DE': { name: 'Deutsch', social: 'de_DE' },
   'it-IT': { name: 'Italiano', social: 'it_IT' },
+  'nl-NL': { name: 'Nederlands', social: 'nl_NL' },
 } as const satisfies Record<string, { name: string; social: string }>;
 
 export type Language = keyof typeof LANGUAGES;

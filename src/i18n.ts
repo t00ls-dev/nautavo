@@ -4,6 +4,7 @@ import { dictionary as deDE } from './translations/de-DE/app';
 import { dictionary as es } from './translations/es/app';
 import { dictionary as frFR } from './translations/fr-FR/app';
 import { dictionary as itIT } from './translations/it-IT/app';
+import { dictionary as nlNL } from './translations/nl-NL/app';
 import { dictionary as ptBR } from './translations/pt-BR/app';
 
 export * from './language';
@@ -21,6 +22,7 @@ const DICTIONARIES: Record<TranslatedLanguage, Words> = {
   'fr-FR': frFR,
   'de-DE': deDE,
   'it-IT': itIT,
+  'nl-NL': nlNL,
 };
 for (const language of translatedLanguages)
   setWords(language, DICTIONARIES[language]);

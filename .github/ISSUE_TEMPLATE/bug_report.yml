@@ -68,6 +68,7 @@ body:
         - Français
         - Deutsch
         - Italiano
+        - Nederlands
     validations:
       required: true
   - type: input

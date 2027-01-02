@@ -43,10 +43,10 @@ describe('public site', () => {
   it.each(texts)('%s does not present Nautavo as open source', (_, text) => {
     // The apps of others that the help and a guide name are open source.
     expect(text).not.toMatch(
-      /open[- ]source(?![ -](apps such as|apps wie|comme|come) OsmAnd|-(en|pt|es|fr|de|it)\b)|código abierto(?! como OsmAnd)|código aberto(?! como OsmAnd)|código[^.<]{0,20} (é aberto|es abierto)|code (source )?ouvert|quelloffen|offene[rn]? quell(text|code)|codice (sorgente )?aperto/i,
+      /open[- ]source(?![ -](apps such as|apps wie|comme|come|zoals) OsmAnd|-(en|pt|es|fr|de|it|nl)\b)|código abierto(?! como OsmAnd)|código aberto(?! como OsmAnd)|código[^.<]{0,20} (é aberto|es abierto)|code (source )?ouvert|quelloffen|offene[rn]? quell(text|code)|codice (sorgente )?aperto|opensource(?!-apps zoals OsmAnd)|open broncode/i,
     );
     expect(text).not.toMatch(
-      /opensource\.org|(under the|sob a|bajo la|,) (MIT license|licença MIT|licencia MIT)|MIT[- ]licensed|licensed under (the )?MIT|(source code|código-fonte|código fuente) (on|no|en) GitHub|software li[bv]re|Nautavo[^.<]{0,60}(licence MIT|MIT-Lizenz|licenza MIT)|code source sur GitHub|logiciel libre|Quell(text|code) auf GitHub|freie Software|codice (sorgente )?su GitHub|software libero/i,
+      /opensource\.org|(under the|sob a|bajo la|,) (MIT license|licença MIT|licencia MIT)|MIT[- ]licensed|licensed under (the )?MIT|(source code|código-fonte|código fuente) (on|no|en) GitHub|software li[bv]re|Nautavo[^.<]{0,60}(licence MIT|MIT-Lizenz|licenza MIT|MIT-licentie)|code source sur GitHub|logiciel libre|Quell(text|code) auf GitHub|freie Software|codice (sorgente )?su GitHub|software libero|broncode op GitHub|vrije software/i,
     );
   });
 
@@ -55,7 +55,7 @@ describe('public site', () => {
     (_, text) => {
       // Facts of the account (what is kept only after signing in) are allowed.
       expect(text).not.toMatch(
-        /\bfree (to use|of charge|forever|route|planner|app)\b|\b(for|100%|is|always|completely) free\b|\bat no cost\b|isAccessibleForFree|"price"|priceCurrency|gr[aá]tis|gratuit[oa]|\bde graça\b|\bs(em|in) (custos?|costos?|coste|pagar)\b|\bgratuit(e|ement)?s?\b|\bsans (frais|payer)\b|\bkostenlos(?!en Limit)|\bgratis\b|\bohne (Kosten|Gebühren)\b|\bumsonst\b|\bgratuit[oaie]\b|\bgratuitamente\b|\bsenza (costi|pagare)\b/i,
+        /\bfree (to use|of charge|forever|route|planner|app)\b|\b(for|100%|is|always|completely) free\b|\bat no cost\b|isAccessibleForFree|"price"|priceCurrency|gr[aá]tis|gratuit[oa]|\bde graça\b|\bs(em|in) (custos?|costos?|coste|pagar)\b|\bgratuit(e|ement)?s?\b|\bsans (frais|payer)\b|\bkostenlos(?!en Limit)|\bgratis\b|\bohne (Kosten|Gebühren)\b|\bumsonst\b|\bgratuit[oaie]\b|\bgratuitamente\b|\bsenza (costi|pagare)\b|\bkosteloos\b|\bzonder (kosten|betaling)\b/i,
       );
       expect(text).not.toMatch(
         /\bno (account|sign-?up|login|registration)\b|\b(works?|use it|usable|plan) without (an account|signing in)|(not|n't) need an account|optional account|account[^.<]{0,20} optional/i,
@@ -74,6 +74,9 @@ describe('public site', () => {
       );
       expect(text).not.toMatch(
         /(funziona|usalo|usare|usa|pianifica) senza (un )?account\b|\bsenza (registrazione|registrarti|accedere|creare un account)\b|(non serve|senza bisogno di|non hai bisogno di) un account|account[^.<]{0,15} (facoltativo|opzionale)/i,
+      );
+      expect(text).not.toMatch(
+        /(werkt|gebruik|gebruiken|plan) zonder (een )?account\b|\bzonder (registratie|in te loggen|je aan te melden)\b|geen account (nodig|vereist)|account[^.<]{0,15} (optioneel|vrijwillig)/i,
       );
     },
   );

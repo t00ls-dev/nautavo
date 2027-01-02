@@ -42,4 +42,10 @@ export const NOT_FOUND: Record<
     text: 'Questo indirizzo non esiste o contiene un errore di battitura.',
     back: 'Pianifica un percorso',
   },
+  'nl-NL': {
+    title: 'Nautavo: Pagina niet gevonden',
+    heading: 'Pagina niet gevonden',
+    text: 'Dit adres bestaat niet of bevat een typefout.',
+    back: 'Route plannen',
+  },
 };

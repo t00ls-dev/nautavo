@@ -65,6 +65,7 @@ const COLON: Record<Language, string> = {
   'fr-FR': '\u00a0: ',
   'de-DE': ': ',
   'it-IT': ': ',
+  'nl-NL': ': ',
 };
 /** A label and its value, both already translated, as one text. */
 export const labelled = (label: string, value: string): string =>

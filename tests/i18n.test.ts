@@ -32,6 +32,7 @@ import { home as homePt } from '../src/translations/pt-BR/home';
 import { home as homeFr } from '../src/translations/fr-FR/home';
 import { home as homeDe } from '../src/translations/de-DE/home';
 import { home as homeIt } from '../src/translations/it-IT/home';
+import { home as homeNl } from '../src/translations/nl-NL/home';
 import {
   builtPages,
   pageFile,
@@ -144,6 +145,7 @@ describe('the registry of languages', () => {
       'fr-FR',
       'de-DE',
       'it-IT',
+      'nl-NL',
     ]);
     expect(DEFAULT_LANGUAGE).toBe('en-US');
     expect(translatedLanguages).toEqual([
@@ -152,6 +154,7 @@ describe('the registry of languages', () => {
       'fr-FR',
       'de-DE',
       'it-IT',
+      'nl-NL',
     ]);
     // Planned, or from before the variants, or an object's own names.
     for (const code of [
@@ -261,6 +264,18 @@ const sameInOne: Record<TranslatedLanguage, string[]> = {
   ],
   'de-DE': ['Start', 'Standard', 'Navigation', 'Name', 'Format', 'Route'],
   'it-IT': ['Standard', 'Satellite', 'Backup', 'Privacy', 'Account', 'max'],
+  'nl-NL': [
+    'Start',
+    'Station',
+    'Kilometers',
+    'Via',
+    'Route',
+    'Routes',
+    'Help',
+    'Privacy',
+    'Offline',
+    'Build',
+  ],
 };
 
 describe('the pages beside the app', () => {
@@ -313,7 +328,7 @@ describe('the pages beside the app', () => {
   });
   it('have no word of the home page that it does not use', () => {
     const english = new Set(words('index.html', 'en-US'));
-    for (const home of [homePt, homeEs, homeFr, homeDe, homeIt])
+    for (const home of [homePt, homeEs, homeFr, homeDe, homeIt, homeNl])
       expect(Object.keys(home).filter((text) => !english.has(text))).toEqual(
         [],
       );
@@ -384,6 +399,8 @@ describe('language preference', () => {
       expect(detectLanguage([code]), code).toBe('de-DE');
     for (const code of ['it', 'it-CH', 'IT-it'])
       expect(detectLanguage([code]), code).toBe('it-IT');
+    for (const code of ['nl', 'nl-BE', 'NL-nl'])
+      expect(detectLanguage([code]), code).toBe('nl-NL');
     expect(detectLanguage(['sv-SE', 'pt-PT', 'en-US'])).toBe('pt-BR');
   });
   it('moves a choice from before the variants to its code', () => {
@@ -445,6 +462,7 @@ describe('translation coverage', () => {
     'Français',
     'Deutsch',
     'Italiano',
+    'Nederlands',
     // Automatic units: the same short word in every language.
     'Auto (km)',
     'Auto (°C)',
@@ -812,5 +830,55 @@ describe('in Italian', () => {
     ['Set stop 2 on the map', 'Imposta la tappa 2 sulla mappa'],
   ])('writes %j as a person would', (text, own) => {
     expect(translate(text, 'it-IT')).toBe(own);
+  });
+});
+
+describe('in Dutch', () => {
+  it.each([
+    [
+      'Off the road: point 3 (1,2 km), point 5 (800 m). The route uses the nearest road.',
+      'Niet aan de weg: punt 3 (1,2 km), punt 5 (800 m). De route gebruikt de dichtstbijzijnde weg.',
+    ],
+    ['Steep for 1 km', 'Nog 1 km steil'],
+    ['Unpaved in 300 m', 'Over 300 m onverhard'],
+    [
+      'Too many attempts. Try again in 1 h.',
+      'Te veel pogingen. Probeer het over 1\u00a0uur opnieuw.',
+    ],
+    ['7 points', '7 punten'],
+    ['1 local road section · 0.8 km', '1 stuk lokale weg · 0.8 km'],
+    ['3 local road sections · 6,2 km', '3 stukken lokale weg · 6,2 km'],
+    [
+      'Imported 1 route. Existing names were kept.',
+      '1 route geïmporteerd. Bestaande namen zijn behouden.',
+    ],
+    [
+      'Imported 2 routes and 1 favorite. Existing names were kept.',
+      '2 routes en 1 favoriet geïmporteerd. Bestaande namen zijn behouden.',
+    ],
+    ['Favorite deleted.', 'Favoriet verwijderd.'],
+    ['Light to moderate headwind', 'Zwakke tot matige tegenwind'],
+    [
+      'Very strong crosswind, direction unavailable',
+      'Zeer sterke zijwind, richting niet beschikbaar',
+    ],
+    ['rain possible around 13:00', 'rond 13:00 kans op regen'],
+    [
+      'Leave by 17:35 to arrive before sunset.',
+      'Vertrek uiterlijk om 17:35 om voor zonsondergang aan te komen.',
+    ],
+    [
+      'Leave by 8 nov, 17:35 to arrive before sunset.',
+      'Vertrek uiterlijk op 8 nov, 17:35 om voor zonsondergang aan te komen.',
+    ],
+    ['Daylight at the start from 05:42.', 'Daglicht bij de start vanaf 05:42.'],
+    [
+      'Weather usage limit reached. Try again in 30s.',
+      'Gebruikslimiet voor het weer bereikt. Probeer het over 30\u00a0s opnieuw.',
+    ],
+    ['Roundabout, exit 1', 'Rotonde, 1e afslag'],
+    ['Set stop 2 on the map', 'Zet tussenstop 2 op de kaart'],
+  ])('writes %j as a person would', (text, own) => {
+    expect(translate(text, 'nl-NL')).toBe(own);
   });
 });

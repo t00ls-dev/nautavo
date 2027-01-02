@@ -159,6 +159,28 @@ const TEXTS = {
       why: "Inviata perché in un browser con l'accesso effettuato è stata richiesta l'eliminazione dell'account.",
     },
   },
+  'nl-NL': {
+    expiry: 'Hij verloopt over 10 minuten en werkt maar één keer.',
+    share: 'Deel deze code niet.',
+    'sign-in': {
+      subject: (code: string) => `${code} is je verificatiecode voor Nautavo`,
+      intro: 'Je verificatiecode om in te loggen bij Nautavo:',
+      ignore: 'Heb je hem niet aangevraagd, negeer deze e-mail dan.',
+      title: 'Je verificatiecode',
+      lead: 'Voer deze code in op het inlogscherm van Nautavo.',
+      why: 'Verstuurd omdat er voor dit adres een inlogcode is aangevraagd.',
+    },
+    deletion: {
+      subject: (code: string) =>
+        `${code} is je verificatiecode om je Nautavo-account te verwijderen`,
+      intro: 'Je verificatiecode om je Nautavo-account te verwijderen:',
+      ignore:
+        'Heb je hem niet aangevraagd, negeer deze e-mail dan: je account blijft zoals het is.',
+      title: 'Je verificatiecode om het account te verwijderen',
+      lead: 'Voer deze code in Nautavo in. Het account wordt pas bij de laatste stap verwijderd.',
+      why: 'Verstuurd omdat in een ingelogde browser is gevraagd het account te verwijderen.',
+    },
+  },
 } satisfies Record<Language, unknown>;
 
 /**

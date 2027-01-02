@@ -27,6 +27,7 @@ const PLACES: Record<Language, string[]> = {
   'fr-FR': ['Planifier', 'Enregistrés', 'Mon compte', 'Réglages'],
   'de-DE': ['Planen', 'Gespeichert', 'Mein Konto', 'Einstellungen'],
   'it-IT': ['Pianifica', 'Salvati', 'Account', 'Impostazioni'],
+  'nl-NL': ['Plannen', 'Opgeslagen', 'Mijn account', 'Instellingen'],
 };
 /** The pages of text beside them, in the rail or behind More. */
 const TEXT_PLACES: Record<Language, string[]> = {
@@ -36,6 +37,7 @@ const TEXT_PLACES: Record<Language, string[]> = {
   'fr-FR': ['Aide', 'Nouveautés'],
   'de-DE': ['Hilfe', 'Neuigkeiten'],
   'it-IT': ['Guida', 'Novità'],
+  'nl-NL': ['Help', 'Nieuws'],
 };
 const MORE: Record<Language, string> = {
   'en-US': 'More',
@@ -44,6 +46,7 @@ const MORE: Record<Language, string> = {
   'fr-FR': 'Plus',
   'de-DE': 'Mehr',
   'it-IT': 'Altro',
+  'nl-NL': 'Meer',
 };
 
 // Help and What's new as areas of the planner (src/app-pages.ts), which keep
@@ -438,7 +441,7 @@ const exploreBar = (page: Page) =>
 async function elementsOf(page: Page, role: 'navigation' | 'group') {
   const named =
     role === 'navigation'
-      ? ['Main', 'Principal', 'Principale', 'Hauptnavigation']
+      ? ['Main', 'Principal', 'Principale', 'Hauptnavigation', 'Hoofdnavigatie']
       : Object.values(MORE);
   const session = await page.context().newCDPSession(page);
   const { nodes } = await session.send('Accessibility.getFullAXTree');
