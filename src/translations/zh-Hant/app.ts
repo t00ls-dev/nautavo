@@ -320,6 +320,7 @@ const zhHant: Record<string, string> = {
   Help: '說明',
   'Terms of use': '使用條款',
   'Save route': '儲存路線',
+  'Save route (title)': '儲存路線',
   Export: '匯出',
   Ascent: '爬升',
   Show: '顯示',

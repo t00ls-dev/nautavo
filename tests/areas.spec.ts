@@ -33,7 +33,7 @@ import {
 import { closeDevices, device, mockTurnstile } from './account-browser';
 import { favorite } from './library-fixture';
 import { decodeState, defaults, encodeState } from '../src/core';
-import { partId, type Language } from '../src/languages';
+import { languages, partId, type Language } from '../src/languages';
 import { TEXT_TIMEOUT } from '../src/page-text';
 import { mapIdle, mockBasemap, scriptedTouches } from './map-helpers';
 
@@ -389,11 +389,16 @@ test('outside Plan the map on a wide screen stays in view but takes no tap, and 
   expect([after.hash, after.fields]).toEqual([before.hash, before.fields]);
 });
 
-/** The navigation's layout problems: a word cut, wrapped or past its
- * button, a button under 44 px or off the screen. */
+/** The navigation's layout problems: a word cut, wrapped or past its button,
+ * a button under 44 px or off the screen, and in the phones' bar also a word
+ * under 13 px or against the next one. The rail of wide screens stacks its
+ * buttons and keeps its own smaller words. */
 const navProblems = (page: Page) =>
   page.evaluate(() => {
     const out: string[] = [];
+    // Where the CSS draws the bar rather than the rail.
+    const bar = matchMedia('(max-width: 759px), (max-height: 500px)').matches;
+    let before = -Infinity;
     for (const button of document.querySelectorAll<HTMLElement>(
       '#app-nav :is(button, a)',
     )) {
@@ -408,6 +413,14 @@ const navProblems = (page: Page) =>
       if (word.height > line * 1.5) out.push(`${button.id} wraps`);
       if (word.left < box.left - 0.5 || word.right > box.right + 0.5)
         out.push(`${button.id} past its button`);
+      if (label.scrollWidth > label.clientWidth + 1)
+        out.push(`${button.id} cut`);
+      if (!bar) continue;
+      if (parseFloat(getComputedStyle(label).fontSize) < 13)
+        out.push(`${button.id} small text`);
+      // Apart enough to read as two words.
+      if (word.left < before + 3) out.push(`${button.id} against the last`);
+      before = word.right;
     }
     return out;
   });
@@ -440,6 +453,53 @@ for (const width of [320, 360, 390, 430])
         expect(box.y + box.height, area).toBeLessThanOrEqual(nav.y + 0.5);
       }
     });
+
+// The narrowest phone, both sides of 340 px, common phones and phones held
+// sideways, in every language, in DejaVu Sans, wider than the fonts of phones.
+for (const { width, height, bar } of [
+  { width: 320, height: 568, bar: 64 },
+  { width: 339, height: 700, bar: 64 },
+  { width: 340, height: 700, bar: 64 },
+  { width: 360, height: 640, bar: 64 },
+  { width: 390, height: 844, bar: 64 },
+  { width: 568, height: 320, bar: 45 },
+  { width: 844, height: 390, bar: 45 },
+])
+  test(`the bar's words are whole, of 13 px, in every language at ${width}×${height}`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width, height });
+    await routed(page);
+    await drawIn(page, 'DejaVu Sans');
+    const heights: Partial<Record<Language, number>> = {};
+    const check = async (what: string) => {
+      expect.soft(await navProblems(page), what).toEqual([]);
+      return (await page.locator('#app-nav').boundingBox())!.height;
+    };
+    for (const language of languages) {
+      await setLanguage(page, language);
+      heights[language] = await check(language);
+    }
+    expect(heights).toEqual(
+      Object.fromEntries(languages.map((language) => [language, bar])),
+    );
+    // Russian has the longest words: also with a larger text asked of the
+    // browser or of the page, and in the system's dark and high contrast.
+    await setLanguage(page, 'ru-RU');
+    const session = await page.context().newCDPSession(page);
+    await session.send('Page.setFontSizes', {
+      fontSizes: { standard: 24, fixed: 20 },
+    });
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    expect(await check('larger text')).toBe(bar);
+    for (const forcedColors of ['none', 'active'] as const) {
+      await page.emulateMedia({ colorScheme: 'dark', forcedColors });
+      expect(await check(`dark, forced ${forcedColors}`)).toBe(bar);
+    }
+  });
 
 /** What of the route panel a touch cannot reach once scrolled into view:
  * the summary's cards and every control. One taller than the panel's visible

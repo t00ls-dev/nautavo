@@ -7,7 +7,7 @@ import {
   overlayFeatures,
   overlayLines,
 } from './map-helpers';
-import type { Language } from '../src/languages';
+import { languages, type Language } from '../src/languages';
 import {
   decodeState,
   defaults,
@@ -41,6 +41,7 @@ import {
   exportAs,
   saveRoute,
   setLanguage,
+  drawIn,
   mockTurnDirections,
   openTab,
   openSavedRoutes,
@@ -2573,6 +2574,73 @@ test('the save sheet keeps each button on one line at 320 px', async ({
   expect(bottom.edge).toBeCloseTo(640, 0);
   expect(bottom.edge - above).toBeCloseTo(bottom.padding, 0);
 });
+// The button is short beside Export; the sheet it opens says what is saved.
+const SAVE_TITLES: Record<Language, string> = {
+  'en-US': 'Save route',
+  'pt-BR': 'Salvar rota',
+  es: 'Guardar ruta',
+  'fr-FR': "Enregistrer l'itinéraire",
+  'de-DE': 'Route speichern',
+  'it-IT': 'Salva percorso',
+  'nl-NL': 'Route opslaan',
+  'ja-JP': 'ルートを保存',
+  'zh-Hans': '保存路线',
+  'zh-Hant': '儲存路線',
+  'th-TH': 'บันทึกเส้นทาง',
+  'ru-RU': 'Сохранить маршрут',
+  'ko-KR': '경로 저장',
+  'id-ID': 'Simpan rute',
+};
+for (const width of [320, 390])
+  test(`the save sheet's title says what it saves, whole, at ${width} px`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width, height: 640 });
+    await setup(page);
+    await fillPair(page);
+    await saveRoute(page, 'Weekend route');
+    await expectSaved(page, { routes: 1 });
+    await drawIn(page, 'DejaVu Sans');
+    const title = page.locator('#save-title');
+    const check = async (language: Language, what: string) => {
+      await page.locator('#save-route').click();
+      await expect(title, what).toHaveText(SAVE_TITLES[language]);
+      await expect(
+        page.getByRole('dialog', {
+          name: SAVE_TITLES[language],
+          exact: true,
+        }),
+        what,
+      ).toBeVisible();
+      expect(
+        await title.evaluate((e) => {
+          const words = document.createRange();
+          words.selectNodeContents(e);
+          const { left, right } = words.getBoundingClientRect();
+          const box = e.closest('dialog')!.getBoundingClientRect();
+          return left >= box.left && right <= box.right;
+        }),
+        what,
+      ).toBe(true);
+      await page.locator('#save-cancel').click();
+    };
+    for (const language of languages) {
+      await setLanguage(page, language);
+      await check(language, language);
+    }
+    await setLanguage(page, 'ru-RU');
+    const session = await page.context().newCDPSession(page);
+    await session.send('Page.setFontSizes', {
+      fontSizes: { standard: 24, fixed: 20 },
+    });
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    await page.emulateMedia({ colorScheme: 'dark', forcedColors: 'active' });
+    await check('ru-RU', 'larger text, dark, high contrast');
+  });
+
 test('route backups restore deleted routes and skip existing names', async ({
   page,
 }) => {

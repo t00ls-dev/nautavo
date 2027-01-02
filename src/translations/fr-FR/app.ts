@@ -342,6 +342,7 @@ const fr: Record<string, string> = {
   Help: 'Aide',
   'Terms of use': "Conditions d'utilisation",
   'Save route': 'Enregistrer',
+  'Save route (title)': "Enregistrer l'itinéraire",
   Export: 'Exporter',
   Ascent: 'Dénivelé',
   Show: 'Afficher',

@@ -5,6 +5,7 @@ import { test, expect, type Page } from '@playwright/test';
 import {
   base,
   mockRouting,
+  drawIn,
   routedPoints,
   setLanguage,
   pressMapTool,
@@ -45,7 +46,7 @@ async function setup(
     { name: 'Destination', coord: destination },
   ];
   await page.goto(
-    `${base}${lang === 'pt-BR' ? '?lang=pt-BR' : ''}${encodeState(state)}`,
+    `${base}${lang === 'en-US' ? '' : `?lang=${lang}`}${encodeState(state)}`,
   );
   if (lang === 'en-US') await setLanguage(page, 'en-US');
   await expect(page.locator('#download')).toBeEnabled({ timeout: 15000 });
@@ -298,6 +299,74 @@ test.describe('phone', () => {
       expect((await name.boundingBox())!.height).toBeLessThan(lineHeight * 1.5);
       await remove.tap();
       await expect(pointFields(page)).toHaveCount(2);
+    });
+
+  // In Dutch each point's button names its point: one word, Verwijderen,
+  // said neither which point nor matched the other controls.
+  for (const width of [320, 390])
+    test(`each Dutch popup names the point it removes, whole at ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await setup(page, { stop: true, lang: 'nl-NL' });
+      await closePanel(page);
+      await drawIn(page, 'DejaVu Sans');
+      const whole = async (name: string) => {
+        const remove = popup(page).getByRole('button', {
+          name,
+          exact: true,
+        });
+        await expect(remove).toHaveText(name);
+        // The map pans it into view, over some frames.
+        await expect
+          .poll(
+            async () => {
+              const { x, width: w } = (await popup(page).boundingBox())!;
+              return x >= 0 && x + w <= width;
+            },
+            { message: name },
+          )
+          .toBe(true);
+        const box = (await popup(page).boundingBox())!;
+        // Two lines at most, none of it past the button.
+        const button = (await remove.boundingBox())!;
+        expect(button.height, name).toBeLessThan(60);
+        expect(
+          await remove.evaluate((e) => {
+            const words = document.createRange();
+            words.selectNodeContents(e);
+            const { left, right } = words.getBoundingClientRect();
+            const box = e.getBoundingClientRect();
+            return left >= box.left && right <= box.right;
+          }),
+          name,
+        ).toBe(true);
+        expect(button.x + button.width, name).toBeLessThanOrEqual(
+          box.x + box.width,
+        );
+      };
+      const names = [
+        'Start verwijderen',
+        'Tussenstop verwijderen',
+        'Bestemming verwijderen',
+      ];
+      for (const [n, name] of names.entries()) {
+        await markers(page).nth(n).tap();
+        await whole(name);
+        await page.keyboard.press('Escape');
+      }
+      // Larger text asked of the browser or of the page, dark and high
+      // contrast, on the longest of the three.
+      const session = await page.context().newCDPSession(page);
+      await session.send('Page.setFontSizes', {
+        fontSizes: { standard: 24, fixed: 20 },
+      });
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%';
+      });
+      await page.emulateMedia({ colorScheme: 'dark', forcedColors: 'active' });
+      await markers(page).nth(2).tap();
+      await whole(names[2]);
     });
 
   test('with the crosshair, a tapped stop offers Move point', async ({

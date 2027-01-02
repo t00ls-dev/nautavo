@@ -663,8 +663,16 @@ describe('translation coverage', () => {
           single?.replace(/\\'/g, "'") ?? others.find(Boolean)!,
       ),
     );
+    // And the key `tAs` looks up, which names the use of its text.
+    const uses = sourceFiles().flatMap((file) =>
+      Array.from(
+        read(file).matchAll(/\btAs\(\s*'([^']+)',\s*'([^']+)'/g),
+        ([, text, use]) => `${text} (${use})`,
+      ),
+    );
     expect(texts.length).toBeGreaterThan(200);
-    expect(untranslated(texts)).toEqual([]);
+    expect(uses.length).toBeGreaterThan(0);
+    expect(untranslated([...texts, ...uses])).toEqual([]);
   });
 
   it('translates literal status and error messages shown to users', () => {

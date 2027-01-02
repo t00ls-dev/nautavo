@@ -320,6 +320,7 @@ const zhHans: Record<string, string> = {
   Help: '帮助',
   'Terms of use': '使用条款',
   'Save route': '保存路线',
+  'Save route (title)': '保存路线',
   Export: '导出',
   Ascent: '爬升',
   Show: '显示',

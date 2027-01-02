@@ -334,6 +334,7 @@ const ja: Record<string, string> = {
   Help: 'ヘルプ',
   'Terms of use': '利用規約',
   'Save route': '保存',
+  'Save route (title)': 'ルートを保存',
   Export: 'エクスポート',
   Ascent: '獲得標高',
   Show: '表示',

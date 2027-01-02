@@ -702,11 +702,20 @@ header button.icon-control {
     bottom: calc(var(--nav-bar) + var(--view-gap, 0px) + 8px);
     max-height: calc(var(--view-height, 100dvh) - var(--nav-bar) - 16px);
   }
+  /* Equal shares, but never narrower than its word: the longest ones, as
+     the Russian, take what the shorter ones leave. */
   .app-nav :is(button, a) {
     position: relative;
     flex: 1 1 0;
     height: 56px;
-    padding-inline: 0;
+    font-size: 13px;
+  }
+  /* From the narrowest phone the site is made for: under it, as on a zoomed
+     page, the equal shares keep More on the screen. */
+  @media (min-width: 320px) {
+    .app-nav :is(button, a) {
+      min-width: max-content;
+    }
   }
   /* Each control's part of the bar, from its border down through the safe
      area, with no blank left for a screen reader to look behind
@@ -6673,8 +6682,9 @@ input[type='range'].range-input:disabled {
   gap: 8px;
   margin-top: 8px;
 }
-.point-popup-actions button {
-  white-space: nowrap;
+/* A long name, as the Dutch ones in a wide font, takes a second line. */
+.point-popup-actions svg {
+  flex: none;
 }
 /* Above the point's pin, which shows whose popup it is. */
 .point-popup {
@@ -6685,10 +6695,6 @@ input[type='range'].range-input:disabled {
 }
 .point-popup-number.unselected {
   background: var(--color-primary);
-}
-/* What stands for several places, opened (src/map-list-popup.ts). */
-.map-list-popup .point-popup-actions button {
-  white-space: normal;
 }
 /* A crossing's mark is lower than a pin. */
 .point-popup.crossing-popup {
@@ -7963,13 +7969,6 @@ body.route-shown #itinerary ul {
    can tell them, rather than within a word. */
 :lang(ja) :is(h1, h2, h3) {
   word-break: auto-phrase;
-}
-
-/* Russian has the longest names of the bar: smaller where it is narrowest. */
-@media (max-width: 339px) {
-  :lang(ru) .app-nav .button-label {
-    font-size: 11px;
-  }
 }
 
 /* Korean has spaces between words: a line breaks there, not within one. */

@@ -335,6 +335,7 @@ const de: Record<string, string> = {
   Help: 'Hilfe',
   'Terms of use': 'Nutzungsbedingungen',
   'Save route': 'Speichern',
+  'Save route (title)': 'Route speichern',
   Export: 'Exportieren',
   Ascent: 'Aufstieg',
   Show: 'Anzeigen',

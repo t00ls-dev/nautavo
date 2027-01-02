@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { t } from '../../i18n';
+import { t, tAs } from '../../i18n';
 import { ROUTE_NAME_TAKEN } from '../../saved-routes';
 import { notify } from '../../snackbar';
 import { IconButton } from '../Icon';
@@ -81,7 +81,7 @@ export function SaveRoute() {
         tabIndex={-1}
       >
         <form id="save-form" method="dialog" noValidate onSubmit={submit}>
-          <h2 id="save-title">{t('Save route')}</h2>
+          <h2 id="save-title">{tAs('Save route', 'title')}</h2>
           <label htmlFor="save-name">{t('Route name')}</label>
           <input
             ref={field}
