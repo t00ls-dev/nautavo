@@ -42,6 +42,7 @@ import {
   saveRoute,
   setLanguage,
   drawIn,
+  textFrom,
   mockTurnDirections,
   openTab,
   openSavedRoutes,
@@ -2591,55 +2592,61 @@ const SAVE_TITLES: Record<Language, string> = {
   'ko-KR': '경로 저장',
   'id-ID': 'Simpan rute',
 };
+/** The sheet's title and name in `language`, and none of it past the sheet. */
+async function expectSaveTitle(page: Page, language: Language) {
+  const title = page.locator('#save-title');
+  const name = SAVE_TITLES[language];
+  await page.locator('#save-route').click();
+  await expect(title, language).toHaveText(name);
+  await expect(
+    page.getByRole('dialog', { name, exact: true }),
+    language,
+  ).toBeVisible();
+  expect(
+    await title.evaluate((e) => {
+      const words = document.createRange();
+      words.selectNodeContents(e);
+      const { left, right } = words.getBoundingClientRect();
+      const box = e.closest('dialog')!.getBoundingClientRect();
+      return left >= box.left && right <= box.right;
+    }),
+    language,
+  ).toBe(true);
+  await page.locator('#save-cancel').click();
+}
+/** A saved route open at `width`, in a font wider than those of phones. */
+async function savedRouteAt(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 640 });
+  await setup(page);
+  await fillPair(page);
+  await saveRoute(page, 'Weekend route');
+  await expectSaved(page, { routes: 1 });
+  await drawIn(page, 'DejaVu Sans');
+}
 for (const width of [320, 390])
   test(`the save sheet's title says what it saves, whole, at ${width} px`, async ({
     page,
   }) => {
     test.setTimeout(90_000);
-    await page.setViewportSize({ width, height: 640 });
-    await setup(page);
-    await fillPair(page);
-    await saveRoute(page, 'Weekend route');
-    await expectSaved(page, { routes: 1 });
-    await drawIn(page, 'DejaVu Sans');
-    const title = page.locator('#save-title');
-    const check = async (language: Language, what: string) => {
-      await page.locator('#save-route').click();
-      await expect(title, what).toHaveText(SAVE_TITLES[language]);
-      await expect(
-        page.getByRole('dialog', {
-          name: SAVE_TITLES[language],
-          exact: true,
-        }),
-        what,
-      ).toBeVisible();
-      expect(
-        await title.evaluate((e) => {
-          const words = document.createRange();
-          words.selectNodeContents(e);
-          const { left, right } = words.getBoundingClientRect();
-          const box = e.closest('dialog')!.getBoundingClientRect();
-          return left >= box.left && right <= box.right;
-        }),
-        what,
-      ).toBe(true);
-      await page.locator('#save-cancel').click();
-    };
+    await savedRouteAt(page, width);
     for (const language of languages) {
       await setLanguage(page, language);
-      await check(language, language);
+      await expectSaveTitle(page, language);
     }
-    await setLanguage(page, 'ru-RU');
-    const session = await page.context().newCDPSession(page);
-    await session.send('Page.setFontSizes', {
-      fontSizes: { standard: 24, fixed: 20 },
-    });
-    await page.evaluate(() => {
-      document.documentElement.style.fontSize = '200%';
-    });
     await page.emulateMedia({ colorScheme: 'dark', forcedColors: 'active' });
-    await check('ru-RU', 'larger text, dark, high contrast');
+    await setLanguage(page, 'ru-RU');
+    await expectSaveTitle(page, 'ru-RU');
   });
+textFrom(24)(
+  "the save sheet's title is whole at 320 px with text no smaller than 24 px",
+  async ({ page }) => {
+    await savedRouteAt(page, 320);
+    for (const language of ['ru-RU', 'fr-FR'] as const) {
+      await setLanguage(page, language);
+      await expectSaveTitle(page, language);
+    }
+  },
+);
 
 test('route backups restore deleted routes and skip existing names', async ({
   page,

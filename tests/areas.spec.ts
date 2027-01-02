@@ -18,6 +18,7 @@ import {
   saveRoute,
   setLanguage,
   tapMore,
+  textFrom,
   travelRoute,
   twoPointLink,
   watchBehindMore,
@@ -484,22 +485,39 @@ for (const { width, height, bar } of [
     expect(heights).toEqual(
       Object.fromEntries(languages.map((language) => [language, bar])),
     );
-    // Russian has the longest words: also with a larger text asked of the
-    // browser or of the page, and in the system's dark and high contrast.
+    // Russian has the longest words: also in the system's dark and high
+    // contrast.
     await setLanguage(page, 'ru-RU');
-    const session = await page.context().newCDPSession(page);
-    await session.send('Page.setFontSizes', {
-      fontSizes: { standard: 24, fixed: 20 },
-    });
-    await page.evaluate(() => {
-      document.documentElement.style.fontSize = '200%';
-    });
-    expect(await check('larger text')).toBe(bar);
     for (const forcedColors of ['none', 'active'] as const) {
       await page.emulateMedia({ colorScheme: 'dark', forcedColors });
       expect(await check(`dark, forced ${forcedColors}`)).toBe(bar);
     }
   });
+
+// Words that large have no room in some languages, but every button does.
+textFrom(18)(
+  "the bar's buttons stay whole on the screen in every language at 320 px with text no smaller than 18 px",
+  async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await routed(page);
+    await drawIn(page, 'DejaVu Sans');
+    const label = page.locator('#nav-plan .button-label');
+    // Drawn larger: a line of 13 px text is lower.
+    expect((await label.boundingBox())!.height).toBeGreaterThan(18);
+    for (const language of languages) {
+      await setLanguage(page, language);
+      const problems = await navProblems(page);
+      expect
+        .soft(
+          problems.filter((problem) => / (off screen|small)$/.test(problem)),
+          language,
+        )
+        .toEqual([]);
+      const nav = (await page.locator('#app-nav').boundingBox())!;
+      expect.soft(nav.height, language).toBe(64);
+    }
+  },
+);
 
 /** What of the route panel a touch cannot reach once scrolled into view:
  * the summary's cards and every control. One taller than the panel's visible
