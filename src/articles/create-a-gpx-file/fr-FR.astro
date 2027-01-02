@@ -1,0 +1,105 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="fr-FR" id="gpx-fr">
+  <h1>Comment créer un fichier GPX</h1>
+  <p>
+    Un fichier GPX contient un itinéraire sous forme de trace et de liste de
+    points nommés, et presque tous les appareils GPS, montres et applications de
+    navigation peuvent l'ouvrir. Ce guide montre comment créer un fichier GPX
+    dans Nautavo à partir d'un itinéraire planifié sur la carte, et comment
+    l'utiliser ensuite.
+  </p>
+  <h2>Ce qu'est un fichier GPX</h2>
+  <p>
+    GPX (GPS Exchange Format) est un format texte ouvert. Un fichier
+    d'itinéraire contient une trace, la ligne à suivre, faite de nombreux points
+    avec leur latitude et leur longitude, et des points de passage, les lieux
+    nommés en chemin. Il peut aussi contenir l'altitude de chaque point. Le
+    format étant ouvert, un fichier GPX créé dans une application s'ouvre dans
+    une autre.
+  </p>
+  <h2>Créer un fichier GPX dans Nautavo</h2>
+  <ol>
+    <li>
+      Ouvrez <a href="./plan" data-page-link>Nautavo</a> et saisissez le départ
+      et la destination&nbsp;: une adresse, une latitude et une longitude, ou un
+      point choisi sur la carte.
+    </li>
+    <li>
+      Ajoutez des étapes là où l'itinéraire doit passer. Pour lui faire prendre
+      une autre route, faites glisser sa ligne&nbsp;; pour changer l'ordre des
+      points, faites-les glisser dans la liste.
+    </li>
+    <li>
+      Vérifiez l'itinéraire sur la carte et dans le résumé&nbsp;: la distance,
+      la durée à votre vitesse moyenne et les routes empruntées.
+    </li>
+    <li>
+      Choisissez Exporter, sélectionnez GPX sous Fichier de l'itinéraire et
+      téléchargez le fichier. Sur un téléphone, le menu de partage peut
+      l'envoyer directement à une autre application.
+    </li>
+  </ol>
+  <p>
+    L'itinéraire est recalculé après chaque modification&nbsp;: le fichier
+    correspond toujours à ce que montre la carte.
+  </p>
+  <h2>Ce que contient le fichier</h2>
+  <ul>
+    <li>
+      La trace complète de l'itinéraire, avec chaque point du tracé des routes.
+    </li>
+    <li>Vos étapes, sous forme de points de passage nommés.</li>
+    <li>
+      Des segments séparés là où l'itinéraire en a, comme une trace importée
+      enregistrée en plusieurs parties.
+    </li>
+    <li>
+      L'altitude que la page a déjà&nbsp;: celle enregistrée dans un fichier
+      importé, ou le profil chargé quand vous ouvrez Altitude. Ouvrez Altitude
+      avant de télécharger pour l'inclure.
+    </li>
+    <li>
+      Le nom de l'itinéraire, qui nomme le fichier et la trace&nbsp;; à défaut,
+      le départ et la destination.
+    </li>
+  </ul>
+  <h2>Convertir un autre fichier en GPX</h2>
+  <p>
+    Nautavo importe aussi les fichiers GPX, FIT et TCX&nbsp;: il peut donc
+    convertir un fichier FIT ou TCX en GPX. Choisissez Importer et sélectionnez
+    le fichier. Un parcours ou un itinéraire s'ouvre dans le
+    planificateur&nbsp;; une activité avec des heures enregistrées s'ouvre sur
+    sa propre page, où Utiliser comme itinéraire l'amène dans le planificateur.
+    Exportez-la ensuite en GPX. Les heures enregistrées, la fréquence cardiaque
+    et les autres données des capteurs ne figurent pas dans le fichier exporté.
+  </p>
+  <h2>Utiliser le fichier sur un appareil ou dans une autre application</h2>
+  <p>
+    Copiez le fichier sur l'appareil GPS, ou ouvrez-le dans votre application de
+    navigation. Des applications open source comme OsmAnd et Organic Maps
+    importent les fichiers GPX et fonctionnent hors connexion avec des cartes
+    téléchargées. Nautavo lui-même n'a pas de mode hors connexion
+    aujourd'hui&nbsp;: il fonctionne dans le navigateur et a besoin d'une
+    connexion. Pour un appareil GPS ou une montre qui annonce les virages,
+    exportez plutôt un parcours TCX ou FIT&nbsp;: la même trace avec un point à
+    chaque virage et à chaque point de l'itinéraire. Choisissez FIT pour un
+    appareil qui n'ouvre que les parcours FIT.
+  </p>
+  <p>
+    Pour garder l'itinéraire dans Nautavo, choisissez Enregistrer&nbsp;; pour
+    l'envoyer à quelqu'un, copiez son lien.
+    L'<a href="./help" data-page-link>aide</a> explique chaque partie,
+    <a href="./plan-a-cycling-route" data-page-link
+      >comment planifier un itinéraire à vélo</a
+    >
+    traite de la météo, des montées et du revêtement le long d'un itinéraire, et
+    <a href="./komoot-alternative" data-page-link>Nautavo et Komoot</a> montre
+    comment apporter des itinéraires de Komoot.
+  </p>
+  <h2>Questions fréquentes</h2>
+  <Faq questions={faq['fr-FR']} />
+</article>

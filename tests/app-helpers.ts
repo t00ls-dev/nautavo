@@ -549,18 +549,6 @@ export function libraryEntry(
   );
 }
 
-/**
- * Whether this machine has no font with the letters of `language`, so their
- * width says nothing: Thai, whose marks then take a box each, on CI.
- */
-export const noFontFor = async (page: Page, language: string) =>
-  language === 'th-TH' &&
-  (await page.evaluate(() => {
-    const context = document.createElement('canvas').getContext('2d')!;
-    context.font = '20px system-ui, sans-serif';
-    return context.measureText('ที่').width > context.measureText('ท').width + 1;
-  }));
-
 /** Draws every text of the page in `font`, as DejaVu Sans, CI's wider one. */
 export const drawIn = (page: Page, font: string) =>
   page.evaluate((font) => {

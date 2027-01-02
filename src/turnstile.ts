@@ -104,6 +104,13 @@ const WIDGET_LANGUAGES: Record<Language, string> = {
   'en-US': 'en',
   'pt-BR': 'pt-br',
   es: 'es',
+  'fr-FR': 'fr',
+  'de-DE': 'de',
+  'it-IT': 'it',
+  'nl-NL': 'nl',
+  'ja-JP': 'ja',
+  'zh-Hans': 'zh-cn',
+  'zh-Hant': 'zh-tw',
   'th-TH': 'th',
 };
 /** What every widget of the page is rendered with. */

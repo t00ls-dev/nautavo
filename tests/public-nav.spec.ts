@@ -14,7 +14,6 @@ import {
   tapMore,
   twoPointLink,
   watchBehindMore,
-  noFontFor,
 } from './app-helpers';
 import { mockTurnstile } from './account-browser';
 import { languages, type Language } from '../src/languages';
@@ -25,6 +24,13 @@ const PLACES: Record<Language, string[]> = {
   'en-US': ['Plan', 'Saved', 'My account', 'Settings'],
   'pt-BR': ['Planejar', 'Salvos', 'Minha conta', 'Ajustes'],
   es: ['Planificar', 'Guardados', 'Mi cuenta', 'Ajustes'],
+  'fr-FR': ['Planifier', 'Enregistrés', 'Mon compte', 'Réglages'],
+  'de-DE': ['Planen', 'Gespeichert', 'Mein Konto', 'Einstellungen'],
+  'it-IT': ['Pianifica', 'Salvati', 'Account', 'Impostazioni'],
+  'nl-NL': ['Plannen', 'Opgeslagen', 'Mijn account', 'Instellingen'],
+  'ja-JP': ['計画', '保存済み', 'アカウント', '設定'],
+  'zh-Hans': ['规划', '已保存', '我的账户', '设置'],
+  'zh-Hant': ['規劃', '已儲存', '我的帳號', '設定'],
   'th-TH': ['วางแผน', 'ที่บันทึกไว้', 'บัญชีของฉัน', 'การตั้งค่า'],
 };
 /** The pages of text beside them, in the rail or behind More. */
@@ -32,12 +38,26 @@ const TEXT_PLACES: Record<Language, string[]> = {
   'en-US': ['Help', "What's new"],
   'pt-BR': ['Ajuda', 'Novidades'],
   es: ['Ayuda', 'Novedades'],
+  'fr-FR': ['Aide', 'Nouveautés'],
+  'de-DE': ['Hilfe', 'Neuigkeiten'],
+  'it-IT': ['Guida', 'Novità'],
+  'nl-NL': ['Help', 'Nieuws'],
+  'ja-JP': ['ヘルプ', '新着情報'],
+  'zh-Hans': ['帮助', '新功能'],
+  'zh-Hant': ['說明', '新功能'],
   'th-TH': ['ความช่วยเหลือ', 'มีอะไรใหม่'],
 };
 const MORE: Record<Language, string> = {
   'en-US': 'More',
   'pt-BR': 'Mais',
   es: 'Más',
+  'fr-FR': 'Plus',
+  'de-DE': 'Mehr',
+  'it-IT': 'Altro',
+  'nl-NL': 'Meer',
+  'ja-JP': 'その他',
+  'zh-Hans': '更多',
+  'zh-Hant': '更多',
   'th-TH': 'เพิ่มเติม',
 };
 
@@ -433,7 +453,17 @@ const exploreBar = (page: Page) =>
 async function elementsOf(page: Page, role: 'navigation' | 'group') {
   const named =
     role === 'navigation'
-      ? ['Main', 'Principal', 'เมนูหลัก']
+      ? [
+          'Main',
+          'Principal',
+          'Principale',
+          'Hauptnavigation',
+          'Hoofdnavigatie',
+          'メイン',
+          '主导航',
+          '主選單',
+          'เมนูหลัก',
+        ]
       : Object.values(MORE);
   const session = await page.context().newCDPSession(page);
   const { nodes } = await session.send('Accessibility.getFullAXTree');
@@ -471,7 +501,6 @@ for (const { width, height, insets } of [
     test(`every point of the bar is one of its controls at ${width}×${height} (${language})`, async ({
       page,
     }) => {
-      test.skip(await noFontFor(page, language), 'no font with its letters');
       await page.setViewportSize({ width, height });
       await (await safeArea(page)).set(insets);
       const room = width >= 600;
@@ -814,7 +843,6 @@ for (const path of ['help', 'changelog'])
     test(`the bar of ${path} marks More and the page, whole on phones, and the rail has every place on wide screens (${language})`, async ({
       page,
     }) => {
-      test.skip(await noFontFor(page, language), 'no font with its letters');
       await page.goto(`${base}${path}?lang=${language}`);
       const nav = page.locator('#app-nav');
       const [names, texts] = [PLACES[language], TEXT_PLACES[language]];

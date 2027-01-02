@@ -90,6 +90,159 @@ const TEXTS = {
       why: 'Enviado porque se pidió eliminar la cuenta desde un navegador con la sesión iniciada.',
     },
   },
+  'fr-FR': {
+    expiry: "Il expire dans 10 minutes et ne sert qu'une fois.",
+    share: 'Ne partagez pas ce code.',
+    'sign-in': {
+      subject: (code: string) =>
+        `${code} est votre code de vérification Nautavo`,
+      intro: 'Votre code de vérification pour vous connecter à Nautavo\u00a0:',
+      ignore: "Si vous ne l'avez pas demandé, ignorez cet e-mail.",
+      title: 'Votre code de vérification',
+      lead: "Saisissez ce code sur l'écran de connexion de Nautavo.",
+      why: "Envoyé parce qu'un code de connexion a été demandé pour cette adresse.",
+    },
+    deletion: {
+      subject: (code: string) =>
+        `${code} est votre code de vérification pour supprimer votre compte Nautavo`,
+      intro:
+        'Votre code de vérification pour supprimer votre compte Nautavo\u00a0:',
+      ignore:
+        "Si vous ne l'avez pas demandé, ignorez cet e-mail\u00a0: votre compte reste tel quel.",
+      title: 'Votre code de vérification pour supprimer le compte',
+      lead: "Saisissez ce code dans Nautavo. Le compte n'est supprimé qu'à la dernière étape.",
+      why: 'Envoyé parce que la suppression du compte a été demandée depuis un navigateur connecté.',
+    },
+  },
+  'de-DE': {
+    expiry: 'Er läuft in 10 Minuten ab und gilt nur einmal.',
+    share: 'Gib diesen Code nicht weiter.',
+    'sign-in': {
+      subject: (code: string) =>
+        `${code} ist dein Bestätigungscode für Nautavo`,
+      intro: 'Dein Bestätigungscode für die Anmeldung bei Nautavo:',
+      ignore: 'Wenn du ihn nicht angefordert hast, ignoriere diese E-Mail.',
+      title: 'Dein Bestätigungscode',
+      lead: 'Gib diesen Code auf dem Anmeldebildschirm von Nautavo ein.',
+      why: 'Gesendet, weil für diese Adresse ein Anmeldecode angefordert wurde.',
+    },
+    deletion: {
+      subject: (code: string) =>
+        `${code} ist dein Bestätigungscode zum Löschen deines Nautavo-Kontos`,
+      intro: 'Dein Bestätigungscode zum Löschen deines Nautavo-Kontos:',
+      ignore:
+        'Wenn du ihn nicht angefordert hast, ignoriere diese E-Mail: Dein Konto bleibt, wie es ist.',
+      title: 'Dein Bestätigungscode zum Löschen des Kontos',
+      lead: 'Gib diesen Code in Nautavo ein. Das Konto wird erst im letzten Schritt gelöscht.',
+      why: 'Gesendet, weil das Löschen des Kontos in einem angemeldeten Browser angefordert wurde.',
+    },
+  },
+  'it-IT': {
+    expiry: 'Scade tra 10 minuti e si può usare una sola volta.',
+    share: 'Non condividere questo codice.',
+    'sign-in': {
+      subject: (code: string) => `${code} è il tuo codice di verifica Nautavo`,
+      intro: 'Il tuo codice di verifica per accedere a Nautavo:',
+      ignore: "Se non l'hai richiesto, ignora questa e-mail.",
+      title: 'Il tuo codice di verifica',
+      lead: 'Inserisci questo codice nella schermata di accesso di Nautavo.',
+      why: 'Inviata perché è stato richiesto un codice di accesso per questo indirizzo.',
+    },
+    deletion: {
+      subject: (code: string) =>
+        `${code} è il tuo codice di verifica per eliminare il tuo account Nautavo`,
+      intro: 'Il tuo codice di verifica per eliminare il tuo account Nautavo:',
+      ignore:
+        "Se non l'hai richiesto, ignora questa e-mail: il tuo account resta com'è.",
+      title: "Il tuo codice di verifica per eliminare l'account",
+      lead: "Inserisci questo codice in Nautavo. L'account viene eliminato solo nell'ultimo passaggio.",
+      why: "Inviata perché in un browser con l'accesso effettuato è stata richiesta l'eliminazione dell'account.",
+    },
+  },
+  'nl-NL': {
+    expiry: 'Hij verloopt over 10 minuten en werkt maar één keer.',
+    share: 'Deel deze code niet.',
+    'sign-in': {
+      subject: (code: string) => `${code} is je verificatiecode voor Nautavo`,
+      intro: 'Je verificatiecode om in te loggen bij Nautavo:',
+      ignore: 'Heb je hem niet aangevraagd, negeer deze e-mail dan.',
+      title: 'Je verificatiecode',
+      lead: 'Voer deze code in op het inlogscherm van Nautavo.',
+      why: 'Verstuurd omdat er voor dit adres een inlogcode is aangevraagd.',
+    },
+    deletion: {
+      subject: (code: string) =>
+        `${code} is je verificatiecode om je Nautavo-account te verwijderen`,
+      intro: 'Je verificatiecode om je Nautavo-account te verwijderen:',
+      ignore:
+        'Heb je hem niet aangevraagd, negeer deze e-mail dan: je account blijft zoals het is.',
+      title: 'Je verificatiecode om het account te verwijderen',
+      lead: 'Voer deze code in Nautavo in. Het account wordt pas bij de laatste stap verwijderd.',
+      why: 'Verstuurd omdat in een ingelogde browser is gevraagd het account te verwijderen.',
+    },
+  },
+  'ja-JP': {
+    expiry: '有効期間は10分で、1回だけ使えます。',
+    share: 'このコードを他人に教えないでください。',
+    'sign-in': {
+      subject: (code: string) => `${code} はNautavoの確認コードです`,
+      intro: 'Nautavoにログインするための確認コード：',
+      ignore: '心当たりがない場合は、このメールを無視してください。',
+      title: '確認コード',
+      lead: 'このコードをNautavoのログイン画面に入力してください。',
+      why: 'このメールアドレスでログインコードの送信がリクエストされたため、お送りしています。',
+    },
+    deletion: {
+      subject: (code: string) =>
+        `${code} はNautavoアカウントを削除するための確認コードです`,
+      intro: 'Nautavoアカウントを削除するための確認コード：',
+      ignore:
+        '心当たりがない場合は、このメールを無視してください。アカウントはそのまま残ります。',
+      title: 'アカウントを削除するための確認コード',
+      lead: 'このコードをNautavoに入力してください。アカウントは最後の手順で初めて削除されます。',
+      why: 'ログイン中のブラウザでアカウントの削除手続きが行われたため、お送りしています。',
+    },
+  },
+  'zh-Hans': {
+    expiry: '验证码 10 分钟内有效，只能使用一次。',
+    share: '请勿将此验证码告诉他人。',
+    'sign-in': {
+      subject: (code: string) => `${code} 是你的 Nautavo 验证码`,
+      intro: '用于登录 Nautavo 的验证码：',
+      ignore: '如果不是你本人请求的，请忽略此邮件。',
+      title: '你的验证码',
+      lead: '请在 Nautavo 的登录界面输入此验证码。',
+      why: '你收到此邮件，是因为有人请求向此邮箱发送登录验证码。',
+    },
+    deletion: {
+      subject: (code: string) => `${code} 是用于删除 Nautavo 账户的验证码`,
+      intro: '用于删除 Nautavo 账户的验证码：',
+      ignore: '如果不是你本人请求的，请忽略此邮件，你的账户不会有任何变化。',
+      title: '用于删除账户的验证码',
+      lead: '请在 Nautavo 中输入此验证码。只有完成最后一步，账户才会被删除。',
+      why: '你收到此邮件，是因为有人在已登录的浏览器中请求删除账户。',
+    },
+  },
+  'zh-Hant': {
+    expiry: '驗證碼 10 分鐘內有效，只能使用一次。',
+    share: '請勿將此驗證碼告訴他人。',
+    'sign-in': {
+      subject: (code: string) => `${code} 是你的 Nautavo 驗證碼`,
+      intro: '用於登入 Nautavo 的驗證碼：',
+      ignore: '如果不是你本人要求的，請忽略此郵件。',
+      title: '你的驗證碼',
+      lead: '請在 Nautavo 的登入畫面輸入此驗證碼。',
+      why: '你收到此郵件，是因為有人要求向此電子郵件地址寄送登入驗證碼。',
+    },
+    deletion: {
+      subject: (code: string) => `${code} 是用於刪除 Nautavo 帳號的驗證碼`,
+      intro: '用於刪除 Nautavo 帳號的驗證碼：',
+      ignore: '如果不是你本人要求的，請忽略此郵件，你的帳號不會有任何變化。',
+      title: '用於刪除帳號的驗證碼',
+      lead: '請在 Nautavo 中輸入此驗證碼。只有完成最後一步，帳號才會被刪除。',
+      why: '你收到此郵件，是因為有人在已登入的瀏覽器中要求刪除帳號。',
+    },
+  },
   'th-TH': {
     expiry: 'รหัสใช้ได้ 10 นาทีและใช้ได้ครั้งเดียว',
     share: 'อย่าบอกรหัสนี้กับผู้อื่น',
@@ -129,6 +282,10 @@ const INK = '#102a43',
 /** The site's system font stack (docs/BRAND.md): no web font is loaded. */
 const FONT = "system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
 
+/** Sentences one after the other: a full-width stop takes no space after it. */
+const together = (...sentences: string[]) =>
+  sentences.join(' ').replaceAll('。 ', '。');
+
 /**
  * The email for `code` in `language`, for what `why` says: subject, text and HTML. The
  * HTML reads whole with images blocked, styles inline and no script, link
@@ -157,7 +314,7 @@ function codeEmail(
   const navi = new URL(NAVI_PATH, site).href;
   return {
     subject: text.subject(code),
-    text: `${text.intro}\n\n${code}\n\n${text.expiry}\n${text.share} ${text.ignore}\n`,
+    text: `${text.intro}\n\n${code}\n\n${text.expiry}\n${together(text.share, text.ignore)}\n`,
     html: `<!DOCTYPE html>
 <html lang="${language}">
 <head>
@@ -174,7 +331,7 @@ function codeEmail(
 </style>
 </head>
 <body style="margin:0;padding:0;background:${PAGE};font-family:${FONT}">
-<div style="display:none;max-height:0;overflow:hidden">${text.expiry} ${text.lead}</div>
+<div style="display:none;max-height:0;overflow:hidden">${together(text.expiry, text.lead)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAGE}"><tr><td align="center" style="padding:24px 8px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;font-family:${FONT};background:#ffffff;border:1px solid ${LINE};border-radius:20px">
 <tr><td class="n-pad" style="padding:24px 16px 8px">

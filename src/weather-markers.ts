@@ -1,5 +1,5 @@
 import type { Coord } from './core';
-import { text } from './dom';
+import { text, whileFocusStays } from './dom';
 import { centerIcon, icon } from './icons';
 import type { MapMarker, PlannerMap } from './planner-map';
 import { clickByKeys, isolate } from './map-features';
@@ -41,6 +41,8 @@ export function setupWeatherMarkers(
   let placed: Placed[] = [];
   /** The one being looked for, until it has the focus. */
   let sought: Placed | null = null;
+  /** The cards asked for so far: the last one alone counts. */
+  let asked = 0;
   arranger.join({
     forecasts: {
       read: () => ({
@@ -210,18 +212,24 @@ export function setupWeatherMarkers(
   }
   return {
     show,
-    /** Shows the marker of a card, close enough to stand on its own. */
+    /** Shows the marker of a card, close enough to stand on its own, once the
+     * map is there: the last one asked for, unless the focus went elsewhere. */
     focus(card: string) {
-      const chosen = placed.find((p) => p.card === card);
-      if (!chosen) return;
-      const { marker, coord } = chosen;
-      map.stop();
-      sought = chosen;
-      map.setView(coord, Math.max(map.getZoom(), 11));
-      arranger.now();
-      revealMarker(marker);
-      marker.element.focus({ preventScroll: true });
-      sought = null;
+      const turn = ++asked;
+      map.ready(
+        whileFocusStays(() => {
+          const chosen = placed.find((p) => p.card === card);
+          if (!chosen || turn !== asked) return;
+          const { marker, coord } = chosen;
+          map.stop();
+          sought = chosen;
+          map.setView(coord, Math.max(map.getZoom(), 11));
+          arranger.now();
+          revealMarker(marker);
+          marker.element.focus({ preventScroll: true });
+          sought = null;
+        }),
+      );
     },
   };
 }

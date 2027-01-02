@@ -110,9 +110,9 @@ Each change waiting to be sent keeps the version of the account it was made on, 
 
 ### Late answers from another account
 
-Only the account the device syncs with now writes entries. After a sign-in to another one, a late answer to a send settles nothing (`confirmSent`), so the entries still wait and reach the new account; a late page of changes is neither applied (`applySynced`) nor binds the device back, and the same exchange goes on from the start of the account now signed in (`pull`).
+Only the account the device syncs with now writes entries. After a sign-in to another one, a late answer to a send settles nothing (`confirmSent`), so the entries still wait and reach the new account; a late page of changes is neither applied (`applySynced`) nor binds the device back, and the same exchange goes on from the start of the account now signed in (`pull`). One that comes after the sign-out ends the exchange, and the device stays signed out.
 
-Known limits: `pull` reads and binds in two steps, so a sign-in in another tab between them can be undone until the next read; a send's answer does not name its account, so while the session is already the new one and the device still on the earlier, entries settle under the earlier until the bind clears them; a late 401 of a former session still turns sync off (#564). A page older than #559 may leave edits without the version at any time, so no rule may assume every device is updated; it can date added directions 1 ms before `syncedAt`, so the change is never sent, and its Undo can keep a version of an earlier account.
+Known limits: `pull` reads and binds in two steps, so a sign-in in another tab, or a sign-out, between them can be undone until the next read; a send's answer does not name its account, so while the session is already the new one and the device still on the earlier, entries settle under the earlier until the bind clears them; a late 401 of a former session still turns sync off (#564). A page older than #559 may leave edits without the version at any time, so no rule may assume every device is updated; it can date added directions 1 ms before `syncedAt`, so the change is never sent, and its Undo can keep a version of an earlier account.
 
 ### Load
 

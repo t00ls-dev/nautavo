@@ -834,6 +834,12 @@ footer li a:hover {
   }
 }
 
+/* Japanese has no spaces: a title breaks between phrases, where the browser
+   can tell them, rather than within a word. */
+:lang(ja) :is(h1, h2, h3) {
+  word-break: auto-phrase;
+}
+
 /* Thai has marks above and below its letters: lines apart enough for both. */
 :lang(th) :is(.hero h1, h2) {
   line-height: 1.3;
