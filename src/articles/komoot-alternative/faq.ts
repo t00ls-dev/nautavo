@@ -98,6 +98,70 @@ export const faq: Faq = {
         'No. Nautavo necesita conexión para abrirse. Una página que ya está abierta conserva tus rutas guardadas, y lo que necesita la red se carga de nuevo cuando vuelve la conexión.',
     },
   ],
+  'fr-FR': [
+    {
+      question: 'Nautavo est-il une alternative à Komoot\u00a0?',
+      answer:
+        "Pour planifier, oui\u00a0: il crée des itinéraires sur de vraies routes, importe GPX, FIT et TCX, exporte en GPX, TCX et FIT, et montre la météo, l'altitude, le revêtement et les franchissements en chemin. Pour naviguer avec la voix et des cartes hors connexion, l'application Komoot est le meilleur choix.",
+    },
+    {
+      question: 'Comment apporter mes itinéraires de Komoot à Nautavo\u00a0?',
+      answer:
+        "Téléchargez chaque itinéraire de Komoot en fichier GPX et importez-le dans Nautavo. La trace garde sa forme, et vous pouvez l'enregistrer sous un nom.",
+    },
+    {
+      question: 'Puis-je envoyer un itinéraire sur mon appareil GPS\u00a0?',
+      answer:
+        "Oui. Exportez l'itinéraire en GPX, ou en parcours TCX ou FIT avec un point à chaque virage, et chargez le fichier sur l'appareil.",
+    },
+    {
+      question: "Quel type d'itinéraires Nautavo planifie-t-il\u00a0?",
+      answer:
+        'Des itinéraires sur les rues et les routes. Les indications suivent le code de la route, et les heures viennent de la vitesse moyenne que vous indiquez, pour que le plan corresponde à votre allure.',
+    },
+    {
+      question: 'Nautavo a-t-il une navigation vocale\u00a0?',
+      answer:
+        "Oui, comme fonction expérimentale dans le navigateur. Elle a besoin que l'écran soit allumé et l'onglet ouvert, sinon les navigateurs cessent de vous suivre. Pour les longs trajets, exportez l'itinéraire vers une application de navigation ou un appareil GPS.",
+    },
+    {
+      question: 'Nautavo fonctionne-t-il hors connexion\u00a0?',
+      answer:
+        "Non. Nautavo a besoin d'une connexion pour s'ouvrir. Une page déjà ouverte garde vos itinéraires enregistrés, et ce qui a besoin du réseau se recharge au retour de la connexion.",
+    },
+  ],
+  'de-DE': [
+    {
+      question: 'Ist Nautavo eine Alternative zu Komoot?',
+      answer:
+        'Zum Planen ja: Es erstellt Routen auf echten Straßen, importiert GPX, FIT und TCX, exportiert GPX, TCX und FIT und zeigt Wetter, Höhe, Belag und Querungen unterwegs. Für Navigation mit Sprachansagen und Offline-Karten ist die Komoot-App die bessere Wahl.',
+    },
+    {
+      question: 'Wie bringe ich meine Routen von Komoot zu Nautavo?',
+      answer:
+        'Lade jede Route aus Komoot als GPX-Datei herunter und importiere sie in Nautavo. Der Track behält seine Form, und du kannst ihn mit einem Namen speichern.',
+    },
+    {
+      question: 'Kann ich eine Route an mein GPS-Gerät senden?',
+      answer:
+        'Ja. Exportiere die Route als GPX oder als TCX- oder FIT-Strecke mit einem Streckenpunkt an jeder Abbiegung und lade die Datei auf das Gerät.',
+    },
+    {
+      question: 'Welche Art von Routen plant Nautavo?',
+      answer:
+        'Routen auf Straßen. Die Anweisungen folgen den Verkehrsregeln, und die Zeiten ergeben sich aus dem eingestellten Durchschnittstempo, sodass der Plan zu deinem eigenen Tempo passt.',
+    },
+    {
+      question: 'Hat Nautavo Sprachnavigation?',
+      answer:
+        'Ja, als experimentelle Funktion, die im Browser läuft. Der Bildschirm muss an und der Tab offen sein, da Browser dir sonst nicht mehr folgen. Für lange Touren exportiere die Route in eine Navigations-App oder auf ein GPS-Gerät.',
+    },
+    {
+      question: 'Funktioniert Nautavo offline?',
+      answer:
+        'Nein. Nautavo braucht zum Öffnen eine Verbindung. Eine bereits geöffnete Seite behält deine gespeicherten Routen, und alles, was eine Verbindung braucht, wird wieder geladen, sobald sie zurück ist.',
+    },
+  ],
   'it-IT': [
     {
       question: "Nautavo è un'alternativa a Komoot?",

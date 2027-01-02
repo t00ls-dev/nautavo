@@ -8,6 +8,8 @@ export const MONTHS: ({ page: string } & Record<Language, string>)[] = [
     'en-US': 'December 2026',
     'pt-BR': 'dezembro de 2026',
     es: 'diciembre de 2026',
+    'fr-FR': 'décembre 2026',
+    'de-DE': 'Dezember 2026',
     'it-IT': 'dicembre 2026',
   },
   {
@@ -15,6 +17,8 @@ export const MONTHS: ({ page: string } & Record<Language, string>)[] = [
     'en-US': 'November 2026',
     'pt-BR': 'novembro de 2026',
     es: 'noviembre de 2026',
+    'fr-FR': 'novembre 2026',
+    'de-DE': 'November 2026',
     'it-IT': 'novembre 2026',
   },
 ];
@@ -22,5 +26,7 @@ export const EARLIER: Record<Language, string> = {
   'en-US': 'Earlier changes:',
   'pt-BR': 'Mudanças anteriores:',
   es: 'Cambios anteriores:',
+  'fr-FR': 'Changements précédents\u00a0:',
+  'de-DE': 'Frühere Änderungen:',
   'it-IT': 'Cambiamenti precedenti:',
 };

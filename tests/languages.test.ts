@@ -33,6 +33,8 @@ describe('the control of the language', () => {
     '<button>Change language</button>',
     '<a href="./help">Ver em português</a>',
     '<a href="./help">Leer en español</a>',
+    '<a href="./help">Lire en français</a>',
+    '<a href="./help">Auf Deutsch lesen</a>',
     '<a href="./help">Leggi in italiano</a>',
     '<button>Cambiar idioma</button>',
     '<button>EN / PT / ES</button>',
@@ -48,6 +50,8 @@ describe('the control of the language', () => {
     '<button>Center on Portugal</button>',
     '<article lang="pt-BR"><a href="./help#help-pt">Ajuda</a></article>',
     '<article lang="es"><a href="./help#help-es">Ayuda</a></article>',
+    '<article lang="fr-FR"><a href="./help#help-fr">Aide</a></article>',
+    '<article lang="de-DE"><a href="./help#help-de">Hilfe</a></article>',
     '<article lang="it-IT"><a href="./help#help-it">Guida</a></article>',
     '<select><option>Kilometers</option><option>Miles</option></select>',
   ])('is not taken for %s', (html) => {

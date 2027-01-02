@@ -98,6 +98,70 @@ export const faq: Faq = {
         'No. El enlace conserva los puntos y las opciones de la ruta, y la ruta se calcula de nuevo al abrirlo. Para conservar un trazado importado, guarda la ruta o exporta el archivo.',
     },
   ],
+  'fr-FR': [
+    {
+      question: "Qu'est-ce qu'un fichier GPX\u00a0?",
+      answer:
+        "Un format de fichier ouvert pour les données GPS. Il contient une trace à suivre, des points de passage nommés et souvent l'altitude, et la plupart des appareils GPS, montres et applications de navigation peuvent l'ouvrir.",
+    },
+    {
+      question: "Comment créer un fichier GPX à partir d'un itinéraire\u00a0?",
+      answer:
+        "Planifiez l'itinéraire sur la carte dans Nautavo, choisissez Exporter, sélectionnez GPX et téléchargez le fichier. Il contient la trace complète et vos étapes.",
+    },
+    {
+      question: "Le fichier GPX contient-il l'altitude\u00a0?",
+      answer:
+        "Oui, quand la page l'a\u00a0: l'altitude enregistrée dans un fichier importé, ou le profil chargé quand vous ouvrez Altitude. Ouvrez Altitude avant de télécharger pour l'inclure.",
+    },
+    {
+      question: 'Puis-je convertir un fichier FIT ou TCX en GPX\u00a0?',
+      answer:
+        'Oui. Importez le fichier, utilisez-le comme itinéraire et exportez-le en GPX. La trace et ses points sont conservés\u00a0; les heures enregistrées et les données des capteurs ne le sont pas.',
+    },
+    {
+      question: 'GPX, TCX ou FIT\u00a0: lequel utiliser\u00a0?',
+      answer:
+        "GPX est le format le plus répandu et garde la trace complète. Choisissez un parcours TCX ou FIT pour un appareil qui annonce les virages, et FIT pour un appareil qui n'ouvre que les parcours FIT.",
+    },
+    {
+      question: "Le lien d'un itinéraire garde-t-il une trace importée\u00a0?",
+      answer:
+        "Non. Un lien garde les points et les options de l'itinéraire, qui est recalculé à l'ouverture. Pour garder une trace importée, enregistrez l'itinéraire ou exportez le fichier.",
+    },
+  ],
+  'de-DE': [
+    {
+      question: 'Was ist eine GPX-Datei?',
+      answer:
+        'Ein offenes Dateiformat für GPS-Daten. Es enthält einen Track zum Folgen, benannte Wegpunkte und oft die Höhe, und die meisten GPS-Geräte, Uhren und Navigations-Apps können es öffnen.',
+    },
+    {
+      question: 'Wie erstelle ich eine GPX-Datei aus einer Route?',
+      answer:
+        'Plane die Route in Nautavo auf der Karte, wähle Exportieren, dann GPX, und lade die Datei herunter. Sie enthält den vollständigen Track und deine Zwischenstopps.',
+    },
+    {
+      question: 'Enthält die GPX-Datei die Höhe?',
+      answer:
+        'Ja, wenn die Seite sie hat: die in einer importierten Datei aufgezeichnete Höhe oder das Profil, das geladen wird, wenn du Höhe öffnest. Öffne Höhe vor dem Download, um sie aufzunehmen.',
+    },
+    {
+      question: 'Kann ich eine FIT- oder TCX-Datei in GPX umwandeln?',
+      answer:
+        'Ja. Importiere die Datei, verwende sie als Route und exportiere sie als GPX. Der Track und seine Punkte werden übernommen; aufgezeichnete Zeiten und Sensordaten nicht.',
+    },
+    {
+      question: 'GPX, TCX oder FIT: Was soll ich nehmen?',
+      answer:
+        'GPX ist das am weitesten verbreitete Format und behält den vollständigen Track. Wähle eine TCX- oder FIT-Strecke für ein Gerät, das Abbiegungen ankündigt, und FIT für ein Gerät, das nur FIT-Strecken öffnet.',
+    },
+    {
+      question: 'Behält ein Routenlink einen importierten Track?',
+      answer:
+        'Nein. Ein Link behält die Punkte und Optionen der Route, und die Route wird beim Öffnen neu berechnet. Um einen importierten Track zu behalten, speichere die Route oder exportiere die Datei.',
+    },
+  ],
   'it-IT': [
     {
       question: "Cos'è un file GPX?",

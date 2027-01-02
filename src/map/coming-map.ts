@@ -1,7 +1,7 @@
 import type { Activity } from '../activity';
 import type { Coord, Route } from '../core';
 import { localView } from '../default-view';
-import { byId } from '../dom';
+import { byId, whileFocusStays } from '../dom';
 import { lastPress } from '../last-press';
 import { onlineAttempt } from '../offline';
 import { keepBrowserMenuOff } from '../tap-hold';
@@ -103,7 +103,7 @@ export class ComingMap implements MapPort {
     this.ask((map) => map.showWeather(marks));
   }
   findWeather(card: string): void {
-    this.ask((map) => map.findWeather(card));
+    this.ask(whileFocusStays((map) => map.findWeather(card)));
   }
   showTurn(at: Coord): void {
     this.ask((map) => map.showTurn(at));

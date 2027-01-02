@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Step } from '../src/core';
 import { translate } from '../src/i18n';
 import type { NavigationReadout } from '../src/navigation';
+import { spokenLanguage } from '../src/navigation-settings';
 import {
   createVoiceSchedule,
   spokenDistance,
@@ -123,6 +124,15 @@ describe('voice announcements', () => {
     expect(spokenDistance(100, 'imperial', 'en-US')).toBe('350 feet');
   });
 
+  it('keeps grouped thousands whole beside the unit', () => {
+    expect(spokenDistance(1_250_000, 'metric', 'fr-FR')).toBe(
+      '1\u202f250 kilometers',
+    );
+    expect(spokenDistance(1_250_000, 'metric', 'ru-RU')).toBe(
+      '1\u00a0250 kilometers',
+    );
+  });
+
   it('speaks Portuguese, without the banner abbreviations', () => {
     expect(
       translate('In 400 meters, turn right onto Rua Uruguai.', 'pt-BR'),
@@ -164,6 +174,85 @@ describe('voice announcements', () => {
     ['You have arrived.', 'Has llegado.'],
   ])('speaks Spanish: %j', (text, spanish) => {
     expect(translate(text, 'es')).toBe(spanish);
+  });
+
+  it.each([
+    [
+      'In 400 meters, turn right onto Rue de Rivoli.',
+      'Dans 400 mètres, tournez à droite sur Rue de Rivoli.',
+    ],
+    [
+      'In 1,5 kilometers, you will arrive.',
+      'Dans 1,5 kilomètre, vous arriverez à destination.',
+    ],
+    [
+      'In 2,5 kilometers, you will arrive.',
+      'Dans 2,5 kilomètres, vous arriverez à destination.',
+    ],
+    ['Turn left now.', 'Maintenant, tournez à gauche.'],
+    ['Sharp right now.', 'Maintenant, tournez fortement à droite.'],
+    [
+      'In 90 meters, roundabout, exit 2 onto Rue Foch.',
+      'Dans 90 mètres, au rond-point, prenez la deuxième sortie sur Rue Foch.',
+    ],
+    [
+      'In 90 meters, you reach Annecy.',
+      'Dans 90 mètres, vous arriverez à Annecy.',
+    ],
+    [
+      'In 90 meters, you reach Stop 2.',
+      "Dans 90 mètres, vous arriverez à l'étape 2.",
+    ],
+    [
+      'In 90 meters, you reach Stop.',
+      'Dans 90 mètres, vous arriverez à une étape.',
+    ],
+    [
+      'In 90 meters, you reach Return to start.',
+      'Dans 90 mètres, vous arriverez au point de départ.',
+    ],
+    ['You are off the route.', "Vous avez quitté l'itinéraire."],
+    ['You have arrived.', 'Vous êtes arrivé à destination.'],
+  ])('speaks French: %j', (text, own) => {
+    expect(translate(text, 'fr-FR')).toBe(own);
+  });
+
+  it.each([
+    [
+      'In 400 meters, turn right onto Lindenstraße.',
+      'In 400 Metern rechts abbiegen, Lindenstraße.',
+    ],
+    [
+      'In 1,5 kilometers, you will arrive.',
+      'In 1,5 Kilometern erreichst du dein Ziel.',
+    ],
+    ['In 1 kilometers, keep left.', 'In 1 Kilometer links halten.'],
+    ['Turn left now.', 'Jetzt links abbiegen.'],
+    ['Sharp right now.', 'Jetzt scharf rechts abbiegen.'],
+    ['Straight now.', 'Jetzt geradeaus weiterfahren.'],
+    [
+      'In 90 meters, roundabout, exit 2 onto Seestraße.',
+      'In 90 Metern im Kreisverkehr die zweite Ausfahrt nehmen, Seestraße.',
+    ],
+    ['In 90 meters, exit 12.', 'In 90 Metern die Ausfahrt 12 nehmen.'],
+    ['In 90 meters, you reach Lindau.', 'In 90 Metern erreichst du Lindau.'],
+    [
+      'In 90 meters, you reach Stop 2.',
+      'In 90 Metern erreichst du Zwischenstopp 2.',
+    ],
+    [
+      'In 90 meters, you reach Stop.',
+      'In 90 Metern erreichst du einen Zwischenstopp.',
+    ],
+    ['In 200 meters, take the ferry.', 'In 200 Metern die Fähre nehmen.'],
+    [
+      'In 90 meters, you reach Return to start.',
+      'In 90 Metern erreichst du wieder den Start.',
+    ],
+    ['You are off the route.', 'Du hast die Route verlassen.'],
+    ['You have arrived.', 'Du bist am Ziel angekommen.'],
+  ])('speaks German: %j', (text, own) => {
+    expect(translate(text, 'de-DE')).toBe(own);
   });
 
   it.each([
@@ -264,6 +353,28 @@ describe('sunset ahead', () => {
     );
     expect(translate('Sunrise in 60 min', 'es')).toBe('El sol sale en 60 min');
   });
+  it('is said and shown in French', () => {
+    expect(translate('Sunset in 30 minutes.', 'fr-FR')).toBe(
+      'Le soleil se couche dans 30 minutes.',
+    );
+    expect(translate('Sunset in 1 minute.', 'fr-FR')).toBe(
+      'Le soleil se couche dans une minute.',
+    );
+    expect(translate('Sunrise in 60 min', 'fr-FR')).toBe(
+      'Lever du soleil dans 60\u00a0min',
+    );
+  });
+  it('is said and shown in German', () => {
+    expect(translate('Sunset in 30 minutes.', 'de-DE')).toBe(
+      'Die Sonne geht in 30 Minuten unter.',
+    );
+    expect(translate('Sunset in 1 minute.', 'de-DE')).toBe(
+      'Die Sonne geht in einer Minute unter.',
+    );
+    expect(translate('Sunrise in 60 min', 'de-DE')).toBe(
+      'Sonnenaufgang in 60\u00a0min',
+    );
+  });
   it('is said and shown in Italian', () => {
     expect(translate('Sunset in 30 minutes.', 'it-IT')).toBe(
       'Il sole tramonta tra 30 minuti.',
@@ -274,5 +385,28 @@ describe('sunset ahead', () => {
     expect(translate('Sunrise in 60 min', 'it-IT')).toBe(
       'Alba tra 60\u00a0min',
     );
+  });
+});
+
+describe('the variant the voice speaks', () => {
+  const voices = (...langs: string[]) =>
+    langs.map((lang) => ({ lang, localService: true }));
+  it.each([
+    // The device's own, before the interface's.
+    ['en-US', ['en-GB', 'en-US'], voices('en-US', 'en-GB'), 'en-GB'],
+    ['es', ['ca-ES', 'es-MX'], voices('es-ES', 'es-MX'), 'es-MX'],
+    ['pt-BR', ['pt-PT'], voices('pt_BR', 'pt_PT'), 'pt-PT'],
+    // The interface's, where the person has it first, with a voice or not.
+    ['pt-BR', ['pt-BR', 'pt-PT'], voices('pt-PT'), 'pt-BR'],
+    ['en-US', ['en-US', 'en-GB'], voices('en-GB'), 'en-US'],
+    // One it has no voice for leaves the interface's.
+    ['pt-BR', ['pt-PT'], voices('pt_BR', 'en_US'), 'pt-BR'],
+    // Another language of the device is never spoken.
+    ['pt-BR', ['en-GB', 'fr-FR'], voices('en-GB', 'fr-FR'), 'pt-BR'],
+    ['es', [], [], 'es'],
+    // A remote voice is the browser's choice alone.
+    ['en-US', ['en-GB'], [{ lang: 'en-GB', localService: false }], 'en-US'],
+  ] as const)('%s on a device in %j', (language, wanted, voices, spoken) => {
+    expect(spokenLanguage(language, wanted, voices)).toBe(spoken);
   });
 });
