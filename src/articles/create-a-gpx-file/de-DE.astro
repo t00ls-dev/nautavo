@@ -1,0 +1,100 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="de-DE" id="gpx-de">
+  <h1>So erstellst du eine GPX-Datei</h1>
+  <p>
+    Eine GPX-Datei enthält eine Route als Track und eine Liste benannter Punkte,
+    und fast jedes GPS-Gerät, jede Uhr und jede Navigations-App kann sie öffnen.
+    Diese Anleitung zeigt, wie du in Nautavo eine GPX-Datei aus einer auf der
+    Karte geplanten Route erstellst und wie du sie danach verwendest.
+  </p>
+  <h2>Was eine GPX-Datei ist</h2>
+  <p>
+    GPX (GPS Exchange Format) ist ein offenes Textformat. Eine Routendatei
+    enthält einen Track, die Linie, der man folgt, aus vielen Punkten mit ihrer
+    Breite und Länge, und Wegpunkte, die benannten Orte unterwegs. Sie kann auch
+    die Höhe jedes Punkts enthalten. Weil das Format offen ist, lässt sich eine
+    GPX-Datei aus einer App in einer anderen öffnen.
+  </p>
+  <h2>GPX-Datei in Nautavo erstellen</h2>
+  <ol>
+    <li>
+      Öffne <a href="./plan" data-page-link>Nautavo</a> und gib Start und Ziel
+      ein: eine Adresse, Breite und Länge oder einen Punkt, den du auf der Karte
+      wählst.
+    </li>
+    <li>
+      Füge Zwischenstopps hinzu, wo die Route entlangführen muss. Damit sie eine
+      andere Straße nimmt, zieh ihre Linie; um die Reihenfolge der Punkte zu
+      ändern, zieh sie in der Liste.
+    </li>
+    <li>
+      Prüfe die Route auf der Karte und in der Übersicht: die Distanz, die Dauer
+      bei deinem Durchschnittstempo und die Straßen, die sie nutzt.
+    </li>
+    <li>
+      Wähle Exportieren, unter Routendatei GPX, und lade die Datei herunter. Auf
+      dem Handy kann das Teilen-Menü sie direkt an eine andere App senden.
+    </li>
+  </ol>
+  <p>
+    Die Route wird nach jeder Änderung neu berechnet, sodass die Datei immer dem
+    entspricht, was die Karte zeigt.
+  </p>
+  <h2>Was in der Datei steht</h2>
+  <ul>
+    <li>
+      Der vollständige Track der Route mit jedem Punkt der Straßengeometrie.
+    </li>
+    <li>Deine Zwischenstopps als benannte Wegpunkte.</li>
+    <li>
+      Getrennte Segmente, wo die Route sie hat, etwa bei einem importierten
+      Track, der in Teilen aufgezeichnet wurde.
+    </li>
+    <li>
+      Die Höhe, die die Seite bereits hat: aufgezeichnet in einer importierten
+      Datei oder aus dem Profil, das geladen wird, wenn du Höhe öffnest. Öffne
+      Höhe vor dem Download, um sie aufzunehmen.
+    </li>
+    <li>
+      Der Name der Route, den auch die Datei und der Track tragen; ohne Namen
+      sind es Start und Ziel.
+    </li>
+  </ul>
+  <h2>Eine andere Datei in GPX umwandeln</h2>
+  <p>
+    Nautavo importiert auch GPX-, FIT- und TCX-Dateien und kann so eine FIT-
+    oder TCX-Datei in GPX umwandeln. Wähle Importieren und dann die Datei. Eine
+    Strecke oder Route öffnet sich im Planer; eine Aktivität mit aufgezeichneten
+    Zeiten öffnet sich auf ihrer eigenen Seite, wo Als Route verwenden sie in
+    den Planer bringt. Exportiere sie dann als GPX. Aufgezeichnete Zeiten,
+    Herzfrequenz und andere Sensordaten kommen nicht in die exportierte Datei.
+  </p>
+  <h2>Die Datei auf einem Gerät oder in einer anderen App nutzen</h2>
+  <p>
+    Kopiere die Datei auf das GPS-Gerät oder öffne sie in der App, mit der du
+    navigierst. Open-Source-Apps wie OsmAnd und Organic Maps importieren
+    GPX-Dateien und funktionieren offline mit Karten, die du herunterlädst.
+    Nautavo selbst hat derzeit keinen Offline-Modus: Es läuft im Browser und
+    braucht eine Verbindung. Für ein GPS-Gerät oder eine Uhr, die Abbiegungen
+    ankündigt, exportiere stattdessen eine TCX- oder FIT-Strecke: derselbe Track
+    mit einem Streckenpunkt an jeder Abbiegung und an jedem Routenpunkt. Wähle
+    FIT für ein Gerät, das nur FIT-Strecken öffnet.
+  </p>
+  <p>
+    Um die Route in Nautavo zu behalten, wähle Speichern; um sie jemandem zu
+    senden, kopiere ihren Link. Die <a href="./help" data-page-link>Hilfe</a>
+    erklärt jeden Teil,
+    <a href="./plan-a-cycling-route" data-page-link
+      >So planst du eine Radroute</a
+    >
+    behandelt Wetter, Anstiege und Belag entlang einer Route, und
+    <a href="./komoot-alternative" data-page-link>Nautavo und Komoot</a> zeigt,
+    wie du Routen von Komoot mitbringst.
+  </p>
+  <h2>Häufige Fragen</h2>
+  <Faq questions={faq['de-DE']} />
+</article>

@@ -324,20 +324,22 @@ export const environments: Record<string, EnvironmentOptions> = {
               {
                 name: 'library',
                 test: /\/node_modules\/(?:react|react-dom|scheduler)\//,
-                priority: 30,
+                priority: 300,
               },
               // Those that others need before them.
               ...FIRST.map((name, index) => ({
                 name: (id: string, graph: Graph) =>
                   firstFile(id, graph) === name ? name : null,
                 tags: ['$initial' as const],
-                priority: 20 - index,
+                priority: 200 - index,
               })),
               // Each with all it needs that the ones before have not.
               ...Object.entries(PARTS).map(([name, part], index) => ({
                 name,
                 test: (id: string) => part.includes(id),
-                priority: 7 - index,
+                // Never below zero, however many the languages: a part would then
+                // take what the pages of text load too.
+                priority: 100 - index,
               })),
             ],
           },

@@ -1,0 +1,100 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="it-IT" id="gpx-it">
+  <h1>Come creare un file GPX</h1>
+  <p>
+    Un file GPX contiene un percorso come traccia e un elenco di punti con un
+    nome, e quasi tutti i dispositivi GPS, gli orologi e le app di navigazione
+    possono aprirlo. Questa guida mostra come creare un file GPX in Nautavo da
+    un percorso che pianifichi sulla mappa, e come usarlo dopo.
+  </p>
+  <h2>Cos'è un file GPX</h2>
+  <p>
+    GPX (GPS Exchange Format) è un formato di testo aperto. Il file di un
+    percorso contiene una traccia, la linea da seguire, fatta di tanti punti con
+    latitudine e longitudine, e dei waypoint, i luoghi con un nome lungo la
+    strada. Può contenere anche l'altitudine di ogni punto. Poiché il formato è
+    aperto, un file GPX creato in un'app si apre in un'altra.
+  </p>
+  <h2>Creare un file GPX in Nautavo</h2>
+  <ol>
+    <li>
+      Apri <a href="./plan" data-page-link>Nautavo</a> e inserisci la partenza e
+      la destinazione: un indirizzo, latitudine e longitudine, o un punto che
+      scegli sulla mappa.
+    </li>
+    <li>
+      Aggiungi tappe dove il percorso deve passare. Per fargli prendere un'altra
+      strada, trascina la sua linea; per cambiare l'ordine dei punti, trascinali
+      nell'elenco.
+    </li>
+    <li>
+      Controlla il percorso sulla mappa e nel riepilogo: la distanza, il tempo
+      alla tua velocità media e le strade che usa.
+    </li>
+    <li>
+      Scegli Esporta, seleziona GPX in File del percorso e scarica il file. Sul
+      telefono, il menu di condivisione può inviarlo direttamente a un'altra
+      app.
+    </li>
+  </ol>
+  <p>
+    Il percorso viene ricalcolato dopo ogni modifica, quindi il file corrisponde
+    sempre a ciò che mostra la mappa.
+  </p>
+  <h2>Cosa contiene il file</h2>
+  <ul>
+    <li>
+      La traccia completa del percorso, con ogni punto della geometria stradale.
+    </li>
+    <li>Le tue tappe, come waypoint con un nome.</li>
+    <li>
+      Segmenti separati dove il percorso ne ha, come una traccia importata
+      registrata in più parti.
+    </li>
+    <li>
+      L'altitudine che la pagina ha già: registrata in un file importato, o il
+      profilo caricato quando apri Altitudine. Apri Altitudine prima di
+      scaricare per includerla.
+    </li>
+    <li>
+      Il nome del percorso, che dà il nome al file e alla traccia; se manca, si
+      usano la partenza e la destinazione.
+    </li>
+  </ul>
+  <h2>Trasformare un altro file in GPX</h2>
+  <p>
+    Nautavo importa anche file GPX, FIT e TCX, quindi può trasformare un file
+    FIT o TCX in GPX. Scegli Importa e seleziona il file. Un percorso si apre
+    nel pianificatore; un'attività con orari registrati si apre in una pagina
+    tutta sua, dove Usa come percorso la porta nel pianificatore. Poi esportalo
+    in GPX. Gli orari registrati, la frequenza cardiaca e gli altri dati dei
+    sensori restano fuori dal file esportato.
+  </p>
+  <h2>Usare il file su un dispositivo o in un'altra app</h2>
+  <p>
+    Copia il file sul dispositivo GPS, o aprilo nell'app con cui navighi. App
+    open source come OsmAnd e Organic Maps importano file GPX e funzionano
+    offline con le mappe che scarichi. Nautavo oggi non ha una modalità offline:
+    funziona nel browser e ha bisogno di una connessione. Per un dispositivo GPS
+    o un orologio che annuncia le svolte, esporta invece un percorso TCX o FIT:
+    la stessa traccia con un punto di avviso a ogni svolta e a ogni punto del
+    percorso. Scegli FIT per un dispositivo che apre solo percorsi FIT.
+  </p>
+  <p>
+    Per conservare il percorso in Nautavo, scegli Salva; per inviarlo a
+    qualcuno, copia il suo link. La <a href="./help" data-page-link>guida</a>
+    dice come usare ogni parte,
+    <a href="./plan-a-cycling-route" data-page-link
+      >come pianificare un percorso in bici</a
+    >
+    tratta il meteo, le salite e il fondo lungo un percorso, e
+    <a href="./komoot-alternative" data-page-link>Nautavo e Komoot</a> mostra
+    come portare i percorsi da Komoot.
+  </p>
+  <h2>Domande frequenti</h2>
+  <Faq questions={faq['it-IT']} />
+</article>
