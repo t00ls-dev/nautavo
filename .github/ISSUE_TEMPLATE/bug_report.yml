@@ -65,6 +65,16 @@ body:
         - English (US)
         - Português (Brasil)
         - Español
+        - Français
+        - Deutsch
+        - Italiano
+        - Nederlands
+        - 日本語
+        - 简体中文
+        - 繁體中文
+        - ไทย
+        - Русский
+        - 한국어
         - Bahasa Indonesia
     validations:
       required: true

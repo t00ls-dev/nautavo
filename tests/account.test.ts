@@ -332,6 +332,221 @@ describe('account routes', () => {
     },
     {
       why: 'sign-in',
+      language: 'fr-FR',
+      subject: '012345 est votre code de vérification Nautavo',
+      purpose:
+        'Votre code de vérification pour vous connecter à Nautavo\u00a0:',
+      lead: "Saisissez ce code sur l'écran de connexion de Nautavo.",
+      expiry: "Il expire dans 10 minutes et ne sert qu'une fois.",
+      share: 'Ne partagez pas ce code.',
+      ignore: "Si vous ne l'avez pas demandé, ignorez cet e-mail.",
+    },
+    {
+      why: 'deletion',
+      language: 'fr-FR',
+      subject:
+        '012345 est votre code de vérification pour supprimer votre compte Nautavo',
+      purpose:
+        'Votre code de vérification pour supprimer votre compte Nautavo\u00a0:',
+      lead: "Saisissez ce code dans Nautavo. Le compte n'est supprimé qu'à la dernière étape.",
+      expiry: "Il expire dans 10 minutes et ne sert qu'une fois.",
+      share: 'Ne partagez pas ce code.',
+      ignore:
+        "Si vous ne l'avez pas demandé, ignorez cet e-mail\u00a0: votre compte reste tel quel.",
+    },
+    {
+      why: 'sign-in',
+      language: 'de-DE',
+      subject: '012345 ist dein Bestätigungscode für Nautavo',
+      purpose: 'Dein Bestätigungscode für die Anmeldung bei Nautavo:',
+      lead: 'Gib diesen Code auf dem Anmeldebildschirm von Nautavo ein.',
+      expiry: 'Er läuft in 10 Minuten ab und gilt nur einmal.',
+      share: 'Gib diesen Code nicht weiter.',
+      ignore: 'Wenn du ihn nicht angefordert hast, ignoriere diese E-Mail.',
+    },
+    {
+      why: 'deletion',
+      language: 'de-DE',
+      subject:
+        '012345 ist dein Bestätigungscode zum Löschen deines Nautavo-Kontos',
+      purpose: 'Dein Bestätigungscode zum Löschen deines Nautavo-Kontos:',
+      lead: 'Gib diesen Code in Nautavo ein. Das Konto wird erst im letzten Schritt gelöscht.',
+      expiry: 'Er läuft in 10 Minuten ab und gilt nur einmal.',
+      share: 'Gib diesen Code nicht weiter.',
+      ignore:
+        'Wenn du ihn nicht angefordert hast, ignoriere diese E-Mail: Dein Konto bleibt, wie es ist.',
+    },
+    {
+      why: 'sign-in',
+      language: 'it-IT',
+      subject: '012345 è il tuo codice di verifica Nautavo',
+      purpose: 'Il tuo codice di verifica per accedere a Nautavo:',
+      lead: 'Inserisci questo codice nella schermata di accesso di Nautavo.',
+      expiry: 'Scade tra 10 minuti e si può usare una sola volta.',
+      share: 'Non condividere questo codice.',
+      ignore: "Se non l'hai richiesto, ignora questa e-mail.",
+    },
+    {
+      why: 'deletion',
+      language: 'it-IT',
+      subject:
+        '012345 è il tuo codice di verifica per eliminare il tuo account Nautavo',
+      purpose:
+        'Il tuo codice di verifica per eliminare il tuo account Nautavo:',
+      lead: "Inserisci questo codice in Nautavo. L'account viene eliminato solo nell'ultimo passaggio.",
+      expiry: 'Scade tra 10 minuti e si può usare una sola volta.',
+      share: 'Non condividere questo codice.',
+      ignore:
+        "Se non l'hai richiesto, ignora questa e-mail: il tuo account resta com'è.",
+    },
+    {
+      why: 'sign-in',
+      language: 'nl-NL',
+      subject: '012345 is je verificatiecode voor Nautavo',
+      purpose: 'Je verificatiecode om in te loggen bij Nautavo:',
+      lead: 'Voer deze code in op het inlogscherm van Nautavo.',
+      expiry: 'Hij verloopt over 10 minuten en werkt maar één keer.',
+      share: 'Deel deze code niet.',
+      ignore: 'Heb je hem niet aangevraagd, negeer deze e-mail dan.',
+    },
+    {
+      why: 'deletion',
+      language: 'nl-NL',
+      subject:
+        '012345 is je verificatiecode om je Nautavo-account te verwijderen',
+      purpose: 'Je verificatiecode om je Nautavo-account te verwijderen:',
+      lead: 'Voer deze code in Nautavo in. Het account wordt pas bij de laatste stap verwijderd.',
+      expiry: 'Hij verloopt over 10 minuten en werkt maar één keer.',
+      share: 'Deel deze code niet.',
+      ignore:
+        'Heb je hem niet aangevraagd, negeer deze e-mail dan: je account blijft zoals het is.',
+    },
+    {
+      why: 'sign-in',
+      language: 'ja-JP',
+      subject: '012345 はNautavoの確認コードです',
+      purpose: 'Nautavoにログインするための確認コード：',
+      lead: 'このコードをNautavoのログイン画面に入力してください。',
+      expiry: '有効期間は10分で、1回だけ使えます。',
+      share: 'このコードを他人に教えないでください。',
+      ignore: '心当たりがない場合は、このメールを無視してください。',
+    },
+    {
+      why: 'deletion',
+      language: 'ja-JP',
+      subject: '012345 はNautavoアカウントを削除するための確認コードです',
+      purpose: 'Nautavoアカウントを削除するための確認コード：',
+      lead: 'このコードをNautavoに入力してください。アカウントは最後の手順で初めて削除されます。',
+      expiry: '有効期間は10分で、1回だけ使えます。',
+      share: 'このコードを他人に教えないでください。',
+      ignore:
+        '心当たりがない場合は、このメールを無視してください。アカウントはそのまま残ります。',
+    },
+    {
+      why: 'sign-in',
+      language: 'zh-Hans',
+      subject: '012345 是你的 Nautavo 验证码',
+      purpose: '用于登录 Nautavo 的验证码：',
+      lead: '请在 Nautavo 的登录界面输入此验证码。',
+      expiry: '验证码 10 分钟内有效，只能使用一次。',
+      share: '请勿将此验证码告诉他人。',
+      ignore: '如果不是你本人请求的，请忽略此邮件。',
+    },
+    {
+      why: 'deletion',
+      language: 'zh-Hans',
+      subject: '012345 是用于删除 Nautavo 账户的验证码',
+      purpose: '用于删除 Nautavo 账户的验证码：',
+      lead: '请在 Nautavo 中输入此验证码。只有完成最后一步，账户才会被删除。',
+      expiry: '验证码 10 分钟内有效，只能使用一次。',
+      share: '请勿将此验证码告诉他人。',
+      ignore: '如果不是你本人请求的，请忽略此邮件，你的账户不会有任何变化。',
+    },
+    {
+      why: 'sign-in',
+      language: 'zh-Hant',
+      subject: '012345 是你的 Nautavo 驗證碼',
+      purpose: '用於登入 Nautavo 的驗證碼：',
+      lead: '請在 Nautavo 的登入畫面輸入此驗證碼。',
+      expiry: '驗證碼 10 分鐘內有效，只能使用一次。',
+      share: '請勿將此驗證碼告訴他人。',
+      ignore: '如果不是你本人要求的，請忽略此郵件。',
+    },
+    {
+      why: 'deletion',
+      language: 'zh-Hant',
+      subject: '012345 是用於刪除 Nautavo 帳號的驗證碼',
+      purpose: '用於刪除 Nautavo 帳號的驗證碼：',
+      lead: '請在 Nautavo 中輸入此驗證碼。只有完成最後一步，帳號才會被刪除。',
+      expiry: '驗證碼 10 分鐘內有效，只能使用一次。',
+      share: '請勿將此驗證碼告訴他人。',
+      ignore: '如果不是你本人要求的，請忽略此郵件，你的帳號不會有任何變化。',
+    },
+    {
+      why: 'sign-in',
+      language: 'th-TH',
+      subject: '012345 คือรหัส Nautavo ของคุณ',
+      purpose: 'รหัสสำหรับเข้าสู่ระบบ Nautavo:',
+      lead: 'ป้อนรหัสนี้ในหน้าเข้าสู่ระบบของ Nautavo',
+      expiry: 'รหัสใช้ได้ 10 นาทีและใช้ได้ครั้งเดียว',
+      share: 'อย่าบอกรหัสนี้กับผู้อื่น',
+      ignore: 'หากคุณไม่ได้ขอรหัสนี้ ไม่ต้องสนใจอีเมลฉบับนี้',
+    },
+    {
+      why: 'deletion',
+      language: 'th-TH',
+      subject: '012345 คือรหัสสำหรับลบบัญชี Nautavo ของคุณ',
+      purpose: 'รหัสสำหรับลบบัญชี Nautavo ของคุณ:',
+      lead: 'ป้อนรหัสนี้ใน Nautavo บัญชีจะถูกลบเมื่อถึงขั้นตอนสุดท้ายเท่านั้น',
+      expiry: 'รหัสใช้ได้ 10 นาทีและใช้ได้ครั้งเดียว',
+      share: 'อย่าบอกรหัสนี้กับผู้อื่น',
+      ignore: 'หากคุณไม่ได้ขอรหัสนี้ ไม่ต้องสนใจอีเมลฉบับนี้ บัญชีของคุณจะยังคงเดิม',
+    },
+    {
+      why: 'sign-in',
+      language: 'ru-RU',
+      subject: '012345: ваш код для Nautavo',
+      purpose: 'Код для входа в Nautavo:',
+      lead: 'Введите этот код на экране входа в Nautavo.',
+      expiry: 'Код действует 10 минут и подходит только один раз.',
+      share: 'Никому не сообщайте этот код.',
+      ignore:
+        'Если вы его не запрашивали, просто не обращайте внимания на это письмо.',
+    },
+    {
+      why: 'deletion',
+      language: 'ru-RU',
+      subject: '012345: код для удаления аккаунта Nautavo',
+      purpose: 'Код для удаления вашего аккаунта Nautavo:',
+      lead: 'Введите этот код в Nautavo. Аккаунт будет удалён только на последнем шаге.',
+      expiry: 'Код действует 10 минут и подходит только один раз.',
+      share: 'Никому не сообщайте этот код.',
+      ignore:
+        'Если вы его не запрашивали, просто не обращайте внимания на это письмо: с аккаунтом ничего не произойдёт.',
+    },
+    {
+      why: 'sign-in',
+      language: 'ko-KR',
+      subject: '012345: Nautavo 코드',
+      purpose: 'Nautavo에 로그인하기 위한 코드:',
+      lead: 'Nautavo 로그인 화면에 이 코드를 입력하세요.',
+      expiry: '코드는 10분 동안 유효하며 한 번만 사용할 수 있습니다.',
+      share: '이 코드를 다른 사람에게 알려 주지 마세요.',
+      ignore: '요청하지 않았다면 이 이메일을 무시하세요.',
+    },
+    {
+      why: 'deletion',
+      language: 'ko-KR',
+      subject: '012345: Nautavo 계정 삭제 코드',
+      purpose: 'Nautavo 계정을 삭제하기 위한 코드:',
+      lead: 'Nautavo에 이 코드를 입력하세요. 계정은 마지막 단계에서만 삭제됩니다.',
+      expiry: '코드는 10분 동안 유효하며 한 번만 사용할 수 있습니다.',
+      share: '이 코드를 다른 사람에게 알려 주지 마세요.',
+      ignore:
+        '요청하지 않았다면 이 이메일을 무시하세요. 계정은 그대로 유지됩니다.',
+    },
+    {
+      why: 'sign-in',
       language: 'id-ID',
       subject: '012345 adalah kode verifikasi Nautavo Anda',
       purpose: 'Kode verifikasi untuk masuk ke Nautavo:',
@@ -356,17 +571,20 @@ describe('account routes', () => {
     'give the six digits alone in both parts of the $why email, in $language',
     async ({ why, language, subject, purpose, ...says }) => {
       const { subject: line, text, html } = await emailOf(why, language);
+      // No space after a full-width stop.
+      const together = (...said: string[]) =>
+        said.join(' ').replaceAll('。 ', '。');
       expect(line).toBe(subject);
       // The plain text: what the code is for, then the code on its own line.
       expect(text).toBe(
-        `${purpose}\n\n012345\n\n${says.expiry}\n${says.share} ${says.ignore}\n`,
+        `${purpose}\n\n012345\n\n${says.expiry}\n${together(says.share, says.ignore)}\n`,
       );
       // The HTML: once, whole and alone in its element.
       expect(html.split('012345')).toHaveLength(2);
       expect(html).toMatch(/<p class="n-code"[^>]*>012345<\/p>/);
       for (const words of Object.values(says)) expect(html).toContain(words);
       // The preview text starts with the hidden line, which has no code.
-      const hidden = `overflow:hidden">${says.expiry} ${says.lead}</div>`;
+      const hidden = `overflow:hidden">${together(says.expiry, says.lead)}</div>`;
       expect(html).toContain(hidden);
       expect(html.indexOf(hidden)).toBeLessThan(html.indexOf('012345'));
     },

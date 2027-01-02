@@ -1,0 +1,186 @@
+---
+import Faq from '../../components/Faq.astro';
+import { faq } from './faq';
+---
+
+<article lang="zh-Hans" id="compare-zh-hans">
+  <h1>路线规划工具对比</h1>
+  <p>
+    Nautavo、Komoot、Strava、Ride with GPS 和 Plotaroute
+    都能在地图上规划路线，但各自的侧重点不同。Nautavo
+    专为规划而设计：它在浏览器中运行，显示你经过每个地点时的天气，并以 GPX、TCX
+    和 FIT
+    文件或打印小册子的形式提供路线。下表比较了这五种工具，后面的各节说明了各自适合的情况。如需了解如何使用
+    Nautavo，请看<a href="./help" data-page-link>帮助</a>。
+  </p>
+  <h2>对比表</h2>
+  <div
+    class="compare-table"
+    tabindex="0"
+    role="region"
+    aria-label="路线规划工具对比"
+  >
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">功能</th>
+          <th scope="col">Nautavo</th>
+          <th scope="col">Komoot</th>
+          <th scope="col">Strava</th>
+          <th scope="col">Ride with GPS</th>
+          <th scope="col">Plotaroute</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">沿途天气</th>
+          <td>你经过每个地点时的预报</td>
+          <td>有</td>
+          <td></td>
+          <td>风力预报和预警</td>
+          <td>单个地点的预报</td>
+        </tr>
+        <tr>
+          <th scope="row">文件导出</th>
+          <td>完整的 GPX 轨迹，以及在可用时带转弯提示的 TCX 和 FIT 路线</td>
+          <td>GPX</td>
+          <td>GPX、TCX</td>
+          <td>GPX、TCX 和 FIT 路线、KML、CSV</td>
+          <td>GPX、TCX、KML</td>
+        </tr>
+        <tr>
+          <th scope="row">打印</th>
+          <td>PDF 小册子，含地图，以及可用时的剖面图、转弯和天气</td>
+          <td></td>
+          <td></td>
+          <td>PDF 地图和路书</td>
+          <td>路线指南</td>
+        </tr>
+        <tr>
+          <th scope="row">运行平台</th>
+          <td>任何网页浏览器，无需安装</td>
+          <td>应用和网站</td>
+          <td>应用和网站</td>
+          <td>应用和网站</td>
+          <td>网站和手机应用</td>
+        </tr>
+        <tr>
+          <th scope="row">文件导入</th>
+          <td>GPX、FIT、TCX，可按你的要求与道路对齐</td>
+          <td>GPX、FIT、TCX</td>
+          <td>GPX</td>
+          <td>GPX、FIT、TCX、KML、KMZ</td>
+          <td>GPX、FIT、TCX、KML</td>
+        </tr>
+        <tr>
+          <th scope="row">道路详情</th>
+          <td>路面、桥梁、隧道、渡轮和收费站</td>
+          <td>道路类型和路面类型</td>
+          <td>可偏好铺装路面或土路</td>
+          <td>路面类型</td>
+          <td>道路路面</td>
+        </tr>
+        <tr>
+          <th scope="row">海拔剖面图</th>
+          <td>有，含爬坡</td>
+          <td>有</td>
+          <td></td>
+          <td>有</td>
+          <td>有</td>
+        </tr>
+        <tr>
+          <th scope="row">路线规划</th>
+          <td>沿道路规划，可优先走主要道路并避开未铺装道路</td>
+          <td>按运动类型</td>
+          <td>按运动类型，铺装路面或土路</td>
+          <td>面向骑行，按路面类型</td>
+          <td>步行、跑步和骑行</td>
+        </tr>
+        <tr>
+          <th scope="row">语音导航</th>
+          <td>实验性，在浏览器中</td>
+          <td>有</td>
+          <td>跑步、步行和徒步</td>
+          <td>有</td>
+          <td>有，测试版</td>
+        </tr>
+        <tr>
+          <th scope="row">离线地图</th>
+          <td>无</td>
+          <td>有</td>
+          <td>离线路线</td>
+          <td>有</td>
+          <td></td>
+        </tr>
+        <tr>
+          <th scope="row">社区</th>
+          <td>无</td>
+          <td>Highlights</td>
+          <td>Segments、社区路线</td>
+          <td>俱乐部、路线库</td>
+          <td>俱乐部、论坛、公开路线</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Nautavo 的突出之处</h2>
+  <ul>
+    <li>根据出发时间和你设置的平均速度，显示你经过每个地点时的天气。</li>
+    <li>
+      GPX 格式的完整轨迹，以及在每个转弯处带有路线提示点的 TCX 和 FIT 路线。
+    </li>
+    <li>可打印的 PDF 小册子，含地图、剖面图、逐步指示和天气。</li>
+    <li>无需安装：在任何手机或电脑的浏览器中运行。</li>
+    <li>导入 GPX、FIT 和 TCX，并可按你的要求将导入的轨迹与道路对齐。</li>
+    <li>路线的路面，以及沿途的桥梁、隧道、渡轮、收费站和边境口岸。</li>
+    <li>回放已记录的活动，包括速度、心率、踏频和功率。</li>
+    <li>通过链接分享路线。</li>
+  </ul>
+  <p>
+    它没有离线地图和社区，导航也是实验性的。请看<a
+      href="./komoot-alternative"
+      data-page-link
+      >Nautavo 与 Komoot 的并排比较</a
+    >。
+  </p>
+  <h2>Komoot</h2>
+  <p>
+    适用于 iOS 和 Android
+    的户外应用，并有用于规划的网站。它按运动类型规划，显示道路类型和路面类型、海拔剖面图和沿途天气，并提供带离线地图的语音导航。其社区会分享
+    Highlights。它可导入 GPX、FIT 和 TCX，并导出 GPX，但只包含路线的线条。
+  </p>
+  <h2>Strava</h2>
+  <p>
+    训练和社交平台，网站和应用中都有路线规划工具。该工具按运动类型规划，可选择热门或直接的路径，可偏好铺装路面或土路，并显示热力图和
+    Segments。它可用 GPX 文件创建路线，并导出 GPX 和
+    TCX。逐步语音导航适用于跑步、步行和徒步，路线可保存供离线使用。
+  </p>
+  <h2>Ride with GPS 和 Plotaroute</h2>
+  <p>
+    Ride with GPS
+    专为骑行打造。其规划工具会显示路面类型和海拔剖面图，生成路书，打印 PDF
+    地图，并导出 TCX 和 FIT 路线。其应用有语音导航和离线地图，Route Conditions
+    会显示路线的风力预报和天气预警。俱乐部可共享路线库。
+  </p>
+  <p>
+    Plotaroute
+    是用于步行、跑步和骑行路线的网站，有许多编辑工具、道路路面、海拔统计和可打印的路线指南。其手机应用可沿路线行进，语音导航为测试版；其俱乐部和论坛会分享公开路线。
+  </p>
+  <h2>如何选择</h2>
+  <ul>
+    <li>
+      想在浏览器中规划，查看沿途的天气、海拔、路面和桥隧渡口，并以文件、打印件或链接的形式带走：Nautavo。
+    </li>
+    <li>想在手机上使用语音和离线地图导航：Komoot 或 Ride with GPS。</li>
+    <li>想进行训练并关注社交动态：Strava。</li>
+    <li>想在网站上使用多种路线编辑工具：Plotaroute。</li>
+  </ul>
+  <h2>我们如何比较</h2>
+  <p>
+    每项功能均于 2026 年 12
+    月在各服务的官方网站和帮助页面上核对。功能会有变化，选择前请查看相应服务。本对比由
+    Nautavo 撰写。
+  </p>
+  <h2>常见问题</h2>
+  <Faq questions={faq['zh-Hans']} />
+</article>

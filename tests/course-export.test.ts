@@ -305,7 +305,7 @@ describe('names cut for a device', () => {
       'Zwischenstop 12',
       'Tussenstop 2',
       'Singgahan 2',
-      'จุดแ 2',
+      'จุด 2',
     ]);
   });
 
@@ -393,4 +393,37 @@ describe('encodeFit', () => {
     // "Aça" is 4 bytes: the "í" would not leave room for the zero.
     expect(read.name).toBe('Aça');
   });
+});
+
+it('composes decomposed Hangul before it cuts a name', () => {
+  // Each syllable is three code points and one once composed.
+  const course = '한'.repeat(20).normalize('NFD');
+  const line = route([]);
+  const tcx = xml(generateTcx(line, course, [], { speedKmh: 20 }));
+  expect(tcx.querySelector('Course > Name')!.textContent).toBe('한'.repeat(15));
+  expect(
+    readTrackFile(generateFit(line, course, [], { speedKmh: 20 })).name,
+  ).toBe('한'.repeat(20));
+  // Room for one syllable and the zero, not for two.
+  expect(
+    readTrackFile(
+      encodeFit([
+        { global: 31, fields: [[5, 'string', '한글'.normalize('NFD'), 6]] },
+        {
+          global: 20,
+          fields: [
+            [0, 'sint32', 0],
+            [1, 'sint32', 0],
+          ],
+        },
+        {
+          global: 20,
+          fields: [
+            [0, 'sint32', 1000],
+            [1, 'sint32', 0],
+          ],
+        },
+      ]),
+    ).name,
+  ).toBe('한');
 });

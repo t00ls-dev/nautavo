@@ -9,7 +9,13 @@ import { iconControl, type IconName } from './icons';
 import { PREFERENCE, readPreference, writePreference } from './preferences';
 import { speedFromKmh } from './travel-time';
 import { distanceUnits, temperatureUnits } from './unit-preferences';
-import { elevationLabel, MISSING, speedLabel, withUnit } from './units';
+import {
+  elevationLabel,
+  MISSING,
+  speedLabel,
+  withUnit,
+  unitName,
+} from './units';
 
 /**
  * The data page of the activity replay (#156), as bike computers show a
@@ -129,6 +135,28 @@ export function peakLabel(peak: Peak, locale: string): string {
   return withUnit(valueLabel(peak.kind, peak.value, locale), unitOf(peak.kind));
 }
 
+/**
+ * A time of day as its field shows it: the number, and AM or PM apart, before
+ * it where the language writes it there.
+ */
+export function clockReading(time: number, locale: string) {
+  const parts = new Intl.DateTimeFormat(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).formatToParts(time);
+  const period = parts.findIndex((part) => part.type === 'dayPeriod');
+  return {
+    number: parts
+      .filter((_, i) => i !== period)
+      .map((part) => part.value)
+      .join('')
+      .trim(),
+    period: parts[period]?.value ?? '',
+    periodFirst:
+      period >= 0 && period < parts.findIndex((part) => part.type === 'hour'),
+  };
+}
+
 export function activityValues(locale: () => string, onChange: () => void) {
   const page = $('nav-activity'),
     button = $<HTMLButtonElement>('nav-values'),
@@ -178,7 +206,7 @@ export function activityValues(locale: () => string, onChange: () => void) {
         reading.className = 'nav-activity-reading';
         reading.append(
           text('b', MISSING),
-          text('small', k.field === 'clock' ? '' : unitOf(k.field)),
+          text('small', k.field === 'clock' ? '' : unitName(unitOf(k.field))),
         );
         cell.append(text('span', k.short, 'nav-activity-label'), reading);
         cells.set(k.field, cell);
@@ -221,30 +249,30 @@ export function activityValues(locale: () => string, onChange: () => void) {
       cell.hidden = hidden.has(field);
       if (cell.hidden) continue;
       shownCells.push(cell);
-      let shown: string, label: string;
+      let shown: string,
+        label: string,
+        labelFirst = false;
       if (field === 'clock') {
         // AM or PM is the unit, so the time fits its column.
-        const parts = new Intl.DateTimeFormat(locale(), {
-          hour: '2-digit',
-          minute: '2-digit',
-        }).formatToParts(time);
-        label = parts.find((part) => part.type === 'dayPeriod')?.value ?? '';
-        shown = parts
-          .filter((part) => part.type !== 'dayPeriod')
-          .map((part) => part.value)
-          .join('')
-          .trim();
+        ({
+          number: shown,
+          period: label,
+          periodFirst: labelFirst,
+        } = clockReading(time, locale()));
       } else {
         const raw = values[field];
         shown = raw === undefined ? MISSING : valueLabel(field, raw, locale());
         // A value not known yet, such as the grade over the first 50 m,
         // shows the hyphen alone.
-        label = shown === MISSING ? '' : unitOf(field);
+        label = shown === MISSING ? '' : unitName(unitOf(field));
       }
       const unit = cell.querySelector('small');
       if (unit && unit.textContent !== label) unit.textContent = label;
       const number = cell.querySelector('b')!;
       if (number.textContent !== shown) number.textContent = shown;
+      // The language may change with the fields standing.
+      if (unit && (unit.nextElementSibling === number) !== labelFirst)
+        number[labelFirst ? 'before' : 'after'](unit);
     }
     // As few lines as the width allows (a field needs about 80 px, four at
     // most), the fields shared evenly among them.

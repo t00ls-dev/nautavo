@@ -85,7 +85,7 @@ import {
   type Peak,
   type Stop,
 } from './activity';
-import { distanceLabel, durationLabel, MISSING } from './units';
+import { distanceLabel, durationLabel, MISSING, unitName } from './units';
 import { distanceUnits } from './unit-preferences';
 import { activityValues, PEAK_ICONS, peakLabel } from './activity-values';
 import { track } from './analytics';
@@ -828,7 +828,7 @@ export function setupNavigation(deps: {
     const value = String(
       Math.round(speedFromKmh(metersPerSecond * 3.6, units())),
     );
-    const unit = imperial ? 'mph' : 'km/h';
+    const unit = unitName(imperial ? 'mph' : 'km/h');
     if (badge.dataset.value !== value || badge.dataset.unit !== unit) {
       badge.dataset.value = value;
       badge.dataset.unit = unit;

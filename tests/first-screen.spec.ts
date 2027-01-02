@@ -54,6 +54,55 @@ const WORDS = {
     ],
     saved: ['Nautavo: Guardados', 'Guardados'],
   },
+  'fr-FR': {
+    plan: [
+      "Nautavo: Planificateur d'itinéraires et export GPX",
+      'Planifier un itinéraire',
+    ],
+    saved: ['Nautavo: Enregistrés', 'Enregistrés'],
+  },
+  'de-DE': {
+    plan: ['Nautavo: Routenplaner und GPX-Export', 'Route planen'],
+    saved: ['Nautavo: Gespeichert', 'Gespeichert'],
+  },
+  'it-IT': {
+    plan: [
+      'Nautavo: Pianificatore di percorsi ed esportazione GPX',
+      'Pianifica un percorso',
+    ],
+    saved: ['Nautavo: Salvati', 'Salvati'],
+  },
+  'nl-NL': {
+    plan: ['Nautavo: Routeplanner en GPX-export', 'Route plannen'],
+    saved: ['Nautavo: Opgeslagen', 'Opgeslagen'],
+  },
+  'ja-JP': {
+    plan: ['Nautavo: ルート計画とGPXエクスポート', 'ルートを計画'],
+    saved: ['Nautavo: 保存済み', '保存済み'],
+  },
+  'zh-Hans': {
+    plan: ['Nautavo: 路线规划与 GPX 导出', '规划路线'],
+    saved: ['Nautavo: 已保存', '已保存'],
+  },
+  'zh-Hant': {
+    plan: ['Nautavo: 路線規劃與 GPX 匯出', '規劃路線'],
+    saved: ['Nautavo: 已儲存', '已儲存'],
+  },
+  'th-TH': {
+    plan: ['Nautavo: วางแผนเส้นทางและส่งออก GPX', 'วางแผนเส้นทาง'],
+    saved: ['Nautavo: ที่บันทึกไว้', 'ที่บันทึกไว้'],
+  },
+  'ru-RU': {
+    plan: [
+      'Nautavo: Планировщик маршрутов и экспорт GPX',
+      'Спланировать маршрут',
+    ],
+    saved: ['Nautavo: Сохранённое', 'Сохранённое'],
+  },
+  'ko-KR': {
+    plan: ['Nautavo: 경로 플래너 및 GPX 내보내기', '경로 계획하기'],
+    saved: ['Nautavo: 저장됨', '저장됨'],
+  },
   'id-ID': {
     plan: ['Nautavo: Perencana Rute & Ekspor GPX', 'Rencanakan rute'],
     saved: ['Nautavo: Tersimpan', 'Tersimpan'],
@@ -132,6 +181,17 @@ const titleSeen = (page: Page) =>
       (window as unknown as { seen: { titles: string[]; moves: number } }).seen,
   );
 
+// A partial repaint that cuts across a point number can change the color
+// of its edge in Chromium. Rasterize whole tiles for both pictures.
+const pictureTest = test.extend({
+  launchOptions: async ({ launchOptions }, use) => {
+    await use({
+      ...launchOptions,
+      args: [...(launchOptions.args ?? []), '--disable-partial-raster'],
+    });
+  },
+});
+
 for (const { how, language, locale, query, kept } of [
   { how: 'by default', language: 'en-US', locale: 'en-US', query: '' },
   {
@@ -143,6 +203,66 @@ for (const { how, language, locale, query, kept } of [
   { how: 'of the device', language: 'pt-BR', locale: 'pt-BR', query: '' },
   { how: 'of its address', language: 'es', locale: 'en-US', query: '?lang=es' },
   { how: 'of the device', language: 'es', locale: 'es-MX', query: '' },
+  {
+    how: 'of its address',
+    language: 'fr-FR',
+    locale: 'en-US',
+    query: '?lang=fr-FR',
+  },
+  {
+    how: 'of its address',
+    language: 'de-DE',
+    locale: 'en-US',
+    query: '?lang=de-DE',
+  },
+  {
+    how: 'of its address',
+    language: 'it-IT',
+    locale: 'en-US',
+    query: '?lang=it-IT',
+  },
+  {
+    how: 'of its address',
+    language: 'nl-NL',
+    locale: 'en-US',
+    query: '?lang=nl-NL',
+  },
+  {
+    how: 'of its address',
+    language: 'ja-JP',
+    locale: 'en-US',
+    query: '?lang=ja-JP',
+  },
+  {
+    how: 'of its address',
+    language: 'zh-Hans',
+    locale: 'en-US',
+    query: '?lang=zh-Hans',
+  },
+  {
+    how: 'of its address',
+    language: 'zh-Hant',
+    locale: 'en-US',
+    query: '?lang=zh-Hant',
+  },
+  {
+    how: 'of its address',
+    language: 'th-TH',
+    locale: 'en-US',
+    query: '?lang=th-TH',
+  },
+  {
+    how: 'of its address',
+    language: 'ru-RU',
+    locale: 'en-US',
+    query: '?lang=ru-RU',
+  },
+  {
+    how: 'of its address',
+    language: 'ko-KR',
+    locale: 'en-US',
+    query: '?lang=ko-KR',
+  },
   {
     how: 'of its address',
     language: 'id-ID',
@@ -164,9 +284,8 @@ for (const { how, language, locale, query, kept } of [
     for (const size of [PHONE, COMPUTER])
       test.describe(() => {
         test.use({ locale });
-        test(`${area} shows its title in the language ${how} (${language}) before React, which changes nothing of it, at ${size.width} px`, async ({
-          page,
-        }) => {
+        const what = `${area} shows its title in the language ${how} (${language}) before React, which changes nothing of it, at ${size.width} px`;
+        pictureTest(what, async ({ page }) => {
           const errors = errorsOf(page);
           const [title, heading] = WORDS[language][area];
           await page.setViewportSize(size);

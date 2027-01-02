@@ -17,13 +17,16 @@ export function languageControls(
 ): LanguageControl[] {
   /** A language, or the word itself, in a name, as "Read in Portuguese". */
   const LANGUAGE =
-    /(^|[^\p{L}])(english|ingl[eê]s|portuguese|portugu[eê]s|spanish|español|espanhol|indonesian|indonesia|indonésio|indonesio|indonésien|indonesisch|indonesiano|bahasa|languages?|idiomas?)(?!\p{L})/iu;
+    /(^|[^\p{L}])(english|englisch|engels|anglais|ingl[eê]s|inglese|portuguese|portugu[eê]s|spanish|español|espanhol|chinese|chin[eê]s|chino|chinois|chinesisch|cinese|chinees|russian|russo|ruso|russe|russisch|thai|tailand[eê]s|tailand[eé]s|thaï|thailändisch|thailandese|thais|japanese|japon[eê]s|japonais|japanisch|giapponese|japans|french|français|francés|francês|german|deutsch|alem[aáã]n|alemão|italian|italiano|italien|lingu[ae]|dutch|nederlands|neerland[eê]s|holand[eê]s|néerlandais|olandese|taal|talen|sprachen?|langues?|korean|coreano|coréen|koreanisch|koreaans|корейск|indonesian|indonesia|indonésio|indonesio|indonésien|indonesisch|indonesiano|bahasa|languages?|idiomas?)(?!\p{L})|한국어|언어|русск|язык|ไทย|ภาษา|日本語|言語|中文|语言|語言/iu;
   /** Its code, only as the whole name, alone or as "PT / EN". */
   const CODE =
-    /^(en|pt|es|id)(-[a-z]{2})?(\s*[/|·-]\s*(en|pt|es|id)(-[a-z]{2})?)*$/i;
+    /^(en|pt|es|fr|de|it|nl|ja|zh|th|ru|ko|id)(-[a-z]{2}|-han[st])?(\s*[/|·-]\s*(en|pt|es|fr|de|it|nl|ja|zh|th|ru|ko|id)(-[a-z]{2}|-han[st])?)*$/i;
   const text = (e: Element) => (e.textContent ?? '').trim();
+  /** The language of a code, with the script of Chinese, which has two. */
+  const spoken = (code: string) =>
+    /^(zh-han[st]|[a-z]{2})/.exec(code.toLowerCase())?.[1] ?? code;
   const speaks = (e: Element) =>
-    (e.closest('[lang]')?.getAttribute('lang') ?? 'en-US').slice(0, 2);
+    spoken(e.closest('[lang]')?.getAttribute('lang') ?? 'en-US');
   /** A short name, not a sentence that happens to speak of a language. */
   const names = (name: string) =>
     CODE.test(name) || (name.length < 40 && LANGUAGE.test(name));
@@ -51,10 +54,12 @@ export function languageControls(
     const url = new URL(href, own);
     if (url.origin !== new URL(own).origin) return false;
     const to =
-      /-(en|pt|es|id)$/.exec(url.hash)?.[1] ??
+      /-(en|pt|es|fr|de|it|nl|ja|zh-hans|zh-hant|th|ru|ko|id)$/.exec(
+        url.hash,
+      )?.[1] ??
       url.searchParams.get('lang') ??
       '';
-    return to !== '' && to.slice(0, 2) !== speaks(e);
+    return to !== '' && spoken(to) !== speaks(e);
   };
   return [
     ...root.querySelectorAll(

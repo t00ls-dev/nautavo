@@ -24,9 +24,9 @@ export const speaks = (language: Language): boolean =>
 export function translate(value: string, lang: Language): string {
   const dictionary = isTranslated(lang) && dictionaries[lang];
   if (!dictionary) return value;
-  // Runs of spaces and line breaks become one space; the no-break space
-  // between a number and its unit (`withUnit`) stays.
-  const normalized = value.trim().replace(/[^\S\u00a0]+/g, ' ');
+  // Runs of spaces and line breaks become one space; the no-break spaces
+  // between a number and its unit (`withUnit`) and inside a French number stay.
+  const normalized = value.trim().replace(/[^\S\u00a0\u202f]+/g, ' ');
   if (dictionary.words[normalized]) return dictionary.words[normalized];
   for (const [pattern, replace] of dictionary.patterns) {
     const m = normalized.match(pattern);

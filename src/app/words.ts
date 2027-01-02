@@ -16,6 +16,16 @@ const FILES: Record<TranslatedLanguage, () => Promise<{ dictionary: Words }>> =
   {
     'pt-BR': () => import('../translations/pt-BR/app'),
     es: () => import('../translations/es/app'),
+    'fr-FR': () => import('../translations/fr-FR/app'),
+    'de-DE': () => import('../translations/de-DE/app'),
+    'it-IT': () => import('../translations/it-IT/app'),
+    'nl-NL': () => import('../translations/nl-NL/app'),
+    'ja-JP': () => import('../translations/ja-JP/app'),
+    'zh-Hans': () => import('../translations/zh-Hans/app'),
+    'zh-Hant': () => import('../translations/zh-Hant/app'),
+    'th-TH': () => import('../translations/th-TH/app'),
+    'ru-RU': () => import('../translations/ru-RU/app'),
+    'ko-KR': () => import('../translations/ko-KR/app'),
     'id-ID': () => import('../translations/id-ID/app'),
   };
 

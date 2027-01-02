@@ -180,9 +180,11 @@ async function pull(): Promise<string> {
     );
     if (page.account !== account?.account) {
       const now = await syncAccount();
-      if (now?.account !== account?.account && now?.account !== page.account) {
+      // Signed out meanwhile: a late answer must not sign in again.
+      if (!now?.active) throw new Error('Signed out.');
+      if (now.account !== account?.account && now.account !== page.account) {
         account = now;
-        cursor = now?.cursor ?? '';
+        cursor = now.cursor;
         continue;
       }
       account = await bindSyncAccount(page.account);
