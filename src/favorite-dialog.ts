@@ -1,6 +1,6 @@
 import { addressAutocomplete, placeOption, splitPlace } from './autocomplete';
 import { parseCoordinates, type Coord } from './core';
-import { byId as $, ignoreHeldEnter, REPEAT_MS } from './dom';
+import { byId as $, composing, ignoreHeldEnter, REPEAT_MS } from './dom';
 import { focusQuietly } from './focus-ring';
 import { t } from './i18n';
 import { icon, type IconName } from './icons';
@@ -199,7 +199,7 @@ export function favoriteDialog(services: {
   // Enter in the place field searches (or takes coordinates); it never
   // saves the sheet.
   where.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing)
+    if (event.key !== 'Enter' || event.defaultPrevented || composing(event))
       return;
     event.preventDefault();
     closeSuggestions();

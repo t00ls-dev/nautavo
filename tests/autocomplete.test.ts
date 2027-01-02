@@ -294,6 +294,8 @@ it('asks for two Han characters when their composition ends, whichever event com
 
 it('asks for two Hangul syllables while composed, and once', async () => {
   const { input, asked } = menuField();
+  // Still on its way: one answered would come from the search's cache.
+  vi.mocked(photonSearch).mockReturnValue(new Promise(() => {}));
   typed(input, '서울', true);
   await rest();
   expect(asked()).toEqual(['서울']);
@@ -304,6 +306,36 @@ it('asks for two Hangul syllables while composed, and once', async () => {
   await rest();
   expect(asked()).toEqual(['서울']);
   expect(signal.aborted).toBe(false);
+});
+
+it('asks again for two characters whose suggestions failed', async () => {
+  const { input, asked } = menuField();
+  vi.mocked(photonSearch).mockRejectedValueOnce(new Error('offline'));
+  typed(input, '서울');
+  await rest();
+  typed(input, '서울 ');
+  await rest();
+  expect(asked()).toEqual(['서울', '서울']);
+});
+
+// Safari ends the composition before the Enter that confirms it: only the
+// key's code says whose it is.
+it('leaves the keys of an input method alone', async () => {
+  const { input } = menuField();
+  typed(input, '東京');
+  await rest();
+  const press = (init: KeyboardEventInit) => {
+    const event = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      cancelable: true,
+      ...init,
+    });
+    input.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  expect(press({ keyCode: 229 })).toBe(false);
+  expect(press({ isComposing: true })).toBe(false);
+  expect(press({ keyCode: 27 })).toBe(true);
 });
 
 it('asks nothing for a composition the field was closed on', async () => {

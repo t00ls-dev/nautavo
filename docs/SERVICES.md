@@ -34,7 +34,7 @@ A service reached directly, including every direct fallback when a proxy fails, 
 ## Search: Nominatim and Photon
 
 - Nominatim's [usage policy](https://operations.osmfoundation.org/policies/nominatim/) (checked on 2026-12-28): at most one request per second for the whole application ("the sum of traffic by all your users"), set up a proxy with caching if possible, be able to switch service without an update of the page, and no autocomplete or bulk geocoding.
-- Photon suggestions are debounced; each asks for up to 10 places. They start at 3 characters, or at 2 Chinese or Korean ones (checked on 2027-01-02): more texts are asked for, through the same queue, so the worst case stays one request a second from a page, and no quota is raised.
+- Photon suggestions are debounced; each asks for up to 10 places. They start at 3 characters, or at 2 Chinese or Korean ones (since 2027-01-02): more texts are asked for, through the same queue, so the worst case stays one request a second from a page.
 
 **Worst case (checked on 2026-12-11).** Nominatim receives at most one request every 1.1 s from the proxy (78,546 a day), plus direct fallbacks while the proxy fails, spaced 1.1 s per browser. A connection gets at most 30 searches a minute.
 

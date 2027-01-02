@@ -7,6 +7,7 @@ import {
 } from './places';
 import { photonSearch } from './search';
 import { parseCoordinates, type Coord } from './core';
+import { composing } from './dom';
 import { icon, type IconName } from './icons';
 import { listed, t } from './i18n';
 import { scrollersOf } from './screen-keyboard';
@@ -105,8 +106,8 @@ export function addressAutocomplete(
     // place suggested or found is never in it then.
     actionsOnly: { typing: boolean } | null = null,
     last: { text: string; places: SearchResult[] } | null = null,
-    // The text suggested or about to be, until the list is closed; and whether
-    // the field's text waits for its composition to end.
+    // The text whose suggestions are awaited; and whether the field's text
+    // waits for its composition to end.
     asked = '',
     held = false;
   watchScrolls();
@@ -327,6 +328,7 @@ export function addressAutocomplete(
             input.value.trim() !== query
           )
             return;
+          asked = '';
           // The keyboard put down, the search of a phone goes on. A field
           // left, as one no longer the search's screen, ends it.
           if (document.activeElement !== input && !config.kept?.()) {
@@ -342,6 +344,7 @@ export function addressAutocomplete(
             (error as Error | null)?.name !== 'AbortError' &&
             config.valid()
           ) {
+            asked = '';
             addPlaces([]);
             config.failed();
           }
@@ -351,7 +354,7 @@ export function addressAutocomplete(
   input.addEventListener('input', (event) => {
     const query = input.value.trim();
     // Committing a composition, or a space after it, leaves a text of two
-    // characters as it was asked for.
+    // characters as it was asked for; one answered comes from the cache.
     if (asked && query === asked && query.length < 3) return;
     close();
     showActions(input.value !== '');
@@ -367,7 +370,7 @@ export function addressAutocomplete(
     suggest();
   });
   input.addEventListener('keydown', (event) => {
-    if (event.isComposing) return;
+    if (composing(event)) return;
     const options = [
       ...list.querySelectorAll<HTMLButtonElement>('[role=option]'),
     ];

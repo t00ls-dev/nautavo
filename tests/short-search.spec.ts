@@ -5,7 +5,6 @@ import {
   closeNetwork,
   geocodeRoute,
   holdRequests,
-  openArea,
   openFavorites,
 } from './app-helpers';
 
@@ -211,36 +210,44 @@ test('Hangul is asked while its last syllable is still composed, and once', asyn
   expect(photon).toEqual(['서울']);
 });
 
-test('the Enter that confirms a composition searches nothing', async ({
+// Only the sheet's own handler decides here: in a point's field the browser
+// submits the form, or not.
+test("the Enter that confirms a composition searches nothing in the favorite's field", async ({
   page,
 }) => {
   const { nominatim } = await plan(page);
-  const keyboard = await keyboardOf(page);
-  const confirm = async (input: Locator) => {
-    await input.focus();
-    // Listening before the key, which comes by another session.
-    await input.evaluate((element) =>
-      element.addEventListener(
-        'keydown',
-        (event) =>
-          (element.dataset.composing = String(
-            (event as KeyboardEvent).isComposing,
-          )),
-      ),
-    );
-    await keyboard.compose('東京');
-    await keyboard.confirm();
-    await expect(input).toHaveAttribute('data-composing', 'true');
-    await page.waitForTimeout(RESTED);
-    await keyboard.commit('東京');
-  };
-  await confirm(field(page));
-  await field(page).fill('');
-  await field(page).press('Escape');
-  await openArea(page, 'plan');
   const { where } = await favoriteField(page);
-  await confirm(where);
+  const keyboard = await keyboardOf(page);
+  await where.focus();
+  // Listening before the key, which comes by another session.
+  await where.evaluate((element) =>
+    element.addEventListener(
+      'keydown',
+      (event) =>
+        (element.dataset.composing = String(
+          (event as KeyboardEvent).isComposing,
+        )),
+    ),
+  );
+  await keyboard.compose('東京');
+  await keyboard.confirm();
+  await expect(where).toHaveAttribute('data-composing', 'true');
+  await keyboard.commit('東京');
+  // As Safari sends it, the composition already over.
+  await where.evaluate((element) =>
+    element.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        keyCode: 229,
+        bubbles: true,
+        cancelable: true,
+      }),
+    ),
+  );
+  await page.waitForTimeout(RESTED);
   expect(nominatim).toEqual([]);
+  await where.press('Enter');
+  await expect.poll(() => nominatim).toEqual(['東京']);
 });
 
 test('a text left behind is cancelled and its late answer never shows, and one answered is not asked again', async ({
