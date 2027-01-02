@@ -15,6 +15,7 @@ import {
   type SeenFavorite,
 } from '../src/saved-routes';
 import {
+  PUSH_CHANGES,
   PAGE_BYTES,
   SYNC_PATH,
   type SyncEntry,
@@ -2064,6 +2065,63 @@ test('a page that arrives after the sign-out applies nothing and asks nothing mo
   await nextSignIn(page, ana.id);
   expect(await names(page, 'favorites')).toEqual(['Away', 'Here']);
   await expect.poll(() => hasEntry(ana.id, HERE.id)).toBe(true);
+});
+
+/** One more favorite than a request of a send takes. */
+const TWO_SENDS = Array.from({ length: PUSH_CHANGES + 1 }, (_, n) =>
+  favorite(`Place ${n}`, uuid(100 + n)),
+);
+/** How many entries `account` has. */
+const entriesOf = async (account: string) =>
+  (
+    await env.DB.prepare('SELECT "id" FROM "sync_entry" WHERE "userId" = ?1')
+      .bind(account)
+      .all<{ id: string }>()
+  ).results.length;
+
+test('a sign-out between two requests of a send ends it, and nothing more is sent', async ({
+  browser,
+}) => {
+  const { page, requests, ana } = await twoAccounts(browser);
+  await firstSync(page);
+  await putRows(page, { favorites: TWO_SENDS });
+  const send = await holdAnswer(page, ana.cookie, 'POST');
+  await page.reload();
+  await send.reached;
+  const before = requests.length;
+  await (await libraryOf(page)).evaluate((library) => library.stopSync());
+  send.release();
+  await syncOver(page);
+  expect(requests).toHaveLength(before);
+  expect(await entriesOf(ana.id)).toBe(PUSH_CHANGES);
+  expect(await syncState(page)).toMatchObject({ active: false });
+  expect(await names(page, 'favorites')).toHaveLength(TWO_SENDS.length);
+
+  await nextSignIn(page, ana.id);
+  expect(await entriesOf(ana.id)).toBe(TWO_SENDS.length);
+});
+
+test('a sign-in to another account between two requests of a send reads that account before sending it anything', async ({
+  browser,
+}) => {
+  const { page, requests, ana, bob, session } = await twoAccounts(browser);
+  await firstSync(page);
+  await putRows(page, { favorites: TWO_SENDS });
+  const send = await holdAnswer(page, ana.cookie, 'POST');
+  await page.reload();
+  await send.reached;
+  const before = requests.length;
+  session(bob.cookie);
+  await signInHere(page, bob.id);
+  send.release();
+  await syncOver(page);
+  expect(requests.slice(before)).toEqual([after(''), 'POST', 'POST']);
+  expect(await entriesOf(ana.id)).toBe(PUSH_CHANGES);
+  expect(await entriesOf(bob.id)).toBe(TWO_SENDS.length);
+  expect(await syncState(page)).toMatchObject({
+    active: true,
+    account: bob.id,
+  });
 });
 
 for (const next of ['another account', 'the same account again'] as const)

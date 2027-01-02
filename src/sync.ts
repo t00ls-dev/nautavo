@@ -25,6 +25,7 @@ import {
   readRoute,
   recordAnswers,
   recordSpace,
+  sameSignIn,
   syncAccount,
   type AbsentEntry,
   type LibraryRow,
@@ -272,8 +273,8 @@ let rechecked = false;
 async function recheck(): Promise<void> {
   if (rechecked) return;
   rechecked = true;
-  const account = await syncAccount();
-  if (!account?.account || !account.unread?.length) return;
+  const account = await signedIn();
+  if (!account.account || !account.unread?.length) return;
   for (const from of rechecks(account.unread, account.recheckAfter)) {
     let page: SyncPage;
     try {
@@ -372,18 +373,19 @@ const keptHere = (
  * whether it sent them, or the account had a newer copy of any (`stale`),
  * which the next read brings, or the cursor moved (`moved`): a backup
  * restored since then, whose entries are sent only once the account has
- * been read again (#441).
+ * been read again (#441), or another sign-in, whose account is read first.
+ * A sign-out meanwhile ends the exchange, and nothing more is sent.
  */
 async function push(read: string): Promise<'sent' | 'stale' | 'moved'> {
   const refused: OnlyHere[] = [];
   const notThere: AbsentEntry[] = [];
-  const known = await syncAccount();
-  const unread = known?.unread ?? [];
+  const known = await signedIn();
+  const unread = known.unread ?? [];
   // What the account answered for each entry, kept for the account it
   // came from (`recordAnswers`), so the list shows it on a later page too.
   const answers: SyncAnswer[] = [];
   const keep = async () => {
-    if (known?.account && answers.length)
+    if (known.account && answers.length)
       await recordAnswers(
         known.account,
         answers.splice(0),
@@ -422,6 +424,7 @@ async function push(read: string): Promise<'sent' | 'stale' | 'moved'> {
   await keep();
   let stale = false;
   for (const batch of batches(sending)) {
+    if (!sameSignIn(await signedIn(), known)) return 'moved';
     const { results, space } = await call<SyncReply>(
       SYNC_PATH,
       JSON.stringify({ changes: batch.map(({ entry }) => entry) }),
@@ -466,10 +469,10 @@ async function push(read: string): Promise<'sent' | 'stale' | 'moved'> {
           ]
         : [];
     });
-    await confirmSent(kept, known?.account);
+    await confirmSent(kept, known.account);
     await keep();
     // The account's space once this request's writes were done.
-    if (known?.account) await keepSpace(known.account, space);
+    if (known.account) await keepSpace(known.account, space);
   }
   onlyHere = refused;
   absent = notThere;

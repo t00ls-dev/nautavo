@@ -1024,7 +1024,7 @@ export const setSyncActive = (active: boolean): Promise<void> =>
 
 /** Whether the device still has the current sign-in `known` was read from:
  * no sign-out, ended session or sign-in since. */
-const sameSignIn = (
+export const sameSignIn = (
   old: SyncAccount | undefined,
   known: SyncAccount | undefined,
 ): boolean =>
